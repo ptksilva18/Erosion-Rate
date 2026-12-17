@@ -1,8 +1,23 @@
 # Erosion Rate
 
-Calcula a taxa de erosão por partículas de areia em componentes de tubulação (tubo reto, solda, curva, tê cego, redução, sonda intrusiva, carcaça de duto flexível e galeria de choke) segundo a DNV-RP-O501, em português, inglês e espanhol.
+Sand particle erosion in piping components — straight pipe, welded joint, bend, blinded tee, reducer, intrusive
+erosion probe, flexible pipe carcass and choke gallery — following the recommended practice **DNV-RP-O501**
+(*Managing sand production and erosion*, August 2015 edition, amended September 2021). Desktop program in Python
+(PyQt6) with the interface in **English, Portuguese and Spanish** (View → Language).
 
-## Rodar
+- Every equation in `core/dnv/` names its section and equation number of the recommended practice.
+- Every number on screen is shown at full floating-point precision (no display rounding).
+- Results: thickness loss per mass of sand [mm/ton], annual thickness loss [mm/year] (with a sand rate) and
+  total thickness loss [mm] (with a total sand mass), plus every intermediate value with its equation.
+- Out-of-range inputs (the application limits of the recommended practice) give a warning, never silence.
+- Validated against the calculation example and the validation cases of the recommended practice (Appendix E);
+  the measured agreement, including the known deviations, is in `BUGS.md` §2.4 and `docs/MAPA_DEBITOS.md`.
+
+> **The recommended practice itself is not distributed here.** DNV-RP-O501 is a licensed document; obtain it
+> from DNV. This repository contains only the implementation, the section/equation references and numeric
+> test inputs.
+
+## Run
 
 ```bash
 python -m venv .venv
@@ -10,46 +25,57 @@ python -m venv .venv
 .venv/Scripts/python.exe -m gui.main
 ```
 
-## A árvore
+(on Linux and macOS use `.venv/bin/python` instead of `.venv/Scripts/python.exe`)
+
+Then **Tools → Erosion calculation…**: choose the component, the fluid (superficial velocities, mass rates or
+the black-oil model), the sand and press **Calculate**.
+
+## Tests
+
+```bash
+.venv/Scripts/python.exe scripts/roda_suite.py completo --saida arquivos/vigia/manual
+```
+
+All test runs go through the watcher `scripts/roda_suite.py`. The model version is guarded by
+`scripts/catraca.py` (any change of a reference number requires a new `MODEL_VERSION`).
+
+## Português
+
+Calcula a taxa de erosão por areia em componentes de tubulação segundo a DNV-RP-O501, com a tela em português,
+inglês e espanhol (View → Language). A norma não é distribuída aqui (documento licenciado da DNV). A memória do
+projeto (decisões, débitos, sessões) está em `CLAUDE.md` e `docs/`.
+
+## Español
+
+Calcula la tasa de erosión por arena en componentes de tubería según la DNV-RP-O501, con la interfaz en español,
+inglés y portugués (View → Language). La norma no se distribuye aquí (documento con licencia de DNV).
+
+## Tree
 
 ```
-<raiz>/
-├── CLAUDE.md                 o estado vigente e as convenções (comece por aqui)
-├── remember.md               as armadilhas e as regras do topo (toda sessão lê inteiro)
-├── BUGS.md                   o inventário bruto dos achados, uma secção por sessão
-├── CHANGELOG.md              uma linha por frente que entrou
-├── core/                     o domínio — sem nenhum import de interface
-│   ├── projeto.py            o arquivo do projeto (JSON, ida e volta sem perder campo)
-│   └── versao_modelo.py      MODEL_VERSION (a catraca)
+<root>/
+├── CLAUDE.md                 current state and conventions (start here)
+├── remember.md               the top rules (every session reads it whole)
+├── BUGS.md                   raw findings, one section per session
+├── CHANGELOG.md              one line per front that went in
+├── core/                     the domain — no interface imports
+│   ├── dnv/                  DNV-RP-O501: one subject per module (see docs/ARQUITETURA.md)
+│   ├── projeto.py            the project file (JSON round trip without losing a field)
+│   └── versao_modelo.py      MODEL_VERSION (the ratchet)
+├── idiomas/                  the screen texts: pt.py, en.py, es.py (one key, three languages)
 ├── gui/
-│   ├── main.py               a janela principal (python -m gui.main)
-│   ├── dialogs/              as janelas (exemplo.py é o modelo)
-│   └── widgets/              as peças partilhadas: accessible_window.py, mensagens.py
-├── scripts/
-│   ├── roda_suite.py         o vigia — toda corrida de suíte passa por ele
-│   ├── push_gate.ps1         o único caminho de push (o dono)
-│   ├── catraca.py            a versão do modelo: PROVA, VERSÃO ou REFERÊNCIA
-│   ├── catraca_referencia.py o caso canônico da catraca
-│   ├── censo_debitos.py      o placar dos débitos
-│   ├── r3_alcance.py         as réguas que um commit pode mover
-│   ├── check_fixture_archive.py  o acervo de um arquivo
-│   ├── pre_gate.py           as réguas numéricas de portão contra as bases versionadas
-│   ├── varredura.py          a integridade do texto: BOM, CR, invisíveis, instruções embutidas, nomes proibidos
-│   └── gates/                os gate_*.py
+│   ├── main.py               the main window (python -m gui.main)
+│   ├── dialogs/              the dialogs (erosao.py: the erosion calculation)
+│   └── widgets/              shared pieces: accessible_window.py, mensagens.py, campos_erosao.py, formatacao.py
+├── scripts/                  the watcher, push gate, ratchet, debt census, fixture archive, integrity scan
 ├── tests/
-│   ├── conftest.py
-│   ├── harness_janelas.py    o arnês das réguas pela tela (processo filho por tela)
-│   ├── unit/                 as réguas
-│   └── baselines/            fixture/ (o acervo) e gates/ (as bases e a catraca)
-├── docs/
-│   ├── ARQUITETURA.md        as camadas, a janela principal, as regras das janelas, os portões
-│   ├── DECISOES.md           as decisões, na letra do dono
-│   ├── MAPA_DEBITOS.md       os débitos abertos (classe, data) · MAPA_DEBITOS_FECHADOS.md
-│   ├── PROTOCOLO_PROMPT.md   o modelo do prompt de sessão (W8)
-│   ├── PROTOCOLO_ROTEIRO_VALIDACAO_UI.md
-│   ├── sessions/             os fechamentos, os selos, os roteiros e os RESULTADOS
-│   ├── handoffs/             o ponteiro de retomada
-│   ├── prompts/              o texto de cada prompt executado
-│   └── manual/               o manual do usuário
-└── arquivos/                 ⛔ fora do git: os oráculos, as fontes, as medições, as saídas
+│   ├── harness_janelas.py    the on-screen harness (one child process per screen)
+│   ├── unit/                 the tests
+│   └── baselines/            fixture/ (the case archive) and gates/ (the ratchet reference)
+├── docs/                     architecture, decisions, debts, sessions, handoffs, prompts, manual
+└── arquivos/                 ⛔ not in git: sources, measurements and outputs
 ```
+
+## License
+
+No license file has been chosen yet; until the owner adds one, all rights are reserved by the author.

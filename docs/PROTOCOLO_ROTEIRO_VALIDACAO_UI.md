@@ -24,7 +24,7 @@
 
 ## 0 · Preparação — PowerShell, na raiz do repositório
 ```powershell
-Set-Location <RAIZ>
+Set-Location '<RAIZ>'   # entre aspas: a RAIZ pode ter espaço (BUGS.md §2.6)
 Copy-Item -LiteralPath "arquivos\<caso>.json" -Destination "arquivos\<caso>_roteiro_<AAMMDD>.json"
 .\.venv\Scripts\python.exe -m gui.main
 ```

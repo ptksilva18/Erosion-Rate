@@ -6,3 +6,6 @@
 ## 2026-12-17
 - A fundação: a árvore em camadas, os documentos de memória, o vigia, o push gate, a catraca, o censo, o alcance
   das réguas, a varredura de integridade, a janela principal e a peça das janelas acessíveis, com as réguas pela tela.
+- A 1.ª frente: os modelos da DNV-RP-O501 (tubo reto, solda, curva, tê cego, redução, sonda, flexível, galeria de
+  choke; black oil; abertura de choke; ajuste de ensaio), a tela em português, inglês e espanhol e a janela de
+  cálculo de erosão; validados contra o exemplo da norma e o Apêndice E. MODEL_VERSION 2.

@@ -5,6 +5,8 @@
 | pasta | o que mora ali | a regra |
 |---|---|---|
 | `core/` | o DOMÍNIO: os modelos, as contas, o arquivo do projeto (`core/projeto.py`), a versão do modelo | ⛔ nenhum import de interface (a régua `tests/unit/test_camadas.py` varre pela AST); vigiado pela catraca |
+| `core/dnv/` | os modelos da DNV-RP-O501, UM assunto por módulo (ver «O domínio da erosão» abaixo) | cada equação com o número dela no docstring; avisos e erros como CHAVES (`core/dnv/avisos.py`), nunca texto |
+| `idiomas/` | os textos da tela em pt, en e es (`idiomas/pt.py`, `en.py`, `es.py`), uma chave por texto; `Tradutor` | ⛔ texto de tela fora daqui; ⛔ import de interface (régua `test_camadas.py`); as três línguas com as mesmas chaves e campos (régua `test_idiomas.py`) |
 | `gui/` | a interface: `gui/main.py` (a janela principal), `gui/dialogs/` (as janelas), `gui/widgets/` (as peças partilhadas) | ⛔ conta de domínio aqui; uma peça partilhada existe UMA vez |
 | `scripts/` | os portões e as ferramentas: o vigia, o push gate, a catraca, o censo, o alcance, o acervo, o pré-portão, a varredura | ⛔ produto aqui |
 | `scripts/gates/` | as réguas numéricas de portão (`gate_*.py`, uma linha `nome = valor` por número, repr) | determinísticas |
@@ -69,6 +71,32 @@ tela declarada (`conferir_tela`): o caminho do arquivo da tela vai relativo, por
 plataforma por «:» e o «C:» do Windows os partiria. A régua `tests/unit/test_formularios.py` prova o alinhamento:
 todo campo numérico na mesma coordenada x e na mesma largura, entre as molduras. Toda janela nova entra no arnês
 (`tests/harness_janelas.py`) e na régua dos formulários.
+
+## O domínio da erosão (`core/dnv/`) — DNV-RP-O501, edição 2015 emendada 2021
+
+```
+Caso (caso.py: todas as entradas, unidades do usuário)
+  └─ executor.py ── escoamento/ ── superficial.py (4.6–4.8) · mistura.py (4.9–4.11) · black_oil.py (4.12–4.18)
+       │                          └ estado.py (U_p = V_m, Q_m; Tabela 4-1 do fluido como avisos)
+       ├─ areia.py (4.19, 4.20, g/s, ton/ano, kg/s) · agentes.py (Tabelas 5-1, 5-2) · materiais.py (Tabela 3-2)
+       ├─ fator_geometria.py (Tabela 4-2) · limites.py (Tabela 4-1)
+       └─ componentes/ ── tubo_reto (4.5) · solda (4.6) · curva (4.7) · te_cego (4.8) · reducao (4.9)
+                          sonda (4.10) · flexivel (4.11) · choke_galeria (Tabela 4-5) · saidas (mm/ton, mm/ano, mm)
+             usam: angulo.py (3.3, 3.4) · correcao_c2.py (4.25/4.53/4.59) · resposta.py (3.1, 3.2, 4.1–4.5)
+                   constantes.py (cada constante com a origem) · resultado.py (Resultado, intermediários)
+ferramentas sem janela ainda: choke_abertura.py (Figura 4-8) · ensaio_material.py (Apêndice B.10)
+```
+
+- Uma conta devolve um `Resultado`: E_L,m [mm/ton] sempre; E_L,y [mm/ano] com a carga de areia; E [mm] com a
+  carga total; os intermediários (valor, unidade, equação) e os avisos (chaves). A tela mostra tudo em `repr`.
+- Os avisos nunca param a conta (fora da Tabela 4-1, ângulo fora da faixa de validade); `ErroEntrada` para.
+- As leituras da norma onde ela é ambígua: D-2026-12-17-2. O oráculo e o acervo: D-2026-12-17-3.
+- A janela `gui/dialogs/erosao.py` (Tools → Erosion calculation…): as abas Componente, Fluido, Areia e Resultados;
+  os campos de cada componente vêm de `gui/widgets/campos_erosao.py`; o texto do resultado, de
+  `gui/widgets/formatacao.py`. Os avisos do cálculo vão ao dock Messages (um lugar só). Ela entra no arnês
+  (`tests/harness_janelas.py`, rótulo «erosao») ao lado da janela-modelo, e na régua `tests/unit/test_janela_erosao.py`.
+- A licença da norma: a cópia em PDF é de uso pessoal do dono e mora em `arquivos/fontes/` (fora do git). ⛔ PDF,
+  figura ou texto copiado da norma no repositório; citam-se a secção e o número da equação.
 
 ## Os portões (o fluxo de uma mudança)
 

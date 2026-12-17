@@ -42,12 +42,18 @@ python -m venv .venv
 - UTF-8 sem BOM, LF (o `.gitattributes` garante); `.ps1` só com ASCII.
 - Toda corrida de suíte pelo vigia (`scripts/roda_suite.py`); a catraca antes de cada commit de código.
 - `arquivos/` é ignorado pelo git: os oráculos, os pacotes de referência, as medições `arquivos/AAMMDD_*.py` e as saídas.
+- ⛔ a norma (o PDF licenciado da DNV-RP-O501, as figuras, o texto copiado) no repositório: ela mora em
+  `arquivos/fontes/`; o código cita a secção e o número da equação.
+- Texto de tela só em `idiomas/` (pt, en, es; uma chave, três línguas — D-2026-12-17-4); o domínio devolve chaves.
+- Cada equação no docstring com o número dela na norma; leitura de ambiguidade da norma só por decisão (D-2026-12-17-2).
+- ⛔ exportar `QT_QPA_PLATFORM` no shell: anula a tela declarada das réguas (o conftest e o arnês a definem).
 
 ## A versão do modelo
 
-`MODEL_VERSION` = **1** (`core/versao_modelo.py`; a catraca em `tests/baselines/gates/catraca.json`).
+`MODEL_VERSION` = **2** (`core/versao_modelo.py`; a catraca em `tests/baselines/gates/catraca.json`; a referência
+roda os casos do acervo `tests/baselines/fixture/casos_dnv.json` — D-2026-12-17-3).
 
 ## Última sessão
 
-2026-12-17 — a fundação: a árvore, os documentos de memória, os portões, a janela principal e as réguas
-(`docs/handoffs/HANDOFF_2026-12-17.md`).
+2026-12-17 — a 1.ª frente: os modelos da DNV-RP-O501 (`core/dnv/`), as três línguas (`idiomas/`) e a janela de
+erosão, com o oráculo do Apêndice E (`docs/handoffs/HANDOFF_2026-12-17_frente1.md`).

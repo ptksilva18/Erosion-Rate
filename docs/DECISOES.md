@@ -31,3 +31,62 @@
   PROVA, VERSÃO ou REFERÊNCIA registrada na catraca; calibrar contra o placar; conserto antes do passo #0 contra o oráculo.
 - **As consequências aceitas**: cada mudança custa o rito inteiro — de propósito.
 - **Supersede**: nada.
+
+## D-2026-12-17-2 — as leituras da DNV-RP-O501 onde a norma é ambígua ou traz erro tipográfico
+
+- **O contexto**: a norma (edição 2015, emendada 2021; a cópia licenciada mora em `arquivos/fontes/`, fora do git)
+  é a base das equações (D-2026-12-17-1). Na leitura das páginas renderizadas apareceram pontos em que o texto,
+  tal como impresso, não fecha. Cada um foi resolvido pela leitura conservadora e coerente com o resto da norma.
+- **A palavra do dono** (na letra): nenhuma específica sobre estes pontos. Vale a da D-2026-12-17-1 («Vamos usar a
+  DNV que será a base para as equações») e a preferência permanente «nunca usar simplificações». As leituras abaixo
+  são W5 (caminho conservador declarado) e vão ao roteiro de UI para o dono confirmar.
+- **A decisão**:
+  1. Eq. 4.14: o «P_o» impresso no termo do gás é lido como P0 (a pressão padrão, 1.0 bara), como nas Eq. 4.17/4.18.
+  2. Eq. 4.48 (tê cego, anual): o m_p impresso duas vezes entra UMA vez (com dois, a unidade não é mm/ano).
+  3. Eq. 4.43: o ramo rotulado «b ≥ 40» é o ramo β ≥ 40 (b só é definido dentro dele).
+  4. C_unit = 1000·3600·24·365 = 3.1536·10^10 exato (o «3.15·10^10» impresso é o produto arredondado); idem o
+     3.15·10^4 da Eq. 4.63 (= 3.1536·10^4).
+  5. Tabela 4-3: R = 8314 em J/(kmol·K) (a tabela imprime «J/kgK»; com MW em kg/kmol só J/(kmol·K) fecha).
+  6. Tabela 4-5 (galeria de choke): o raio R em metros é convertido em diâmetros (R/folga) para a Eq. 4.28.
+  7. Secção 4.11 (flexível): o fator da carcaça (≥ 2) multiplica o resultado do modelo de curva, que já leva o GF
+     do arranjo da Tabela 4-2.
+  8. Figura 4-8: cada faixa fecha embaixo e abre em cima ([0, 50), [50, 100), [100, 200), [200, 400] m/s; [0, 0.01),
+     [0.01, 0.1), [0.1, ∞) g/s) — na fronteira sai a abertura maior; V_c > 400 m/s é recusado, sem extrapolar.
+  9. Tabela 4-2, «fora do plano»: GF ∈ [3, 4], padrão 4 (o extremo conservador).
+  10. Eq. 4.22 (tubo reto): vai como impressa (2.5·10^-5); a diferença de 0.9 % para a Eq. 4.21 × carga anual fica
+      à vista nos intermediários.
+  11. Agente que não é quartzo (Tabela 5-2) com alvo que não é aço: recusado (a norma não tem dado).
+- **O que ela PROÍBE**: trocar qualquer uma destas leituras sem decisão nova; usar o 3.15·10^10 arredondado;
+  extrapolar a Figura 4-8.
+- **As consequências aceitas**: os resultados anuais diferem do produto com 3.15·10^10 em +0.11 %.
+- **Supersede**: nada.
+
+## D-2026-12-17-3 — o acervo de casos e a 1.ª referência da catraca (MODEL_VERSION 2)
+
+- **O contexto**: a 1.ª conta do domínio (`core/dnv/`) entrou; a fundação pede o caso canônico no acervo e a
+  referência da catraca com os números em repr.
+- **A palavra do dono** (na letra): a da D-2026-12-17-1 («Vamos usar a DNV que será a base para as equações») —
+  com o oráculo que ela fixa: o Apêndice E e o exemplo da secção 4.7.
+- **A decisão**: o acervo é `tests/baselines/fixture/casos_dnv.json`: os 6 casos de validação (secção 4.7, E-1,
+  E-2, E-3, E-5 com F(α) e com F = 1), os 12 casos da Tabela E-4 e 13 canônicos (um ou mais por componente, os
+  três modos de fluido, as cinco unidades de areia). Só números de entrada e os valores que a norma imprime —
+  nenhum texto da norma. A referência da catraca (`scripts/catraca_referencia.py`) imprime todos os casos do
+  acervo em repr; a versão do modelo sobe de 1 (sem física) para 2.
+  Critérios do oráculo: «arredondado» (secção 4.7, E-1, E-2, E-4 casos 1–4) e «desvio» medido com limite
+  (E-3 +2.75 % ≤ 3 %; E-4 casos 5–12 de −7.3 % a +2.4 % ≤ 8 %; E-5 −7.79 % ≤ 8 % com F(α), −4.19 % ≤ 5 % com F = 1).
+  Os desvios estão no MAPA de débitos; a causa não é determinável porque o Apêndice E não dá todas as entradas.
+- **O que ela PROÍBE**: mexer num limite de desvio para fazer a régua passar; fator de ajuste no modelo.
+- **As consequências aceitas**: um número da referência que mude exige VERSÃO 3 (ou PROVA), por desenho.
+- **Supersede**: nada.
+
+## D-2026-12-17-4 — a tela em três línguas, inglês por padrão
+
+- **O contexto**: o dono pediu o software «em Portugues, inlges e espanhol» e público no GitHub.
+- **A palavra do dono** (na letra): «Criar este software em Portugues, inlges e espanhol.»
+- **A decisão**: todo texto da tela mora em `idiomas/` (pt, en, es), uma chave por texto; a língua escolhe-se em
+  View → Language e fica gravada nas configurações; o padrão na 1.ª abertura é o inglês (o público do GitHub e
+  as réguas da fundação, escritas em inglês). O domínio devolve chaves, nunca texto.
+- **O que ela PROÍBE**: texto de tela fora de `idiomas/`; chave usada sem texto nas três línguas (régua
+  `tests/unit/test_idiomas.py`).
+- **As consequências aceitas**: os nomes internos (docks, saveState) ficam fixos, independentes da língua.
+- **Supersede**: nada.
