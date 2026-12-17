@@ -1,0 +1,104 @@
+{
+ "descricao": "O acervo das réguas de erosão: os casos de validação da DNV-RP-O501 (2015, emendada 2021) — o exemplo da secção 4.7 e os casos do Apêndice E — e os casos canônicos de cada componente (sem oráculo da norma: a catraca os trava). Só números de entrada e os valores calculados que a norma imprime; nenhum texto da norma. Cada 'caso' é um dicionário PARCIAL de core.dnv.caso.Caso (os campos ausentes tomam o padrão). Muda só com decisão registrada em docs/DECISOES.md.",
+ "criterios": {
+  "arredondado": "o valor do programa, arredondado às casas decimais que a norma imprime, é igual ao valor impresso",
+  "desvio": "|programa / impresso − 1| ≤ limite — desvio MEDIDO e documentado em docs/MAPA_DEBITOS.md (a norma não dá todas as entradas do caso); não é fator de ajuste"
+ },
+ "validacao": [
+  {
+   "nome": "secao_4_7_exemplo",
+   "fonte": "secção 4.7, exemplo de cálculo",
+   "caso": {"componente": "curva", "modo_fluido": "velocidades", "d": 0.1, "v_ls": 5.0, "v_gs": 10.0,
+            "rho_l": 800.0, "rho_g": 100.0, "mu_l": 0.001, "mu_g": 1.5e-05, "r": 1.5, "agente": "quartzo",
+            "d_p_um": 250.0, "rho_p": null, "material": "aco_carbono", "arranjo": "isolado",
+            "unidade_areia": "ton_ano", "carga_areia": 0.1},
+   "esperado": {"e_lm_mm_ton": {"impresso": 0.014, "casas": 3, "criterio": "arredondado"},
+                "e_ly_mm_ano": {"impresso": 0.0014, "casas": 4, "criterio": "arredondado"}}
+  },
+  {
+   "nome": "E-1",
+   "fonte": "Apêndice E, Tabela E-1 (curva, gás, 4 pol.)",
+   "nota": "a tabela dá rho_t = 7800 com a descrição SS-316; usa-se o alvo de 7800 kg/m³ da Tabela 3-2 (aço-carbono), com K e n padrão — os mesmos de todos os aços",
+   "caso": {"componente": "curva", "modo_fluido": "velocidades", "d": 0.0978, "v_ls": 0.0, "v_gs": 29.3,
+            "rho_l": null, "rho_g": 30.0, "mu_l": null, "mu_g": 1.5e-05, "r": 1.75, "agente": "quartzo",
+            "d_p_um": 280.0, "rho_p": null, "material": "aco_carbono", "arranjo": "isolado",
+            "unidade_areia": "g_s", "carga_areia": 15.0, "massa_total_ton": 2.4},
+   "esperado": {"e_lm_mm_ton": {"impresso": 0.26, "casas": 2, "criterio": "arredondado"}}
+  },
+  {
+   "nome": "E-2",
+   "fonte": "Apêndice E, Tabela E-2 (curva, ar, 5 pol.)",
+   "caso": {"componente": "curva", "modo_fluido": "velocidades", "d": 0.128, "v_ls": 0.0, "v_gs": 30.0,
+            "rho_l": null, "rho_g": 1.2, "mu_l": null, "mu_g": 1.5e-05, "r": 1.5, "agente": "quartzo",
+            "d_p_um": 250.0, "rho_p": null, "material": "aco_carbono", "arranjo": "isolado",
+            "unidade_areia": "g_s", "carga_areia": 97.0, "massa_total_ton": 9.7},
+   "esperado": {"e_lm_mm_ton": {"impresso": 0.17, "casas": 2, "criterio": "arredondado"}}
+  },
+  {
+   "nome": "E-3",
+   "fonte": "Apêndice E, Tabela E-3 (curva, ar, 2 pol.)",
+   "nota": "a tabela dá V_g = 40–50 m/s e um único E_L,m = 1.9; calcula-se em 40 m/s (a ponta menor). Desvio medido +2.75 %",
+   "caso": {"componente": "curva", "modo_fluido": "velocidades", "d": 0.055, "v_ls": 0.0, "v_gs": 40.0,
+            "rho_l": null, "rho_g": 1.225, "mu_l": null, "mu_g": 1.0e-05, "r": 1.5, "agente": "quartzo",
+            "d_p_um": 250.0, "rho_p": null, "material": "aco_carbono", "arranjo": "isolado",
+            "unidade_areia": "g_s", "carga_areia": 15.0, "massa_total_ton": 0.75},
+   "esperado": {"e_lm_mm_ton": {"impresso": 1.9, "casas": 1, "criterio": "desvio", "limite": 0.03}}
+  },
+  {
+   "nome": "E-5_F_alfa",
+   "fonte": "Apêndice E, Tabela E-5 (sonda intrusiva, gás, 4 pol.)",
+   "nota": "F(α) pela correlação dúctil a 45°, rho_t = 8000 (SS-316, como a tabela). Desvio medido −7.79 %",
+   "caso": {"componente": "sonda", "modo_fluido": "velocidades", "d": 0.0978, "v_ls": 0.0, "v_gs": 29.3,
+            "rho_l": null, "rho_g": 30.0, "mu_l": null, "mu_g": 1.5e-05, "alfa_sonda": 45.0,
+            "f_conservador": false, "agente": "quartzo", "d_p_um": 280.0, "rho_p": null, "material": "ss316",
+            "unidade_areia": "g_s", "carga_areia": 15.0, "massa_total_ton": 2.4},
+   "esperado": {"e_lm_mm_ton": {"impresso": 0.16, "casas": 2, "criterio": "desvio", "limite": 0.08}}
+  },
+  {
+   "nome": "E-5_F_1",
+   "fonte": "Apêndice E, Tabela E-5 (sonda intrusiva, gás, 4 pol.)",
+   "nota": "F(α) = 1 (a opção conservadora da secção 4.10), rho_t = 8000. Desvio medido −4.19 %",
+   "caso": {"componente": "sonda", "modo_fluido": "velocidades", "d": 0.0978, "v_ls": 0.0, "v_gs": 29.3,
+            "rho_l": null, "rho_g": 30.0, "mu_l": null, "mu_g": 1.5e-05, "alfa_sonda": 45.0,
+            "f_conservador": true, "agente": "quartzo", "d_p_um": 280.0, "rho_p": null, "material": "ss316",
+            "unidade_areia": "g_s", "carga_areia": 15.0, "massa_total_ton": 2.4},
+   "esperado": {"e_lm_mm_ton": {"impresso": 0.16, "casas": 2, "criterio": "desvio", "limite": 0.05}}
+  }
+ ],
+ "tabela_e4": {
+  "fonte": "Apêndice E, Tabela E-4 (curva, gás-líquido, 1 pol.)",
+  "nota": "a tabela dá V_ls, V_gs, rho_m e mu_m por caso; as duas fases levam rho_m e mu_m (a média das Eq. 4.9/4.10 devolve o próprio valor). Alvo de aço da Tabela 3-2 (rho_t 7800), GF 1. Casos 1–4 conferem no arredondamento; 5–12 desviam de −7.3 % a +2.4 % (medido)",
+  "comum": {"componente": "curva", "modo_fluido": "velocidades", "d": 0.0265, "r": 5.0, "agente": "quartzo",
+            "d_p_um": 250.0, "rho_p": null, "material": "aco_carbono", "arranjo": "isolado"},
+  "colunas": ["caso", "v_ls", "v_gs", "rho_m", "mu_m", "impresso_mm_ton", "criterio", "limite"],
+  "linhas": [
+   [1, 6.2, 9.0, 415.0, 4.1e-04, 0.3, "arredondado", null],
+   [2, 1.5, 14.4, 103.0, 1.1e-04, 0.4, "arredondado", null],
+   [3, 1.5, 14.6, 102.0, 1.1e-04, 0.4, "arredondado", null],
+   [4, 0.4, 15.3, 35.0, 4.0e-05, 0.4, "arredondado", null],
+   [5, 2.1, 34.0, 67.0, 7.2e-05, 3.6, "desvio", 0.08],
+   [6, 1.0, 35.0, 37.0, 4.2e-05, 3.6, "desvio", 0.08],
+   [7, 0.5, 34.3, 24.0, 2.9e-05, 3.3, "desvio", 0.08],
+   [8, 0.7, 37.0, 28.0, 3.3e-05, 4.0, "desvio", 0.08],
+   [9, 0.5, 38.5, 22.0, 2.8e-05, 4.4, "desvio", 0.08],
+   [10, 1.5, 44.0, 42.0, 4.8e-05, 6.0, "desvio", 0.08],
+   [11, 0.6, 51.0, 21.0, 2.6e-05, 9.1, "desvio", 0.08],
+   [12, 0.7, 52.0, 23.0, 2.8e-05, 9.7, "desvio", 0.08]
+  ]
+ },
+ "canonicos": [
+  {"nome": "curva_padrao", "caso": {"componente": "curva"}},
+  {"nome": "curva_carboneto_fora_do_plano", "caso": {"componente": "curva", "material": "wc_cs10", "arranjo": "fora_do_plano", "gf_valor": 3.5, "massa_total_ton": 1.0}},
+  {"nome": "curva_vazoes", "caso": {"componente": "curva", "modo_fluido": "vazoes", "m_l": 10.0, "m_g": 2.0, "unidade_areia": "ppmw", "carga_areia": 50.0}},
+  {"nome": "curva_black_oil", "caso": {"componente": "curva", "modo_fluido": "black_oil", "q_o": 2000.0, "wc": 0.3, "gor": 150.0, "p_bara": 40.0, "t_c": 50.0, "unidade_areia": "ppmv", "carga_areia": 2.0}},
+  {"nome": "te_cego_beta_menor_40", "caso": {"componente": "te_cego"}},
+  {"nome": "te_cego_beta_maior_40", "caso": {"componente": "te_cego", "v_ls": 0.0, "rho_l": null, "mu_l": null, "v_gs": 25.0, "rho_g": 30.0}},
+  {"nome": "reducao", "caso": {"componente": "reducao", "d2": 0.05, "alfa_reducao": 30.0, "unidade_areia": "kg_s", "carga_areia": 0.001}},
+  {"nome": "tubo_reto", "caso": {"componente": "tubo_reto", "massa_total_ton": 5.0}},
+  {"nome": "solda_face_padrao", "caso": {"componente": "solda_face"}},
+  {"nome": "solda_jusante", "caso": {"componente": "solda_jusante", "h_solda": 0.002}},
+  {"nome": "sonda", "caso": {"componente": "sonda", "alfa_sonda": 45.0}},
+  {"nome": "flexivel", "caso": {"componente": "flexivel", "d": 0.15, "mbr": 2.0, "t_fita_mm": 1.0}},
+  {"nome": "choke_galeria", "caso": {"componente": "choke_galeria", "r_galeria": 0.1, "folga": 0.02, "h_galeria": 0.1}}
+ ]
+}

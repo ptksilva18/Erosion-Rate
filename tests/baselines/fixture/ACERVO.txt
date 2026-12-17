@@ -1,1 +1,2 @@
 # sha256  arquivo — o acervo das réguas; muda só com decisão registrada em docs/DECISOES.md
+f476c1063768b9103e3174c91e6068f38df8ed818dfd471c9534ba254e26212d  casos_dnv.json
