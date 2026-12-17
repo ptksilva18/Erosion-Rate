@@ -11,7 +11,7 @@
 |---|---|---|---|
 | §1 | 2026-12-17 | a fundação | a árvore, os documentos de memória, os portões, a janela principal e as réguas — nenhum achado |
 | §2 | 2026-12-17 | a 1.ª frente: os modelos da DNV-RP-O501, os idiomas e a janela de erosão | 2 defeitos achados pelas réguas novas e fechados antes do commit; o oráculo medido (desvios E-3, E-4, E-5 abertos como débitos E); o `Set-Location` sem aspas |
-| §3 | 2026-12-17 | o roteiro da 1.ª frente no PC do dono | as seções 1–5 da tela OK; a catraca em DERIVA de último bit no Windows (o `sin` da plataforma) → uma referência por sistema (D-2026-12-17-5) |
+| §3 | 2026-12-17 | o roteiro da 1.ª frente no PC do dono | as seções 1–5 da tela OK; a catraca em DERIVA de último bit no Windows (o `sin` da plataforma) → uma referência por sistema (D-2026-12-17-5); a régua do registro por sistema, que só passava no Linux |
 
 ## §1 — a fundação (2026-12-17)
 
@@ -112,3 +112,22 @@ Antes, o `.venv` não existia no `E:\Erosion Rate` (o pacote não leva o ambient
   desfeita por cópia (sha256 `c80b1828…a187` conferido).
 - **O que o dono faz no Windows**: `python scripts/catraca.py registrar --plataforma` uma vez, e o commit local da
   referência do Windows (o handoff traz o bloco).
+
+### §3.3 — a régua do registro por sistema só passava no Linux
+- **O que se mediu** (no PC do dono, depois do registro do Windows, commit local `b727290`): o vigia
+  `passed=113 failed=1`; caiu `test_registro_por_sistema_numa_copia` com `CATRACA: DERIVA` no rótulo «linux».
+- **A causa**: `tests/unit/test_catraca_plataforma.py` (o commit `08e2edb`) usava a referência do Linux do
+  repositório como a do rótulo «linux», mas `CATRACA_PLATAFORMA` só troca o RÓTULO: os números são os da máquina
+  que roda a régua. No Windows eles diferem da referência do Linux no último bit (§3.2) ⇒ DERIVA. No Linux a régua
+  passava; o defeito é da régua, não da catraca.
+- **Como se reproduziu no Linux**: um `sitecustomize.py` de rascunho que imita o `sin` do Windows
+  (sin(0.7853981633974483) = 0.7071067811865476) deu ao `verificar` exatamente a saída do dono (2386 comparados,
+  8 diferentes, 3.018·10^-16, 2 ulps) e à régua antiga a mesma queda.
+- **O conserto**: a régua começa a cópia do zero (`iniciar`), com os rótulos `sistema_a` e `sistema_b`, sem herdar
+  as referências registradas; a diferença de último bit é simulada a partir do número LOCAL (`math.nextafter`,
+  2 ulps nas 8 linhas do Windows) e a régua cobre também a saída DIVERGENTE (um número a 10^-6 relativo: o
+  `verificar` diz DIVERGENTE e o registro é recusado). Com o `sin` do Windows imitado e o win32 registrado (o estado
+  do dono): `SUITE: PASS passed=114 failed=0`.
+- **A isca 7**: a recusa do registro DIVERGENTE desligada em `registrar` (`and False`) → caiu
+  `test_registro_por_sistema_numa_copia` (`arquivos/vigia/catraca_regua_isca7/`), desfeita por cópia (sha256
+  `c80b1828…a187` conferido).
