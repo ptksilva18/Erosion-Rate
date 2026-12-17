@@ -90,3 +90,23 @@
   `tests/unit/test_idiomas.py`).
 - **As consequências aceitas**: os nomes internos (docks, saveState) ficam fixos, independentes da língua.
 - **Supersede**: nada.
+
+## D-2026-12-17-5 — a catraca guarda uma referência por sistema
+
+- **O contexto**: no roteiro da 1.ª frente, no PC do dono (Windows, Python 3.14.3), a catraca deu DERIVA: 8 números
+  da referência (os casos de sonda a 45°) diferem no último bit dos registrados no Linux. A causa medida
+  (`arquivos/261217_ulp_sin_windows.py`, BUGS.md §3): o `sin` da biblioteca do C do Windows devolve
+  sin(radians(45)) = 0.7071067811865476, 1 ulp acima do valor corretamente arredondado (0.7071067811865475, o do
+  Linux); o código e o Python não têm culpa. Pior diferença: 3.0·10^-16 relativo, 2 ulps.
+- **A palavra do dono** (na letra): a escolha no cartão «Como a catraca deve tratar a diferença de último bit entre
+  Windows e Linux?» — «Uma referência por sistema».
+- **A decisão**: cada sistema (`sys.platform`) tem a sua referência, comparada ao byte; o Linux guarda o arquivo
+  da fundação (`catraca_referencia.txt`), os outros `catraca_referencia_<sistema>.txt`. O sistema que registra
+  PROVA, VERSÃO ou REFERÊNCIA é o canônico do estado; os outros ficam PENDENTES e se registram com
+  `python scripts/catraca.py registrar --plataforma`, que só aceita o MESMO texto da canônica e números que difiram
+  até 1·10^-12 relativo (a régua `tests/unit/test_catraca_plataforma.py`, com os números do roteiro do dono).
+- **O que ela PROÍBE**: registrar outro sistema com diferença acima do limite (é investigação, não plataforma);
+  mudar código com a referência do sistema pendente; subir MODEL_VERSION por diferença de plataforma.
+- **As consequências aceitas**: o primeiro uso em cada sistema pede um registro; a tela do Windows mostra o último
+  algarismo dos casos a 45° diferente do Linux (o mesmo número a 2 ulps).
+- **Supersede**: nada (complementa a D-2026-12-17-1 na regra da catraca).

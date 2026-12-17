@@ -51,7 +51,9 @@ python -m venv .venv
 ## A versão do modelo
 
 `MODEL_VERSION` = **2** (`core/versao_modelo.py`; a catraca em `tests/baselines/gates/catraca.json`; a referência
-roda os casos do acervo `tests/baselines/fixture/casos_dnv.json` — D-2026-12-17-3).
+roda os casos do acervo `tests/baselines/fixture/casos_dnv.json` — D-2026-12-17-3). Uma referência por sistema
+(D-2026-12-17-5): o Linux em `catraca_referencia.txt`, os outros em `catraca_referencia_<sistema>.txt`; um sistema
+pendente registra-se com `python scripts/catraca.py registrar --plataforma` (só diferença de último bit passa).
 
 ## Última sessão
 

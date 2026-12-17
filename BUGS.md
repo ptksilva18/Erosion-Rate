@@ -11,6 +11,7 @@
 |---|---|---|---|
 | §1 | 2026-12-17 | a fundação | a árvore, os documentos de memória, os portões, a janela principal e as réguas — nenhum achado |
 | §2 | 2026-12-17 | a 1.ª frente: os modelos da DNV-RP-O501, os idiomas e a janela de erosão | 2 defeitos achados pelas réguas novas e fechados antes do commit; o oráculo medido (desvios E-3, E-4, E-5 abertos como débitos E); o `Set-Location` sem aspas |
+| §3 | 2026-12-17 | o roteiro da 1.ª frente no PC do dono | as seções 1–5 da tela OK; a catraca em DERIVA de último bit no Windows (o `sin` da plataforma) → uma referência por sistema (D-2026-12-17-5) |
 
 ## §1 — a fundação (2026-12-17)
 
@@ -83,3 +84,31 @@ dois algarismos é grosso; quem segura o modelo ao bit são as réguas refeitas 
 O roteiro e o handoff da fundação trazem `Set-Location E:\Erosion Rate`; no PowerShell o «Rate» vira um 2.º
 argumento e o comando falha. Corrigido no modelo `docs/PROTOCOLO_ROTEIRO_VALIDACAO_UI.md` e nos documentos desta
 frente (`Set-Location 'E:\Erosion Rate'`); os da fundação ficam como estão (histórico), com a nota W5 deles.
+
+## §3 — o roteiro da 1.ª frente no PC do dono (2026-12-17)
+
+### §3.1 — o RESULTADO
+`docs/sessions/ROTEIRO_VALIDACAO_UI_2026-12-17_frente1_RESULTADO.md` (o arquivo do dono): seções 1 a 5 OK na tela
+(o exemplo da secção 4.7 com 0.014395967310546785 mm/ton, o caso 1 da E-4 com o aviso, as três línguas, a janela
+em tela pequena, o projeto salvo e reaberto); a preparação NOK: o vigia `passed=110 failed=1` e a catraca em DERIVA.
+Antes, o `.venv` não existia no `E:\Erosion Rate` (o pacote não leva o ambiente): criado pelo dono com `py -m venv`.
+
+### §3.2 — a catraca em DERIVA no Windows: o `sin` da plataforma erra 1 ulp
+- **O que se mediu** (no PC do dono, Windows, Python 3.14.3): 8 números da referência diferem no último bit, todos
+  dos casos de sonda a 45° (E-5 e o canônico «sonda»): A_t 0.010623866110553668 → …666, F(α) 0.9624994040376611 →
+  …609, e os E_L,m, E_L,y e E da E-5 com F = 1. Nenhum vigiado mudou.
+- **Como**: `arquivos/261217_ulp_sin_windows.py` (sha256 `dde0f7fc…43f9`), saída
+  `arquivos/261217_ulp_sin_windows.txt`: o seno exato do double radians(45) por série em Decimal (60 dígitos) é
+  0.70710678118654750275…, cujo arredondamento correto é 0.7071067811865475 (o do Linux); o A_t com o vizinho de cima
+  (0.7071067811865476) dá exatamente o 0.010623866110553666 do Windows.
+- **A causa**: a biblioteca matemática do C do Windows (não o código, não o Python). As outras funções usadas
+  (atan, exp, potência) deram os mesmos bits nos dois sistemas nos 684 números da referência.
+- **O conserto** (D-2026-12-17-5): `scripts/catraca.py` com uma referência por sistema e o registro
+  `--plataforma`, que compara com a canônica: o mesmo texto e números até 1·10^-12 relativo. Nos números do
+  roteiro: 2386 números comparados, 8 diferentes, pior 3.0·10^-16 relativo (2 ulps).
+- **A régua e a isca**: `tests/unit/test_catraca_plataforma.py` (os números do Windows; a mudança de modelo, de
+  texto e de linha recusadas; o registro por sistema numa cópia do repositório, com `CATRACA_PLATAFORMA`). Isca 6:
+  `LIMITE_RELATIVO_PLATAFORMA = 0.0` → caiu `test_o_ultimo_bit_do_windows_e_aceito` (`arquivos/vigia/isca6_limite/`),
+  desfeita por cópia (sha256 `c80b1828…a187` conferido).
+- **O que o dono faz no Windows**: `python scripts/catraca.py registrar --plataforma` uma vez, e o commit local da
+  referência do Windows (o handoff traz o bloco).

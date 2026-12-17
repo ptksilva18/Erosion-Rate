@@ -2,6 +2,23 @@
 
 ## Estado
 
+- ⭐ **Antes do push, no Windows, UMA vez** (D-2026-12-17-5, BUGS.md §3): puxar o pacote novo, registrar a
+  referência da catraca do Windows e fazer o commit local dela:
+
+  ```powershell
+  Set-Location 'E:\Erosion Rate'
+  git pull "$env:USERPROFILE\Downloads\erosion-rate.bundle" main
+  .\.venv\Scripts\python.exe scripts\catraca.py verificar
+  .\.venv\Scripts\python.exe scripts\catraca.py registrar --plataforma
+  .\.venv\Scripts\python.exe scripts\catraca.py verificar
+  git add -- tests/baselines/gates/catraca.json
+  git add -- tests/baselines/gates/catraca_referencia_win32.txt
+  git commit -m "test(gates): register the Windows ratchet reference"
+  .\.venv\Scripts\python.exe scripts\roda_suite.py completo --saida arquivos\vigia\roteiro_frente1_b
+  ```
+
+  O 1.º `verificar` diz `CATRACA: PLATAFORMA PENDENTE` com `8 diferentes` e `2 ulps`; o 2.º, `CATRACA: OK`; o vigia,
+  `SUITE: PASS passed=114 failed=0`. Se o 1.º disser `PLATAFORMA DIVERGENTE`, NÃO registre: cole a saída.
 - ⛔ **Commits LOCAIS de propósito** — ⛔ **sem push**; ⭐ **o push é do dono, DEPOIS do RESULTADO dos roteiros**
   `docs/sessions/ROTEIRO_VALIDACAO_UI_2026-12-17_fundacao.md` e
   `docs/sessions/ROTEIRO_VALIDACAO_UI_2026-12-17_frente1.md`, pelo `scripts/push_gate.ps1` (ensaio primeiro):
@@ -27,7 +44,9 @@
 
 ## Próximo
 
-1. O RESULTADO dos dois roteiros e o push.
+1. O RESULTADO da 1.ª frente chegou (`docs/sessions/ROTEIRO_VALIDACAO_UI_2026-12-17_frente1_RESULTADO.md`: a tela
+   OK; a catraca do Windows resolvida pela D-2026-12-17-5). Falta o registro do Windows (o bloco acima), o RESULTADO
+   do roteiro da fundação (a janela principal e a janela-modelo) e o push.
 2. A confirmação do dono das leituras da D-2026-12-17-2 (débito `LEITURAS-NORMA-DONO`).
 3. As janelas que faltam para o que o domínio já faz: abertura de choke (Figura 4-8), ajuste de ensaio
    (Apêndice B.10), vazão de areia pela sonda (Eq. 4.63) — débitos `GUI-*`.
