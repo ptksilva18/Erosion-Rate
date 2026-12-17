@@ -1,0 +1,1 @@
+# sha256  arquivo — o acervo das réguas; muda só com decisão registrada em docs/DECISOES.md

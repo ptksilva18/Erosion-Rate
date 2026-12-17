@@ -1,0 +1,204 @@
+"""O arnês das réguas pela tela: abre a JANELA PRINCIPAL real numa tela declarada, faz os gestos do
+usuário e mede. Roda num processo FILHO por tela — a janela morre com o processo (nenhum expurgo de
+wrappers do Qt dentro do processo da suíte).
+
+Uso: python tests/harness_janelas.py --largura 1366 --altura 728 --escala 1.25 --saida medidas.json
+(largura × altura = a área ÚTIL física; a escala do sistema divide-a em px lógicos, como no Windows)
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import sys
+import tempfile
+from pathlib import Path
+
+RAIZ = Path(__file__).resolve().parents[1]
+TELAS = RAIZ / "arquivos" / "telas"
+
+
+def configurar_tela(largura: int, altura: int, escala: float) -> Path:
+    """Declara a tela do offscreen ANTES de criar a QApplication: a área útil física ÷ a escala = px lógicos.
+
+    O caminho do arquivo vai RELATIVO à pasta corrente: o Qt separa os argumentos da plataforma por «:», e o
+    «C:» de um caminho absoluto do Windows partiria o argumento — a tela declarada seria ignorada EM SILÊNCIO
+    (e a régua mediria a tela padrão de 800 × 600). `conferir_tela` prova, depois, que ela foi aplicada.
+    """
+    config = {
+        "synchronousWindowSystemEvents": True,
+        "windowFrameMargins": False,
+        "screens": [{
+            "name": "tela", "x": 0, "y": 0,
+            "width": round(largura / escala), "height": round(altura / escala),
+            "logicalDpi": 96, "logicalBaseDpi": 96, "dpr": escala,
+        }],
+    }
+    TELAS.mkdir(parents=True, exist_ok=True)
+    arquivo = TELAS / f"tela_{largura}x{altura}_{round(escala * 100)}_{os.getpid()}.json"
+    arquivo.write_text(json.dumps(config), encoding="utf-8")
+    try:
+        relativo = os.path.relpath(arquivo, Path.cwd()).replace(os.sep, "/")
+    except ValueError as erro:  # o Windows: outra unidade de disco
+        raise RuntimeError(f"rode da raiz do repositório ({RAIZ}): {erro}") from erro
+    if ":" in relativo:
+        raise RuntimeError(f"o caminho da tela declarada tem «:» ({relativo}); rode da raiz do repositório ({RAIZ})")
+    os.environ["QT_QPA_PLATFORM"] = f"offscreen:configfile={relativo}"
+    return arquivo
+
+
+def conferir_tela(app, largura: int, altura: int, escala: float) -> None:
+    """O controle positivo da tela: o Qt aplicou MESMO a tela declarada (senão, a régua não prova nada)."""
+    tela = app.primaryScreen()
+    esperado = (round(largura / escala), round(altura / escala))
+    if tela is None:
+        raise RuntimeError(f"a tela declarada NÃO foi aplicada: o Qt não tem tela nenhuma "
+                           f"(QT_QPA_PLATFORM={os.environ.get('QT_QPA_PLATFORM')})")
+    obtido = (tela.geometry().width(), tela.geometry().height())
+    if obtido != esperado or abs(tela.devicePixelRatio() - escala) > 1e-9:
+        raise RuntimeError(f"a tela declarada NÃO foi aplicada: esperado {esperado} a {escala}, o Qt deu {obtido} "
+                           f"a {tela.devicePixelRatio()} (QT_QPA_PLATFORM={os.environ.get('QT_QPA_PLATFORM')})")
+
+
+def _ret(r) -> list[int]:
+    return [r.x(), r.y(), r.width(), r.height()]
+
+
+def medir(largura: int, altura: int, escala: float) -> dict:
+    arquivo_tela = configurar_tela(largura, altura, escala)
+    sys.path.insert(0, str(RAIZ))
+    from PyQt6.QtCore import QPoint, QRect, QSettings
+    from PyQt6.QtWidgets import QAbstractButton, QApplication
+
+    app = QApplication([])
+    conferir_tela(app, largura, altura, escala)
+    arquivo_tela.unlink(missing_ok=True)
+    ini = tempfile.NamedTemporaryFile(suffix=".ini", delete=False)
+    ini.close()
+    from gui.main import MainWindow
+
+    principal = MainWindow(QSettings(ini.name, QSettings.Format.IniFormat))
+    principal.show()
+    app.processEvents()
+    util = principal.screen().availableGeometry()
+    medidas: list[dict] = []
+    falhas: list[str] = []
+
+    def dentro(r: QRect, de: QRect) -> bool:
+        return de.contains(r.topLeft()) and de.contains(r.bottomRight())
+
+    # a janela principal
+    if not dentro(principal.frameGeometry(), util):
+        falhas.append(f"principal fora da área útil: {_ret(principal.frameGeometry())} em {_ret(util)}")
+    minimo = principal.minimumSize()
+    if minimo.width() > util.width() or minimo.height() > util.height():
+        falhas.append(f"o mínimo da principal {minimo.width()}x{minimo.height()} não cabe em {util.width()}x{util.height()}")
+    # (viii) a área de trabalho é a MAIOR: pelo menos metade da altura e metade da largura da principal
+    centro = principal.abas_centrais
+    if centro.height() < 0.5 * principal.height() or centro.width() < 0.5 * principal.width():
+        falhas.append(f"(viii) a área de trabalho não é a maior: o centro {centro.width()}x{centro.height()} na "
+                      f"principal {principal.width()}x{principal.height()}")
+
+    # o diálogo-modelo, aberto como o usuário abre: pelo menu
+    principal.acao_exemplo.trigger()
+    app.processEvents()
+    janela = principal.dialogo_aberto
+    abas = janela.abas
+
+    def gesto(nome: str) -> dict:
+        app.processEvents()
+        pagina = janela.pagina_atual()
+        botoes = []
+        for botao in janela.barra.findChildren(QAbstractButton):
+            global_ = QRect(botao.mapToGlobal(QPoint(0, 0)), botao.size())
+            botoes.append({"texto": botao.text(), "visivel": botao.isVisible(), "global": _ret(global_),
+                           "na_janela": dentro(global_, janela.frameGeometry()), "na_area_util": dentro(global_, util)})
+        m = {
+            "gesto": nome,
+            "moldura": _ret(janela.frameGeometry()),
+            "tamanho": [janela.width(), janela.height()],
+            "minimo": [janela.minimumWidth(), janela.minimumHeight()],
+            "aba": abas.currentIndex() if abas else None,
+            "rolagem_vertical_max": pagina.verticalScrollBar().maximum() if pagina else None,
+            "botoes": botoes,
+        }
+        medidas.append(m)
+        return m
+
+    aberta = gesto("abrir")
+    # (i) nasce inteira dentro da área útil
+    if not dentro(janela.frameGeometry(), util):
+        falhas.append(f"(i) nasce fora da área útil: {aberta['moldura']} em {_ret(util)}")
+    # (vi) o mínimo cabe na área útil
+    if janela.minimumWidth() > util.width() or janela.minimumHeight() > util.height():
+        falhas.append(f"(vi) o mínimo {aberta['minimo']} não cabe em {util.width()}x{util.height()}")
+    # (vii) numa tela em que caiba, a página que abre aparece inteira (sem rolagem)
+    if janela.width() < util.width() and janela.height() < util.height() and aberta["rolagem_vertical_max"]:
+        falhas.append(f"(vii) a página que abre rola ({aberta['rolagem_vertical_max']} px) havendo espaço na tela")
+    tamanho_nascido = aberta["tamanho"]
+    # (iii) nenhum gesto do programa muda o tamanho: trocar de aba, calcular
+    for i in range(abas.count() if abas else 0):
+        abas.setCurrentIndex(i)
+        m = gesto(f"aba {i}")
+        if m["tamanho"] != tamanho_nascido:
+            falhas.append(f"(iii) a aba {i} mudou o tamanho: {tamanho_nascido} → {m['tamanho']}")
+    janela.calcular()
+    m = gesto("calcular")
+    if m["tamanho"] != tamanho_nascido:
+        falhas.append(f"(iii) o cálculo mudou o tamanho: {tamanho_nascido} → {m['tamanho']}")
+    m = gesto("depois do calcular")
+    if m["tamanho"] != tamanho_nascido:
+        falhas.append(f"(iii) o gesto seguinte ao cálculo mudou o tamanho: {tamanho_nascido} → {m['tamanho']}")
+    # (iv) diminuída ao mínimo: a janela DIMINUI de fato (nada de tamanho fixo), a página rola, os botões ficam
+    from gui.widgets.accessible_window import MINIMO_JANELA
+
+    janela.resize(janela.minimumSize())
+    m = gesto("diminuir")
+    for eixo, nome_eixo, piso in ((0, "largura", MINIMO_JANELA.width()), (1, "altura", MINIMO_JANELA.height())):
+        if tamanho_nascido[eixo] > piso and m["tamanho"][eixo] >= tamanho_nascido[eixo]:
+            falhas.append(f"(iv) a {nome_eixo} não diminui: {tamanho_nascido} → {m['tamanho']} (tamanho fixo?)")
+    if not m["rolagem_vertical_max"]:
+        falhas.append("(iv) diminuída ao mínimo, a página não rola")
+    antes_de_maximizar = m["tamanho"]
+    # (v) o usuário maximiza (a janela cresce em todo eixo em que havia espaço) e restaura (volta ao de antes)
+    janela.showMaximized()
+    m = gesto("maximizar")
+    for eixo, nome_eixo, espaco in ((0, "largura", util.width()), (1, "altura", util.height())):
+        if antes_de_maximizar[eixo] < espaco and m["tamanho"][eixo] <= antes_de_maximizar[eixo]:
+            falhas.append(f"(v) maximizar não aumentou a {nome_eixo}: {antes_de_maximizar} → {m['tamanho']}")
+    janela.showNormal()
+    m = gesto("restaurar")
+    if m["tamanho"] != antes_de_maximizar:
+        falhas.append(f"(v) restaurar não voltou ao tamanho de antes: {antes_de_maximizar} → {m['tamanho']}")
+    # (ii) os botões de diálogo: visíveis, dentro da janela e da área útil, em TODO gesto
+    for medida in medidas:
+        for b in medida["botoes"]:
+            if not (b["visivel"] and b["na_janela"] and b["na_area_util"]):
+                falhas.append(f"(ii) botão «{b['texto']}» fora do alcance no gesto «{medida['gesto']}»: {b}")
+    janela.close()
+    principal.close()
+    app.processEvents()
+    try:
+        os.unlink(ini.name)
+    except OSError:
+        pass
+    return {"tela": {"largura": largura, "altura": altura, "escala": escala, "area_util_logica": _ret(util)},
+            "principal": {"moldura": _ret(principal.frameGeometry()), "minimo": [minimo.width(), minimo.height()],
+                          "centro": [centro.width(), centro.height()]},
+            "medidas": medidas, "falhas": falhas}
+
+
+def main() -> int:
+    p = argparse.ArgumentParser()
+    p.add_argument("--largura", type=int, required=True)
+    p.add_argument("--altura", type=int, required=True)
+    p.add_argument("--escala", type=float, required=True)
+    p.add_argument("--saida", required=True)
+    a = p.parse_args()
+    resultado = medir(a.largura, a.altura, a.escala)
+    Path(a.saida).write_text(json.dumps(resultado, ensure_ascii=False, indent=1), encoding="utf-8")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

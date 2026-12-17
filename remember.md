@@ -1,0 +1,68 @@
+# remember.md — as armadilhas e as regras do topo
+
+> ⛔ **Toda sessão começa lendo ESTE arquivo INTEIRO e `docs/DECISOES.md` INTEIRO**, antes de qualquer escrita.
+> Sessão que não leu não começa. As regras do topo valem **durante a sessão inteira**; o relatório final presta
+> contas de cada uma (cumprida — ou violada, e por quê).
+
+## As regras do topo
+
+1. **W8 — prompt enviado = prompt 100 % feito.** Nada se corta; nada volta como pergunta. A ambiguidade prevista
+   está decidida no prompt; a imprevista segue o **caminho conservador declarado (W5)** e o item conta FEITO, com a nota.
+2. **O oráculo primeiro.** Hierarquia: o dado medido do domínio > a referência externa (o sistema/cliente de
+   referência) > a literatura. **Passo #0 de qualquer frente: confirmar a premissa contra o oráculo antes de propor
+   conserto.** ⛔ Nunca calibrar contra o placar; ⛔ nenhum fator de ajuste.
+3. **Pela tela.** Conserto que muda número na tela confere-se pelo caminho da tela: a régua abre a janela
+   principal real (*offscreen*), carrega o arquivo, faz os gestos do usuário e lê o que a tela mostra. Régua verde
+   só no caminho do motor NÃO é pronto.
+4. **O vigia.** Toda corrida de suíte por `scripts/roda_suite.py` — sem exceção. ⛔ `pytest` solto; ⛔ duas
+   corridas ao mesmo tempo; ⛔ ler ou editar ao lado de uma corrida (só o status do vigia).
+5. **A catraca.** `python scripts/catraca.py verificar` antes de CADA commit de código; PROVA, VERSÃO ou
+   REFERÊNCIA — nunca número mudando calado. DERIVA (o número mudou sem nenhum arquivo vigiado mudar) investiga-se
+   ANTES de tudo: uma biblioteca, a plataforma, um não-determinismo.
+6. **Evidência.** Todo gate numérico imprime o VALOR e o CAMINHO da base; «exit 0» não é evidência; todo
+   comparador imprime quantas folhas comparou e tem controle positivo (perturbado, ele acusa); «idêntico» sobre
+   zero folhas não prova nada.
+7. **O acervo é UM arquivo** (`tests/baselines/fixture/`): as réguas fabricam os seus casos a partir dele.
+8. **Textos da tela só com nomes** (o nome e o ano de um método; nada de seção de manual ou de SPEC). ⛔ Nome de
+   produto comercial no código, na tela e no GitHub — cita-se a literatura original.
+9. **Fontes só do disco** (`arquivos/`): uma fonte entra no disco antes de ser usada; ⛔ coeficiente de memória;
+   equações e tabelas lidas na página RENDERIZADA. **`grep` é índice, não leitura**; leitura truncada ⇒ declarar e PARAR.
+10. **Retomada.** Depois de interrupção ou compactação do contexto — TODA —: re-ler este topo, re-aplicar a R3 e a
+    R5 e AUDITAR a parte anterior pelo *transcript* ANTES de qualquer edição.
+11. **Git.** Commits LOCAIS; o push é do dono, pelo `scripts/push_gate.ps1`, DEPOIS do RESULTADO do roteiro de UI.
+    `git add` arquivo a arquivo (⛔ `-A`, `-f`); `git --no-pager` sempre; Conventional Commits em inglês; uma
+    correção de física por commit; UTF-8 sem BOM e LF; ⛔ `Co-Authored-By`.
+12. **Arquivos só pela ferramenta de edição.** ⛔ heredoc, `sed -i`, `cat >>`, `printf` ou `python -c` para editar.
+
+## R1–R7 (o rito de cada mudança)
+
+* **R1** — READ-ONLY até o item começar.
+* **R2** — a ISCA: o defeito devolvido de propósito, UMA de cada vez, pela ferramenta de edição; a régua tem de
+  CAIR (e só ela); desfeita POR CÓPIA, conferida pelo `sha256`.
+* **R3** — as réguas que podem mover, NOMEADAS ANTES de cada commit de código (`scripts/r3_alcance.py`) e LIDAS;
+  por commit, a suíte sem os pesados; no fim do item, a INTEIRA — ⛔ item fechado sem a suíte inteira sobre o
+  estado final dele.
+* **R4** — o hash da árvore (`git --no-pager rev-parse HEAD^{tree}`) no início e no fim.
+* **R5** — nada ao lado de uma corrida; um nó pendurado ⇒ mata-se a árvore do pytest, nunca o vigia.
+* **R6** — depois de um incidente, re-medir TUDO; depois de compactação, a regra 10.
+* **R7** — nenhum subagente, nenhum *workflow* paralelo dentro da sessão.
+
+## M1–M5 (o registro)
+
+* **M1** — `[MODELO] <nome>` no início; troca de modelo ⇒ checkpoint; o veredito sob UM modelo.
+* **M2** — todo número nasce de SCRIPT salvo (`arquivos/AAMMDD_*.py`), com `sha256`, e a saída vai a um ARQUIVO.
+* **M3** — `[CHECKPOINT E<N> OK] <números-chave> · <hora> · <acumulado>` no gesto do commit.
+* **M4** — a ambiguidade imprevista segue o W5; nunca bloqueio.
+* **M5** — leitura integral, ou a sessão não começa.
+
+## As lições (só se acrescenta: data · a lição · como se aplica)
+
+- 2026-12-17 · a fundação: o método veio de um projeto longo; cada regra acima custou pelo menos uma sessão
+  perdida. · Ler o porquê de cada uma em `docs/ARQUITETURA.md` antes de discutir uma exceção.
+- 2026-12-17 · a tela declarada do offscreen vai por caminho RELATIVO: o Qt separa os argumentos da plataforma por
+  «:», e o «C:» de um caminho do Windows os parte (o Qt aborta ou cai na tela padrão de 800 × 600). · O arnês
+  confere a tela aplicada (`conferir_tela`) antes de medir; régua de tela sem esse controle não prova nada.
+- 2026-12-17 · uma coleta que falha não pode parecer «0 nós»: o python fora do venv não tem o pytest. · O vigia
+  imprime a causa e o caminho do python; «0 nós» é FALHA.
+- 2026-12-17 · a régua que só exige «não diminuiu» deixa passar o tamanho fixo. · Toda régua de gesto exige o
+  efeito do gesto (diminuir DIMINUI, maximizar CRESCE, restaurar VOLTA) — e a isca prova.

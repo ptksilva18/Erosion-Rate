@@ -1,0 +1,12 @@
+# o que NÃO vai ao git
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+build/
+dist/
+*.egg-info/
+# os oráculos, as fontes, os pacotes de referência, as medições e as saídas do vigia — só o LEIA-ME viaja
+arquivos/*
+!arquivos/LEIA-ME.txt
