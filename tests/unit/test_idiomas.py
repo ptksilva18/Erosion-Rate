@@ -1,0 +1,131 @@
+"""Os idiomas (pt, en, es): o MESMO conjunto de chaves nas três línguas, os MESMOS campos de formatação em cada
+chave, e NENHUMA chave usada pelo código sem texto — as literais (varridas pela AST em core/, gui/ e idiomas/) e as
+dinâmicas (prefixo + as chaves das tabelas do domínio, e cada intermediário que os modelos anotam). Os avisos e
+erros do domínio levam os parâmetros que o texto pede, nas três línguas."""
+from __future__ import annotations
+
+import ast
+import json
+import re
+from pathlib import Path
+
+import idiomas
+from core.dnv import agentes, areia, fator_geometria, materiais
+from core.dnv.caso import COMPONENTES, MODOS_FLUIDO, Caso
+from core.dnv.executor import calcular
+from core.dnv.limites import TABELA_4_1
+from gui.widgets import campos_erosao
+from gui.widgets.formatacao import SAIDAS, UNIDADES_TRADUZIDAS
+
+RAIZ = Path(__file__).resolve().parents[2]
+PREFIXOS = ("ui", "aviso", "erro", "res", "inter", "param", "unidade", "material", "agente", "componente",
+            "arranjo", "modo")
+PADRAO_CHAVE = re.compile(r"^(%s)\.[a-z0-9_]+(\.[a-z0-9_]+)*$" % "|".join(PREFIXOS))
+ACERVO = RAIZ / "tests" / "baselines" / "fixture" / "casos_dnv.json"
+
+
+def _literais() -> dict[str, str]:
+    """Cada string literal com a forma de chave, em core/, gui/ e idiomas/ (exceto os próprios textos)."""
+    achadas: dict[str, str] = {}
+    pastas = [RAIZ / "core", RAIZ / "gui"]
+    for pasta in pastas:
+        for arquivo in sorted(pasta.rglob("*.py")):
+            for no in ast.walk(ast.parse(arquivo.read_text(encoding="utf-8"))):
+                if isinstance(no, ast.Constant) and isinstance(no.value, str) and PADRAO_CHAVE.match(no.value):
+                    achadas.setdefault(no.value, arquivo.relative_to(RAIZ).as_posix())
+    return achadas
+
+
+def _resultados_de_todos():
+    casos = [Caso(componente=c, modo_fluido=m, m_l=10.0, m_g=2.0, t_fita_mm=1.0)
+             for c in COMPONENTES for m in MODOS_FLUIDO]
+    dados = json.loads(ACERVO.read_text(encoding="utf-8"))
+    casos += [Caso.de_dict(c["caso"]) for c in dados["validacao"] + dados["canonicos"]]
+    return [calcular(c) for c in casos]
+
+
+def _dinamicas() -> set[str]:
+    chaves = {f"componente.{c}" for c in COMPONENTES} | {f"modo.{m}" for m in MODOS_FLUIDO}
+    chaves |= {f"material.{m}" for m in materiais.CHAVES} | {f"agente.{a}" for a in agentes.CHAVES}
+    chaves |= {f"arranjo.{a}" for a in fator_geometria.CHAVES} | {f"unidade.{u}" for u in areia.CHAVES}
+    chaves |= {f"param.{p}" for p in TABELA_4_1} | {f"res.{s}" for s, _ in SAIDAS}
+    chaves |= set(UNIDADES_TRADUZIDAS.values()) | {c.rotulo for c in campos_erosao.CAMPOS.values()}
+    chaves |= set(campos_erosao.ROTULO_D.values())
+    for res in _resultados_de_todos():
+        chaves |= {f"inter.{nome}" for nome in res.intermediarios}
+    return chaves
+
+
+def test_mesmas_chaves_e_mesmos_campos():
+    base = idiomas.TEXTOS[idiomas.PADRAO]
+    print(f"{len(base)} chaves em {idiomas.PADRAO}; línguas {idiomas.LINGUAS}")
+    assert len(base) > 200
+    for lingua in idiomas.LINGUAS:
+        tabela = idiomas.TEXTOS[lingua]
+        assert set(tabela) == set(base), (lingua, sorted(set(tabela) ^ set(base)))
+        diferentes = [k for k in base if idiomas.campos(tabela[k]) != idiomas.campos(base[k])]
+        assert diferentes == [], (lingua, diferentes)
+        vazios = [k for k, v in tabela.items() if not v.strip()]
+        assert vazios == [], (lingua, vazios)
+
+
+def test_toda_chave_usada_tem_texto():
+    literais = _literais()
+    usadas = set(literais) | _dinamicas()
+    print(f"{len(literais)} chaves literais no código · {len(usadas)} usadas ao todo")
+    assert len(literais) > 80, "a varredura achou poucas chaves — não prova nada"
+    faltando = sorted(k for k in usadas if k not in idiomas.TEXTOS[idiomas.PADRAO])
+    assert faltando == [], [(k, literais.get(k, "dinâmica")) for k in faltando]
+
+
+def _chamadas_do_dominio() -> list[tuple[str, set[str], str]]:
+    """(chave, parâmetros passados, onde) de cada ErroEntrada(...) e Aviso(...) do domínio — pela AST."""
+    saida = []
+    for arquivo in sorted((RAIZ / "core").rglob("*.py")):
+        for no in ast.walk(ast.parse(arquivo.read_text(encoding="utf-8"))):
+            if not (isinstance(no, ast.Call) and isinstance(no.func, ast.Name)
+                    and no.func.id in ("ErroEntrada", "Aviso") and no.args
+                    and isinstance(no.args[0], ast.Constant) and isinstance(no.args[0].value, str)):
+                continue
+            if no.func.id == "ErroEntrada":
+                params = {k.arg for k in no.keywords if k.arg}
+            elif len(no.args) > 1 and isinstance(no.args[1], ast.Dict):
+                params = {k.value for k in no.args[1].keys if isinstance(k, ast.Constant)}
+            else:
+                params = set()
+            saida.append((no.args[0].value, params, f"{arquivo.relative_to(RAIZ).as_posix()}:{no.lineno}"))
+    return saida
+
+
+def test_avisos_e_erros_levam_os_parametros_do_texto():
+    chamadas = _chamadas_do_dominio()
+    print(f"{len(chamadas)} chamadas de ErroEntrada/Aviso no domínio")
+    assert len(chamadas) > 30
+    problemas = []
+    for chave, params, onde in chamadas:
+        for lingua in idiomas.LINGUAS:
+            texto = idiomas.TEXTOS[lingua].get(chave)
+            if texto is None:
+                problemas.append(f"{onde}: {chave} sem texto em {lingua}")
+            elif not idiomas.campos(texto) <= params:
+                problemas.append(f"{onde}: {chave} ({lingua}) pede {sorted(idiomas.campos(texto) - params)}")
+    assert problemas == [], "\n".join(problemas)
+
+
+def test_avisos_reais_traduzidos_nas_tres_linguas():
+    avisos = [a for res in _resultados_de_todos() for a in res.avisos]
+    assert avisos, "nenhum aviso nos casos — a régua não provaria nada"
+    for lingua in idiomas.LINGUAS:
+        t = idiomas.Tradutor(lingua)
+        for a in avisos:
+            texto = t(a.chave, **a.params)
+            assert "⟦" not in texto and "{" not in texto, (lingua, a, texto)
+
+
+def test_chave_ausente_aparece_e_lingua_invalida_cai_no_padrao():
+    assert idiomas.traduzir("ui.nao_existe", "pt") == "⟦ui.nao_existe⟧"
+    assert idiomas.Tradutor("xx").lingua == idiomas.PADRAO == "en"
+    assert idiomas.traduzir("material.aco_carbono", "pt") != idiomas.traduzir("material.aco_carbono", "en")
+    # o parâmetro que é chave traduz-se sozinho
+    texto = idiomas.traduzir("aviso.modelo_so_aco", "es", material="pead")
+    assert idiomas.TEXTOS["es"]["material.pead"] in texto

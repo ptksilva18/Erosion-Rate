@@ -99,83 +99,95 @@ def medir(largura: int, altura: int, escala: float) -> dict:
         falhas.append(f"(viii) a área de trabalho não é a maior: o centro {centro.width()}x{centro.height()} na "
                       f"principal {principal.width()}x{principal.height()}")
 
-    # o diálogo-modelo, aberto como o usuário abre: pelo menu
-    principal.acao_exemplo.trigger()
-    app.processEvents()
-    janela = principal.dialogo_aberto
-    abas = janela.abas
-
-    def gesto(nome: str) -> dict:
-        app.processEvents()
-        pagina = janela.pagina_atual()
-        botoes = []
-        for botao in janela.barra.findChildren(QAbstractButton):
-            global_ = QRect(botao.mapToGlobal(QPoint(0, 0)), botao.size())
-            botoes.append({"texto": botao.text(), "visivel": botao.isVisible(), "global": _ret(global_),
-                           "na_janela": dentro(global_, janela.frameGeometry()), "na_area_util": dentro(global_, util)})
-        m = {
-            "gesto": nome,
-            "moldura": _ret(janela.frameGeometry()),
-            "tamanho": [janela.width(), janela.height()],
-            "minimo": [janela.minimumWidth(), janela.minimumHeight()],
-            "aba": abas.currentIndex() if abas else None,
-            "rolagem_vertical_max": pagina.verticalScrollBar().maximum() if pagina else None,
-            "botoes": botoes,
-        }
-        medidas.append(m)
-        return m
-
-    aberta = gesto("abrir")
-    # (i) nasce inteira dentro da área útil
-    if not dentro(janela.frameGeometry(), util):
-        falhas.append(f"(i) nasce fora da área útil: {aberta['moldura']} em {_ret(util)}")
-    # (vi) o mínimo cabe na área útil
-    if janela.minimumWidth() > util.width() or janela.minimumHeight() > util.height():
-        falhas.append(f"(vi) o mínimo {aberta['minimo']} não cabe em {util.width()}x{util.height()}")
-    # (vii) numa tela em que caiba, a página que abre aparece inteira (sem rolagem)
-    if janela.width() < util.width() and janela.height() < util.height() and aberta["rolagem_vertical_max"]:
-        falhas.append(f"(vii) a página que abre rola ({aberta['rolagem_vertical_max']} px) havendo espaço na tela")
-    tamanho_nascido = aberta["tamanho"]
-    # (iii) nenhum gesto do programa muda o tamanho: trocar de aba, calcular
-    for i in range(abas.count() if abas else 0):
-        abas.setCurrentIndex(i)
-        m = gesto(f"aba {i}")
-        if m["tamanho"] != tamanho_nascido:
-            falhas.append(f"(iii) a aba {i} mudou o tamanho: {tamanho_nascido} → {m['tamanho']}")
-    janela.calcular()
-    m = gesto("calcular")
-    if m["tamanho"] != tamanho_nascido:
-        falhas.append(f"(iii) o cálculo mudou o tamanho: {tamanho_nascido} → {m['tamanho']}")
-    m = gesto("depois do calcular")
-    if m["tamanho"] != tamanho_nascido:
-        falhas.append(f"(iii) o gesto seguinte ao cálculo mudou o tamanho: {tamanho_nascido} → {m['tamanho']}")
-    # (iv) diminuída ao mínimo: a janela DIMINUI de fato (nada de tamanho fixo), a página rola, os botões ficam
     from gui.widgets.accessible_window import MINIMO_JANELA
 
-    janela.resize(janela.minimumSize())
-    m = gesto("diminuir")
-    for eixo, nome_eixo, piso in ((0, "largura", MINIMO_JANELA.width()), (1, "altura", MINIMO_JANELA.height())):
-        if tamanho_nascido[eixo] > piso and m["tamanho"][eixo] >= tamanho_nascido[eixo]:
-            falhas.append(f"(iv) a {nome_eixo} não diminui: {tamanho_nascido} → {m['tamanho']} (tamanho fixo?)")
-    if not m["rolagem_vertical_max"]:
-        falhas.append("(iv) diminuída ao mínimo, a página não rola")
-    antes_de_maximizar = m["tamanho"]
-    # (v) o usuário maximiza (a janela cresce em todo eixo em que havia espaço) e restaura (volta ao de antes)
-    janela.showMaximized()
-    m = gesto("maximizar")
-    for eixo, nome_eixo, espaco in ((0, "largura", util.width()), (1, "altura", util.height())):
-        if antes_de_maximizar[eixo] < espaco and m["tamanho"][eixo] <= antes_de_maximizar[eixo]:
-            falhas.append(f"(v) maximizar não aumentou a {nome_eixo}: {antes_de_maximizar} → {m['tamanho']}")
-    janela.showNormal()
-    m = gesto("restaurar")
-    if m["tamanho"] != antes_de_maximizar:
-        falhas.append(f"(v) restaurar não voltou ao tamanho de antes: {antes_de_maximizar} → {m['tamanho']}")
-    # (ii) os botões de diálogo: visíveis, dentro da janela e da área útil, em TODO gesto
-    for medida in medidas:
-        for b in medida["botoes"]:
-            if not (b["visivel"] and b["na_janela"] and b["na_area_util"]):
-                falhas.append(f"(ii) botão «{b['texto']}» fora do alcance no gesto «{medida['gesto']}»: {b}")
-    janela.close()
+    def medir_dialogo(rotulo: str, acao) -> None:
+        """Uma janela de diálogo, aberta como o usuário abre (pelo menu), com todos os gestos e invariantes.
+        Toda janela nova do programa entra na lista `dialogos` abaixo (docs/ARQUITETURA.md)."""
+        acao.trigger()
+        app.processEvents()
+        janela = principal.dialogo_aberto
+        abas = janela.abas
+        inicio = len(medidas)
+
+        def gesto(nome: str) -> dict:
+            app.processEvents()
+            pagina = janela.pagina_atual()
+            botoes = []
+            for botao in janela.barra.findChildren(QAbstractButton):
+                global_ = QRect(botao.mapToGlobal(QPoint(0, 0)), botao.size())
+                botoes.append({"texto": botao.text(), "visivel": botao.isVisible(), "global": _ret(global_),
+                               "na_janela": dentro(global_, janela.frameGeometry()),
+                               "na_area_util": dentro(global_, util)})
+            m = {
+                "gesto": f"{rotulo}: {nome}",
+                "moldura": _ret(janela.frameGeometry()),
+                "tamanho": [janela.width(), janela.height()],
+                "minimo": [janela.minimumWidth(), janela.minimumHeight()],
+                "aba": abas.currentIndex() if abas else None,
+                "rolagem_vertical_max": pagina.verticalScrollBar().maximum() if pagina else None,
+                "botoes": botoes,
+            }
+            medidas.append(m)
+            return m
+
+        def falha(texto: str) -> None:
+            falhas.append(f"[{rotulo}] {texto}")
+
+        aberta = gesto("abrir")
+        # (i) nasce inteira dentro da área útil
+        if not dentro(janela.frameGeometry(), util):
+            falha(f"(i) nasce fora da área útil: {aberta['moldura']} em {_ret(util)}")
+        # (vi) o mínimo cabe na área útil
+        if janela.minimumWidth() > util.width() or janela.minimumHeight() > util.height():
+            falha(f"(vi) o mínimo {aberta['minimo']} não cabe em {util.width()}x{util.height()}")
+        # (vii) numa tela em que caiba, a página que abre aparece inteira (sem rolagem)
+        if janela.width() < util.width() and janela.height() < util.height() and aberta["rolagem_vertical_max"]:
+            falha(f"(vii) a página que abre rola ({aberta['rolagem_vertical_max']} px) havendo espaço na tela")
+        tamanho_nascido = aberta["tamanho"]
+        # (iii) nenhum gesto do programa muda o tamanho: trocar de aba, calcular
+        for i in range(abas.count() if abas else 0):
+            abas.setCurrentIndex(i)
+            m = gesto(f"aba {i}")
+            if m["tamanho"] != tamanho_nascido:
+                falha(f"(iii) a aba {i} mudou o tamanho: {tamanho_nascido} → {m['tamanho']}")
+        janela.calcular()
+        m = gesto("calcular")
+        if m["tamanho"] != tamanho_nascido:
+            falha(f"(iii) o cálculo mudou o tamanho: {tamanho_nascido} → {m['tamanho']}")
+        m = gesto("depois do calcular")
+        if m["tamanho"] != tamanho_nascido:
+            falha(f"(iii) o gesto seguinte ao cálculo mudou o tamanho: {tamanho_nascido} → {m['tamanho']}")
+        # (iv) diminuída ao mínimo: a janela DIMINUI de fato (nada de tamanho fixo), a página rola, os botões ficam
+        janela.resize(janela.minimumSize())
+        m = gesto("diminuir")
+        for eixo, nome_eixo, piso in ((0, "largura", MINIMO_JANELA.width()), (1, "altura", MINIMO_JANELA.height())):
+            if tamanho_nascido[eixo] > piso and m["tamanho"][eixo] >= tamanho_nascido[eixo]:
+                falha(f"(iv) a {nome_eixo} não diminui: {tamanho_nascido} → {m['tamanho']} (tamanho fixo?)")
+        if not m["rolagem_vertical_max"]:
+            falha("(iv) diminuída ao mínimo, a página não rola")
+        antes_de_maximizar = m["tamanho"]
+        # (v) o usuário maximiza (a janela cresce em todo eixo em que havia espaço) e restaura (volta ao de antes)
+        janela.showMaximized()
+        m = gesto("maximizar")
+        for eixo, nome_eixo, espaco in ((0, "largura", util.width()), (1, "altura", util.height())):
+            if antes_de_maximizar[eixo] < espaco and m["tamanho"][eixo] <= antes_de_maximizar[eixo]:
+                falha(f"(v) maximizar não aumentou a {nome_eixo}: {antes_de_maximizar} → {m['tamanho']}")
+        janela.showNormal()
+        m = gesto("restaurar")
+        if m["tamanho"] != antes_de_maximizar:
+            falha(f"(v) restaurar não voltou ao tamanho de antes: {antes_de_maximizar} → {m['tamanho']}")
+        # (ii) os botões de diálogo: visíveis, dentro da janela e da área útil, em TODO gesto
+        for medida in medidas[inicio:]:
+            for b in medida["botoes"]:
+                if not (b["visivel"] and b["na_janela"] and b["na_area_util"]):
+                    falha(f"(ii) botão «{b['texto']}» fora do alcance no gesto «{medida['gesto']}»: {b}")
+        janela.close()
+        app.processEvents()
+
+    dialogos = (("exemplo", principal.acao_exemplo), ("erosao", principal.acao_erosao))
+    for rotulo, acao in dialogos:
+        medir_dialogo(rotulo, acao)
     principal.close()
     app.processEvents()
     try:

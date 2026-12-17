@@ -5,7 +5,7 @@ import ast
 from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parents[2]
-CAMADAS_SEM_GUI = ["core"]  # acrescente aqui cada pacote de domínio novo
+CAMADAS_SEM_GUI = ["core", "idiomas"]  # acrescente aqui cada pacote de domínio novo
 PROIBIDOS = ("gui", "PyQt6", "PyQt5", "PySide6", "PySide2", "matplotlib.pyplot")
 
 

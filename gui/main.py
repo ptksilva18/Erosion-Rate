@@ -11,6 +11,11 @@ O leiaute (docs/ARQUITETURA.md, «A janela principal»):
 Os docks movem-se, empilham-se e fecham-se; a geometria grava-se ao sair e volta ao abrir. Sem
 geometria gravada, a janela nasce em 85 % da área útil, centrada. O mínimo cabe na menor área útil
 prevista (1366 × 728 a 125 %).
+
+A língua (português, inglês, espanhol) escolhe-se em View → Language e grava-se nas configurações; todo texto
+da tela vem de idiomas/ (D-2026-12-17-2). Os nomes internos dos docks e da barra (o saveState) são fixos,
+independentes da língua — senão o leiaute gravado se perderia ao trocar de língua.
+O cálculo de erosão abre em Tools → Erosion calculation…; o caso fica no projeto (dados["caso_erosao"]).
 """
 from __future__ import annotations
 
@@ -18,7 +23,7 @@ import sys
 from pathlib import Path
 
 from PyQt6.QtCore import QByteArray, QSettings, QSize, Qt
-from PyQt6.QtGui import QAction, QCloseEvent, QGuiApplication, QKeySequence
+from PyQt6.QtGui import QAction, QActionGroup, QCloseEvent, QGuiApplication, QKeySequence
 from PyQt6.QtWidgets import (
     QApplication,
     QComboBox,
@@ -39,10 +44,17 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
+from core.dnv.avisos import ErroEntrada
+from core.dnv.caso import Caso
+from core.dnv.resultado import Resultado
 from core.projeto import Projeto, carregar, salvar
+from core.versao_modelo import MODEL_VERSION
+from gui.dialogs.erosao import JanelaErosao
 from gui.dialogs.exemplo import JanelaExemplo
 from gui.widgets.accessible_window import area_rolavel, formulario, rotulo_longo
+from gui.widgets.formatacao import linhas_intermediarios, linhas_saidas, textos_avisos
 from gui.widgets.mensagens import PainelMensagens
+from idiomas import LINGUAS, NOMES, PADRAO, Tradutor
 
 TITULO = "Erosion Rate"  # o nome do programa
 ORGANIZACAO = "Erosion Rate"  # a chave das configurações gravadas
@@ -50,28 +62,34 @@ MINIMO_PRINCIPAL = QSize(800, 500)
 FRACAO_INICIAL = 0.85
 FRACAO_LATERAL = 0.18   # a largura inicial dos docks Project e Properties
 FRACAO_MENSAGENS = 0.22  # a altura inicial do dock Messages — a área de trabalho é a MAIOR
+CHAVE_CASO = "caso_erosao"
 
 
 class PainelResultados(QWidget):
-    """Os resultados prontos e selecionáveis: escolhe-se a variável no combobox, a tabela mostra os valores."""
+    """Os resultados prontos e selecionáveis: escolhe-se a variável no combobox, a tabela mostra os valores.
+    A 1.ª coluna é a posição (número) ou o nome da grandeza (texto); a 2.ª, o valor em repr (precisão total)."""
 
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
-        self._series: dict[str, list[tuple[float, float]]] = {}
+        self._series: dict[str, list[tuple[float | str, float]]] = {}
         self.variavel = QComboBox()
         self.tabela = QTableWidget(0, 2)
         self.tabela.setHorizontalHeaderLabels(["Position", "Value"])
         self.tabela.horizontalHeader().setStretchLastSection(True)
+        self.rotulo_variavel = QLabel("Variable:")
         topo = QHBoxLayout()
-        topo.addWidget(QLabel("Variable:"))
+        topo.addWidget(self.rotulo_variavel)
         topo.addWidget(self.variavel, 1)
         coluna = QVBoxLayout(self)
         coluna.addLayout(topo)
         coluna.addWidget(self.tabela, 1)
         self.variavel.currentTextChanged.connect(self._mostrar)
 
-    def definir(self, series: dict[str, list[tuple[float, float]]]) -> None:
+    def definir(self, series: dict[str, list[tuple[float | str, float]]],
+                cabecalhos: tuple[str, str] | None = None) -> None:
         self._series = dict(series)
+        if cabecalhos is not None:
+            self.tabela.setHorizontalHeaderLabels(list(cabecalhos))
         self.variavel.blockSignals(True)
         self.variavel.clear()
         self.variavel.addItems(list(self._series))
@@ -82,7 +100,7 @@ class PainelResultados(QWidget):
         pontos = self._series.get(nome, [])
         self.tabela.setRowCount(len(pontos))
         for i, (x, y) in enumerate(pontos):
-            self.tabela.setItem(i, 0, QTableWidgetItem(repr(x)))
+            self.tabela.setItem(i, 0, QTableWidgetItem(x if isinstance(x, str) else repr(x)))
             self.tabela.setItem(i, 1, QTableWidgetItem(repr(y)))
 
 
@@ -90,9 +108,12 @@ class MainWindow(QMainWindow):
     def __init__(self, configuracoes: QSettings | None = None) -> None:
         super().__init__()
         self.configuracoes = configuracoes or QSettings(ORGANIZACAO, TITULO)
+        lingua = self.configuracoes.value("idioma", PADRAO)
+        self.t = Tradutor(lingua if isinstance(lingua, str) else PADRAO)
         self.projeto = Projeto()
         self.caminho: Path | None = None
-        self.dialogo_aberto: JanelaExemplo | None = None
+        self.dialogo_aberto: JanelaExemplo | JanelaErosao | None = None
+        self.ultimo_resultado: Resultado | None = None
         self.setWindowTitle(TITULO)
         self.setMinimumSize(MINIMO_PRINCIPAL)
         self.setDockOptions(
@@ -112,37 +133,37 @@ class MainWindow(QMainWindow):
         # os docks
         self.arvore = QTreeWidget()
         self.arvore.setHeaderHidden(True)  # o título do dock já diz «Project»
-        QTreeWidgetItem(self.arvore, ["(empty project)"])
-        self.dock_projeto = self._dock("Project", self.arvore, Qt.DockWidgetArea.LeftDockWidgetArea)
+        self.item_raiz = QTreeWidgetItem(self.arvore, ["(empty project)"])
+        self.dock_projeto = self._dock("dock_project", self.arvore, Qt.DockWidgetArea.LeftDockWidgetArea)
         propriedades = QWidget()
         self.form_propriedades = formulario()
         propriedades.setLayout(self.form_propriedades)
-        self.form_propriedades.addRow(rotulo_longo("Select an object to edit its properties."))  # quebra a linha
+        self.rotulo_propriedades = rotulo_longo("")  # quebra a linha
+        self.form_propriedades.addRow(self.rotulo_propriedades)
         self.dock_propriedades = self._dock(
-            "Properties", area_rolavel(propriedades), Qt.DockWidgetArea.RightDockWidgetArea
+            "dock_properties", area_rolavel(propriedades), Qt.DockWidgetArea.RightDockWidgetArea
         )
         self.mensagens = PainelMensagens()
-        self.dock_mensagens = self._dock("Messages", self.mensagens, Qt.DockWidgetArea.BottomDockWidgetArea)
+        self.dock_mensagens = self._dock("dock_messages", self.mensagens, Qt.DockWidgetArea.BottomDockWidgetArea)
         # os menus, a barra de ferramentas e a barra de estado
         self._menus()
         self.estado_projeto = QLabel()
         self.estado_unidades = QLabel()
         self.statusBar().addPermanentWidget(self.estado_projeto)
         self.statusBar().addPermanentWidget(self.estado_unidades)
-        self._atualizar_estado()
-        self.statusBar().showMessage("Ready")
+        self._traduzir()
         self._restaurar_geometria()
 
     # ---- montagem -------------------------------------------------------------------------------
-    def _dock(self, titulo: str, widget: QWidget, area: Qt.DockWidgetArea) -> QDockWidget:
-        dock = QDockWidget(titulo, self)
-        dock.setObjectName(f"dock_{titulo.lower()}")  # o saveState precisa do nome
+    def _dock(self, nome_interno: str, widget: QWidget, area: Qt.DockWidgetArea) -> QDockWidget:
+        dock = QDockWidget(self)
+        dock.setObjectName(nome_interno)  # o saveState precisa do nome — fixo, independente da língua
         dock.setWidget(widget)
         self.addDockWidget(area, dock)
         return dock
 
-    def _acao(self, texto: str, gatilho, atalho: QKeySequence.StandardKey | None = None) -> QAction:
-        acao = QAction(texto, self)
+    def _acao(self, gatilho, atalho: QKeySequence.StandardKey | None = None) -> QAction:
+        acao = QAction(self)
         if atalho is not None:
             acao.setShortcut(QKeySequence(atalho))
         acao.triggered.connect(gatilho)
@@ -150,29 +171,85 @@ class MainWindow(QMainWindow):
 
     def _menus(self) -> None:
         barra = self.menuBar()
-        arquivo = barra.addMenu("&File")
-        self.acao_novo = self._acao("&New", self.novo_projeto, QKeySequence.StandardKey.New)
-        self.acao_abrir = self._acao("&Open…", self.abrir_projeto, QKeySequence.StandardKey.Open)
-        self.acao_salvar = self._acao("&Save", self.salvar_projeto, QKeySequence.StandardKey.Save)
-        self.acao_salvar_como = self._acao("Save &As…", self.salvar_projeto_como, QKeySequence.StandardKey.SaveAs)
-        self.acao_sair = self._acao("E&xit", self.close, QKeySequence.StandardKey.Quit)
+        self.menu_arquivo = barra.addMenu("")
+        self.acao_novo = self._acao(self.novo_projeto, QKeySequence.StandardKey.New)
+        self.acao_abrir = self._acao(self.abrir_projeto, QKeySequence.StandardKey.Open)
+        self.acao_salvar = self._acao(self.salvar_projeto, QKeySequence.StandardKey.Save)
+        self.acao_salvar_como = self._acao(self.salvar_projeto_como, QKeySequence.StandardKey.SaveAs)
+        self.acao_sair = self._acao(self.close, QKeySequence.StandardKey.Quit)
         for acao in (self.acao_novo, self.acao_abrir, self.acao_salvar, self.acao_salvar_como):
-            arquivo.addAction(acao)
-        arquivo.addSeparator()
-        arquivo.addAction(self.acao_sair)
-        barra.addMenu("&Edit")
-        exibir = barra.addMenu("&View")
+            self.menu_arquivo.addAction(acao)
+        self.menu_arquivo.addSeparator()
+        self.menu_arquivo.addAction(self.acao_sair)
+        self.menu_editar = barra.addMenu("")
+        self.menu_exibir = barra.addMenu("")
         for dock in (self.dock_projeto, self.dock_propriedades, self.dock_mensagens):
-            exibir.addAction(dock.toggleViewAction())
-        ferramentas = barra.addMenu("&Tools")
-        self.acao_exemplo = self._acao("Example dialog…", self.abrir_exemplo)
-        ferramentas.addAction(self.acao_exemplo)
-        ajuda = barra.addMenu("&Help")
-        ajuda.addAction(self._acao("&About", self.sobre))
+            self.menu_exibir.addAction(dock.toggleViewAction())
+        self.menu_exibir.addSeparator()
+        self.menu_idioma = self.menu_exibir.addMenu("")
+        self.grupo_idioma = QActionGroup(self)
+        self.acoes_idioma: dict[str, QAction] = {}
+        for lingua in LINGUAS:
+            acao = QAction(NOMES[lingua], self, checkable=True)
+            acao.setChecked(lingua == self.t.lingua)
+            acao.triggered.connect(lambda _marcada, l=lingua: self.definir_idioma(l))
+            self.grupo_idioma.addAction(acao)
+            self.menu_idioma.addAction(acao)
+            self.acoes_idioma[lingua] = acao
+        self.menu_ferramentas = barra.addMenu("")
+        self.acao_erosao = self._acao(self.abrir_erosao)
+        self.acao_exemplo = self._acao(self.abrir_exemplo)
+        self.menu_ferramentas.addAction(self.acao_erosao)
+        self.menu_ferramentas.addAction(self.acao_exemplo)
+        self.menu_ajuda = barra.addMenu("")
+        self.acao_sobre = self._acao(self.sobre)
+        self.menu_ajuda.addAction(self.acao_sobre)
         ferramentas_barra = self.addToolBar("Main")
         ferramentas_barra.setObjectName("toolbar_main")
         for acao in (self.acao_novo, self.acao_abrir, self.acao_salvar):
             ferramentas_barra.addAction(acao)
+
+    # ---- a língua -------------------------------------------------------------------------------
+    def _traduzir(self) -> None:
+        """Todos os textos da janela principal na língua atual."""
+        t = self.t
+        textos = (
+            (self.menu_arquivo, "ui.menu.arquivo"), (self.menu_editar, "ui.menu.editar"),
+            (self.menu_exibir, "ui.menu.exibir"), (self.menu_ferramentas, "ui.menu.ferramentas"),
+            (self.menu_ajuda, "ui.menu.ajuda"), (self.menu_idioma, "ui.menu.idioma"),
+        )
+        for menu, chave in textos:
+            menu.setTitle(t(chave))
+        for acao, chave in ((self.acao_novo, "ui.acao.novo"), (self.acao_abrir, "ui.acao.abrir"),
+                            (self.acao_salvar, "ui.acao.salvar"), (self.acao_salvar_como, "ui.acao.salvar_como"),
+                            (self.acao_sair, "ui.acao.sair"), (self.acao_erosao, "ui.acao.erosao"),
+                            (self.acao_exemplo, "ui.acao.exemplo"), (self.acao_sobre, "ui.acao.sobre")):
+            acao.setText(t(chave))
+        self.dock_projeto.setWindowTitle(t("ui.dock.projeto"))
+        self.dock_propriedades.setWindowTitle(t("ui.dock.propriedades"))
+        self.dock_mensagens.setWindowTitle(t("ui.dock.mensagens"))
+        self.abas_centrais.setTabText(0, t("ui.aba.modelo"))
+        self.abas_centrais.setTabText(1, t("ui.aba.resultados"))
+        self.rotulo_propriedades.setText(t("ui.selecione_objeto"))
+        self.resultados.rotulo_variavel.setText(t("ui.resultados.variavel"))
+        self.mensagens.definir_textos(t("ui.msg.titulo_avisos"), t("ui.msg.nenhum"), t("ui.msg.avisos"),
+                                      t("ui.msg.registro"))
+        self._atualizar_arvore()
+        self._atualizar_estado()
+        if self.ultimo_resultado is not None:
+            self._mostrar_resultado(self.ultimo_resultado)
+        else:
+            self.resultados.tabela.setHorizontalHeaderLabels([t("ui.resultados.posicao"), t("ui.resultados.valor")])
+        self.statusBar().showMessage(t("ui.status.pronto"))
+
+    def definir_idioma(self, lingua: str) -> None:
+        if lingua not in LINGUAS:
+            return
+        self.t = Tradutor(lingua)
+        self.configuracoes.setValue("idioma", lingua)
+        self.acoes_idioma[lingua].setChecked(True)
+        self._traduzir()
+        self.mensagens.registrar(self.t("ui.log.idioma", nome=NOMES[lingua]))
 
     # ---- geometria ------------------------------------------------------------------------------
     def _restaurar_geometria(self) -> None:
@@ -199,16 +276,39 @@ class MainWindow(QMainWindow):
     # ---- o projeto ------------------------------------------------------------------------------
     def _atualizar_estado(self) -> None:
         nome = self.caminho.name if self.caminho else self.projeto.nome
-        self.estado_projeto.setText(f"Project: {nome}")
-        self.estado_unidades.setText(f"Units: {self.projeto.unidades}")
+        self.estado_projeto.setText(self.t("ui.status.projeto", nome=nome))
+        self.estado_unidades.setText(self.t("ui.status.unidades", unidades=self.projeto.unidades))
+
+    def _caso_do_projeto(self) -> Caso | None:
+        bruto = self.projeto.dados.get(CHAVE_CASO)
+        if not isinstance(bruto, dict):
+            return None
+        try:
+            return Caso.de_dict(bruto)
+        except (ErroEntrada, TypeError):
+            return None
+
+    def _atualizar_arvore(self) -> None:
+        self.item_raiz.takeChildren()
+        caso = self._caso_do_projeto()
+        if caso is None:
+            self.item_raiz.setText(0, self.t("ui.projeto_vazio"))
+            return
+        self.item_raiz.setText(0, self.caminho.name if self.caminho else self.projeto.nome)
+        QTreeWidgetItem(self.item_raiz, [self.t("ui.caso.no_arvore",
+                                                componente=self.t("componente." + caso.componente))])
+        self.item_raiz.setExpanded(True)
 
     def novo_projeto(self) -> None:
         self.projeto, self.caminho = Projeto(), None
+        self.ultimo_resultado = None
+        self.resultados.definir({})
+        self._atualizar_arvore()
         self._atualizar_estado()
-        self.mensagens.registrar("New project.")
+        self.mensagens.registrar(self.t("ui.log.novo"))
 
     def abrir_projeto(self) -> None:
-        caminho, _ = QFileDialog.getOpenFileName(self, "Open project", "", "Project (*.json)")
+        caminho, _ = QFileDialog.getOpenFileName(self, self.t("ui.dlg.abrir"), "", self.t("ui.dlg.filtro"))
         if caminho:
             self.abrir_arquivo(Path(caminho))
 
@@ -216,25 +316,62 @@ class MainWindow(QMainWindow):
         try:
             self.projeto = carregar(caminho)
         except (OSError, ValueError) as erro:  # o erro vai ao usuário, nunca some
-            QMessageBox.critical(self, "Open project", f"Could not open {caminho.name}: {erro}")
+            QMessageBox.critical(self, self.t("ui.dlg.abrir"), self.t("ui.dlg.erro_abrir", nome=caminho.name,
+                                                                       erro=erro))
             return
         self.caminho = caminho
+        self._atualizar_arvore()
         self._atualizar_estado()
-        self.mensagens.registrar(f"Opened {caminho}.")
+        self.mensagens.registrar(self.t("ui.log.aberto", caminho=caminho))
 
     def salvar_projeto(self) -> None:
         if self.caminho is None:
             self.salvar_projeto_como()
             return
         salvar(self.projeto, self.caminho)
-        self.mensagens.registrar(f"Saved {self.caminho}.")
+        self.mensagens.registrar(self.t("ui.log.salvo", caminho=self.caminho))
 
     def salvar_projeto_como(self) -> None:
-        caminho, _ = QFileDialog.getSaveFileName(self, "Save project", "", "Project (*.json)")
+        caminho, _ = QFileDialog.getSaveFileName(self, self.t("ui.dlg.salvar"), "", self.t("ui.dlg.filtro"))
         if caminho:
             self.caminho = Path(caminho)
             self.salvar_projeto()
             self._atualizar_estado()
+            self._atualizar_arvore()
+
+    # ---- o cálculo de erosão --------------------------------------------------------------------
+    def abrir_erosao(self) -> None:
+        janela = JanelaErosao(self.t, self._caso_do_projeto(), self._ao_calcular, self)
+        janela.accepted.connect(lambda: self._guardar_caso(janela.ler_caso))
+        self.dialogo_aberto = janela
+        janela.open()  # modal sem bloquear o laço de eventos (as réguas usam o mesmo caminho)
+
+    def _guardar_caso(self, ler) -> None:
+        try:
+            caso = ler()
+        except ErroEntrada:
+            return
+        self.projeto.dados[CHAVE_CASO] = caso.para_dict()
+        self._atualizar_arvore()
+
+    def _ao_calcular(self, resultado: Resultado | None, caso: Caso | None) -> None:
+        self.ultimo_resultado = resultado
+        if resultado is None:
+            self.resultados.definir({})
+            return
+        self._mostrar_resultado(resultado)
+        self.mensagens.mostrar_avisos(textos_avisos(resultado.avisos, self.t))
+        self.mensagens.registrar(self.t("ui.log.calculado", componente=self.t("componente." + resultado.componente)))
+        if caso is not None:
+            self.projeto.dados[CHAVE_CASO] = caso.para_dict()
+            self._atualizar_arvore()
+
+    def _mostrar_resultado(self, resultado: Resultado) -> None:
+        t = self.t
+        self.resultados.definir(
+            {t("ui.resultados.saidas"): linhas_saidas(resultado, t),
+             t("ui.resultados.intermediarios"): linhas_intermediarios(resultado, t)},
+            (t("ui.resultados.grandeza"), t("ui.resultados.valor")))
 
     # ---- as janelas -----------------------------------------------------------------------------
     def abrir_exemplo(self) -> None:
@@ -242,7 +379,8 @@ class MainWindow(QMainWindow):
         self.dialogo_aberto.open()  # modal sem bloquear o laço de eventos (as réguas usam o mesmo caminho)
 
     def sobre(self) -> None:
-        QMessageBox.about(self, "About", TITULO)
+        QMessageBox.about(self, self.t("ui.sobre.titulo"), self.t("ui.sobre.texto", nome=TITULO,
+                                                                  versao=MODEL_VERSION))
 
 
 def main() -> int:

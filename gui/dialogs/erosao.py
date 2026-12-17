@@ -1,0 +1,253 @@
+"""A janela do cálculo de erosão (Tools → Erosion calculation…): as entradas de um Caso em quatro abas
+(Componente · Fluido · Areia · Resultados) e o botão Calcular.
+
+Herda JanelaAcessivel (as regras A–H de docs/ARQUITETURA.md): cada aba rola sozinha, OK/Cancel fixos no pé,
+formulários em molduras alinhados entre si (alinhar_formularios), textos longos com rotulo_longo. A conta é do
+domínio (core.dnv.executor); aqui só se lê a tela, chama-se o domínio e mostra-se o resultado. Os avisos do
+cálculo vão ao painel Messages da janela principal (um lugar só), pelo `ao_calcular`; esta janela diz quantos são.
+"""
+from __future__ import annotations
+
+from collections.abc import Callable
+
+from PyQt6.QtCore import Qt
+from PyQt6.QtWidgets import (
+    QCheckBox,
+    QComboBox,
+    QDoubleSpinBox,
+    QFormLayout,
+    QGroupBox,
+    QLabel,
+    QPushButton,
+    QTableWidget,
+    QTableWidgetItem,
+    QVBoxLayout,
+    QWidget,
+)
+
+from core.dnv import agentes, areia, caso as modulo_caso, executor, fator_geometria, materiais
+from core.dnv.avisos import ErroEntrada
+from core.dnv.caso import Caso
+from core.dnv.resultado import Resultado
+from gui.widgets import campos_erosao as ce
+from gui.widgets.accessible_window import (
+    JanelaAcessivel,
+    alinhar_formularios,
+    campo_escolha,
+    campo_numerico,
+    formulario,
+    rotulo_longo,
+)
+from gui.widgets.formatacao import linhas_intermediarios, linhas_saidas, texto_erro
+from idiomas import Tradutor
+
+AoCalcular = Callable[[Resultado | None, Caso | None], None]
+
+
+class JanelaErosao(JanelaAcessivel):
+    def __init__(self, t: Tradutor, caso: Caso | None = None, ao_calcular: AoCalcular | None = None,
+                 parent: QWidget | None = None) -> None:
+        super().__init__(t("ui.ero.titulo"), parent)
+        self.t = t
+        self.ao_calcular = ao_calcular
+        self.caixas: dict[str, QDoubleSpinBox] = {}
+        self.marcas: dict[str, QCheckBox] = {}
+        self.linhas: dict[str, QWidget] = {}
+        self.formularios: list[QFormLayout] = []
+        self.resultado: Resultado | None = None
+        self._form_de: dict[str, QFormLayout] = {}
+        self._montar_componente()
+        self._montar_fluido()
+        self._montar_areia()
+        self._montar_resultados()
+        alinhar_formularios(*self.formularios)
+        self.preencher(caso or Caso())
+        for combo in (self.componente, self.arranjo, self.modo, self.unidade_areia):
+            combo.currentIndexChanged.connect(self._atualizar_visibilidade)
+
+    # ---- montagem -------------------------------------------------------------------------------
+    def _nova_moldura(self, titulo: str, coluna: QVBoxLayout) -> QFormLayout:
+        """Uma moldura (QGroupBox) com o formulário padrão. (Não confundir com JanelaAcessivel._moldura, a
+        borda da janela.)"""
+        moldura = QGroupBox(self.t(titulo))
+        form = formulario()
+        moldura.setLayout(form)
+        coluna.addWidget(moldura)
+        self.formularios.append(form)
+        return form
+
+    def _escolha(self, form: QFormLayout, rotulo: str, prefixo: str, chaves: tuple[str, ...]) -> QComboBox:
+        linha, caixa = campo_escolha([])
+        for chave in chaves:
+            caixa.addItem(self.t(prefixo + chave), chave)
+        form.addRow(self.t(rotulo), linha)
+        return caixa
+
+    def _numerico(self, form: QFormLayout, nome: str) -> None:
+        spec = ce.CAMPOS[nome]
+        linha, caixa = campo_numerico(0.0, spec.unidade or " ", decimais=spec.decimais, minimo=spec.minimo,
+                                      maximo=spec.maximo)
+        if spec.opcional:
+            marca = QCheckBox(self.t("ui.ero.informado"))
+            marca.toggled.connect(caixa.setEnabled)
+            linha.layout().insertWidget(linha.layout().count() - 1, marca)
+            self.marcas[nome] = marca
+        form.addRow(self.t(spec.rotulo), linha)
+        self.caixas[nome] = caixa
+        self.linhas[nome] = linha
+        self._form_de[nome] = form
+
+    def _montar_componente(self) -> None:
+        pagina = QWidget()
+        coluna = QVBoxLayout(pagina)
+        form = self._nova_moldura("ui.ero.grupo.componente", coluna)
+        self.componente = self._escolha(form, "ui.campo.componente", "componente.", modulo_caso.COMPONENTES)
+        self.material = self._escolha(form, "ui.campo.material", "material.", materiais.CHAVES)
+        self.agente = self._escolha(form, "ui.campo.agente", "agente.", agentes.CHAVES)
+        self.arranjo = self._escolha(form, "ui.campo.arranjo", "arranjo.", fator_geometria.CHAVES)
+        self._numerico(form, "gf_valor")
+        self.form_componente = form
+        geo = self._nova_moldura("ui.ero.grupo.geometria", coluna)
+        for nome in ("d", "r", "d2", "alfa_reducao", "alfa_solda", "h_solda", "alfa_sonda", "mbr", "gf_carcaca",
+                     "t_fita_mm", "fracao_toleravel", "r_galeria", "folga", "h_galeria"):
+            self._numerico(geo, nome)
+        self.f_conservador = QCheckBox(self.t("ui.campo.f_conservador"))
+        geo.addRow("", self.f_conservador)
+        self.form_geometria = geo
+        coluna.addStretch(1)
+        self.adicionar_aba(pagina, self.t("ui.ero.aba.componente"))
+
+    def _montar_fluido(self) -> None:
+        pagina = QWidget()
+        coluna = QVBoxLayout(pagina)
+        form = self._nova_moldura("ui.ero.grupo.modo", coluna)
+        self.modo = self._escolha(form, "ui.campo.modo_fluido", "modo.", modulo_caso.MODOS_FLUIDO)
+        fases = self._nova_moldura("ui.ero.grupo.fases", coluna)
+        for nome in ce.FASES:
+            self._numerico(fases, nome)
+        self.moldura_fases = fases.parentWidget()
+        bo = self._nova_moldura("ui.ero.grupo.black_oil", coluna)
+        for nome in ce.BLACK_OIL:
+            self._numerico(bo, nome)
+        self.moldura_black_oil = bo.parentWidget()
+        coluna.addStretch(1)
+        self.adicionar_aba(pagina, self.t("ui.ero.aba.fluido"))
+
+    def _montar_areia(self) -> None:
+        pagina = QWidget()
+        coluna = QVBoxLayout(pagina)
+        part = self._nova_moldura("ui.ero.grupo.particula", coluna)
+        self._numerico(part, "d_p_um")
+        self._numerico(part, "rho_p")
+        carga = self._nova_moldura("ui.ero.grupo.carga", coluna)
+        self.unidade_areia = self._escolha(carga, "ui.campo.unidade_areia", "unidade.", areia.CHAVES)
+        self._numerico(carga, "carga_areia")
+        self._numerico(carga, "massa_total_ton")
+        self.rotulo_unidade_carga = self.linhas["carga_areia"].findChild(QLabel)
+        coluna.addStretch(1)
+        self.adicionar_aba(pagina, self.t("ui.ero.aba.areia"))
+
+    def _montar_resultados(self) -> None:
+        pagina = QWidget()
+        coluna = QVBoxLayout(pagina)
+        self.botao_calcular = QPushButton(self.t("ui.ero.calcular"))
+        coluna.addWidget(self.botao_calcular, 0, Qt.AlignmentFlag.AlignLeft)
+        self.tabela = QTableWidget(0, 2)
+        self.tabela.setHorizontalHeaderLabels([self.t("ui.resultados.grandeza"), self.t("ui.resultados.valor")])
+        self.tabela.horizontalHeader().setStretchLastSection(True)
+        self.tabela.setMinimumHeight(220)  # o mínimo FUNCIONAL (regra H)
+        coluna.addWidget(self.tabela, 1)
+        self.situacao = rotulo_longo("")
+        coluna.addWidget(self.situacao)
+        coluna.addWidget(rotulo_longo(self.t("ui.ero.nota_precisao")))
+        self.botao_calcular.clicked.connect(self.calcular)
+        self.adicionar_aba(pagina, self.t("ui.ero.aba.resultados"))
+
+    # ---- a tela ↔ o Caso ----------------------------------------------------------------------
+    @staticmethod
+    def _escolher(combo: QComboBox, chave: str) -> None:
+        indice = combo.findData(chave)
+        if indice >= 0:
+            combo.setCurrentIndex(indice)
+
+    def preencher(self, caso: Caso) -> None:
+        self._escolher(self.componente, caso.componente)
+        self._escolher(self.material, caso.material)
+        self._escolher(self.agente, caso.agente)
+        self._escolher(self.arranjo, caso.arranjo)
+        self._escolher(self.modo, caso.modo_fluido)
+        self._escolher(self.unidade_areia, caso.unidade_areia)
+        for nome, caixa in self.caixas.items():
+            valor = getattr(caso, nome)
+            if nome in self.marcas:
+                self.marcas[nome].setChecked(valor is not None)
+                caixa.setEnabled(valor is not None)
+            if valor is not None:
+                caixa.setValue(float(valor))
+        if caso.gf_valor is None:
+            self.caixas["gf_valor"].setValue(fator_geometria.FORA_DO_PLANO_PADRAO)
+        self.f_conservador.setChecked(caso.f_conservador)
+        self._atualizar_visibilidade()
+
+    def ler_caso(self) -> Caso:
+        valores: dict[str, object] = {
+            "componente": self.componente.currentData(), "material": self.material.currentData(),
+            "agente": self.agente.currentData(), "arranjo": self.arranjo.currentData(),
+            "modo_fluido": self.modo.currentData(), "unidade_areia": self.unidade_areia.currentData(),
+            "f_conservador": self.f_conservador.isChecked(),
+        }
+        for nome, caixa in self.caixas.items():
+            if nome in self.marcas and not self.marcas[nome].isChecked():
+                valores[nome] = None
+            else:
+                valores[nome] = caixa.value()
+        if valores["arranjo"] not in ce.GF_COM_VALOR:
+            valores["gf_valor"] = None
+        return Caso.de_dict(valores)
+
+    # ---- visibilidade ---------------------------------------------------------------------------
+    def _atualizar_visibilidade(self) -> None:
+        comp = self.componente.currentData()
+        usados = set(ce.GEOMETRIA[comp])
+        for nome in ("d", "r", "d2", "alfa_reducao", "alfa_solda", "h_solda", "alfa_sonda", "mbr", "gf_carcaca",
+                     "t_fita_mm", "fracao_toleravel", "r_galeria", "folga", "h_galeria"):
+            self.form_geometria.setRowVisible(self.linhas[nome], nome in usados)
+        self.form_geometria.setRowVisible(self.f_conservador, "f_conservador" in usados)
+        rotulo_d = self.form_geometria.labelForField(self.linhas["d"])
+        if isinstance(rotulo_d, QLabel):
+            rotulo_d.setText(self.t(ce.ROTULO_D.get(comp, "ui.campo.d")))
+        self.form_componente.setRowVisible(self.material.parentWidget(), comp in ce.USA_MATERIAL)
+        self.form_componente.setRowVisible(self.arranjo.parentWidget(), comp in ce.USA_GF)
+        self.form_componente.setRowVisible(self.linhas["gf_valor"], comp in ce.USA_GF
+                                           and self.arranjo.currentData() in ce.GF_COM_VALOR)
+        modo = self.modo.currentData()
+        self.moldura_fases.setVisible(modo != "black_oil")
+        form_fases = self._form_de["v_ls"]
+        for nome in ce.FASES:
+            form_fases.setRowVisible(self.linhas[nome], nome in ce.POR_MODO[modo])
+        self.moldura_black_oil.setVisible(modo == "black_oil")
+        if self.rotulo_unidade_carga is not None:
+            self.rotulo_unidade_carga.setText(self.t("unidade." + self.unidade_areia.currentData()))
+
+    # ---- o cálculo ------------------------------------------------------------------------------
+    def calcular(self) -> None:
+        self.tabela.setRowCount(0)
+        try:
+            caso = self.ler_caso()
+            res = executor.calcular(caso)
+        except ErroEntrada as erro:
+            self.resultado = None
+            self.situacao.setText(texto_erro(erro, self.t))
+            if self.ao_calcular is not None:
+                self.ao_calcular(None, None)
+            return
+        self.resultado = res
+        linhas = linhas_saidas(res, self.t) + linhas_intermediarios(res, self.t)
+        self.tabela.setRowCount(len(linhas))
+        for i, (nome, valor) in enumerate(linhas):
+            self.tabela.setItem(i, 0, QTableWidgetItem(nome))
+            self.tabela.setItem(i, 1, QTableWidgetItem(repr(valor)))
+        n = len(res.avisos)
+        self.situacao.setText(self.t("ui.ero.n_avisos", n=n) if n else self.t("ui.ero.sem_avisos"))
+        if self.ao_calcular is not None:
+            self.ao_calcular(res, caso)
