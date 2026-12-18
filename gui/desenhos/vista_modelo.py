@@ -12,7 +12,18 @@ from __future__ import annotations
 from pathlib import Path
 
 from PyQt6.QtCore import QRectF, QSize, Qt
-from PyQt6.QtGui import QColor, QImage, QPageLayout, QPageSize, QPainter, QPdfWriter, QResizeEvent, QWheelEvent
+from PyQt6.QtGui import (
+    QColor,
+    QIcon,
+    QImage,
+    QPageLayout,
+    QPageSize,
+    QPainter,
+    QPdfWriter,
+    QPixmap,
+    QResizeEvent,
+    QWheelEvent,
+)
 from PyQt6.QtSvg import QSvgGenerator
 from PyQt6.QtWidgets import (
     QFileDialog,
@@ -31,14 +42,20 @@ from PyQt6.QtWidgets import (
 from core.dnv.avisos import ErroEntrada
 from core.dnv.caso import Caso
 from core.geometria.desenho_componente import desenhar as desenhar_caso
+from core.dnv.rota import ResultadoRota
+from core.geometria import isometrico
 from core.geometria.primitivas import Desenho
+from core.geometria.rota import Rota, deflexoes, itens
 from gui.desenhos import cena as cena_qt
+from gui.desenhos import escala
+from gui.widgets.formatacao import nome_item_rota, texto_motivo, unidade
 from gui.widgets.accessible_window import rotulo_longo
 from gui.widgets.colunas import largura_coluna, sem_quebra
 from idiomas import Tradutor
 
 MINIMO_VISTA = QSize(240, 160)    # o mínimo FUNCIONAL do desenho (regra H)
 MINIMO_LEGENDA = 90
+MAXIMO_LINHAS_LEGENDA = 8         # acima disso a legenda rola (a rota: uma linha por componente)
 COLUNAS_MEDIDAS = (0, 1)  # a grandeza e o valor, inteiros (BUGS.md §11); a unidade fica com a sobra
 LARGURA_PNG = 2400                # px da imagem exportada (o lado maior)
 FATOR_ZOOM = 1.15                 # por passo da roda do mouse
@@ -85,6 +102,9 @@ class VistaModelo(QWidget):
         super().__init__(parent)
         self.t = t
         self.caso: Caso | None = None
+        self.rota: Rota | ErroEntrada | None = None       # a rota mostrada (None = o componente de um caso)
+        self.resultado_rota: ResultadoRota | None = None
+        self.cores: dict[int, str] = {}                     # a cor de cada componente da rota, pela E_L,y
         self.desenho: Desenho | None = None
         self.textos_cotas: list[str] = []
         self.cena = QGraphicsScene(self)
@@ -112,9 +132,11 @@ class VistaModelo(QWidget):
         self.traduzir(t)
 
     def _ajustar_legenda(self) -> None:
-        """A altura da legenda é a das suas linhas (todas à vista), nunca abaixo do mínimo funcional."""
+        """A altura da legenda é a das suas linhas, nunca abaixo do mínimo funcional e nunca acima de
+        MAXIMO_LINHAS_LEGENDA linhas: a rota tem uma linha por componente, e a legenda inteira à vista espremia o
+        desenho (captura da fase 3); além do teto, a legenda rola e o desenho continua a área de trabalho."""
         cabecalho = self.legenda.horizontalHeader().sizeHint().height()
-        linhas = sum(self.legenda.rowHeight(i) for i in range(self.legenda.rowCount()))
+        linhas = sum(self.legenda.rowHeight(i) for i in range(min(self.legenda.rowCount(), MAXIMO_LINHAS_LEGENDA)))
         self.legenda.setFixedHeight(max(MINIMO_LEGENDA, cabecalho + linhas + 2 * self.legenda.frameWidth()))
 
     # ---- os textos ------------------------------------------------------------------------------
@@ -124,13 +146,17 @@ class VistaModelo(QWidget):
         self.botao_exportar.setText(t("ui.des.exportar"))
         self.legenda.setHorizontalHeaderLabels([t("ui.resultados.grandeza"), t("ui.resultados.valor"),
                                                 t("ui.des.unidade")])
-        self.mostrar(self.caso)
+        if self.rota is not None:
+            self.mostrar_rota(self.rota, self.resultado_rota)
+        else:
+            self.mostrar(self.caso)
 
     # ---- o desenho ------------------------------------------------------------------------------
     def mostrar(self, caso: Caso | None) -> None:
         """Desenha o componente do caso; sem caso, a vista fica vazia com o convite; com erro, o erro."""
         t = self.t
         self.caso = caso
+        self.rota, self.resultado_rota, self.cores = None, None, {}
         self.desenho = None
         self.textos_cotas = []
         self.cena.clear()
@@ -161,6 +187,59 @@ class VistaModelo(QWidget):
         self.legenda.horizontalHeader().setStretchLastSection(True)
         self._ajustar_legenda()
         self.notas.setText("\n".join(t(chave) for chave in desenho.notas))
+        self.botao_exportar.setEnabled(True)
+        self.vista.ajustar()
+
+    # ---- o isométrico da rota -------------------------------------------------------------------
+    def mostrar_rota(self, rota: Rota | ErroEntrada, resultado: ResultadoRota | None) -> None:
+        """O isométrico da rota (core/geometria/isometrico.py). Com o cálculo, cada componente pintado pela E_L,y
+        (gui/desenhos/escala.py) e a legenda com o valor exato e a cor de cada um; sem ele, tudo neutro."""
+        t = self.t
+        self.caso = None
+        self.rota, self.resultado_rota = rota, resultado
+        self.desenho = None
+        self.textos_cotas = []
+        self.cores = {}
+        self.cena.clear()
+        self.legenda.setRowCount(0)
+        if isinstance(rota, ErroEntrada):
+            self.titulo.setText(t("ui.des.erro", erro=texto_motivo(rota, t)))
+            self.notas.setText("")
+            self.botao_exportar.setEnabled(False)
+            self._ajustar_legenda()
+            return
+        desenho = isometrico.desenhar(rota)
+        self.desenho = desenho
+        self.titulo.setText(t("ui.des.titulo_rota", linha=t("ui.rota.linha." + rota.linha)))
+        taxas = {i: c.resultado.e_ly_mm_ano for i, c in enumerate(resultado.itens)
+                 if c.resultado.e_ly_mm_ano is not None} if resultado is not None else {}
+        self.cores = escala.cores(taxas)
+        self.textos_cotas = cena_qt.desenhar(self.cena, desenho, t, self.cores)
+        linhas: list[tuple[str, str, str, str | None]] = [(t(i.chave), repr(i.valor), i.unidade, None)
+                                                          for i in desenho.legenda]
+        for numero, delta in enumerate(deflexoes(rota), start=1):
+            if delta is not None:
+                linhas.append((t("ui.rota.leg.deflexao", n=numero), repr(delta), "°", None))
+        u = f"{t('res.e_ly_mm_ano')} [{unidade('mm/ano', t)}]"
+        for i, item in enumerate(itens(rota)):
+            valor = taxas.get(i)
+            linhas.append((f"{nome_item_rota(item, t)} — {u}", "" if valor is None else repr(valor),
+                           unidade("mm/ano", t), self.cores.get(i)))
+        self.legenda.setRowCount(len(linhas))
+        for i, (nome, valor, unid, cor) in enumerate(linhas):
+            for j, texto in enumerate((nome, valor, unid)):
+                celula = QTableWidgetItem(texto)
+                if j == 0 and cor is not None:
+                    celula.setIcon(_amostra(cor))
+                self.legenda.setItem(i, j, celula)
+        self.legenda.resizeColumnsToContents()
+        for coluna in COLUNAS_MEDIDAS:
+            self.legenda.setColumnWidth(coluna, largura_coluna(self.legenda, coluna))
+        self.legenda.horizontalHeader().setStretchLastSection(True)
+        self._ajustar_legenda()
+        notas = [t(chave) for chave in desenho.notas]
+        notas.append(t("des.nota.rota_cores") if resultado is not None else t("des.nota.rota_sem_cor"))
+        self.notas.setText("\n".join(notas))
         self.botao_exportar.setEnabled(True)
         self.vista.ajustar()
 
@@ -205,3 +284,10 @@ class VistaModelo(QWidget):
             pintor.end()
         else:
             raise ValueError(sufixo)
+
+
+def _amostra(cor: str) -> QIcon:
+    """O quadradinho da cor de um componente na legenda."""
+    imagem = QPixmap(12, 12)
+    imagem.fill(QColor(cor))
+    return QIcon(imagem)

@@ -1,9 +1,11 @@
-"""A aba Charts: três gráficos do caso do projeto, cada um com os seus controles numa moldura.
+"""A aba Charts: os gráficos do caso do projeto, cada um com os seus controles numa moldura.
 
   Sensitivity — uma saída (E_L,m, E_L,y, E) contra uma entrada variada numa faixa (core.dnv.sensibilidade)
   Life        — E(t) = E_L,y·t e a vida até a espessura admissível (core.dnv.vida)
   F(α)        — a função de ângulo do material com o ângulo de impacto do caso (Eq. 3.3 / 3.4)
   Validation  — o programa contra os ensaios medidos do Apêndice E (core.dnv.validacao); NÃO usa o caso do projeto
+  Route       — a E_L,y de cada componente da rota selecionada (core.dnv.rota, gui/graficos/barras_rota.py); NÃO
+                usa o caso do projeto: recebe o resultado da rota pela janela principal (definir_rota)
 
 Toda conta é do domínio; aqui se lê a tela, pede-se o domínio e desenha-se. O texto abaixo do gráfico traz os
 números exatos (repr): o ponto de operação, a vida, quantos pontos a conta recusou. O gráfico se refaz depois de
@@ -31,6 +33,9 @@ from core.dnv import executor, materiais, sensibilidade, validacao, vida
 from core.dnv.avisos import ErroEntrada
 from core.dnv.caso import Caso
 from core.dnv.resultado import Resultado
+from core.dnv.rota import ResultadoRota
+from gui.desenhos import escala
+from gui.graficos import barras_rota as grafico_barras_rota
 from gui.graficos import f_alfa as grafico_f_alfa
 from gui.graficos import sensibilidade as grafico_sensibilidade
 from gui.graficos import validacao as grafico_validacao
@@ -46,11 +51,11 @@ from gui.widgets.accessible_window import (
     formulario,
     rotulo_longo,
 )
-from gui.widgets.formatacao import SAIDAS, unidade
+from gui.widgets.formatacao import SAIDAS, nome_item_rota, unidade
 from idiomas import Tradutor
 
-TIPOS = ("sensibilidade", "vida", "f_alfa", "validacao")
-SEM_CASO = {"validacao"}   # os gráficos que não dependem do caso do projeto
+TIPOS = ("sensibilidade", "vida", "f_alfa", "validacao", "rota")
+SEM_CASO = {"validacao", "rota"}   # os gráficos que não dependem do caso de erosão selecionado
 PONTOS_PADRAO = 101
 FAIXA_PADRAO = (0.25, 2.0)          # a faixa inicial da sensibilidade: 0.25× e 2× o valor do caso
 ESPESSURA_ADMISSIVEL_PADRAO = 3.0   # [mm] o valor inicial do campo (dado do projeto; o usuário escolhe)
@@ -66,6 +71,8 @@ class PainelGraficos(QWidget):
         self.resultado: Resultado | None = None
         self.pontos: list[sensibilidade.Ponto] = []
         self.validacao: list[validacao.PontoValidacao] = []
+        self.rota: ResultadoRota | None = None          # a rota calculada selecionada (o gráfico de barras)
+        self.barras: list[tuple[str, float]] = []        # (o componente, E_L,y) do último gráfico de barras
         self._rotulos: list[tuple[QLabel, str]] = []
         self._molduras: list[tuple[QGroupBox, str]] = []
         controles = QWidget()
@@ -161,7 +168,7 @@ class PainelGraficos(QWidget):
                     item.widget().setMinimumWidth(0)
         alinhar_formularios(*self._formularios)
         self._visibilidade()
-        if self.resultado is not None or self.pontos or self.validacao:
+        if self.resultado is not None or self.pontos or self.validacao or self.barras:
             self.desenhar()
         elif self.caso is None:
             self.situacao.setText(t("ui.graf.sem_caso"))
@@ -220,6 +227,8 @@ class PainelGraficos(QWidget):
         self.resultado = None
         self.pontos = []
         self.validacao = []
+        self.rota = None
+        self.barras = []
         self._preencher_campos()
         self._faixa_padrao()
         self.tela.eixos_novos()
@@ -237,6 +246,7 @@ class PainelGraficos(QWidget):
         eixos = self.tela.eixos_novos()
         self.pontos = []
         self.validacao = []
+        self.barras = []
         tipo = self.tipo.currentData()
         if self.caso is None and tipo not in SEM_CASO:
             self.situacao.setText(t("ui.graf.sem_caso"))
@@ -245,7 +255,9 @@ class PainelGraficos(QWidget):
         try:
             self.resultado = executor.calcular(self.caso) if tipo not in SEM_CASO else None
             with matplotlib.rc_context(ESTILO):  # o estilo vale na criação de cada texto da figura
-                if tipo == "validacao":
+                if tipo == "rota":
+                    texto = self._rota(eixos)
+                elif tipo == "validacao":
                     texto = self._validacao(eixos)
                 elif tipo == "sensibilidade":
                     texto = self._sensibilidade(eixos)
@@ -314,6 +326,39 @@ class PainelGraficos(QWidget):
         if alfa is None:
             return t("ui.graf.f_conservador", f=f)
         return t("ui.graf.f_texto", alfa=alfa, f=f)
+
+    # ---- a rota ---------------------------------------------------------------------------------
+    def definir_rota(self, rota: ResultadoRota | None) -> None:
+        """A rota calculada selecionada (None = nenhuma): o gráfico passa às barras por componente e desenha."""
+        self.definir_caso(None, False)
+        self.rota = rota
+        if rota is not None:
+            self.tipo.setCurrentIndex(self.tipo.findData("rota"))
+            self.desenhar()
+        else:
+            self.situacao.setText(self.t("ui.graf.sem_rota"))
+
+    def _rota(self, eixos) -> str:
+        t = self.t
+        if self.rota is None:
+            return t("ui.graf.sem_rota")
+        com_taxa = [c for c in self.rota.itens if c.resultado.e_ly_mm_ano is not None]
+        self.barras = [(nome_item_rota(c.item, t), c.resultado.e_ly_mm_ano) for c in com_taxa]
+        if not self.barras:
+            return t("ui.graf.sem_taxa")
+        valores = [v for _, v in self.barras]
+        cores = escala.cores(dict(enumerate(valores)))
+        pior = self.rota.pior
+        indice = (next(i for i, c in enumerate(com_taxa) if c is pior)
+                  if pior is not None and pior.resultado.e_ly_mm_ano > 0.0 else None)
+        grafico_barras_rota.plotar(eixos, [n for n, _ in self.barras], valores, [cores[i] for i in range(len(valores))],
+                                   indice, f"{t('res.e_ly_mm_ano')} [{unidade('mm/ano', t)}]")
+        linhas = [t("ui.graf.rota_linha", item=nome, valor=valor) for nome, valor in self.barras]
+        if indice is not None:
+            linhas.insert(0, t("ui.rota.pior", item=self.barras[indice][0], valor=self.barras[indice][1]))
+        else:
+            linhas.insert(0, t("ui.rota.zero"))
+        return "\n".join(linhas)
 
     def ensaio(self, ponto: validacao.PontoValidacao) -> str:
         """O nome do ensaio na tela (sem o número da tabela da referência: regra 8)."""

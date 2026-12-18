@@ -64,6 +64,7 @@ class NomeAnalise:
     n: int                     # a ordem entre as análises do mesmo tipo
     chave_tipo: str | None     # a chave do nome do tipo; None = um tipo que esta versão não conhece
     componente: str | None     # o componente, na erosão com entradas lidas; None nos outros casos
+    detalhe: str | None = None  # a chave de um detalhe do nome (na rota: a linha, produção ou anular)
 
     def em(self, t: Traduz) -> str:
         if self.nome:
@@ -72,4 +73,6 @@ class NomeAnalise:
             return t("ui.analise.nome.desconhecido", tipo=self.tipo, n=self.n)
         if self.componente is not None:
             return t("ui.analise.nome.erosao", n=self.n, componente=t("componente." + self.componente))
+        if self.detalhe is not None:
+            return t("ui.analise.nome.detalhe", tipo=t(self.chave_tipo), n=self.n, detalhe=t(self.detalhe))
         return t("ui.analise.nome.automatico", tipo=t(self.chave_tipo), n=self.n)

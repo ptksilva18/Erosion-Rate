@@ -106,6 +106,33 @@ def test_properties_do_choke(janela_principal, qapp):
     assert j.graficos.situacao.text() == t("ui.graf.sem_caso")
 
 
+@pytest.mark.parametrize("largura", [350, 260])
+def test_properties_valor_longo_estica_e_nao_corta(qapp, largura):
+    """Captura da fase 3: o valor longo ficava na largura da dica e a linha cortava o texto («Name: Route 1 —»).
+    Cada valor estica até a borda do painel e tem a altura que pede nessa largura."""
+    from PyQt6.QtWidgets import QLabel
+
+    from gui.widgets.accessible_window import area_rolavel
+    from gui.widgets.propriedades import PainelPropriedades
+
+    painel = PainelPropriedades()
+    area = area_rolavel(painel)
+    area.resize(largura, 700)
+    area.show()
+    longo = "Intrusive erosion probe: E_L,y = 0.004921976653605193 mm/year"
+    painel.mostrar([("Analysis", [("Type:", "Route"), ("Name:", "Route 1 — Production line")]),
+                    ("Results", [("Node 1", longo)])], ("Edit…", "Recalculate"), True, True)
+    for _ in range(3):
+        qapp.processEvents()
+    valores = [r for r in painel.findChildren(QLabel) if r.wordWrap() and r.isVisible()]
+    assert [r.text() for r in valores] == ["Route", "Route 1 — Production line", longo]
+    direita = {r.mapTo(painel, r.rect().topRight()).x() for r in valores}
+    assert len(direita) == 1                      # todos vão até a mesma borda (a do formulário)
+    for r in valores:
+        assert r.height() >= r.heightForWidth(r.width())
+    area.close()
+
+
 def test_editar_pelo_duplo_clique_e_pelo_botao(janela_principal, qapp):
     j = janela_principal
     a = _nova_erosao(j, qapp, Caso(d=0.2))

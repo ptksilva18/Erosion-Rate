@@ -13,7 +13,21 @@ from PyQt6.QtCore import QLineF, QPointF, QRectF, Qt
 from PyQt6.QtGui import QBrush, QColor, QPainterPath, QPen, QPolygonF
 from PyQt6.QtWidgets import QGraphicsItem, QGraphicsScene, QGraphicsSimpleTextItem
 
-from core.geometria.primitivas import Arco, Circulo, Cota, CotaAngulo, Desenho, Linha, Marca, Peca, Poligono, Seta
+from core.geometria.primitivas import (
+    Arco,
+    Circulo,
+    Cota,
+    CotaAngulo,
+    Desenho,
+    Junta,
+    Linha,
+    Marca,
+    Peca,
+    Poligono,
+    Rotulo,
+    Seta,
+    Tubo,
+)
 from idiomas import Tradutor
 
 MM_POR_M = 1000.0
@@ -30,6 +44,9 @@ ESTILOS: dict[str, tuple[str, float, Qt.PenStyle]] = {
 COR_COTA = "#0f766e"
 COR_SETA = "#2563eb"
 COR_COMPONENTE = "#cbd2d9"
+COR_NEUTRA = "#52606d"  # o trecho e o nó de uma rota sem cor de perda (não calculada, ou nó sem componente)
+COR_ROTULO = "#1f2933"
+LARGURA_TUBO = 5.0      # px: o trecho da rota, grosso para a cor se ver
 FRACAO_SETA = 0.02     # o tamanho da ponta de seta e da marca, em fração da diagonal do desenho
 
 
@@ -68,8 +85,10 @@ def extensao(desenho: Desenho) -> float:
 
 
 def _pontos(peca: Peca) -> list[tuple[float, float]]:
-    if isinstance(peca, (Linha, Seta, Cota)):
+    if isinstance(peca, (Linha, Seta, Cota, Tubo)):
         return [peca.a, peca.b]
+    if isinstance(peca, (Junta, Rotulo)):
+        return [peca.ponto]
     if isinstance(peca, (Arco, Circulo)):
         cx, cy = peca.centro
         return [(cx - peca.raio, cy - peca.raio), (cx + peca.raio, cy + peca.raio)]
@@ -108,13 +127,26 @@ def _arco(rect: QRectF, inicio: float, fim: float) -> QPainterPath:
     return caminho
 
 
-def desenhar(cena: QGraphicsScene, desenho: Desenho, t: Tradutor) -> list[str]:
-    """Põe o desenho na cena (que é limpa antes) e devolve os textos das cotas, na ordem."""
+def desenhar(cena: QGraphicsScene, desenho: Desenho, t: Tradutor, cores: dict[int, str] | None = None) -> list[str]:
+    """Põe o desenho na cena (que é limpa antes) e devolve os textos das cotas, na ordem. `cores`: a cor de cada
+    componente de uma rota (a posição em core.geometria.rota.itens → a cor); o que não tem cor fica neutro."""
     cena.clear()
     tamanho = FRACAO_SETA * extensao(desenho)
+    cores = cores or {}
     textos: list[str] = []
     for peca in desenho.pecas:
-        if isinstance(peca, Linha):
+        if isinstance(peca, Tubo):
+            cena.addLine(QLineF(ponto(peca.a), ponto(peca.b)), _caneta_cor(cores.get(peca.item, COR_NEUTRA),
+                                                                           LARGURA_TUBO))
+        elif isinstance(peca, Junta):
+            c = ponto(peca.ponto)
+            raio = (tamanho if peca.item is not None else tamanho / 2.0) / 2.0
+            cor = cores.get(peca.item, COR_NEUTRA) if peca.item is not None else COR_NEUTRA
+            cena.addEllipse(QRectF(c.x() - raio, c.y() - raio, 2 * raio, 2 * raio), _caneta_cor(COR_ROTULO),
+                            QBrush(QColor(cor)))
+        elif isinstance(peca, Rotulo):
+            _texto(cena, t(peca.chave, **dict(peca.campos)), ponto(peca.ponto), COR_ROTULO)
+        elif isinstance(peca, Linha):
             cena.addLine(QLineF(ponto(peca.a), ponto(peca.b)), caneta(peca.estilo))
         elif isinstance(peca, Arco):
             r = peca.raio * MM_POR_M

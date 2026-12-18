@@ -62,19 +62,32 @@ from core.dnv.avisos import ErroEntrada
 from core.dnv.caso import Caso
 from core.dnv.choke_abertura import Abertura
 from core.dnv.resultado import Resultado
+from core.geometria import rota as rota_geo
 from core.projeto import EXTENSAO, FORMATO, ErroProjeto, Projeto, carregar, salvar
 from core.projeto import texto as texto_projeto
 from core.versao_modelo import MODEL_VERSION
 from gui.desenhos.vista_modelo import VistaModelo
 from gui.dialogs.choke import JanelaChoke
 from gui.dialogs.erosao import JanelaErosao
+from gui.dialogs.rota import JanelaRota, linhas_situacao
 from gui.dialogs.exemplo import JanelaExemplo
 from gui.graficos.painel import PainelGraficos
 from gui.widgets import campos_erosao as ce
 from gui.widgets import icones
 from gui.widgets.accessible_window import area_rolavel
 from gui.widgets.colunas import largura_coluna, sem_quebra
-from gui.widgets.formatacao import aviso_guardado, erro_guardado, linhas_intermediarios, linhas_saidas, textos_avisos
+from gui.widgets.formatacao import (
+    SAIDAS,
+    aviso_guardado,
+    erro_guardado,
+    linhas_intermediarios,
+    linhas_rota,
+    linhas_saidas,
+    motivo_guardado,
+    texto_motivo,
+    textos_avisos,
+    unidade,
+)
 from gui.widgets.mensagens import AVISO, PainelMensagens, linhas_unicas
 from gui.widgets.propriedades import PainelPropriedades
 from gui.widgets import textos as tx
@@ -99,7 +112,8 @@ CHAVES_ESTADO = {
     an.ERRO_CALCULO: "ui.analise.estado.erro_calculo",
     an.TIPO_DESCONHECIDO: "ui.analise.estado.tipo_desconhecido",
 }
-CHAVES_TIPO = {an.TIPO_EROSAO: "ui.analise.tipo.erosao", an.TIPO_CHOKE: "ui.analise.tipo.choke_abertura"}
+CHAVES_TIPO = {an.TIPO_EROSAO: "ui.analise.tipo.erosao", an.TIPO_CHOKE: "ui.analise.tipo.choke_abertura",
+               an.TIPO_ROTA: "ui.analise.tipo.rota"}
 # as entradas da abertura de choke no Properties: (a chave, o rótulo, a unidade; None = a unidade da carga)
 LINHAS_CHOKE = (("p1_bara", "ui.chk.p1", "bara"), ("p2_bara", "ui.chk.p2", "bara"),
                 ("rho1_m", "ui.chk.rho1", "kg/m³"), ("rho2_m", "ui.chk.rho2", "kg/m³"), ("carga", "ui.chk.carga", None))
@@ -154,7 +168,7 @@ class MainWindow(QMainWindow):
         self.t = Tradutor(lingua if isinstance(lingua, str) else PADRAO)
         self.projeto = Projeto()
         self.caminho: Path | None = None
-        self.dialogo_aberto: JanelaExemplo | JanelaErosao | JanelaChoke | None = None
+        self.dialogo_aberto: JanelaExemplo | JanelaErosao | JanelaChoke | JanelaRota | None = None
         self.calculos: dict[str, Calculo] = {}  # os cálculos da sessão, por análise (não vão ao arquivo)
         self._versao = 0  # cresce a cada cálculo da sessão (core.analises.Calculo.versao)
         self.id_selecionado: str | None = None  # a análise selecionada na árvore (None = o projeto)
@@ -276,9 +290,11 @@ class MainWindow(QMainWindow):
         self.menu_ferramentas = barra.addMenu("")
         self.acao_erosao = self._acao(self.abrir_erosao)
         self.acao_choke = self._acao(self.abrir_choke)
+        self.acao_rota = self._acao(self.abrir_rota)
         self.acao_exemplo = self._acao(self.abrir_exemplo)
         self.menu_ferramentas.addAction(self.acao_erosao)
         self.menu_ferramentas.addAction(self.acao_choke)
+        self.menu_ferramentas.addAction(self.acao_rota)
         self.menu_ferramentas.addAction(self.acao_exemplo)
         self.menu_ajuda = barra.addMenu("")
         self.acao_sobre = self._acao(self.sobre)
@@ -302,7 +318,7 @@ class MainWindow(QMainWindow):
         for acao, chave in ((self.acao_novo, "ui.acao.novo"), (self.acao_abrir, "ui.acao.abrir"),
                             (self.acao_salvar, "ui.acao.salvar"), (self.acao_salvar_como, "ui.acao.salvar_como"),
                             (self.acao_sair, "ui.acao.sair"), (self.acao_erosao, "ui.acao.erosao"),
-                            (self.acao_choke, "ui.acao.choke"),
+                            (self.acao_choke, "ui.acao.choke"), (self.acao_rota, "ui.acao.rota"),
                             (self.acao_exemplo, "ui.acao.exemplo"), (self.acao_sobre, "ui.acao.sobre"),
                             (self.acao_editar, "ui.acao.editar"), (self.acao_recalcular, "ui.acao.recalcular"),
                             (self.acao_duplicar, "ui.acao.duplicar"), (self.acao_renomear, "ui.acao.renomear"),
@@ -539,10 +555,12 @@ class MainWindow(QMainWindow):
         nome (a mesma ordem, o mesmo componente) e o escreve na língua da tela de cada momento."""
         n = [a.tipo for a in self.projeto.analises[:self.projeto.analises.index(analise) + 1]].count(analise.tipo) \
             if analise in self.projeto.analises else 1
+        lidas = an.erro_das_entradas(analise) is None
         componente = Caso.de_dict(analise.entradas).componente \
-            if analise.tipo == an.TIPO_EROSAO and an.erro_das_entradas(analise) is None else None
+            if analise.tipo == an.TIPO_EROSAO and lidas else None
+        detalhe = "ui.rota.linha." + analise.entradas["linha"] if analise.tipo == an.TIPO_ROTA and lidas else None
         chave_tipo = CHAVES_TIPO[analise.tipo] if analise.tipo in an.TIPOS else None
-        return tx.NomeAnalise(analise.nome, analise.tipo, n, chave_tipo, componente)
+        return tx.NomeAnalise(analise.nome, analise.tipo, n, chave_tipo, componente, detalhe)
 
     def _motivo(self, analise: Analise, estado: str) -> str | None:
         """Por que a análise não está calculada (None se não há o que dizer)."""
@@ -551,10 +569,10 @@ class MainWindow(QMainWindow):
             return t("ui.analise.motivo.tipo", tipo=analise.tipo)
         if estado == an.ERRO_ENTRADA:
             erro = an.erro_das_entradas(analise)
-            return t(erro.chave, **erro.params) if erro is not None else None
+            return texto_motivo(erro, t) if erro is not None else None
         if estado == an.ERRO_CALCULO:
             erro = self.calculos[analise.id].erro
-            return t(erro.chave, **erro.params) if erro is not None else None
+            return texto_motivo(erro, t) if erro is not None else None
         if estado == an.DESATUALIZADA:
             return t("ui.analise.motivo.desatualizada")
         return None
@@ -684,6 +702,8 @@ class MainWindow(QMainWindow):
                       for chave, rotulo, unidade in LINHAS_CHOKE]
             linhas.insert(4, (t("ui.chk.unidade"), u))
             return linhas
+        if analise.tipo == an.TIPO_ROTA:
+            return self._linhas_entradas_rota(analise)
         caso = Caso.de_dict(analise.entradas)
         comp = caso.componente
         linhas = [(t("ui.campo.componente"), t("componente." + comp))]
@@ -709,6 +729,23 @@ class MainWindow(QMainWindow):
         linhas += self._linhas_numericas(caso, ["carga_areia", "massa_total_ton"])
         return linhas
 
+    def _linhas_entradas_rota(self, analise: Analise) -> list[tuple[str, str]]:
+        """A linha, a base e cada nó: as coordenadas [m] em repr, o componente e, na curva, o R [D]."""
+        t = self.t
+        rota = rota_geo.validar(analise.entradas)
+        base = self.analise(analise.depende_de[0]) if len(analise.depende_de) == 1 else None
+        linhas = [(t("ui.rota.linha"), t("ui.rota.linha." + rota.linha)),
+                  (t("ui.rota.base"), self.nome_analise(base) if base is not None else t("ui.prop.nenhuma")),
+                  (t("ui.rota.prop.n_nos"), str(len(rota.nos)))]
+        for numero, no in enumerate(rota.nos, start=1):
+            texto = f"({no.x!r}, {no.y!r}, {no.z!r}) m"
+            if no.componente:
+                texto += f" · {t('componente.' + no.componente)}"
+            if no.r is not None:
+                texto += f" · R = {no.r!r} D"
+            linhas.append((t("ui.rota.prop.no", n=numero), texto))
+        return linhas
+
     def _linhas_numericas(self, caso: Caso, nomes: list[str]) -> list[tuple[str, str]]:
         t = self.t
         linhas = []
@@ -729,6 +766,23 @@ class MainWindow(QMainWindow):
         if analise.tipo == an.TIPO_CHOKE:
             return [(nome, repr(valor)) if isinstance(valor, float) else (nome, valor)
                     for nome, valor in self._linhas_choke(calculo.resultado, com_fora=True)]
+        if analise.tipo == an.TIPO_ROTA:
+            t = self.t
+            # rótulos CURTOS (o nó, o trecho): o painel alinha os rótulos numa coluna só, e um rótulo longo empurra
+            # os valores para fora do dock estreito (visto na captura da fase 3)
+            linhas = [(t("ui.rota.prop.resumo"), texto) for texto in linhas_situacao(calculo, t)[:1]]
+            u = unidade("mm/ano", t)
+            for calculado in calculo.resultado.itens:
+                item, taxa = calculado.item, calculado.resultado.e_ly_mm_ano
+                if taxa is None:
+                    continue
+                if item.tipo == rota_geo.TRECHO:
+                    linhas.append((t("ui.rota.prop.trecho", de=item.inicio, ate=item.fim),
+                                   f"E_L,y = {taxa!r} {u}"))
+                else:
+                    linhas.append((t("ui.rota.prop.no", n=item.inicio),
+                                   f"{t('componente.' + item.componente)}: E_L,y = {taxa!r} {u}"))
+            return linhas
         return [(nome, repr(valor)) for nome, valor in linhas_saidas(calculo.resultado, self.t)]
 
     def _linhas_choke(self, res: Abertura, com_fora: bool = False) -> list[tuple[str, float | str]]:
@@ -751,13 +805,25 @@ class MainWindow(QMainWindow):
             caso = Caso.de_dict(analise.entradas)
         chave = (analise.id if analise else None, json.dumps(analise.entradas, sort_keys=True, default=repr)
                  if analise else None, calculo.versao if calculo else None)
+        rota = analise is not None and analise.tipo == an.TIPO_ROTA
         if chave != self._chave_vistas:
             self._chave_vistas = chave
-            self.vista_modelo.mostrar(caso)
-            self.graficos.definir_caso(caso, caso is not None and calculo is not None)
+            if rota:
+                erro = an.erro_das_entradas(analise)
+                self.vista_modelo.mostrar_rota(erro if erro is not None else rota_geo.validar(analise.entradas),
+                                               calculo.resultado if calculo is not None else None)
+                self.graficos.definir_rota(calculo.resultado if calculo is not None else None)
+            else:
+                self.vista_modelo.mostrar(caso)
+                self.graficos.definir_caso(caso, caso is not None and calculo is not None)
         t = self.t
         if calculo is None:
             self.resultados.definir({}, (t("ui.resultados.posicao"), t("ui.resultados.valor")))
+        elif rota:
+            self.resultados.definir(
+                {f"{t('res.' + s)} [{unidade(u, t)}]": linhas_rota(calculo.resultado, s, t) for s, u in SAIDAS
+                 if linhas_rota(calculo.resultado, s, t)},
+                (t("ui.rota.col.item"), t("ui.resultados.valor")))
         elif analise.tipo == an.TIPO_CHOKE:
             self.resultados.definir({t("ui.analise.tipo.choke_abertura"): self._linhas_choke(calculo.resultado)},
                                     (t("ui.resultados.grandeza"), t("ui.resultados.valor")))
@@ -790,33 +856,47 @@ class MainWindow(QMainWindow):
         self.mensagens.registrar(tx.chave("ui.log.calculado", nome=nome), origem=nome, id_origem=analise.id)
 
     def recalcular_analise(self) -> None:
-        """Refaz a conta da análise selecionada com as entradas guardadas e, depois, a das que dependem dela."""
+        """Refaz a conta da análise selecionada com as entradas guardadas e, depois, a das que dependem dela. Antes,
+        as de cima na cadeia que não estão calculadas (a base de uma rota): a conta de cima vale antes da de baixo."""
         analise = self.selecionada()
         if analise is None or analise.tipo not in an.TIPOS or self.estado(analise) == an.ERRO_ENTRADA:
             return
+        self._calcular_cadeia(analise)
+        self._atualizar_arvore()
+
+    def _calcular_cadeia(self, analise: Analise) -> Calculo:
+        """As de cima não calculadas, a análise e as de baixo, nesta ordem; devolve o cálculo da análise."""
         por_id = self.projeto.por_id()
-        for ident in [analise.id] + an.dependentes(self.projeto.analises, analise.id):
+        ordem = (an.acima_para_calcular(analise, self.calculos, por_id) + [analise.id]
+                 + an.dependentes(self.projeto.analises, analise.id))
+        for ident in ordem:
             alvo = por_id[ident]
             if alvo.tipo not in an.TIPOS:
                 continue
             self._versao += 1
-            calculo = an.calcular(alvo, self._versao, self.calculos)
+            calculo = an.calcular(alvo, self._versao, self.calculos, por_id)
             self.calculos[ident] = calculo
             self._registrar_calculo(alvo, calculo)
-        self._atualizar_arvore()
+        return self.calculos[analise.id]
 
     # ---- as janelas das análises -------------------------------------------------------------------
-    def _guardar_entradas(self, janela: JanelaErosao | JanelaChoke, tipo: str, entradas: dict) -> Analise:
-        """As entradas da janela vão à análise dela; sem análise ainda, ela nasce aqui e entra no fim da cadeia."""
+    def _guardar_entradas(self, janela: JanelaErosao | JanelaChoke | JanelaRota, tipo: str, entradas: dict,
+                          depende_de: list[str] | None = None) -> Analise:
+        """As entradas da janela vão à análise dela; sem análise ainda, ela nasce aqui e entra no fim da cadeia.
+        `depende_de` (a base de uma rota) substitui as dependências da análise, quando dado."""
         analise = self.analise(janela.id_analise)
         if analise is None:
             analise = an.nova(tipo, entradas)
+            if depende_de is not None:
+                analise.depende_de = list(depende_de)
             self.projeto.analises.append(analise)
             janela.id_analise = analise.id
             nome = self.nome_guardado(analise)
             self.mensagens.registrar(tx.chave("ui.log.analise_criada", nome=nome), origem=nome, id_origem=analise.id)
         else:
             analise.entradas = copy.deepcopy(entradas)
+            if depende_de is not None:
+                analise.depende_de = list(depende_de)
         self.id_selecionado = analise.id
         return analise
 
@@ -892,6 +972,42 @@ class MainWindow(QMainWindow):
         self._guardar_entradas(janela, an.TIPO_CHOKE, janela.ler())
         self._atualizar_arvore()
 
+    def _bases_rota(self) -> list[tuple[str, str]]:
+        """As análises de erosão do projeto que podem ser a base de uma rota: (o id, o nome na tela)."""
+        return [(a.id, self.nome_analise(a)) for a in self.projeto.analises if a.tipo == an.TIPO_EROSAO]
+
+    def abrir_rota(self, analise: Analise | None = None) -> None:
+        """A janela da rota: de uma análise existente ou de uma nova (Tools → New route analysis…)."""
+        analise = analise if isinstance(analise, Analise) else None  # o triggered do QAction passa um bool
+        entradas = copy.deepcopy(analise.entradas) if self._avisar_padrao(analise) and analise is not None else None
+        base_id = analise.depende_de[0] if analise is not None and len(analise.depende_de) == 1 else None
+        janela = JanelaRota(self.t, entradas, base_id, self._bases_rota(), None, self)
+        janela.calcular_fn = lambda entradas_lidas, base: self._calcular_rota(janela, entradas_lidas, base)
+        janela.ao_erro = lambda: self._erro_da_janela(janela)
+        janela.accepted.connect(lambda: self._aceitar_rota(janela))
+        self._abrir_janela(janela, analise)
+
+    def _calcular_rota(self, janela: JanelaRota, entradas: dict, base_id: str | None) -> Calculo:
+        """O Calcular da janela da rota: as entradas e a base vão à análise (nova, se preciso) e a cadeia é
+        calculada (a base antes, se não estiver calculada). O erro vai também ao painel Messages."""
+        analise = self._guardar_entradas(janela, an.TIPO_ROTA, entradas, [base_id] if base_id else [])
+        calculo = self._calcular_cadeia(analise)
+        self._atualizar_arvore()
+        return calculo
+
+    def _aceitar_rota(self, janela: JanelaRota) -> None:
+        try:
+            entradas = janela.ler()
+        except ErroEntrada as erro:
+            janela.erro = erro
+            analise = self.analise(janela.id_analise)
+            nome, ident = (self.nome_guardado(analise), analise.id) if analise is not None else ("", "")
+            self.mensagens.erro(tx.chave("ui.log.nao_guardado", erro=motivo_guardado(erro)), nome, ident)
+            return
+        base_id = janela.base_id()
+        self._guardar_entradas(janela, an.TIPO_ROTA, entradas, [base_id] if base_id else [])
+        self._atualizar_arvore()
+
     # ---- as ações do menu Edit ----------------------------------------------------------------------
     def editar_analise(self) -> None:
         analise = self.selecionada()
@@ -901,6 +1017,8 @@ class MainWindow(QMainWindow):
             self.abrir_erosao(analise)
         elif analise.tipo == an.TIPO_CHOKE:
             self.abrir_choke(analise)
+        elif analise.tipo == an.TIPO_ROTA:
+            self.abrir_rota(analise)
 
     def _ao_duplo_clique(self, item: QTreeWidgetItem, _coluna: int) -> None:
         if item is not self.item_raiz:

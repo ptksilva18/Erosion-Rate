@@ -12,7 +12,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 
-from PyQt6.QtWidgets import QGroupBox, QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget
+from PyQt6.QtWidgets import QGroupBox, QHBoxLayout, QLabel, QPushButton, QSizePolicy, QVBoxLayout, QWidget
 
 from gui.widgets.accessible_window import alinhar_formularios, formulario, rotulo_longo
 
@@ -63,7 +63,7 @@ class PainelPropriedades(QWidget):
             form = formulario()
             moldura.setLayout(form)
             for rotulo, valor in linhas:
-                form.addRow(QLabel(rotulo), rotulo_longo(valor))
+                form.addRow(QLabel(rotulo), _valor(valor))
             self._molduras.addWidget(moldura)
             formularios.append(form)
         if formularios:
@@ -96,3 +96,17 @@ class PainelPropriedades(QWidget):
                 widget.hide()
                 widget.setParent(None)
                 widget.deleteLater()
+
+
+def _valor(texto: str) -> QLabel:
+    """O valor de uma linha: quebra na largura do painel e ESTICA até ela.
+
+    O formulário só alarga os campos de política Expanding (ExpandingFieldsGrow); o QLabel nasce Preferred e
+    ficava na largura da sua dica, estreito, e a altura pedida nessa largura passava da que a linha recebia: o
+    texto aparecia cortado («Name: Route 1 —», captura da fase 3; medido em arquivos/261218_mede_propriedades.py).
+    """
+    rotulo = rotulo_longo(texto)
+    politica = QSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred)
+    politica.setHeightForWidth(True)
+    rotulo.setSizePolicy(politica)
+    return rotulo
