@@ -35,9 +35,14 @@ TEXTOS: dict[str, str] = {
     "ui.dlg.salvar": "Salvar projeto",
     "ui.dlg.filtro": "Projeto (*.json)",
     "ui.dlg.erro_abrir": "Não foi possível abrir {nome}: {erro}",
+    "ui.dlg.erro_salvar": "Não foi possível salvar {nome}: {erro}\nO arquivo no disco não foi alterado.",
+    "ui.dlg.alteracoes_titulo": "Alterações não salvas",
+    "ui.dlg.alteracoes_texto": "O projeto {nome} tem alterações que não foram salvas. Salvar antes de continuar?",
+    "ui.log.caso_ilegivel": "O caso de erosão deste arquivo não pôde ser lido ({erro}). Ele fica intacto no "
+                            "arquivo até um caso novo ser confirmado na janela do cálculo de erosão.",
     "ui.sobre.titulo": "Sobre",
-    "ui.sobre.texto": "{nome}\nErosão por partículas de areia segundo a DNV-RP-O501 (2015, emendada em 2021)."
-                      "\nVersão do modelo: {versao}.",
+    "ui.sobre.texto": "{nome}\nErosão por partículas de areia em componentes de tubulação.\nVersão do modelo: "
+                      "{versao}.\nA referência de cálculo e os termos de uso estão no arquivo README do projeto.",
     "ui.resultados.variavel": "Variável:",
     "ui.resultados.posicao": "Posição",
     "ui.resultados.valor": "Valor",
@@ -50,7 +55,7 @@ TEXTOS: dict[str, str] = {
     "ui.msg.registro": "Registro",
     "ui.caso.no_arvore": "Caso de erosão: {componente}",
     # ---- janela de erosão ----
-    "ui.ero.titulo": "Cálculo de erosão — DNV-RP-O501",
+    "ui.ero.titulo": "Cálculo de erosão",
     "ui.ero.aba.componente": "Componente",
     "ui.ero.aba.fluido": "Fluido",
     "ui.ero.aba.areia": "Areia",
@@ -68,7 +73,7 @@ TEXTOS: dict[str, str] = {
     "ui.ero.erro": "Não é possível calcular: {erro}",
     "ui.ero.informado": "informado",
     "ui.ero.nota_precisao": "Os resultados aparecem com precisão total; a exatidão do modelo é a que a "
-                            "DNV-RP-O501 declara para cada componente.",
+                            "referência de cálculo declara para cada componente.",
     "ui.campo.componente": "Componente:",
     "ui.campo.material": "Material do alvo:",
     "ui.campo.agente": "Agente erosivo:",

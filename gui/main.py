@@ -47,10 +47,12 @@ from PyQt6.QtWidgets import (
 from core.dnv.avisos import ErroEntrada
 from core.dnv.caso import Caso
 from core.dnv.resultado import Resultado
-from core.projeto import Projeto, carregar, salvar
+from core.projeto import EXTENSAO, ErroProjeto, Projeto, carregar, salvar
+from core.projeto import texto as texto_projeto
 from core.versao_modelo import MODEL_VERSION
 from gui.dialogs.erosao import JanelaErosao
 from gui.dialogs.exemplo import JanelaExemplo
+from gui.widgets import icones
 from gui.widgets.accessible_window import area_rolavel, formulario, rotulo_longo
 from gui.widgets.formatacao import linhas_intermediarios, linhas_saidas, textos_avisos
 from gui.widgets.mensagens import PainelMensagens
@@ -63,6 +65,7 @@ FRACAO_INICIAL = 0.85
 FRACAO_LATERAL = 0.18   # a largura inicial dos docks Project e Properties
 FRACAO_MENSAGENS = 0.22  # a altura inicial do dock Messages — a área de trabalho é a MAIOR
 CHAVE_CASO = "caso_erosao"
+ID_WINDOWS = "ErosionRate.ErosionRate"  # o AppUserModelID: a barra de tarefas do Windows mostra o ícone do programa
 
 
 class PainelResultados(QWidget):
@@ -114,7 +117,7 @@ class MainWindow(QMainWindow):
         self.caminho: Path | None = None
         self.dialogo_aberto: JanelaExemplo | JanelaErosao | None = None
         self.ultimo_resultado: Resultado | None = None
-        self.setWindowTitle(TITULO)
+        self._salvo = texto_projeto(self.projeto)  # o texto da última gravação: alterado = diferente dele
         self.setMinimumSize(MINIMO_PRINCIPAL)
         self.setDockOptions(
             QMainWindow.DockOption.AnimatedDocks
@@ -177,6 +180,10 @@ class MainWindow(QMainWindow):
         self.acao_salvar = self._acao(self.salvar_projeto, QKeySequence.StandardKey.Save)
         self.acao_salvar_como = self._acao(self.salvar_projeto_como, QKeySequence.StandardKey.SaveAs)
         self.acao_sair = self._acao(self.close, QKeySequence.StandardKey.Quit)
+        desenhos = icones.icones_arquivo(self)
+        for chave, acao in ((icones.NOVO, self.acao_novo), (icones.ABRIR, self.acao_abrir),
+                            (icones.SALVAR, self.acao_salvar), (icones.SALVAR_COMO, self.acao_salvar_como)):
+            acao.setIcon(desenhos[chave])
         for acao in (self.acao_novo, self.acao_abrir, self.acao_salvar, self.acao_salvar_como):
             self.menu_arquivo.addAction(acao)
         self.menu_arquivo.addSeparator()
@@ -206,7 +213,7 @@ class MainWindow(QMainWindow):
         self.menu_ajuda.addAction(self.acao_sobre)
         ferramentas_barra = self.addToolBar("Main")
         ferramentas_barra.setObjectName("toolbar_main")
-        for acao in (self.acao_novo, self.acao_abrir, self.acao_salvar):
+        for acao in (self.acao_novo, self.acao_abrir, self.acao_salvar, self.acao_salvar_como):
             ferramentas_barra.addAction(acao)
 
     # ---- a língua -------------------------------------------------------------------------------
@@ -269,6 +276,9 @@ class MainWindow(QMainWindow):
         self.resizeDocks([self.dock_mensagens], [int(tamanho.height() * FRACAO_MENSAGENS)], Qt.Orientation.Vertical)
 
     def closeEvent(self, evento: QCloseEvent) -> None:  # noqa: N802 (nome do Qt)
+        if not self.pode_descartar():  # alterações não salvas: o usuário salvou, descartou ou desistiu de sair
+            evento.ignore()
+            return
         self.configuracoes.setValue("geometria", self.saveGeometry())
         self.configuracoes.setValue("estado", self.saveState())
         super().closeEvent(evento)
@@ -278,6 +288,76 @@ class MainWindow(QMainWindow):
         nome = self.caminho.name if self.caminho else self.projeto.nome
         self.estado_projeto.setText(self.t("ui.status.projeto", nome=nome))
         self.estado_unidades.setText(self.t("ui.status.unidades", unidades=self.projeto.unidades))
+        self._atualizar_titulo()
+
+    # ---- as alterações não salvas -----------------------------------------------------------------
+    def alterado(self) -> bool:
+        """O projeto difere do que foi gravado (ou aberto, ou criado) por último. Compara-se o TEXTO que seria
+        gravado: desfazer uma mudança à mão volta a «não alterado», e nenhuma mudança escapa por falta de aviso.
+        Um projeto que nem se consegue escrever (ValueError, TypeError) conta como alterado."""
+        try:
+            return texto_projeto(self.projeto) != self._salvo
+        except (TypeError, ValueError):
+            return True
+
+    def _atualizar_titulo(self) -> None:
+        """«nome do projeto[*] — Erosion Rate»; o Qt troca o [*] por * quando há alteração não salva."""
+        nome = self.caminho.name if self.caminho else self.projeto.nome
+        self.setWindowTitle(f"{nome}[*] — {TITULO}")
+        self.setWindowModified(self.alterado())
+
+    def _marcar_salvo(self) -> None:
+        self._salvo = texto_projeto(self.projeto)
+        self._atualizar_titulo()
+
+    def _perguntar_descartar(self) -> QMessageBox.StandardButton:
+        """A pergunta das alterações não salvas (isolada para as réguas a responderem sem abrir o diálogo)."""
+        nome = self.caminho.name if self.caminho else self.projeto.nome
+        return QMessageBox.question(
+            self, self.t("ui.dlg.alteracoes_titulo"), self.t("ui.dlg.alteracoes_texto", nome=nome),
+            QMessageBox.StandardButton.Save | QMessageBox.StandardButton.Discard | QMessageBox.StandardButton.Cancel,
+            QMessageBox.StandardButton.Save)
+
+    def pode_descartar(self) -> bool:
+        """Antes de trocar ou fechar o projeto: sem alteração, segue; com alteração, o usuário escolhe salvar
+        (segue só se a gravação deu certo), descartar (segue) ou cancelar (não segue)."""
+        if not self.alterado():
+            return True
+        resposta = self._perguntar_descartar()
+        if resposta == QMessageBox.StandardButton.Save:
+            return self.salvar_projeto()
+        return resposta == QMessageBox.StandardButton.Discard
+
+    def _pasta_inicial(self) -> str:
+        """A pasta do projeto atual; sem ele, a última pasta usada nos diálogos de arquivo."""
+        if self.caminho is not None:
+            return str(self.caminho.parent)
+        pasta = self.configuracoes.value("pasta_projetos", "")
+        return pasta if isinstance(pasta, str) and pasta and Path(pasta).is_dir() else ""
+
+    def _escolher_destino(self) -> Path | None:
+        """O diálogo do Save As (isolado para as réguas). Um QFileDialog próprio, e não o estático, por causa do
+        sufixo padrão: digitado «caso», grava «caso.json» — e a pergunta de sobrescrever é sobre ESSE nome."""
+        dialogo = QFileDialog(self, self.t("ui.dlg.salvar"), self._pasta_inicial(), self.t("ui.dlg.filtro"))
+        dialogo.setAcceptMode(QFileDialog.AcceptMode.AcceptSave)
+        dialogo.setFileMode(QFileDialog.FileMode.AnyFile)
+        dialogo.setDefaultSuffix(EXTENSAO.lstrip("."))
+        dialogo.selectFile(self.caminho.name if self.caminho else self.projeto.nome + EXTENSAO)
+        if not dialogo.exec():
+            return None
+        escolhidos = dialogo.selectedFiles()
+        return Path(escolhidos[0]) if escolhidos else None
+
+    def _escolher_origem(self) -> Path | None:
+        """O diálogo do Open (isolado para as réguas)."""
+        caminho, _ = QFileDialog.getOpenFileName(self, self.t("ui.dlg.abrir"), self._pasta_inicial(),
+                                                 self.t("ui.dlg.filtro"))
+        return Path(caminho) if caminho else None
+
+    def _texto_erro_arquivo(self, erro: Exception) -> str:
+        if isinstance(erro, ErroProjeto):
+            return self.t(erro.chave, **erro.params)
+        return str(erro)
 
     def _caso_do_projeto(self) -> Caso | None:
         bruto = self.projeto.dados.get(CHAVE_CASO)
@@ -289,6 +369,7 @@ class MainWindow(QMainWindow):
             return None
 
     def _atualizar_arvore(self) -> None:
+        self._atualizar_titulo()  # toda mudança do caso passa por aqui: o * do título acompanha
         self.item_raiz.takeChildren()
         caso = self._caso_do_projeto()
         if caso is None:
@@ -300,7 +381,10 @@ class MainWindow(QMainWindow):
         self.item_raiz.setExpanded(True)
 
     def novo_projeto(self) -> None:
+        if not self.pode_descartar():
+            return
         self.projeto, self.caminho = Projeto(), None
+        self._salvo = texto_projeto(self.projeto)
         self.ultimo_resultado = None
         self.resultados.definir({})
         self._atualizar_arvore()
@@ -308,36 +392,71 @@ class MainWindow(QMainWindow):
         self.mensagens.registrar(self.t("ui.log.novo"))
 
     def abrir_projeto(self) -> None:
-        caminho, _ = QFileDialog.getOpenFileName(self, self.t("ui.dlg.abrir"), "", self.t("ui.dlg.filtro"))
-        if caminho:
-            self.abrir_arquivo(Path(caminho))
+        if not self.pode_descartar():
+            return
+        caminho = self._escolher_origem()
+        if caminho is not None:
+            self.abrir_arquivo(caminho)
 
     def abrir_arquivo(self, caminho: Path) -> None:
         try:
             self.projeto = carregar(caminho)
-        except (OSError, ValueError) as erro:  # o erro vai ao usuário, nunca some
+        except (OSError, ValueError) as erro:  # o erro vai ao usuário, nunca some; o projeto atual fica
             QMessageBox.critical(self, self.t("ui.dlg.abrir"), self.t("ui.dlg.erro_abrir", nome=caminho.name,
-                                                                       erro=erro))
+                                                                       erro=self._texto_erro_arquivo(erro)))
             return
         self.caminho = caminho
+        self._salvo = texto_projeto(self.projeto)
+        self.configuracoes.setValue("pasta_projetos", str(caminho.parent))
+        self._avisar_caso_ilegivel()
         self._atualizar_arvore()
         self._atualizar_estado()
         self.mensagens.registrar(self.t("ui.log.aberto", caminho=caminho))
 
-    def salvar_projeto(self) -> None:
-        if self.caminho is None:
-            self.salvar_projeto_como()
+    def _avisar_caso_ilegivel(self) -> None:
+        """Um caso de erosão no arquivo que esta versão não lê: o registro diz, e o caso fica intacto no arquivo
+        (nada o apaga até o usuário confirmar um caso novo na janela de erosão)."""
+        bruto = self.projeto.dados.get(CHAVE_CASO)
+        if bruto is None:
             return
-        salvar(self.projeto, self.caminho)
-        self.mensagens.registrar(self.t("ui.log.salvo", caminho=self.caminho))
+        try:
+            if not isinstance(bruto, dict):
+                raise TypeError(type(bruto).__name__)
+            Caso.de_dict(bruto)
+        except ErroEntrada as erro:
+            self.mensagens.registrar(self.t("ui.log.caso_ilegivel", erro=self.t(erro.chave, **erro.params)))
+        except TypeError as erro:
+            self.mensagens.registrar(self.t("ui.log.caso_ilegivel", erro=erro))
 
-    def salvar_projeto_como(self) -> None:
-        caminho, _ = QFileDialog.getSaveFileName(self, self.t("ui.dlg.salvar"), "", self.t("ui.dlg.filtro"))
-        if caminho:
-            self.caminho = Path(caminho)
-            self.salvar_projeto()
-            self._atualizar_estado()
-            self._atualizar_arvore()
+    def salvar_projeto(self) -> bool:
+        """Grava no arquivo atual (sem ele, pergunta onde). Devolve se gravou."""
+        if self.caminho is None:
+            return self.salvar_projeto_como()
+        return self._gravar(self.caminho)
+
+    def salvar_projeto_como(self) -> bool:
+        """Pergunta onde e grava. Devolve se gravou; o arquivo atual só muda se a gravação deu certo."""
+        caminho = self._escolher_destino()
+        if caminho is None:
+            return False
+        if not self._gravar(caminho):
+            return False
+        self.caminho = caminho
+        self._atualizar_estado()
+        self._atualizar_arvore()
+        return True
+
+    def _gravar(self, caminho: Path) -> bool:
+        try:
+            salvar(self.projeto, caminho)
+        except (OSError, TypeError, ValueError) as erro:  # o erro vai ao usuário; o arquivo anterior fica intacto
+            QMessageBox.critical(self, self.t("ui.dlg.salvar"), self.t("ui.dlg.erro_salvar", nome=caminho.name,
+                                                                        erro=self._texto_erro_arquivo(erro)))
+            return False
+        self.configuracoes.setValue("pasta_projetos", str(caminho.parent))
+        self._marcar_salvo()
+        self.mensagens.registrar(self.t("ui.log.salvo", caminho=caminho))
+        return True
 
     # ---- o cálculo de erosão --------------------------------------------------------------------
     def abrir_erosao(self) -> None:
@@ -383,12 +502,27 @@ class MainWindow(QMainWindow):
                                                                   versao=MODEL_VERSION))
 
 
+def _identidade_windows() -> None:
+    """No Windows, o programa roda dentro do python.exe: sem um AppUserModelID próprio, a barra de tarefas agrupa a
+    janela com o Python e mostra o ícone dele, não o do programa."""
+    if sys.platform != "win32":
+        return
+    import ctypes
+
+    ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID(ID_WINDOWS)
+
+
 def main() -> int:
+    _identidade_windows()  # antes de qualquer janela
     app = QApplication(sys.argv)
     app.setApplicationName(TITULO)
     app.setOrganizationName(ORGANIZACAO)
+    app.setWindowIcon(icones.icone_programa())
     janela = MainWindow()
     janela.show()
+    argumentos = app.arguments()[1:]  # um projeto na linha de comando (ou arrastado sobre o atalho) abre direto
+    if argumentos:
+        janela.abrir_arquivo(Path(argumentos[0]))
     return app.exec()
 
 

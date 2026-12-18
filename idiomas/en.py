@@ -35,8 +35,15 @@ TEXTOS: dict[str, str] = {
     "ui.dlg.salvar": "Save project",
     "ui.dlg.filtro": "Project (*.json)",
     "ui.dlg.erro_abrir": "Could not open {nome}: {erro}",
+    "ui.dlg.erro_salvar": "Could not save {nome}: {erro}\nThe file on disk was not changed.",
+    "ui.dlg.alteracoes_titulo": "Unsaved changes",
+    "ui.dlg.alteracoes_texto": "The project {nome} has changes that have not been saved. Save them before "
+                               "continuing?",
+    "ui.log.caso_ilegivel": "The erosion case in this file could not be read ({erro}). It is kept unchanged in "
+                            "the file until a new case is confirmed in the erosion calculation window.",
     "ui.sobre.titulo": "About",
-    "ui.sobre.texto": "{nome}\nSand particle erosion per DNV-RP-O501 (2015, amended 2021).\nModel version: {versao}.",
+    "ui.sobre.texto": "{nome}\nSand particle erosion in piping components.\nModel version: {versao}.\n"
+                      "The calculation reference and the terms of use are in the project's README file.",
     "ui.resultados.variavel": "Variable:",
     "ui.resultados.posicao": "Position",
     "ui.resultados.valor": "Value",
@@ -49,7 +56,7 @@ TEXTOS: dict[str, str] = {
     "ui.msg.registro": "Log",
     "ui.caso.no_arvore": "Erosion case: {componente}",
     # ---- erosion dialog ----
-    "ui.ero.titulo": "Erosion calculation — DNV-RP-O501",
+    "ui.ero.titulo": "Erosion calculation",
     "ui.ero.aba.componente": "Component",
     "ui.ero.aba.fluido": "Fluid",
     "ui.ero.aba.areia": "Sand",
@@ -67,7 +74,7 @@ TEXTOS: dict[str, str] = {
     "ui.ero.erro": "Cannot calculate: {erro}",
     "ui.ero.informado": "given",
     "ui.ero.nota_precisao": "Results are shown with full precision; the model accuracy is that stated by "
-                            "DNV-RP-O501 for each component.",
+                            "the calculation reference for each component.",
     "ui.campo.componente": "Component:",
     "ui.campo.material": "Target material:",
     "ui.campo.agente": "Erosive agent:",

@@ -38,6 +38,18 @@ def qapp():
     app.processEvents()
 
 
+@pytest.fixture(autouse=True)
+def _pergunta_de_descartar_respondida(monkeypatch):
+    """A pergunta «salvar as alterações?» (MainWindow.pode_descartar) é um diálogo MODAL: no offscreen ninguém o
+    responde e a régua travaria ao fechar uma janela com um caso calculado. Toda régua responde «Descartar»; a
+    régua da própria pergunta (test_persistencia.py) troca a resposta na instância."""
+    from PyQt6.QtWidgets import QMessageBox
+
+    from gui.main import MainWindow
+
+    monkeypatch.setattr(MainWindow, "_perguntar_descartar", lambda self: QMessageBox.StandardButton.Discard)
+
+
 @pytest.fixture
 def janela_principal(qapp, tmp_path):
     """A janela principal real, com as configurações num arquivo temporário (nunca as do usuário)."""

@@ -35,9 +35,16 @@ TEXTOS: dict[str, str] = {
     "ui.dlg.salvar": "Guardar proyecto",
     "ui.dlg.filtro": "Proyecto (*.json)",
     "ui.dlg.erro_abrir": "No se pudo abrir {nome}: {erro}",
+    "ui.dlg.erro_salvar": "No se pudo guardar {nome}: {erro}\nEl archivo en el disco no se modificó.",
+    "ui.dlg.alteracoes_titulo": "Cambios sin guardar",
+    "ui.dlg.alteracoes_texto": "El proyecto {nome} tiene cambios que no se han guardado. ¿Guardarlos antes de "
+                               "continuar?",
+    "ui.log.caso_ilegivel": "El caso de erosión de este archivo no se pudo leer ({erro}). Se mantiene intacto en "
+                            "el archivo hasta que se confirme un caso nuevo en la ventana del cálculo de erosión.",
     "ui.sobre.titulo": "Acerca de",
-    "ui.sobre.texto": "{nome}\nErosión por partículas de arena según la DNV-RP-O501 (2015, enmendada en 2021)."
-                      "\nVersión del modelo: {versao}.",
+    "ui.sobre.texto": "{nome}\nErosión por partículas de arena en componentes de tubería.\nVersión del modelo: "
+                      "{versao}.\nLa referencia de cálculo y los términos de uso están en el archivo README del "
+                      "proyecto.",
     "ui.resultados.variavel": "Variable:",
     "ui.resultados.posicao": "Posición",
     "ui.resultados.valor": "Valor",
@@ -50,7 +57,7 @@ TEXTOS: dict[str, str] = {
     "ui.msg.registro": "Registro",
     "ui.caso.no_arvore": "Caso de erosión: {componente}",
     # ---- ventana de erosión ----
-    "ui.ero.titulo": "Cálculo de erosión — DNV-RP-O501",
+    "ui.ero.titulo": "Cálculo de erosión",
     "ui.ero.aba.componente": "Componente",
     "ui.ero.aba.fluido": "Fluido",
     "ui.ero.aba.areia": "Arena",
@@ -68,7 +75,7 @@ TEXTOS: dict[str, str] = {
     "ui.ero.erro": "No se puede calcular: {erro}",
     "ui.ero.informado": "indicado",
     "ui.ero.nota_precisao": "Los resultados se muestran con precisión completa; la exactitud del modelo es la "
-                            "que declara la DNV-RP-O501 para cada componente.",
+                            "que declara la referencia de cálculo para cada componente.",
     "ui.campo.componente": "Componente:",
     "ui.campo.material": "Material del blanco:",
     "ui.campo.agente": "Agente erosivo:",

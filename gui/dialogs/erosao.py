@@ -42,12 +42,15 @@ from gui.widgets.formatacao import linhas_intermediarios, linhas_saidas, texto_e
 from idiomas import Tradutor
 
 AoCalcular = Callable[[Resultado | None, Caso | None], None]
+# O tamanho em que a janela nasce, como fração da área útil da tela (a regra C′, D-2026-12-18-1): o print do dono
+# (2026-12-18) mostra a janela com 1459 × 1091 px por fora numa área útil de 2560 × 1392 px (100 %).
+FRACAO_INICIAL = (0.57, 0.784)
 
 
 class JanelaErosao(JanelaAcessivel):
     def __init__(self, t: Tradutor, caso: Caso | None = None, ao_calcular: AoCalcular | None = None,
                  parent: QWidget | None = None) -> None:
-        super().__init__(t("ui.ero.titulo"), parent)
+        super().__init__(t("ui.ero.titulo"), parent, fracao_inicial=FRACAO_INICIAL)
         self.t = t
         self.ao_calcular = ao_calcular
         self.caixas: dict[str, QDoubleSpinBox] = {}

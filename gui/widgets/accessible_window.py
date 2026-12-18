@@ -7,6 +7,8 @@ B. Com abas, CADA página rola sozinha: o Qt dá ao conjunto de abas o tamanho d
    com uma rolagem por página, a aba alta não infla a janela nem deixa sobra nas outras.
 C. A janela nasce no tamanho NATURAL da página que abre (o sizeHint do conteúdo), preso na área
    útil da tela: numa tela grande nasce inteira, numa pequena rola.
+C′. Uma janela pode declarar uma fração inicial da área útil (`fracao_inicial`): nasce no MAIOR entre o
+   natural e essa fração, ainda presa na área útil (a janela de erosão, D-2026-12-18-1).
 D. Depois de nascer, só o usuário muda o tamanho: o mínimo da janela é pequeno e fixo, então
    nenhum cálculo, troca de aba ou aviso novo a redimensiona.
 E. Nada de tamanho fixo na janela: o usuário aumenta, diminui e maximiza.
@@ -145,8 +147,15 @@ class JanelaAcessivel(QDialog):
         botoes: QDialogButtonBox.StandardButton = (
             QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel
         ),
+        fracao_inicial: tuple[float, float] | None = None,
     ) -> None:
+        """`fracao_inicial` (largura, altura), cada uma em (0, 1]: a janela nasce com PELO MENOS esta fração da
+        área útil da tela, medida por fora (com a moldura) — a regra C′ de docs/ARQUITETURA.md. None = só o
+        tamanho natural (a regra C)."""
         super().__init__(parent)
+        if fracao_inicial is not None and not all(0.0 < f <= 1.0 for f in fracao_inicial):
+            raise ValueError(f"fracao_inicial fora de (0, 1]: {fracao_inicial!r}")
+        self._fracao_inicial = fracao_inicial
         self.setWindowTitle(titulo)
         self.setSizeGripEnabled(True)
         self.setMinimumSize(MINIMO_JANELA)
@@ -224,6 +233,10 @@ class JanelaAcessivel(QDialog):
             desejado = QSize(natural.width() + resto.width(), natural.height() + resto.height())
         else:
             desejado = self.sizeHint()
+        if self._fracao_inicial is not None:  # a regra C′: nunca menor que o natural, nunca maior que a área útil
+            fl, fa = self._fracao_inicial
+            desejado = desejado.expandedTo(QSize(int(util.width() * fl) - moldura.width(),
+                                                 int(util.height() * fa) - moldura.height()))
         # 2) o mínimo cobre a barra inteira de botões, sem passar da área útil
         largura_barra = self.barra.sizeHint().width() + self._layout.contentsMargins().left() * 2
         minimo = QSize(max(MINIMO_JANELA.width(), largura_barra), MINIMO_JANELA.height()).boundedTo(maximo)

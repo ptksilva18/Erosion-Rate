@@ -78,6 +78,11 @@ def medir(largura: int, altura: int, escala: float) -> dict:
     from gui.main import MainWindow
 
     principal = MainWindow(QSettings(ini.name, QSettings.Format.IniFormat))
+    # o cálculo põe um caso no projeto; ao fechar, a pergunta «salvar as alterações?» é modal e ninguém a
+    # responderia no offscreen: o arnês responde «Descartar» (o arnês mede as janelas, não grava projeto)
+    from PyQt6.QtWidgets import QMessageBox
+
+    principal._perguntar_descartar = lambda: QMessageBox.StandardButton.Discard
     principal.show()
     app.processEvents()
     util = principal.screen().availableGeometry()
