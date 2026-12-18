@@ -5,15 +5,33 @@
 
 ## 1. A janela principal
 
-- **Menus**: File (New, Open, Save, Save As, Exit) · Edit · View (mostra e esconde os painéis) · Tools · Help
-  (About). A barra de ferramentas repete New, Open, Save e Save As, com ícones (passe o mouse para ver o nome).
+- **Menus**: File (New, Open, Save, Save As, Exit) · Edit (as ações sobre a análise selecionada — abaixo) · View
+  (mostra e esconde os painéis) · Tools (**New erosion analysis…**, **New minimum choke opening analysis…**) ·
+  Help (About). A barra de ferramentas repete New, Open, Save e Save As, com ícones (passe o mouse para ver o nome).
   O título da janela mostra o nome do projeto; um **\*** depois do nome quer dizer que há alterações não salvas.
-- **Painel Project** (à esquerda): a árvore do projeto.
-- **Painel Properties** (à direita): as propriedades do item escolhido.
-- **Centro**: a aba **Model** (o desenho cotado do componente do caso — secção 6), a aba **Results** (escolha a
-  variável em **Variable**; a tabela mostra os valores, selecionáveis para copiar) e a aba **Charts** (os
-  gráficos — secção 7).
-- **Painel Messages** (embaixo): **Warnings** (os avisos do último cálculo, cada um uma vez) e **Log**.
+- **Painel Project** (à esquerda): o projeto e as suas **análises**, uma por linha, com o nome e o estado. Cada
+  cálculo que você faz vira uma análise guardada no projeto; uma análise que depende de outra aparece debaixo dela.
+  O nome automático é o tipo e a ordem (ex.: «Erosion 1 — Pipe bend»); **Rename…** dá outro. Os estados:
+  **Not calculated** (nunca calculada nesta sessão — abrir um projeto não recalcula), **Calculated**, **Out of
+  date** (as entradas, ou uma análise de cima, mudaram depois do cálculo), **Input error** (as entradas guardadas
+  não puderam ser lidas), **Calculation error** (a conta recusou as entradas) e **Unknown type** (um tipo de
+  análise que esta versão não conhece; ela fica intacta no arquivo). Passe o mouse sobre o estado para ver o motivo.
+- **Edit** (também no botão direito sobre a análise): **Edit inputs…** (abre a janela da análise com as entradas
+  dela; também com duplo clique), **Recalculate** (F5: refaz a conta dela e das que dependem dela), **Duplicate**
+  (uma cópia logo abaixo, sem cálculo), **Rename…** (F2; vazio volta ao nome automático) e **Delete** (Del, com
+  confirmação; recusado enquanto outra análise depender dela). F2 e Del valem com o cursor na árvore.
+- **Painel Properties** (à direita): o resumo da análise selecionada — o tipo, o nome, o estado e o motivo; as
+  entradas, com os nomes e as unidades da janela dela; os resultados e os avisos do último cálculo; a cadeia (de
+  quais ela depende e quais dependem dela) —, os números com todos os algarismos, e os botões **Edit inputs…** e
+  **Recalculate**. Selecionada a raiz, mostra o projeto (nome, arquivo, unidades, número de análises).
+- **Centro**, sempre da análise selecionada: a aba **Model** (o desenho cotado do componente de uma análise de
+  erosão — secção 6), a aba **Results** (escolha a variável em **Variable**; a tabela mostra os valores,
+  selecionáveis para copiar) e a aba **Charts** (os gráficos de uma análise de erosão — secção 7).
+- **Painel Messages** (embaixo): uma lista só com tudo o que o programa diz — o registro (aberto, salvo,
+  calculado…), os avisos de cada cálculo (cada um uma vez) e os erros (de entrada, de cálculo, de arquivo) —, cada
+  linha com a hora, a gravidade (**Info**, **Warning**, **Error**), a análise de origem e o texto. **Show** filtra
+  pela gravidade; **Copy** copia as linhas mostradas; **Export…** grava-as num arquivo de texto; **Clear** limpa.
+  Clicar numa linha que tem origem seleciona a análise na árvore. As mensagens valem na sessão (não vão ao projeto).
 - **Barra de estado**: o projeto aberto e o sistema de unidades.
 - A janela, os painéis e a posição deles voltam como ficaram na última vez.
 
@@ -36,9 +54,13 @@ como estava. **New**, **Open** e fechar o programa perguntam antes de perder alt
 
 Ao abrir, um arquivo que não é um projeto que esta versão lê é recusado com o motivo (formato mais novo, JSON
 inválido com linha e coluna, chave repetida, NaN ou infinito, texto que não é UTF-8) — nada é lido pela metade e o
-projeto aberto continua o mesmo. O caso de erosão calculado vai junto no arquivo e volta ao abrir (a árvore do
-painel Project mostra o componente); se o caso do arquivo não puder ser lido, o painel **Log** diz o motivo e o
-caso fica intacto no arquivo. Os **Open** e **Save As** começam na pasta do último projeto. Um projeto passado na
+projeto aberto continua o mesmo; o erro aparece também no painel **Messages**. As análises vão no arquivo com as
+entradas, o nome e as dependências — os resultados não: ao abrir, cada análise volta **Not calculated** e
+**Recalculate** refaz a conta. Uma análise cujas entradas não podem ser lidas, ou de um tipo que esta versão não
+conhece, aparece na árvore com o motivo, o painel **Messages** avisa, e ela fica intacta no arquivo. O arquivo
+de uma versão anterior (formato 1, com um caso de erosão só) abre normalmente: o caso vira a primeira análise, o
+**Messages** avisa, e o arquivo no disco só muda (para o formato 2) quando você salvar — e então não abre mais nas
+versões anteriores. Os **Open** e **Save As** começam na pasta do último projeto. Um projeto passado na
 linha de comando (`python -m gui.main caminho\do\projeto.json`) abre direto.
 
 ## 4. A língua
@@ -46,7 +68,7 @@ linha de comando (`python -m gui.main caminho\do\projeto.json`) abre direto.
 **View → Language**: English, Português ou Español. A tela inteira troca na hora (menus, painéis, a janela de
 erosão aberta depois) e a escolha volta na próxima abertura. Na primeira abertura, a tela está em inglês.
 
-## 5. O cálculo de erosão (Tools → Erosion calculation…)
+## 5. O cálculo de erosão (Tools → New erosion analysis…)
 
 As contas seguem a DNV-RP-O501 (DNV, 2015, emendada em 2021). A janela tem quatro abas (os nomes abaixo em inglês):
 
@@ -63,13 +85,14 @@ As contas seguem a DNV-RP-O501 (DNV, 2015, emendada em 2021). A janela tem quatr
 - **Results**: o botão **Calculate**. A tabela mostra a perda por tonelada de areia [mm/ton], a perda anual
   [mm/ano] e a acumulada [mm], e depois todos os valores intermediários com a unidade — cada número com todos os
   algarismos do cálculo, sem arredondar. Os avisos (parâmetro fora da faixa de aplicação do modelo, ângulo fora da
-  faixa de validade, precisão do modelo da galeria de choke) aparecem no painel **Messages → Warnings**; a janela
-  diz quantos são. Um dado que impede a conta (ex.: diâmetro de saída da redução maior que o de entrada) aparece
-  na própria janela, e a tabela fica vazia.
-- **OK** guarda o caso no projeto sem calcular; **Cancel** fecha sem guardar.
-- Os resultados do último cálculo também ficam na aba **Results** da janela principal. Abrir outro projeto, ou
-  guardar com **OK** um caso diferente do último calculado, limpa esses resultados e os gráficos: eles só valem
-  para o caso que os calculou.
+  faixa de validade, precisão do modelo da galeria de choke) aparecem no painel **Messages** como **Warning**, com
+  todos os algarismos; a janela diz quantos são. Um dado que impede a conta (ex.: diâmetro de saída da redução
+  maior que o de entrada) aparece na própria janela e no **Messages** como **Error**, e a tabela fica vazia.
+- **Calculate** guarda as entradas na análise (numa análise nova, é aí que ela entra no projeto); **OK** guarda o
+  caso sem calcular; **Cancel** fecha sem guardar o que não foi calculado.
+- Os resultados também ficam na aba **Results** e no **Properties**, enquanto a análise estiver **Calculated**.
+  Guardar com **OK** um caso diferente do calculado deixa a análise **Out of date** e limpa os resultados e os
+  gráficos: eles só valem para o caso que os calculou.
 
 ## 6. A aba Model: o desenho do componente
 
@@ -113,10 +136,10 @@ uma curva é o mesmo cálculo da janela de erosão, com todos os algarismos — 
 - A barra do gráfico volta a vista, aproxima, move e **exporta** em PNG, SVG ou PDF.
 - Os controles da aba ainda não são gravados no arquivo do projeto: ao abrir, voltam aos valores iniciais.
 
-## 8. A abertura mínima de choke (Tools → Minimum choke opening…)
+## 8. A abertura mínima de choke (Tools → New minimum choke opening analysis…)
 
 Uma orientação de exemplo para chokes de gaiola: a abertura mínima recomendada, em % do Cv máximo da gaiola, pela
-carga de areia e pela velocidade de estrangulamento. É uma ferramenta à parte: não usa nem altera o caso do projeto.
+carga de areia e pela velocidade de estrangulamento. Cada cálculo é uma análise do projeto, como a de erosão.
 
 - **Pressures and mixture densities**: a pressão a montante P1 e a jusante P2 [bara] e as densidades da mistura a
   montante e a jusante [kg/m³]. P1 menor que P2 é recusado na própria janela.
@@ -127,4 +150,6 @@ carga de areia e pela velocidade de estrangulamento. É uma ferramenta à parte:
   A tabela de orientação, embaixo, destaca a célula usada. Cada faixa da tabela inclui o limite inferior e exclui
   o superior; um valor sobre o limite recebe a abertura maior. Acima de 400 m/s a tabela não dá abertura.
 - O aviso de que a orientação é um exemplo (ajuste às recomendações do fabricante do choke) vai ao painel
-  **Messages → Warnings**. **Close** fecha a janela; as entradas não são gravadas no projeto.
+  **Messages**. **Calculate** e **OK** guardam as entradas na análise (e no arquivo, ao salvar); **Edit inputs…**
+  reabre a janela com elas; **Cancel** fecha sem guardar o que não foi calculado. O resultado aparece também na aba
+  **Results** e no **Properties**; as abas **Model** e **Charts** são só das análises de erosão.

@@ -67,6 +67,9 @@ do componente (`core/geometria/`, `gui/desenhos/`) e os gráficos de sensibilida
 por cima, a fase 2: a janela da abertura mínima de choke (`gui/dialogs/choke.py`) e o gráfico do programa contra
 os ensaios medidos do Apêndice E (`core/dnv/validacao.py`, `gui/graficos/validacao.py`; os medidos no acervo pela
 D-2026-12-18-3); os dois ajustes dos prints do dono: as caixas de escolha que não cortam o texto
-(`CaixaEscolha`, `RolagemVertical`) e a regra C″ da janela de erosão (D-2026-12-18-4, BUGS.md §8); a referência da
-catraca do Windows espera o registro no PC do dono
-(`docs/handoffs/HANDOFF_2026-12-18_fase2.md`, o mais recente).
+(`CaixaEscolha`, `RolagemVertical`) e a regra C″ da janela de erosão (D-2026-12-18-4, BUGS.md §8)
+(`docs/handoffs/HANDOFF_2026-12-18_fase2.md`); por cima, a estrutura das análises (D-2026-12-18-5): cada cálculo é
+uma análise do projeto em cadeia (`core/analises.py`, o registro de tipos; o arquivo no formato 2, o 1 migra ao
+abrir), a árvore com o menu Edit, o Properties (`gui/widgets/propriedades.py`) e o Messages numa lista só
+(`gui/widgets/mensagens.py`), os números de aviso em repr (BUGS.md §10); a referência da catraca do Windows espera
+o registro no PC do dono (`docs/handoffs/HANDOFF_2026-12-18_estrutura.md`, o mais recente).

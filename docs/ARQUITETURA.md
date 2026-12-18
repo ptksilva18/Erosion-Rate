@@ -4,7 +4,7 @@
 
 | pasta | o que mora ali | a regra |
 |---|---|---|
-| `core/` | o DOMÍNIO: os modelos, as contas, o arquivo do projeto (`core/projeto.py`), a versão do modelo | ⛔ nenhum import de interface (a régua `tests/unit/test_camadas.py` varre pela AST); vigiado pela catraca |
+| `core/` | o DOMÍNIO: os modelos, as contas, o arquivo do projeto (`core/projeto.py`), as análises e o registro de tipos (`core/analises.py`), a versão do modelo | ⛔ nenhum import de interface (a régua `tests/unit/test_camadas.py` varre pela AST); vigiado pela catraca |
 | `core/dnv/` | os modelos da DNV-RP-O501, UM assunto por módulo (ver «O domínio da erosão» abaixo) | cada equação com o número dela no docstring; avisos e erros como CHAVES (`core/dnv/avisos.py`), nunca texto |
 | `core/geometria/` | os DESENHOS do componente como dados: primitivas (linha, arco, círculo, polígono, seta, marca, cota, cota de ângulo), em metros e radianos, uma legenda de chaves e as notas; um módulo por componente em `core/geometria/componentes/`, o despacho em `desenho_componente.py` | ⛔ Qt aqui (a tela só pinta); toda coordenada vem do `Caso` e da mesma geometria da norma, refeita à mão na régua `tests/unit/test_geometria.py`; o que não é cotado é esquemático e a nota diz |
 | `idiomas/` | os textos da tela em pt, en e es (`idiomas/pt.py`, `en.py`, `es.py`), uma chave por texto; `Tradutor` | ⛔ texto de tela fora daqui; ⛔ import de interface (régua `test_camadas.py`); as três línguas com as mesmas chaves e campos (régua `test_idiomas.py`) |
@@ -27,12 +27,12 @@
 │ [New][Open][Save]                                    (barra de ferramentas)│
 ├───────────────┬───────────────────────────────────────┬───────────────────┤
 │ Project       │  [ Model | Results | Charts ]         │ Properties        │
-│ (a árvore     │                                       │ (o formulário do  │
-│  dos objetos) │   o desenho cotado / a variável num   │  objeto escolhido,│
-│               │   combobox + a tabela / os gráficos   │  numa área que    │
-│               │                                       │  rola)            │
+│ (o projeto e  │   da análise SELECIONADA:             │ (o resumo da      │
+│  as análises, │   o desenho cotado / a variável num   │  análise: tipo,   │
+│  nome+estado, │   combobox + a tabela / os gráficos   │  estado, entradas,│
+│  em cadeia)   │                                       │  resultados…)     │
 ├───────────────┴───────────────────────────────────────┴───────────────────┤
-│ Messages: [ Warnings | Log ] — os avisos do último cálculo, cada um UMA vez │
+│ Messages: hora · gravidade · origem · texto — filtro, copiar, exportar      │
 ├───────────────────────────────────────────────────────────────────────────┤
 │ Ready                                        Project: …   Units: SI       │
 └───────────────────────────────────────────────────────────────────────────┘
@@ -51,16 +51,36 @@
   cancelar). O Save As usa um QFileDialog com sufixo padrão `.json`; a última pasta usada fica nas configurações;
   um caminho na linha de comando abre direto. O ícone do programa é desenhado em código; no Windows o
   AppUserModelID próprio faz a barra de tarefas mostrar esse ícone, e não o do Python.
+- **As análises** (D-2026-12-18-5): cada cálculo é um objeto `Analise` (`core/analises.py`: id, tipo, nome,
+  entradas, dependências) guardado no projeto (formato 2; o 1 migra ao abrir). O REGISTRO `TIPOS` diz, por tipo,
+  como validar as entradas guardadas e como calcular — **um tipo novo de análise entra AQUI** (uma linha do
+  registro), mais a janela dele e as linhas do Properties em `gui/main.py`. O resultado não vai ao arquivo; os
+  cálculos valem na sessão (`MainWindow.calculos`) e o estado de cada análise (não calculada, calculada,
+  desatualizada, erro de entrada, erro de cálculo, tipo desconhecido) sai de `analises.estado`.
+- **Project**: a raiz é o projeto; uma linha por análise (o nome e o estado), debaixo da 1.ª análise de que depende.
+  Edit (e o menu de contexto, e o duplo clique): Edit inputs…, Recalculate (F5; ela e as de baixo), Duplicate,
+  Rename… (F2), Delete (Del; recusado se outra depende dela). F2 e Del valem só com o foco na árvore. Tools → New …
+  abre a janela de uma análise nova, que entra no projeto no 1.º Calcular ou no OK. As perguntas modais ficam em
+  métodos isolados (`_pedir_nome`, `_confirmar_apagar`) para as réguas.
+- **Properties** (`gui/widgets/propriedades.py`): o resumo da análise selecionada em molduras — a análise (tipo,
+  nome, estado, motivo), as entradas (os rótulos e as unidades da janela dela), os resultados, os avisos do último
+  cálculo e a cadeia —, números em `repr`, com os botões Edit inputs… e Recalculate; a raiz mostra o projeto. A
+  entrada só se edita na janela da análise (um lugar só).
+- **Messages** (`gui/widgets/mensagens.py`): UMA lista com o registro, os avisos e os erros (de entrada, de cálculo,
+  de arquivo), cada linha com a hora, a gravidade, a análise de origem e o texto; filtro por gravidade, Copy,
+  Export… (UTF-8, tabulação, LF) e Clear; clicar numa linha com origem seleciona a análise. Os avisos de UM
+  cálculo saem cada um UMA vez. Os números de aviso e de erro vão em `repr` (sem `:g`; régua `test_idiomas.py`).
 - Os resultados ficam PRONTOS e SELECIONÁVEIS: escolhe-se a variável no combobox; a tabela (e, depois, o gráfico) mostra.
-- Os avisos do último cálculo aparecem UMA vez, num lugar só (o dock Messages); o mesmo aviso em duas áreas é defeito.
-- **Model** (`gui/desenhos/vista_modelo.py`): o desenho do caso do PROJETO (não precisa calcular), a legenda
+- **Model** (`gui/desenhos/vista_modelo.py`): o desenho da análise de erosão SELECIONADA (não precisa calcular), a legenda
   (grandeza, `repr` do valor, unidade) e as notas; ajuste, zoom pela roda, arraste, exportação PNG/SVG/PDF.
   **Charts** (`gui/graficos/painel.py`): sensibilidade, perda acumulada e vida, F(α), e os ensaios de validação
   (`core/dnv/validacao.py`, o único gráfico que não usa o caso do projeto); calcula no **Draw**; o
   matplotlib desenha dentro de `rc_context(ESTILO)` (`gui/graficos/tela.py`), sem mexer no estado global. As duas
   abas ficam dentro de `area_rolavel` (regra H: o mínimo funcional não sobe o mínimo da janela principal).
-- O resultado e os gráficos valem só para o caso que os calculou (`caso_calculado`): abrir um projeto ou guardar
-  outro caso limpa os dois e redesenha o componente (BUGS.md §6.3).
+- O resultado e os gráficos aparecem só quando a análise selecionada está CALCULADA (o cálculo da sessão bate com
+  as entradas e com as análises de cima): abrir um projeto ou mudar as entradas limpa os dois e redesenha o
+  componente (BUGS.md §6.3, §10). O desenho e o gráfico refazem-se só quando a análise, as entradas ou o cálculo
+  mudam.
 
 ## As janelas (`gui/widgets/accessible_window.py` — a peça ÚNICA)
 
@@ -118,11 +138,13 @@ core/geometria/ ── primitivas.py · trechos.py · desenho_componente.py (o d
   carga total; os intermediários (valor, unidade, equação) e os avisos (chaves). A tela mostra tudo em `repr`.
 - Os avisos nunca param a conta (fora da Tabela 4-1, ângulo fora da faixa de validade); `ErroEntrada` para.
 - As leituras da norma onde ela é ambígua: D-2026-12-17-2. O oráculo e o acervo: D-2026-12-17-3.
-- A janela `gui/dialogs/erosao.py` (Tools → Erosion calculation…): as abas Componente, Fluido, Areia e Resultados;
+- A janela `gui/dialogs/erosao.py` (Tools → New erosion analysis…, ou Edit inputs… numa análise de erosão; edita
+  UMA análise, `id_analise`): as abas Componente, Fluido, Areia e Resultados;
   os campos de cada componente vêm de `gui/widgets/campos_erosao.py`; o texto do resultado, de
   `gui/widgets/formatacao.py`. Os avisos do cálculo vão ao dock Messages (um lugar só). Ela entra no arnês
   (`tests/harness_janelas.py`, rótulo «erosao») ao lado da janela-modelo, e na régua `tests/unit/test_janela_erosao.py`.
-- A janela `gui/dialogs/choke.py` (Tools → Minimum choke opening…): uma página, o botão Close; chama
+- A janela `gui/dialogs/choke.py` (Tools → New minimum choke opening analysis…, ou Edit inputs…): uma página,
+  OK/Cancel (o OK guarda as entradas na análise); chama
   `choke_abertura.calcular` e mostra o `repr`; os avisos vão ao dock Messages. No arnês com o rótulo «choke» e na
   régua `tests/unit/test_janela_choke.py`.
 - A licença da norma: a cópia em PDF é de uso pessoal do dono e mora em `arquivos/fontes/` (fora do git). ⛔ PDF,

@@ -40,8 +40,11 @@ python -m venv .venv
 
 (on Linux and macOS use `.venv/bin/python` instead of `.venv/Scripts/python.exe`)
 
-Then **Tools → Erosion calculation…**: choose the component, the fluid (superficial velocities, mass rates or
-the black-oil model), the sand and press **Calculate**. **File → Save** stores the project as a `.json` file
+Then **Tools → New erosion analysis…**: choose the component, the fluid (superficial velocities, mass rates or
+the black-oil model), the sand and press **Calculate**. Each calculation becomes an analysis in the **Project**
+tree (name and state), which **Edit** reopens, recalculates, duplicates, renames or deletes; **Properties**
+summarises the selected analysis and **Messages** collects the log, the warnings and the errors. Results are not
+stored in the file: an opened project is recalculated only on request. **File → Save** stores the project as a `.json` file
 (UTF-8, written atomically: a failed save never leaves a half-written file); the program asks before discarding
 unsaved changes. A project path given on the command line opens directly.
 

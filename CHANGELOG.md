@@ -19,6 +19,11 @@
   janela de erosão não nasce esticada quando o sistema entrega dois monitores como uma tela só (D-2026-12-18-4).
 - A caixa «Input varied» da aba Charts acompanha a lista de entradas do caso também no Windows (ela aparecia vazia
   e ficava estreita depois de preenchida).
+- As análises do projeto (D-2026-12-18-5): cada cálculo de erosão ou de abertura de choke é uma análise guardada no
+  projeto, com nome e estado na árvore, em cadeia; o menu Edit edita, recalcula, duplica, renomeia e apaga; o
+  Properties resume a análise selecionada; o Messages junta o registro, os avisos e os erros, com filtro, cópia e
+  exportação; as entradas da abertura de choke ficam no projeto; os números dos avisos aparecem inteiros. O arquivo
+  passa ao formato 2 (o 1 abre e migra). Nenhum número de erosão mudou (MODEL_VERSION 2).
 
 ## 2026-12-17
 - A fundação: a árvore em camadas, os documentos de memória, o vigia, o push gate, a catraca, o censo, o alcance

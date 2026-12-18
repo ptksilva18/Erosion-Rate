@@ -186,3 +186,47 @@
 - **As consequências aceitas**: numa área útil mais «larga» que a do print, a janela nasce um pouco mais estreita
   que a fração da largura: na tela declarada das réguas (1920 × 1040) 1089 px em vez de 1094 (815 × 1459 // 1091).
 - **Supersede**: em parte a D-2026-12-18-1 (a fração da largura deixa de valer sozinha; a da altura não muda).
+
+## D-2026-12-18-5 — as análises do projeto como objetos em cadeia; o Properties e o Messages
+
+- **O contexto**: até aqui o projeto guardava UM caso de erosão (`dados["caso_erosao"]`); a abertura de choke não
+  ia ao projeto; o dock Properties estava vazio; o Messages tinha duas caixas de texto (os avisos do último
+  cálculo e o registro). O dono mandou dois prints marcados (2026-12-18, 21:08 UTC).
+- **A palavra do dono** (na letra): na árvore do projeto, «cada análise que realizar fica guardada aqui na árvore
+  que tb poderá editar as configurações etc desta forma, toda análise fica em cadeia dentro do tree view… Pensando
+  como objeto, cada análise vira um item, se um dia evoluimos para uma análise de CFD, usando os códigos do
+  [nome de produto omitido aqui — a regra dos nomes comerciais] por exemplo, ele fica aqui tb, seir interessante no futuro adaptar para uma análise de CFD com malha
+  deformavel etc..»; no Properties, «pensa no que add aqui»; no Messages, «log e msg, erros etc... aqui». As fases
+  seguem «na ordem» (3, 4, 5). No cartão de decisão escolheu «Estrutura antes da fase 3» (21:08:45 UTC).
+- **A decisão**:
+  1. Cada cálculo é uma ANÁLISE (`core/analises.py`): id (16 hex), tipo, nome (vazio = o automático), as
+     ENTRADAS como o usuário as deixou e as dependências (`depende_de`). Um REGISTRO de tipos (`TIPOS`) diz como
+     validar as entradas guardadas e como calcular; hoje `erosao` e `choke_abertura`. Um tipo novo (a rota da
+     fase 3, o flexível da fase 4, um CFD futuro) entra como mais uma linha do registro, sem mexer nos outros.
+  2. O arquivo do projeto passa ao FORMATO 2 (a lista `analises`; a cadeia conferida ao abrir: ids únicos,
+     dependências que existem, sem ciclo). O formato 1 migra ao abrir, em memória: o caso vira a 1.ª análise de
+     erosão, com as entradas intactas; o disco só muda no Salvar. Uma análise que a versão não lê (o tipo
+     desconhecido, as entradas recusadas) fica intacta no arquivo e o estado diz o motivo.
+  3. O RESULTADO não vai ao arquivo: abrir nunca recalcula. Os cálculos valem na sessão e cada análise tem um
+     estado — não calculada, calculada, desatualizada (as entradas ou uma análise de cima mudaram depois do
+     cálculo), erro de entrada, erro de cálculo, tipo desconhecido.
+  4. A árvore mostra uma linha por análise (o nome e o estado), debaixo da análise de que depende. O menu Edit, o
+     menu de contexto e o duplo clique: editar as entradas (a janela da análise), recalcular (ela e as de baixo),
+     duplicar, renomear, apagar (recusado enquanto outra depender dela). Tools → New … cria a análise no primeiro
+     Calcular ou no OK. A janela do choke ganha OK/Cancel e guarda as entradas (fecha `CHOKE-PARAMETROS-PROJETO`).
+  5. O Properties resume a análise selecionada — o tipo, o nome, o estado e o motivo; as entradas com os rótulos e
+     as unidades da janela dela; os resultados; os avisos do último cálculo; a cadeia (depende de, usada por) —,
+     números em `repr`, com os botões Edit inputs… e Recalculate. A edição das entradas fica na janela da análise
+     (um lugar só de entrada, com as faixas e a validação).
+  6. O Messages é UMA lista: a hora, a gravidade (info, aviso, erro), a análise de origem e o texto; filtra por
+     gravidade, copia, exporta (texto UTF-8 com tabulação) e limpa; clicar numa linha seleciona a análise. Os erros
+     de arquivo e de cálculo vão também para lá. Os números dos textos de aviso e de erro passam a `repr`
+     (fecha `AVISOS-ARREDONDAM`).
+  7. O código de CFD que o dono citou é marca registrada: na tela, no código e no GitHub diz-se só «CFD» (a regra
+     dos nomes comerciais).
+- **O que ela PROÍBE**: gravar resultado no arquivo (um número velho que parece atual); recalcular ao abrir;
+  apagar ou reescrever em silêncio uma análise que esta versão não lê; uma segunda fonte de entrada no Properties.
+- **As consequências aceitas**: o arquivo salvo por esta versão não abre nas versões de formato 1 (a recusa delas
+  é explícita: «formato 2 não suportado»); o nome automático numera pela ordem do tipo na cadeia e muda se uma
+  análise de cima sai; as mensagens valem só na sessão (exportam-se, não vão ao projeto).
+- **Supersede**: nenhuma.

@@ -467,3 +467,54 @@ combobox», cortando «Sensibilidade a uma entrad…»). Nenhuma equação mudou
 - Os números: `SUITE: PASS passed=236 failed=0` (`arquivos/vigia/campo_completo`: 234 + 2); catraca OK (51
   vigiados); varredura LIMPA. No Windows o esperado é passed=234 e skipped=2. Nenhum débito novo (consertado na
   mesma sessão); o censo segue 14 abertos e 6 fechados.
+
+## §10 — a estrutura: as análises na árvore do projeto, o Properties e o Messages (2026-12-18, D-2026-12-18-5)
+
+Nenhuma equação mudou: a referência da catraca saiu IDÊNTICA (PROVA; `core/projeto.py` mudou e
+`core/analises.py` entrou na vigia, 52 vigiados). O que se mediu e o que mudou:
+
+### §10.1 — o projeto guardava um caso só (formato 1 → 2)
+- Antes: `dados["caso_erosao"]` (um caso de erosão); a abertura de choke fora do projeto (`CHOKE-PARAMETROS-
+  PROJETO`: as entradas voltavam às iniciais a cada abertura da janela).
+- Depois: `core/analises.py` (o registro de tipos, a análise, a cadeia, o estado na sessão) e o formato 2 em
+  `core/projeto.py`, com a migração do formato 1 ao abrir (em memória; o disco só muda no Salvar).
+- As réguas: `tests/unit/test_analises.py` (o registro dá o número do domínio ao bit — V_c refeita à mão:
+  219.08902300206645 —; as entradas recusadas com a chave certa; os estados; a cadeia que desatualiza a de baixo;
+  o ciclo; a cópia) e `tests/unit/test_projeto.py` (a ida e volta com campos desconhecidos do projeto e da análise,
+  o tipo desconhecido e as entradas ilegíveis intactos; a migração; 16 arquivos novos recusados com a chave).
+- As iscas, cada uma UMA vez e desfeita por cópia: o estado sem conferir a versão da dependência → `test_dependencia_
+  desatualiza_quem_esta_abaixo` CAI («calculada» ≠ «desatualizada»); a migração sem tirar o caso de `dados` →
+  `test_formato_1_migra_o_caso_para_a_primeira_analise` CAI (o caso fica duas vezes). sha256 conferidos:
+  `core/analises.py` d8bd18d1…, `core/projeto.py` 18cfa601… (antes da última edição, só de docstring).
+
+### §10.2 — a árvore, o menu Edit e as janelas ligadas à análise
+- Uma linha por análise (o nome e o estado), debaixo da análise de que depende; Edit inputs…, Recalculate (F5),
+  Duplicate, Rename… (F2), Delete (Del; F2 e Del só com o foco na árvore); o menu de contexto e o duplo clique; a
+  janela do choke com OK/Cancel; Tools → New … cria a análise no primeiro Calcular ou no OK.
+- As réguas: `tests/unit/test_arvore_projeto.py` (pela tela) e as antigas ajustadas (`test_janela_erosao.py`: o
+  cálculo vai à MESMA análise ao reabrir pelo Edit; `test_janela_choke.py`: as entradas guardadas voltam na janela,
+  Cancel numa análise nova não cria nada; `test_persistencia.py`: o * do título, as análises ilegíveis que voltam
+  iguais no Salvar, o formato 1 que migra e avisa; `test_janela_graficos.py`: o OK com o mesmo caso mantém o
+  resultado, com outro o desatualiza).
+- A isca: `_guardar_entradas` criando SEMPRE uma análise nova → `test_caso_vai_ao_arquivo_e_volta` CAI (duas
+  análises em vez de uma). sha256 de `gui/main.py` conferido (075a011f…, antes do ajuste das colunas abaixo).
+- Achado no print da própria sessão (`arquivos/261218_print_estrutura.png`): (a) as molduras velhas do Properties
+  ficavam desenhadas por baixo das novas — o `deleteLater` só apaga quando o laço de eventos volta; conserto: tirar
+  da tela JÁ (`hide`, `setParent(None)`); régua: `test_properties_da_erosao_em_repr` (as molduras visíveis depois
+  de 4 trocas de seleção); isca (só o `deleteLater`) → CAI, desfeita por cópia (sha256 1d14f5b0… conferido);
+  (b) os nomes da árvore cortados com «…» num dock estreito — as colunas passam ao tamanho do texto (a árvore rola).
+
+### §10.3 — os avisos arredondados (`AVISOS-ARREDONDAM`, fechado)
+- Antes: 10 chaves formatavam números com `:g`, `:.4g` ou `:.6g` nas três línguas (ex.: «Throttling velocity
+  6309 m/s» para V_c = 6308.724118235002).
+- Depois: `!r` (o repr, como nas tabelas): «Throttling velocity 6308.724118235002 m/s is above the guidance table
+  (400.0 m/s)» — lido no print da sessão.
+- A régua: `test_idiomas.py::test_nenhum_numero_arredondado_nos_textos` (nenhum campo com formato nas três línguas;
+  cada parâmetro float dos avisos reais do acervo aparece em repr). A isca (`:.4g` de volta em
+  `aviso.choke_vc_fora` em en) → CAI; desfeita por cópia (sha256 94204efd… conferido).
+
+### §10.4 — os números
+- `SUITE: PASS passed=284 failed=0` (`arquivos/vigia/estrutura5`: 236 + 48 réguas novas ou desdobradas); catraca
+  OK depois da PROVA (52 vigiados; a referência do Linux idêntica); varredura LIMPA (160 arquivos, com os três commits); censo: 12
+  abertos (C:2 E:3 F:7), 8 fechados (14 − 2). No Windows o esperado é passed=282 e skipped=2, e a catraca fica
+  PLATAFORMA PENDENTE até o dono registrar (`python scripts/catraca.py registrar --plataforma`).
