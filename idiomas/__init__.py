@@ -29,7 +29,9 @@ def campos(modelo: str) -> set[str]:
     return {nome for _, nome, _, _ in string.Formatter().parse(modelo) if nome}
 
 
-def traduzir(chave: str, lingua: str = PADRAO, **params: Any) -> str:
+def traduzir(chave: str, lingua: str = PADRAO, /, **params: Any) -> str:
+    """`chave` e `lingua` só POSICIONAIS (o «/»): um parâmetro do texto também pode se chamar «chave» ou «lingua»
+    (ex.: «erro.componente_desconhecido», chave=…), como já permite o ErroEntrada."""
     tabela = TEXTOS.get(lingua, TEXTOS[PADRAO])
     modelo = tabela.get(chave)
     if modelo is None:
@@ -50,5 +52,5 @@ class Tradutor:
     def __init__(self, lingua: str = PADRAO) -> None:
         self.lingua = lingua if lingua in LINGUAS else PADRAO
 
-    def __call__(self, chave: str, **params: Any) -> str:
+    def __call__(self, chave: str, /, **params: Any) -> str:
         return traduzir(chave, self.lingua, **params)
