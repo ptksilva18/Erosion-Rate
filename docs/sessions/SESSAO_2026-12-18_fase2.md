@@ -76,6 +76,14 @@ abertos = 14 (A:0 B:0 C:3 D:0 E:3 F:8) | fechados = 6 | sem data de medição = 
 
 O censo fecha: 15 − 1 fechado = 14.
 
+## A «Input varied» no Windows (BUGS.md §9)
+
+O roteiro inteiro deu OK no PC do dono, mas um print depois dele mostrou a «Input varied» na largura da lista
+vazia, num caso da galeria de choke em black oil. Não reproduzido no Linux; consertado sem depender da causa
+(a caixa mede a própria largura), commit `fix(gui): combo boxes measure their own width from the current items`.
+`SUITE: PASS passed=236 failed=0` (`arquivos/vigia/campo_completo`), catraca OK, varredura LIMPA. Roteiro curto:
+`docs/sessions/ROTEIRO_VALIDACAO_UI_2026-12-18_entrada.md`.
+
 ## O que fica aberto
 
 - A referência do Windows (o dono, roteiro §1) e o RESULTADO do roteiro (Partes A, B e C) antes do push.

@@ -432,3 +432,29 @@ combobox», cortando «Sensibilidade a uma entrad…»). Nenhuma equação mudou
 - `SUITE: PASS passed=234 failed=0` (`arquivos/vigia/ajustes_completo`: 229 + 5 réguas novas); catraca OK (51
   vigiados; nada vigiado mudou); varredura LIMPA (150 arquivos); censo: 14 abertos (C:3 E:3 F:8), 6 fechados
   (15 − 1 fechado = 14). No Windows o esperado é passed=232 e skipped=2.
+
+## §9 — a «Input varied» ainda cortada no Windows do dono (2026-12-18)
+
+- O que o dono viu (roteiro da fase 2 inteiro OK, depois um caso da galeria de choke em black oil, em English):
+  a caixa «Input varied» com ~115 px — a largura da lista VAZIA (120 px lógicos, a dos numéricos) — cortando
+  «Gas–oil ratio [S…». As caixas «Chart» e «Result plotted», preenchidas antes de a janela aparecer, estavam
+  certas. A «Input varied» é a única que aparece vazia e ganha itens depois (só quando há caso).
+- NÃO reproduzido no Linux (Qt 6.12, estilo Fusion): `arquivos/261218_reproduz_campo.py` e `_campo2.py` fazem o
+  roteiro, o caso da galeria em black oil, a escolha da razão gás-óleo, o Draw, o New e um caso de novo, com os
+  temporizadores do Qt rodando (`QTest.qWait`): a caixa acompanha a lista em todos os passos. A causa exata no
+  Windows (a dica guardada pelo Qt não refeita, ou o layout não avisado) não foi medida: o PC do dono não roda aqui.
+- O conserto, que não depende de qual das duas foi: `CaixaEscolha.sizeHint` mede a largura ela mesma, a cada
+  pedido, sobre os itens atuais e como o Qt mede em AdjustToContents (o retângulo do texto mais largo; a lista
+  vazia vale 7 «x»; o estilo soma a seta e as margens), sem passar pela dica guardada do Qt; e toda mudança do
+  modelo (linhas inseridas ou removidas, dados, reset, layout) pede um novo layout.
+- As réguas: `test_janela_graficos.py::test_caixa_de_escolha_mede_como_o_qt_sem_a_dica_guardada` (a mesma dica de
+  um combobox NOVO do Qt em 165 listas de textos das três línguas, e a largura certa com a dica do Qt presa na
+  lista vazia — o sintoma do dono) e `::test_entrada_variada_preenchida_depois_de_mostrada_cabe` (o gesto do
+  print, pela tela).
+- A isca (a dica de volta à do Qt, desfeita por cópia, sha256 2d1cb26d… conferido): a régua CAI com «120 > 133» —
+  a caixa na largura da lista vazia e o texto da razão gás-óleo com 133 px, o que o dono viu. A ligação dos sinais
+  do modelo não tem régua que a distinga no Linux (o próprio Qt já pede o layout aqui): fica como proteção para o
+  caminho do Windows, dito aqui.
+- Os números: `SUITE: PASS passed=236 failed=0` (`arquivos/vigia/campo_completo`: 234 + 2); catraca OK (51
+  vigiados); varredura LIMPA. No Windows o esperado é passed=234 e skipped=2. Nenhum débito novo (consertado na
+  mesma sessão); o censo segue 14 abertos e 6 fechados.

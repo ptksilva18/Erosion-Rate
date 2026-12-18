@@ -42,7 +42,9 @@ O veredito: o `ls-remote` = o `rev-parse HEAD`.
 
 ## Próximo
 
-1. O RESULTADO do roteiro da fase 2 e o push (o dono).
+1. O RESULTADO do roteiro da fase 2 e o push (o dono): o roteiro deu todo OK. Por cima, o conserto da «Input
+   varied» no Windows (BUGS.md §9: `fix(gui)` e o `docs` dele) com o roteiro curto
+   `docs/sessions/ROTEIRO_VALIDACAO_UI_2026-12-18_entrada.md`.
 2. (Feito: o dono confirmou a leitura do «±2» como fator 2 — D-2026-12-18-3.)
 3. A escolha da próxima fase do plano (https://claude.ai/artifact/EU866ha4C2nqaKHsYTWEsu): 3 (a rota de produção e
    anular com isométrico), 4 (o flexível: seção, pontos, catenária — pede a cópia licenciada da API 17B em
