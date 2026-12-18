@@ -11,7 +11,12 @@ Rode os blocos UM de cada vez e confira o ⛔ PARE de cada um antes do próximo.
 ## 0 · Trazer os commits — PowerShell
 
 O pacote `erosion-rate-2026-12-18-fase2.bundle` vem na mensagem da conversa, com o `sha256`. Salve-o em
-`E:\Erosion Rate\arquivos\` (fora do git). Ele traz 6 commits sobre `0a88abd` (o GitHub de hoje).
+`E:\Erosion Rate\arquivos\` (fora do git). Ele traz 8 commits sobre `0a88abd` (o GitHub de hoje): os 6 da fase 2 e
+os 2 dos dois ajustes que você marcou nos prints da primeira tentativa (o conserto e o docs; a Parte C).
+
+Na primeira tentativa o `merge` recusou por causa deste roteiro e do RESULTADO soltos em `docs\sessions\` (não
+rastreados), e o teste rodou no código antigo: aquelas marcas não valem. Este roteiro chega SÓ pelo pacote;
+escreva o RESULTADO depois do merge.
 
 ```powershell
 Set-Location 'E:\Erosion Rate'
@@ -22,21 +27,22 @@ git bundle verify 'arquivos\erosion-rate-2026-12-18-fase2.bundle'
 ```
 
 ⛔ PARE se: o `status` lista algum arquivo (um arquivo solto em `docs\sessions\` trava o fast-forward: mova-o para
-`arquivos\`); o HEAD não é `0a88abd` (ou `cfbabc6`, se você já tinha puxado o pacote anterior desta fase — o fast-forward
-funciona igual); o hash difere do da mensagem; o `verify` não diz «is okay».
+`arquivos\`); o HEAD não é `0a88abd` (ou `cfbabc6` / `a18cf38`, se você já tinha puxado um pacote anterior desta
+fase — o fast-forward funciona igual); o hash difere do da mensagem; o `verify` não diz «is okay».
 
 ```powershell
 git fetch 'arquivos\erosion-rate-2026-12-18-fase2.bundle' claude/project-thread-7t1pri
 git merge --ff-only FETCH_HEAD
-git --no-pager log --oneline -7
-git --no-pager log -6 --format='%ae %ce'
+git --no-pager log --oneline -9
+git --no-pager log -8 --format='%ae %ce'
 ```
 
 ⛔ PARE se o `merge --ff-only` recusar.
-- [ ] Os 6 commits novos no topo, de baixo para cima: `feat(core): minimum choke opening…`, `feat(gui): minimum
+- [ ] Os 8 commits novos no topo, de baixo para cima: `feat(core): minimum choke opening…`, `feat(gui): minimum
       choke opening window…`, `feat(core): program against the measured Appendix E tests`, `feat(gui): validation
       tests chart…`, `docs: record the main window phase 2…`, `docs: record the owner's confirmation of the
-      factor-2 reading`; todos os e-mails são o noreply.
+      factor-2 reading`, `fix(gui): combo boxes keep their longest item; erosion window keeps the print's
+      proportion`, `docs: record the phase 2 screen adjustments`; todos os e-mails são o noreply.
 
 ## 1 · A catraca do Windows e a suíte
 
@@ -70,10 +76,10 @@ git commit -m "test(gates): register the Windows ratchet reference for the phase
 .\.venv\Scripts\python.exe scripts\roda_suite.py completo --saida arquivos\vigia\roteiro_fase2
 ```
 
-- [ ] A última linha do vigia: **`SUITE: PASS passed=227 failed=0 errors=0 skipped=2`** com `quedas=0 limites=0
+- [ ] A última linha do vigia: **`SUITE: PASS passed=232 failed=0 errors=0 skipped=2`** com `quedas=0 limites=0
       orfaos_depois=0` (as 2 puladas são as de sempre, só POSIX, em `test_projeto.py`).
 
-⛔ PARE se `failed` ou `errors` não for 0, ou se `passed` + `skipped` não somar 229.
+⛔ PARE se `failed` ou `errors` não for 0, ou se `passed` + `skipped` não somar 234.
 
 ```powershell
 .\.venv\Scripts\python.exe -m gui.main
@@ -161,6 +167,33 @@ Com o programa recém-aberto (ou depois de **File → New**), sem calcular nenhu
       fora do fator 2». O mesmo em **Español**. Volte a **English**.
 - [ ] A ferramenta de exportação da barra do gráfico grava `arquivos\validacao_fase2.png`; a imagem tem o gráfico
       e a legenda inteiros.
+
+⭐ **Bate?**
+
+# Parte C — os dois ajustes que você marcou nos prints
+
+## C1 · A janela de erosão não nasce esticada
+
+Com a janela principal no mesmo monitor de 2560 × 1440 da primeira tentativa:
+
+- [ ] **Tools → Erosion calculation…**: a janela nasce com cerca de 1459 × 1091 px por fora (a proporção do seu
+      print de ontem, ~1,34 : 1), inteira num monitor, sem atravessar para o segundo. Na primeira tentativa ela
+      nasceu com ~2910 px de largura (o sistema entregou os dois monitores como uma área só, ~5120 px).
+- [ ] Você ainda aumenta, diminui e maximiza a janela pela borda.
+
+⭐ **Bate?** (Se ainda nascer larga, mande um print como o de ontem: a régua reproduz o caso de ~5120 px, mas não
+o seu sistema.)
+
+## C2 · As caixas de escolha mostram o texto inteiro
+
+- [ ] Em **English**, **Tools → Erosion calculation…**, os valores iniciais, **Calculate**, feche a janela. Depois
+      **View → Language → Português**, aba **Gráficos**: a caixa **Gráfico** mostra
+      «Sensibilidade a uma entrada» inteiro; abrindo a lista, «Função do ângulo de impacto F(α)» também cabe
+      quando escolhido.
+- [ ] Com **Sensibilidade a uma entrada**: a caixa **Saída** mostra «Perda de espessura relativa E_L,m [mm/ton]»
+      inteiro; a caixa **Entrada** mostra o nome inteiro de cada entrada da lista.
+- [ ] O mesmo em **Español** e em **English**; a coluna dos controles acompanha a língua (fica mais larga em
+      português e espanhol) e nada dela some à direita.
 
 ⭐ **Bate?**
 

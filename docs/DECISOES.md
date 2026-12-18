@@ -169,3 +169,20 @@
   contra o medido exato em E-2 (2.11), E-3 (2.04) e E-4 caso 7 (0.46): a norma diz «dentro de ±2» porque divide pelo
   E'' arredondado (0.17 / 0.1 = 1.7). Medido em `arquivos/261218_medidos_apendice_e.txt`; BUGS.md §7.
 - **Supersede**: nada (o acervo continua com o cálculo impresso e os critérios «arredondado» e «desvio»).
+
+## D-2026-12-18-4 — a janela de erosão não nasce esticada: a largura da fração presa à proporção (a regra C″)
+
+- **O contexto**: no PC do dono (2026-12-18, roteiro da fase 2) a janela de erosão nasceu com ~2910 × 1086 px
+  físicos. A altura bate com 0,784 × 1392; a largura, 0,57 × ~5120: o Qt entregou uma área útil de ~5120 px de
+  largura — dois monitores de 2560 lado a lado vistos como uma tela só (hipótese mais forte; a régua reproduz
+  2918 px com uma área útil de 5120 × 1392 e a regra desligada).
+- **A palavra do dono** (na letra, escrita no print): «proporção da janela na largura, diminuir».
+- **A decisão**: uma `JanelaAcessivel` com `fracao_inicial` pode declarar `proporcao_maxima` (largura, altura) em
+  inteiros: a largura que a fração pede, por fora, não passa de altura_da_fração × largura // altura (a regra
+  C″). A janela de erosão declara 1459 : 1091, a proporção do mesmo print da D-2026-12-18-1. Na área útil do
+  print (2560 × 1392) a janela continua 1459 × 1091; numa de 5120 × 1392 nasce 1459 × 1091 em vez de 2918 × 1091.
+- **O que ela PROÍBE**: a proporção encolher a janela abaixo do natural (o natural segue vencendo); proporção em
+  número de ponto flutuante (a conta é inteira, sem arredondamento escondido).
+- **As consequências aceitas**: numa área útil mais «larga» que a do print, a janela nasce um pouco mais estreita
+  que a fração da largura: na tela declarada das réguas (1920 × 1040) 1089 px em vez de 1094 (815 × 1459 // 1091).
+- **Supersede**: em parte a D-2026-12-18-1 (a fração da largura deixa de valer sozinha; a da altura não muda).

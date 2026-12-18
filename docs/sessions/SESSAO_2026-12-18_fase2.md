@@ -61,7 +61,22 @@ textos (`arquivos/261218_confere_roteiro_fase2.txt`); o roteiro foi escrito dess
 captura de cada uma mostrou um defeito de tela (a tabela de orientação cortada; a legenda sobre os pontos),
 consertado antes do commit (BUGS.md §7.2).
 
+## Os ajustes da primeira tentativa do dono (BUGS.md §8)
+
+A primeira tentativa rodou no 0a88abd (o merge recusou por causa do roteiro solto em `docs\sessions\`). Nos
+prints o dono marcou «proporção da janela na largura, diminuir» e «largura do combobox». Consertados num commit
+`fix(gui)`: `CaixaEscolha` e `RolagemVertical` (fecha `GRAF-ESCOLHA-CORTADA`) e a regra C″ (D-2026-12-18-4).
+
+```
+SUITE: PASS passed=234 failed=0 errors=0 skipped=0 (arquivos/vigia/ajustes_completo)
+CATRACA: OK — versão código 2 · registrada 2 · 51 vigiados · 0 mudados · 0 novos · 0 retirados
+VARREDURA: LIMPA arquivos=150 achados=0
+abertos = 14 (A:0 B:0 C:3 D:0 E:3 F:8) | fechados = 6 | sem data de medição = 0
+```
+
+O censo fecha: 15 − 1 fechado = 14.
+
 ## O que fica aberto
 
-- A referência do Windows (o dono, roteiro §1) e o RESULTADO do roteiro antes do push.
+- A referência do Windows (o dono, roteiro §1) e o RESULTADO do roteiro (Partes A, B e C) antes do push.
 - Os débitos novos ainda abertos: `JANELA-FASES-3-A-5`, `CHOKE-PARAMETROS-PROJETO`, `AVISOS-ARREDONDAM`.

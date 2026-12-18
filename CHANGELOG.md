@@ -15,6 +15,8 @@
   em g/s, kg/s ou ton/ano e a tabela de orientação com a célula usada; o gráfico dos ensaios de validação na aba
   Charts (o programa e o cálculo impresso contra o medido, com o fator 2); os valores medidos dos ensaios entram no
   acervo (D-2026-12-18-3). Nenhum número de erosão mudou (MODEL_VERSION 2).
+- Os ajustes do roteiro da fase 2: as caixas de escolha não cortam mais o texto, em nenhuma janela nem língua; a
+  janela de erosão não nasce esticada quando o sistema entrega dois monitores como uma tela só (D-2026-12-18-4).
 
 ## 2026-12-17
 - A fundação: a árvore em camadas, os documentos de memória, o vigia, o push gate, a catraca, o censo, o alcance

@@ -22,7 +22,9 @@
 Toda janela de diálogo abre inteira na tela, com **OK** e **Cancel** fixos no pé; se a tela for pequena, o
 conteúdo rola por dentro. Cada aba rola sozinha. A janela não muda de tamanho sozinha: só você a aumenta,
 diminui ou maximiza. A janela **Erosion calculation** abre grande, com cerca de 57 % da largura e 78 % da altura
-da tela (ou maior, se o conteúdo pedir).
+da tela (ou maior, se o conteúdo pedir), sem passar da proporção 1459 : 1091 (largura : altura): numa área de
+tela muito larga — dois monitores que o sistema entrega como uma tela só — ela não nasce esticada. As caixas de
+escolha mostram sempre o item mais longo da lista inteiro, em qualquer língua.
 
 ## 3. O arquivo do projeto
 

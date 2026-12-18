@@ -383,3 +383,52 @@ de erosão mudou: a catraca deu PROVA nos dois commits de domínio (código vigi
   (o dono registra no PC dele); varredura LIMPA (sem a lista de nomes, que mora no PC do dono); acervo registrado
   depois da D-2026-12-18-3 e OK. Os commits intermediários conferidos numa worktree limpa: 217, 226 e 228 passam,
   catraca OK em cada um.
+
+## §8 — os dois ajustes que o dono marcou nos prints do roteiro da fase 2 (2026-12-18)
+
+O dono rodou o roteiro da fase 2 no código ANTIGO (o `merge --ff-only` recusou por causa do próprio roteiro solto,
+não rastreado, em `docs\sessions\`; o PC ficou no 0a88abd), e marcou dois prints: a janela de erosão
+(«proporção da janela na largura, diminuir») e a caixa «Gráfico» da aba Charts em português («largura do
+combobox», cortando «Sensibilidade a uma entrad…»). Nenhuma equação mudou; a catraca deu OK (nada vigiado mudou).
+
+### §8.1 — a caixa de escolha cortada (`GRAF-ESCOLHA-CORTADA`, fechado)
+- Medido antes (`arquivos/261218_mede_combobox_antes.txt`, janela 1920 × 1040): as caixas cortavam em en e em pt
+  (en «Gráfico» 119 px de campo para 150 de texto; pt 155 para 195; a saída em pt 226 para 250).
+- As causas, medidas uma a uma (`arquivos/261218_depura_*.py`): (1) a largura do combobox do Qt é medida só na
+  primeira exibição; (2) o mínimo dele é ~79 px, e o formulário o espremia; (3) o `setMinimumWidth(120)` explícito
+  de `campo_escolha` passa por cima do mínimo da dica no layout (qSmartMinSize); (4) a coluna dos controles da aba
+  Charts tinha um mínimo FIXO, calculado em `traduzir()` antes de a janela aparecer (298 px contra 405 pedidos em
+  en; 474 contra 503 em pt depois da troca).
+- O conserto: `CaixaEscolha` (AdjustToContents; mínimo = a dica; a largura dos numéricos entra pela dica, sem
+  mínimo explícito) em `campo_escolha`, para todas as janelas; `RolagemVertical` (o mínimo é a largura que o
+  conteúdo pede, relida a cada pedido de layout dele) na coluna da aba Charts.
+- Medido depois: en, pt, es e de volta en, todas as caixas CABEM (pt «Gráfico» 200 para 195; a saída 255 para 250).
+- As réguas: `test_janela_graficos.py::test_escolhas_nao_cortam_o_texto_em_nenhuma_lingua` (pela tela: o campo
+  de texto contra o item mais longo e a borda direita contra a coluna visível, com o caso calculado, nas três
+  línguas) e `::test_caixa_de_escolha_nao_encolhe_abaixo_do_texto`.
+- As iscas, cada uma UMA vez e desfeita por cópia (sha256 7f42985b… conferido): o mínimo da caixa de volta ao do
+  Qt → a régua pela tela CAI (pt saída: campo 247 para 250); o `campo_escolha` antigo inteiro → as DUAS caem (pt
+  «Gráfico»: campo 155 para 195 — o print do dono; 120 ≠ 280); o mínimo da coluna de volta ao do Qt → a régua
+  pela tela CAI (en: coluna de 68 px). O filtro dos pedidos de layout em `RolagemVertical` só adianta a coluna uma
+  volta do laço de eventos (medido em `arquivos/261218_depura_coluna3.py`); a régua processa os eventos e não o
+  distingue — dito no comentário do código.
+
+### §8.2 — a janela de erosão esticada (D-2026-12-18-4)
+- Medido no print do dono (3086 × 1394): a janela com ~2910 × 1086 px físicos. A altura bate com 0,784 × 1392; a
+  largura, 0,57 × ~5120: o Qt entregou uma área útil de ~5120 px (dois monitores de 2560 vistos como uma tela só —
+  a hipótese mais forte; não medida no PC dele).
+- O conserto: a regra C″ (`proporcao_maxima`) em `JanelaAcessivel._nascer`; a janela de erosão declara 1459 : 1091.
+- As réguas: `test_persistencia.py::test_janela_de_erosao_nasce_no_tamanho_do_print` (agora com a C″: 1089 × 815
+  na tela declarada de 1920 × 1040) e `::test_janela_de_erosao_nao_nasce_esticada_numa_area_larga` (áreas úteis
+  2560 × 1392 → 1459 × 1091; 5120 × 1392 → 1459 × 1091; 1366 × 728 → inteira dentro).
+- A isca (a janela sem a proporção, desfeita por cópia, sha256 75da0c5d… conferido): as duas réguas CAEM — 1094 ≠
+  1089 e 2918 ≠ 1459 (2918 é o que o dono viu, dentro da medida do print).
+
+### §8.3 — a violação de método registrada
+- Uma linha de import de `tests/unit/test_persistencia.py` foi trocada com `sed -i` (o método manda só a
+  ferramenta de edição). O resultado é a linha que a ferramenta daria (`git diff` conferido); registrado aqui.
+
+### §8.4 — os números finais
+- `SUITE: PASS passed=234 failed=0` (`arquivos/vigia/ajustes_completo`: 229 + 5 réguas novas); catraca OK (51
+  vigiados; nada vigiado mudou); varredura LIMPA (150 arquivos); censo: 14 abertos (C:3 E:3 F:8), 6 fechados
+  (15 − 1 fechado = 14). No Windows o esperado é passed=232 e skipped=2.
