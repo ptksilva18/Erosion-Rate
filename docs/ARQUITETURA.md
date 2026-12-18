@@ -6,8 +6,9 @@
 |---|---|---|
 | `core/` | o DOMÍNIO: os modelos, as contas, o arquivo do projeto (`core/projeto.py`), a versão do modelo | ⛔ nenhum import de interface (a régua `tests/unit/test_camadas.py` varre pela AST); vigiado pela catraca |
 | `core/dnv/` | os modelos da DNV-RP-O501, UM assunto por módulo (ver «O domínio da erosão» abaixo) | cada equação com o número dela no docstring; avisos e erros como CHAVES (`core/dnv/avisos.py`), nunca texto |
+| `core/geometria/` | os DESENHOS do componente como dados: primitivas (linha, arco, círculo, polígono, seta, marca, cota, cota de ângulo), em metros e radianos, uma legenda de chaves e as notas; um módulo por componente em `core/geometria/componentes/`, o despacho em `desenho_componente.py` | ⛔ Qt aqui (a tela só pinta); toda coordenada vem do `Caso` e da mesma geometria da norma, refeita à mão na régua `tests/unit/test_geometria.py`; o que não é cotado é esquemático e a nota diz |
 | `idiomas/` | os textos da tela em pt, en e es (`idiomas/pt.py`, `en.py`, `es.py`), uma chave por texto; `Tradutor` | ⛔ texto de tela fora daqui; ⛔ import de interface (régua `test_camadas.py`); as três línguas com as mesmas chaves e campos (régua `test_idiomas.py`) |
-| `gui/` | a interface: `gui/main.py` (a janela principal), `gui/dialogs/` (as janelas), `gui/widgets/` (as peças partilhadas) | ⛔ conta de domínio aqui; uma peça partilhada existe UMA vez |
+| `gui/` | a interface: `gui/main.py` (a janela principal), `gui/dialogs/` (as janelas), `gui/widgets/` (as peças partilhadas), `gui/desenhos/` (a cena do Qt que pinta um `Desenho` e a vista da aba Model), `gui/graficos/` (a tela do matplotlib, um módulo por gráfico e o painel da aba Charts) | ⛔ conta de domínio aqui; uma peça partilhada existe UMA vez; os pontos de um gráfico vêm prontos do domínio (`core/dnv/sensibilidade.py`, `core/dnv/vida.py`) |
 | `scripts/` | os portões e as ferramentas: o vigia, o push gate, a catraca, o censo, o alcance, o acervo, o pré-portão, a varredura | ⛔ produto aqui |
 | `scripts/gates/` | as réguas numéricas de portão (`gate_*.py`, uma linha `nome = valor` por número, repr) | determinísticas |
 | `tests/unit/` | as réguas (pytest) — as de tela abrem a janela principal real | ⛔ teste que sai da suíte; ⛔ `skip`/`xfail` sem decisão |
@@ -25,10 +26,10 @@
 │ File  Edit  View  Tools  Help                                             │
 │ [New][Open][Save]                                    (barra de ferramentas)│
 ├───────────────┬───────────────────────────────────────┬───────────────────┤
-│ Project       │  [ Model | Results ]                  │ Properties        │
+│ Project       │  [ Model | Results | Charts ]         │ Properties        │
 │ (a árvore     │                                       │ (o formulário do  │
-│  dos objetos) │   a vista do modelo  /  a variável    │  objeto escolhido,│
-│               │   num combobox + a tabela dos valores │  numa área que    │
+│  dos objetos) │   o desenho cotado / a variável num   │  objeto escolhido,│
+│               │   combobox + a tabela / os gráficos   │  numa área que    │
 │               │                                       │  rola)            │
 ├───────────────┴───────────────────────────────────────┴───────────────────┤
 │ Messages: [ Warnings | Log ] — os avisos do último cálculo, cada um UMA vez │
@@ -52,6 +53,13 @@
   AppUserModelID próprio faz a barra de tarefas mostrar esse ícone, e não o do Python.
 - Os resultados ficam PRONTOS e SELECIONÁVEIS: escolhe-se a variável no combobox; a tabela (e, depois, o gráfico) mostra.
 - Os avisos do último cálculo aparecem UMA vez, num lugar só (o dock Messages); o mesmo aviso em duas áreas é defeito.
+- **Model** (`gui/desenhos/vista_modelo.py`): o desenho do caso do PROJETO (não precisa calcular), a legenda
+  (grandeza, `repr` do valor, unidade) e as notas; ajuste, zoom pela roda, arraste, exportação PNG/SVG/PDF.
+  **Charts** (`gui/graficos/painel.py`): sensibilidade, perda acumulada e vida, F(α); calcula no **Draw**; o
+  matplotlib desenha dentro de `rc_context(ESTILO)` (`gui/graficos/tela.py`), sem mexer no estado global. As duas
+  abas ficam dentro de `area_rolavel` (regra H: o mínimo funcional não sobe o mínimo da janela principal).
+- O resultado e os gráficos valem só para o caso que os calculou (`caso_calculado`): abrir um projeto ou guardar
+  outro caso limpa os dois e redesenha o componente (BUGS.md §6.3).
 
 ## As janelas (`gui/widgets/accessible_window.py` — a peça ÚNICA)
 
@@ -95,6 +103,10 @@ Caso (caso.py: todas as entradas, unidades do usuário)
              usam: angulo.py (3.3, 3.4) · correcao_c2.py (4.25/4.53/4.59) · resposta.py (3.1, 3.2, 4.1–4.5)
                    constantes.py (cada constante com a origem) · resultado.py (Resultado, intermediários)
 ferramentas sem janela ainda: choke_abertura.py (Figura 4-8) · ensaio_material.py (Apêndice B.10)
+sobre o executor (sem física nova): sensibilidade.py (o executor com UM campo trocado; F(α) de 0° a 90°)
+                                    vida.py (E(t) = E_L,y·t; t_vida = e_adm/E_L,y)
+core/geometria/ ── primitivas.py · trechos.py · desenho_componente.py (o despacho, as validações)
+                   componentes/ ── um desenho por componente (curva, flexível, tê, redução, tubo reto, solda, sonda, choke)
 ```
 
 - Uma conta devolve um `Resultado`: E_L,m [mm/ton] sempre; E_L,y [mm/ano] com a carga de areia; E [mm] com a

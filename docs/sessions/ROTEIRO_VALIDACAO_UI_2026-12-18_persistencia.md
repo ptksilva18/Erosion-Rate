@@ -1,5 +1,8 @@
 # Roteiro de validação pela tela — 2026-12-18: a persistência, os ícones, o tamanho da janela de erosão e o nome
 
+> ⚠️ SUBSTITUÍDO por `docs/sessions/ROTEIRO_VALIDACAO_UI_2026-12-18_combinado.md` (as duas entregas de 2026-12-18
+> numa corrida só: a Parte A dele é este roteiro, com a preparação e a catraca uma vez). Este fica como registro.
+
 ⛔ Trabalhar SEMPRE em cópias em `arquivos/`. Os passos são os das réguas `tests/unit/test_persistencia.py` e
 `tests/unit/test_projeto.py`. O resultado vai a `docs/sessions/ROTEIRO_VALIDACAO_UI_2026-12-18_persistencia_RESULTADO.md`
 (o dono). Rode um bloco de cada vez e confira o ✔ antes do próximo.

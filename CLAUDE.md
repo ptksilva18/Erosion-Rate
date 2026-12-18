@@ -61,4 +61,7 @@ pendente registra-se com `python scripts/catraca.py registrar --plataforma` (só
 
 2026-12-18 — a persistência completa (gravação atômica, leitura estrita, pergunta antes de descartar, ícones), a
 janela de erosão no tamanho do print do dono (D-2026-12-18-1) e o nome da norma fora da tela (D-2026-12-18-2)
-(`docs/handoffs/HANDOFF_2026-12-18_persistencia.md`).
+(`docs/handoffs/HANDOFF_2026-12-18_persistencia.md`); por cima dela, a fase 1 da janela principal: o desenho cotado
+do componente (`core/geometria/`, `gui/desenhos/`) e os gráficos de sensibilidade, vida e F(α)
+(`core/dnv/sensibilidade.py`, `core/dnv/vida.py`, `gui/graficos/`); a referência da catraca do Windows espera o
+registro no PC do dono (`docs/handoffs/HANDOFF_2026-12-18_fase1.md`, o mais recente).

@@ -10,8 +10,9 @@
   O título da janela mostra o nome do projeto; um **\*** depois do nome quer dizer que há alterações não salvas.
 - **Painel Project** (à esquerda): a árvore do projeto.
 - **Painel Properties** (à direita): as propriedades do item escolhido.
-- **Centro**: a aba **Model** (o desenho do modelo) e a aba **Results** (escolha a variável em **Variable**; a
-  tabela mostra os valores, selecionáveis para copiar).
+- **Centro**: a aba **Model** (o desenho cotado do componente do caso — secção 6), a aba **Results** (escolha a
+  variável em **Variable**; a tabela mostra os valores, selecionáveis para copiar) e a aba **Charts** (os
+  gráficos — secção 7).
 - **Painel Messages** (embaixo): **Warnings** (os avisos do último cálculo, cada um uma vez) e **Log**.
 - **Barra de estado**: o projeto aberto e o sistema de unidades.
 - A janela, os painéis e a posição deles voltam como ficaram na última vez.
@@ -64,4 +65,41 @@ As contas seguem a DNV-RP-O501 (DNV, 2015, emendada em 2021). A janela tem quatr
   diz quantos são. Um dado que impede a conta (ex.: diâmetro de saída da redução maior que o de entrada) aparece
   na própria janela, e a tabela fica vazia.
 - **OK** guarda o caso no projeto sem calcular; **Cancel** fecha sem guardar.
-- Os resultados do último cálculo também ficam na aba **Results** da janela principal.
+- Os resultados do último cálculo também ficam na aba **Results** da janela principal. Abrir outro projeto, ou
+  guardar com **OK** um caso diferente do último calculado, limpa esses resultados e os gráficos: eles só valem
+  para o caso que os calculou.
+
+## 6. A aba Model: o desenho do componente
+
+- Mostra o componente do caso do projeto, cotado com as entradas do caso (diâmetros, raio da curva, ângulos,
+  altura do cordão de solda, dimensões da galeria de choke), sem precisar calcular. Sem caso, a aba diz como
+  criar um.
+- Os itens cotados estão em escala; os sem cota (comprimentos retos, por exemplo) são esquemáticos — a nota no
+  pé da aba diz isso e o que cada desenho supõe (ex.: a curva é desenhada com 90° de deflexão, que o modelo da
+  curva não usa; a galeria de choke é vista de cima).
+- O ponto vermelho e as linhas vermelhas marcam onde a erosão é calculada (o ponto de impacto na parede externa
+  da curva e do flexível, a extremidade cega do tê, as paredes do cone da redução, o flanco do cordão de solda ou
+  a zona a jusante dele, a face da sonda, a parede do corpo em volta da galeria).
+- A tabela abaixo do desenho lista cada grandeza do caso com o valor completo e a unidade.
+- **Fit view** ajusta o desenho à aba; a roda do mouse aproxima e afasta, e arrastar move o desenho.
+- **Export…** grava o desenho em PNG, SVG ou PDF (A4 paisagem).
+
+## 7. A aba Charts: os gráficos
+
+Escolha o gráfico em **Chart** e aperte **Draw**: o programa calcula o caso do projeto e desenha. Cada ponto de
+uma curva é o mesmo cálculo da janela de erosão, com todos os algarismos — nada é interpolado.
+
+- **Sensitivity to one input**: escolha a entrada em **Input varied** (as do escoamento no modo escolhido —
+  velocidades superficiais, vazões mássicas ou as do black oil —, o tamanho da partícula, a carga de areia e a
+  geometria do componente; só as que o caso usa), a saída em **Result plotted** (perda por
+  tonelada, anual ou acumulada), a faixa em **From** e **To** (de início, de 0.25× a 2× o valor do caso) e o
+  **Number of points**. O ponto de operação (o valor do caso) aparece marcado. Um valor que o cálculo recusa fica
+  como lacuna na curva, e o gráfico diz quantos foram recusados e por quê.
+- **Accumulated loss and life**: a perda acumulada E(t) = E_L,y·t até o **Time span**, a linha da **Erosion
+  allowance** e o tempo de vida até consumi-la (vida = espessura admissível / E_L,y). A espessura admissível e o
+  horizonte são dados do seu projeto (de início, 3.0 mm e 25 anos). Se a vida passa do horizonte, o gráfico diz.
+- **Impact angle function F(α)**: a função do ângulo de impacto do material do alvo (dúctil ou frágil), de 0° a
+  90°, com o α do caso marcado. Os componentes cujo modelo não usa F(α) (tubo reto, tê cego, solda a jusante)
+  dizem isso no lugar do gráfico.
+- A barra do gráfico volta a vista, aproxima, move e **exporta** em PNG, SVG ou PDF.
+- Os controles da aba ainda não são gravados no arquivo do projeto: ao abrir, voltam aos valores iniciais.

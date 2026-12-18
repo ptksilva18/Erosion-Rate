@@ -7,6 +7,10 @@
 - A persistência completa: a gravação atômica e a leitura estrita do projeto, a pergunta antes de descartar
   alterações não salvas (o * no título), o Save As com a extensão, os ícones das ações e o do programa; a janela de
   erosão nasce grande; o nome da norma sai da tela e o README traz a referência e o aviso de independência.
+- A fase 1 da janela principal: a aba Model com o desenho cotado dos 9 componentes; a aba Charts com a
+  sensibilidade a uma entrada, a perda acumulada e a vida, e a função F(α); exportação em PNG, SVG e PDF; nas três
+  línguas. O resultado de outro caso não fica mais na aba Results ao abrir um projeto ou guardar outro caso.
+  Nenhum número de erosão mudou (MODEL_VERSION 2).
 
 ## 2026-12-17
 - A fundação: a árvore em camadas, os documentos de memória, o vigia, o push gate, a catraca, o censo, o alcance

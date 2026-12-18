@@ -8,9 +8,9 @@
 
 ## O placar
 
-2026-12-17 (a confirmação das leituras) · `abertos = 11 (A:0 B:0 C:1 D:0 E:3 F:7) | fechados = 1 | sem data de
-medição = 0` — a conta fecha contra o censo anterior (12 abertos): 12 + 0 nascidos − 1 fechado
-(`LEITURAS-NORMA-DONO`) = 11.
+2026-12-18 (a fase 1 da janela principal) · `abertos = 14 (A:0 B:0 C:3 D:0 E:3 F:8) | fechados = 2 | sem data de
+medição = 0` — a conta fecha contra o censo anterior (11 abertos): 11 + 4 nascidos (`GRAF-PARAMETROS-PROJETO`,
+`DES-ZOOM-REDIMENSIONAR`, `GRAF-ESCOLHA-CORTADA`, `JANELA-FASES-2-A-5`) − 1 fechado (`GUI-VISTA-MODELO`) = 14.
 
 ## As classes
 
@@ -36,7 +36,10 @@ o número da descrição (vazia ⇒ conta como «sem data»).
 | `GUI-ABERTURA-CHOKE` | F | 2026-12-17 | 2026-12-17 | a abertura mínima de choke (Figura 4-8) existe no domínio e não tem janela | `core/dnv/choke_abertura.py` | §2.1 |
 | `GUI-ENSAIO-B10` | F | 2026-12-17 | 2026-12-17 | o ajuste de K e n por ensaio (Apêndice B.10) existe no domínio e não tem janela | `core/dnv/ensaio_material.py` | §2.1 |
 | `GUI-SONDA-INVERSA` | F | 2026-12-17 | 2026-12-17 | a vazão de areia pela erosão medida da sonda (Eq. 4.63) existe no domínio e não tem janela | `core/dnv/componentes/sonda.py` | §2.1 |
-| `GUI-VISTA-MODELO` | F | 2026-12-17 | 2026-12-17 | a aba Model da janela principal está vazia (sem esquema do componente) | `gui/main.py` | §2.1 |
+| `GRAF-PARAMETROS-PROJETO` | F | 2026-12-18 | 2026-12-18 | os controles da aba Charts (a entrada variada, a faixa, os pontos, a espessura admissível 3.0 mm e o horizonte 25 anos iniciais) não são gravados no arquivo do projeto: voltam aos iniciais ao abrir | `gui/graficos/painel.py:52-54` | §6.2 |
+| `DES-ZOOM-REDIMENSIONAR` | C | 2026-12-18 | 2026-12-18 | o zoom e o arraste do desenho da aba Model voltam ao ajuste inteiro quando a janela muda de tamanho | `gui/desenhos/vista_modelo.py:76` | §6.2 |
+| `GRAF-ESCOLHA-CORTADA` | C | 2026-12-18 | 2026-12-18 | na aba Charts, com a janela em 1920 × 1040 e a coluna dos controles na largura inicial, a caixa «Gráfico» corta o nome longo em português («Função do ângulo de i…»); a lista aberta mostra o nome inteiro | `gui/graficos/painel.py:70` | §6.6 |
+| `JANELA-FASES-2-A-5` | F | 2026-12-18 | 2026-12-18 | as fases 2 a 5 do plano da janela principal (a janela da abertura de choke e o gráfico de validação; a rota com isométrico; o flexível com seção, pontos e catenária; o 3D) — esperam a escolha do dono | — | §6.2 |
 | `GUI-CASAS-DECIMAIS` | C | 2026-12-17 | 2026-12-17 | as caixas numéricas têm casas fixas (ex.: D 5 casas = 0.01 mm; μ 9 casas = 1E-09 Pa·s): um valor com mais algarismos não entra; os casos do acervo voltam ao bit | `gui/widgets/campos_erosao.py` | §2.3 |
 | `NORMA-TAB-4-4` | F | 2026-12-17 | 2026-12-17 | Tabela 4-4 (respostas anormais de choke e causas) não implementada — é qualitativa | — | §2.1 |
 | `NORMA-SECAO-2` | F | 2026-12-17 | 2026-12-17 | a secção 2 (gestão de areia) não implementada — é qualitativa | — | §2.1 |
