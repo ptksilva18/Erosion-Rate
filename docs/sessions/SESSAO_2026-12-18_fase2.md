@@ -50,7 +50,8 @@ SUITE: PASS passed=229 failed=0 errors=0 skipped=0 xfailed=0 quedas=0 limites=0 
 
 Com o medido exato, 13 dos 17 ensaios ficam dentro do fator 2; o próprio cálculo impresso da norma sai do fator 2
 em E-2, E-3 e E-4 caso 7, porque a norma divide pelo E'' arredondado. É o resultado mostrado como está; a leitura
-do «±2» espera o dono (`VALIDACAO-FATOR2-LEITURA`).
+do «±2» como fator 2 foi confirmada pelo dono («sim», 12:41 UTC) e o débito `VALIDACAO-FATOR2-LEITURA` fechou
+(censo: `abertos = 15 (A:0 B:0 C:4 D:0 E:3 F:8) | fechados = 5`).
 
 ## A conferência pela tela
 
@@ -63,5 +64,4 @@ consertado antes do commit (BUGS.md §7.2).
 ## O que fica aberto
 
 - A referência do Windows (o dono, roteiro §1) e o RESULTADO do roteiro antes do push.
-- Os débitos novos: `JANELA-FASES-3-A-5`, `CHOKE-PARAMETROS-PROJETO`, `AVISOS-ARREDONDAM`,
-  `VALIDACAO-FATOR2-LEITURA`.
+- Os débitos novos ainda abertos: `JANELA-FASES-3-A-5`, `CHOKE-PARAMETROS-PROJETO`, `AVISOS-ARREDONDAM`.

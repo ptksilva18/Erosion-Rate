@@ -160,7 +160,8 @@
   E'' impresso}; o medido é E'/M_p EXATO (o E'' impresso fica só para conferência: a régua prova que é E'/M_p
   arredondado). Na E-4, `medido_mm_ton` = a coluna medida impressa, na ordem dos casos. O critério da norma
   («within ±2 of test result») lê-se como o fator 2: 1/2 ≤ programa / medido ≤ 2, fronteiras incluídas — leitura
-  minha, confirmada pela coluna «RP/measured» da E-4 (0.5 a 1.9) (W5, a confirmar pelo dono).
+  minha, coerente com a coluna «RP/measured» da E-4 (0.5 a 1.9). CONFIRMADA pelo dono em 2026-12-18 12:41 UTC,
+  na letra: «sim» (resposta à pergunta «Confirma a leitura como fator 2?», com os 4 ensaios fora à vista).
 - **O que ela PROÍBE**: usar o medido como portão ou como fator de ajuste (é um RESULTADO mostrado como está);
   arredondar o medido; o nome comercial da areia de ensaio no acervo, no código ou na tela.
 - **As consequências aceitas**: com o medido exato, 13 dos 17 ensaios ficam dentro do fator 2 no programa; fora:

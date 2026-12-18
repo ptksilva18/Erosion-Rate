@@ -11,7 +11,7 @@ Rode os blocos UM de cada vez e confira o ⛔ PARE de cada um antes do próximo.
 ## 0 · Trazer os commits — PowerShell
 
 O pacote `erosion-rate-2026-12-18-fase2.bundle` vem na mensagem da conversa, com o `sha256`. Salve-o em
-`E:\Erosion Rate\arquivos\` (fora do git). Ele traz 5 commits sobre `0a88abd` (o GitHub de hoje).
+`E:\Erosion Rate\arquivos\` (fora do git). Ele traz 6 commits sobre `0a88abd` (o GitHub de hoje).
 
 ```powershell
 Set-Location 'E:\Erosion Rate'
@@ -22,19 +22,21 @@ git bundle verify 'arquivos\erosion-rate-2026-12-18-fase2.bundle'
 ```
 
 ⛔ PARE se: o `status` lista algum arquivo (um arquivo solto em `docs\sessions\` trava o fast-forward: mova-o para
-`arquivos\`); o HEAD não é `0a88abd`; o hash difere do da mensagem; o `verify` não diz «is okay».
+`arquivos\`); o HEAD não é `0a88abd` (ou `cfbabc6`, se você já tinha puxado o pacote anterior desta fase — o fast-forward
+funciona igual); o hash difere do da mensagem; o `verify` não diz «is okay».
 
 ```powershell
 git fetch 'arquivos\erosion-rate-2026-12-18-fase2.bundle' claude/project-thread-7t1pri
 git merge --ff-only FETCH_HEAD
-git --no-pager log --oneline -6
-git --no-pager log -5 --format='%ae %ce'
+git --no-pager log --oneline -7
+git --no-pager log -6 --format='%ae %ce'
 ```
 
 ⛔ PARE se o `merge --ff-only` recusar.
-- [ ] Os 5 commits novos no topo, de baixo para cima: `feat(core): minimum choke opening…`, `feat(gui): minimum
+- [ ] Os 6 commits novos no topo, de baixo para cima: `feat(core): minimum choke opening…`, `feat(gui): minimum
       choke opening window…`, `feat(core): program against the measured Appendix E tests`, `feat(gui): validation
-      tests chart…`, `docs: record the main window phase 2…`; todos os e-mails são o noreply.
+      tests chart…`, `docs: record the main window phase 2…`, `docs: record the owner's confirmation of the
+      factor-2 reading`; todos os e-mails são o noreply.
 
 ## 1 · A catraca do Windows e a suíte
 

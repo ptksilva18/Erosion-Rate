@@ -346,7 +346,8 @@ de erosão mudou: a catraca deu PROVA nos dois commits de domínio (código vigi
   2.114102564102564 (E-2), 2.035714285714286 (E-3) e 0.4583333333333333 (E-4 caso 7): a norma escreve «dentro de
   ±2» porque divide pelo E'' ARREDONDADO (0.17 / 0.1 = 1.7 na E-2) e arredonda a razão (0.5 na E-4 caso 7).
 - Não é defeito do programa nem se «conserta»: é o resultado mostrado como está (D-2026-12-18-3 proíbe o portão e o
-  ajuste). A leitura do «±2» como fator 2 espera a confirmação do dono: débito `VALIDACAO-FATOR2-LEITURA` (E).
+  ajuste). A leitura do «±2» como fator 2 foi CONFIRMADA pelo dono («sim», 2026-12-18 12:41 UTC): o débito
+  `VALIDACAO-FATOR2-LEITURA` (E), aberto nesta sessão, fechou.
 
 ### §7.4 — o que ficou de fora, de propósito
 - O plano era trocar `{valor:.4g}` de `aviso.choke_vc_fora` por `repr`. Medido: 10 chaves de aviso e de erro

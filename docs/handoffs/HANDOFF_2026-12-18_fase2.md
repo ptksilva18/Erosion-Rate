@@ -2,8 +2,9 @@
 
 ## Estado
 
-- Cinco commits LOCAIS sobre `0a88abd` (o GitHub): `feat(core)` e `feat(gui)` da abertura de choke, `feat(core)` e
-  `feat(gui)` dos ensaios de validação (com o acervo e a D-2026-12-18-3), e `docs`. ⛔ sem push.
+- Seis commits LOCAIS sobre `0a88abd` (o GitHub): `feat(core)` e `feat(gui)` da abertura de choke, `feat(core)` e
+  `feat(gui)` dos ensaios de validação (com o acervo e a D-2026-12-18-3), `docs` e o `docs` da confirmação do
+  fator 2. ⛔ sem push.
 - O dono recebe o pacote (`git bundle`) e segue `docs/sessions/ROTEIRO_VALIDACAO_UI_2026-12-18_fase2.md`: o §0
   traz os commits por fast-forward, o §1 REGISTRA a referência win32 da catraca (commit dele:
   `test(gates): register the Windows ratchet reference for the phase 2 code`) e roda a suíte (227 passam + 2
@@ -37,7 +38,7 @@ O veredito: o `ls-remote` = o `rev-parse HEAD`.
 ## Próximo
 
 1. O RESULTADO do roteiro da fase 2 e o push (o dono).
-2. A leitura do «±2» como fator 2 (D-2026-12-18-3, W5): o dono confirma ou corrige (`VALIDACAO-FATOR2-LEITURA`).
+2. (Feito: o dono confirmou a leitura do «±2» como fator 2 — D-2026-12-18-3.)
 3. A escolha da próxima fase do plano (https://claude.ai/artifact/EU866ha4C2nqaKHsYTWEsu): 3 (a rota de produção e
    anular com isométrico), 4 (o flexível: seção, pontos, catenária — pede a cópia licenciada da API 17B em
    `arquivos/fontes/`), 5 (o 3D).

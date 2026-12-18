@@ -8,10 +8,10 @@
 
 ## O placar
 
-2026-12-18 (a fase 2 da janela principal) · `abertos = 16 (A:0 B:0 C:4 D:0 E:4 F:8) | fechados = 4 | sem data de
-medição = 0` — a conta fecha contra o censo anterior (14 abertos): 14 + 4 nascidos (`JANELA-FASES-3-A-5`,
-`CHOKE-PARAMETROS-PROJETO`, `AVISOS-ARREDONDAM`, `VALIDACAO-FATOR2-LEITURA`) − 2 fechados (`GUI-ABERTURA-CHOKE`,
-`JANELA-FASES-2-A-5`) = 16.
+2026-12-18 (a fase 2 da janela principal, com a confirmação do dono) · `abertos = 15 (A:0 B:0 C:4 D:0 E:3 F:8) |
+fechados = 5 | sem data de medição = 0` — a conta fecha contra o censo anterior (14 abertos): 14 + 4 nascidos
+(`JANELA-FASES-3-A-5`, `CHOKE-PARAMETROS-PROJETO`, `AVISOS-ARREDONDAM`, `VALIDACAO-FATOR2-LEITURA`) − 3 fechados
+(`GUI-ABERTURA-CHOKE`, `JANELA-FASES-2-A-5`, `VALIDACAO-FATOR2-LEITURA`) = 15.
 
 ## As classes
 
@@ -42,7 +42,6 @@ o número da descrição (vazia ⇒ conta como «sem data»).
 | `JANELA-FASES-3-A-5` | F | 2026-12-18 | 2026-12-18 | as fases 3 a 5 do plano da janela principal (a rota de produção e anular com isométrico; o flexível com seção, pontos e catenária; o 3D) — esperam a escolha do dono | — | §7.2 |
 | `CHOKE-PARAMETROS-PROJETO` | F | 2026-12-18 | 2026-12-18 | as entradas da janela da abertura de choke (P1 100, P2 40 bara, ρ1,m 300, ρ2,m 200 kg/m³, 0.05 g/s iniciais) não são gravadas no arquivo do projeto: voltam às iniciais a cada abertura da janela | `gui/dialogs/choke.py:47-53` | §7.2 |
 | `AVISOS-ARREDONDAM` | C | 2026-12-18 | 2026-12-18 | os textos de aviso formatam números com `:.4g`, `:.6g` ou `:g` (ex.: «Throttling velocity 6309 m/s» para V_c = 6308.724118235002): 10 chaves em `idiomas/en.py`; as tabelas de resultado mostram o `repr` | `idiomas/en.py` (`aviso.*`, `erro.reynolds_baixo`, `erro.gf_carcaca_minimo`) | §7.4 |
-| `VALIDACAO-FATOR2-LEITURA` | E | 2026-12-18 | 2026-12-18 | o «±2 do resultado do ensaio» lido como fator 2 (D-2026-12-18-3, W5): com o medido exato E'/M_p, 13 de 17 ensaios dentro; fora: E-2 2.1218, E-3 2.0918, E-4 casos 7 0.4249 e 8 0.4709 (o cálculo impresso da norma também sai em E-2 2.1141, E-3 2.0357 e E-4 caso 7 0.4583) | `core/dnv/validacao.py` | §7.3 |
 | `GUI-CASAS-DECIMAIS` | C | 2026-12-17 | 2026-12-17 | as caixas numéricas têm casas fixas (ex.: D 5 casas = 0.01 mm; μ 9 casas = 1E-09 Pa·s): um valor com mais algarismos não entra; os casos do acervo voltam ao bit | `gui/widgets/campos_erosao.py` | §2.3 |
 | `NORMA-TAB-4-4` | F | 2026-12-17 | 2026-12-17 | Tabela 4-4 (respostas anormais de choke e causas) não implementada — é qualitativa | — | §2.1 |
 | `NORMA-SECAO-2` | F | 2026-12-17 | 2026-12-17 | a secção 2 (gestão de areia) não implementada — é qualitativa | — | §2.1 |
