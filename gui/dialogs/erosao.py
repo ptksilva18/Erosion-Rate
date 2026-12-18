@@ -41,6 +41,7 @@ from gui.widgets.accessible_window import (
     formulario,
     rotulo_longo,
 )
+from gui.widgets.colunas import largura_coluna, sem_quebra
 from gui.widgets.formatacao import linhas_intermediarios, linhas_saidas, texto_erro
 from idiomas import Tradutor
 
@@ -168,6 +169,7 @@ class JanelaErosao(JanelaAcessivel):
         self.tabela = QTableWidget(0, 2)
         self.tabela.setHorizontalHeaderLabels([self.t("ui.resultados.grandeza"), self.t("ui.resultados.valor")])
         self.tabela.horizontalHeader().setStretchLastSection(True)
+        sem_quebra(self.tabela, (0,))  # o nome da grandeza inteiro (BUGS.md §11); o valor fica com a sobra
         self.tabela.setMinimumHeight(220)  # o mínimo FUNCIONAL (regra H)
         coluna.addWidget(self.tabela, 1)
         self.situacao = rotulo_longo("")
@@ -262,6 +264,7 @@ class JanelaErosao(JanelaAcessivel):
         for i, (nome, valor) in enumerate(linhas):
             self.tabela.setItem(i, 0, QTableWidgetItem(nome))
             self.tabela.setItem(i, 1, QTableWidgetItem(repr(valor)))
+        self.tabela.setColumnWidth(0, largura_coluna(self.tabela, 0))
         n = len(res.avisos)
         self.situacao.setText(self.t("ui.ero.n_avisos", n=n) if n else self.t("ui.ero.sem_avisos"))
         if self.ao_calcular is not None:

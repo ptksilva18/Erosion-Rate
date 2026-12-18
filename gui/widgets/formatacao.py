@@ -7,6 +7,7 @@ from __future__ import annotations
 
 from core.dnv.avisos import Aviso, ErroEntrada
 from core.dnv.resultado import Resultado
+from gui.widgets import textos as tx
 from idiomas import Tradutor
 
 SAIDAS = (("e_lm_mm_ton", "mm/ton"), ("e_ly_mm_ano", "mm/ano"), ("e_mm", "mm"))
@@ -31,8 +32,18 @@ def linhas_intermediarios(res: Resultado, t: Tradutor) -> list[tuple[str, float]
             for nome, inter in res.intermediarios.items()]
 
 
+def aviso_guardado(aviso: Aviso) -> tx.Chave:
+    """O aviso como texto guardado (o painel Messages o escreve de novo quando a língua muda)."""
+    return tx.chave(aviso.chave, **aviso.params)
+
+
+def erro_guardado(erro: ErroEntrada) -> tx.Chave:
+    """O erro de entrada como texto guardado, com a frase «não é possível calcular» em volta."""
+    return tx.chave("ui.ero.erro", erro=tx.chave(erro.chave, **erro.params))
+
+
 def texto_aviso(aviso: Aviso, t: Tradutor) -> str:
-    return t(aviso.chave, **aviso.params)
+    return aviso_guardado(aviso).em(t)
 
 
 def textos_avisos(avisos: list[Aviso], t: Tradutor) -> list[str]:
@@ -40,4 +51,4 @@ def textos_avisos(avisos: list[Aviso], t: Tradutor) -> list[str]:
 
 
 def texto_erro(erro: ErroEntrada, t: Tradutor) -> str:
-    return t("ui.ero.erro", erro=t(erro.chave, **erro.params))
+    return erro_guardado(erro).em(t)

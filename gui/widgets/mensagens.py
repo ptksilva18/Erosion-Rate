@@ -5,7 +5,14 @@ Por quê (D-2026-12-18-5): o dono pediu «log e msg, erros etc… aqui». Um err
 some quando ela fecha; aqui fica até o usuário limpar. Um aviso repetido ensina o usuário a não ler avisos: dentro
 de um mesmo cálculo, só a repetição IDÊNTICA sai — nenhuma linha diferente some.
 
-O texto de cada mensagem fica na língua em que foi escrito; a gravidade e os títulos acompanham a língua da tela.
+A língua (BUGS.md §11): o painel guarda cada linha como texto guardado (a chave e os campos, gui/widgets/textos.py),
+e a linha inteira — a gravidade, a origem e o texto — se escreve de novo quando a língua da tela muda. Só o que vem
+de fora do programa (a mensagem de erro do sistema operacional) fica como veio.
+
+As colunas (BUGS.md §11): a hora, a gravidade e a origem ficam numa linha só e nascem na largura do texto mais largo,
+medida pelo programa (gui/widgets/colunas.py); o usuário pode arrastar a divisa de cada uma, e a largura que ele
+deu fica até ele dar duplo clique na divisa, que volta à largura do texto. O texto da mensagem ocupa o resto.
+
 Clicar numa linha que tem análise de origem avisa a janela principal (`origem_escolhida`), que seleciona a análise.
 """
 from __future__ import annotations
@@ -14,6 +21,7 @@ from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
+from typing import Any
 
 from PyQt6.QtCore import Qt, pyqtSignal
 from PyQt6.QtGui import QGuiApplication
@@ -30,6 +38,8 @@ from PyQt6.QtWidgets import (
 )
 
 from gui.widgets.accessible_window import campo_escolha
+from gui.widgets.colunas import largura_coluna, sem_quebra
+from gui.widgets.textos import chave, em
 
 INFO, AVISO, ERRO = "info", "aviso", "erro"
 GRAVIDADES = (INFO, AVISO, ERRO)
@@ -40,6 +50,7 @@ CHAVES_FILTRO = {TODAS: "ui.msg.filtro.todas", INFO: "ui.msg.filtro.info", AVISO
                  ERRO: "ui.msg.filtro.erro"}
 CHAVES_COLUNAS = ("ui.msg.col.hora", "ui.msg.col.gravidade", "ui.msg.col.origem", "ui.msg.col.texto")
 COLUNA_TEXTO = 3
+COLUNAS_CURTAS = range(COLUNA_TEXTO)  # a hora, a gravidade e a origem
 
 
 def linhas_unicas(linhas: Iterable[str]) -> list[str]:
@@ -56,11 +67,22 @@ def linhas_unicas(linhas: Iterable[str]) -> list[str]:
 
 @dataclass(frozen=True)
 class Mensagem:
+    """Uma linha do painel como ela se lê AGORA, na língua da tela."""
     hora: str          # HH:MM:SS, hora local
     gravidade: str     # INFO, AVISO ou ERRO
     origem: str        # o nome da análise na hora da mensagem ("" = o programa)
     id_origem: str     # o identificador da análise ("" = nenhuma)
     texto: str
+
+
+@dataclass(frozen=True)
+class _Registro:
+    """Uma linha do painel como foi guardada: o texto e a origem como textos guardados (ou texto pronto)."""
+    hora: str
+    gravidade: str
+    origem: Any
+    id_origem: str
+    texto: Any
 
 
 class PainelMensagens(QWidget):
@@ -70,7 +92,10 @@ class PainelMensagens(QWidget):
         super().__init__(parent)
         self._relogio = relogio
         self._t: Callable[..., str] = lambda chave, **_: chave
+        self._registros: list[_Registro] = []
         self.mensagens: list[Mensagem] = []
+        self.ajustadas_pelo_usuario: set[int] = set()  # as colunas curtas cuja divisa o usuário arrastou
+        self._ajustando = False
         linha_filtro, self.filtro = campo_escolha([])
         self.rotulo_filtro = QLabel()
         self.botao_copiar = QPushButton()
@@ -86,12 +111,15 @@ class PainelMensagens(QWidget):
         self.tabela = QTableWidget(0, len(CHAVES_COLUNAS))
         self.tabela.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
         self.tabela.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
-        self.tabela.setWordWrap(True)
+        self.tabela.setWordWrap(True)  # só o texto da mensagem quebra: as colunas curtas usam o DelegadoSemQuebra
         self.tabela.verticalHeader().setVisible(False)
+        sem_quebra(self.tabela, COLUNAS_CURTAS)
         cabecalho = self.tabela.horizontalHeader()
-        for coluna in range(COLUNA_TEXTO):
-            cabecalho.setSectionResizeMode(coluna, QHeaderView.ResizeMode.ResizeToContents)
+        for coluna in COLUNAS_CURTAS:
+            cabecalho.setSectionResizeMode(coluna, QHeaderView.ResizeMode.Interactive)
         cabecalho.setSectionResizeMode(COLUNA_TEXTO, QHeaderView.ResizeMode.Stretch)
+        cabecalho.sectionResized.connect(self._coluna_redimensionada)
+        cabecalho.sectionHandleDoubleClicked.connect(self.reajustar_coluna)
         coluna = QVBoxLayout(self)
         coluna.setContentsMargins(0, 0, 0, 0)
         coluna.addLayout(topo)
@@ -105,42 +133,60 @@ class PainelMensagens(QWidget):
 
     # ---- a língua -------------------------------------------------------------------------------
     def traduzir(self, t: Callable[..., str]) -> None:
+        """A língua nova vale para os títulos E para as linhas já escritas (cada uma se escreve de novo)."""
         self._t = t
         self.rotulo_filtro.setText(t("ui.msg.filtro"))
         atual = self.filtro.currentData() or TODAS
         self.filtro.blockSignals(True)
         self.filtro.clear()
-        for chave in FILTROS:
-            self.filtro.addItem(t(CHAVES_FILTRO[chave]), chave)
+        for filtro in FILTROS:
+            self.filtro.addItem(t(CHAVES_FILTRO[filtro]), filtro)
         self.filtro.setCurrentIndex(FILTROS.index(atual))
         self.filtro.blockSignals(False)
         self.botao_copiar.setText(t("ui.msg.copiar"))
         self.botao_exportar.setText(t("ui.msg.exportar"))
         self.botao_limpar.setText(t("ui.msg.limpar"))
         self.tabela.setHorizontalHeaderLabels([t(c) for c in CHAVES_COLUNAS])
+        self.mensagens = [self._escrever(r) for r in self._registros]
         self._redesenhar()
 
+    def _escrever(self, r: _Registro) -> Mensagem:
+        return Mensagem(r.hora, r.gravidade, str(em(r.origem, self._t)), r.id_origem, str(em(r.texto, self._t)))
+
     # ---- escrever -------------------------------------------------------------------------------
-    def registrar(self, texto: str, gravidade: str = INFO, origem: str = "", id_origem: str = "") -> Mensagem:
+    def registrar(self, texto: Any, gravidade: str = INFO, origem: Any = "", id_origem: str = "") -> Mensagem:
+        """Uma linha nova. `texto` e `origem`: um texto guardado (gui/widgets/textos.py), que acompanha a língua
+        da tela, ou um texto pronto, que fica como veio."""
         if gravidade not in GRAVIDADES:
             raise ValueError(f"gravidade desconhecida: {gravidade!r}")
-        mensagem = Mensagem(self._relogio().strftime("%H:%M:%S"), gravidade, origem, id_origem, texto)
+        registro = _Registro(self._relogio().strftime("%H:%M:%S"), gravidade, origem, id_origem, texto)
+        self._registros.append(registro)
+        mensagem = self._escrever(registro)
         self.mensagens.append(mensagem)
         if self._passa(mensagem):
             self._acrescentar(mensagem)
         return mensagem
 
-    def mostrar_avisos(self, linhas: Iterable[str], origem: str = "", id_origem: str = "") -> list[str]:
-        """Os avisos de UM cálculo, cada linha uma vez; devolve as linhas registradas (para as réguas)."""
-        unicas = linhas_unicas(linhas)
-        for linha in unicas:
-            self.registrar(linha, AVISO, origem, id_origem)
-        return unicas
+    def mostrar_avisos(self, avisos: Iterable[Any], origem: Any = "", id_origem: str = "") -> list[str]:
+        """Os avisos de UM cálculo, cada um uma vez (a repetição idêntica na língua de agora sai, como em
+        `linhas_unicas`); devolve as linhas registradas, escritas (para as réguas)."""
+        vistas: set[str] = set()
+        registradas: list[str] = []
+        for aviso in avisos:
+            texto = str(em(aviso, self._t)).rstrip()
+            if not texto or texto in vistas:
+                continue
+            vistas.add(texto)
+            guardado = callable(getattr(aviso, "em", None))  # o texto pronto entra sem o espaço do fim, como antes
+            self.registrar(aviso if guardado else texto, AVISO, origem, id_origem)
+            registradas.append(texto)
+        return registradas
 
-    def erro(self, texto: str, origem: str = "", id_origem: str = "") -> Mensagem:
+    def erro(self, texto: Any, origem: Any = "", id_origem: str = "") -> Mensagem:
         return self.registrar(texto, ERRO, origem, id_origem)
 
     def limpar(self) -> None:
+        self._registros.clear()
         self.mensagens.clear()
         self._redesenhar()
 
@@ -181,10 +227,10 @@ class PainelMensagens(QWidget):
             return
         try:
             self.exportar(caminho)
-        except OSError as erro:
-            self.erro(self._t("ui.msg.erro_exportar", nome=caminho.name, erro=erro))
+        except OSError as erro:  # a mensagem do sistema operacional fica como veio
+            self.erro(chave("ui.msg.erro_exportar", nome=caminho.name, erro=str(erro)))
             return
-        self.registrar(self._t("ui.msg.exportado", caminho=caminho))
+        self.registrar(chave("ui.msg.exportado", caminho=caminho))
 
     # ---- a tabela -------------------------------------------------------------------------------
     def _passa(self, mensagem: Mensagem) -> bool:
@@ -194,19 +240,50 @@ class PainelMensagens(QWidget):
     def _redesenhar(self) -> None:
         self.tabela.setRowCount(0)
         for mensagem in self.visiveis():
-            self._acrescentar(mensagem)
+            self._acrescentar(mensagem, ajustar=False)
+        self.ajustar_colunas()
 
-    def _acrescentar(self, m: Mensagem) -> None:
+    def _acrescentar(self, m: Mensagem, ajustar: bool = True) -> None:
         linha = self.tabela.rowCount()
         self.tabela.insertRow(linha)
         for coluna, texto in enumerate((m.hora, self._t(CHAVES_GRAVIDADE[m.gravidade]), m.origem, m.texto)):
             item = QTableWidgetItem(texto)
             item.setData(Qt.ItemDataRole.UserRole, m.id_origem)
-            if coluna == COLUNA_TEXTO:
+            if coluna in (2, COLUNA_TEXTO):  # a origem e o texto: inteiros na dica, mesmo numa coluna estreitada
                 item.setToolTip(texto)
             self.tabela.setItem(linha, coluna, item)
+        if ajustar:
+            self.ajustar_colunas(range(linha, linha + 1))
         self.tabela.resizeRowToContents(linha)
         self.tabela.scrollToBottom()
+
+    # ---- as larguras das colunas curtas -------------------------------------------------------------
+    def ajustar_colunas(self, linhas: range | None = None) -> None:
+        """Cada coluna curta que o usuário não arrastou fica na largura do seu texto mais largo. Com `linhas` (a
+        linha nova), a coluna só cresce; sem elas, mede todas as linhas mostradas (e pode encolher)."""
+        self._ajustando = True
+        try:
+            for coluna in COLUNAS_CURTAS:
+                if coluna in self.ajustadas_pelo_usuario:
+                    continue
+                largura = largura_coluna(self.tabela, coluna, linhas)
+                if linhas is not None:
+                    largura = max(largura, self.tabela.columnWidth(coluna))
+                if largura != self.tabela.columnWidth(coluna):
+                    self.tabela.setColumnWidth(coluna, largura)
+        finally:
+            self._ajustando = False
+
+    def _coluna_redimensionada(self, coluna: int, _antes: int, _depois: int) -> None:
+        if not self._ajustando and coluna in COLUNAS_CURTAS:
+            self.ajustadas_pelo_usuario.add(coluna)
+
+    def reajustar_coluna(self, coluna: int) -> None:
+        """O duplo clique na divisa: a coluna volta à largura do texto e segue o texto daí em diante."""
+        if coluna not in COLUNAS_CURTAS:
+            return
+        self.ajustadas_pelo_usuario.discard(coluna)
+        self.ajustar_colunas()
 
     def _clicou(self, linha: int, _coluna: int) -> None:
         item = self.tabela.item(linha, 0)

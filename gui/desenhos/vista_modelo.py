@@ -34,10 +34,12 @@ from core.geometria.desenho_componente import desenhar as desenhar_caso
 from core.geometria.primitivas import Desenho
 from gui.desenhos import cena as cena_qt
 from gui.widgets.accessible_window import rotulo_longo
+from gui.widgets.colunas import largura_coluna, sem_quebra
 from idiomas import Tradutor
 
 MINIMO_VISTA = QSize(240, 160)    # o mínimo FUNCIONAL do desenho (regra H)
 MINIMO_LEGENDA = 90
+COLUNAS_MEDIDAS = (0, 1)  # a grandeza e o valor, inteiros (BUGS.md §11); a unidade fica com a sobra
 LARGURA_PNG = 2400                # px da imagem exportada (o lado maior)
 FATOR_ZOOM = 1.15                 # por passo da roda do mouse
 MARGEM = 0.08                    # a folga em volta do desenho, em fração do lado maior
@@ -98,6 +100,7 @@ class VistaModelo(QWidget):
         topo.addWidget(self.botao_exportar)
         self.legenda = QTableWidget(0, 3)
         self.legenda.horizontalHeader().setStretchLastSection(True)
+        sem_quebra(self.legenda, COLUNAS_MEDIDAS)
         self.legenda.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
         self.notas = rotulo_longo("")
         coluna = QVBoxLayout(self)
@@ -153,6 +156,8 @@ class VistaModelo(QWidget):
             for j, texto in enumerate((t(item.chave), repr(item.valor), item.unidade)):
                 self.legenda.setItem(i, j, QTableWidgetItem(texto))
         self.legenda.resizeColumnsToContents()
+        for coluna in COLUNAS_MEDIDAS:  # a largura medida pelo programa, não só a dica do estilo (BUGS.md §11)
+            self.legenda.setColumnWidth(coluna, largura_coluna(self.legenda, coluna))
         self.legenda.horizontalHeader().setStretchLastSection(True)
         self._ajustar_legenda()
         self.notas.setText("\n".join(t(chave) for chave in desenho.notas))

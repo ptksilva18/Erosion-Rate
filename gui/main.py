@@ -73,9 +73,11 @@ from gui.graficos.painel import PainelGraficos
 from gui.widgets import campos_erosao as ce
 from gui.widgets import icones
 from gui.widgets.accessible_window import area_rolavel
-from gui.widgets.formatacao import linhas_intermediarios, linhas_saidas, texto_erro, textos_avisos
+from gui.widgets.colunas import largura_coluna, sem_quebra
+from gui.widgets.formatacao import aviso_guardado, erro_guardado, linhas_intermediarios, linhas_saidas, textos_avisos
 from gui.widgets.mensagens import AVISO, PainelMensagens, linhas_unicas
 from gui.widgets.propriedades import PainelPropriedades
+from gui.widgets import textos as tx
 from idiomas import LINGUAS, NOMES, PADRAO, Tradutor
 
 TITULO = "Erosion Rate"  # o nome do programa
@@ -114,6 +116,7 @@ class PainelResultados(QWidget):
         self.tabela = QTableWidget(0, 2)
         self.tabela.setHorizontalHeaderLabels(["Position", "Value"])
         self.tabela.horizontalHeader().setStretchLastSection(True)
+        sem_quebra(self.tabela, (0,))  # o nome da grandeza inteiro (BUGS.md §11); o valor fica com a sobra
         self.rotulo_variavel = QLabel("Variable:")
         topo = QHBoxLayout()
         topo.addWidget(self.rotulo_variavel)
@@ -140,6 +143,7 @@ class PainelResultados(QWidget):
         for i, (x, y) in enumerate(pontos):
             self.tabela.setItem(i, 0, QTableWidgetItem(x if isinstance(x, str) else repr(x)))
             self.tabela.setItem(i, 1, QTableWidgetItem(repr(y)))
+        self.tabela.setColumnWidth(0, largura_coluna(self.tabela, 0))
 
 
 class MainWindow(QMainWindow):
@@ -326,7 +330,7 @@ class MainWindow(QMainWindow):
         self.configuracoes.setValue("idioma", lingua)
         self.acoes_idioma[lingua].setChecked(True)
         self._traduzir()
-        self.mensagens.registrar(self.t("ui.log.idioma", nome=NOMES[lingua]))
+        self.mensagens.registrar(tx.chave("ui.log.idioma", nome=NOMES[lingua]))
 
     # ---- geometria ------------------------------------------------------------------------------
     def _restaurar_geometria(self) -> None:
@@ -424,9 +428,10 @@ class MainWindow(QMainWindow):
                                                  self.t("ui.dlg.filtro"))
         return Path(caminho) if caminho else None
 
-    def _texto_erro_arquivo(self, erro: Exception) -> str:
+    def _erro_arquivo(self, erro: Exception) -> tx.Chave | str:
+        """O erro de abrir ou gravar: o do projeto como texto guardado; o do sistema operacional como veio."""
         if isinstance(erro, ErroProjeto):
-            return self.t(erro.chave, **erro.params)
+            return tx.chave(erro.chave, **erro.params)
         return str(erro)
 
     def _trocar_projeto(self, projeto: Projeto, caminho: Path | None) -> None:
@@ -443,7 +448,7 @@ class MainWindow(QMainWindow):
         if not self.pode_descartar():
             return
         self._trocar_projeto(Projeto(), None)
-        self.mensagens.registrar(self.t("ui.log.novo"))
+        self.mensagens.registrar(tx.chave("ui.log.novo"))
 
     def abrir_projeto(self) -> None:
         if not self.pode_descartar():
@@ -456,30 +461,30 @@ class MainWindow(QMainWindow):
         try:
             projeto = carregar(caminho)
         except (OSError, ValueError) as erro:  # o erro vai ao usuário, nunca some; o projeto atual fica
-            texto = self.t("ui.dlg.erro_abrir", nome=caminho.name, erro=self._texto_erro_arquivo(erro))
-            self.mensagens.erro(texto)
-            QMessageBox.critical(self, self.t("ui.dlg.abrir"), texto)
+            guardado = tx.chave("ui.dlg.erro_abrir", nome=caminho.name, erro=self._erro_arquivo(erro))
+            self.mensagens.erro(guardado)
+            QMessageBox.critical(self, self.t("ui.dlg.abrir"), guardado.em(self.t))
             return
         self.configuracoes.setValue("pasta_projetos", str(caminho.parent))
         self._trocar_projeto(projeto, caminho)
-        self.mensagens.registrar(self.t("ui.log.aberto", caminho=caminho))
+        self.mensagens.registrar(tx.chave("ui.log.aberto", caminho=caminho))
         if projeto.migrado_de is not None:
-            self.mensagens.registrar(self.t("ui.log.migrado", antigo=projeto.migrado_de, novo=FORMATO))
+            self.mensagens.registrar(tx.chave("ui.log.migrado", antigo=projeto.migrado_de, novo=FORMATO))
         self._avisar_ilegiveis()
 
     def _avisar_ilegiveis(self) -> None:
         """Uma análise que esta versão não lê (o tipo desconhecido, as entradas recusadas): o painel Messages diz,
         e a análise fica intacta no arquivo (nada a apaga até o usuário a substituir ou apagar)."""
         for analise in self.projeto.analises:
-            nome = self.nome_analise(analise)
+            nome = self.nome_guardado(analise)
             if analise.tipo not in an.TIPOS:
-                self.mensagens.registrar(self.t("ui.log.tipo_desconhecido", nome=nome, tipo=analise.tipo), AVISO,
+                self.mensagens.registrar(tx.chave("ui.log.tipo_desconhecido", nome=nome, tipo=analise.tipo), AVISO,
                                          nome, analise.id)
                 continue
             erro = an.erro_das_entradas(analise)
             if erro is not None:
-                self.mensagens.registrar(self.t("ui.log.entradas_ilegiveis", nome=nome,
-                                                erro=self.t(erro.chave, **erro.params)), AVISO, nome, analise.id)
+                self.mensagens.registrar(tx.chave("ui.log.entradas_ilegiveis", nome=nome,
+                                                  erro=tx.chave(erro.chave, **erro.params)), AVISO, nome, analise.id)
 
     def salvar_projeto(self) -> bool:
         """Grava no arquivo atual (sem ele, pergunta onde). Devolve se gravou."""
@@ -503,13 +508,13 @@ class MainWindow(QMainWindow):
         try:
             salvar(self.projeto, caminho)
         except (OSError, TypeError, ValueError) as erro:  # o erro vai ao usuário; o arquivo anterior fica intacto
-            texto = self.t("ui.dlg.erro_salvar", nome=caminho.name, erro=self._texto_erro_arquivo(erro))
-            self.mensagens.erro(texto)
-            QMessageBox.critical(self, self.t("ui.dlg.salvar"), texto)
+            guardado = tx.chave("ui.dlg.erro_salvar", nome=caminho.name, erro=self._erro_arquivo(erro))
+            self.mensagens.erro(guardado)
+            QMessageBox.critical(self, self.t("ui.dlg.salvar"), guardado.em(self.t))
             return False
         self.configuracoes.setValue("pasta_projetos", str(caminho.parent))
         self._marcar_salvo()
-        self.mensagens.registrar(self.t("ui.log.salvo", caminho=caminho))
+        self.mensagens.registrar(tx.chave("ui.log.salvo", caminho=caminho))
         return True
 
     # ---- as análises: nomes, estado, seleção ----------------------------------------------------------
@@ -527,17 +532,17 @@ class MainWindow(QMainWindow):
     def nome_analise(self, analise: Analise) -> str:
         """O nome dado pelo usuário; sem ele, o automático: o tipo e a ordem entre as do mesmo tipo (e, na
         erosão, o componente), na língua da tela."""
-        if analise.nome:
-            return analise.nome
-        t = self.t
+        return self.nome_guardado(analise).em(self.t)
+
+    def nome_guardado(self, analise: Analise) -> tx.NomeAnalise:
+        """O nome da análise como está AGORA, guardado para o painel Messages: a linha escrita hoje mantém este
+        nome (a mesma ordem, o mesmo componente) e o escreve na língua da tela de cada momento."""
         n = [a.tipo for a in self.projeto.analises[:self.projeto.analises.index(analise) + 1]].count(analise.tipo) \
             if analise in self.projeto.analises else 1
-        if analise.tipo not in an.TIPOS:
-            return t("ui.analise.nome.desconhecido", tipo=analise.tipo, n=n)
-        if analise.tipo == an.TIPO_EROSAO and an.erro_das_entradas(analise) is None:
-            componente = Caso.de_dict(analise.entradas).componente
-            return t("ui.analise.nome.erosao", n=n, componente=t("componente." + componente))
-        return t("ui.analise.nome.automatico", tipo=t(CHAVES_TIPO[analise.tipo]), n=n)
+        componente = Caso.de_dict(analise.entradas).componente \
+            if analise.tipo == an.TIPO_EROSAO and an.erro_das_entradas(analise) is None else None
+        chave_tipo = CHAVES_TIPO[analise.tipo] if analise.tipo in an.TIPOS else None
+        return tx.NomeAnalise(analise.nome, analise.tipo, n, chave_tipo, componente)
 
     def _motivo(self, analise: Analise, estado: str) -> str | None:
         """Por que a análise não está calculada (None se não há o que dizer)."""
@@ -777,13 +782,12 @@ class MainWindow(QMainWindow):
 
     def _registrar_calculo(self, analise: Analise, calculo: Calculo) -> None:
         """O que o cálculo diz vai ao painel Messages: o erro, ou os avisos (cada um uma vez) e a linha do registro."""
-        t = self.t
-        nome = self.nome_analise(analise)
+        nome = self.nome_guardado(analise)
         if calculo.erro is not None:
-            self.mensagens.erro(texto_erro(calculo.erro, t), nome, analise.id)
+            self.mensagens.erro(erro_guardado(calculo.erro), nome, analise.id)
             return
-        self.mensagens.mostrar_avisos(textos_avisos(calculo.avisos, t), nome, analise.id)
-        self.mensagens.registrar(t("ui.log.calculado", nome=nome), origem=nome, id_origem=analise.id)
+        self.mensagens.mostrar_avisos([aviso_guardado(a) for a in calculo.avisos], nome, analise.id)
+        self.mensagens.registrar(tx.chave("ui.log.calculado", nome=nome), origem=nome, id_origem=analise.id)
 
     def recalcular_analise(self) -> None:
         """Refaz a conta da análise selecionada com as entradas guardadas e, depois, a das que dependem dela."""
@@ -809,8 +813,8 @@ class MainWindow(QMainWindow):
             analise = an.nova(tipo, entradas)
             self.projeto.analises.append(analise)
             janela.id_analise = analise.id
-            nome = self.nome_analise(analise)
-            self.mensagens.registrar(self.t("ui.log.analise_criada", nome=nome), origem=nome, id_origem=analise.id)
+            nome = self.nome_guardado(analise)
+            self.mensagens.registrar(tx.chave("ui.log.analise_criada", nome=nome), origem=nome, id_origem=analise.id)
         else:
             analise.entradas = copy.deepcopy(entradas)
         self.id_selecionado = analise.id
@@ -818,9 +822,9 @@ class MainWindow(QMainWindow):
 
     def _erro_da_janela(self, janela: JanelaErosao | JanelaChoke) -> None:
         analise = self.analise(janela.id_analise)
-        nome, ident = (self.nome_analise(analise), analise.id) if analise is not None else ("", "")
+        nome, ident = (self.nome_guardado(analise), analise.id) if analise is not None else ("", "")
         if janela.erro is not None:
-            self.mensagens.erro(texto_erro(janela.erro, self.t), nome, ident)
+            self.mensagens.erro(erro_guardado(janela.erro), nome, ident)
 
     def _abrir_janela(self, janela: JanelaErosao | JanelaChoke, analise: Analise | None) -> None:
         janela.id_analise = analise.id if analise is not None else None
@@ -832,8 +836,8 @@ class MainWindow(QMainWindow):
         as guardadas são lidas."""
         if analise is None or an.erro_das_entradas(analise) is None:
             return True
-        nome = self.nome_analise(analise)
-        self.mensagens.registrar(self.t("ui.log.entradas_padrao", nome=nome), AVISO, nome, analise.id)
+        nome = self.nome_guardado(analise)
+        self.mensagens.registrar(tx.chave("ui.log.entradas_padrao", nome=nome), AVISO, nome, analise.id)
         return False
 
     def abrir_erosao(self, analise: Analise | None = None) -> None:
@@ -859,8 +863,9 @@ class MainWindow(QMainWindow):
         except ErroEntrada as erro:
             janela.erro = erro
             analise = self.analise(janela.id_analise)
-            nome, ident = (self.nome_analise(analise), analise.id) if analise is not None else ("", "")
-            self.mensagens.erro(self.t("ui.log.nao_guardado", erro=self.t(erro.chave, **erro.params)), nome, ident)
+            nome, ident = (self.nome_guardado(analise), analise.id) if analise is not None else ("", "")
+            self.mensagens.erro(tx.chave("ui.log.nao_guardado", erro=tx.chave(erro.chave, **erro.params)), nome,
+                                ident)
             return
         self._guardar_entradas(janela, an.TIPO_EROSAO, caso.para_dict())
         self._atualizar_arvore()
@@ -920,8 +925,8 @@ class MainWindow(QMainWindow):
         copia = an.duplicar(analise, self.projeto.por_id())
         self.projeto.analises.insert(self.projeto.analises.index(analise) + 1, copia)
         self.id_selecionado = copia.id
-        nome = self.nome_analise(copia)
-        self.mensagens.registrar(self.t("ui.log.duplicada", original=self.nome_analise(analise), nome=nome),
+        nome = self.nome_guardado(copia)
+        self.mensagens.registrar(tx.chave("ui.log.duplicada", original=self.nome_guardado(analise), nome=nome),
                                  origem=nome, id_origem=copia.id)
         self._atualizar_arvore()
 
@@ -936,13 +941,13 @@ class MainWindow(QMainWindow):
         analise = self.selecionada()
         if analise is None:
             return
-        antigo = self.nome_analise(analise)
+        antigo = self.nome_guardado(analise)
         novo = self._pedir_nome(analise.nome)
         if novo is None or novo.strip() == analise.nome:
             return
         analise.nome = novo.strip()
-        nome = self.nome_analise(analise)
-        self.mensagens.registrar(self.t("ui.log.renomeada", antigo=antigo, nome=nome), origem=nome,
+        nome = self.nome_guardado(analise)
+        self.mensagens.registrar(tx.chave("ui.log.renomeada", antigo=antigo, nome=nome), origem=nome,
                                  id_origem=analise.id)
         self._atualizar_arvore()
 
@@ -959,21 +964,21 @@ class MainWindow(QMainWindow):
         analise = self.selecionada()
         if analise is None:
             return
-        nome = self.nome_analise(analise)
+        nome = self.nome_guardado(analise)
         por_id = self.projeto.por_id()
-        dependem = [self.nome_analise(por_id[d]) for d in an.dependentes(self.projeto.analises, analise.id)]
+        dependem = [self.nome_guardado(por_id[d]) for d in an.dependentes(self.projeto.analises, analise.id)]
         if dependem:
-            self.mensagens.erro(self.t("ui.log.apagar_recusado", nome=nome, dependentes=", ".join(dependem)),
+            self.mensagens.erro(tx.chave("ui.log.apagar_recusado", nome=nome, dependentes=tx.lista(dependem)),
                                 nome, analise.id)
             return
-        if not self._confirmar_apagar(nome):
+        if not self._confirmar_apagar(nome.em(self.t)):
             return
         indice = self.projeto.analises.index(analise)
         del self.projeto.analises[indice]
         self.calculos.pop(analise.id, None)
         restantes = self.projeto.analises
         self.id_selecionado = restantes[min(indice, len(restantes) - 1)].id if restantes else None
-        self.mensagens.registrar(self.t("ui.log.apagada", nome=nome))
+        self.mensagens.registrar(tx.chave("ui.log.apagada", nome=nome))
         self._atualizar_arvore()
 
     # ---- as outras janelas --------------------------------------------------------------------------
