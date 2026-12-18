@@ -435,6 +435,15 @@ combobox», cortando «Sensibilidade a uma entrad…»). Nenhuma equação mudou
 
 ## §9 — a «Input varied» ainda cortada no Windows do dono (2026-12-18)
 
+> **A causa real, achada depois do push do dono (GitHub `809b103`)**: o `main` publicado é `a18cf38` + o registro
+> da catraca win32 (`67ebfdd`) + o RESULTADO (`809b103`) — os dois commits dos ajustes (§8) NUNCA entraram no PC
+> do dono (o fast-forward parou em `a18cf38`; o mais provável é o pacote antigo, de mesmo nome, ter ficado em
+> `arquivos\`). O print foi tirado no código SEM a `CaixaEscolha`: 120 px é o `setMinimumWidth(LARGURA_NUMERICA)`
+> antigo, o mesmo defeito da §8.1 (isca 3). As marcas da Parte C e o «passed=232» do RESULTADO publicado não
+> podem ter vindo desse código (ele dá 227). O que está abaixo, escrito antes de saber disso, supõe um defeito
+> só do Windows; a medida própria da caixa fica (mesma dica do Qt em 165 listas, régua e isca abaixo), mas não há
+> prova de defeito no Windows. Os 4 commits (§8 e §9) foram reaplicados por cima de `809b103`.
+
 - O que o dono viu (roteiro da fase 2 inteiro OK, depois um caso da galeria de choke em black oil, em English):
   a caixa «Input varied» com ~115 px — a largura da lista VAZIA (120 px lógicos, a dos numéricos) — cortando
   «Gas–oil ratio [S…». As caixas «Chart» e «Result plotted», preenchidas antes de a janela aparecer, estavam

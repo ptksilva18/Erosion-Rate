@@ -81,8 +81,13 @@ O censo fecha: 15 − 1 fechado = 14.
 O roteiro inteiro deu OK no PC do dono, mas um print depois dele mostrou a «Input varied» na largura da lista
 vazia, num caso da galeria de choke em black oil. Não reproduzido no Linux; consertado sem depender da causa
 (a caixa mede a própria largura), commit `fix(gui): combo boxes measure their own width from the current items`.
-`SUITE: PASS passed=236 failed=0` (`arquivos/vigia/campo_completo`), catraca OK, varredura LIMPA. Roteiro curto:
-`docs/sessions/ROTEIRO_VALIDACAO_UI_2026-12-18_entrada.md`.
+`SUITE: PASS passed=236 failed=0` (`arquivos/vigia/campo_completo`), catraca OK, varredura LIMPA.
+
+Depois o dono publicou (`809b103`) e a busca no GitHub mostrou a causa real: o `main` publicado é `a18cf38` + a
+catraca win32 + o RESULTADO — os ajustes da §8 nunca entraram no PC dele, e o print é o código antigo. Os 4
+commits (§8 e §9) foram reaplicados por cima de `809b103` (cherry-pick, sem conflito):
+`SUITE: PASS passed=236 failed=0` (`arquivos/vigia/rebase809`), catraca OK no Linux. Roteiro:
+`docs/sessions/ROTEIRO_VALIDACAO_UI_2026-12-18_entrada.md` (fast-forward, pacote de nome novo, as Partes C1–C3).
 
 ## O que fica aberto
 
