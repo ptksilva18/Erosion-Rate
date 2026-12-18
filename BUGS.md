@@ -12,6 +12,7 @@
 | §1 | 2026-12-17 | a fundação | a árvore, os documentos de memória, os portões, a janela principal e as réguas — nenhum achado |
 | §2 | 2026-12-17 | a 1.ª frente: os modelos da DNV-RP-O501, os idiomas e a janela de erosão | 2 defeitos achados pelas réguas novas e fechados antes do commit; o oráculo medido (desvios E-3, E-4, E-5 abertos como débitos E); o `Set-Location` sem aspas |
 | §3 | 2026-12-17 | o roteiro da 1.ª frente no PC do dono | as seções 1–5 da tela OK; a catraca em DERIVA de último bit no Windows (o `sin` da plataforma) → uma referência por sistema (D-2026-12-17-5); a régua do registro por sistema, que só passava no Linux |
+| §4 | 2026-12-17 | as 11 leituras medidas e os desvios do Apêndice E | nenhuma leitura toca o oráculo; E-4 segue um fator comum 1.0722–1.0740 (menos o caso 10, que bate com U = 44.0); E-5 bate com F = 1 e ρ_t 7800; E-3 com V ≤ 39.5 ou ρ_t 8000 — nenhum conserto de código |
 
 ## §1 — a fundação (2026-12-17)
 
@@ -131,3 +132,42 @@ Antes, o `.venv` não existia no `E:\Erosion Rate` (o pacote não leva o ambient
 - **A isca 7**: a recusa do registro DIVERGENTE desligada em `registrar` (`and False`) → caiu
   `test_registro_por_sistema_numa_copia` (`arquivos/vigia/catraca_regua_isca7/`), desfeita por cópia (sha256
   `c80b1828…a187` conferido).
+
+## §4 — as 11 leituras medidas e os desvios do Apêndice E investigados (2026-12-17)
+
+Nenhum código mudou: só medições, com scripts salvos. Apêndice E lido nas páginas renderizadas 73–78.
+
+### §4.1 — o efeito das 11 leituras da D-2026-12-17-2
+- **Como**: `arquivos/261217_leituras_efeito.py`, saída `arquivos/261217_leituras_efeito.txt` — o executor com a
+  leitura adotada e com a alternativa (uma peça trocada por monkeypatch), nos casos do acervo.
+- **O que se mediu**: NENHUMA leitura toca o que o oráculo compara. E-1 a E-4 são curvas isoladas (GF = 1) no modo
+  velocidades, aço-carbono e quartzo; E-5 é a sonda em SS-316 (sem GF); todos comparam só E_L,m. A secção 4.7
+  compara também E_L,y, que arredonda a 0.0014 nas duas leituras de C_unit (0.0014396 × 0.0014380).
+- **As maiores**: L7 (fator da carcaça no lugar do GF do arranjo: −50 % no mesmo plano, −75 % fora do plano), L9
+  (GF 3 no lugar de 4: −25 %), L3 (o ramo literal «b ≥ 40» nunca roda — b ∈ (−1.2, −0.2]: −18.4 % no tê com
+  β = 88.3), L6 (R da galeria em metros direto na Eq. 4.28: +168.8 % — a leitura adotada é a coerente, não a
+  conservadora). L5 não muda número (só a unidade escrita de R).
+- **O que espera**: a palavra do dono, leitura a leitura (débito `LEITURAS-NORMA-DONO`).
+
+### §4.2 — os desvios E-3, E-4 e E-5: o fator que a norma precisaria ter aplicado
+- **Como**: `arquivos/261217_desvios_hipoteses.py`, saída `arquivos/261217_desvios_hipoteses.txt`. Para cada caso, o
+  intervalo do fator impresso/programa que o arredondamento impresso admite. ⛔ calibrar: nada foi aplicado.
+- **E-4**: os casos 2–9, 11 e 12 (G = 1) admitem UM fator comum, ∈ [1.0722, 1.0740] (centro 1.07311); com ele os
+  casos 1–4 também arredondam ao impresso. O caso 10 sozinho cai fora (intervalo [0.9686, 0.9849]); com o fator
+  comum, o 6.0 impresso corresponde a U = 43.88 m/s — o V_gs da linha é 44.0 (U = 44.0 dá 6.04 → 6.0), o V_m é 45.5.
+  Isto CORRIGE a observação de §2.4 («os impressos não seguem uma entrada comum»): seguem, menos o caso 10.
+- **A causa do fator 1.073 na E-4 não é determinável pelo documento**: com G = 1 só entram K, F(α)·sin α, U^2.6, D²,
+  ρ_t, C1 e GF. A tabela E-4 não dá ρ_t, K, n nem GF. Testado e descartado: D nominal 25.4 mm (×1.0885), o termo
+  exp(−20α) com α em graus (×1.0022), α por arco-seno (×1.068 em R = 5, mas ×1.165 em R = 1.5, o que quebraria
+  E-2 e a secção 4.7), R = 4.5 (×1.0684), os outros aços da Tabela 3-2 (duplex ×0.994, SS-316 ×0.975, liga de
+  níquel ×0.924). Igualaria: R efetivo 4.468, D 25.58 mm, ρ_t 7269 ou K 2.146E-09 — nenhum com base no texto.
+- **E-5**: das quatro combinações (F(α) ou F = 1; ρ_t 7800 ou 8000), só F = 1 com ρ_t = 7800 arredonda ao 0.16
+  impresso (0.1572) — o ρ_t que a E-1 (o mesmo ensaio) traz; com o ρ_t 8000 da própria E-5 dá 0.1533 (F = 1) ou
+  0.1475 (F(α)), e F(α) com 7800 dá 0.1513. A tabela vem titulada «RP-Bend model» e traz GF = 1,
+  que a sonda não usa: parece copiada da E-1.
+- **E-3**: o 1.9 impresso sai com V ≤ 39.5 m/s (39.5 → 1.8895), abaixo da faixa 40–50 da tabela; ou com ρ_t = 8000
+  (1.9036, §2.4) no lugar do 7800 impresso.
+- **Conclusão**: o programa reproduz a secção 4.7, a E-1 e a E-2 no arredondamento, e as equações da curva estão
+  refeitas à mão nas réguas a 1e-12; os desvios vêm de entradas que o Apêndice E não imprime ou imprime trocadas.
+  Atenção ao sentido: na E-4 (casos 2–12 menos o 10) e na E-5 o programa dá MENOS que a conta impressa da norma
+  (−6.7 % a −6.9 % na E-4, o inverso do fator 1.0722–1.0740).

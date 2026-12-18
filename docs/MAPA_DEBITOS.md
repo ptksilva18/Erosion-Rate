@@ -29,10 +29,10 @@ o número da descrição (vazia ⇒ conta como «sem data»).
 
 | ID | classe | aberto em | medido em | o que é (com o número) | onde (arquivo:linha) | a evidência (BUGS.md §) |
 |---|---|---|---|---|---|---|
-| `E3-DESVIO` | E | 2026-12-17 | 2026-12-17 | Tabela E-3: 1.9524 mm/ton a 40 m/s contra 1.9 impresso (+2.75 %); a tabela dá V = 40–50 m/s e um único resultado | `tests/baselines/fixture/casos_dnv.json` (E-3) | §2.4 |
-| `E4-DESVIO` | E | 2026-12-17 | 2026-12-17 | Tabela E-4, casos 5–12: razão 0.927 a 1.024 (pior −7.29 %, caso 7); os impressos não seguem uma entrada comum (casos 5 × 10) | `tests/baselines/fixture/casos_dnv.json` (tabela_e4) | §2.4 |
-| `E5-DESVIO` | E | 2026-12-17 | 2026-12-17 | Tabela E-5 (sonda): 0.1475 com F(α) (−7.79 %) e 0.1533 com F = 1 (−4.19 %) contra 0.16 | `tests/baselines/fixture/casos_dnv.json` (E-5) | §2.4 |
-| `LEITURAS-NORMA-DONO` | E | 2026-12-17 | 2026-12-17 | as 11 leituras W5 da D-2026-12-17-2 esperam a confirmação do dono (P0 na 4.14, m_p único na 4.48, β ≥ 40, C_unit exato, …) | `docs/DECISOES.md` (D-2026-12-17-2) | §2.1 |
+| `E3-DESVIO` | E | 2026-12-17 | 2026-12-17 | Tabela E-3: 1.9524 mm/ton a 40 m/s contra 1.9 impresso (+2.75 %); a tabela dá V = 40–50 m/s e um único resultado; o 1.9 sai com V ≤ 39.5 m/s ou com ρ_t 8000 | `tests/baselines/fixture/casos_dnv.json` (E-3) | §2.4, §4.2 |
+| `E4-DESVIO` | E | 2026-12-17 | 2026-12-17 | Tabela E-4: os impressos dos casos 1–9, 11 e 12 seguem um fator comum 1.0722–1.0740 sobre o programa (causa não impressa: ρ_t, K, n e GF faltam na tabela); o caso 10 bate com U = 44.0 m/s no lugar de 45.5 | `tests/baselines/fixture/casos_dnv.json` (tabela_e4) | §2.4, §4.2 |
+| `E5-DESVIO` | E | 2026-12-17 | 2026-12-17 | Tabela E-5 (sonda): 0.1475 com F(α) (−7.79 %) e 0.1533 com F = 1 (−4.19 %) contra 0.16; só F = 1 com ρ_t 7800 (o da E-1) dá 0.16 | `tests/baselines/fixture/casos_dnv.json` (E-5) | §2.4, §4.2 |
+| `LEITURAS-NORMA-DONO` | E | 2026-12-17 | 2026-12-17 | as 11 leituras W5 da D-2026-12-17-2 esperam a confirmação do dono (P0 na 4.14, m_p único na 4.48, β ≥ 40, C_unit exato, …); o efeito de cada alternativa está medido | `docs/DECISOES.md` (D-2026-12-17-2) | §2.1, §4.1 |
 | `GUI-ABERTURA-CHOKE` | F | 2026-12-17 | 2026-12-17 | a abertura mínima de choke (Figura 4-8) existe no domínio e não tem janela | `core/dnv/choke_abertura.py` | §2.1 |
 | `GUI-ENSAIO-B10` | F | 2026-12-17 | 2026-12-17 | o ajuste de K e n por ensaio (Apêndice B.10) existe no domínio e não tem janela | `core/dnv/ensaio_material.py` | §2.1 |
 | `GUI-SONDA-INVERSA` | F | 2026-12-17 | 2026-12-17 | a vazão de areia pela erosão medida da sonda (Eq. 4.63) existe no domínio e não tem janela | `core/dnv/componentes/sonda.py` | §2.1 |

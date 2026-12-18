@@ -44,7 +44,9 @@
 1. O RESULTADO da 1.ª frente chegou (`docs/sessions/ROTEIRO_VALIDACAO_UI_2026-12-17_frente1_RESULTADO.md`: a tela
    OK; a catraca do Windows resolvida pela D-2026-12-17-5 e registrada no PC do dono). Falta puxar o conserto da
    régua (o bloco acima), o RESULTADO do roteiro da fundação (a janela principal e a janela-modelo) e o push.
-2. A confirmação do dono das leituras da D-2026-12-17-2 (débito `LEITURAS-NORMA-DONO`).
+2. A confirmação do dono das leituras da D-2026-12-17-2 (débito `LEITURAS-NORMA-DONO`): o efeito de cada
+   alternativa está medido em BUGS.md §4.1; os desvios E-3, E-4 e E-5 estão investigados em §4.2 (sem conserto de
+   código: as entradas que os explicariam não estão impressas no Apêndice E).
 3. As janelas que faltam para o que o domínio já faz: abertura de choke (Figura 4-8), ajuste de ensaio
    (Apêndice B.10), vazão de areia pela sonda (Eq. 4.63) — débitos `GUI-*`.
 4. A lista de nomes proibidos em `arquivos/NOMES_PROIBIDOS.txt` (o dono).
