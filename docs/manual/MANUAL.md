@@ -6,7 +6,8 @@
 ## 1. A janela principal
 
 - **Menus**: File (New, Open, Save, Save As, Exit) · Edit · View (mostra e esconde os painéis) · Tools · Help
-  (About). A barra de ferramentas repete New, Open e Save.
+  (About). A barra de ferramentas repete New, Open, Save e Save As, com ícones (passe o mouse para ver o nome).
+  O título da janela mostra o nome do projeto; um **\*** depois do nome quer dizer que há alterações não salvas.
 - **Painel Project** (à esquerda): a árvore do projeto.
 - **Painel Properties** (à direita): as propriedades do item escolhido.
 - **Centro**: a aba **Model** (o desenho do modelo) e a aba **Results** (escolha a variável em **Variable**; a
@@ -19,13 +20,23 @@
 
 Toda janela de diálogo abre inteira na tela, com **OK** e **Cancel** fixos no pé; se a tela for pequena, o
 conteúdo rola por dentro. Cada aba rola sozinha. A janela não muda de tamanho sozinha: só você a aumenta,
-diminui ou maximiza.
+diminui ou maximiza. A janela **Erosion calculation** abre grande, com cerca de 57 % da largura e 78 % da altura
+da tela (ou maior, se o conteúdo pedir).
 
 ## 3. O arquivo do projeto
 
-O projeto salva-se em JSON (UTF-8). Um projeto de uma versão mais nova do formato é recusado com a mensagem
-«project format … is not supported» — nada é lido pela metade. O caso de erosão calculado vai junto no arquivo
-e volta ao abrir (a árvore do painel Project mostra o componente).
+O projeto salva-se em JSON (UTF-8), com a extensão `.json` (digitado só o nome no **Save As**, a extensão entra
+sozinha). A gravação é segura: o programa escreve primeiro numa cópia temporária na mesma pasta e só então troca o
+arquivo; se algo falhar (disco cheio, pasta sem permissão), aparece a mensagem de erro e o arquivo anterior fica
+como estava. **New**, **Open** e fechar o programa perguntam antes de perder alterações não salvas: **Save**
+(salva e segue; se você desistir do Save As, nada muda), **Discard** (segue sem salvar) ou **Cancel** (volta).
+
+Ao abrir, um arquivo que não é um projeto que esta versão lê é recusado com o motivo (formato mais novo, JSON
+inválido com linha e coluna, chave repetida, NaN ou infinito, texto que não é UTF-8) — nada é lido pela metade e o
+projeto aberto continua o mesmo. O caso de erosão calculado vai junto no arquivo e volta ao abrir (a árvore do
+painel Project mostra o componente); se o caso do arquivo não puder ser lido, o painel **Log** diz o motivo e o
+caso fica intacto no arquivo. Os **Open** e **Save As** começam na pasta do último projeto. Um projeto passado na
+linha de comando (`python -m gui.main caminho\do\projeto.json`) abre direto.
 
 ## 4. A língua
 

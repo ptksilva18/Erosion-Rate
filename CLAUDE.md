@@ -45,6 +45,8 @@ python -m venv .venv
 - ⛔ a norma (o PDF licenciado da DNV-RP-O501, as figuras, o texto copiado) no repositório: ela mora em
   `arquivos/fontes/`; o código cita a secção e o número da equação.
 - Texto de tela só em `idiomas/` (pt, en, es; uma chave, três línguas — D-2026-12-17-4); o domínio devolve chaves.
+- ⛔ «DNV» ou «O501» em texto de tela (D-2026-12-18-2): a tela diz «a referência de cálculo»; a referência e o aviso
+  de independência moram no README.
 - Cada equação no docstring com o número dela na norma; leitura de ambiguidade da norma só por decisão (D-2026-12-17-2).
 - ⛔ exportar `QT_QPA_PLATFORM` no shell: anula a tela declarada das réguas (o conftest e o arnês a definem).
 
@@ -57,5 +59,6 @@ pendente registra-se com `python scripts/catraca.py registrar --plataforma` (só
 
 ## Última sessão
 
-2026-12-17 — a 1.ª frente: os modelos da DNV-RP-O501 (`core/dnv/`), as três línguas (`idiomas/`) e a janela de
-erosão, com o oráculo do Apêndice E (`docs/handoffs/HANDOFF_2026-12-17_frente1.md`).
+2026-12-18 — a persistência completa (gravação atômica, leitura estrita, pergunta antes de descartar, ícones), a
+janela de erosão no tamanho do print do dono (D-2026-12-18-1) e o nome da norma fora da tela (D-2026-12-18-2)
+(`docs/handoffs/HANDOFF_2026-12-18_persistencia.md`).

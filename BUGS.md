@@ -13,6 +13,7 @@
 | §2 | 2026-12-17 | a 1.ª frente: os modelos da DNV-RP-O501, os idiomas e a janela de erosão | 2 defeitos achados pelas réguas novas e fechados antes do commit; o oráculo medido (desvios E-3, E-4, E-5 abertos como débitos E); o `Set-Location` sem aspas |
 | §3 | 2026-12-17 | o roteiro da 1.ª frente no PC do dono | as seções 1–5 da tela OK; a catraca em DERIVA de último bit no Windows (o `sin` da plataforma) → uma referência por sistema (D-2026-12-17-5); a régua do registro por sistema, que só passava no Linux |
 | §4 | 2026-12-17 | as 11 leituras medidas e os desvios do Apêndice E | nenhuma leitura toca o oráculo; E-4 segue um fator comum 1.0722–1.0740 (menos o caso 10, que bate com U = 44.0); E-5 bate com F = 1 e ρ_t 7800; E-3 com V ≤ 39.5 ou ρ_t 8000 — nenhum conserto de código |
+| §5 | 2026-12-18 | a persistência, o tamanho da janela de erosão e o nome da norma fora da tela | 7 faltas da persistência fechadas (gravação atômica, leitura estrita, pergunta antes de descartar, ícones…); o tradutor que recusava o parâmetro «chave»; a janela de erosão no tamanho do print; «DNV» fora da tela |
 
 ## §1 — a fundação (2026-12-17)
 
@@ -171,3 +172,56 @@ Nenhum código mudou: só medições, com scripts salvos. Apêndice E lido nas p
   refeitas à mão nas réguas a 1e-12; os desvios vêm de entradas que o Apêndice E não imprime ou imprime trocadas.
   Atenção ao sentido: na E-4 (casos 2–12 menos o 10) e na E-5 o programa dá MENOS que a conta impressa da norma
   (−6.7 % a −6.9 % na E-4, o inverso do fator 1.0722–1.0740).
+
+## §5 — a persistência, o tamanho da janela de erosão e o nome da norma fora da tela (2026-12-18)
+
+### §5.1 — o que havia e o que faltava (medido no código de `d297d30`)
+- Havia: File → New, Open, Save, Save As e Exit com atalhos; a barra com New, Open e Save só em texto; o JSON com
+  ida e volta sem perder campo e o formato recusado.
+- Faltava: (1) a gravação escrevia direto no destino (`Path.write_text`): uma falha no meio deixava o arquivo pela
+  metade; (2) um erro ao gravar (pasta sem permissão, disco cheio) subia sem tratamento; (3) nenhum aviso de
+  alteração não salva: New, Open e fechar perdiam o caso em silêncio; (4) a leitura aceitava NaN/Infinity (não são
+  JSON), chave repetida (o `json` guarda só a última, em silêncio), raiz que não é objeto (`AttributeError` fora
+  do `except`) e `"formato": true` (True == 1 no Python); (5) o Save As estático não punha a extensão no Linux nem
+  perguntava de sobrescrever o nome com a extensão; (6) nenhum ícone, nem nas ações nem no programa; (7) a mensagem
+  de erro do arquivo era texto inglês do `ValueError`, fora de `idiomas/`.
+- O conserto: `core/projeto.py` (gravação atômica: temporário na mesma pasta, fsync, `os.replace`; as permissões e
+  o link simbólico preservados no POSIX; JSON estrito; `ErroProjeto` com chave traduzível); `gui/main.py` (o * no
+  título, `pode_descartar` em New, Open e `closeEvent`, `_gravar` com a mensagem de erro, o Save As por
+  `QFileDialog` com sufixo padrão, a última pasta, o caminho na linha de comando, o ícone do programa e o
+  AppUserModelID no Windows); `gui/widgets/icones.py` (novo). As réguas: `tests/unit/test_projeto.py` e
+  `tests/unit/test_persistencia.py` (novo).
+- Visto e deixado para a frente dos gráficos (ela já o conserta no ramo dela): ao abrir outro projeto, a aba
+  Results ainda mostra o resultado do projeto anterior (`abrir_arquivo` não limpa `ultimo_resultado`).
+
+### §5.2 — o tradutor não aceitava um parâmetro de texto chamado «chave» (achado pela régua nova)
+- **O que se mediu**: `test_leitura_estrita[...chave_repetida]` e dois nós de `test_persistencia.py` caíram com
+  `TypeError: traduzir() got multiple values for argument 'chave'` (`arquivos/vigia/261218_persist_1/`).
+- **A causa**: `idiomas/__init__.py` — `traduzir(chave, lingua, **params)` e `Tradutor.__call__(chave, **params)`
+  aceitavam `chave` por nome; um texto com o campo `{chave}` (o «erro.componente_desconhecido», o
+  «erro.material_desconhecido», o novo «erro.projeto.chave_repetida») não se traduzia. É o mesmo defeito do §2.2,
+  que só se consertou no `ErroEntrada`; nunca apareceu na tela porque os comboboxes não produzem chave desconhecida.
+- **O conserto**: `chave` e `lingua` só posicionais (o «/»).
+- **A isca 8**: o «/» tirado do `Tradutor.__call__` → caíram `test_abrir_caso_ilegivel_avisa_e_preserva` e
+  `test_abrir_arquivo_ilegivel_mantem_o_projeto` (`arquivos/vigia/261218_isca8/`), desfeita por cópia (sha256
+  `5836df86…465d` conferido).
+
+### §5.3 — as outras iscas (R2), uma de cada vez, desfeitas por cópia e conferidas pelo sha256
+- **Isca 9**: `destino.write_bytes(conteudo)` antes do temporário em `salvar` (a gravação não atômica) → caiu
+  `test_gravacao_atomica_falha_no_meio_preserva_o_anterior` (`arquivos/vigia/261218_isca9/`); `core/projeto.py`
+  sha256 `27385155…b112` conferido.
+- **Isca 10 e 11** (na mesma corrida, em arquivos diferentes): a fração inicial desligada (`if False and …` em
+  `JanelaAcessivel._nascer`) e a pergunta desligada (`if True or not self.alterado()` em `pode_descartar`) →
+  caíram `test_janela_de_erosao_nasce_no_tamanho_do_print` e os 5 nós da pergunta
+  (`arquivos/vigia/261218_isca10_11/`); `accessible_window.py` `1b8cf231…398b` e `main.py` `3e7cb60f…6be8`
+  conferidos.
+
+### §5.4 — a janela de erosão e o nome da norma
+- O tamanho: o print do dono medido nas bordas (1459 × 1091 px por fora, área útil 2560 × 1392 a 100 %) →
+  `FRACAO_INICIAL = (0.57, 0.784)` em `gui/dialogs/erosao.py`, pela regra C′ (D-2026-12-18-1). Na tela das
+  réguas (1920 × 1040) a janela nasce com 1094 × 815 por fora.
+- O nome: «DNV-RP-O501» saiu de `ui.ero.titulo`, `ui.sobre.texto` e `ui.ero.nota_precisao` nas três línguas
+  (D-2026-12-18-2); a régua `test_nenhum_texto_de_tela_com_o_nome_da_norma` varre todos os textos.
+- A catraca: `core/projeto.py` é vigiado; a referência saiu idêntica → PROVA registrada no Linux. O win32 ficou
+  PENDENTE, como manda a D-2026-12-17-5; com o `sin` do Windows imitado aqui, o `verificar` diz «difere da
+  canônica só no último bit» (8 números, 2 ulps): o registro no PC do dono será aceito.

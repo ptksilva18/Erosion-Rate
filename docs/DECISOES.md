@@ -114,3 +114,36 @@
 - **As consequências aceitas**: o primeiro uso em cada sistema pede um registro; a tela do Windows mostra o último
   algarismo dos casos a 45° diferente do Linux (o mesmo número a 2 ulps).
 - **Supersede**: nada (complementa a D-2026-12-17-1 na regra da catraca).
+
+## D-2026-12-18-1 — a janela do cálculo de erosão nasce grande (a regra C′)
+
+- **O contexto**: a janela de erosão nascia no tamanho natural da página (a regra C), estreita para as quatro abas.
+  O dono mandou um print (2026-12-18) com a janela redimensionada por ele: 1459 × 1091 px por fora, numa área útil
+  de 2560 × 1392 px a 100 % (medido nas bordas do print).
+- **A palavra do dono** (na letra): «Abrir esta janela neste tamanho» (escrito no print).
+- **A decisão**: uma `JanelaAcessivel` pode declarar `fracao_inicial` (largura, altura) da área útil; ela nasce no
+  MAIOR entre o tamanho natural e essa fração, medida por fora (com a moldura), ainda presa à área útil (a regra
+  C′). A janela de erosão declara (0,57; 0,784) — o print do dono em fração, para valer em qualquer monitor. As
+  regras D e E seguem: depois de nascer, só o usuário muda o tamanho.
+- **O que ela PROÍBE**: tamanho fixo em pixels; nascer maior que a área útil; uma fração que corte o conteúdo
+  natural (o natural vence quando é maior).
+- **As consequências aceitas**: numa tela pequena (1366 × 728 a 125 %) a fração dá menos que o natural e vale o
+  natural, como antes.
+- **Supersede**: nada (complementa a regra C de `docs/ARQUITETURA.md`).
+
+## D-2026-12-18-2 — o nome da norma fora da tela; a referência e o aviso de independência no GitHub
+
+- **O contexto**: os títulos e notas da tela citavam «DNV-RP-O501» (o título da janela de erosão, o Sobre, a nota
+  de precisão), o que faz o programa parecer um produto da DNV.
+- **A palavra do dono** (na letra): «Sobre a DNV, acho que não podemos usar o nome dela dento do software, janelas
+  etc... melhor deixar sem, mas no git explicar a referencia, pq vai parecer oque é um software da DNV, concorda?»
+- **A decisão**: nenhum texto de tela, nas três línguas, leva «DNV» ou «O501»; a tela diz «a referência de
+  cálculo» e o Sobre aponta o README. O README (en, pt, es) cita a DNV-RP-O501 como a origem dos métodos e diz que
+  o projeto é independente, não afiliado, endossado, patrocinado ou aprovado pela DNV, com «DNV» como marca do
+  titular. O código e os docs seguem citando a secção e a equação (a convenção do CLAUDE.md); o pacote interno
+  `core/dnv/` mantém o nome (não aparece na tela).
+- **O que ela PROÍBE**: «DNV» ou «O501» em `idiomas/` (régua `tests/unit/test_persistencia.py`,
+  `test_nenhum_texto_de_tela_com_o_nome_da_norma`); logotipo, cores ou identidade visual da DNV em qualquer lugar.
+- **As consequências aceitas**: quem usa a tela não vê a norma citada; a rastreabilidade fica no README, nos
+  docstrings e nos docs.
+- **Supersede**: nada.

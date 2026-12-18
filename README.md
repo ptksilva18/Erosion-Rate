@@ -17,6 +17,19 @@ erosion probe, flexible pipe carcass and choke gallery — following the recomme
 > from DNV. This repository contains only the implementation, the section/equation references and numeric
 > test inputs.
 
+## Reference and disclaimer
+
+The calculation methods follow the recommended practice **DNV-RP-O501** *Managing sand production and erosion*
+(August 2015 edition, amended September 2021). Its name is used here only to identify the source of the methods;
+the code cites the section and the equation number of each one.
+
+**Erosion Rate is an independent project. It is not affiliated with, endorsed, sponsored or approved by DNV, and
+it is not a DNV product or service.** "DNV" is a trademark of its owner. The program's windows deliberately do
+not carry that name, so that the program is not mistaken for a DNV product.
+
+The results are the responsibility of whoever uses them: check them against the recommended practice before any
+design or integrity decision. The program is provided as is, without warranty of any kind.
+
 ## Run
 
 ```bash
@@ -28,7 +41,9 @@ python -m venv .venv
 (on Linux and macOS use `.venv/bin/python` instead of `.venv/Scripts/python.exe`)
 
 Then **Tools → Erosion calculation…**: choose the component, the fluid (superficial velocities, mass rates or
-the black-oil model), the sand and press **Calculate**.
+the black-oil model), the sand and press **Calculate**. **File → Save** stores the project as a `.json` file
+(UTF-8, written atomically: a failed save never leaves a half-written file); the program asks before discarding
+unsaved changes. A project path given on the command line opens directly.
 
 ## Tests
 
@@ -45,10 +60,22 @@ Calcula a taxa de erosão por areia em componentes de tubulação segundo a DNV-
 inglês e espanhol (View → Language). A norma não é distribuída aqui (documento licenciado da DNV). A memória do
 projeto (decisões, débitos, sessões) está em `CLAUDE.md` e `docs/`.
 
+**O Erosion Rate é um projeto independente: não é afiliado à DNV, nem endossado, patrocinado ou aprovado por ela, e
+não é um produto ou serviço da DNV.** O nome da norma serve só para identificar a origem dos métodos; «DNV» é marca
+do seu titular, e as janelas do programa não levam esse nome de propósito. Os resultados são responsabilidade de
+quem os usa (confira-os contra a norma antes de qualquer decisão de projeto ou integridade); o programa é fornecido
+como está, sem garantia de qualquer tipo.
+
 ## Español
 
 Calcula la tasa de erosión por arena en componentes de tubería según la DNV-RP-O501, con la interfaz en español,
 inglés y portugués (View → Language). La norma no se distribuye aquí (documento con licencia de DNV).
+
+**Erosion Rate es un proyecto independiente: no está afiliado a DNV, ni respaldado, patrocinado o aprobado por
+ella, y no es un producto o servicio de DNV.** El nombre de la norma sirve solo para identificar el origen de los
+métodos; «DNV» es una marca de su titular, y las ventanas del programa no llevan ese nombre a propósito. Los
+resultados son responsabilidad de quien los usa (compárelos con la norma antes de cualquier decisión de diseño o
+integridad); el programa se ofrece tal cual, sin garantía de ningún tipo.
 
 ## Tree
 
@@ -66,7 +93,8 @@ inglés y portugués (View → Language). La norma no se distribuye aquí (docum
 ├── gui/
 │   ├── main.py               the main window (python -m gui.main)
 │   ├── dialogs/              the dialogs (erosao.py: the erosion calculation)
-│   └── widgets/              shared pieces: accessible_window.py, mensagens.py, campos_erosao.py, formatacao.py
+│   └── widgets/              shared pieces: accessible_window.py, mensagens.py, campos_erosao.py, formatacao.py,
+│                             icones.py (the file-action icons and the program icon, drawn in code)
 ├── scripts/                  the watcher, push gate, ratchet, debt census, fixture archive, integrity scan
 ├── tests/
 │   ├── harness_janelas.py    the on-screen harness (one child process per screen)

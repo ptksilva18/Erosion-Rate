@@ -41,6 +41,15 @@
   voltam ao abrir. Sem nada gravado, a janela nasce em 85 % da área útil, centrada, com os docks laterais em 18 % da
   largura e o de mensagens em 22 % da altura: a área de trabalho é a MAIOR (o invariante (viii), medido nas 4 telas).
 - O mínimo (800 × 500) cabe na menor área útil prevista: 1366 × 728 a 125 % = 1093 × 582 px lógicos.
+- O arquivo do projeto (`core/projeto.py`): JSON UTF-8 estrito (sem NaN, sem chave repetida), gravado de forma
+  ATÔMICA (temporário na mesma pasta + fsync + `os.replace`: a falha no meio deixa o arquivo anterior); os erros
+  de leitura saem como `ErroProjeto` com chave traduzível. Na janela: a barra de ferramentas tem New, Open, Save e
+  Save As com ícones (`gui/widgets/icones.py`: os do tema do sistema se ele tiver os quatro, senão os do estilo do
+  Qt); o título mostra «nome[*] — Erosion Rate» e o * marca a alteração não salva, medida comparando o TEXTO que
+  seria gravado com o da última gravação; New, Open e fechar perguntam antes de descartar (salvar, descartar,
+  cancelar). O Save As usa um QFileDialog com sufixo padrão `.json`; a última pasta usada fica nas configurações;
+  um caminho na linha de comando abre direto. O ícone do programa é desenhado em código; no Windows o
+  AppUserModelID próprio faz a barra de tarefas mostrar esse ícone, e não o do Python.
 - Os resultados ficam PRONTOS e SELECIONÁVEIS: escolhe-se a variável no combobox; a tabela (e, depois, o gráfico) mostra.
 - Os avisos do último cálculo aparecem UMA vez, num lugar só (o dock Messages); o mesmo aviso em duas áreas é defeito.
 
@@ -53,6 +62,7 @@ Toda janela de diálogo herda `JanelaAcessivel`. As regras e o porquê:
 | A | o conteúdo rola; os botões de diálogo (OK, Cancel, Close…) numa barra FIXA fora da rolagem | numa tela pequena o usuário sempre alcança confirmar e cancelar |
 | B | com abas, CADA página na sua própria rolagem | o Qt dá ao conjunto de abas o tamanho da aba mais alta: com uma rolagem só, a aba alta infla a janela e deixa sobra nas outras |
 | C | nasce no tamanho NATURAL da página que abre, preso na área útil | numa tela grande nasce inteira; numa pequena, rola |
+| C′ | uma janela pode declarar `fracao_inicial` (largura, altura) da área útil: nasce no MAIOR entre o natural e essa fração, medida por fora, presa na área útil (a de erosão: 0,57 × 0,784 — D-2026-12-18-1) | uma janela de trabalho com abas largas nasce no tamanho em que o usuário trabalha, em qualquer monitor |
 | D | depois de nascer, só o usuário muda o tamanho | o «dimensionamento automático» (um cálculo, uma aba, um aviso mexendo na janela) desorienta o usuário |
 | E | nada de tamanho fixo na janela | o usuário aumenta, diminui e maximiza |
 | F | formulários com `formulario()`, `campo_numerico()` e `campo_escolha()` dentro de molduras (`QGroupBox`); várias molduras na mesma página alinham-se com `alinhar_formularios()`: rótulos numa coluna, campos noutra — a MESMA coluna em todas as molduras —, os numéricos na mesma largura, as escolhas (combobox) com pelo menos essa largura, a unidade à direita | sem o alinhamento entre molduras, cada uma acha a sua coluna e os campos ficam em escada; nenhum parâmetro solto fora de moldura |
