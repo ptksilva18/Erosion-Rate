@@ -12,7 +12,7 @@
   "core/dnv/areia.py": "128c6739adcc24ecfc4e982f33745e7e49a91a09fb98b99d8d7137c7348d01f7",
   "core/dnv/avisos.py": "f0711d7a9692f7adc417a5a49940ff3abcd69ff8924f047459596746d603051a",
   "core/dnv/caso.py": "acc528a402858d32634af8af11f9133b0675f34d3eca267b85a424404caabefa",
-  "core/dnv/choke_abertura.py": "d5d178280f78ae0a71a15343b527df207c290404a860b04babad3c27b412ed26",
+  "core/dnv/choke_abertura.py": "3d5625e88b2ab923a7f47ae0efc2b34643a06f143a75444a40bf733d899cf04c",
   "core/dnv/componentes/__init__.py": "295a3d4f15e94b6a3766b0108340f27d142e7628d58ab40537a408747c32ef7b",
   "core/dnv/componentes/choke_galeria.py": "563f260e55e8bbd362028a117d145c4a1d3d3dc02bd94f9031f9841a9bca719b",
   "core/dnv/componentes/curva.py": "78057cd3dfce0af8b374335b0ebbd92a667168449264242feb543a5555b205ea",
@@ -176,15 +176,24 @@
    "numeros_diferentes": 8,
    "pior_relativa": 3.017767348568591e-16,
    "pior_ulps": 2
+  },
+  {
+   "data": "2026-12-18",
+   "tipo": "PROVA",
+   "head_antes": "0a88abd",
+   "versao": 2,
+   "plataforma": "linux",
+   "mudados": [
+    "core/dnv/choke_abertura.py"
+   ],
+   "novos": [],
+   "retirados": [],
+   "referencia_igual": true
   }
  ],
  "plataformas": {
   "linux": {
-   "selo": "9f5602c97487aea3dc5cfd75264c65a30d8f956cf179153100a46079075803bb",
-   "model_version": 2
-  },
-  "win32": {
-   "selo": "9f5602c97487aea3dc5cfd75264c65a30d8f956cf179153100a46079075803bb",
+   "selo": "f803b4d03749816c35ebb7b75c9168890f6b2f786737e05bf85a45dbaad57b97",
    "model_version": 2
   }
  },

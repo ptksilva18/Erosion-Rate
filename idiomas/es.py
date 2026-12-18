@@ -16,6 +16,7 @@ TEXTOS: dict[str, str] = {
     "ui.acao.sobre": "A&cerca de",
     "ui.acao.exemplo": "Ventana de ejemplo…",
     "ui.acao.erosao": "Cálculo de erosión…",
+    "ui.acao.choke": "Apertura mínima del estrangulador…",
     "ui.dock.projeto": "Proyecto",
     "ui.dock.propriedades": "Propiedades",
     "ui.dock.mensagens": "Mensajes",
@@ -30,6 +31,7 @@ TEXTOS: dict[str, str] = {
     "ui.log.aberto": "Abierto {caminho}.",
     "ui.log.salvo": "Guardado {caminho}.",
     "ui.log.calculado": "Calculado: {componente}.",
+    "ui.log.choke": "Calculada: apertura mínima del estrangulador.",
     "ui.log.idioma": "Idioma: {nome}.",
     "ui.dlg.abrir": "Abrir proyecto",
     "ui.dlg.salvar": "Guardar proyecto",
@@ -167,6 +169,32 @@ TEXTOS: dict[str, str] = {
     "ui.ero.informado": "indicado",
     "ui.ero.nota_precisao": "Los resultados se muestran con precisión completa; la exactitud del modelo es la "
                             "que declara la referencia de cálculo para cada componente.",
+    "ui.chk.titulo": "Apertura mínima del estrangulador",
+    "ui.chk.grupo.escoamento": "Presiones y densidades de la mezcla",
+    "ui.chk.p1": "Presión aguas arriba P1:",
+    "ui.chk.p2": "Presión aguas abajo P2:",
+    "ui.chk.rho1": "Densidad de la mezcla aguas arriba ρ1,m:",
+    "ui.chk.rho2": "Densidad de la mezcla aguas abajo ρ2,m:",
+    "ui.chk.grupo.areia": "Carga de arena",
+    "ui.chk.unidade": "Unidad de la carga:",
+    "ui.chk.carga": "Carga de arena:",
+    "ui.chk.res.v_c": "Velocidad de estrangulamiento V_c [m/s]",
+    "ui.chk.res.carga_g_s": "Carga de arena [g/s]",
+    "ui.chk.res.abertura": "Apertura mínima [% del Cv máximo de la jaula]",
+    "ui.chk.faixa": "Rango de operación recomendado: de {abertura} % a 100 % del Cv máximo de la jaula.",
+    "ui.chk.fora": "La velocidad de estrangulamiento está por encima de la tabla de orientación: no hay apertura "
+                   "mínima.",
+    "ui.chk.grupo.tabela": "Tabla de orientación: apertura mínima [% del Cv máximo de la jaula]",
+    "ui.chk.col": "{inicio} ≤ V_c < {fim} m/s",
+    "ui.chk.col_ultima": "{inicio} ≤ V_c ≤ {fim} m/s",
+    "ui.chk.lin_primeira": "arena < {fim} g/s",
+    "ui.chk.lin": "{inicio} ≤ arena < {fim} g/s",
+    "ui.chk.lin_ultima": "arena ≥ {inicio} g/s",
+    "ui.chk.nota": "V_c = (4·(P1 − P2) / (ρ1,m + ρ2,m))^0,5, con las presiones en Pa. La tabla se lee con la carga "
+                   "de arena en g/s; una carga en kg/s o ton/año se convierte exactamente (0,1 g/s = 3,1536 "
+                   "ton/año). Cada rango incluye su límite inferior y excluye el superior: un valor sobre el límite "
+                   "recibe la apertura mayor. La tabla es un ejemplo: ajústela a las recomendaciones del fabricante "
+                   "del estrangulador.",
     "ui.campo.componente": "Componente:",
     "ui.campo.material": "Material del blanco:",
     "ui.campo.agente": "Agente erosivo:",
@@ -375,4 +403,5 @@ TEXTOS: dict[str, str] = {
     "erro.sensibilidade_campo_vazio": "La entrada {campo} no tiene valor en este caso.",
     "erro.sensibilidade_faixa": "El inicio del rango ({inicio}) debe ser menor que el final ({fim}).",
     "erro.sensibilidade_pontos": "El número de puntos debe estar entre {minimo} y {maximo} (recibido {n}).",
+    "erro.choke_unidade_desconhecida": "Unidad de carga de arena desconocida: {chave}.",
 }

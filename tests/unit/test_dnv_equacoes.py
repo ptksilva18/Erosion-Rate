@@ -223,3 +223,51 @@ def test_abertura_choke_figura_4_8():
         assert [a.chave for a in avisos] == ["aviso.choke_exemplo"]
     abertura, avisos = choke_abertura.abertura_minima(400.01, 0.5)
     assert abertura is None and [a.chave for a in avisos] == ["aviso.choke_vc_fora"]
+
+
+def test_abertura_choke_unidades_da_janela():
+    """A carga em g/s a partir de kg/s e de ton/ano, refeita com as constantes literais (10^3 g/kg, 10^3 kg/ton,
+    3600·24·365 s/ano), e a célula em cada linha da tabela."""
+    assert choke_abertura.carga_em_g_s(0.05, "g_s") == 0.05
+    assert math.isclose(choke_abertura.carga_em_g_s(2.5e-5, "kg_s"), 2.5e-5 * 1000.0, rel_tol=REL)
+    for ton in (0.0, 0.31536, 1.0, 3.1536, 100.0):
+        assert math.isclose(choke_abertura.carga_em_g_s(ton, "ton_ano"), ton * 1000.0 * 1000.0 / ANO,
+                            rel_tol=REL, abs_tol=0.0)
+    assert choke_abertura.celula(10.0, 0.0099) == (0, 0)
+    assert choke_abertura.celula(150.0, 0.01) == (1, 2)
+    assert choke_abertura.celula(400.0, 0.1) == (2, 3)
+    assert choke_abertura.celula(400.5, 0.1) == (2, None)
+    for args in (("x", 1.0), ("ppmw", 1.0)):
+        with pytest.raises(ErroEntrada) as erro:
+            choke_abertura.carga_em_g_s(args[1], args[0])
+        assert erro.value.chave == "erro.choke_unidade_desconhecida"
+    with pytest.raises(ErroEntrada):
+        choke_abertura.carga_em_g_s(-1.0, "g_s")
+
+
+@pytest.mark.parametrize("p1,p2,rho1,rho2,carga,unidade,linha,coluna,abertura", [
+    (100.0, 40.0, 300.0, 200.0, 0.05, "g_s", 1, 3, 20.0),     # V_c = 219.089… m/s
+    (50.0, 49.0, 800.0, 790.0, 5.0e-6, "kg_s", 0, 0, 5.0),    # V_c = 15.861… m/s, 0.005 g/s
+    (30.0, 20.0, 600.0, 400.0, 10.0, "ton_ano", 2, 1, 20.0),  # V_c = 63.245… m/s, 0.317… g/s
+    (200.0, 1.0, 1.0, 1.0, 1.0, "g_s", 2, None, None),        # V_c = 6308.7… m/s: fora da tabela
+])
+def test_abertura_choke_calcular_a_mao(p1, p2, rho1, rho2, carga, unidade, linha, coluna, abertura):
+    res = choke_abertura.calcular(p1, p2, rho1, rho2, carga, unidade)
+    v_c = math.sqrt(4.0 * (p1 * 1.0e5 - p2 * 1.0e5) / (rho1 + rho2))
+    fator = {"g_s": 1.0, "kg_s": 1000.0, "ton_ano": 1000.0 * 1000.0 / ANO}[unidade]
+    assert math.isclose(res.v_c, v_c, rel_tol=REL)
+    assert math.isclose(res.carga_g_s, carga * fator, rel_tol=REL)
+    assert (res.linha, res.coluna, res.abertura) == (linha, coluna, abertura)
+    chaves = [a.chave for a in res.avisos]
+    assert chaves == (["aviso.choke_exemplo"] if abertura is not None else ["aviso.choke_vc_fora"])
+
+
+def test_abertura_choke_recusa_entradas_impossiveis():
+    for args in ((40.0, 100.0, 300.0, 200.0, 0.05, "g_s"),    # P1 < P2
+                 (0.0, 0.0, 300.0, 200.0, 0.05, "g_s"),       # P nula
+                 (100.0, 40.0, 0.0, 200.0, 0.05, "g_s"),      # ρ nula
+                 (100.0, 40.0, 300.0, 200.0, -0.05, "g_s")):  # carga negativa
+        with pytest.raises(ErroEntrada):
+            choke_abertura.calcular(*args)
+    # P1 = P2: V_c = 0, a primeira coluna
+    assert choke_abertura.calcular(50.0, 50.0, 300.0, 200.0, 0.05, "g_s").v_c == 0.0
