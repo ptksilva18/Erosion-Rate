@@ -1,0 +1,75 @@
+"""O ISOMÉTRICO da rota: a projeção padrão de tubulação, com os eixos horizontais a 30° da horizontal do papel.
+
+A projeção (o plano da janela principal, secção «Rota e isométrico»), com x para o leste, y para o norte e z para
+cima (core/geometria/rota.py):
+    x′ = (x − y)·cos 30°        y′ = z + (x + y)·sin 30°
+    cos 30° = √3/2 (math.sqrt é corretamente arredondada; a divisão por 2 é exata)   sin 30° = 1/2 (exato)
+O leste vai para a direita e para cima, o norte para a esquerda e para cima, o «para cima» fica vertical. As
+distâncias no papel NÃO são as verdadeiras (é uma projeção): toda cota leva o comprimento VERDADEIRO do trecho em
+3D (core.geometria.rota.comprimento). Um trecho paralelo a (1, 1, −1) projeta-se num ponto (uma propriedade da
+projeção isométrica, não um erro): a cota dele ainda diz o comprimento verdadeiro.
+
+O desenho sai como peças do domínio (core/geometria/primitivas.py), sem Qt: `Tubo` (o trecho, com a posição do
+componente na lista `rota.itens`, para a tela o pintar pela perda calculada), `Junta` (o nó), `Rotulo` (o número do
+nó e os eixos), `Cota` (o comprimento) e `Seta` (o sentido do escoamento, no 1.º trecho). Os tamanhos que não são
+dado (o afastamento das cotas, o tamanho dos eixos e da seta) são frações da extensão do desenho: esquemáticos.
+"""
+from __future__ import annotations
+
+import math
+
+from core.geometria.primitivas import Cota, Desenho, Junta, Linha, Rotulo, Seta, Tubo
+from core.geometria.rota import NO, TRECHO, Ponto3, Rota, comprimentos, itens
+
+COS_30 = math.sqrt(3.0) / 2.0
+SIN_30 = 0.5
+FRACAO_COTA = 0.04     # o afastamento das cotas, em fração da extensão do desenho
+FRACAO_EIXOS = 0.15    # o comprimento dos eixos de referência, idem (0.10 encavalava os rótulos na captura)
+FRACAO_SETA = 0.25     # a seta do escoamento, em fração do 1.º trecho projetado
+EIXOS_PROJETADOS = (("des.rota.eixo_x", (COS_30, SIN_30)), ("des.rota.eixo_y", (-COS_30, SIN_30)),
+                    ("des.rota.eixo_z", (0.0, 1.0)))
+
+
+def projetar(p: Ponto3) -> tuple[float, float]:
+    """(x, y, z) [m] → (x′, y′) [m] no papel."""
+    x, y, z = p
+    return ((x - y) * COS_30, z + (x + y) * SIN_30)
+
+
+def extensao(pontos: list[tuple[float, float]], reserva: float) -> float:
+    """A diagonal da caixa dos pontos projetados; `reserva` (> 0) quando todos caem no mesmo ponto."""
+    xs = [p[0] for p in pontos]
+    ys = [p[1] for p in pontos]
+    diagonal = math.hypot(max(xs) - min(xs), max(ys) - min(ys))
+    return diagonal if diagonal > 0.0 else reserva
+
+
+def desenhar(rota: Rota) -> Desenho:
+    des = Desenho("rota")
+    papel = [projetar(no.ponto) for no in rota.nos]
+    trechos = comprimentos(rota)
+    escala = extensao(papel, max(trechos))
+    lista = itens(rota)
+    indice_trecho = {item.inicio: i for i, item in enumerate(lista) if item.tipo == TRECHO}
+    indice_no = {item.inicio: i for i, item in enumerate(lista) if item.tipo == NO}
+    for numero in range(1, len(papel)):
+        a, b = papel[numero - 1], papel[numero]
+        des.add(Tubo(a, b, indice_trecho[numero]),
+                Cota(a, b, FRACAO_COTA * escala, "des.cota.l", trechos[numero - 1], "m"))
+    for numero, p in enumerate(papel, start=1):
+        des.add(Junta(p, indice_no.get(numero)), Rotulo(p, "des.rota.no", (("n", numero),)))
+    a, b = papel[0], papel[1]
+    des.add(Seta(a, (a[0] + FRACAO_SETA * (b[0] - a[0]), a[1] + FRACAO_SETA * (b[1] - a[1]))))
+    # os eixos de referência à esquerda e abaixo do desenho
+    xs = [p[0] for p in papel]
+    ys = [p[1] for p in papel]
+    origem = (min(xs) - 2.0 * FRACAO_EIXOS * escala, min(ys) - FRACAO_EIXOS * escala)
+    for chave, (ux, uy) in EIXOS_PROJETADOS:
+        ponta = (origem[0] + FRACAO_EIXOS * escala * ux, origem[1] + FRACAO_EIXOS * escala * uy)
+        des.add(Linha(origem, ponta, "eixo"), Rotulo(ponta, chave))
+    des.anotar("des.leg.rota.comprimento", math.fsum(trechos), "m", "geometria")
+    des.notas.append("des.nota.rota_iso")
+    if any(no.componente == "curva" for no in rota.nos):
+        des.notas.append("des.nota.rota_deflexao")
+    des.notas.append("des.nota.rota_um_estado")
+    return des

@@ -88,6 +88,34 @@ class CotaAngulo:
 
 
 @dataclass(frozen=True)
+class Tubo:
+    """Um trecho de tubo de uma rota (o isométrico), de `a` a `b`: `item` é a posição do componente na lista
+    `core.geometria.rota.itens` — a tela o pinta com a cor da perda calculada desse componente."""
+
+    a: Ponto
+    b: Ponto
+    item: int
+
+
+@dataclass(frozen=True)
+class Junta:
+    """Um nó de uma rota: `item` é a posição do componente do nó em `core.geometria.rota.itens` (None = um nó sem
+    componente, pintado neutro)."""
+
+    ponto: Ponto
+    item: int | None
+
+
+@dataclass(frozen=True)
+class Rotulo:
+    """Um texto curto num ponto: a chave do texto (idiomas/) e os campos dele (o número do nó, o nome do eixo)."""
+
+    ponto: Ponto
+    chave: str
+    campos: tuple[tuple[str, object], ...] = ()
+
+
+@dataclass(frozen=True)
 class ItemLegenda:
     """Um valor do desenho na legenda: a chave do texto, o valor exato, a unidade e a origem (equação/secção)."""
 
@@ -97,7 +125,7 @@ class ItemLegenda:
     origem: str
 
 
-Peca = Linha | Arco | Circulo | Poligono | Seta | Marca | Cota | CotaAngulo
+Peca = Linha | Arco | Circulo | Poligono | Seta | Marca | Cota | CotaAngulo | Tubo | Junta | Rotulo
 
 
 @dataclass

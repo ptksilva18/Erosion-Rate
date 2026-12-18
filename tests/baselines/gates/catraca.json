@@ -6,7 +6,7 @@
  ],
  "vigiados": {
   "core/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-  "core/analises.py": "d8bd18d1755ef38f628975c3fd30f89b5aef4a7d4af2cb3ee09ab8eaefb7d0c3",
+  "core/analises.py": "a089c82ea9156f9645bfbe5837644df1a4886ecce1357c3f48d94301bd85c873",
   "core/dnv/__init__.py": "1824811f18e02d01720844ba7511b0ece50f1b01d983a2a9fd351cbd248ab4a9",
   "core/dnv/agentes.py": "7154fd2c77e9607141f015b18ef05286c75b69d8601182164232da630a30ad6e",
   "core/dnv/angulo.py": "7c23a70e8613c7ce4dba05504fc5bd6e32b591bdf77113957c6e339ee448b603",
@@ -32,12 +32,13 @@
   "core/dnv/escoamento/estado.py": "e66538fbcdb25ffb47863fa608dd9f629c867d8d0228447e7a120a7c9843f4c3",
   "core/dnv/escoamento/mistura.py": "d6be8ec918326b259a7ad2bf6133459197850b34b6b487b76b2537f9dfff52be",
   "core/dnv/escoamento/superficial.py": "b7db3dbd8e8146edbc818399167eae9dc14f2dc116dffb2ca55ed5bb1a5f5814",
-  "core/dnv/executor.py": "e1faac19b007d4c22c53424a3ec59032743c0498a4b8310601271deb79ea81e2",
+  "core/dnv/executor.py": "420952328752d21f144a37bc6c0dceacd01f24f1ccc01ef08383b66f5346f3fd",
   "core/dnv/fator_geometria.py": "79031a049f240e8ae2b64e29ee3fc901c8be894ecaa6e182618c35a6c38d8acc",
   "core/dnv/limites.py": "54062cf797861d1917991a25ace5f8dbf7cbe04607bee63265959306e737626c",
   "core/dnv/materiais.py": "0abcfd2eb85f1eaabd30d5e371dfd570c3d11bd15fe70140f0686424329b6d46",
   "core/dnv/resposta.py": "f74a7fc8e95ba071b6409ec41132bc626953863c1bf92f331fbc338fe7a238ea",
   "core/dnv/resultado.py": "19f5d83375a0cfb54f443f753edfa782ea67ec6f9e1884e1ee6019d516172a8a",
+  "core/dnv/rota.py": "1e7b59f71deada2f76473af5b0e148f02fe393eefb3590f8d628ee1516018ed7",
   "core/dnv/sensibilidade.py": "137ef15c2e5d4c5b5819e3b2dc4cf398b101624e3f5ed000cc83b6624abaa191",
   "core/dnv/validacao.py": "f4620b9c50a1f55bdf69e79f1a3a086fe5a95f112d00fcf732059c61b2de99af",
   "core/dnv/vida.py": "919e5101e63007530b60809f6c6853d8250dff918e07ad3e72fd803de05ac4a1",
@@ -52,7 +53,10 @@
   "core/geometria/componentes/te_cego.py": "60a7bd2fd2ddf28a6292875e1725a9846dd1f724d19d8a0dd62d842dacc50ba8",
   "core/geometria/componentes/tubo_reto.py": "d806244905faba7f8d42101a0ff9ba2d045d4202ee15fa246b0af469d797f708",
   "core/geometria/desenho_componente.py": "6c4c9cc69a1f5b5e1f41316ca3b974dd8b6190661c8f80d573536e5cc321cba0",
-  "core/geometria/primitivas.py": "e03039b877f476e3bf7cc00f612c4cec1a78bf59b1c54f8fcdbc50263af19e18",
+  "core/geometria/isometrico.py": "07637ff9d884b58059d0e99dc22b9e9db3d0791a07aad745fd84fe20c7823567",
+  "core/geometria/primitivas.py": "b035b6816593ad3f7e437c0eb0999ed561cb7dab5ab8aae4788c56ec469f3113",
+  "core/geometria/rota.py": "da99af7f2e0a0d7e070d8cbe2bd32ed7f798ecd66be4691fd69c42c2132b3ff5",
+  "core/geometria/rota_csv.py": "9c1a9c61e0fbfdef337f525f0ed829f54aa18470ebccc694036754ab068d9d49",
   "core/geometria/trechos.py": "5c607312503b5ada447864237b6ac7993c7319db083a649106babeeb92ebb7cf",
   "core/projeto.py": "df0c08c6ade5bd89b0a828580f673e9317d93f70c12e84f98c0967536e82a5cb",
   "core/versao_modelo.py": "483d5bbb2a332867d9e38b2d5b473c43945195567d60a5bdbd0f0f63f356c9ca",
@@ -249,15 +253,31 @@
    "numeros_diferentes": 8,
    "pior_relativa": 3.017767348568591e-16,
    "pior_ulps": 2
+  },
+  {
+   "data": "2026-12-18",
+   "tipo": "PROVA",
+   "head_antes": "2daa84d",
+   "versao": 2,
+   "plataforma": "linux",
+   "mudados": [
+    "core/analises.py",
+    "core/dnv/executor.py",
+    "core/geometria/primitivas.py"
+   ],
+   "novos": [
+    "core/dnv/rota.py",
+    "core/geometria/isometrico.py",
+    "core/geometria/rota.py",
+    "core/geometria/rota_csv.py"
+   ],
+   "retirados": [],
+   "referencia_igual": true
   }
  ],
  "plataformas": {
   "linux": {
-   "selo": "e70ed3617234d0223c34a643008e794885c17572820f9d761df874b7d82a9924",
-   "model_version": 2
-  },
-  "win32": {
-   "selo": "e70ed3617234d0223c34a643008e794885c17572820f9d761df874b7d82a9924",
+   "selo": "25bfade431d66f394e35d556644e2500aed7f002f4669298f55cbbfcd3ebfa85",
    "model_version": 2
   }
  },

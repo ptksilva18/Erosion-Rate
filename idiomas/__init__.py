@@ -2,7 +2,8 @@
 
 Uso: `traduzir("ui.menu.arquivo", "pt")`, `traduzir("aviso.fora_tabela_4_1", "en", param="d", valor=1.2, …)`.
 Os parâmetros que são CHAVES de outros textos traduzem-se sozinhos: `param` (→ «param.<v>»), `material`
-(→ «material.<v>») e `agente` (→ «agente.<v>»).
+(→ «material.<v>»), `agente` (→ «agente.<v>») e `componente` (→ «componente.<v>»; um nome já traduzido passa
+igual, porque nenhum nome traduzido é uma chave — régua tests/unit/test_idiomas.py).
 
 A régua tests/unit/test_idiomas.py exige: as três línguas com o MESMO conjunto de chaves e, em cada chave, os
 MESMOS campos de formatação; nenhuma chave usada pelo código sem texto. Uma chave ausente NÃO cai em silêncio
@@ -21,7 +22,7 @@ LINGUAS: tuple[str, ...] = ("pt", "en", "es")
 PADRAO = "en"
 NOMES = {"pt": "Português", "en": "English", "es": "Español"}  # cada língua no seu próprio nome
 TEXTOS: dict[str, dict[str, str]] = {"pt": pt.TEXTOS, "en": en.TEXTOS, "es": es.TEXTOS}
-_TRADUZ_PARAMETRO = {"param": "param.", "material": "material.", "agente": "agente."}
+_TRADUZ_PARAMETRO = {"param": "param.", "material": "material.", "agente": "agente.", "componente": "componente."}
 
 
 def campos(modelo: str) -> set[str]:

@@ -509,4 +509,104 @@ TEXTOS: dict[str, str] = {
     "erro.projeto.dependencia": "el análisis \"{detalhe}\" depende de sí mismo o de un análisis que no está en el "
                                 "archivo",
     "erro.projeto.ciclo": "los análisis dependen unos de otros en ciclo (en \"{detalhe}\")",
+    # ---- la ruta (línea de producción y línea de anular) y el isométrico ----
+    "ui.acao.rota": "Nuevo análisis de ruta…",
+    "ui.analise.tipo.rota": "Ruta",
+    "ui.analise.nome.detalhe": "{tipo} {n} — {detalhe}",
+    "ui.rota.titulo": "Ruta",
+    "ui.rota.grupo.linha": "Línea",
+    "ui.rota.linha": "Línea:",
+    "ui.rota.linha.producao": "Línea de producción",
+    "ui.rota.linha.anular": "Línea de anular",
+    "ui.rota.base": "Análisis de erosión base:",
+    "ui.rota.sem_base": "El proyecto aún no tiene análisis de erosión: cree uno en Herramientas → Nuevo análisis "
+                        "de erosión… Este da a la ruta el flujo, la arena y el material.",
+    "ui.rota.nota_base": "Vienen del análisis de erosión base, iguales para todos los componentes de la línea: el "
+                         "diámetro interno, el flujo, la arena, el material, el arreglo de impacto y la geometría "
+                         "de la soldadura, de la sonda y de la reducción. El componente del propio análisis base "
+                         "no se usa.",
+    "ui.rota.grupo.nos": "Nodos (flujo del primero al último)",
+    "ui.rota.nota_nos": "Coordenadas en metros: x hacia el este, y hacia el norte, z hacia arriba; punto decimal, "
+                        "sin separador de miles. Un tubo recto une cada par de nodos. Un codo o una te ciega va en "
+                        "un nodo interno donde cambia la dirección (el codo pide R en diámetros del tubo); una "
+                        "soldadura o una sonda va en un nodo donde la dirección no cambia; una reducción solo en el "
+                        "último nodo. Un archivo CSV tiene el encabezado x, y, z, component, r y las claves de los "
+                        "componentes: curva, te_cego, solda_face, solda_jusante, sonda, reducao (vacío = ninguno).",
+    "ui.rota.col.item": "Componente",
+    "ui.rota.col.x": "x [m]",
+    "ui.rota.col.y": "y [m]",
+    "ui.rota.col.z": "z [m]",
+    "ui.rota.col.componente": "Componente en el nodo",
+    "ui.rota.col.r": "R [D]",
+    "ui.rota.adicionar": "Agregar nodo",
+    "ui.rota.inserir": "Insertar nodo",
+    "ui.rota.remover": "Quitar nodo",
+    "ui.rota.importar": "Importar CSV…",
+    "ui.rota.sem_componente": "(ninguno)",
+    "ui.rota.importar_titulo": "Importar los nodos de la ruta",
+    "ui.rota.filtro_csv": "Archivo CSV (*.csv);;Archivo de texto (*.txt)",
+    "ui.rota.csv_ilegivel": "El archivo {caminho} no se pudo leer: {erro}",
+    "ui.rota.csv_lido": "{n} nodos leídos de {caminho}.",
+    "ui.rota.pior": "Mayor pérdida anual: {item}, {valor} mm/año.",
+    "ui.rota.zero": "Todos los componentes tienen pérdida anual cero (sin arena en el análisis base).",
+    "ui.rota.item.trecho": "Tubo recto {de}–{ate}",
+    "ui.rota.item.no": "Nodo {n} — {componente}",
+    "ui.rota.prop.n_nos": "Número de nodos",
+    "ui.rota.prop.no": "Nodo {n}",
+    "ui.rota.prop.resumo": "Resumen",
+    "ui.rota.prop.trecho": "Tubo {de}–{ate}",
+    "ui.rota.leg.deflexao": "Deflexión en el nodo {n} (el modelo de codo no la usa)",
+    "ui.des.titulo_rota": "{linha} — isométrico",
+    "ui.graf.tipo.rota": "Ruta: pérdida por componente",
+    "ui.graf.sem_rota": "Seleccione un análisis de ruta calculado para ver la pérdida de cada componente.",
+    "ui.graf.rota_linha": "{item}: {valor}",
+    "des.cota.l": "L",
+    "des.rota.no": "{n}",
+    "des.rota.eixo_x": "E (x)",
+    "des.rota.eixo_y": "N (y)",
+    "des.rota.eixo_z": "Arriba (z)",
+    "des.leg.rota.comprimento": "Longitud total de la ruta (verdadera)",
+    "des.nota.rota_iso": "Proyección isométrica (ejes horizontales a 30°): las longitudes en el papel no son las "
+                         "verdaderas; cada cota L es la longitud verdadera, en 3D, del tubo recto.",
+    "des.nota.rota_deflexao": "El modelo de codo usa solo el radio R: la deflexión de un codo se muestra, pero no "
+                              "entra en el cálculo.",
+    "des.nota.rota_um_estado": "Una línea usa un estado de flujo (el del análisis base): no hay hidráulica a lo "
+                               "largo de la ruta. Para presión y velocidad que cambian a lo largo de una línea, "
+                               "divídala en rutas, cada una con su análisis base.",
+    "des.nota.rota_cores": "Color: la pérdida anual de cada componente, de la menor (azul) a la mayor (rojo) de "
+                           "esta ruta; los valores exactos están en la leyenda.",
+    "des.nota.rota_sem_cor": "No calculado: los componentes aparecen sin el color de la pérdida.",
+    "erro.base.sem_base": "Elija el análisis de erosión base.",
+    "erro.base.uma_so": "El análisis tiene que depender de exactamente un análisis base (depende de {n}).",
+    "erro.base.tipo": "La base tiene que ser un análisis de erosión del proyecto.",
+    "erro.base.nao_calculada": "El análisis de erosión base no está calculado: recalcúlelo (o corrija sus "
+                               "entradas).",
+    "erro.rota.linha": "Tipo de línea desconocido \"{chave}\".",
+    "erro.rota.poucos_nos": "Una ruta necesita al menos 2 nodos (hay {n}).",
+    "erro.rota.no_campos": "Nodo {no}: campos erróneos ({chaves}).",
+    "erro.rota.numero": "Nodo {no}: {campo} tiene que ser un número finito (vino {valor}).",
+    "erro.rota.componente": "Nodo {no}: componente desconocido \"{chave}\".",
+    "erro.rota.r_obrigatorio": "Nodo {no}: el codo necesita el radio R en diámetros del tubo.",
+    "erro.rota.r_positivo": "Nodo {no}: el radio R del codo tiene que ser mayor que cero (vino {valor}).",
+    "erro.rota.r_sem_curva": "Nodo {no}: R es solo para el codo.",
+    "erro.rota.nos_iguais": "Los nodos {de} y {ate} están en el mismo punto.",
+    "erro.rota.componente_na_ponta": "Nodo {no}: un codo o una te ciega necesita tubo a los dos lados (no en el "
+                                     "primer ni en el último nodo).",
+    "erro.rota.sem_deflexao": "Nodo {no}: la dirección no cambia aquí, así que no cabe codo ni te ciega.",
+    "erro.rota.deflexao_sem_componente": "Nodo {no}: la dirección cambia {delta}° sin codo ni te ciega (revise las "
+                                         "coordenadas si la línea debía ser recta).",
+    "erro.rota.reducao_no_fim": "Nodo {no}: la reducción solo cabe en el último nodo (aguas abajo de ella el "
+                                "diámetro es otro: empiece otra ruta).",
+    "erro.rota.base_componente": "El análisis base es un(a) {componente}: su diámetro no es el diámetro interno del "
+                                 "tubo. Elija una base con un componente de tubo.",
+    "erro.rota.item_no": "Nodo {no}: {erro}",
+    "erro.rota.item_trecho": "Tubo recto {de}–{ate}: {erro}",
+    "erro.rota.celula": "Nodo {no}: {campo} \"{texto}\" no es un número (use punto decimal, sin separador de "
+                        "miles).",
+    "erro.csv.vazio": "El archivo está vacío.",
+    "erro.csv.cabecalho": "Línea {linha}: el encabezado tiene que tener las columnas {esperado}.",
+    "erro.csv.colunas": "Línea {linha}: {n} columnas en vez de {esperado}.",
+    "erro.csv.numero": "Línea {linha}: {coluna} \"{texto}\" no es un número (use punto decimal, sin separador de "
+                       "miles).",
+    "erro.csv.componente": "Línea {linha}: componente desconocido \"{texto}\".",
 }

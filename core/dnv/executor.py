@@ -88,7 +88,7 @@ def calcular(caso: Caso) -> Resultado:
     avisos += conferir("ppmv", areia.ppmv_equivalente(m_p, rho_p, esc.q_m))
     if c in ("tubo_reto", "solda_jusante"):
         avisos += conferir("d_p_mm", d_p * 1000.0) + conferir("rho_p", rho_p)
-    res.avisos = _sem_repeticao(avisos)
+    res.avisos = sem_repeticao(avisos)
     return res
 
 
@@ -103,7 +103,9 @@ def _anotar_escoamento(res: Resultado, esc: estado.EstadoEscoamento, m_p: float,
     res.anotar("K", k, "(m/s)^-n", "Tab. 3-2/5-2")
 
 
-def _sem_repeticao(avisos: list[Aviso]) -> list[Aviso]:
+def sem_repeticao(avisos: list[Aviso]) -> list[Aviso]:
+    """Cada aviso UMA vez (a mesma chave com os mesmos parâmetros em repr), na ordem em que apareceu. Também a rota
+    (core/dnv/rota.py) junta os avisos dos componentes por aqui."""
     vistos: set[tuple] = set()
     saida: list[Aviso] = []
     for a in avisos:

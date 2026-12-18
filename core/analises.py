@@ -21,11 +21,14 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from core.dnv import choke_abertura, executor
+from core.dnv import rota as rota_dnv
 from core.dnv.avisos import Aviso, ErroEntrada
 from core.dnv.caso import Caso
+from core.geometria import rota as rota_geo
 
 TIPO_EROSAO = "erosao"
 TIPO_CHOKE = "choke_abertura"
+TIPO_ROTA = "rota"
 
 # os estados de uma análise na sessão (os textos: «ui.analise.estado.<estado>» em idiomas/, por gui/main.py)
 NAO_CALCULADA = "nao_calculada"
@@ -43,11 +46,15 @@ TAMANHO_ID = 64  # o maior identificador aceito no arquivo (os do programa têm 
 @dataclass(frozen=True)
 class TipoAnalise:
     """Um tipo de análise: `validar` leva as entradas guardadas (JSON) ao objeto do domínio, ou levanta
-    ErroEntrada/TypeError; `calcular` faz a conta e devolve um resultado com `.avisos` (lista de Aviso)."""
+    ErroEntrada/TypeError; `calcular` faz a conta e devolve um resultado com `.avisos` (lista de Aviso).
+
+    `base`: o tipo precisa de UMA análise de erosão de cima na cadeia (`depende_de`), CALCULADA, e `calcular`
+    recebe também o Caso com que ela foi calculada — a rota (fase 3) é o primeiro tipo assim."""
 
     chave: str
     validar: Callable[[Any], Any]
-    calcular: Callable[[Any], Any]
+    calcular: Callable[..., Any]
+    base: bool = False
 
 
 def _validar_erosao(entradas: Any) -> Caso:
@@ -79,6 +86,7 @@ def _validar_choke(entradas: Any) -> dict[str, Any]:
 TIPOS: dict[str, TipoAnalise] = {
     TIPO_EROSAO: TipoAnalise(TIPO_EROSAO, _validar_erosao, executor.calcular),
     TIPO_CHOKE: TipoAnalise(TIPO_CHOKE, _validar_choke, lambda e: choke_abertura.calcular(**e)),
+    TIPO_ROTA: TipoAnalise(TIPO_ROTA, rota_geo.validar, rota_dnv.calcular, base=True),
 }
 
 
@@ -201,9 +209,27 @@ class Calculo:
         return list(getattr(self.resultado, "avisos", []) or [])
 
 
-def calcular(analise: Analise, versao: int, calculos: dict[str, Calculo]) -> Calculo:
+def caso_da_base(analise: Analise, calculos: dict[str, Calculo], por_id: dict[str, Analise]) -> Caso:
+    """O Caso da análise de erosão de que um tipo com `base` depende, como ela foi CALCULADA. Recusa (ErroEntrada)
+    a falta de base, mais de uma dependência, a base que não é de erosão e a base que não está calculada — a conta
+    de cima tem de valer antes da de baixo (a janela principal a refaz primeiro, no Recalcular)."""
+    if not analise.depende_de:
+        raise ErroEntrada("erro.base.sem_base")
+    if len(analise.depende_de) != 1:
+        raise ErroEntrada("erro.base.uma_so", n=len(analise.depende_de))
+    base = por_id.get(analise.depende_de[0])
+    if base is None or base.tipo != TIPO_EROSAO:
+        raise ErroEntrada("erro.base.tipo")
+    if estado(base, calculos, por_id) != CALCULADA:
+        raise ErroEntrada("erro.base.nao_calculada")
+    return Caso.de_dict(copy.deepcopy(calculos[base.id].entradas))
+
+
+def calcular(analise: Analise, versao: int, calculos: dict[str, Calculo],
+             por_id: dict[str, Analise] | None = None) -> Calculo:
     """Faz a conta da análise com as entradas atuais. ErroEntrada (entrada recusada) vira um Calculo sem resultado;
-    qualquer outro erro sobe (é defeito do programa, não do usuário). O tipo desconhecido levanta KeyError."""
+    qualquer outro erro sobe (é defeito do programa, não do usuário). O tipo desconhecido levanta KeyError. Um tipo
+    com `base` precisa de `por_id` (as análises do projeto) para achar a base."""
     tipo = TIPOS[analise.tipo]
     entradas = copy.deepcopy(analise.entradas)
     deps = {d: calculos[d].versao for d in analise.depende_de if d in calculos}
@@ -214,10 +240,31 @@ def calcular(analise: Analise, versao: int, calculos: dict[str, Calculo]) -> Cal
     except ErroEntrada as erro:
         return Calculo(entradas, None, erro, versao, deps)
     try:
-        resultado = tipo.calcular(objeto)
+        if tipo.base:
+            resultado = tipo.calcular(objeto, caso_da_base(analise, calculos, por_id or {}))
+        else:
+            resultado = tipo.calcular(objeto)
     except ErroEntrada as erro:
         return Calculo(entradas, None, erro, versao, deps)
     return Calculo(entradas, resultado, None, versao, deps)
+
+
+def acima_para_calcular(analise: Analise, calculos: dict[str, Calculo], por_id: dict[str, Analise]) -> list[str]:
+    """As análises de CIMA na cadeia que não estão calculadas e podem ser calculadas (tipo conhecido, entradas
+    lidas), da mais alta para a mais baixa: o Recalcular de uma análise as refaz antes dela."""
+    ordem: list[str] = []
+
+    def subir(ident: str) -> None:
+        for dep in por_id[ident].depende_de:
+            if dep in por_id and dep not in ordem:
+                subir(dep)
+                alvo = por_id[dep]
+                if (alvo.tipo in TIPOS and estado(alvo, calculos, por_id) not in (CALCULADA, ERRO_ENTRADA)
+                        and dep not in ordem):
+                    ordem.append(dep)
+
+    subir(analise.id)
+    return ordem
 
 
 def estado(analise: Analise, calculos: dict[str, Calculo], por_id: dict[str, Analise]) -> str:

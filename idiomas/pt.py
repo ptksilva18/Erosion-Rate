@@ -499,4 +499,103 @@ TEXTOS: dict[str, str] = {
     "erro.projeto.dependencia": "a análise \"{detalhe}\" depende de si mesma ou de uma análise que não está no "
                                 "arquivo",
     "erro.projeto.ciclo": "as análises dependem umas das outras em ciclo (em \"{detalhe}\")",
+    # ---- a rota (linha de produção e linha de anular) e o isométrico ----
+    "ui.acao.rota": "Nova análise de rota…",
+    "ui.analise.tipo.rota": "Rota",
+    "ui.analise.nome.detalhe": "{tipo} {n} — {detalhe}",
+    "ui.rota.titulo": "Rota",
+    "ui.rota.grupo.linha": "Linha",
+    "ui.rota.linha": "Linha:",
+    "ui.rota.linha.producao": "Linha de produção",
+    "ui.rota.linha.anular": "Linha de anular",
+    "ui.rota.base": "Análise de erosão base:",
+    "ui.rota.sem_base": "O projeto ainda não tem análise de erosão: crie uma em Ferramentas → Nova análise de "
+                        "erosão… Ela dá à rota o escoamento, a areia e o material.",
+    "ui.rota.nota_base": "Vêm da análise de erosão base, iguais para todos os componentes da linha: o diâmetro "
+                         "interno, o escoamento, a areia, o material, o arranjo de impacto e a geometria da solda, "
+                         "da sonda e da redução. O componente da própria análise base não é usado.",
+    "ui.rota.grupo.nos": "Nós (escoamento do primeiro ao último)",
+    "ui.rota.nota_nos": "Coordenadas em metros: x para o leste, y para o norte, z para cima; ponto decimal, sem "
+                        "separador de milhar. Um tubo reto liga cada par de nós. Uma curva ou um tê cego vai num nó "
+                        "interno onde a direção muda (a curva pede R em diâmetros do tubo); uma solda ou uma sonda "
+                        "vai num nó onde a direção não muda; uma redução só no último nó. Um arquivo CSV tem o "
+                        "cabeçalho x, y, z, component, r e as chaves dos componentes: curva, te_cego, solda_face, "
+                        "solda_jusante, sonda, reducao (vazio = nenhum).",
+    "ui.rota.col.item": "Componente",
+    "ui.rota.col.x": "x [m]",
+    "ui.rota.col.y": "y [m]",
+    "ui.rota.col.z": "z [m]",
+    "ui.rota.col.componente": "Componente no nó",
+    "ui.rota.col.r": "R [D]",
+    "ui.rota.adicionar": "Adicionar nó",
+    "ui.rota.inserir": "Inserir nó",
+    "ui.rota.remover": "Remover nó",
+    "ui.rota.importar": "Importar CSV…",
+    "ui.rota.sem_componente": "(nenhum)",
+    "ui.rota.importar_titulo": "Importar os nós da rota",
+    "ui.rota.filtro_csv": "Arquivo CSV (*.csv);;Arquivo de texto (*.txt)",
+    "ui.rota.csv_ilegivel": "O arquivo {caminho} não pôde ser lido: {erro}",
+    "ui.rota.csv_lido": "{n} nós lidos de {caminho}.",
+    "ui.rota.pior": "Maior perda anual: {item}, {valor} mm/ano.",
+    "ui.rota.zero": "Todos os componentes têm perda anual zero (sem areia na análise base).",
+    "ui.rota.item.trecho": "Tubo reto {de}–{ate}",
+    "ui.rota.item.no": "Nó {n} — {componente}",
+    "ui.rota.prop.n_nos": "Número de nós",
+    "ui.rota.prop.no": "Nó {n}",
+    "ui.rota.prop.resumo": "Resumo",
+    "ui.rota.prop.trecho": "Tubo {de}–{ate}",
+    "ui.rota.leg.deflexao": "Deflexão no nó {n} (o modelo de curva não a usa)",
+    "ui.des.titulo_rota": "{linha} — isométrico",
+    "ui.graf.tipo.rota": "Rota: perda por componente",
+    "ui.graf.sem_rota": "Selecione uma análise de rota calculada para ver a perda de cada componente.",
+    "ui.graf.rota_linha": "{item}: {valor}",
+    "des.cota.l": "L",
+    "des.rota.no": "{n}",
+    "des.rota.eixo_x": "L (x)",
+    "des.rota.eixo_y": "N (y)",
+    "des.rota.eixo_z": "Cima (z)",
+    "des.leg.rota.comprimento": "Comprimento total da rota (verdadeiro)",
+    "des.nota.rota_iso": "Projeção isométrica (eixos horizontais a 30°): os comprimentos no papel não são os "
+                         "verdadeiros; cada cota L é o comprimento verdadeiro, em 3D, do tubo reto.",
+    "des.nota.rota_deflexao": "O modelo de curva usa só o raio R: a deflexão de uma curva é mostrada, mas não entra "
+                              "na conta.",
+    "des.nota.rota_um_estado": "Uma linha usa um estado de escoamento (o da análise base): não há hidráulica ao "
+                               "longo da rota. Para pressão e velocidade variando ao longo de uma linha, divida-a "
+                               "em rotas, cada uma com a sua análise base.",
+    "des.nota.rota_cores": "Cor: a perda anual de cada componente, da menor (azul) à maior (vermelho) desta rota; "
+                           "os valores exatos estão na legenda.",
+    "des.nota.rota_sem_cor": "Não calculada: os componentes aparecem sem a cor da perda.",
+    "erro.base.sem_base": "Escolha a análise de erosão base.",
+    "erro.base.uma_so": "A análise tem de depender de exatamente uma análise base (depende de {n}).",
+    "erro.base.tipo": "A base tem de ser uma análise de erosão do projeto.",
+    "erro.base.nao_calculada": "A análise de erosão base não está calculada: recalcule-a (ou corrija as entradas "
+                               "dela).",
+    "erro.rota.linha": "Tipo de linha desconhecido \"{chave}\".",
+    "erro.rota.poucos_nos": "Uma rota precisa de pelo menos 2 nós (há {n}).",
+    "erro.rota.no_campos": "Nó {no}: campos errados ({chaves}).",
+    "erro.rota.numero": "Nó {no}: {campo} tem de ser um número finito (veio {valor}).",
+    "erro.rota.componente": "Nó {no}: componente desconhecido \"{chave}\".",
+    "erro.rota.r_obrigatorio": "Nó {no}: a curva precisa do raio R em diâmetros do tubo.",
+    "erro.rota.r_positivo": "Nó {no}: o raio R da curva tem de ser maior que zero (veio {valor}).",
+    "erro.rota.r_sem_curva": "Nó {no}: R é só para a curva.",
+    "erro.rota.nos_iguais": "Os nós {de} e {ate} estão no mesmo ponto.",
+    "erro.rota.componente_na_ponta": "Nó {no}: uma curva ou um tê cego precisa de tubo dos dois lados (não no "
+                                     "primeiro nem no último nó).",
+    "erro.rota.sem_deflexao": "Nó {no}: a direção não muda aqui, então não cabe curva nem tê cego.",
+    "erro.rota.deflexao_sem_componente": "Nó {no}: a direção muda {delta}° sem curva nem tê cego (confira as "
+                                         "coordenadas se a linha devia ser reta).",
+    "erro.rota.reducao_no_fim": "Nó {no}: a redução só cabe no último nó (a jusante dela o diâmetro é outro: "
+                                "comece outra rota).",
+    "erro.rota.base_componente": "A análise base é um(a) {componente}: o diâmetro dela não é o diâmetro interno do "
+                                 "tubo. Escolha uma base com um componente de tubo.",
+    "erro.rota.item_no": "Nó {no}: {erro}",
+    "erro.rota.item_trecho": "Tubo reto {de}–{ate}: {erro}",
+    "erro.rota.celula": "Nó {no}: {campo} \"{texto}\" não é um número (use ponto decimal, sem separador de "
+                        "milhar).",
+    "erro.csv.vazio": "O arquivo está vazio.",
+    "erro.csv.cabecalho": "Linha {linha}: o cabeçalho tem de ter as colunas {esperado}.",
+    "erro.csv.colunas": "Linha {linha}: {n} colunas em vez de {esperado}.",
+    "erro.csv.numero": "Linha {linha}: {coluna} \"{texto}\" não é um número (use ponto decimal, sem separador de "
+                       "milhar).",
+    "erro.csv.componente": "Linha {linha}: componente desconhecido \"{texto}\".",
 }

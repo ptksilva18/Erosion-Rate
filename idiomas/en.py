@@ -498,4 +498,103 @@ TEXTOS: dict[str, str] = {
     "erro.projeto.dependencia": "the analysis \"{detalhe}\" depends on itself or on an analysis that is not in the "
                                 "file",
     "erro.projeto.ciclo": "the analyses depend on each other in a cycle (at \"{detalhe}\")",
+    # ---- the route (production line and annulus line) and its isometric ----
+    "ui.acao.rota": "New route analysis…",
+    "ui.analise.tipo.rota": "Route",
+    "ui.analise.nome.detalhe": "{tipo} {n} — {detalhe}",
+    "ui.rota.titulo": "Route",
+    "ui.rota.grupo.linha": "Line",
+    "ui.rota.linha": "Line:",
+    "ui.rota.linha.producao": "Production line",
+    "ui.rota.linha.anular": "Annulus line",
+    "ui.rota.base": "Base erosion analysis:",
+    "ui.rota.sem_base": "The project has no erosion analysis yet: create one with Tools → New erosion analysis… "
+                        "It gives the route its flow, sand and material.",
+    "ui.rota.nota_base": "Taken from the base erosion analysis, the same for every component of the line: the "
+                         "inner diameter, the flow, the sand, the material, the impact arrangement and the weld, "
+                         "probe and reducer geometry. The component of the base analysis itself is not used.",
+    "ui.rota.grupo.nos": "Nodes (flow from the first to the last)",
+    "ui.rota.nota_nos": "Coordinates in metres: x to the east, y to the north, z up; decimal point, no thousands "
+                        "separator. A straight pipe joins each pair of nodes. A bend or a blinded tee goes on an "
+                        "inner node where the direction changes (the bend needs R in pipe diameters); a weld or a "
+                        "probe goes on a node where the direction does not change; a reducer only on the last "
+                        "node. A CSV file has the header x, y, z, component, r and the component keys: "
+                        "curva, te_cego, solda_face, solda_jusante, sonda, reducao (empty = none).",
+    "ui.rota.col.item": "Component",
+    "ui.rota.col.x": "x [m]",
+    "ui.rota.col.y": "y [m]",
+    "ui.rota.col.z": "z [m]",
+    "ui.rota.col.componente": "Component on the node",
+    "ui.rota.col.r": "R [D]",
+    "ui.rota.adicionar": "Add node",
+    "ui.rota.inserir": "Insert node",
+    "ui.rota.remover": "Remove node",
+    "ui.rota.importar": "Import CSV…",
+    "ui.rota.sem_componente": "(none)",
+    "ui.rota.importar_titulo": "Import route nodes",
+    "ui.rota.filtro_csv": "CSV file (*.csv);;Text file (*.txt)",
+    "ui.rota.csv_ilegivel": "The file {caminho} could not be read: {erro}",
+    "ui.rota.csv_lido": "{n} nodes read from {caminho}.",
+    "ui.rota.pior": "Highest annual loss: {item}, {valor} mm/year.",
+    "ui.rota.zero": "Every component has zero annual loss (no sand in the base analysis).",
+    "ui.rota.item.trecho": "Straight pipe {de}–{ate}",
+    "ui.rota.item.no": "Node {n} — {componente}",
+    "ui.rota.prop.n_nos": "Number of nodes",
+    "ui.rota.prop.no": "Node {n}",
+    "ui.rota.prop.resumo": "Summary",
+    "ui.rota.prop.trecho": "Pipe {de}–{ate}",
+    "ui.rota.leg.deflexao": "Deflection at node {n} (not used by the bend model)",
+    "ui.des.titulo_rota": "{linha} — isometric",
+    "ui.graf.tipo.rota": "Route: loss per component",
+    "ui.graf.sem_rota": "Select a calculated route analysis to see the loss of each component.",
+    "ui.graf.rota_linha": "{item}: {valor}",
+    "des.cota.l": "L",
+    "des.rota.no": "{n}",
+    "des.rota.eixo_x": "E (x)",
+    "des.rota.eixo_y": "N (y)",
+    "des.rota.eixo_z": "Up (z)",
+    "des.leg.rota.comprimento": "Total route length (true length)",
+    "des.nota.rota_iso": "Isometric projection (horizontal axes at 30°): lengths on the paper are not true; every "
+                         "dimension L is the true 3D length of the straight pipe.",
+    "des.nota.rota_deflexao": "The bend model uses only the radius R: the deflection of a bend is shown, but it does "
+                              "not enter the calculation.",
+    "des.nota.rota_um_estado": "One line uses one flow state (that of its base analysis): no hydraulics along the "
+                               "route. For pressure and velocity changing along a line, split it into routes, each "
+                               "with its own base analysis.",
+    "des.nota.rota_cores": "Colour: annual loss of each component, from the lowest (blue) to the highest (red) of "
+                           "this route; the exact values are in the legend.",
+    "des.nota.rota_sem_cor": "Not calculated: the components are drawn without the loss colour.",
+    "erro.base.sem_base": "Choose the base erosion analysis.",
+    "erro.base.uma_so": "The analysis must depend on exactly one base analysis (it depends on {n}).",
+    "erro.base.tipo": "The base must be an erosion analysis of the project.",
+    "erro.base.nao_calculada": "The base erosion analysis is not calculated: recalculate it (or fix its inputs).",
+    "erro.rota.linha": "Unknown line type \"{chave}\".",
+    "erro.rota.poucos_nos": "A route needs at least 2 nodes (got {n}).",
+    "erro.rota.no_campos": "Node {no}: wrong fields ({chaves}).",
+    "erro.rota.numero": "Node {no}: {campo} must be a finite number (got {valor}).",
+    "erro.rota.componente": "Node {no}: unknown component \"{chave}\".",
+    "erro.rota.r_obrigatorio": "Node {no}: the bend needs the radius R in pipe diameters.",
+    "erro.rota.r_positivo": "Node {no}: the bend radius R must be greater than zero (got {valor}).",
+    "erro.rota.r_sem_curva": "Node {no}: R is only for a bend.",
+    "erro.rota.nos_iguais": "Nodes {de} and {ate} are at the same point.",
+    "erro.rota.componente_na_ponta": "Node {no}: a bend or a blinded tee needs a pipe on both sides (not the "
+                                     "first or the last node).",
+    "erro.rota.sem_deflexao": "Node {no}: the direction does not change here, so a bend or a blinded tee does not "
+                              "fit.",
+    "erro.rota.deflexao_sem_componente": "Node {no}: the direction changes by {delta}° without a bend or a blinded "
+                                         "tee (check the coordinates if the line should be straight).",
+    "erro.rota.reducao_no_fim": "Node {no}: a reducer only fits on the last node (downstream of it the diameter "
+                                "is another: start a new route).",
+    "erro.rota.base_componente": "The base analysis is a {componente}: its diameter is not the pipe inner "
+                                 "diameter. Choose a base with a pipe component.",
+    "erro.rota.item_no": "Node {no}: {erro}",
+    "erro.rota.item_trecho": "Straight pipe {de}–{ate}: {erro}",
+    "erro.rota.celula": "Node {no}: {campo} \"{texto}\" is not a number (use a decimal point, no thousands "
+                        "separator).",
+    "erro.csv.vazio": "The file is empty.",
+    "erro.csv.cabecalho": "Line {linha}: the header must have the columns {esperado}.",
+    "erro.csv.colunas": "Line {linha}: {n} columns instead of {esperado}.",
+    "erro.csv.numero": "Line {linha}: {coluna} \"{texto}\" is not a number (use a decimal point, no thousands "
+                       "separator).",
+    "erro.csv.componente": "Line {linha}: unknown component \"{texto}\".",
 }
