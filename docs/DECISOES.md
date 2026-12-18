@@ -147,3 +147,24 @@
 - **As consequências aceitas**: quem usa a tela não vê a norma citada; a rastreabilidade fica no README, nos
   docstrings e nos docs.
 - **Supersede**: nada.
+
+## D-2026-12-18-3 — os valores medidos do Apêndice E no acervo; o «±2» lido como fator 2
+
+- **O contexto**: o acervo guardava só o cálculo que a norma imprime para cada caso do Apêndice E. O gráfico do
+  programa contra os ensaios (a fase 2 da janela principal) precisa do MEDIDO. As Tabelas E-1, E-2, E-3 e E-5
+  imprimem E' [mm] e M_p [ton] e um E'' = E'/M_p arredondado (0.21, 0.1, 0.93, 0.15); a E-4 imprime a coluna
+  «Measured» [mm/ton]. Lidos nas páginas 73–78 renderizadas.
+- **A palavra do dono** (na letra): escolheu, no cartão «Posso pôr no acervo os valores medidos dos ensaios do
+  Apêndice E?», a opção «Sim, medido = E'/M_p exato» (2026-12-18 11:16 UTC).
+- **A decisão**: o acervo ganha, em cada caso das Tabelas E-1, E-2, E-3 e E-5, `medido` = {E' [mm], M_p [ton], o
+  E'' impresso}; o medido é E'/M_p EXATO (o E'' impresso fica só para conferência: a régua prova que é E'/M_p
+  arredondado). Na E-4, `medido_mm_ton` = a coluna medida impressa, na ordem dos casos. O critério da norma
+  («within ±2 of test result») lê-se como o fator 2: 1/2 ≤ programa / medido ≤ 2, fronteiras incluídas — leitura
+  minha, confirmada pela coluna «RP/measured» da E-4 (0.5 a 1.9) (W5, a confirmar pelo dono).
+- **O que ela PROÍBE**: usar o medido como portão ou como fator de ajuste (é um RESULTADO mostrado como está);
+  arredondar o medido; o nome comercial da areia de ensaio no acervo, no código ou na tela.
+- **As consequências aceitas**: com o medido exato, 13 dos 17 ensaios ficam dentro do fator 2 no programa; fora:
+  E-2 (2.12), E-3 (2.09) e E-4 casos 7 (0.42) e 8 (0.47). O próprio cálculo impresso da norma também sai do fator 2
+  contra o medido exato em E-2 (2.11), E-3 (2.04) e E-4 caso 7 (0.46): a norma diz «dentro de ±2» porque divide pelo
+  E'' arredondado (0.17 / 0.1 = 1.7). Medido em `arquivos/261218_medidos_apendice_e.txt`; BUGS.md §7.
+- **Supersede**: nada (o acervo continua com o cálculo impresso e os critérios «arredondado» e «desvio»).

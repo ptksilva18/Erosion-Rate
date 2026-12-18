@@ -110,6 +110,7 @@ TEXTOS: dict[str, str] = {
     "ui.graf.tipo.sensibilidade": "Sensitivity to one input",
     "ui.graf.tipo.vida": "Accumulated loss and life",
     "ui.graf.tipo.f_alfa": "Impact angle function F(α)",
+    "ui.graf.tipo.validacao": "Validation tests",
     "ui.graf.campo": "Input varied:",
     "ui.graf.saida": "Result plotted:",
     "ui.graf.inicio": "From:",
@@ -139,6 +140,27 @@ TEXTOS: dict[str, str] = {
     "ui.graf.f_material": "F(α) — {material}",
     "ui.graf.f_texto": "Case: α = {alfa!r}°, F(α) = {f!r}",
     "ui.graf.f_conservador": "The case uses the conservative F(α) = {f!r} (the curve is shown for reference).",
+    "ui.graf.val.eixo_x": "Measured erosion rate",
+    "ui.graf.val.eixo_y": "Calculated erosion rate",
+    "ui.graf.val.programa": "This program",
+    "ui.graf.val.impresso": "Reference (printed)",
+    "ui.graf.val.igual": "Calculated = measured",
+    "ui.graf.val.fator": "Factor of 2",
+    "ui.graf.val.resumo": "{dentro} of {total} tests within a factor of 2 of the measured value (program / measured "
+                          "from {minimo!r} to {maximo!r}).",
+    "ui.graf.val.linha": "{ensaio}: program {programa!r}, measured {medido!r}, ratio {razao!r} (printed "
+                         "calculation {impresso!r}) mm/ton",
+    "ui.graf.val.fora": "— outside the factor of 2",
+    "ui.graf.val.nota": "Measured value: the erosion depth divided by the sand mass of the test, exactly (the multiphase "
+                        "bend tests give the measured rate directly). The validation criterion of the calculation "
+                        "reference, «within ±2 of the test result», is read as a factor of 2. These are the "
+                        "validation tests of the calculation reference; they do not use the project case.",
+    "ui.val.ensaio.E_1": "Bend, natural gas, 4 in (large scale)",
+    "ui.val.ensaio.E_2": "Bend, air, 5 in",
+    "ui.val.ensaio.E_3": "Bend, air, 2 in (small scale)",
+    "ui.val.ensaio.E_4": "Bend, gas–liquid, 1 in, case {caso}",
+    "ui.val.ensaio.E_5_F_alfa": "Intrusive probe, natural gas, 4 in, F(α)",
+    "ui.val.ensaio.E_5_F_1": "Intrusive probe, natural gas, 4 in, F = 1",
     "ui.graf.dica.inicio": "Reset the view",
     "ui.graf.dica.voltar": "Previous view",
     "ui.graf.dica.avancar": "Next view",

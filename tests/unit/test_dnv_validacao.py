@@ -65,6 +65,49 @@ def test_tabela_e4(nome, bruto, impresso, criterio, limite):
     _julgar(nome, res.e_lm_mm_ton, impresso, criterio, 1, limite)
 
 
+# D-2026-12-18-3: os MEDIDOS, lidos na página renderizada (Tabelas E-1, E-2, E-3, E-5: E' [mm], M_p [ton], o E''
+# impresso; E-4: a coluna «Measured»), escritos AQUI à mão, independentes do acervo
+MEDIDOS_A_MAO = {"E-1": (0.5, 2.4, 0.21), "E-2": (0.78, 9.7, 0.1), "E-3": (0.7, 0.75, 0.93),
+                 "E-5_F_alfa": (0.36, 2.4, 0.15), "E-5_F_1": (0.36, 2.4, 0.15)}
+MEDIDOS_E4_A_MAO = (0.18, 0.23, 0.42, 0.25, 2.8, 6.6, 7.2, 8.0, 8.0, 10.5, 13.4, 13.3)
+
+
+def test_medidos_do_acervo_contra_a_pagina():
+    for item in DADOS["validacao"]:
+        if item["nome"] == "secao_4_7_exemplo":
+            assert "medido" not in item  # o exemplo de cálculo não é ensaio
+            continue
+        m = item["medido"]
+        assert (m["e_mm"], m["m_p_ton"], m["impresso_mm_ton"]) == MEDIDOS_A_MAO[item["nome"]]
+        # o E'' impresso é E'/M_p arredondado às casas que a norma imprime
+        casas = len(repr(m["impresso_mm_ton"]).split(".")[1])
+        assert round(m["e_mm"] / m["m_p_ton"], casas) == m["impresso_mm_ton"], item["nome"]
+    assert tuple(DADOS["tabela_e4"]["medido_mm_ton"]) == MEDIDOS_E4_A_MAO
+
+
+def test_programa_contra_o_medido():
+    """O módulo da validação (o que o gráfico desenha): o medido é E'/M_p EXATO, o programa é o executor; a razão
+    contra o fator 2 é um RESULTADO medido nesta sessão (arquivos/261218_medidos_apendice_e.txt), não um portão."""
+    from core.dnv import validacao
+
+    pontos = validacao.pontos(DADOS)
+    assert [p.nome for p in pontos] == ["E-1", "E-2", "E-3", "E-5_F_alfa", "E-5_F_1"] + [f"E-4_{i}" for i in
+                                                                                       range(1, 13)]
+    for p in pontos:
+        if p.grupo == "E-4":
+            assert p.medido == MEDIDOS_E4_A_MAO[int(p.nome.split("_")[1]) - 1]
+        else:
+            e, m_p, _ = MEDIDOS_A_MAO[p.nome]
+            assert p.medido == e / m_p
+        print(f"{p.nome}: programa {p.programa!r} · medido {p.medido!r} · razão {p.razao!r} · "
+              f"impresso/medido {p.razao_impresso!r}")
+        assert p.dentro == (0.5 <= p.programa / p.medido <= 2.0)
+    caso = Caso.de_dict(next(c for c in DADOS["validacao"] if c["nome"] == "E-1")["caso"])
+    assert pontos[0].programa == calcular(caso).e_lm_mm_ton
+    # o resultado medido nesta sessão: 13 de 17 dentro; fora: E-2 (2.12), E-3 (2.09), E-4 casos 7 (0.42) e 8 (0.47)
+    assert [p.nome for p in pontos if not p.dentro] == ["E-2", "E-3", "E-4_7", "E-4_8"]
+
+
 def test_acervo_completo():
     """O acervo tem o que as réguas prometem: 6 casos de validação, os 12 da E-4 e um canônico por componente."""
     from core.dnv.caso import COMPONENTES

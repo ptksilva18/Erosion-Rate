@@ -112,6 +112,7 @@ TEXTOS: dict[str, str] = {
     "ui.graf.tipo.sensibilidade": "Sensibilidad a una entrada",
     "ui.graf.tipo.vida": "Pérdida acumulada y vida",
     "ui.graf.tipo.f_alfa": "Función del ángulo de impacto F(α)",
+    "ui.graf.tipo.validacao": "Ensayos de validación",
     "ui.graf.campo": "Entrada variada:",
     "ui.graf.saida": "Resultado en el gráfico:",
     "ui.graf.inicio": "Desde:",
@@ -142,6 +143,27 @@ TEXTOS: dict[str, str] = {
     "ui.graf.f_material": "F(α) — {material}",
     "ui.graf.f_texto": "Caso: α = {alfa!r}°, F(α) = {f!r}",
     "ui.graf.f_conservador": "El caso usa el F(α) = {f!r} conservador (la curva queda como referencia).",
+    "ui.graf.val.eixo_x": "Tasa de erosión medida",
+    "ui.graf.val.eixo_y": "Tasa de erosión calculada",
+    "ui.graf.val.programa": "Este programa",
+    "ui.graf.val.impresso": "Referencia (impreso)",
+    "ui.graf.val.igual": "Calculado = medido",
+    "ui.graf.val.fator": "Factor 2",
+    "ui.graf.val.resumo": "{dentro} de {total} ensayos dentro del factor 2 del valor medido (programa / medido de "
+                          "{minimo!r} a {maximo!r}).",
+    "ui.graf.val.linha": "{ensaio}: programa {programa!r}, medido {medido!r}, razón {razao!r} (cálculo impreso "
+                         "{impresso!r}) mm/ton",
+    "ui.graf.val.fora": "— fuera del factor 2",
+    "ui.graf.val.nota": "Valor medido: la profundidad de erosión dividida por la masa de arena del ensayo, exacta (los "
+                        "ensayos multifásicos en codo dan la tasa medida directamente). El criterio de validación de "
+                        "la referencia de cálculo, «dentro de ±2 del resultado del ensayo», se lee como un factor 2. "
+                        "Son los ensayos de validación de la referencia de cálculo; no usan el caso del proyecto.",
+    "ui.val.ensaio.E_1": "Codo, gas natural, 4 pulg. (escala real)",
+    "ui.val.ensaio.E_2": "Codo, aire, 5 pulg.",
+    "ui.val.ensaio.E_3": "Codo, aire, 2 pulg. (escala reducida)",
+    "ui.val.ensaio.E_4": "Codo, gas–líquido, 1 pulg., caso {caso}",
+    "ui.val.ensaio.E_5_F_alfa": "Sonda intrusiva, gas natural, 4 pulg., F(α)",
+    "ui.val.ensaio.E_5_F_1": "Sonda intrusiva, gas natural, 4 pulg., F = 1",
     "ui.graf.dica.inicio": "Volver a la vista inicial",
     "ui.graf.dica.voltar": "Vista anterior",
     "ui.graf.dica.avancar": "Vista siguiente",

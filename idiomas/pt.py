@@ -109,6 +109,7 @@ TEXTOS: dict[str, str] = {
     "ui.graf.tipo.sensibilidade": "Sensibilidade a uma entrada",
     "ui.graf.tipo.vida": "Perda acumulada e vida",
     "ui.graf.tipo.f_alfa": "Função do ângulo de impacto F(α)",
+    "ui.graf.tipo.validacao": "Ensaios de validação",
     "ui.graf.campo": "Entrada variada:",
     "ui.graf.saida": "Resultado no gráfico:",
     "ui.graf.inicio": "De:",
@@ -139,6 +140,27 @@ TEXTOS: dict[str, str] = {
     "ui.graf.f_material": "F(α) — {material}",
     "ui.graf.f_texto": "Caso: α = {alfa!r}°, F(α) = {f!r}",
     "ui.graf.f_conservador": "O caso usa o F(α) = {f!r} conservador (a curva fica como referência).",
+    "ui.graf.val.eixo_x": "Taxa de erosão medida",
+    "ui.graf.val.eixo_y": "Taxa de erosão calculada",
+    "ui.graf.val.programa": "Este programa",
+    "ui.graf.val.impresso": "Referência (impresso)",
+    "ui.graf.val.igual": "Calculado = medido",
+    "ui.graf.val.fator": "Fator 2",
+    "ui.graf.val.resumo": "{dentro} de {total} ensaios dentro do fator 2 do valor medido (programa / medido de "
+                          "{minimo!r} a {maximo!r}).",
+    "ui.graf.val.linha": "{ensaio}: programa {programa!r}, medido {medido!r}, razão {razao!r} (cálculo impresso "
+                         "{impresso!r}) mm/ton",
+    "ui.graf.val.fora": "— fora do fator 2",
+    "ui.graf.val.nota": "Valor medido: a profundidade de erosão dividida pela massa de areia do ensaio, exata (os "
+                        "ensaios multifásicos em curva dão a taxa medida diretamente). O critério de validação da "
+                        "referência de cálculo, «dentro de ±2 do resultado do ensaio», lê-se como um fator 2. São os "
+                        "ensaios de validação da referência de cálculo; não usam o caso do projeto.",
+    "ui.val.ensaio.E_1": "Curva, gás natural, 4 pol. (escala real)",
+    "ui.val.ensaio.E_2": "Curva, ar, 5 pol.",
+    "ui.val.ensaio.E_3": "Curva, ar, 2 pol. (escala reduzida)",
+    "ui.val.ensaio.E_4": "Curva, gás–líquido, 1 pol., caso {caso}",
+    "ui.val.ensaio.E_5_F_alfa": "Sonda intrusiva, gás natural, 4 pol., F(α)",
+    "ui.val.ensaio.E_5_F_1": "Sonda intrusiva, gás natural, 4 pol., F = 1",
     "ui.graf.dica.inicio": "Voltar à vista inicial",
     "ui.graf.dica.voltar": "Vista anterior",
     "ui.graf.dica.avancar": "Vista seguinte",

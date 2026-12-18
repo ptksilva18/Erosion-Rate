@@ -1,8 +1,9 @@
 {
- "descricao": "O acervo das réguas de erosão: os casos de validação da DNV-RP-O501 (2015, emendada 2021) — o exemplo da secção 4.7 e os casos do Apêndice E — e os casos canônicos de cada componente (sem oráculo da norma: a catraca os trava). Só números de entrada e os valores calculados que a norma imprime; nenhum texto da norma. Cada 'caso' é um dicionário PARCIAL de core.dnv.caso.Caso (os campos ausentes tomam o padrão). Muda só com decisão registrada em docs/DECISOES.md.",
+ "descricao": "O acervo das réguas de erosão: os casos de validação da DNV-RP-O501 (2015, emendada 2021) — o exemplo da secção 4.7 e os casos do Apêndice E — e os casos canônicos de cada componente (sem oráculo da norma: a catraca os trava). Só números de entrada, os valores calculados que a norma imprime e os resultados MEDIDOS dos ensaios do Apêndice E (D-2026-12-18-3: em 'medido', E' [mm] e M_p [ton], o medido é E'/M_p exato, e o E'' impresso ao lado; na E-4, a coluna medida impressa em 'medido_mm_ton', na ordem dos casos); nenhum texto da norma. Cada 'caso' é um dicionário PARCIAL de core.dnv.caso.Caso (os campos ausentes tomam o padrão). Muda só com decisão registrada em docs/DECISOES.md.",
  "criterios": {
   "arredondado": "o valor do programa, arredondado às casas decimais que a norma imprime, é igual ao valor impresso",
-  "desvio": "|programa / impresso − 1| ≤ limite — desvio MEDIDO e documentado em docs/MAPA_DEBITOS.md (a norma não dá todas as entradas do caso); não é fator de ajuste"
+  "desvio": "|programa / impresso − 1| ≤ limite — desvio MEDIDO e documentado em docs/MAPA_DEBITOS.md (a norma não dá todas as entradas do caso); não é fator de ajuste",
+  "fator_2": "contra o MEDIDO: 1/2 ≤ programa / medido ≤ 2 — a leitura do «±2 do resultado do ensaio» das Tabelas E como um fator 2 (D-2026-12-18-3); a coluna «RP/measured» da E-4 vai de 0.5 a 1.9"
  },
  "validacao": [
   {
@@ -23,7 +24,8 @@
             "rho_l": null, "rho_g": 30.0, "mu_l": null, "mu_g": 1.5e-05, "r": 1.75, "agente": "quartzo",
             "d_p_um": 280.0, "rho_p": null, "material": "aco_carbono", "arranjo": "isolado",
             "unidade_areia": "g_s", "carga_areia": 15.0, "massa_total_ton": 2.4},
-   "esperado": {"e_lm_mm_ton": {"impresso": 0.26, "casas": 2, "criterio": "arredondado"}}
+   "esperado": {"e_lm_mm_ton": {"impresso": 0.26, "casas": 2, "criterio": "arredondado"}},
+   "medido": {"e_mm": 0.5, "m_p_ton": 2.4, "impresso_mm_ton": 0.21}
   },
   {
    "nome": "E-2",
@@ -32,7 +34,8 @@
             "rho_l": null, "rho_g": 1.2, "mu_l": null, "mu_g": 1.5e-05, "r": 1.5, "agente": "quartzo",
             "d_p_um": 250.0, "rho_p": null, "material": "aco_carbono", "arranjo": "isolado",
             "unidade_areia": "g_s", "carga_areia": 97.0, "massa_total_ton": 9.7},
-   "esperado": {"e_lm_mm_ton": {"impresso": 0.17, "casas": 2, "criterio": "arredondado"}}
+   "esperado": {"e_lm_mm_ton": {"impresso": 0.17, "casas": 2, "criterio": "arredondado"}},
+   "medido": {"e_mm": 0.78, "m_p_ton": 9.7, "impresso_mm_ton": 0.1}
   },
   {
    "nome": "E-3",
@@ -42,7 +45,8 @@
             "rho_l": null, "rho_g": 1.225, "mu_l": null, "mu_g": 1.0e-05, "r": 1.5, "agente": "quartzo",
             "d_p_um": 250.0, "rho_p": null, "material": "aco_carbono", "arranjo": "isolado",
             "unidade_areia": "g_s", "carga_areia": 15.0, "massa_total_ton": 0.75},
-   "esperado": {"e_lm_mm_ton": {"impresso": 1.9, "casas": 1, "criterio": "desvio", "limite": 0.03}}
+   "esperado": {"e_lm_mm_ton": {"impresso": 1.9, "casas": 1, "criterio": "desvio", "limite": 0.03}},
+   "medido": {"e_mm": 0.7, "m_p_ton": 0.75, "impresso_mm_ton": 0.93}
   },
   {
    "nome": "E-5_F_alfa",
@@ -52,7 +56,8 @@
             "rho_l": null, "rho_g": 30.0, "mu_l": null, "mu_g": 1.5e-05, "alfa_sonda": 45.0,
             "f_conservador": false, "agente": "quartzo", "d_p_um": 280.0, "rho_p": null, "material": "ss316",
             "unidade_areia": "g_s", "carga_areia": 15.0, "massa_total_ton": 2.4},
-   "esperado": {"e_lm_mm_ton": {"impresso": 0.16, "casas": 2, "criterio": "desvio", "limite": 0.08}}
+   "esperado": {"e_lm_mm_ton": {"impresso": 0.16, "casas": 2, "criterio": "desvio", "limite": 0.08}},
+   "medido": {"e_mm": 0.36, "m_p_ton": 2.4, "impresso_mm_ton": 0.15}
   },
   {
    "nome": "E-5_F_1",
@@ -62,7 +67,8 @@
             "rho_l": null, "rho_g": 30.0, "mu_l": null, "mu_g": 1.5e-05, "alfa_sonda": 45.0,
             "f_conservador": true, "agente": "quartzo", "d_p_um": 280.0, "rho_p": null, "material": "ss316",
             "unidade_areia": "g_s", "carga_areia": 15.0, "massa_total_ton": 2.4},
-   "esperado": {"e_lm_mm_ton": {"impresso": 0.16, "casas": 2, "criterio": "desvio", "limite": 0.05}}
+   "esperado": {"e_lm_mm_ton": {"impresso": 0.16, "casas": 2, "criterio": "desvio", "limite": 0.05}},
+   "medido": {"e_mm": 0.36, "m_p_ton": 2.4, "impresso_mm_ton": 0.15}
   }
  ],
  "tabela_e4": {
@@ -84,7 +90,8 @@
    [10, 1.5, 44.0, 42.0, 4.8e-05, 6.0, "desvio", 0.08],
    [11, 0.6, 51.0, 21.0, 2.6e-05, 9.1, "desvio", 0.08],
    [12, 0.7, 52.0, 23.0, 2.8e-05, 9.7, "desvio", 0.08]
-  ]
+  ],
+  "medido_mm_ton": [0.18, 0.23, 0.42, 0.25, 2.8, 6.6, 7.2, 8.0, 8.0, 10.5, 13.4, 13.3]
  },
  "canonicos": [
   {"nome": "curva_padrao", "caso": {"componente": "curva"}},
