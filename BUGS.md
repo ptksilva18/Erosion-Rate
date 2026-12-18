@@ -581,3 +581,72 @@ sem PROVA).
   ajustes nasceram e fecharam nesta sessão). No Windows o esperado é passed=292 e skipped=2, e a catraca OK.
 - Visto e não mudado: a raiz da árvore e a barra de estado dizem «Untitled» também em pt e es: é o nome guardado no
   projeto novo (`core/projeto.py`, `Projeto.nome`), não um texto de tela.
+
+## §12 — a fase 3: a rota de produção e anular com o isométrico, o primeiro tipo novo de análise (2026-12-18)
+
+O dono escolheu as fases «na ordem» (3, 4, 5) e a estrutura antes delas (D-2026-12-18-5, publicada em `2daa84d`). A
+fase 3 entra como o tipo `rota` no registro (`core/analises.py`). As leituras que o plano deixou abertas foram
+tomadas pelo lado conservador e estão na D-2026-12-18-6 («W5, a confirmar»). Nenhum número de erosão mudou: a
+catraca deu PROVA (o código vigiado mudou, a referência saiu idêntica; 56 vigiados) e foi registrada.
+
+### §12.1 — o que entrou
+- O domínio, sem Qt: `core/geometria/rota.py` (os nós x leste, y norte, z para cima em metros; a validação com uma
+  chave de erro por recusa; a deflexão δ = atan2(|v1×v2|, v1·v2) com o teste de zero EXATO; os comprimentos
+  verdadeiros `math.dist`; os itens na ordem do escoamento: o componente do nó 1, o tubo 1–2, o do nó 2, …),
+  `core/dnv/rota.py` (cada item é um `Caso` da análise base com o componente trocado — `dataclasses.replace` — e o
+  R da curva do nó; passa pelo MESMO executor da janela de erosão; o pior pela maior E_L,y, o primeiro no empate),
+  `core/geometria/isometrico.py` (x′ = (x − y)·cos 30°, y′ = z + (x + y)·sin 30°, cos 30° = √3/2 exato; o tubo, a
+  cota do comprimento verdadeiro, o nó, a seta do escoamento, os eixos de referência) e `core/geometria/rota_csv.py`
+  (cabeçalho `x, y, z, component, r` em qualquer ordem; `;`, tabulação ou `,`; só o ponto decimal).
+- A análise `rota` depende de UMA análise de erosão (a base: o D, o fluido, a areia, o material, o arranjo, a
+  geometria de solda, sonda e redução); recalcular a rota calcula antes as de cima que não estão calculadas.
+- A tela: Tools → New route analysis… (`gui/dialogs/rota.py`, a tabela de nós `gui/widgets/tabela_nos.py`, a
+  importação de CSV); na aba Model o isométrico com cada componente na cor da sua E_L,y (`gui/desenhos/escala.py`,
+  do azul ao vermelho, relativa à rota) e a legenda com o comprimento total, a deflexão de cada nó interno e a E_L,y
+  de cada item em `repr`; a aba Results com uma linha por item; a aba Charts com as barras por componente
+  (`gui/graficos/barras_rota.py`); o Properties e o Messages como as outras análises. O executor publica
+  `sem_repeticao` (era `_sem_repeticao`), usado pela rota para juntar os avisos dos itens.
+
+### §12.2 — o que as capturas mostraram, e os consertos
+A captura `arquivos/261218_captura_rota.py` (a janela principal real em 2560×1392, saídas em
+`arquivos/capturas_rota/`) foi olhada imagem a imagem antes da entrega.
+- **O Properties cortava os valores longos** (também nas análises que já existiam, só que lá os valores são
+  curtos): «Name: Route 1 —», «Intrusive erosion probe: E_L,y =». Medido (`arquivos/261218_mede_propriedades.py`,
+  saídas `_350.txt` e `_depois_350.txt`): no painel de 350 px o valor tinha 85 px de largura e 15 px de altura,
+  e pedia 30 px nessa largura. Causa: o formulário (`formulario()`, `ExpandingFieldsGrow`) só alarga o campo de
+  política Expanding, e o QLabel nasce Preferred: ficava na largura da dica, estreito, e a linha não recebia a
+  altura que ele pedia. Conserto: `gui/widgets/propriedades.py` `_valor` (Expanding + altura pela largura). Depois:
+  todos os valores com 248 px e a altura igual à pedida (350 px e 260 px). Régua:
+  `test_properties_valor_longo_estica_e_nao_corta[350|260]`. Os rótulos de resultado da rota ficaram curtos
+  («Node 2», «Pipe 1–2»), com o componente no valor.
+- **A legenda do Model espremia o desenho** (uma linha por componente da rota, todas à vista): teto de 8 linhas,
+  depois a legenda rola (`MAXIMO_LINHAS_LEGENDA`, `gui/desenhos/vista_modelo.py`).
+- **Os rótulos dos eixos de referência encavalavam**: o braço passou de 10 % para 15 % da extensão
+  (`FRACAO_EIXOS`).
+- **O rótulo do eixo x das barras passava da borda** («[mm/year» cortado: os nomes longos à esquerda estreitam os
+  eixos e o rótulo centrado sai da figura): alinhado à direita dos eixos.
+- Visto e não mudado: as cotas paralelas cruzam outros tubos quando a rota volta sobre si mesma (o exemplo de
+  sete nós); a cota fica do mesmo lado em todo trecho, e os números continuam legíveis. Os nomes das barras usam a
+  fonte dos outros gráficos.
+
+### §12.3 — as réguas e as iscas
+- `tests/unit/test_rota.py` (37 casos em 16 réguas): cada recusa com a sua chave e os seus campos; o quase reto
+  (δ ≈ 1e-11°) recusado com o ângulo em `repr`; a deflexão e o comprimento à mão; a projeção com 0.8660254037844386
+  literal; o desenho; cada item ao bit contra o executor; o tubo reto refeito à mão (Eq. 4.21/4.22); a areia zero;
+  a base e a cadeia do registro; o projeto ida e volta; o CSV e os números.
+- `tests/unit/test_janela_rota.py` (6): o fluxo inteiro pela janela principal real (a tabela digitada, a árvore, o
+  Results, o Properties, o Model, as cores, a legenda e as barras contra o `repr` do domínio), a célula «1,5», a
+  esquina sem curva, o CSV, o recálculo da base antes e a ida e volta do arquivo, a troca de língua.
+- As iscas, cada uma UMA vez e desfeita por cópia: (1) uma tolerância de 1e-6° no teste da deflexão
+  (`elif delta > 1.0e-6`) → `test_quase_reto_e_recusado_com_o_angulo_em_repr` CAI; `core/geometria/rota.py`
+  da99af7f… conferido; (2) o valor do Properties de volta a `rotulo_longo` → as duas réguas do valor longo CAEM
+  (as bordas direitas em 98, 150 e 204 px); `gui/widgets/propriedades.py` c104f501… conferido.
+
+### §12.4 — os números
+- `SUITE: PASS passed=339 failed=0` (`arquivos/vigia/f3_final`: 294 + 45 réguas novas; o commit do domínio sozinho, numa
+  worktree limpa: 331); catraca PROVA registrada (56 vigiados: 3 mudados, 4 novos); varredura LIMPA (181 arquivos); acervo OK; censo sem mudança (12 abertos, 8
+  fechados). No Windows o esperado é a catraca `PLATAFORMA PENDENTE` (registrar `--plataforma`), depois
+  passed=337 e skipped=2.
+- Uma falta de método nesta sessão: três edições pequenas de arquivo saíram pelo shell (`python` e `sed -i`) em vez
+  da ferramenta de edição (a chave `ui.rota.prop.trecho` nas três línguas, `calculado_rota` → `calculo.resultado.
+  itens` em `gui/main.py`, e o trecho do Properties da régua da tela, com o nome `u_ano`). O conteúdo foi conferido pelas réguas acima.

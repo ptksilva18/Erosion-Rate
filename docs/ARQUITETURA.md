@@ -89,6 +89,14 @@
   as entradas e com as análises de cima): abrir um projeto ou mudar as entradas limpa os dois e redesenha o
   componente (BUGS.md §6.3, §10). O desenho e o gráfico refazem-se só quando a análise, as entradas ou o cálculo
   mudam.
+- **A rota** (fase 3, D-2026-12-18-6, BUGS.md §12): o tipo `rota` do registro, o 1.º tipo com BASE
+  (`TipoAnalise.base`: depende de exatamente uma análise de erosão calculada; `analises.caso_da_base`,
+  `analises.acima_para_calcular`). O domínio: `core/geometria/rota.py` (os nós, a validação, a deflexão, os
+  comprimentos, os itens), `core/dnv/rota.py` (cada item = o `Caso` da base com o componente trocado, pelo mesmo
+  executor), `core/geometria/isometrico.py` (a projeção e o `Desenho` com as primitivas `Tubo`, `Junta`, `Rotulo`),
+  `core/geometria/rota_csv.py`. A tela: `gui/dialogs/rota.py` e `gui/widgets/tabela_nos.py`; na Model,
+  `VistaModelo.mostrar_rota` com as cores de `gui/desenhos/escala.py`; na Charts, `PainelGraficos.definir_rota` e
+  `gui/graficos/barras_rota.py`. Um tipo novo com base (o flexível da fase 4) segue o mesmo caminho.
 
 ## As janelas (`gui/widgets/accessible_window.py` — a peça ÚNICA)
 

@@ -74,4 +74,8 @@ abrir), a árvore com o menu Edit, o Properties (`gui/widgets/propriedades.py`) 
 (`gui/widgets/mensagens.py`), os números de aviso em repr (BUGS.md §10) (`docs/handoffs/HANDOFF_2026-12-18_estrutura.md`;
 publicada pelo dono, GitHub `d164d07`); por cima, os ajustes do print da estrutura: as larguras das colunas medidas
 pelo programa (`gui/widgets/colunas.py`) e as linhas do Messages guardadas como chave e campos, que trocam de língua
-(`gui/widgets/textos.py`) (BUGS.md §11, `docs/handoffs/HANDOFF_2026-12-18_ajustes_estrutura.md`, o mais recente).
+(`gui/widgets/textos.py`) (BUGS.md §11, `docs/handoffs/HANDOFF_2026-12-18_ajustes_estrutura.md`; publicados, GitHub
+`2daa84d`); por cima, a fase 3: a rota de produção e anular como o primeiro tipo novo de análise, com base numa
+análise de erosão (`core/geometria/rota.py`, `core/dnv/rota.py`, `core/geometria/isometrico.py`,
+`gui/dialogs/rota.py`), o isométrico colorido na Model e as barras na Charts, as leituras W5 da D-2026-12-18-6, e o
+Properties que não corta valor longo (BUGS.md §12, `docs/handoffs/HANDOFF_2026-12-18_fase3.md`, o mais recente).

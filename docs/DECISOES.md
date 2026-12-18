@@ -230,3 +230,34 @@
   é explícita: «formato 2 não suportado»); o nome automático numera pela ordem do tipo na cadeia e muda se uma
   análise de cima sai; as mensagens valem só na sessão (exportam-se, não vão ao projeto).
 - **Supersede**: nenhuma.
+
+## D-2026-12-18-6 — a rota (fase 3): as leituras de modelagem da análise de rota — W5, a confirmar
+
+- **O contexto**: a fase 3 do plano da janela principal (a rota de produção e anular, o isométrico colorido pela
+  E_L,y, as barras por componente) entra como o primeiro tipo novo de análise do registro (D-2026-12-18-5). O plano
+  deixou abertos os pontos abaixo; nenhum é leitura da norma (as equações de cada componente são as mesmas da
+  janela de erosão, pelo mesmo executor). BUGS.md §12.
+- **A palavra do dono** (na letra): «na ordem» (as fases 3, 4, 5, 2026-12-18 21:08 UTC). Sobre os pontos abaixo,
+  nenhuma ainda: são W5 (o caminho conservador declarado) e vão ao roteiro da fase 3 para o dono confirmar.
+- **A decisão** (W5):
+  1. Uma linha (produção ou anular) usa UM estado de escoamento, o da análise de erosão BASE de que a rota depende
+     (exatamente uma): o D, o fluido, a areia, o material, o arranjo e a geometria de solda, sonda e redução. Sem
+     hidráulica ao longo da linha; pressão e velocidade que mudam pedem rotas separadas, cada uma com a sua base.
+     O componente da própria base não entra. A carcaça flexível e a galeria de choke não servem de base (não são
+     componentes de tubulação rígida numa rota).
+  2. Entre dois nós, um tubo reto. Curva e tê cego só num nó INTERNO onde a direção muda (a curva com o R em
+     diâmetros); solda e sonda só onde a direção NÃO muda; redução só no ÚLTIMO nó (a linha tem um diâmetro só).
+     Uma mudança de direção sem curva nem tê é recusada (não se inventa um componente).
+  3. O modelo da curva depende só do R: a deflexão do nó é mostrada (graus, `repr`) e NÃO entra no cálculo.
+  4. A deflexão é testada contra zero EXATO, sem tolerância: um quase reto (por exemplo 1e-11°, de coordenadas
+     digitadas com erro de arredondamento) é recusado com o ângulo na mensagem, e o usuário corrige a coordenada.
+  5. Recalcular a rota calcula antes as análises de cima que não estão calculadas (a cadeia inteira de uma vez).
+  6. Números da tabela e do CSV só com o ponto decimal, sem separador de milhar, sem nan/inf (a vírgula é
+     ambígua entre línguas e é recusada, nunca adivinhada).
+  7. A linha anular entra com a areia que a base tiver: com areia zero, toda perda é zero e a tela diz isso. Se a
+     linha anular leva areia no uso do dono é a pergunta do plano que segue aberta.
+- **O que ela PROÍBE**: tolerância escondida no teste da deflexão; um componente inventado numa esquina; usar a
+  deflexão no modelo da curva sem decisão; adivinhar o separador decimal.
+- **As consequências aceitas**: coordenadas com erro de arredondamento pedem correção manual; uma linha com
+  pressão variável vira várias rotas.
+- **Supersede**: nenhuma.

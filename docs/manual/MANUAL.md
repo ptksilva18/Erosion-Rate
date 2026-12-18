@@ -156,4 +156,41 @@ carga de areia e pela velocidade de estrangulamento. Cada cálculo é uma análi
 - O aviso de que a orientação é um exemplo (ajuste às recomendações do fabricante do choke) vai ao painel
   **Messages**. **Calculate** e **OK** guardam as entradas na análise (e no arquivo, ao salvar); **Edit inputs…**
   reabre a janela com elas; **Cancel** fecha sem guardar o que não foi calculado. O resultado aparece também na aba
-  **Results** e no **Properties**; as abas **Model** e **Charts** são só das análises de erosão.
+  **Results** e no **Properties**; as abas **Model** e **Charts** não desenham a abertura de choke.
+
+## 9. A rota (Tools → New route analysis…)
+
+A linha de produção ou a anular, nó a nó, com a perda anual de cada componente no caminho. Cada rota é uma análise
+do projeto e depende de UMA análise de erosão (a **base**): a rota aparece na árvore debaixo dela.
+
+- **Line**: a linha de produção ou a anular (o nome da análise diz qual). **Base erosion analysis**: a análise de
+  erosão de onde vêm, iguais para todo componente da linha, o diâmetro interno, o escoamento, a areia, o material,
+  o arranjo do impacto e a geometria da solda, da sonda e da redução. O componente da própria base não entra. A
+  carcaça flexível e a galeria de choke não servem de base. Sem análise de erosão no projeto, a janela diz como
+  criar uma.
+- **Nodes**: x para o leste, y para o norte, z para cima, em metros; o escoamento vai do primeiro nó ao último.
+  Entre dois nós há um tubo reto. Em cada nó, o **Component on the node**: curva ou tê cego num nó interno onde a
+  direção muda (a curva pede o **R** em diâmetros do tubo); solda (face ou jusante) ou sonda num nó onde a direção
+  não muda; redução só no último nó; ou nenhum. Uma mudança de direção sem curva nem tê é recusada, com o ângulo na
+  mensagem (mesmo um quase reto: corrija a coordenada). Os números só com ponto decimal, sem separador de milhar.
+  **Add node**, **Insert node** (acima do selecionado), **Remove node**.
+- **Import CSV…**: um arquivo com o cabeçalho `x, y, z, component, r` (em qualquer ordem; `component` ou
+  `componente`), separado por `;`, tabulação ou `,`, e o componente pela chave: `curva`, `te_cego`,
+  `solda_face`, `solda_jusante`, `sonda`, `reducao` (vazio = nenhum). A linha errada é dita pelo número.
+- **Calculate** calcula cada componente pelo mesmo cálculo da janela de erosão, com todos os algarismos: o tubo
+  reto de cada trecho e o componente de cada nó. A tabela mostra a perda por tonelada e a anual de cada item; o
+  texto embaixo diz o item de maior perda anual (ou que tudo é zero, se a base não tem areia). Os avisos vão ao
+  **Messages**. **OK** guarda; **Edit inputs…** reabre; **Recalculate** calcula antes a base, se ela não estiver
+  calculada.
+- O modelo da curva usa só o raio R: a deflexão de cada nó aparece (em graus), mas não entra no cálculo. Uma linha
+  usa um estado de escoamento só (o da base): sem hidráulica ao longo da rota; para pressão e velocidade que mudam,
+  divida a linha em rotas, cada uma com a sua base.
+- **Model**: o isométrico da rota (os eixos horizontais a 30°: o tamanho no papel não é o verdadeiro; cada cota
+  L é o comprimento 3D verdadeiro do tubo), os nós numerados, a seta do escoamento, os eixos de referência, e cada
+  componente na cor da sua perda anual, do azul (a menor) ao vermelho (a maior) desta rota. A legenda traz o
+  comprimento total, a deflexão de cada nó interno e a perda anual de cada item com todos os algarismos (com mais de
+  8 linhas, ela rola). **Export…** como nos outros desenhos.
+- **Results**: uma linha por item, na ordem do escoamento. **Charts**: **Route: loss per component**, as barras
+  da perda anual com as mesmas cores, o item de maior perda com a borda grossa e os números exatos embaixo.
+- **Properties**: a linha, a base, o número de nós e cada nó (as coordenadas, o componente, o R); o resumo e a
+  perda anual de cada nó e de cada tubo.

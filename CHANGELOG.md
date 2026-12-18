@@ -28,6 +28,11 @@
   a aba Results e a tabela da janela de erosão não cortam mais o texto; as colunas do Messages se ajustam ao texto e
   podem ser arrastadas (o duplo clique na divisa volta ao texto); as linhas antigas do Messages trocam de língua junto
   com a tela.
+- A rota (Tools → New route analysis…): a linha de produção ou a anular nó a nó, com a importação de CSV, sobre uma
+  análise de erosão base; a perda anual de cada componente (o tubo reto de cada trecho e o componente de cada nó)
+  pelo mesmo cálculo da janela de erosão; na aba Model o isométrico com as cotas de comprimento verdadeiro e cada
+  componente na cor da sua perda; na Results uma linha por componente; na Charts as barras por componente. O
+  Properties não corta mais um valor longo. Nenhum número de erosão mudou (MODEL_VERSION 2).
 
 ## 2026-12-17
 - A fundação: a árvore em camadas, os documentos de memória, o vigia, o push gate, a catraca, o censo, o alcance
