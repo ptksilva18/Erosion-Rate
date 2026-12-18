@@ -40,6 +40,10 @@
 - **A palavra do dono** (na letra): nenhuma específica sobre estes pontos. Vale a da D-2026-12-17-1 («Vamos usar a
   DNV que será a base para as equações») e a preferência permanente «nunca usar simplificações». As leituras abaixo
   são W5 (caminho conservador declarado) e vão ao roteiro de UI para o dono confirmar.
+- **A confirmação do dono** (2026-12-17, depois da medição de BUGS.md §4.1): no documento de revisão das 11
+  leituras, cada uma com a alternativa e o efeito medido, o dono marcou «Confirmo» nas onze — inclusive a 7, a que
+  mais muda número (o fator da carcaça multiplica o GF do arranjo) — e respondeu na conversa, na letra: «feito».
+  As leituras deixam de ser W5: são a palavra do dono.
 - **A decisão**:
   1. Eq. 4.14: o «P_o» impresso no termo do gás é lido como P0 (a pressão padrão, 1.0 bara), como nas Eq. 4.17/4.18.
   2. Eq. 4.48 (tê cego, anual): o m_p impresso duas vezes entra UMA vez (com dois, a unidade não é mm/ano).
