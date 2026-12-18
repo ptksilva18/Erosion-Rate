@@ -9,6 +9,8 @@ C. A janela nasce no tamanho NATURAL da página que abre (o sizeHint do conteúd
    útil da tela: numa tela grande nasce inteira, numa pequena rola.
 C′. Uma janela pode declarar uma fração inicial da área útil (`fracao_inicial`): nasce no MAIOR entre o
    natural e essa fração, ainda presa na área útil (a janela de erosão, D-2026-12-18-1).
+C″. Junto da fração, uma proporção máxima (`proporcao_maxima`): a largura da fração não passa de altura ×
+   proporção, para a janela não nascer esticada numa área útil larga demais (D-2026-12-18-4).
 D. Depois de nascer, só o usuário muda o tamanho: o mínimo da janela é pequeno e fixo, então
    nenhum cálculo, troca de aba ou aviso novo a redimensiona.
 E. Nada de tamanho fixo na janela: o usuário aumenta, diminui e maximiza.
@@ -19,7 +21,7 @@ H. Gráfico e tabela com um mínimo FUNCIONAL de altura, dentro da rolagem da p�
 """
 from __future__ import annotations
 
-from PyQt6.QtCore import QPoint, QRect, QSize, Qt
+from PyQt6.QtCore import QEvent, QObject, QPoint, QRect, QSize, Qt
 from PyQt6.QtGui import QGuiApplication, QShowEvent
 from PyQt6.QtWidgets import (
     QComboBox,
@@ -51,6 +53,36 @@ def area_rolavel(widget: QWidget) -> QScrollArea:
     area.setFrameShape(QFrame.Shape.NoFrame)
     area.setWidget(widget)
     return area
+
+
+class RolagemVertical(QScrollArea):
+    """Uma área que rola só na vertical e nunca fica mais estreita que o conteúdo pede.
+
+    Com a rolagem horizontal desligada, um mínimo fixo (calculado uma vez) cortava o conteúdo à direita quando
+    um texto ficava mais longo depois (tradução, lista nova). Aqui o mínimo é a dica do conteúdo, relida a cada
+    pedido de layout dele, e o divisor ou o layout que contém a área recebe a mudança (débito
+    GRAF-ESCOLHA-CORTADA, BUGS.md §8).
+    """
+
+    def __init__(self, widget: QWidget) -> None:
+        super().__init__()
+        self.setWidgetResizable(True)
+        self.setFrameShape(QFrame.Shape.NoFrame)
+        self.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self.setWidget(widget)  # o QScrollArea instala nele o filtro de eventos (eventFilter abaixo)
+
+    def minimumSizeHint(self) -> QSize:  # noqa: N802 (nome do Qt)
+        conteudo = self.widget()
+        largura = conteudo.sizeHint().expandedTo(conteudo.minimumSizeHint()).width()
+        largura += self.verticalScrollBar().sizeHint().width() + 2 * self.frameWidth()
+        return QSize(largura, super().minimumSizeHint().height())
+
+    def eventFilter(self, objeto: QObject, evento: QEvent) -> bool:  # noqa: N802 (nome do Qt)
+        # sem isto o divisor também chega à largura nova, mas uma volta do laço de eventos depois (medido em
+        # arquivos/261218_depura_coluna3.py): a coluna ficava um quadro cortada a cada troca de língua
+        if objeto is self.widget() and evento.type() == QEvent.Type.LayoutRequest:
+            self.updateGeometry()
+        return super().eventFilter(objeto, evento)
 
 
 def tamanho_natural(area: QScrollArea) -> QSize:
@@ -111,16 +143,40 @@ def campo_numerico(
     return linha, caixa
 
 
+class CaixaEscolha(QComboBox):
+    """Um combobox que nunca fica mais estreito que o item mais longo da lista nem que os campos numéricos.
+
+    Três defeitos do padrão do Qt cortavam o texto (débito GRAF-ESCOLHA-CORTADA, BUGS.md §8):
+    1. a largura é medida só na primeira exibição — a lista preenchida ou traduzida depois não a muda
+       (corrigido por AdjustToContents);
+    2. o mínimo que o Qt dá a um combobox é ~79 px, e um formulário apertado o espremia abaixo do texto
+       (corrigido aqui: o mínimo é a própria dica, de modo que quem fica estreito é o formulário, nunca a caixa);
+    3. um `setMinimumWidth` explícito passa por cima do mínimo da dica no layout do Qt (qSmartMinSize) — por
+       isso a largura dos numéricos entra pela dica, não por um mínimo explícito.
+    """
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToContents)
+
+    def sizeHint(self) -> QSize:  # noqa: N802 (nome do Qt)
+        dica = super().sizeHint()
+        return QSize(max(dica.width(), LARGURA_NUMERICA), dica.height())
+
+    def minimumSizeHint(self) -> QSize:  # noqa: N802 (nome do Qt)
+        return self.sizeHint()
+
+
 def campo_escolha(opcoes: list[str], atual: str | None = None) -> tuple[QWidget, QComboBox]:
     """Uma escolha (combobox) com pelo menos a largura dos numéricos, presa à esquerda; devolve (a linha, a caixa).
 
-    Sem isto, o combobox fica com a largura do texto mais curto e quebra a coluna visual do formulário.
+    Sem isto, o combobox fica com a largura do texto mais curto e quebra a coluna visual do formulário; a caixa
+    acompanha o texto mais longo da lista sempre, também depois de preenchida ou traduzida (`CaixaEscolha`).
     """
-    caixa = QComboBox()
+    caixa = CaixaEscolha()
     caixa.addItems(opcoes)
     if atual is not None:
         caixa.setCurrentText(atual)
-    caixa.setMinimumWidth(LARGURA_NUMERICA)
     linha = QWidget()
     layout = QHBoxLayout(linha)
     layout.setContentsMargins(0, 0, 0, 0)
@@ -148,14 +204,24 @@ class JanelaAcessivel(QDialog):
             QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel
         ),
         fracao_inicial: tuple[float, float] | None = None,
+        proporcao_maxima: tuple[int, int] | None = None,
     ) -> None:
         """`fracao_inicial` (largura, altura), cada uma em (0, 1]: a janela nasce com PELO MENOS esta fração da
         área útil da tela, medida por fora (com a moldura) — a regra C′ de docs/ARQUITETURA.md. None = só o
-        tamanho natural (a regra C)."""
+        tamanho natural (a regra C).
+
+        `proporcao_maxima` (largura, altura), inteiros positivos, só junto com `fracao_inicial`: a largura que a
+        fração pede, por fora, não passa de altura × largura/altura — a regra C″. Numa área útil larga demais
+        (dois monitores que o sistema entrega como uma tela só) a fração da largura dava uma janela esticada."""
         super().__init__(parent)
         if fracao_inicial is not None and not all(0.0 < f <= 1.0 for f in fracao_inicial):
             raise ValueError(f"fracao_inicial fora de (0, 1]: {fracao_inicial!r}")
+        if proporcao_maxima is not None and (fracao_inicial is None or len(proporcao_maxima) != 2
+                                             or not all(isinstance(n, int) and n > 0 for n in proporcao_maxima)):
+            raise ValueError(f"proporcao_maxima pede dois inteiros positivos e uma fracao_inicial: "
+                             f"{proporcao_maxima!r}")
         self._fracao_inicial = fracao_inicial
+        self._proporcao_maxima = proporcao_maxima
         self.setWindowTitle(titulo)
         self.setSizeGripEnabled(True)
         self.setMinimumSize(MINIMO_JANELA)
@@ -235,8 +301,11 @@ class JanelaAcessivel(QDialog):
             desejado = self.sizeHint()
         if self._fracao_inicial is not None:  # a regra C′: nunca menor que o natural, nunca maior que a área útil
             fl, fa = self._fracao_inicial
-            desejado = desejado.expandedTo(QSize(int(util.width() * fl) - moldura.width(),
-                                                 int(util.height() * fa) - moldura.height()))
+            largura_fora, altura_fora = int(util.width() * fl), int(util.height() * fa)
+            if self._proporcao_maxima is not None:  # a regra C″: a fração da largura presa à proporção
+                pl, pa = self._proporcao_maxima
+                largura_fora = min(largura_fora, altura_fora * pl // pa)
+            desejado = desejado.expandedTo(QSize(largura_fora - moldura.width(), altura_fora - moldura.height()))
         # 2) o mínimo cobre a barra inteira de botões, sem passar da área útil
         largura_barra = self.barra.sizeHint().width() + self._layout.contentsMargins().left() * 2
         minimo = QSize(max(MINIMO_JANELA.width(), largura_barra), MINIMO_JANELA.height()).boundedTo(maximo)

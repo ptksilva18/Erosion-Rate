@@ -45,12 +45,17 @@ AoCalcular = Callable[[Resultado | None, Caso | None], None]
 # O tamanho em que a janela nasce, como fração da área útil da tela (a regra C′, D-2026-12-18-1): o print do dono
 # (2026-12-18) mostra a janela com 1459 × 1091 px por fora numa área útil de 2560 × 1392 px (100 %).
 FRACAO_INICIAL = (0.57, 0.784)
+# A largura da fração presa à proporção do mesmo print, 1459 : 1091 (a regra C″, D-2026-12-18-4): o dono viu a
+# janela nascer esticada (~2910 px de largura) quando o sistema entregou uma área útil de ~5120 px — dois monitores
+# lado a lado como uma tela só. Na área útil do print (2560 × 1392) a proporção não muda nada: 1091 × 1459 // 1091.
+PROPORCAO_MAXIMA = (1459, 1091)
 
 
 class JanelaErosao(JanelaAcessivel):
     def __init__(self, t: Tradutor, caso: Caso | None = None, ao_calcular: AoCalcular | None = None,
                  parent: QWidget | None = None) -> None:
-        super().__init__(t("ui.ero.titulo"), parent, fracao_inicial=FRACAO_INICIAL)
+        super().__init__(t("ui.ero.titulo"), parent, fracao_inicial=FRACAO_INICIAL,
+                         proporcao_maxima=PROPORCAO_MAXIMA)
         self.t = t
         self.ao_calcular = ao_calcular
         self.caixas: dict[str, QDoubleSpinBox] = {}

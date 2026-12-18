@@ -219,3 +219,68 @@ def test_exportar_desenho_e_grafico(janela_principal, qapp, tmp_path, sufixo):
         janela_principal.vista_modelo.exportar(tmp_path / "x.bmp")
     with pytest.raises(ValueError):
         exportar(janela_principal.graficos.tela.figura, tmp_path / "x.bmp")
+
+
+def _texto_cabe(caixa) -> tuple[bool, str]:
+    """O texto mais longo da lista cabe no campo de texto da caixa, e a caixa inteira cabe na coluna visível."""
+    from PyQt6.QtCore import QPoint
+    from PyQt6.QtWidgets import QStyle, QStyleOptionComboBox
+
+    textos = [caixa.itemText(i) for i in range(caixa.count())]
+    longo = max(textos, key=caixa.fontMetrics().horizontalAdvance)
+    opcao = QStyleOptionComboBox()
+    caixa.initStyleOption(opcao)
+    campo = caixa.style().subControlRect(QStyle.ComplexControl.CC_ComboBox, opcao,
+                                         QStyle.SubControl.SC_ComboBoxEditField, caixa).width()
+    precisa = caixa.fontMetrics().horizontalAdvance(longo)
+    painel = caixa.window().graficos
+    direita = caixa.mapTo(painel.controles, QPoint(caixa.width(), 0)).x()
+    visivel = painel.rolagem.viewport().width()
+    medida = f"campo {campo} · texto {precisa} ({longo!r}) · borda direita {direita} · coluna {visivel}"
+    return campo >= precisa and direita <= visivel, medida
+
+
+def test_escolhas_nao_cortam_o_texto_em_nenhuma_lingua(janela_principal, qapp):
+    """GRAF-ESCOLHA-CORTADA (BUGS.md §8): o dono viu «Sensibilidade a uma entrad…» na caixa «Gráfico» em pt. A
+    régua troca a língua com o caso calculado e lê, em cada caixa da aba Charts, o campo de texto contra o item
+    mais longo e a borda direita da caixa contra a largura visível da coluna."""
+    _calcular_pela_tela(janela_principal, qapp, EXEMPLO)
+    janela_principal.abas_centrais.setCurrentIndex(2)
+    painel = janela_principal.graficos
+    for lingua in ("en", "pt", "es", "en"):
+        janela_principal.definir_idioma(lingua)
+        for _ in range(3):  # a coluna segue os pedidos de layout na fila (RolagemVertical)
+            qapp.processEvents()
+        for nome in ("tipo", "campo", "saida"):
+            caixa = getattr(painel, nome)
+            assert caixa.count() > 0, f"{lingua} {nome}: a lista está vazia — a régua não mediria nada"
+            cabe, medida = _texto_cabe(caixa)
+            print(f"{lingua} {nome}: {medida}")
+            assert cabe, f"{lingua} {nome}: {medida}"
+
+
+def test_caixa_de_escolha_nao_encolhe_abaixo_do_texto(qapp):
+    """A caixa de escolha mantém a largura do item mais longo num formulário mais estreito que ela: quem fica
+    estreito é o formulário, nunca a caixa (o mínimo padrão do Qt, ~79 px, cortava o texto)."""
+    from PyQt6.QtWidgets import QWidget
+
+    from gui.widgets.accessible_window import LARGURA_NUMERICA, campo_escolha, formulario
+
+    pai = QWidget()
+    form = formulario()
+    pai.setLayout(form)
+    linha, caixa = campo_escolha(["a", "Perda de espessura relativa E_L,m [mm/ton]"])
+    form.addRow("Rótulo", linha)
+    pai.show()
+    qapp.processEvents()
+    pai.resize(120, 60)  # pede uma janela mais estreita que o rótulo e a caixa juntos
+    qapp.processEvents()
+    print(f"caixa {caixa.width()} · dica {caixa.sizeHint().width()} · janela {pai.width()} "
+          f"(mínimo {pai.minimumSizeHint().width()})")
+    assert pai.width() > 120, "a janela encolheu abaixo do formulário: a caixa não segura a largura dela"
+    assert caixa.width() == caixa.sizeHint().width() >= LARGURA_NUMERICA
+    assert caixa.minimumSizeHint() == caixa.sizeHint()
+    caixa.clear()
+    caixa.addItem("x")  # a lista curta: a caixa volta à largura dos numéricos, nunca abaixo dela
+    assert caixa.sizeHint().width() == LARGURA_NUMERICA
+    pai.close()

@@ -39,8 +39,8 @@ from gui.graficos.tela import ESTILO, TelaGrafico
 from gui.widgets import campos_erosao as ce
 from gui.widgets.accessible_window import (
     LARGURA_NUMERICA,
+    RolagemVertical,
     alinhar_formularios,
-    area_rolavel,
     campo_escolha,
     campo_numerico,
     formulario,
@@ -99,8 +99,7 @@ class PainelGraficos(QWidget):
         self.tela = TelaGrafico(t)
         divisor = QSplitter(Qt.Orientation.Horizontal)
         self.controles = controles
-        self.rolagem = area_rolavel(controles)
-        self.rolagem.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self.rolagem = RolagemVertical(controles)
         divisor.addWidget(self.rolagem)
         divisor.addWidget(self.tela)
         divisor.setStretchFactor(0, 1)
@@ -153,16 +152,14 @@ class PainelGraficos(QWidget):
             self._unidade_horizonte.setText(t("unidade.ano"))
         self.botao.setText(t("ui.graf.desenhar"))
         self.tela.barra.traduzir(t)
-        # os rótulos mudaram de largura: realinhar as molduras e dar aos controles a largura deles (a rolagem
-        # dos controles é só vertical; o gráfico fica com a sobra)
+        # os rótulos mudaram de largura: realinhar as molduras (a coluna acompanha sozinha a largura que os
+        # controles pedem — RolagemVertical; o gráfico fica com a sobra)
         for form in self._formularios:
             for linha in range(form.rowCount()):
                 item = form.itemAt(linha, QFormLayout.ItemRole.LabelRole)
                 if item is not None and item.widget() is not None:
                     item.widget().setMinimumWidth(0)
         alinhar_formularios(*self._formularios)
-        self.rolagem.setMinimumWidth(self.controles.sizeHint().width()
-                                     + self.rolagem.verticalScrollBar().sizeHint().width())
         self._visibilidade()
         if self.resultado is not None or self.pontos or self.validacao:
             self.desenhar()

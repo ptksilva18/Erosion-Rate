@@ -16,7 +16,7 @@ from PyQt6.QtWidgets import QMessageBox, QToolBar
 import idiomas
 from core.dnv.caso import Caso
 from core.projeto import Projeto, carregar, salvar
-from gui.dialogs.erosao import FRACAO_INICIAL
+from gui.dialogs.erosao import FRACAO_INICIAL, PROPORCAO_MAXIMA
 from gui.main import CHAVE_CASO
 from gui.widgets import icones
 
@@ -174,11 +174,39 @@ def test_janela_de_erosao_nasce_no_tamanho_do_print(janela_principal, qapp):
     dialogo = j.dialogo_aberto
     util = j.screen().availableGeometry()
     moldura = dialogo.frameGeometry()
-    esperado = (int(util.width() * FRACAO_INICIAL[0]), int(util.height() * FRACAO_INICIAL[1]))
+    altura = int(util.height() * FRACAO_INICIAL[1])
+    # a regra C″ (D-2026-12-18-4): a largura da fração presa à proporção do print, 1459 : 1091
+    esperado = (min(int(util.width() * FRACAO_INICIAL[0]), altura * PROPORCAO_MAXIMA[0] // PROPORCAO_MAXIMA[1]),
+                altura)
     print(f"área útil {util.width()}x{util.height()} · janela {moldura.width()}x{moldura.height()} · "
           f"esperado {esperado}")
     assert (moldura.width(), moldura.height()) == esperado
     assert util.contains(moldura)
+    dialogo.close()
+
+
+@pytest.mark.parametrize("area, esperado", [
+    ((2560, 1392), (1459, 1091)),   # a área útil do print do dono: a proporção não muda a D-2026-12-18-1
+    ((5120, 1392), (1459, 1091)),   # dois monitores de 2560 entregues como uma tela só: sem a C″, 2918 de largura
+    ((1366, 728), None),            # a tela pequena: a fração dá menos que o natural e vale o natural (regra C)
+])
+def test_janela_de_erosao_nao_nasce_esticada_numa_area_larga(janela_principal, qapp, monkeypatch, area, esperado):
+    """D-2026-12-18-4: o dono viu a janela de erosão nascer com ~2910 px de largura e pediu «proporção da janela
+    na largura, diminuir». A régua declara a área útil (a função que a janela consulta) e mede a moldura."""
+    from PyQt6.QtCore import QRect
+
+    from gui.widgets.accessible_window import JanelaAcessivel
+
+    monkeypatch.setattr(JanelaAcessivel, "_area_util", lambda self: QRect(0, 0, *area))
+    j = janela_principal
+    j.acao_erosao.trigger()
+    qapp.processEvents()
+    dialogo = j.dialogo_aberto
+    moldura = dialogo.frameGeometry()
+    print(f"área útil {area} · janela {moldura.width()}x{moldura.height()} · esperado {esperado}")
+    if esperado is not None:
+        assert (moldura.width(), moldura.height()) == esperado
+    assert QRect(0, 0, *area).contains(moldura)  # e, na tela pequena, inteira dentro da área útil
     dialogo.close()
 
 
