@@ -19,7 +19,7 @@ from gui.widgets.formatacao import SAIDAS, UNIDADES_TRADUZIDAS
 
 RAIZ = Path(__file__).resolve().parents[2]
 PREFIXOS = ("ui", "aviso", "erro", "res", "inter", "param", "unidade", "material", "agente", "componente",
-            "arranjo", "modo")
+            "arranjo", "modo", "des")
 PADRAO_CHAVE = re.compile(r"^(%s)\.[a-z0-9_]+(\.[a-z0-9_]+)*$" % "|".join(PREFIXOS))
 ACERVO = RAIZ / "tests" / "baselines" / "fixture" / "casos_dnv.json"
 

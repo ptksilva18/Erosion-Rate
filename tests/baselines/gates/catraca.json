@@ -37,6 +37,21 @@
   "core/dnv/materiais.py": "0abcfd2eb85f1eaabd30d5e371dfd570c3d11bd15fe70140f0686424329b6d46",
   "core/dnv/resposta.py": "f74a7fc8e95ba071b6409ec41132bc626953863c1bf92f331fbc338fe7a238ea",
   "core/dnv/resultado.py": "19f5d83375a0cfb54f443f753edfa782ea67ec6f9e1884e1ee6019d516172a8a",
+  "core/dnv/sensibilidade.py": "137ef15c2e5d4c5b5819e3b2dc4cf398b101624e3f5ed000cc83b6624abaa191",
+  "core/dnv/vida.py": "919e5101e63007530b60809f6c6853d8250dff918e07ad3e72fd803de05ac4a1",
+  "core/geometria/__init__.py": "59a06704d87618c51014a9d5e19ebe412c54e1debbd048d56fbdb12011f637e9",
+  "core/geometria/componentes/__init__.py": "7ee2c5cdcc76d794a7e4543806d73283f5688e60433df80604e3ab447480e2f9",
+  "core/geometria/componentes/choke.py": "cb15d10e0c1cd6f62cda76419437e6dddb8a0120b6b3c4e8d41c010d9c972014",
+  "core/geometria/componentes/curva.py": "d6c87466f3c7962648f91807152af56dba9000d89910ac5b7f00f068b067ffd9",
+  "core/geometria/componentes/flexivel.py": "4dd59d9e3373a6a192e52cdd5befcba14a4e814bb5b837c7dffa582668e72503",
+  "core/geometria/componentes/reducao.py": "de409365962894ef37c84d529de69745bb73bbe8447ff7a5fa1d58b46a26a585",
+  "core/geometria/componentes/solda.py": "4f8bef22889e51e19b0778cce3341a26ca41da7a51900917e4fa03614c6d8405",
+  "core/geometria/componentes/sonda.py": "c598d57ae486cf7444492104e25f5e88a54f5ecdd4281221f74a7b93478b9519",
+  "core/geometria/componentes/te_cego.py": "60a7bd2fd2ddf28a6292875e1725a9846dd1f724d19d8a0dd62d842dacc50ba8",
+  "core/geometria/componentes/tubo_reto.py": "d806244905faba7f8d42101a0ff9ba2d045d4202ee15fa246b0af469d797f708",
+  "core/geometria/desenho_componente.py": "6c4c9cc69a1f5b5e1f41316ca3b974dd8b6190661c8f80d573536e5cc321cba0",
+  "core/geometria/primitivas.py": "e03039b877f476e3bf7cc00f612c4cec1a78bf59b1c54f8fcdbc50263af19e18",
+  "core/geometria/trechos.py": "5c607312503b5ada447864237b6ac7993c7319db083a649106babeeb92ebb7cf",
   "core/projeto.py": "273851555ad00daea5e74f67f4eeeb269c5d3ec9f9a302ca42f349a46b4cb112",
   "core/versao_modelo.py": "483d5bbb2a332867d9e38b2d5b473c43945195567d60a5bdbd0f0f63f356c9ca",
   "scripts/catraca_referencia.py": "73074fd132131823058ab542a5680c7be35b506040dfc36a4d546d17685d1428"
@@ -119,11 +134,38 @@
    "novos": [],
    "retirados": [],
    "referencia_igual": true
+  },
+  {
+   "data": "2026-12-18",
+   "tipo": "PROVA",
+   "head_antes": "f7dab5c",
+   "versao": 2,
+   "plataforma": "linux",
+   "mudados": [],
+   "novos": [
+    "core/dnv/sensibilidade.py",
+    "core/dnv/vida.py",
+    "core/geometria/__init__.py",
+    "core/geometria/componentes/__init__.py",
+    "core/geometria/componentes/choke.py",
+    "core/geometria/componentes/curva.py",
+    "core/geometria/componentes/flexivel.py",
+    "core/geometria/componentes/reducao.py",
+    "core/geometria/componentes/solda.py",
+    "core/geometria/componentes/sonda.py",
+    "core/geometria/componentes/te_cego.py",
+    "core/geometria/componentes/tubo_reto.py",
+    "core/geometria/desenho_componente.py",
+    "core/geometria/primitivas.py",
+    "core/geometria/trechos.py"
+   ],
+   "retirados": [],
+   "referencia_igual": true
   }
  ],
  "plataformas": {
   "linux": {
-   "selo": "059421e1af37c30763433b31dfce9300bf3ed7eefc53f56b7d4f7904a49d3f99",
+   "selo": "9f5602c97487aea3dc5cfd75264c65a30d8f956cf179153100a46079075803bb",
    "model_version": 2
   }
  },
