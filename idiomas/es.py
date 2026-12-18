@@ -261,6 +261,15 @@ TEXTOS: dict[str, str] = {
     "erro.ensaio_poucos": "Datos de ensayo: se necesitan al menos 2 velocidades (recibidas {n}).",
     "erro.ensaio_velocidades_repetidas": "Datos de ensayo: las velocidades deben ser distintas.",
     "erro.caso_chave_desconhecida": "Campo(s) desconocido(s) en el caso: {chaves}.",
+    "erro.projeto.raiz": "el contenido no es un proyecto (el archivo debe contener un objeto JSON)",
+    "erro.projeto.formato": "el formato de proyecto {formato} no es compatible (esta versión lee el formato "
+                            "{esperado})",
+    "erro.projeto.campo": "el campo \"{campo}\" del proyecto tiene el tipo incorrecto",
+    "erro.projeto.codificacao": "el archivo no es texto UTF-8 (byte inválido en la posición {posicao})",
+    "erro.projeto.json": "el archivo no es JSON válido (línea {linha}, columna {coluna})",
+    "erro.projeto.chave_repetida": "la clave \"{chave}\" aparece dos veces en el mismo objeto, y el archivo queda "
+                                   "ambiguo",
+    "erro.projeto.nao_finito": "el archivo contiene {valor}, que no es un número JSON válido",
     "erro.componente_desconhecido": "Componente desconocido: {chave}.",
     "erro.modo_fluido_desconhecido": "Entrada de flujo desconocida: {chave}.",
     "erro.rho_p_obrigatoria": "La densidad de partícula debe indicarse para {agente}.",

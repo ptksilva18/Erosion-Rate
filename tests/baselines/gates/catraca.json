@@ -37,7 +37,7 @@
   "core/dnv/materiais.py": "0abcfd2eb85f1eaabd30d5e371dfd570c3d11bd15fe70140f0686424329b6d46",
   "core/dnv/resposta.py": "f74a7fc8e95ba071b6409ec41132bc626953863c1bf92f331fbc338fe7a238ea",
   "core/dnv/resultado.py": "19f5d83375a0cfb54f443f753edfa782ea67ec6f9e1884e1ee6019d516172a8a",
-  "core/projeto.py": "def8c10c09fde404433f762b8ad46739d4c06a7d2ee73674a508b5559e3e079a",
+  "core/projeto.py": "273851555ad00daea5e74f67f4eeeb269c5d3ec9f9a302ca42f349a46b4cb112",
   "core/versao_modelo.py": "483d5bbb2a332867d9e38b2d5b473c43945195567d60a5bdbd0f0f63f356c9ca",
   "scripts/catraca_referencia.py": "73074fd132131823058ab542a5680c7be35b506040dfc36a4d546d17685d1428"
  },
@@ -106,15 +106,24 @@
    "numeros_diferentes": 8,
    "pior_relativa": 3.017767348568591e-16,
    "pior_ulps": 2
+  },
+  {
+   "data": "2026-12-18",
+   "tipo": "PROVA",
+   "head_antes": "d297d30",
+   "versao": 2,
+   "plataforma": "linux",
+   "mudados": [
+    "core/projeto.py"
+   ],
+   "novos": [],
+   "retirados": [],
+   "referencia_igual": true
   }
  ],
  "plataformas": {
   "linux": {
-   "selo": "bc8f22aa49829dcd83058a66a7bbbc8c7bef9336de72e9ea88fb15f236b2fabf",
-   "model_version": 2
-  },
-  "win32": {
-   "selo": "bc8f22aa49829dcd83058a66a7bbbc8c7bef9336de72e9ea88fb15f236b2fabf",
+   "selo": "059421e1af37c30763433b31dfce9300bf3ed7eefc53f56b7d4f7904a49d3f99",
    "model_version": 2
   }
  },
