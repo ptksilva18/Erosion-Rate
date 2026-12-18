@@ -122,6 +122,29 @@ def test_avisos_reais_traduzidos_nas_tres_linguas():
             assert "⟦" not in texto and "{" not in texto, (lingua, a, texto)
 
 
+def test_nenhum_numero_arredondado_nos_textos():
+    """AVISOS-ARREDONDAM (fechada pela D-2026-12-18-5): nenhum texto formata número com casas ou dígitos
+    significativos (:g, :.4g, :.6g…) — o número de um aviso ou erro aparece em repr, como nas tabelas. Prova nos
+    avisos reais: cada parâmetro float do texto aparece em repr, nas três línguas."""
+    import string
+
+    com_formato = [(lingua, chave) for lingua, tabela in idiomas.TEXTOS.items() for chave, texto in tabela.items()
+                   for _, nome, formato, _ in string.Formatter().parse(texto) if nome and formato]
+    assert com_formato == []
+    conferidos = 0
+    for res in _resultados_de_todos():
+        for aviso in res.avisos:
+            for lingua in idiomas.LINGUAS:
+                texto = idiomas.traduzir(aviso.chave, lingua, **aviso.params)
+                usados = idiomas.campos(idiomas.TEXTOS[lingua][aviso.chave])
+                for nome, valor in aviso.params.items():
+                    if nome in usados and isinstance(valor, float):
+                        assert repr(valor) in texto, (lingua, aviso.chave, nome, valor, texto)
+                        conferidos += 1
+    print(f"{conferidos} números de avisos reais conferidos em repr")
+    assert conferidos > 0, "nenhum número conferido — a régua não provaria nada"
+
+
 def test_chave_ausente_aparece_e_lingua_invalida_cai_no_padrao():
     assert idiomas.traduzir("ui.nao_existe", "pt") == "⟦ui.nao_existe⟧"
     assert idiomas.Tradutor("xx").lingua == idiomas.PADRAO == "en"

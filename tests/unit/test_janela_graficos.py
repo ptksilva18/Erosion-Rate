@@ -16,6 +16,7 @@ from core.dnv import sensibilidade, vida
 from core.dnv.caso import Caso
 from core.dnv.executor import calcular
 from core.geometria.desenho_componente import desenhar
+from core.analises import TIPO_EROSAO, nova
 from core.projeto import Projeto, salvar
 
 ACERVO = Path(__file__).resolve().parents[1] / "baselines" / "fixture" / "casos_dnv.json"
@@ -170,7 +171,7 @@ def test_abrir_desenha_sem_calcular_e_troca_limpa(janela_principal, qapp, tmp_pa
     _calcular_pela_tela(janela_principal, qapp, EXEMPLO)
     assert janela_principal.resultados.tabela.rowCount() > 0
     outro = dataclasses.replace(EXEMPLO, componente="reducao")
-    projeto = Projeto(dados={"caso_erosao": outro.para_dict()})
+    projeto = Projeto(analises=[nova(TIPO_EROSAO, outro.para_dict())])
     caminho = tmp_path / "p.json"
     salvar(projeto, caminho)
     janela_principal.abrir_arquivo(caminho)
@@ -180,12 +181,22 @@ def test_abrir_desenha_sem_calcular_e_troca_limpa(janela_principal, qapp, tmp_pa
     assert janela_principal.ultimo_resultado is None
     assert not _linhas(janela_principal.graficos.tela.figura.axes[0])
     assert janela_principal.graficos.situacao.text() == "Press Draw to calculate and plot this case."
-    # OK na janela com outro caso: o resultado anterior some; com o mesmo caso, fica
+    # OK na janela da análise com o mesmo caso: o resultado fica; com outro caso, some (a análise desatualiza)
     _calcular_pela_tela(janela_principal, qapp, EXEMPLO)
-    janela_principal._guardar_caso(lambda: EXEMPLO)
-    assert janela_principal.resultados.tabela.rowCount() > 0
-    janela_principal._guardar_caso(lambda: outro)
-    assert janela_principal.resultados.tabela.rowCount() == 0 and janela_principal.ultimo_resultado is None
+    analise = janela_principal.selecionada()
+    assert len(janela_principal.projeto.analises) == 2 and janela_principal.estado(analise) == "calculada"
+    for caso, fica in ((EXEMPLO, True), (outro, False)):
+        janela_principal.acao_editar.trigger()
+        qapp.processEvents()
+        dialogo = janela_principal.dialogo_aberto
+        assert dialogo.id_analise == analise.id
+        dialogo.preencher(caso)
+        dialogo.accept()
+        qapp.processEvents()
+        assert (janela_principal.resultados.tabela.rowCount() > 0) is fica
+        assert (janela_principal.ultimo_resultado is not None) is fica
+        assert janela_principal.estado(analise) == ("calculada" if fica else "desatualizada")
+    assert janela_principal.vista_modelo.desenho.componente == "reducao"
 
 
 def test_lingua_troca_desenho_e_graficos(janela_principal, qapp):

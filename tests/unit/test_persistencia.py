@@ -14,10 +14,10 @@ import pytest
 from PyQt6.QtWidgets import QMessageBox, QToolBar
 
 import idiomas
+from core.analises import Analise
 from core.dnv.caso import Caso
-from core.projeto import Projeto, carregar, salvar
+from core.projeto import FORMATO, Projeto, carregar, salvar
 from gui.dialogs.erosao import FRACAO_INICIAL, PROPORCAO_MAXIMA
-from gui.main import CHAVE_CASO
 from gui.widgets import icones
 
 BOTAO = QMessageBox.StandardButton
@@ -32,8 +32,18 @@ def criticos(monkeypatch):
 
 
 def _alterar(janela, d: float = 0.2) -> None:
-    """Uma mudança do usuário no projeto, pelo mesmo caminho do OK da janela de erosão."""
-    janela._guardar_caso(lambda: Caso(d=d))
+    """Uma mudança do usuário no projeto, pelo gesto: sem análise selecionada, Tools → New erosion analysis…; com
+    ela, Edit inputs…; o caso com o diâmetro `d` e OK."""
+    (janela.acao_erosao if janela.selecionada() is None else janela.acao_editar).trigger()
+    dialogo = janela.dialogo_aberto
+    dialogo.preencher(Caso(d=d))
+    dialogo.accept()
+
+
+def _caso_gravado(caminho) -> dict:
+    analises = carregar(caminho).analises
+    assert len(analises) == 1 and analises[0].tipo == "erosao"
+    return analises[0].entradas
 
 
 def test_titulo_marca_alteracao_e_gravacao_limpa(janela_principal, tmp_path):
@@ -47,7 +57,7 @@ def test_titulo_marca_alteracao_e_gravacao_limpa(janela_principal, tmp_path):
     assert j.salvar_projeto() is True
     assert j.caminho == destino and not j.isWindowModified()
     assert j.windowTitle() == "caso.json[*] — Erosion Rate"
-    assert carregar(destino).dados[CHAVE_CASO] == Caso(d=0.2).para_dict()
+    assert _caso_gravado(destino) == Caso(d=0.2).para_dict()
     _alterar(j, 0.3)
     assert j.isWindowModified()
     _alterar(j, 0.2)  # desfeita à mão, a mudança deixa de contar
@@ -81,7 +91,7 @@ def test_novo_pergunta_antes_de_descartar(janela_principal, resposta, segue):
     _alterar(j)
     j.novo_projeto()
     assert perguntas == [1]
-    assert (CHAVE_CASO not in j.projeto.dados) is segue
+    assert (j.projeto.analises == []) is segue
     assert j.isWindowModified() is not segue
 
 
@@ -92,8 +102,8 @@ def test_salvar_na_pergunta_grava_e_segue(janela_principal, tmp_path):
     j._perguntar_descartar = lambda: BOTAO.Save
     j._escolher_destino = lambda: destino
     j.novo_projeto()
-    assert carregar(destino).dados[CHAVE_CASO] == Caso(d=0.2).para_dict()
-    assert j.caminho is None and CHAVE_CASO not in j.projeto.dados
+    assert _caso_gravado(destino) == Caso(d=0.2).para_dict()
+    assert j.caminho is None and j.projeto.analises == []
 
 
 def test_salvar_na_pergunta_e_desistir_do_destino_nao_segue(janela_principal):
@@ -102,7 +112,7 @@ def test_salvar_na_pergunta_e_desistir_do_destino_nao_segue(janela_principal):
     j._perguntar_descartar = lambda: BOTAO.Save
     j._escolher_destino = lambda: None
     j.novo_projeto()
-    assert CHAVE_CASO in j.projeto.dados and j.isWindowModified()
+    assert len(j.projeto.analises) == 1 and j.isWindowModified()
 
 
 def test_fechar_com_alteracao_e_cancelar_mantem_a_janela(janela_principal, qapp):
@@ -125,23 +135,62 @@ def test_abrir_arquivo_ilegivel_mantem_o_projeto(janela_principal, tmp_path, cri
     titulo, texto = criticos[0]
     print(texto)
     assert "ruim.json" in texto and "⟦" not in texto and "erro.projeto" not in texto
-    assert CHAVE_CASO in j.projeto.dados and j.caminho is None
+    assert len(j.projeto.analises) == 1 and j.caminho is None
+    # o mesmo erro fica no painel Messages, como erro
+    ultima = j.mensagens.mensagens[-1]
+    assert (ultima.gravidade, ultima.texto) == ("erro", texto)
 
 
-def test_abrir_caso_ilegivel_avisa_e_preserva(janela_principal, tmp_path):
+def test_abrir_analise_ilegivel_avisa_e_preserva(janela_principal, tmp_path):
+    """Uma análise que esta versão não lê (o caso inválido, o tipo desconhecido) aparece na árvore com o estado e o
+    motivo, o painel Messages avisa, e o Salvar devolve o arquivo igual, elas incluídas."""
     j = janela_principal
     caminho = tmp_path / "p.json"
-    salvar(Projeto(dados={CHAVE_CASO: {"componente": "nao_existe"}, "outro": 1}), caminho)
+    ilegivel = Analise(id="a1", tipo="erosao", entradas={"componente": "nao_existe"})
+    futura = Analise(id="a2", tipo="cfd_malha_deformavel", nome="malha", entradas={"celulas": 10})
+    salvar(Projeto(analises=[ilegivel, futura], dados={"outro": 1}), caminho)
     original = caminho.read_bytes()
     j.abrir_arquivo(caminho)
-    registro = j.mensagens.registro.toPlainText()
-    print(registro)
-    esperado = idiomas.traduzir("ui.log.caso_ilegivel", "en",
-                                erro=idiomas.traduzir("erro.componente_desconhecido", "en", chave="nao_existe"))
-    assert esperado in registro
+    avisos = [(m.texto, m.id_origem) for m in j.mensagens.mensagens if m.gravidade == "aviso"]
+    print(avisos)
+    erro = idiomas.traduzir("erro.componente_desconhecido", "en", chave="nao_existe")
+    assert avisos == [
+        (idiomas.traduzir("ui.log.entradas_ilegiveis", "en", nome="Erosion 1", erro=erro), "a1"),
+        (idiomas.traduzir("ui.log.tipo_desconhecido", "en", nome="malha", tipo="cfd_malha_deformavel"), "a2"),
+    ]
+    linhas = [(j.item_raiz.child(i).text(0), j.item_raiz.child(i).text(1)) for i in range(j.item_raiz.childCount())]
+    assert linhas == [("Erosion 1", "Input error"), ("malha", "Unknown type")]
+    assert j.item_raiz.child(0).toolTip(1) == erro
+    # a desconhecida não se edita nem se recalcula; a ilegível abre com as entradas padrão e avisa
+    j.selecionar("a2")
+    assert not j.acao_editar.isEnabled() and not j.acao_recalcular.isEnabled() and j.acao_apagar.isEnabled()
+    j.selecionar("a1")
+    assert j.acao_editar.isEnabled() and not j.acao_recalcular.isEnabled()
+    j.acao_editar.trigger()
+    assert j.dialogo_aberto.ler_caso() == Caso()
+    assert j.mensagens.mensagens[-1].texto == idiomas.traduzir("ui.log.entradas_padrao", "en", nome="Erosion 1")
+    j.dialogo_aberto.reject()
     assert not j.isWindowModified()
-    j.salvar_projeto()  # gravar sem mexer devolve o arquivo igual, o caso ilegível incluído
+    j.salvar_projeto()  # gravar sem mexer devolve o arquivo igual, as análises ilegíveis incluídas
     assert caminho.read_bytes() == original
+
+
+def test_abrir_formato_1_migra_e_avisa(janela_principal, tmp_path):
+    """O projeto do formato 1 abre com o caso como a 1.ª análise; o painel diz que migrou; o arquivo no disco só
+    muda no Salvar (e então em formato 2)."""
+    j = janela_principal
+    caminho = tmp_path / "velho.json"
+    caso = Caso(d=0.2).para_dict()
+    caminho.write_text(json.dumps({"formato": 1, "nome": "Velho", "unidades": "SI", "dados": {"caso_erosao": caso}}),
+                       encoding="utf-8")
+    original = caminho.read_bytes()
+    j.abrir_arquivo(caminho)
+    assert [(a.tipo, a.entradas) for a in j.projeto.analises] == [("erosao", caso)]
+    assert j.mensagens.mensagens[-1].texto == idiomas.traduzir("ui.log.migrado", "en", antigo=1, novo=FORMATO)
+    assert not j.isWindowModified() and caminho.read_bytes() == original
+    j.salvar_projeto()
+    assert json.loads(caminho.read_text(encoding="utf-8"))["formato"] == FORMATO
+    assert _caso_gravado(caminho) == caso
 
 
 def test_abrir_lembra_a_pasta(janela_principal, tmp_path):
@@ -234,4 +283,4 @@ def test_projeto_salvo_e_json_legivel_por_outra_ferramenta(janela_principal, tmp
     destino = tmp_path / "x.json"
     j._escolher_destino = lambda: destino
     j.salvar_projeto()
-    assert json.loads(destino.read_text(encoding="utf-8"))["dados"][CHAVE_CASO]["d"] == 0.2
+    assert json.loads(destino.read_text(encoding="utf-8"))["analises"][0]["entradas"]["d"] == 0.2

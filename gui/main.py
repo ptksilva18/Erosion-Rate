@@ -2,12 +2,15 @@
 
 O leiaute (docs/ARQUITETURA.md, «A janela principal»):
   menu (File · Edit · View · Tools · Help) e barra de ferramentas;
-  à esquerda, o dock «Project» (a árvore dos objetos do modelo);
-  no centro, as abas de trabalho — «Model» (o desenho cotado do componente do caso, gui/desenhos/),
-  «Results» (a variável escolhida num combobox + a tabela dos valores) e «Charts» (sensibilidade, vida e
-  F(α), gui/graficos/);
-  à direita, o dock «Properties» (o formulário do objeto selecionado, numa área que rola);
-  embaixo, o dock «Messages» (os avisos do último cálculo, cada um uma vez, e o registro);
+  à esquerda, o dock «Project»: a árvore do projeto, com UMA linha por análise (o nome e o estado), em cadeia —
+  uma análise que depende de outra fica debaixo dela (core/analises.py, D-2026-12-18-5);
+  no centro, as abas de trabalho da análise SELECIONADA — «Model» (o desenho cotado do componente, gui/desenhos/),
+  «Results» (a variável escolhida num combobox + a tabela dos valores) e «Charts» (sensibilidade, vida e F(α),
+  gui/graficos/);
+  à direita, o dock «Properties»: o resumo da análise selecionada (o tipo, o estado, as entradas, os resultados, os
+  avisos, a cadeia) com os botões Edit inputs… e Recalculate (gui/widgets/propriedades.py);
+  embaixo, o dock «Messages»: UMA lista com o registro, os avisos e os erros, cada linha com a hora, a gravidade e a
+  análise de origem; filtra, copia, exporta; clicar numa linha seleciona a análise (gui/widgets/mensagens.py);
   a barra de estado (o projeto, as unidades, o estado).
 Os docks movem-se, empilham-se e fecham-se; a geometria grava-se ao sair e volta ao abrir. Sem
 geometria gravada, a janela nasce em 85 % da área útil, centrada. O mínimo cabe na menor área útil
@@ -16,14 +19,20 @@ prevista (1366 × 728 a 125 %).
 A língua (português, inglês, espanhol) escolhe-se em View → Language e grava-se nas configurações; todo texto
 da tela vem de idiomas/ (D-2026-12-17-2). Os nomes internos dos docks e da barra (o saveState) são fixos,
 independentes da língua — senão o leiaute gravado se perderia ao trocar de língua.
-O cálculo de erosão abre em Tools → Erosion calculation…; o caso fica no projeto (dados["caso_erosao"]).
+
+As análises: Tools → New … cria uma (ela entra no projeto no primeiro Calcular ou no OK); o menu Edit, o menu de
+contexto da árvore e o duplo clique editam, recalculam, duplicam, renomeiam e apagam a análise selecionada. Os
+cálculos valem só na sessão (`calculos`): abrir um projeto nunca recalcula, e o estado de cada análise diz se o
+cálculo dela ainda corresponde às entradas (e às análises de que depende).
 """
 from __future__ import annotations
 
+import copy
+import json
 import sys
 from pathlib import Path
 
-from PyQt6.QtCore import QByteArray, QSettings, QSize, Qt
+from PyQt6.QtCore import QByteArray, QPoint, QSettings, QSize, Qt
 from PyQt6.QtGui import QAction, QActionGroup, QCloseEvent, QGuiApplication, QKeySequence
 from PyQt6.QtWidgets import (
     QApplication,
@@ -31,8 +40,12 @@ from PyQt6.QtWidgets import (
     QDockWidget,
     QFileDialog,
     QHBoxLayout,
+    QHeaderView,
+    QInputDialog,
     QLabel,
+    QLineEdit,
     QMainWindow,
+    QMenu,
     QMessageBox,
     QTableWidget,
     QTableWidgetItem,
@@ -43,22 +56,26 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
+from core import analises as an
+from core.analises import Analise, Calculo
 from core.dnv.avisos import ErroEntrada
 from core.dnv.caso import Caso
+from core.dnv.choke_abertura import Abertura
 from core.dnv.resultado import Resultado
-from core.projeto import EXTENSAO, ErroProjeto, Projeto, carregar, salvar
+from core.projeto import EXTENSAO, FORMATO, ErroProjeto, Projeto, carregar, salvar
 from core.projeto import texto as texto_projeto
 from core.versao_modelo import MODEL_VERSION
-from core.dnv.choke_abertura import Abertura
 from gui.desenhos.vista_modelo import VistaModelo
 from gui.dialogs.choke import JanelaChoke
 from gui.dialogs.erosao import JanelaErosao
 from gui.dialogs.exemplo import JanelaExemplo
 from gui.graficos.painel import PainelGraficos
+from gui.widgets import campos_erosao as ce
 from gui.widgets import icones
-from gui.widgets.accessible_window import area_rolavel, formulario, rotulo_longo
-from gui.widgets.formatacao import linhas_intermediarios, linhas_saidas, textos_avisos
-from gui.widgets.mensagens import PainelMensagens
+from gui.widgets.accessible_window import area_rolavel
+from gui.widgets.formatacao import linhas_intermediarios, linhas_saidas, texto_erro, textos_avisos
+from gui.widgets.mensagens import AVISO, PainelMensagens, linhas_unicas
+from gui.widgets.propriedades import PainelPropriedades
 from idiomas import LINGUAS, NOMES, PADRAO, Tradutor
 
 TITULO = "Erosion Rate"  # o nome do programa
@@ -67,8 +84,23 @@ MINIMO_PRINCIPAL = QSize(800, 500)
 FRACAO_INICIAL = 0.85
 FRACAO_LATERAL = 0.18   # a largura inicial dos docks Project e Properties
 FRACAO_MENSAGENS = 0.22  # a altura inicial do dock Messages — a área de trabalho é a MAIOR
-CHAVE_CASO = "caso_erosao"
 ID_WINDOWS = "ErosionRate.ErosionRate"  # o AppUserModelID: a barra de tarefas do Windows mostra o ícone do programa
+PAPEL_ID = Qt.ItemDataRole.UserRole  # o identificador da análise guardado no item da árvore
+COLUNA_NOME, COLUNA_ESTADO = 0, 1
+
+# as chaves de texto (literais: a régua dos idiomas as varre)
+CHAVES_ESTADO = {
+    an.NAO_CALCULADA: "ui.analise.estado.nao_calculada",
+    an.CALCULADA: "ui.analise.estado.calculada",
+    an.DESATUALIZADA: "ui.analise.estado.desatualizada",
+    an.ERRO_ENTRADA: "ui.analise.estado.erro_entrada",
+    an.ERRO_CALCULO: "ui.analise.estado.erro_calculo",
+    an.TIPO_DESCONHECIDO: "ui.analise.estado.tipo_desconhecido",
+}
+CHAVES_TIPO = {an.TIPO_EROSAO: "ui.analise.tipo.erosao", an.TIPO_CHOKE: "ui.analise.tipo.choke_abertura"}
+# as entradas da abertura de choke no Properties: (a chave, o rótulo, a unidade; None = a unidade da carga)
+LINHAS_CHOKE = (("p1_bara", "ui.chk.p1", "bara"), ("p2_bara", "ui.chk.p2", "bara"),
+                ("rho1_m", "ui.chk.rho1", "kg/m³"), ("rho2_m", "ui.chk.rho2", "kg/m³"), ("carga", "ui.chk.carga", None))
 
 
 class PainelResultados(QWidget):
@@ -119,8 +151,11 @@ class MainWindow(QMainWindow):
         self.projeto = Projeto()
         self.caminho: Path | None = None
         self.dialogo_aberto: JanelaExemplo | JanelaErosao | JanelaChoke | None = None
-        self.ultimo_resultado: Resultado | None = None
-        self.caso_calculado: Caso | None = None
+        self.calculos: dict[str, Calculo] = {}  # os cálculos da sessão, por análise (não vão ao arquivo)
+        self._versao = 0  # cresce a cada cálculo da sessão (core.analises.Calculo.versao)
+        self.id_selecionado: str | None = None  # a análise selecionada na árvore (None = o projeto)
+        self._chave_vistas: tuple | None = None  # o que o Model e o Charts mostram (para não refazer à toa)
+        self.itens: dict[str, QTreeWidgetItem] = {}
         self._salvo = texto_projeto(self.projeto)  # o texto da última gravação: alterado = diferente dele
         self.setMinimumSize(MINIMO_PRINCIPAL)
         self.setDockOptions(
@@ -142,16 +177,18 @@ class MainWindow(QMainWindow):
         self.setCentralWidget(self.abas_centrais)
         # os docks
         self.arvore = QTreeWidget()
-        self.arvore.setHeaderHidden(True)  # o título do dock já diz «Project»
-        self.item_raiz = QTreeWidgetItem(self.arvore, ["(empty project)"])
+        self.arvore.setColumnCount(2)
+        cabecalho = self.arvore.header()
+        # as colunas no tamanho do texto (nenhum nome cortado com «…»); num dock estreito, a árvore rola na horizontal
+        cabecalho.setStretchLastSection(False)
+        cabecalho.setSectionResizeMode(COLUNA_NOME, QHeaderView.ResizeMode.ResizeToContents)
+        cabecalho.setSectionResizeMode(COLUNA_ESTADO, QHeaderView.ResizeMode.ResizeToContents)
+        self.arvore.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
+        self.item_raiz = QTreeWidgetItem(self.arvore, [""])
         self.dock_projeto = self._dock("dock_project", self.arvore, Qt.DockWidgetArea.LeftDockWidgetArea)
-        propriedades = QWidget()
-        self.form_propriedades = formulario()
-        propriedades.setLayout(self.form_propriedades)
-        self.rotulo_propriedades = rotulo_longo("")  # quebra a linha
-        self.form_propriedades.addRow(self.rotulo_propriedades)
+        self.propriedades = PainelPropriedades()
         self.dock_propriedades = self._dock(
-            "dock_properties", area_rolavel(propriedades), Qt.DockWidgetArea.RightDockWidgetArea
+            "dock_properties", area_rolavel(self.propriedades), Qt.DockWidgetArea.RightDockWidgetArea
         )
         self.mensagens = PainelMensagens()
         self.dock_mensagens = self._dock("dock_messages", self.mensagens, Qt.DockWidgetArea.BottomDockWidgetArea)
@@ -161,6 +198,12 @@ class MainWindow(QMainWindow):
         self.estado_unidades = QLabel()
         self.statusBar().addPermanentWidget(self.estado_projeto)
         self.statusBar().addPermanentWidget(self.estado_unidades)
+        self.arvore.currentItemChanged.connect(self._ao_mudar_item)
+        self.arvore.itemDoubleClicked.connect(self._ao_duplo_clique)
+        self.arvore.customContextMenuRequested.connect(self._menu_contexto)
+        self.propriedades.botao_editar.clicked.connect(self.editar_analise)
+        self.propriedades.botao_recalcular.clicked.connect(self.recalcular_analise)
+        self.mensagens.origem_escolhida.connect(self.selecionar)
         self._traduzir()
         self._restaurar_geometria()
 
@@ -195,7 +238,23 @@ class MainWindow(QMainWindow):
             self.menu_arquivo.addAction(acao)
         self.menu_arquivo.addSeparator()
         self.menu_arquivo.addAction(self.acao_sair)
+        # Edit: as ações sobre a análise selecionada (as mesmas do menu de contexto da árvore). Os atalhos F2 e
+        # Delete valem só com o foco na árvore — fora dela, Delete apaga texto, não uma análise.
         self.menu_editar = barra.addMenu("")
+        self.acao_editar = self._acao(self.editar_analise)
+        self.acao_recalcular = self._acao(self.recalcular_analise)
+        self.acao_recalcular.setShortcut(QKeySequence(Qt.Key.Key_F5))
+        self.acao_duplicar = self._acao(self.duplicar_analise)
+        self.acao_renomear = self._acao(self.renomear_analise)
+        self.acao_apagar = self._acao(self.apagar_analise)
+        for acao, tecla in ((self.acao_renomear, Qt.Key.Key_F2), (self.acao_apagar, Qt.Key.Key_Delete)):
+            acao.setShortcut(QKeySequence(tecla))
+            acao.setShortcutContext(Qt.ShortcutContext.WidgetWithChildrenShortcut)
+            self.arvore.addAction(acao)
+        self.acoes_analise = (self.acao_editar, self.acao_recalcular, self.acao_duplicar, self.acao_renomear,
+                              self.acao_apagar)
+        for acao in self.acoes_analise:
+            self.menu_editar.addAction(acao)
         self.menu_exibir = barra.addMenu("")
         for dock in (self.dock_projeto, self.dock_propriedades, self.dock_mensagens):
             self.menu_exibir.addAction(dock.toggleViewAction())
@@ -240,26 +299,24 @@ class MainWindow(QMainWindow):
                             (self.acao_salvar, "ui.acao.salvar"), (self.acao_salvar_como, "ui.acao.salvar_como"),
                             (self.acao_sair, "ui.acao.sair"), (self.acao_erosao, "ui.acao.erosao"),
                             (self.acao_choke, "ui.acao.choke"),
-                            (self.acao_exemplo, "ui.acao.exemplo"), (self.acao_sobre, "ui.acao.sobre")):
+                            (self.acao_exemplo, "ui.acao.exemplo"), (self.acao_sobre, "ui.acao.sobre"),
+                            (self.acao_editar, "ui.acao.editar"), (self.acao_recalcular, "ui.acao.recalcular"),
+                            (self.acao_duplicar, "ui.acao.duplicar"), (self.acao_renomear, "ui.acao.renomear"),
+                            (self.acao_apagar, "ui.acao.apagar")):
             acao.setText(t(chave))
         self.dock_projeto.setWindowTitle(t("ui.dock.projeto"))
         self.dock_propriedades.setWindowTitle(t("ui.dock.propriedades"))
         self.dock_mensagens.setWindowTitle(t("ui.dock.mensagens"))
+        self.arvore.setHeaderLabels([t("ui.arvore.col.nome"), t("ui.arvore.col.estado")])
         self.abas_centrais.setTabText(0, t("ui.aba.modelo"))
         self.abas_centrais.setTabText(1, t("ui.aba.resultados"))
         self.abas_centrais.setTabText(2, t("ui.aba.graficos"))
         self.vista_modelo.traduzir(t)
         self.graficos.traduzir(t)
-        self.rotulo_propriedades.setText(t("ui.selecione_objeto"))
         self.resultados.rotulo_variavel.setText(t("ui.resultados.variavel"))
-        self.mensagens.definir_textos(t("ui.msg.titulo_avisos"), t("ui.msg.nenhum"), t("ui.msg.avisos"),
-                                      t("ui.msg.registro"))
+        self.mensagens.traduzir(t)
         self._atualizar_arvore()
         self._atualizar_estado()
-        if self.ultimo_resultado is not None:
-            self._mostrar_resultado(self.ultimo_resultado)
-        else:
-            self.resultados.tabela.setHorizontalHeaderLabels([t("ui.resultados.posicao"), t("ui.resultados.valor")])
         self.statusBar().showMessage(t("ui.status.pronto"))
 
     def definir_idioma(self, lingua: str) -> None:
@@ -297,9 +354,11 @@ class MainWindow(QMainWindow):
         super().closeEvent(evento)
 
     # ---- o projeto ------------------------------------------------------------------------------
+    def _nome_projeto(self) -> str:
+        return self.caminho.name if self.caminho else self.projeto.nome
+
     def _atualizar_estado(self) -> None:
-        nome = self.caminho.name if self.caminho else self.projeto.nome
-        self.estado_projeto.setText(self.t("ui.status.projeto", nome=nome))
+        self.estado_projeto.setText(self.t("ui.status.projeto", nome=self._nome_projeto()))
         self.estado_unidades.setText(self.t("ui.status.unidades", unidades=self.projeto.unidades))
         self._atualizar_titulo()
 
@@ -315,8 +374,7 @@ class MainWindow(QMainWindow):
 
     def _atualizar_titulo(self) -> None:
         """«nome do projeto[*] — Erosion Rate»; o Qt troca o [*] por * quando há alteração não salva."""
-        nome = self.caminho.name if self.caminho else self.projeto.nome
-        self.setWindowTitle(f"{nome}[*] — {TITULO}")
+        self.setWindowTitle(f"{self._nome_projeto()}[*] — {TITULO}")
         self.setWindowModified(self.alterado())
 
     def _marcar_salvo(self) -> None:
@@ -325,9 +383,8 @@ class MainWindow(QMainWindow):
 
     def _perguntar_descartar(self) -> QMessageBox.StandardButton:
         """A pergunta das alterações não salvas (isolada para as réguas a responderem sem abrir o diálogo)."""
-        nome = self.caminho.name if self.caminho else self.projeto.nome
         return QMessageBox.question(
-            self, self.t("ui.dlg.alteracoes_titulo"), self.t("ui.dlg.alteracoes_texto", nome=nome),
+            self, self.t("ui.dlg.alteracoes_titulo"), self.t("ui.dlg.alteracoes_texto", nome=self._nome_projeto()),
             QMessageBox.StandardButton.Save | QMessageBox.StandardButton.Discard | QMessageBox.StandardButton.Cancel,
             QMessageBox.StandardButton.Save)
 
@@ -372,38 +429,20 @@ class MainWindow(QMainWindow):
             return self.t(erro.chave, **erro.params)
         return str(erro)
 
-    def _caso_do_projeto(self) -> Caso | None:
-        bruto = self.projeto.dados.get(CHAVE_CASO)
-        if not isinstance(bruto, dict):
-            return None
-        try:
-            return Caso.de_dict(bruto)
-        except (ErroEntrada, TypeError):
-            return None
-
-    def _atualizar_arvore(self) -> None:
-        self._atualizar_titulo()  # toda mudança do caso passa por aqui: o * do título acompanha
-        self.item_raiz.takeChildren()
-        caso = self._caso_do_projeto()
-        if caso is None:
-            self.item_raiz.setText(0, self.t("ui.projeto_vazio"))
-            return
-        self.item_raiz.setText(0, self.caminho.name if self.caminho else self.projeto.nome)
-        QTreeWidgetItem(self.item_raiz, [self.t("ui.caso.no_arvore",
-                                                componente=self.t("componente." + caso.componente))])
-        self.item_raiz.setExpanded(True)
+    def _trocar_projeto(self, projeto: Projeto, caminho: Path | None) -> None:
+        """O projeto novo entra; os cálculos da sessão do anterior saem (abrir nunca recalcula)."""
+        self.projeto, self.caminho = projeto, caminho
+        self._salvo = texto_projeto(self.projeto)
+        self.calculos = {}
+        self._chave_vistas = None
+        self.id_selecionado = self.projeto.analises[0].id if self.projeto.analises else None
+        self._atualizar_arvore()
+        self._atualizar_estado()
 
     def novo_projeto(self) -> None:
         if not self.pode_descartar():
             return
-        self.projeto, self.caminho = Projeto(), None
-        self._salvo = texto_projeto(self.projeto)
-        self.ultimo_resultado = None
-        self.caso_calculado = None
-        self.resultados.definir({})
-        self._atualizar_arvore()
-        self._atualizar_estado()
-        self._atualizar_vistas(desenhar_graficos=False)
+        self._trocar_projeto(Projeto(), None)
         self.mensagens.registrar(self.t("ui.log.novo"))
 
     def abrir_projeto(self) -> None:
@@ -415,37 +454,32 @@ class MainWindow(QMainWindow):
 
     def abrir_arquivo(self, caminho: Path) -> None:
         try:
-            self.projeto = carregar(caminho)
+            projeto = carregar(caminho)
         except (OSError, ValueError) as erro:  # o erro vai ao usuário, nunca some; o projeto atual fica
-            QMessageBox.critical(self, self.t("ui.dlg.abrir"), self.t("ui.dlg.erro_abrir", nome=caminho.name,
-                                                                       erro=self._texto_erro_arquivo(erro)))
+            texto = self.t("ui.dlg.erro_abrir", nome=caminho.name, erro=self._texto_erro_arquivo(erro))
+            self.mensagens.erro(texto)
+            QMessageBox.critical(self, self.t("ui.dlg.abrir"), texto)
             return
-        self.caminho = caminho
-        self._salvo = texto_projeto(self.projeto)
         self.configuracoes.setValue("pasta_projetos", str(caminho.parent))
-        self._avisar_caso_ilegivel()
-        self.ultimo_resultado = None
-        self.caso_calculado = None
-        self.resultados.definir({})
-        self._atualizar_arvore()
-        self._atualizar_estado()
-        self._atualizar_vistas(desenhar_graficos=False)
+        self._trocar_projeto(projeto, caminho)
         self.mensagens.registrar(self.t("ui.log.aberto", caminho=caminho))
+        if projeto.migrado_de is not None:
+            self.mensagens.registrar(self.t("ui.log.migrado", antigo=projeto.migrado_de, novo=FORMATO))
+        self._avisar_ilegiveis()
 
-    def _avisar_caso_ilegivel(self) -> None:
-        """Um caso de erosão no arquivo que esta versão não lê: o registro diz, e o caso fica intacto no arquivo
-        (nada o apaga até o usuário confirmar um caso novo na janela de erosão)."""
-        bruto = self.projeto.dados.get(CHAVE_CASO)
-        if bruto is None:
-            return
-        try:
-            if not isinstance(bruto, dict):
-                raise TypeError(type(bruto).__name__)
-            Caso.de_dict(bruto)
-        except ErroEntrada as erro:
-            self.mensagens.registrar(self.t("ui.log.caso_ilegivel", erro=self.t(erro.chave, **erro.params)))
-        except TypeError as erro:
-            self.mensagens.registrar(self.t("ui.log.caso_ilegivel", erro=erro))
+    def _avisar_ilegiveis(self) -> None:
+        """Uma análise que esta versão não lê (o tipo desconhecido, as entradas recusadas): o painel Messages diz,
+        e a análise fica intacta no arquivo (nada a apaga até o usuário a substituir ou apagar)."""
+        for analise in self.projeto.analises:
+            nome = self.nome_analise(analise)
+            if analise.tipo not in an.TIPOS:
+                self.mensagens.registrar(self.t("ui.log.tipo_desconhecido", nome=nome, tipo=analise.tipo), AVISO,
+                                         nome, analise.id)
+                continue
+            erro = an.erro_das_entradas(analise)
+            if erro is not None:
+                self.mensagens.registrar(self.t("ui.log.entradas_ilegiveis", nome=nome,
+                                                erro=self.t(erro.chave, **erro.params)), AVISO, nome, analise.id)
 
     def salvar_projeto(self) -> bool:
         """Grava no arquivo atual (sem ele, pergunta onde). Devolve se gravou."""
@@ -469,56 +503,261 @@ class MainWindow(QMainWindow):
         try:
             salvar(self.projeto, caminho)
         except (OSError, TypeError, ValueError) as erro:  # o erro vai ao usuário; o arquivo anterior fica intacto
-            QMessageBox.critical(self, self.t("ui.dlg.salvar"), self.t("ui.dlg.erro_salvar", nome=caminho.name,
-                                                                        erro=self._texto_erro_arquivo(erro)))
+            texto = self.t("ui.dlg.erro_salvar", nome=caminho.name, erro=self._texto_erro_arquivo(erro))
+            self.mensagens.erro(texto)
+            QMessageBox.critical(self, self.t("ui.dlg.salvar"), texto)
             return False
         self.configuracoes.setValue("pasta_projetos", str(caminho.parent))
         self._marcar_salvo()
         self.mensagens.registrar(self.t("ui.log.salvo", caminho=caminho))
         return True
 
-    # ---- o cálculo de erosão --------------------------------------------------------------------
-    def abrir_erosao(self) -> None:
-        janela = JanelaErosao(self.t, self._caso_do_projeto(), self._ao_calcular, self)
-        janela.accepted.connect(lambda: self._guardar_caso(janela.ler_caso))
-        self.dialogo_aberto = janela
-        janela.open()  # modal sem bloquear o laço de eventos (as réguas usam o mesmo caminho)
+    # ---- as análises: nomes, estado, seleção ----------------------------------------------------------
+    def analise(self, ident: str | None) -> Analise | None:
+        if ident is None:
+            return None
+        return self.projeto.por_id().get(ident)
 
-    def _guardar_caso(self, ler) -> None:
-        try:
-            caso = ler()
-        except ErroEntrada:
-            return
-        self.projeto.dados[CHAVE_CASO] = caso.para_dict()
-        self._atualizar_arvore()
-        if caso == self.caso_calculado:
-            self.vista_modelo.mostrar(caso)  # o mesmo caso do último cálculo: os resultados e os gráficos valem
-            return
-        # outro caso: o resultado e os gráficos do caso anterior não valem para ele
-        self.ultimo_resultado = None
-        self.caso_calculado = None
-        self.resultados.definir({})
-        self._atualizar_vistas(desenhar_graficos=False)
+    def selecionada(self) -> Analise | None:
+        return self.analise(self.id_selecionado)
 
-    def _ao_calcular(self, resultado: Resultado | None, caso: Caso | None) -> None:
-        self.ultimo_resultado = resultado
-        self.caso_calculado = caso if resultado is not None else None
-        if resultado is None:
-            self.resultados.definir({})
-            return
-        self._mostrar_resultado(resultado)
-        self.mensagens.mostrar_avisos(textos_avisos(resultado.avisos, self.t))
-        self.mensagens.registrar(self.t("ui.log.calculado", componente=self.t("componente." + resultado.componente)))
-        if caso is not None:
-            self.projeto.dados[CHAVE_CASO] = caso.para_dict()
-            self._atualizar_arvore()
-            self._atualizar_vistas(desenhar_graficos=True)
+    def estado(self, analise: Analise) -> str:
+        return an.estado(analise, self.calculos, self.projeto.por_id())
 
-    def _atualizar_vistas(self, desenhar_graficos: bool) -> None:
-        """O desenho (aba Model) e os gráficos (aba Charts) com o caso do projeto."""
-        caso = self._caso_do_projeto()
-        self.vista_modelo.mostrar(caso)
-        self.graficos.definir_caso(caso, desenhar_graficos and caso is not None)
+    def nome_analise(self, analise: Analise) -> str:
+        """O nome dado pelo usuário; sem ele, o automático: o tipo e a ordem entre as do mesmo tipo (e, na
+        erosão, o componente), na língua da tela."""
+        if analise.nome:
+            return analise.nome
+        t = self.t
+        n = [a.tipo for a in self.projeto.analises[:self.projeto.analises.index(analise) + 1]].count(analise.tipo) \
+            if analise in self.projeto.analises else 1
+        if analise.tipo not in an.TIPOS:
+            return t("ui.analise.nome.desconhecido", tipo=analise.tipo, n=n)
+        if analise.tipo == an.TIPO_EROSAO and an.erro_das_entradas(analise) is None:
+            componente = Caso.de_dict(analise.entradas).componente
+            return t("ui.analise.nome.erosao", n=n, componente=t("componente." + componente))
+        return t("ui.analise.nome.automatico", tipo=t(CHAVES_TIPO[analise.tipo]), n=n)
+
+    def _motivo(self, analise: Analise, estado: str) -> str | None:
+        """Por que a análise não está calculada (None se não há o que dizer)."""
+        t = self.t
+        if estado == an.TIPO_DESCONHECIDO:
+            return t("ui.analise.motivo.tipo", tipo=analise.tipo)
+        if estado == an.ERRO_ENTRADA:
+            erro = an.erro_das_entradas(analise)
+            return t(erro.chave, **erro.params) if erro is not None else None
+        if estado == an.ERRO_CALCULO:
+            erro = self.calculos[analise.id].erro
+            return t(erro.chave, **erro.params) if erro is not None else None
+        if estado == an.DESATUALIZADA:
+            return t("ui.analise.motivo.desatualizada")
+        return None
+
+    def calculo_valido(self, analise: Analise | None) -> Calculo | None:
+        """O cálculo da sessão que vale para as entradas atuais (o estado «calculada»), ou None."""
+        if analise is None or self.estado(analise) != an.CALCULADA:
+            return None
+        return self.calculos[analise.id]
+
+    @property
+    def ultimo_resultado(self) -> Resultado | None:
+        """O resultado de erosão que as abas mostram: o da análise selecionada, se ela está calculada."""
+        analise = self.selecionada()
+        calculo = self.calculo_valido(analise)
+        if analise is None or calculo is None or analise.tipo != an.TIPO_EROSAO:
+            return None
+        return calculo.resultado
+
+    def selecionar(self, ident: str | None) -> None:
+        """Seleciona a análise na árvore (None ou um identificador que não existe = o projeto)."""
+        item = self.itens.get(ident) if ident is not None else None
+        self.arvore.setCurrentItem(item if item is not None else self.item_raiz)
+
+    def _ao_mudar_item(self, atual: QTreeWidgetItem | None, _anterior: QTreeWidgetItem | None) -> None:
+        ident = atual.data(COLUNA_NOME, PAPEL_ID) if atual is not None else None
+        self.id_selecionado = ident if isinstance(ident, str) and ident else None
+        self._mostrar_selecao()
+
+    def _atualizar_arvore(self) -> None:
+        """Refaz a árvore a partir do projeto: a raiz com o nome do projeto e uma linha por análise, cada uma debaixo
+        da primeira análise de que depende (a cadeia). Mantém a seleção."""
+        self._atualizar_titulo()  # toda mudança do projeto passa por aqui: o * do título acompanha
+        t = self.t
+        self.arvore.blockSignals(True)
+        self.item_raiz.takeChildren()
+        self.item_raiz.setText(COLUNA_NOME, self._nome_projeto())
+        self.itens = {}
+        pendentes = list(self.projeto.analises)
+        while pendentes:
+            colocadas = 0
+            for analise in list(pendentes):
+                pai_id = analise.depende_de[0] if analise.depende_de else None
+                if pai_id is not None and pai_id not in self.itens and any(a.id == pai_id for a in pendentes):
+                    continue  # o pai ainda não entrou: na próxima volta
+                pai = self.itens.get(pai_id, self.item_raiz) if pai_id is not None else self.item_raiz
+                estado = self.estado(analise)
+                item = QTreeWidgetItem(pai, [self.nome_analise(analise), t(CHAVES_ESTADO[estado])])
+                item.setData(COLUNA_NOME, PAPEL_ID, analise.id)
+                motivo = self._motivo(analise, estado)
+                item.setToolTip(COLUNA_ESTADO, motivo or "")
+                self.itens[analise.id] = item
+                pendentes.remove(analise)
+                colocadas += 1
+            if not colocadas:  # a cadeia do projeto é conferida ao abrir (sem ciclo); aqui, só por defesa
+                raise RuntimeError("a cadeia das análises tem um ciclo")
+        self.arvore.expandAll()
+        if self.id_selecionado not in self.itens:
+            self.id_selecionado = None
+        self.arvore.setCurrentItem(self.itens.get(self.id_selecionado, self.item_raiz)
+                                   if self.id_selecionado is not None else self.item_raiz)
+        self.arvore.blockSignals(False)
+        self._mostrar_selecao()
+
+    def _mostrar_selecao(self) -> None:
+        analise = self.selecionada()
+        self._atualizar_acoes(analise)
+        self._mostrar_propriedades(analise)
+        self._mostrar_vistas(analise)
+
+    def _atualizar_acoes(self, analise: Analise | None) -> None:
+        conhecida = analise is not None and analise.tipo in an.TIPOS
+        self.acao_editar.setEnabled(conhecida)
+        self.acao_recalcular.setEnabled(conhecida and self.estado(analise) != an.ERRO_ENTRADA)
+        for acao in (self.acao_duplicar, self.acao_renomear, self.acao_apagar):
+            acao.setEnabled(analise is not None)
+
+    # ---- o painel Properties ------------------------------------------------------------------------
+    def _mostrar_propriedades(self, analise: Analise | None) -> None:
+        t = self.t
+        if analise is None:
+            sem_arquivo = t("ui.prop.sem_arquivo")
+            self.propriedades.mostrar([(t("ui.prop.grupo.projeto"), [
+                (t("ui.prop.nome"), self.projeto.nome),
+                (t("ui.prop.arquivo"), str(self.caminho) if self.caminho else sem_arquivo),
+                (t("ui.prop.unidades"), self.projeto.unidades),
+                (t("ui.prop.n_analises"), str(len(self.projeto.analises))),
+            ])])
+            self.propriedades.vazio.setText(t("ui.selecione_objeto"))
+            self.propriedades.vazio.setVisible(True)
+            return
+        estado = self.estado(analise)
+        tipo = t(CHAVES_TIPO[analise.tipo]) if analise.tipo in CHAVES_TIPO else analise.tipo
+        linhas = [(t("ui.prop.tipo"), tipo), (t("ui.prop.nome"), self.nome_analise(analise)),
+                  (t("ui.prop.estado"), t(CHAVES_ESTADO[estado]))]
+        motivo = self._motivo(analise, estado)
+        if motivo:
+            linhas.append((t("ui.prop.motivo"), motivo))
+        calculo = self.calculo_valido(analise)
+        avisos = linhas_unicas(textos_avisos(calculo.avisos, t)) if calculo is not None else []
+        por_id = self.projeto.por_id()
+        nenhuma = t("ui.prop.nenhuma")
+        acima = [self.nome_analise(por_id[d]) for d in analise.depende_de if d in por_id]
+        abaixo = [self.nome_analise(por_id[d]) for d in an.dependentes(self.projeto.analises, analise.id)]
+        grupos = [
+            (t("ui.prop.grupo.analise"), linhas),
+            (t("ui.prop.grupo.entradas"), self._linhas_entradas(analise)),
+            (t("ui.prop.grupo.resultados"), self._linhas_resultado(analise, calculo)),
+            (t("ui.prop.grupo.avisos"), [(f"{i}.", texto) for i, texto in enumerate(avisos, start=1)]),
+            (t("ui.prop.grupo.cadeia"), [(t("ui.prop.depende_de"), ", ".join(acima) or nenhuma),
+                                          (t("ui.prop.usada_por"), ", ".join(abaixo) or nenhuma)]),
+        ]
+        conhecida = analise.tipo in an.TIPOS
+        self.propriedades.mostrar(grupos, (t("ui.acao.editar"), t("ui.acao.recalcular")),
+                                  editar_ativo=conhecida,
+                                  recalcular_ativo=conhecida and estado != an.ERRO_ENTRADA)
+
+    def _linhas_entradas(self, analise: Analise) -> list[tuple[str, str]]:
+        """As entradas guardadas, na ordem e com os rótulos da janela da análise; os números em repr."""
+        if analise.tipo not in an.TIPOS or an.erro_das_entradas(analise) is not None:
+            return []
+        t = self.t
+        if analise.tipo == an.TIPO_CHOKE:
+            entradas = analise.entradas
+            u = t("unidade." + entradas["unidade"])
+            linhas = [(t(rotulo), f"{float(entradas[chave])!r} {unidade if unidade is not None else u}")
+                      for chave, rotulo, unidade in LINHAS_CHOKE]
+            linhas.insert(4, (t("ui.chk.unidade"), u))
+            return linhas
+        caso = Caso.de_dict(analise.entradas)
+        comp = caso.componente
+        linhas = [(t("ui.campo.componente"), t("componente." + comp))]
+        if comp in ce.USA_MATERIAL:
+            linhas.append((t("ui.campo.material"), t("material." + caso.material)))
+        linhas.append((t("ui.campo.agente"), t("agente." + caso.agente)))
+        nomes: list[str] = []
+        if comp in ce.USA_GF:
+            linhas.append((t("ui.campo.arranjo"), t("arranjo." + caso.arranjo)))
+            if caso.arranjo in ce.GF_COM_VALOR:
+                nomes.append("gf_valor")
+        nomes += [n for n in ce.GEOMETRIA[comp] if n != "f_conservador"]
+        if "f_conservador" in ce.GEOMETRIA[comp]:
+            linhas_f = [(t("ui.campo.f_conservador"), t("ui.prop.sim" if caso.f_conservador else "ui.prop.nao"))]
+        else:
+            linhas_f = []
+        linhas += self._linhas_numericas(caso, nomes) + linhas_f
+        linhas.append((t("ui.campo.modo_fluido"), t("modo." + caso.modo_fluido)))
+        fluido = ce.BLACK_OIL if caso.modo_fluido == "black_oil" else ce.POR_MODO[caso.modo_fluido]
+        linhas += self._linhas_numericas(caso, list(fluido))
+        linhas += self._linhas_numericas(caso, ["d_p_um", "rho_p"])
+        linhas.append((t("ui.campo.unidade_areia"), t("unidade." + caso.unidade_areia)))
+        linhas += self._linhas_numericas(caso, ["carga_areia", "massa_total_ton"])
+        return linhas
+
+    def _linhas_numericas(self, caso: Caso, nomes: list[str]) -> list[tuple[str, str]]:
+        t = self.t
+        linhas = []
+        for nome in nomes:
+            spec = ce.CAMPOS[nome]
+            rotulo = t(ce.ROTULO_D.get(caso.componente, spec.rotulo) if nome == "d" else spec.rotulo)
+            valor = getattr(caso, nome)
+            if valor is None:
+                linhas.append((rotulo, t("ui.prop.nao_informado")))
+                continue
+            unidade = t("unidade." + caso.unidade_areia) if nome == "carga_areia" else spec.unidade
+            linhas.append((rotulo, f"{valor!r} {unidade}" if unidade not in ("", "-") else repr(valor)))
+        return linhas
+
+    def _linhas_resultado(self, analise: Analise, calculo: Calculo | None) -> list[tuple[str, str]]:
+        if calculo is None:
+            return []
+        if analise.tipo == an.TIPO_CHOKE:
+            return [(nome, repr(valor)) if isinstance(valor, float) else (nome, valor)
+                    for nome, valor in self._linhas_choke(calculo.resultado, com_fora=True)]
+        return [(nome, repr(valor)) for nome, valor in linhas_saidas(calculo.resultado, self.t)]
+
+    def _linhas_choke(self, res: Abertura, com_fora: bool = False) -> list[tuple[str, float | str]]:
+        t = self.t
+        linhas: list[tuple[str, float | str]] = [(t("ui.chk.res.v_c"), res.v_c),
+                                                 (t("ui.chk.res.carga_g_s"), res.carga_g_s)]
+        if res.abertura is not None:
+            linhas.append((t("ui.chk.res.abertura"), res.abertura))
+        elif com_fora:
+            linhas.append((t("ui.chk.res.abertura"), t("ui.chk.fora")))
+        return linhas
+
+    # ---- as abas Model, Results e Charts -------------------------------------------------------------
+    def _mostrar_vistas(self, analise: Analise | None) -> None:
+        """O desenho e os gráficos (só da erosão) e a tabela de resultados da análise selecionada. O desenho e os
+        gráficos refazem-se só quando a análise, as entradas ou o cálculo mudam (o gráfico custa uma varredura)."""
+        calculo = self.calculo_valido(analise)
+        caso = None
+        if analise is not None and analise.tipo == an.TIPO_EROSAO and an.erro_das_entradas(analise) is None:
+            caso = Caso.de_dict(analise.entradas)
+        chave = (analise.id if analise else None, json.dumps(analise.entradas, sort_keys=True, default=repr)
+                 if analise else None, calculo.versao if calculo else None)
+        if chave != self._chave_vistas:
+            self._chave_vistas = chave
+            self.vista_modelo.mostrar(caso)
+            self.graficos.definir_caso(caso, caso is not None and calculo is not None)
+        t = self.t
+        if calculo is None:
+            self.resultados.definir({}, (t("ui.resultados.posicao"), t("ui.resultados.valor")))
+        elif analise.tipo == an.TIPO_CHOKE:
+            self.resultados.definir({t("ui.analise.tipo.choke_abertura"): self._linhas_choke(calculo.resultado)},
+                                    (t("ui.resultados.grandeza"), t("ui.resultados.valor")))
+        else:
+            self._mostrar_resultado(calculo.resultado)
 
     def _mostrar_resultado(self, resultado: Resultado) -> None:
         t = self.t
@@ -527,19 +766,217 @@ class MainWindow(QMainWindow):
              t("ui.resultados.intermediarios"): linhas_intermediarios(resultado, t)},
             (t("ui.resultados.grandeza"), t("ui.resultados.valor")))
 
-    # ---- as janelas -----------------------------------------------------------------------------
-    def abrir_choke(self) -> None:
-        """A abertura mínima de choke: uma ferramenta à parte, sem caso no projeto (as entradas não são gravadas)."""
-        self.dialogo_aberto = JanelaChoke(self.t, self._ao_calcular_choke, self)
-        self.dialogo_aberto.open()  # modal sem bloquear o laço de eventos (as réguas usam o mesmo caminho)
+    # ---- os cálculos -----------------------------------------------------------------------------
+    def _novo_calculo(self, analise: Analise, resultado) -> Calculo:
+        """Guarda na sessão o cálculo que a janela da análise acabou de fazer com as entradas atuais."""
+        self._versao += 1
+        deps = {d: self.calculos[d].versao for d in analise.depende_de if d in self.calculos}
+        calculo = Calculo(copy.deepcopy(analise.entradas), resultado, None, self._versao, deps)
+        self.calculos[analise.id] = calculo
+        return calculo
 
-    def _ao_calcular_choke(self, resultado: Abertura | None) -> None:
-        """Os avisos da abertura de choke vão ao painel Messages (o último cálculo), como os do cálculo de erosão."""
-        if resultado is None:
+    def _registrar_calculo(self, analise: Analise, calculo: Calculo) -> None:
+        """O que o cálculo diz vai ao painel Messages: o erro, ou os avisos (cada um uma vez) e a linha do registro."""
+        t = self.t
+        nome = self.nome_analise(analise)
+        if calculo.erro is not None:
+            self.mensagens.erro(texto_erro(calculo.erro, t), nome, analise.id)
             return
-        self.mensagens.mostrar_avisos(textos_avisos(resultado.avisos, self.t))
-        self.mensagens.registrar(self.t("ui.log.choke"))
+        self.mensagens.mostrar_avisos(textos_avisos(calculo.avisos, t), nome, analise.id)
+        self.mensagens.registrar(t("ui.log.calculado", nome=nome), origem=nome, id_origem=analise.id)
 
+    def recalcular_analise(self) -> None:
+        """Refaz a conta da análise selecionada com as entradas guardadas e, depois, a das que dependem dela."""
+        analise = self.selecionada()
+        if analise is None or analise.tipo not in an.TIPOS or self.estado(analise) == an.ERRO_ENTRADA:
+            return
+        por_id = self.projeto.por_id()
+        for ident in [analise.id] + an.dependentes(self.projeto.analises, analise.id):
+            alvo = por_id[ident]
+            if alvo.tipo not in an.TIPOS:
+                continue
+            self._versao += 1
+            calculo = an.calcular(alvo, self._versao, self.calculos)
+            self.calculos[ident] = calculo
+            self._registrar_calculo(alvo, calculo)
+        self._atualizar_arvore()
+
+    # ---- as janelas das análises -------------------------------------------------------------------
+    def _guardar_entradas(self, janela: JanelaErosao | JanelaChoke, tipo: str, entradas: dict) -> Analise:
+        """As entradas da janela vão à análise dela; sem análise ainda, ela nasce aqui e entra no fim da cadeia."""
+        analise = self.analise(janela.id_analise)
+        if analise is None:
+            analise = an.nova(tipo, entradas)
+            self.projeto.analises.append(analise)
+            janela.id_analise = analise.id
+            nome = self.nome_analise(analise)
+            self.mensagens.registrar(self.t("ui.log.analise_criada", nome=nome), origem=nome, id_origem=analise.id)
+        else:
+            analise.entradas = copy.deepcopy(entradas)
+        self.id_selecionado = analise.id
+        return analise
+
+    def _erro_da_janela(self, janela: JanelaErosao | JanelaChoke) -> None:
+        analise = self.analise(janela.id_analise)
+        nome, ident = (self.nome_analise(analise), analise.id) if analise is not None else ("", "")
+        if janela.erro is not None:
+            self.mensagens.erro(texto_erro(janela.erro, self.t), nome, ident)
+
+    def _abrir_janela(self, janela: JanelaErosao | JanelaChoke, analise: Analise | None) -> None:
+        janela.id_analise = analise.id if analise is not None else None
+        self.dialogo_aberto = janela
+        janela.open()  # modal sem bloquear o laço de eventos (as réguas usam o mesmo caminho)
+
+    def _avisar_padrao(self, analise: Analise | None) -> bool:
+        """As entradas guardadas não são lidas: a janela abre com as entradas padrão, e o painel diz. Devolve se
+        as guardadas são lidas."""
+        if analise is None or an.erro_das_entradas(analise) is None:
+            return True
+        nome = self.nome_analise(analise)
+        self.mensagens.registrar(self.t("ui.log.entradas_padrao", nome=nome), AVISO, nome, analise.id)
+        return False
+
+    def abrir_erosao(self, analise: Analise | None = None) -> None:
+        """A janela de erosão: de uma análise existente (Edit) ou de uma nova (Tools → New erosion analysis…)."""
+        analise = analise if isinstance(analise, Analise) else None  # o triggered do QAction passa um bool
+        caso = Caso.de_dict(analise.entradas) if self._avisar_padrao(analise) and analise is not None else None
+        janela = JanelaErosao(self.t, caso, None, self)
+        janela.ao_calcular = lambda res, caso_lido: self._ao_calcular_erosao(janela, res, caso_lido)
+        janela.accepted.connect(lambda: self._aceitar_erosao(janela))
+        self._abrir_janela(janela, analise)
+
+    def _ao_calcular_erosao(self, janela: JanelaErosao, resultado: Resultado | None, caso: Caso | None) -> None:
+        if resultado is None or caso is None:
+            self._erro_da_janela(janela)
+            return
+        analise = self._guardar_entradas(janela, an.TIPO_EROSAO, caso.para_dict())
+        self._registrar_calculo(analise, self._novo_calculo(analise, resultado))
+        self._atualizar_arvore()
+
+    def _aceitar_erosao(self, janela: JanelaErosao) -> None:
+        try:
+            caso = janela.ler_caso()
+        except ErroEntrada as erro:
+            janela.erro = erro
+            analise = self.analise(janela.id_analise)
+            nome, ident = (self.nome_analise(analise), analise.id) if analise is not None else ("", "")
+            self.mensagens.erro(self.t("ui.log.nao_guardado", erro=self.t(erro.chave, **erro.params)), nome, ident)
+            return
+        self._guardar_entradas(janela, an.TIPO_EROSAO, caso.para_dict())
+        self._atualizar_arvore()
+
+    def abrir_choke(self, analise: Analise | None = None) -> None:
+        """A janela da abertura mínima de choke: de uma análise existente ou de uma nova."""
+        analise = analise if isinstance(analise, Analise) else None  # o triggered do QAction passa um bool
+        entradas = an.TIPOS[an.TIPO_CHOKE].validar(analise.entradas) \
+            if self._avisar_padrao(analise) and analise is not None else None
+        janela = JanelaChoke(self.t, entradas, None, self)
+        janela.ao_calcular = lambda res: self._ao_calcular_choke(janela, res)
+        janela.accepted.connect(lambda: self._aceitar_choke(janela))
+        self._abrir_janela(janela, analise)
+
+    def _ao_calcular_choke(self, janela: JanelaChoke, resultado: Abertura | None) -> None:
+        if resultado is None:
+            self._erro_da_janela(janela)
+            return
+        analise = self._guardar_entradas(janela, an.TIPO_CHOKE, janela.ler())
+        self._registrar_calculo(analise, self._novo_calculo(analise, resultado))
+        self._atualizar_arvore()
+
+    def _aceitar_choke(self, janela: JanelaChoke) -> None:
+        self._guardar_entradas(janela, an.TIPO_CHOKE, janela.ler())
+        self._atualizar_arvore()
+
+    # ---- as ações do menu Edit ----------------------------------------------------------------------
+    def editar_analise(self) -> None:
+        analise = self.selecionada()
+        if analise is None:
+            return
+        if analise.tipo == an.TIPO_EROSAO:
+            self.abrir_erosao(analise)
+        elif analise.tipo == an.TIPO_CHOKE:
+            self.abrir_choke(analise)
+
+    def _ao_duplo_clique(self, item: QTreeWidgetItem, _coluna: int) -> None:
+        if item is not self.item_raiz:
+            self.editar_analise()
+
+    def _menu_contexto(self, posicao: QPoint) -> None:
+        item = self.arvore.itemAt(posicao)
+        if item is None or item is self.item_raiz:
+            return
+        self.arvore.setCurrentItem(item)
+        menu = QMenu(self)
+        for acao in self.acoes_analise:
+            menu.addAction(acao)
+        menu.popup(self.arvore.viewport().mapToGlobal(posicao))
+        self.menu_aberto = menu  # as réguas leem as ações do menu
+
+    def duplicar_analise(self) -> None:
+        """A cópia entra logo abaixo do original, com as mesmas entradas, sem cálculo e com o nome automático."""
+        analise = self.selecionada()
+        if analise is None:
+            return
+        copia = an.duplicar(analise, self.projeto.por_id())
+        self.projeto.analises.insert(self.projeto.analises.index(analise) + 1, copia)
+        self.id_selecionado = copia.id
+        nome = self.nome_analise(copia)
+        self.mensagens.registrar(self.t("ui.log.duplicada", original=self.nome_analise(analise), nome=nome),
+                                 origem=nome, id_origem=copia.id)
+        self._atualizar_arvore()
+
+    def _pedir_nome(self, atual: str) -> str | None:
+        """A pergunta do nome (isolada para as réguas). None = cancelou."""
+        texto, ok = QInputDialog.getText(self, self.t("ui.dlg.renomear_titulo"), self.t("ui.dlg.renomear_texto"),
+                                         QLineEdit.EchoMode.Normal, atual)
+        return texto if ok else None
+
+    def renomear_analise(self) -> None:
+        """O nome novo; vazio volta ao nome automático."""
+        analise = self.selecionada()
+        if analise is None:
+            return
+        antigo = self.nome_analise(analise)
+        novo = self._pedir_nome(analise.nome)
+        if novo is None or novo.strip() == analise.nome:
+            return
+        analise.nome = novo.strip()
+        nome = self.nome_analise(analise)
+        self.mensagens.registrar(self.t("ui.log.renomeada", antigo=antigo, nome=nome), origem=nome,
+                                 id_origem=analise.id)
+        self._atualizar_arvore()
+
+    def _confirmar_apagar(self, nome: str) -> bool:
+        """A pergunta antes de apagar (isolada para as réguas)."""
+        resposta = QMessageBox.question(self, self.t("ui.dlg.apagar_titulo"), self.t("ui.dlg.apagar_texto", nome=nome),
+                                        QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+                                        QMessageBox.StandardButton.No)
+        return resposta == QMessageBox.StandardButton.Yes
+
+    def apagar_analise(self) -> None:
+        """Apaga a análise selecionada, depois de perguntar. Uma análise de que outras dependem não se apaga: o
+        painel Messages diz quais apagar antes."""
+        analise = self.selecionada()
+        if analise is None:
+            return
+        nome = self.nome_analise(analise)
+        por_id = self.projeto.por_id()
+        dependem = [self.nome_analise(por_id[d]) for d in an.dependentes(self.projeto.analises, analise.id)]
+        if dependem:
+            self.mensagens.erro(self.t("ui.log.apagar_recusado", nome=nome, dependentes=", ".join(dependem)),
+                                nome, analise.id)
+            return
+        if not self._confirmar_apagar(nome):
+            return
+        indice = self.projeto.analises.index(analise)
+        del self.projeto.analises[indice]
+        self.calculos.pop(analise.id, None)
+        restantes = self.projeto.analises
+        self.id_selecionado = restantes[min(indice, len(restantes) - 1)].id if restantes else None
+        self.mensagens.registrar(self.t("ui.log.apagada", nome=nome))
+        self._atualizar_arvore()
+
+    # ---- as outras janelas --------------------------------------------------------------------------
     def abrir_exemplo(self) -> None:
         self.dialogo_aberto = JanelaExemplo(self)
         self.dialogo_aberto.open()  # modal sem bloquear o laço de eventos (as réguas usam o mesmo caminho)

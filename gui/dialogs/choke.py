@@ -2,10 +2,14 @@
 mistura a montante e a jusante, a carga de areia com a unidade, o botão Calcular, o resultado (V_c, a carga em
 g/s, a abertura mínima e a faixa de operação) e a tabela de orientação com a célula usada marcada.
 
-Herda JanelaAcessivel (as regras A–H de docs/ARQUITETURA.md): uma página só, que rola; o botão Close fixo no pé;
+Herda JanelaAcessivel (as regras A–H de docs/ARQUITETURA.md): uma página só, que rola; OK/Cancel fixos no pé;
 formulários em molduras alinhados entre si; textos longos com rotulo_longo. A conta é do domínio
 (core.dnv.choke_abertura.calcular); aqui só se lê a tela, chama-se o domínio e mostra-se o resultado em repr. Os
 avisos vão ao painel Messages da janela principal pelo `ao_calcular`; esta janela diz quantos são.
+
+A janela edita UMA análise do projeto (D-2026-12-18-5): nasce com as entradas guardadas dela (`entradas`, as
+chaves de `choke_abertura.calcular`); o Calcular e o OK as devolvem à janela principal, que as guarda no projeto.
+O motivo de uma entrada recusada fica em `erro` (a janela principal o leva ao painel Messages).
 """
 from __future__ import annotations
 
@@ -16,7 +20,6 @@ from PyQt6.QtGui import QFont
 from PyQt6.QtWidgets import (
     QAbstractItemView,
     QComboBox,
-    QDialogButtonBox,
     QDoubleSpinBox,
     QFormLayout,
     QGroupBox,
@@ -54,12 +57,14 @@ CARGA = ("carga", "ui.chk.carga", 9, 0.0, 1.0e9, 0.05)
 
 
 class JanelaChoke(JanelaAcessivel):
-    def __init__(self, t: Tradutor, ao_calcular: AoCalcularChoke | None = None,
-                 parent: QWidget | None = None) -> None:
-        super().__init__(t("ui.chk.titulo"), parent, botoes=QDialogButtonBox.StandardButton.Close)
+    def __init__(self, t: Tradutor, entradas: dict[str, float | str] | None = None,
+                 ao_calcular: AoCalcularChoke | None = None, parent: QWidget | None = None) -> None:
+        super().__init__(t("ui.chk.titulo"), parent)  # OK/Cancel (o padrão da JanelaAcessivel)
         self.t = t
         self.ao_calcular = ao_calcular
         self.resultado: ca.Abertura | None = None
+        self.erro: ErroEntrada | None = None  # o motivo da última entrada recusada (vai ao painel Messages)
+        self.id_analise: str | None = None  # a análise do projeto que esta janela edita (None = ainda nenhuma)
         self.caixas: dict[str, QDoubleSpinBox] = {}
         self.formularios: list[QFormLayout] = []
         pagina = QWidget()
@@ -94,6 +99,8 @@ class JanelaChoke(JanelaAcessivel):
         coluna.addStretch(1)
         self.definir_conteudo(pagina)
         self.unidade.currentIndexChanged.connect(self._atualizar_unidade)
+        if entradas is not None:
+            self.preencher(**entradas)
         self._atualizar_unidade()
         self.botao_calcular.clicked.connect(self.calcular)
 
@@ -175,8 +182,10 @@ class JanelaChoke(JanelaAcessivel):
             combo.setCurrentIndex(indice)
 
     # ---- a tela ↔ as entradas -------------------------------------------------------------------
-    def preencher(self, p1: float, p2: float, rho1: float, rho2: float, carga: float, unidade: str) -> None:
-        for nome, valor in (("p1", p1), ("p2", p2), ("rho1", rho1), ("rho2", rho2), ("carga", carga)):
+    def preencher(self, p1_bara: float, p2_bara: float, rho1_m: float, rho2_m: float, carga: float,
+                  unidade: str) -> None:
+        """As entradas com os nomes do domínio (os de `ler` e os guardados na análise)."""
+        for nome, valor in (("p1", p1_bara), ("p2", p2_bara), ("rho1", rho1_m), ("rho2", rho2_m), ("carga", carga)):
             self.caixas[nome].setValue(valor)
         self._escolher(self.unidade, unidade)
 
@@ -208,12 +217,14 @@ class JanelaChoke(JanelaAcessivel):
             res = ca.calcular(**self.ler())
         except ErroEntrada as erro:
             self.resultado = None
+            self.erro = erro
             self._marcar(None)
             self.situacao.setText(texto_erro(erro, self.t))
             if self.ao_calcular is not None:
                 self.ao_calcular(None)
             return
         self.resultado = res
+        self.erro = None
         t = self.t
         linhas: list[tuple[str, float]] = [(t("ui.chk.res.v_c"), res.v_c), (t("ui.chk.res.carga_g_s"), res.carga_g_s)]
         if res.abertura is not None:

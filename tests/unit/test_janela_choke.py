@@ -48,9 +48,20 @@ def test_calcular_pela_tela(janela_principal, qapp, entradas):
     assert dialogo.celula_marcada == (res.linha, res.coluna)
     assert dialogo.guia.item(res.linha, res.coluna).text() == f"{res.abertura!r} %"
     assert dialogo.guia.item(res.linha, res.coluna).font().bold()
-    painel = janela_principal.mensagens.avisos.toPlainText().splitlines()
-    assert painel == ["WARNINGS (last calculation):"] + [f"- {x}" for x in textos_avisos(res.avisos, t)]
-    assert janela_principal.mensagens.registro.toPlainText().splitlines()[-1] == t("ui.log.choke")
+    # o cálculo virou uma análise do projeto, calculada e selecionada, com as entradas da tela
+    analises = janela_principal.projeto.analises
+    assert [(a.tipo, a.entradas) for a in analises] == [("choke_abertura", dialogo.ler())]
+    analise = analises[0]
+    assert janela_principal.id_selecionado == analise.id and janela_principal.estado(analise) == "calculada"
+    nome = janela_principal.nome_analise(analise)
+    mensagens = janela_principal.mensagens.mensagens
+    assert [m.texto for m in mensagens if m.gravidade == "aviso"] == textos_avisos(res.avisos, t)
+    assert (mensagens[-1].texto, mensagens[-1].origem, mensagens[-1].id_origem) == \
+        (t("ui.log.calculado", nome=nome), nome, analise.id)
+    # a aba Results e o Properties mostram os mesmos números, em repr
+    assert _tabela(janela_principal.resultados.tabela) == lido
+    titulo = t("ui.prop.grupo.resultados")
+    assert [(r, janela_principal.propriedades.valor(titulo, r)) for r, _ in lido] == lido
     dialogo.close()
 
 
@@ -76,8 +87,11 @@ def test_acima_da_tabela_nao_da_abertura(janela_principal, qapp):
                                        (t("ui.chk.res.carga_g_s"), repr(res.carga_g_s))]
     assert dialogo.faixa.text() == t("ui.chk.fora")
     assert dialogo.celula_marcada is None
-    painel = janela_principal.mensagens.avisos.toPlainText().splitlines()
-    assert painel[1:] == [f"- {x}" for x in textos_avisos(res.avisos, t)]
+    painel = [m.texto for m in janela_principal.mensagens.mensagens if m.gravidade == "aviso"]
+    assert painel == textos_avisos(res.avisos, t)
+    # no Properties, a abertura diz que não há
+    titulo = t("ui.prop.grupo.resultados")
+    assert janela_principal.propriedades.valor(titulo, t("ui.chk.res.abertura")) == t("ui.chk.fora")
     dialogo.close()
 
 
@@ -91,7 +105,39 @@ def test_erro_de_entrada_aparece_na_janela(janela_principal, qapp):
     assert dialogo.resultado is None and dialogo.tabela.rowCount() == 0 and dialogo.celula_marcada is None
     assert dialogo.faixa.text() == ""
     assert dialogo.situacao.text() and "⟦" not in dialogo.situacao.text()
+    # o erro também vai ao painel Messages, com a análise de origem; as entradas recusadas não foram guardadas
+    analise = janela_principal.projeto.analises[0]
+    ultima = janela_principal.mensagens.mensagens[-1]
+    assert (ultima.gravidade, ultima.texto, ultima.id_origem) == ("erro", dialogo.situacao.text(), analise.id)
+    assert analise.entradas["p1_bara"] == 100.0
     dialogo.close()
+
+
+def test_entradas_guardadas_voltam_na_janela(janela_principal, qapp):
+    """OK guarda as entradas na análise (a dívida CHOKE-PARAMETROS-PROJETO); Edit inputs… reabre com elas; Cancel
+    numa análise nova não cria nada."""
+    dialogo = _abrir(janela_principal, qapp)
+    dialogo.reject()
+    qapp.processEvents()
+    assert janela_principal.projeto.analises == []
+    dialogo = _abrir(janela_principal, qapp)
+    entradas = (30.0, 20.0, 600.0, 400.0, 10.0, "ton_ano")
+    dialogo.preencher(*entradas)
+    dialogo.accept()
+    qapp.processEvents()
+    analise = janela_principal.projeto.analises[0]
+    esperado = dict(zip(("p1_bara", "p2_bara", "rho1_m", "rho2_m", "carga", "unidade"), entradas))
+    assert analise.entradas == esperado and janela_principal.estado(analise) == "nao_calculada"
+    assert janela_principal.isWindowModified()
+    janela_principal.acao_editar.trigger()
+    qapp.processEvents()
+    dialogo = janela_principal.dialogo_aberto
+    assert dialogo.id_analise == analise.id and dialogo.ler() == esperado
+    dialogo.close()
+    janela_principal.acao_recalcular.trigger()
+    qapp.processEvents()
+    assert janela_principal.estado(analise) == "calculada"
+    assert janela_principal.calculos[analise.id].resultado == choke_abertura.calcular(*entradas)
 
 
 def test_unidade_da_carga_acompanha_a_escolha(janela_principal, qapp):

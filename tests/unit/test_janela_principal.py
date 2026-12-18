@@ -36,10 +36,14 @@ def test_resultados_selecionaveis(janela_principal):
 
 
 def test_avisos_uma_vez(janela_principal):
-    mostradas = janela_principal.mensagens.mostrar_avisos(["a", "b", "a", "", "c", "b"])
+    painel = janela_principal.mensagens
+    painel.limpar()
+    mostradas = painel.mostrar_avisos(["a", "b", "a", "", "c", "b"], "Erosion 1", "id1")
     assert mostradas == ["a", "b", "c"]
-    texto = janela_principal.mensagens.avisos.toPlainText().splitlines()
-    assert texto == ["WARNINGS (last calculation):", "- a", "- b", "- c"]
+    assert [(m.gravidade, m.origem, m.id_origem, m.texto) for m in painel.mensagens] == \
+        [("aviso", "Erosion 1", "id1", x) for x in "abc"]
+    assert [painel.tabela.item(i, 3).text() for i in range(painel.tabela.rowCount())] == ["a", "b", "c"]
+    assert {painel.tabela.item(i, 1).text() for i in range(3)} == {janela_principal.t("ui.msg.gravidade.aviso")}
 
 
 def test_geometria_volta(qapp, tmp_path):

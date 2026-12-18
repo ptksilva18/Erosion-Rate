@@ -65,8 +65,15 @@ def test_calcular_pela_tela(janela_principal, qapp):
     painel = janela_principal.resultados
     assert painel.variavel.count() == 2
     assert _tabela(painel.tabela) == [(n, repr(v)) for n, v in linhas_saidas(res, t)]
-    # o caso calculado foi ao projeto
-    assert janela_principal.projeto.dados["caso_erosao"] == caso.para_dict()
+    # o caso calculado foi ao projeto: uma análise de erosão com as entradas da tela, calculada e selecionada
+    analises = janela_principal.projeto.analises
+    assert [(a.tipo, a.entradas) for a in analises] == [("erosao", caso.para_dict())]
+    assert janela_principal.id_selecionado == analises[0].id == dialogo.id_analise
+    assert janela_principal.estado(analises[0]) == "calculada"
+    # o Properties mostra os mesmos resultados, em repr
+    titulo = t("ui.prop.grupo.resultados")
+    for nome, valor in linhas_saidas(res, t):
+        assert janela_principal.propriedades.valor(titulo, nome) == repr(valor)
     dialogo.close()
 
 
@@ -81,10 +88,15 @@ def test_avisos_vao_ao_painel_messages(janela_principal, qapp):
     qapp.processEvents()
     textos = textos_avisos(calcular(caso).avisos, janela_principal.t)
     assert textos, "o caso escolhido não tem aviso — a régua não provaria nada"
-    painel = janela_principal.mensagens.avisos.toPlainText().splitlines()
+    analise = janela_principal.projeto.analises[0]
+    nome = janela_principal.nome_analise(analise)
+    painel = [(m.origem, m.id_origem, m.texto) for m in janela_principal.mensagens.mensagens if m.gravidade == "aviso"]
     print(f"avisos no painel: {painel}")
-    assert painel == ["WARNINGS (last calculation):"] + [f"- {x}" for x in textos]
+    assert painel == [(nome, analise.id, x) for x in textos]
     assert str(len(textos)) in dialogo.situacao.text()
+    # os mesmos avisos no Properties
+    titulo = janela_principal.t("ui.prop.grupo.avisos")
+    assert [janela_principal.propriedades.valor(titulo, f"{i}.") for i in range(1, len(textos) + 1)] == textos
     dialogo.close()
 
 
@@ -112,11 +124,20 @@ def test_caso_vai_ao_arquivo_e_volta(janela_principal, qapp, tmp_path):
     janela_principal.novo_projeto()
     janela_principal.abrir_arquivo(caminho)
     qapp.processEvents()
-    dialogo = _abrir(janela_principal, qapp)
+    # abrir não recalcula: a análise volta selecionada e «não calculada»; Edit inputs… abre a janela dela
+    analise = janela_principal.projeto.analises[0]
+    assert janela_principal.id_selecionado == analise.id and janela_principal.estado(analise) == "nao_calculada"
+    janela_principal.acao_editar.trigger()
+    qapp.processEvents()
+    dialogo = janela_principal.dialogo_aberto
+    assert dialogo.isVisible() and dialogo.id_analise == analise.id
     assert dialogo.ler_caso() == caso
     dialogo.botao_calcular.click()
     qapp.processEvents()
     assert _tabela(dialogo.tabela) == antes
+    # o cálculo foi para a MESMA análise (nenhuma nova) e ela está calculada
+    assert [a.id for a in janela_principal.projeto.analises] == [analise.id]
+    assert janela_principal.estado(analise) == "calculada"
     dialogo.close()
 
 

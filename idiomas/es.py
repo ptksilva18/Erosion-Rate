@@ -15,23 +15,26 @@ TEXTOS: dict[str, str] = {
     "ui.acao.sair": "&Salir",
     "ui.acao.sobre": "A&cerca de",
     "ui.acao.exemplo": "Ventana de ejemplo…",
-    "ui.acao.erosao": "Cálculo de erosión…",
-    "ui.acao.choke": "Apertura mínima del estrangulador…",
+    "ui.acao.erosao": "Nuevo análisis de erosión…",
+    "ui.acao.choke": "Nuevo análisis de apertura mínima del estrangulador…",
+    "ui.acao.editar": "Editar &entradas…",
+    "ui.acao.recalcular": "&Recalcular",
+    "ui.acao.duplicar": "&Duplicar",
+    "ui.acao.renomear": "Re&nombrar…",
+    "ui.acao.apagar": "&Eliminar",
     "ui.dock.projeto": "Proyecto",
     "ui.dock.propriedades": "Propiedades",
     "ui.dock.mensagens": "Mensajes",
     "ui.aba.modelo": "Modelo",
     "ui.aba.resultados": "Resultados",
-    "ui.projeto_vazio": "(proyecto vacío)",
-    "ui.selecione_objeto": "Seleccione un objeto para editar sus propiedades.",
+    "ui.selecione_objeto": "Seleccione un análisis en el árbol del proyecto para ver sus propiedades.",
     "ui.status.pronto": "Listo",
     "ui.status.projeto": "Proyecto: {nome}",
     "ui.status.unidades": "Unidades: {unidades}",
     "ui.log.novo": "Proyecto nuevo.",
     "ui.log.aberto": "Abierto {caminho}.",
     "ui.log.salvo": "Guardado {caminho}.",
-    "ui.log.calculado": "Calculado: {componente}.",
-    "ui.log.choke": "Calculada: apertura mínima del estrangulador.",
+    "ui.log.calculado": "Calculado: {nome}.",
     "ui.log.idioma": "Idioma: {nome}.",
     "ui.dlg.abrir": "Abrir proyecto",
     "ui.dlg.salvar": "Guardar proyecto",
@@ -41,8 +44,27 @@ TEXTOS: dict[str, str] = {
     "ui.dlg.alteracoes_titulo": "Cambios sin guardar",
     "ui.dlg.alteracoes_texto": "El proyecto {nome} tiene cambios que no se han guardado. ¿Guardarlos antes de "
                                "continuar?",
-    "ui.log.caso_ilegivel": "El caso de erosión de este archivo no se pudo leer ({erro}). Se mantiene intacto en "
-                            "el archivo hasta que se confirme un caso nuevo en la ventana del cálculo de erosión.",
+    "ui.log.entradas_ilegiveis": "Las entradas guardadas de {nome} no se pudieron leer ({erro}). Se mantienen "
+                                 "intactas en el archivo hasta que se confirmen entradas nuevas en su ventana.",
+    "ui.log.tipo_desconhecido": "{nome}: esta versión no conoce el tipo de análisis \"{tipo}\". Se mantiene intacto "
+                                "en el archivo.",
+    "ui.log.entradas_padrao": "La ventana de {nome} se abrió con las entradas predeterminadas, porque las entradas "
+                              "guardadas no se pudieron leer. Las guardadas siguen en el proyecto hasta que pulse "
+                              "OK o Calcular.",
+    "ui.log.migrado": "El archivo usaba el formato de proyecto {antigo} y se leyó como formato {novo}. El archivo "
+                      "en el disco no cambia hasta que lo guarde; entonces se escribe en el formato {novo}.",
+    "ui.log.analise_criada": "Nuevo análisis: {nome}.",
+    "ui.log.duplicada": "{original} duplicado como {nome}.",
+    "ui.log.renomeada": "{antigo} renombrado como {nome}.",
+    "ui.log.apagada": "Eliminado: {nome}.",
+    "ui.log.apagar_recusado": "{nome} no se puede eliminar porque otros análisis dependen de él: {dependentes}. "
+                              "Elimine esos primero.",
+    "ui.log.nao_guardado": "Las entradas no se guardaron: {erro}",
+    "ui.dlg.renomear_titulo": "Renombrar análisis",
+    "ui.dlg.renomear_texto": "Nombre (vacío = el nombre automático):",
+    "ui.dlg.apagar_titulo": "Eliminar análisis",
+    "ui.dlg.apagar_texto": "¿Eliminar {nome} del proyecto? Sus entradas salen del proyecto; el archivo en el disco "
+                           "solo cambia cuando lo guarde.",
     "ui.sobre.titulo": "Acerca de",
     "ui.sobre.texto": "{nome}\nErosión por partículas de arena en componentes de tubería.\nVersión del modelo: "
                       "{versao}.\nLa referencia de cálculo y los términos de uso están en el archivo README del "
@@ -53,16 +75,69 @@ TEXTOS: dict[str, str] = {
     "ui.resultados.grandeza": "Magnitud",
     "ui.resultados.saidas": "Erosión",
     "ui.resultados.intermediarios": "Valores intermedios",
-    "ui.msg.titulo_avisos": "ADVERTENCIAS (último cálculo):",
-    "ui.msg.nenhum": "ninguna",
-    "ui.msg.avisos": "Advertencias",
-    "ui.msg.registro": "Registro",
-    "ui.caso.no_arvore": "Caso de erosión: {componente}",
+    "ui.msg.filtro": "Mostrar:",
+    "ui.msg.filtro.todas": "Todos",
+    "ui.msg.filtro.info": "Información",
+    "ui.msg.filtro.aviso": "Advertencias",
+    "ui.msg.filtro.erro": "Errores",
+    "ui.msg.gravidade.info": "Info",
+    "ui.msg.gravidade.aviso": "Advertencia",
+    "ui.msg.gravidade.erro": "Error",
+    "ui.msg.col.hora": "Hora",
+    "ui.msg.col.gravidade": "Gravedad",
+    "ui.msg.col.origem": "Origen",
+    "ui.msg.col.texto": "Mensaje",
+    "ui.msg.copiar": "Copiar",
+    "ui.msg.exportar": "Exportar…",
+    "ui.msg.limpar": "Borrar",
+    "ui.msg.exportar_titulo": "Exportar mensajes",
+    "ui.msg.exportar_filtro": "Archivo de texto (*.txt)",
+    "ui.msg.erro_exportar": "No se pudo exportar {nome}: {erro}",
+    "ui.msg.exportado": "Mensajes exportados a {caminho}.",
+    # ---- análisis (árbol del proyecto y Properties) ----
+    "ui.arvore.col.nome": "Nombre",
+    "ui.arvore.col.estado": "Estado",
+    "ui.analise.tipo.erosao": "Erosión",
+    "ui.analise.tipo.choke_abertura": "Apertura mínima del estrangulador",
+    "ui.analise.nome.erosao": "Erosión {n} — {componente}",
+    "ui.analise.nome.automatico": "{tipo} {n}",
+    "ui.analise.nome.desconhecido": "Análisis {n} de tipo desconocido \"{tipo}\"",
+    "ui.analise.estado.nao_calculada": "No calculado",
+    "ui.analise.estado.calculada": "Calculado",
+    "ui.analise.estado.desatualizada": "Desactualizado",
+    "ui.analise.estado.erro_entrada": "Error de entrada",
+    "ui.analise.estado.erro_calculo": "Error de cálculo",
+    "ui.analise.estado.tipo_desconhecido": "Tipo desconocido",
+    "ui.analise.motivo.tipo": "Esta versión no conoce el tipo de análisis \"{tipo}\". Se mantiene intacto en el "
+                              "archivo.",
+    "ui.analise.motivo.desatualizada": "Las entradas, o un análisis del que depende, cambiaron después del último "
+                                       "cálculo. Recalcule para actualizar los resultados.",
+    "ui.prop.grupo.projeto": "Proyecto",
+    "ui.prop.grupo.analise": "Análisis",
+    "ui.prop.grupo.entradas": "Entradas",
+    "ui.prop.grupo.resultados": "Resultados",
+    "ui.prop.grupo.avisos": "Advertencias (último cálculo)",
+    "ui.prop.grupo.cadeia": "Cadena",
+    "ui.prop.tipo": "Tipo:",
+    "ui.prop.nome": "Nombre:",
+    "ui.prop.estado": "Estado:",
+    "ui.prop.motivo": "Motivo:",
+    "ui.prop.arquivo": "Archivo:",
+    "ui.prop.sem_arquivo": "(todavía no guardado)",
+    "ui.prop.unidades": "Unidades:",
+    "ui.prop.n_analises": "Análisis:",
+    "ui.prop.depende_de": "Depende de:",
+    "ui.prop.usada_por": "Usado por:",
+    "ui.prop.nenhuma": "ninguno",
+    "ui.prop.sim": "sí",
+    "ui.prop.nao": "no",
+    "ui.prop.nao_informado": "no informado",
     "ui.aba.graficos": "Gráficos",
     "ui.exportar.filtro": "Imagen PNG (*.png);;Dibujo SVG (*.svg);;Documento PDF (*.pdf)",
     # ---- pestaña Modelo (dibujo del componente) ----
     "ui.des.titulo": "{componente} — dibujo acotado",
-    "ui.des.sem_caso": "Todavía no hay caso de erosión: abra Herramientas → Cálculo de erosión… para definir uno.",
+    "ui.des.sem_caso": "Ningún análisis de erosión seleccionado. Seleccione uno en el árbol del proyecto, o cree "
+                       "uno en Herramientas → Nuevo análisis de erosión…",
     "ui.des.erro": "No se puede hacer el dibujo: {erro}",
     "ui.des.ajustar": "Ajustar a la vista",
     "ui.des.exportar": "Exportar…",
@@ -121,7 +196,8 @@ TEXTOS: dict[str, str] = {
     "ui.graf.espessura": "Sobreespesor de erosión:",
     "ui.graf.horizonte": "Período:",
     "ui.graf.desenhar": "Dibujar",
-    "ui.graf.sem_caso": "Todavía no hay caso de erosión: abra Herramientas → Cálculo de erosión… para definir uno.",
+    "ui.graf.sem_caso": "Ningún análisis de erosión seleccionado. Seleccione uno en el árbol del proyecto, o cree "
+                        "uno en Herramientas → Nuevo análisis de erosión…",
     "ui.graf.aperte_desenhar": "Pulse Dibujar para calcular y trazar este caso.",
     "ui.graf.erro": "No se puede trazar el gráfico: {erro}",
     "ui.graf.curva_modelo": "Modelo de erosión",
@@ -369,23 +445,23 @@ TEXTOS: dict[str, str] = {
     "param.mu_g": "viscosidad del gas",
     "param.ppmv": "concentración de partículas",
     # ---- advertencias ----
-    "aviso.fora_tabela_4_1": "El parámetro {param} ({valor:.6g} {unidade}) está fuera del rango de aplicación "
-                             "del modelo [{minimo:g}, {maximo:g}] {unidade}.",
-    "aviso.reducao_angulo": "El ángulo de la reducción {valor:g}° está fuera del rango de validez del modelo "
-                            "[{minimo:g}, {maximo:g}]°.",
+    "aviso.fora_tabela_4_1": "El parámetro {param} ({valor!r} {unidade}) está fuera del rango de aplicación "
+                             "del modelo [{minimo!r}, {maximo!r}] {unidade}.",
+    "aviso.reducao_angulo": "El ángulo de la reducción {valor!r}° está fuera del rango de validez del modelo "
+                            "[{minimo!r}, {maximo!r}]°.",
     "aviso.solda_angulo_padrao": "Ángulo de impacto en la soldadura desconocido: se usó el valor conservador "
-                                 "{valor:g}°.",
+                                 "{valor!r}°.",
     "aviso.modelo_so_aco": "Este modelo se estableció para acero; el material «{material}» está fuera de su base.",
-    "aviso.sonda_angulo": "El ángulo de la sonda {valor:g}° está fuera del rango del modelo "
-                          "[{minimo:g}, {maximo:g}]°.",
-    "aviso.sonda_inversa_v_baixa": "Velocidad de flujo {valor:.4g} m/s por debajo de {minimo:g} m/s: no debe "
+    "aviso.sonda_angulo": "El ángulo de la sonda {valor!r}° está fuera del rango del modelo "
+                          "[{minimo!r}, {maximo!r}]°.",
+    "aviso.sonda_inversa_v_baixa": "Velocidad de flujo {valor!r} m/s por debajo de {minimo!r} m/s: no debe "
                                    "usarse el caudal de arena obtenido de la lectura de la sonda.",
-    "aviso.flexivel_r_maximo": "Radio de curvatura de {valor:.4g} diámetros por encima de {maximo:g}: el modelo "
+    "aviso.flexivel_r_maximo": "Radio de curvatura de {valor!r} diámetros por encima de {maximo!r}: el modelo "
                                "de codo no se aplica a la tubería flexible.",
     "aviso.choke_incerteza": "El modelo de la galería del estrangulador no es más preciso que un factor "
-                             "±{fator:g} en la tasa de erosión prevista.",
-    "aviso.choke_vc_fora": "Velocidad de estrangulamiento {valor:.4g} m/s por encima de la tabla de orientación "
-                           "({maximo:g} m/s).",
+                             "±{fator!r} en la tasa de erosión prevista.",
+    "aviso.choke_vc_fora": "Velocidad de estrangulamiento {valor!r} m/s por encima de la tabla de orientación "
+                           "({maximo!r} m/s).",
     "aviso.choke_exemplo": "La orientación de apertura del estrangulador es un ejemplo; ajústela a las "
                            "recomendaciones del fabricante.",
     # ---- errores ----
@@ -402,9 +478,9 @@ TEXTOS: dict[str, str] = {
     "erro.sem_escoamento": "No hay flujo: líquido y gas son ambos cero.",
     "erro.falta_propriedade": "La propiedad {nome} es obligatoria para una fase que fluye.",
     "erro.black_oil_sem_oleo": "El modelo black oil necesita petróleo (corte de agua menor que 1).",
-    "erro.reynolds_baixo": "Número de Reynolds {re:.4g} demasiado bajo para el modelo (requiere flujo turbulento).",
+    "erro.reynolds_baixo": "Número de Reynolds {re!r} demasiado bajo para el modelo (requiere flujo turbulento).",
     "erro.reducao_d2_maior": "El diámetro aguas abajo D2 ({d2}) debe ser menor que D1 ({d1}).",
-    "erro.gf_carcaca_minimo": "El factor de la carcasa debe ser al menos {minimo:g} (recibido {valor}).",
+    "erro.gf_carcaca_minimo": "El factor de la carcasa debe ser al menos {minimo!r} (recibido {valor}).",
     "erro.ensaio_tamanhos": "Datos de ensayo: {n_u} velocidades para {n_e} pérdidas.",
     "erro.ensaio_poucos": "Datos de ensayo: se necesitan al menos 2 velocidades (recibidas {n}).",
     "erro.ensaio_velocidades_repetidas": "Datos de ensayo: las velocidades deben ser distintas.",

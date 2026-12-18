@@ -5,6 +5,9 @@ Herda JanelaAcessivel (as regras A–H de docs/ARQUITETURA.md): cada aba rola so
 formulários em molduras alinhados entre si (alinhar_formularios), textos longos com rotulo_longo. A conta é do
 domínio (core.dnv.executor); aqui só se lê a tela, chama-se o domínio e mostra-se o resultado. Os avisos do
 cálculo vão ao painel Messages da janela principal (um lugar só), pelo `ao_calcular`; esta janela diz quantos são.
+
+A janela edita UMA análise de erosão do projeto (D-2026-12-18-5): nasce com o caso guardado nela; o Calcular e o OK
+devolvem o caso à janela principal, que o guarda na análise. O motivo de uma entrada recusada fica em `erro`.
 """
 from __future__ import annotations
 
@@ -63,6 +66,8 @@ class JanelaErosao(JanelaAcessivel):
         self.linhas: dict[str, QWidget] = {}
         self.formularios: list[QFormLayout] = []
         self.resultado: Resultado | None = None
+        self.erro: ErroEntrada | None = None  # o motivo da última entrada recusada (vai ao painel Messages)
+        self.id_analise: str | None = None  # a análise do projeto que esta janela edita (None = ainda nenhuma)
         self._form_de: dict[str, QFormLayout] = {}
         self._montar_componente()
         self._montar_fluido()
@@ -245,11 +250,13 @@ class JanelaErosao(JanelaAcessivel):
             res = executor.calcular(caso)
         except ErroEntrada as erro:
             self.resultado = None
+            self.erro = erro
             self.situacao.setText(texto_erro(erro, self.t))
             if self.ao_calcular is not None:
                 self.ao_calcular(None, None)
             return
         self.resultado = res
+        self.erro = None
         linhas = linhas_saidas(res, self.t) + linhas_intermediarios(res, self.t)
         self.tabela.setRowCount(len(linhas))
         for i, (nome, valor) in enumerate(linhas):
