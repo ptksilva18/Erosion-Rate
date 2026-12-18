@@ -11,6 +11,10 @@
   sensibilidade a uma entrada, a perda acumulada e a vida, e a função F(α); exportação em PNG, SVG e PDF; nas três
   línguas. O resultado de outro caso não fica mais na aba Results ao abrir um projeto ou guardar outro caso.
   Nenhum número de erosão mudou (MODEL_VERSION 2).
+- A fase 2 da janela principal: a janela da abertura mínima de choke (Tools → Minimum choke opening…), com a carga
+  em g/s, kg/s ou ton/ano e a tabela de orientação com a célula usada; o gráfico dos ensaios de validação na aba
+  Charts (o programa e o cálculo impresso contra o medido, com o fator 2); os valores medidos dos ensaios entram no
+  acervo (D-2026-12-18-3). Nenhum número de erosão mudou (MODEL_VERSION 2).
 
 ## 2026-12-17
 - A fundação: a árvore em camadas, os documentos de memória, o vigia, o push gate, a catraca, o censo, o alcance

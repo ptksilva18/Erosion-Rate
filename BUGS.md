@@ -308,3 +308,77 @@ a catraca deu PROVA (código vigiado novo, números iguais) e o acervo segue 1 d
 - A captura da janela em português (`arquivos/capturas_fase1/pt_janela.png`, refeita depois da suíte final) mostrou
   a caixa «Gráfico» cortando «Função do ângulo de impacto F(α)» na largura inicial da coluna dos controles: débito
   `GRAF-ESCOLHA-CORTADA` (C); sem conserto nesta sessão.
+
+## §7 — a fase 2 da janela principal: a abertura de choke e o programa contra os ensaios (2026-12-18)
+
+Sobre o 0a88abd (o GitHub depois do roteiro combinado). O dono escolheu a fase 2 no cartão («Fase 2: choke e
+validação») e, noutro cartão, os medidos no acervo («Sim, medido = E'/M_p exato», D-2026-12-18-3). Nenhuma equação
+de erosão mudou: a catraca deu PROVA nos dois commits de domínio (código vigiado mudado ou novo, números iguais).
+
+### §7.1 — a base medida antes
+- A Figura 4-8 (página 45) e as Tabelas E-1 a E-5 (páginas 73–78) lidas nas páginas RENDERIZADAS: a tabela do
+  choke bate com `TABELA_4_8`; os medidos (E', M_p, E'' e a coluna «Measured» da E-4) são os do acervo de agora.
+- A base: `SUITE: PASS passed=211`, catraca OK, acervo 1 de 1 (a do fim da §6).
+
+### §7.2 — o que entrou
+- **A abertura de choke**: `core/dnv/choke_abertura.py` ganhou `calcular` (P1 e P2 em bara × 10^5; a carga em g/s,
+  kg/s × 1000 ou ton/ano × 1000 × 1000 / (3600·24·365), sempre convertida para g/s, a unidade da tabela), `celula`
+  (a linha e a coluna com as fronteiras da D-2026-12-17-2) e o resultado `Abertura`. A janela
+  `gui/dialogs/choke.py` (Tools → Minimum choke opening…) mostra V_c, a carga em g/s e a abertura em `repr`, a
+  faixa «X % a 100 % do Cv máximo», a tabela de orientação com a célula usada em destaque (os cabeçalhos feitos das
+  fronteiras do domínio em `repr`) e uma nota com a fórmula e a leitura das fronteiras; os avisos vão ao painel
+  Messages. As entradas não vão ao projeto: débito `CHOKE-PARAMETROS-PROJETO` (F).
+- **O programa contra os ensaios**: o acervo ganhou os medidos (D-2026-12-18-3); `core/dnv/validacao.py` devolve,
+  para os 17 ensaios (E-1, E-2, E-3, E-5 com F(α) e com F = 1, e os 12 da E-4), o E_L,m do programa, o medido e o
+  cálculo impresso; `gui/graficos/validacao.py` desenha a paridade log-log com a igualdade e o fator 2, como o
+  quarto gráfico da aba Charts («Validation tests»), sem precisar do caso do projeto. Os nomes dos ensaios na tela
+  descrevem o ensaio (curva, gás natural, 4 pol.…) sem o número da tabela (regra 8) e sem a marca da areia.
+- A primeira captura da janela do choke mostrou a tabela de orientação cortada na horizontal e os nomes do
+  resultado cortados: a tabela de orientação passou a ter o tamanho do conteúdo (sem rolagem própria; numa tela
+  estreita rola a página) e a do resultado, a largura do rótulo mais longo e de um `repr` de 24 caracteres, medida
+  uma vez na montagem (o cálculo não muda a página — regra D). No gráfico, a legenda dentro dos eixos cobria pontos
+  em qualquer canto: foi para fora, embaixo da figura (`figure.legend(loc="outside lower center")`).
+
+### §7.3 — o achado: o «±2» da norma contra o medido exato
+- Medido em `arquivos/261218_medidos_apendice_e.py` → `.txt`: com o medido = E'/M_p exato, o programa fica dentro
+  do fator 2 em 13 de 17 ensaios; fora: E-2 2.121796028484691, E-3 2.091823316094678, E-4 caso 7
+  0.4249190107016897 e caso 8 0.47090157975630037. O próprio cálculo impresso da norma, contra o mesmo medido, dá
+  2.114102564102564 (E-2), 2.035714285714286 (E-3) e 0.4583333333333333 (E-4 caso 7): a norma escreve «dentro de
+  ±2» porque divide pelo E'' ARREDONDADO (0.17 / 0.1 = 1.7 na E-2) e arredonda a razão (0.5 na E-4 caso 7).
+- Não é defeito do programa nem se «conserta»: é o resultado mostrado como está (D-2026-12-18-3 proíbe o portão e o
+  ajuste). A leitura do «±2» como fator 2 espera a confirmação do dono: débito `VALIDACAO-FATOR2-LEITURA` (E).
+
+### §7.4 — o que ficou de fora, de propósito
+- O plano era trocar `{valor:.4g}` de `aviso.choke_vc_fora` por `repr`. Medido: 10 chaves de aviso e de erro
+  arredondam assim (`:.4g`, `:.6g`, `:g`); trocar só a do choke deixaria o padrão misturado. Ficou o débito
+  `AVISOS-ARREDONDAM` (C) para as 10 juntas; a tabela do resultado da janela mostra o `repr` de V_c.
+
+### §7.5 — as réguas e as iscas
+- Réguas novas: `tests/unit/test_dnv_equacoes.py` (a carga em g/s refeita com 1000, 1000 e 3600·24·365 literais;
+  `calcular` em 4 casos à mão, um em cada unidade e um acima da tabela; as entradas impossíveis recusadas; P1 = P2
+  dá V_c = 0), `tests/unit/test_janela_choke.py` (pela janela principal: a tabela, a faixa, a célula marcada e o
+  painel Messages contra o `repr` do domínio nas 3 unidades; V_c acima da tabela; o erro de entrada; a unidade da
+  carga; os campos alinhados; a língua), `tests/unit/test_dnv_validacao.py` (os medidos do acervo contra os números
+  da página escritos à mão; o E'' impresso = E'/M_p arredondado; o medido do módulo = E'/M_p exato; os 4 fora do
+  fator 2) e `tests/unit/test_janela_graficos.py::test_validacao_pela_tela_sem_caso` (os dados das séries e o texto
+  contra o `repr` do domínio, sem caso, e a troca de língua). A janela do choke entrou no arnês
+  (`tests/harness_janelas.py`, as 4 telas).
+- **Isca 1** — `choke_abertura.carga_em_g_s` sem o fator g/kg na conversão de ton/ano → `SUITE: FAIL passed=36
+  failed=2` (`arquivos/vigia/isca1`: `test_abertura_choke_unidades_da_janela` e o caso em ton/ano de
+  `test_abertura_choke_calcular_a_mao`).
+- **Isca 2** — `gui/dialogs/choke.py`: o valor do resultado com `:.6g` no lugar do `repr` → `failed=5`
+  (`arquivos/vigia/isca2`).
+- **Isca 3** — `core/dnv/validacao.py`: o medido tomado do E'' impresso no lugar de E'/M_p → `failed=2`
+  (`arquivos/vigia/isca3`: `test_programa_contra_o_medido`, `test_validacao_pela_tela_sem_caso`).
+- **Isca 4** — `gui/graficos/validacao.py`: a série do programa desenhada com o cálculo impresso → `failed=1`
+  (`arquivos/vigia/isca4`).
+- As quatro desfeitas POR CÓPIA, `sha256` conferido: choke_abertura.py `3d5625e8…f04c`, choke.py `25ecbcc9…b038`,
+  validacao.py (core) `f4620b9c…99af`, validacao.py (gui) `6be87938…2ae9`. As pastas `arquivos/vigia/isca1` a
+  `isca3` da §6.4 foram sobrescritas por estas (mesmo nome): os números da §6.4 ficam só no texto dela.
+
+### §7.6 — os números finais
+- `SUITE: PASS passed=229 failed=0` (`arquivos/vigia/fase2_completo`: 211 + 15 do choke + 3 da validação); catraca
+  `registrar --prova` (51 vigiados) e `verificar` OK no Linux, `PLATAFORMA PENDENTE` com `CATRACA_PLATAFORMA=win32`
+  (o dono registra no PC dele); varredura LIMPA (sem a lista de nomes, que mora no PC do dono); acervo registrado
+  depois da D-2026-12-18-3 e OK. Os commits intermediários conferidos numa worktree limpa: 217, 226 e 228 passam,
+  catraca OK em cada um.

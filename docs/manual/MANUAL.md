@@ -101,5 +101,28 @@ uma curva é o mesmo cálculo da janela de erosão, com todos os algarismos — 
 - **Impact angle function F(α)**: a função do ângulo de impacto do material do alvo (dúctil ou frágil), de 0° a
   90°, com o α do caso marcado. Os componentes cujo modelo não usa F(α) (tubo reto, tê cego, solda a jusante)
   dizem isso no lugar do gráfico.
+- **Validation tests**: o programa contra os ensaios medidos que validam a referência de cálculo (17 ensaios:
+  curvas com gás, com ar e com gás e líquido, e a sonda intrusiva). Não usa o caso do projeto: desenha mesmo sem
+  caso. Eixo horizontal: a taxa medida (a profundidade de erosão dividida pela massa de areia do ensaio, exata);
+  eixo vertical: a taxa calculada pelo programa (círculos) e o cálculo que a referência imprime (quadrados
+  vazados), em mm/ton, escala log-log, com a reta da igualdade e as do fator 2. O texto embaixo diz quantos
+  ensaios ficam dentro do fator 2 e, para cada um, o programa, o medido e a razão com todos os algarismos; os
+  ensaios fora do fator 2 vêm marcados.
 - A barra do gráfico volta a vista, aproxima, move e **exporta** em PNG, SVG ou PDF.
 - Os controles da aba ainda não são gravados no arquivo do projeto: ao abrir, voltam aos valores iniciais.
+
+## 8. A abertura mínima de choke (Tools → Minimum choke opening…)
+
+Uma orientação de exemplo para chokes de gaiola: a abertura mínima recomendada, em % do Cv máximo da gaiola, pela
+carga de areia e pela velocidade de estrangulamento. É uma ferramenta à parte: não usa nem altera o caso do projeto.
+
+- **Pressures and mixture densities**: a pressão a montante P1 e a jusante P2 [bara] e as densidades da mistura a
+  montante e a jusante [kg/m³]. P1 menor que P2 é recusado na própria janela.
+- **Sand load**: a unidade (g/s, kg/s ou ton/ano) e a carga. A tabela é lida em g/s: a carga em outra unidade é
+  convertida exatamente (0.1 g/s = 3.1536 ton/ano).
+- **Calculate** mostra a velocidade de estrangulamento V_c = (4·(P1 − P2)/(ρ1,m + ρ2,m))^0.5 [m/s], a carga em g/s
+  e a abertura mínima, com todos os algarismos, e a faixa de operação recomendada («X % a 100 % do Cv máximo»).
+  A tabela de orientação, embaixo, destaca a célula usada. Cada faixa da tabela inclui o limite inferior e exclui
+  o superior; um valor sobre o limite recebe a abertura maior. Acima de 400 m/s a tabela não dá abertura.
+- O aviso de que a orientação é um exemplo (ajuste às recomendações do fabricante do choke) vai ao painel
+  **Messages → Warnings**. **Close** fecha a janela; as entradas não são gravadas no projeto.

@@ -1,0 +1,67 @@
+# Sessão — 2026-12-18 · a fase 2 da janela principal: a abertura de choke e os ensaios de validação
+
+`[MODELO] Claude Opus 5.5` — um modelo só na sessão inteira.
+
+## O pedido (a palavra do dono)
+
+No cartão da próxima fase do plano da janela principal: «Fase 2: choke e validação». No cartão dos medidos:
+«Sim, medido = E'/M_p exato» (D-2026-12-18-3). Commits só locais; o push é dele, depois do roteiro.
+
+## Os números (cada um com o comando e a saída)
+
+As saídas inteiras ficam em `arquivos/vigia/` e `arquivos/261218_*.txt` (fora do git).
+
+```
+$ python scripts/varredura.py --repositorio
+VARREDURA: LIMPA arquivos=150 achados=0 nomes_proibidos=0 (lista ausente) controle_positivo=OK
+$ python scripts/check_fixture_archive.py
+ACERVO: 1 de 1 íntegros · 1 no disco · OK
+$ python scripts/catraca.py verificar
+CATRACA: OK — versão código 2 · registrada 2 · 51 vigiados · 0 mudados · 0 novos · 0 retirados · sistema linux (canônico linux) · referência 684 linhas de número (tests/baselines/gates/catraca_referencia.txt)
+$ python scripts/censo_debitos.py
+abertos = 16 (A:0 B:0 C:4 D:0 E:4 F:8) | fechados = 4 | sem data de medição = 0
+$ python scripts/roda_suite.py coleta --saida arquivos/vigia/fase2_coleta
+COLETA: 229 nós → arquivos/vigia/fase2_coleta/coleta.txt
+$ python scripts/roda_suite.py completo --saida arquivos/vigia/fase2_completo
+SUITE: PASS passed=229 failed=0 errors=0 skipped=0 xfailed=0 quedas=0 limites=0 orfaos_encontrados=0 orfaos_depois=0 tempo=5.0s
+```
+
+- A base: 211 nós (o fim da fase 1). Agora 229: 6 réguas novas do choke no domínio, 9 pela tela, 2 da validação no
+  domínio e 1 pela tela.
+- A catraca: `registrar --prova` duas vezes (o `choke_abertura.py` mudado; o `validacao.py` novo), a referência
+  igual; com `CATRACA_PLATAFORMA=win32`, `PLATAFORMA PENDENTE` — o dono registra no PC dele (o roteiro, §1).
+- O acervo: `check_fixture_archive.py --registrar` DEPOIS da D-2026-12-18-3.
+- O censo fecha contra o anterior: 14 + 4 nascidos − 2 fechados = 16 (`docs/MAPA_DEBITOS.md`).
+- Os commits intermediários numa worktree limpa: `SUITE: PASS passed=217`, `226` e `228`, catraca OK em cada um.
+- `MODEL_VERSION` continua 2: nenhum número de erosão mudou.
+
+## O que entrou
+
+- `core/dnv/choke_abertura.py` — `calcular` (bara, a carga em g/s, kg/s ou ton/ano convertida para g/s), `celula`
+  e o resultado `Abertura`. `gui/dialogs/choke.py` — a janela no menu Tools, com a tabela de orientação e a célula
+  usada em destaque.
+- `tests/baselines/fixture/casos_dnv.json` — os medidos dos ensaios (D-2026-12-18-3). `core/dnv/validacao.py` — o
+  programa, o medido e o cálculo impresso de cada um dos 17 ensaios. `gui/graficos/validacao.py` — a paridade
+  log-log com o fator 2, o 4.º gráfico da aba Charts, sem caso.
+- `idiomas/` — os textos nas três línguas, sem o nome da norma, sem número de tabela, sem marca comercial.
+- As réguas e quatro iscas (BUGS.md §7.5).
+
+## O achado (BUGS.md §7.3)
+
+Com o medido exato, 13 dos 17 ensaios ficam dentro do fator 2; o próprio cálculo impresso da norma sai do fator 2
+em E-2, E-3 e E-4 caso 7, porque a norma divide pelo E'' arredondado. É o resultado mostrado como está; a leitura
+do «±2» espera o dono (`VALIDACAO-FATOR2-LEITURA`).
+
+## A conferência pela tela
+
+`arquivos/261218_confere_roteiro_fase2.py` faz os gestos do roteiro na janela principal real (offscreen) e imprime os
+textos (`arquivos/261218_confere_roteiro_fase2.txt`); o roteiro foi escrito dessa saída. As capturas:
+`arquivos/261218_choke.png`, `arquivos/261218_validacao.png`, `arquivos/261218_validacao_janela.png`. A primeira
+captura de cada uma mostrou um defeito de tela (a tabela de orientação cortada; a legenda sobre os pontos),
+consertado antes do commit (BUGS.md §7.2).
+
+## O que fica aberto
+
+- A referência do Windows (o dono, roteiro §1) e o RESULTADO do roteiro antes do push.
+- Os débitos novos: `JANELA-FASES-3-A-5`, `CHOKE-PARAMETROS-PROJETO`, `AVISOS-ARREDONDAM`,
+  `VALIDACAO-FATOR2-LEITURA`.

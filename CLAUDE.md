@@ -63,5 +63,8 @@ pendente registra-se com `python scripts/catraca.py registrar --plataforma` (só
 janela de erosão no tamanho do print do dono (D-2026-12-18-1) e o nome da norma fora da tela (D-2026-12-18-2)
 (`docs/handoffs/HANDOFF_2026-12-18_persistencia.md`); por cima dela, a fase 1 da janela principal: o desenho cotado
 do componente (`core/geometria/`, `gui/desenhos/`) e os gráficos de sensibilidade, vida e F(α)
-(`core/dnv/sensibilidade.py`, `core/dnv/vida.py`, `gui/graficos/`); a referência da catraca do Windows espera o
-registro no PC do dono (`docs/handoffs/HANDOFF_2026-12-18_fase1.md`, o mais recente).
+(`core/dnv/sensibilidade.py`, `core/dnv/vida.py`, `gui/graficos/`) (`docs/handoffs/HANDOFF_2026-12-18_fase1.md`);
+por cima, a fase 2: a janela da abertura mínima de choke (`gui/dialogs/choke.py`) e o gráfico do programa contra
+os ensaios medidos do Apêndice E (`core/dnv/validacao.py`, `gui/graficos/validacao.py`; os medidos no acervo pela
+D-2026-12-18-3); a referência da catraca do Windows espera o registro no PC do dono
+(`docs/handoffs/HANDOFF_2026-12-18_fase2.md`, o mais recente).

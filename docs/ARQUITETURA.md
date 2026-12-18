@@ -55,7 +55,8 @@
 - Os avisos do último cálculo aparecem UMA vez, num lugar só (o dock Messages); o mesmo aviso em duas áreas é defeito.
 - **Model** (`gui/desenhos/vista_modelo.py`): o desenho do caso do PROJETO (não precisa calcular), a legenda
   (grandeza, `repr` do valor, unidade) e as notas; ajuste, zoom pela roda, arraste, exportação PNG/SVG/PDF.
-  **Charts** (`gui/graficos/painel.py`): sensibilidade, perda acumulada e vida, F(α); calcula no **Draw**; o
+  **Charts** (`gui/graficos/painel.py`): sensibilidade, perda acumulada e vida, F(α), e os ensaios de validação
+  (`core/dnv/validacao.py`, o único gráfico que não usa o caso do projeto); calcula no **Draw**; o
   matplotlib desenha dentro de `rc_context(ESTILO)` (`gui/graficos/tela.py`), sem mexer no estado global. As duas
   abas ficam dentro de `area_rolavel` (regra H: o mínimo funcional não sobe o mínimo da janela principal).
 - O resultado e os gráficos valem só para o caso que os calculou (`caso_calculado`): abrir um projeto ou guardar
@@ -102,9 +103,12 @@ Caso (caso.py: todas as entradas, unidades do usuário)
                           sonda (4.10) · flexivel (4.11) · choke_galeria (Tabela 4-5) · saidas (mm/ton, mm/ano, mm)
              usam: angulo.py (3.3, 3.4) · correcao_c2.py (4.25/4.53/4.59) · resposta.py (3.1, 3.2, 4.1–4.5)
                    constantes.py (cada constante com a origem) · resultado.py (Resultado, intermediários)
-ferramentas sem janela ainda: choke_abertura.py (Figura 4-8) · ensaio_material.py (Apêndice B.10)
+ferramenta com janela própria: choke_abertura.py (Figura 4-8; gui/dialogs/choke.py)
+ferramenta sem janela ainda: ensaio_material.py (Apêndice B.10)
 sobre o executor (sem física nova): sensibilidade.py (o executor com UM campo trocado; F(α) de 0° a 90°)
                                     vida.py (E(t) = E_L,y·t; t_vida = e_adm/E_L,y)
+                                    validacao.py (o executor nos ensaios do acervo contra o medido, D-2026-12-18-3;
+                                    lê tests/baselines/fixture/casos_dnv.json, a fonte única dos números)
 core/geometria/ ── primitivas.py · trechos.py · desenho_componente.py (o despacho, as validações)
                    componentes/ ── um desenho por componente (curva, flexível, tê, redução, tubo reto, solda, sonda, choke)
 ```
@@ -117,6 +121,9 @@ core/geometria/ ── primitivas.py · trechos.py · desenho_componente.py (o d
   os campos de cada componente vêm de `gui/widgets/campos_erosao.py`; o texto do resultado, de
   `gui/widgets/formatacao.py`. Os avisos do cálculo vão ao dock Messages (um lugar só). Ela entra no arnês
   (`tests/harness_janelas.py`, rótulo «erosao») ao lado da janela-modelo, e na régua `tests/unit/test_janela_erosao.py`.
+- A janela `gui/dialogs/choke.py` (Tools → Minimum choke opening…): uma página, o botão Close; chama
+  `choke_abertura.calcular` e mostra o `repr`; os avisos vão ao dock Messages. No arnês com o rótulo «choke» e na
+  régua `tests/unit/test_janela_choke.py`.
 - A licença da norma: a cópia em PDF é de uso pessoal do dono e mora em `arquivos/fontes/` (fora do git). ⛔ PDF,
   figura ou texto copiado da norma no repositório; citam-se a secção e o número da equação.
 
