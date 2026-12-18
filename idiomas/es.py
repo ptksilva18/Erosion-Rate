@@ -426,4 +426,11 @@ TEXTOS: dict[str, str] = {
     "erro.sensibilidade_faixa": "El inicio del rango ({inicio}) debe ser menor que el final ({fim}).",
     "erro.sensibilidade_pontos": "El número de puntos debe estar entre {minimo} y {maximo} (recibido {n}).",
     "erro.choke_unidade_desconhecida": "Unidad de carga de arena desconocida: {chave}.",
+    "erro.analise.campo_faltando": "Falta la entrada \"{campo}\".",
+    "erro.analise.entradas": "Las entradas guardadas tienen el tipo equivocado ({tipo}).",
+    "erro.projeto.analise": "un análisis del archivo tiene el campo \"{detalhe}\" inválido",
+    "erro.projeto.id_repetido": "dos análisis del archivo tienen el mismo identificador \"{detalhe}\"",
+    "erro.projeto.dependencia": "el análisis \"{detalhe}\" depende de sí mismo o de un análisis que no está en el "
+                                "archivo",
+    "erro.projeto.ciclo": "los análisis dependen unos de otros en ciclo (en \"{detalhe}\")",
 }

@@ -416,4 +416,11 @@ TEXTOS: dict[str, str] = {
     "erro.sensibilidade_faixa": "The range start ({inicio}) must be below its end ({fim}).",
     "erro.sensibilidade_pontos": "The number of points must be between {minimo} and {maximo} (received {n}).",
     "erro.choke_unidade_desconhecida": "Unknown sand load unit: {chave}.",
+    "erro.analise.campo_faltando": "The input \"{campo}\" is missing.",
+    "erro.analise.entradas": "The saved inputs have the wrong type ({tipo}).",
+    "erro.projeto.analise": "an analysis in the file has an invalid field \"{detalhe}\"",
+    "erro.projeto.id_repetido": "two analyses in the file have the same identifier \"{detalhe}\"",
+    "erro.projeto.dependencia": "the analysis \"{detalhe}\" depends on itself or on an analysis that is not in the "
+                                "file",
+    "erro.projeto.ciclo": "the analyses depend on each other in a cycle (at \"{detalhe}\")",
 }

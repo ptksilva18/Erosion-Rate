@@ -1,0 +1,259 @@
+"""As ANÁLISES do projeto: cada cálculo que o usuário faz vira um objeto guardado no projeto, em cadeia.
+
+Por quê (D-2026-12-18-5): o dono quer que cada análise realizada fique na árvore do projeto, editável, e que um tipo
+novo de análise (a rota da fase 3, o flexível da fase 4, um CFD futuro) entre como mais um item, sem mexer nos
+outros. Por isso há um REGISTRO de tipos: cada tipo diz como validar as entradas guardadas e como calcular.
+
+O que vai ao arquivo: o tipo, o nome (vazio = o nome automático da tela), as ENTRADAS exatamente como o usuário as
+deixou e as dependências (as análises de cima na cadeia). O resultado NÃO vai ao arquivo: abrir um projeto nunca
+recalcula (core/projeto.py), e o estado de cada análise (calculada, desatualizada…) vale só na sessão.
+
+Uma entrada que esta versão não lê (um caso inválido, um tipo de uma versão mais nova) fica INTACTA no projeto: o
+estado diz o motivo e nada a apaga até o usuário a substituir ou apagar a análise.
+"""
+from __future__ import annotations
+
+import copy
+import math
+import secrets
+from collections.abc import Callable, Iterable
+from dataclasses import dataclass, field
+from typing import Any
+
+from core.dnv import choke_abertura, executor
+from core.dnv.avisos import Aviso, ErroEntrada
+from core.dnv.caso import Caso
+
+TIPO_EROSAO = "erosao"
+TIPO_CHOKE = "choke_abertura"
+
+# os estados de uma análise na sessão (os textos: «ui.analise.estado.<estado>» em idiomas/, por gui/main.py)
+NAO_CALCULADA = "nao_calculada"
+CALCULADA = "calculada"
+DESATUALIZADA = "desatualizada"
+ERRO_ENTRADA = "erro_entrada"
+ERRO_CALCULO = "erro_calculo"
+TIPO_DESCONHECIDO = "tipo_desconhecido"
+ESTADOS = (NAO_CALCULADA, CALCULADA, DESATUALIZADA, ERRO_ENTRADA, ERRO_CALCULO, TIPO_DESCONHECIDO)
+
+CHAVES_CHOKE = ("p1_bara", "p2_bara", "rho1_m", "rho2_m", "carga", "unidade")
+TAMANHO_ID = 64  # o maior identificador aceito no arquivo (os do programa têm 16 caracteres)
+
+
+@dataclass(frozen=True)
+class TipoAnalise:
+    """Um tipo de análise: `validar` leva as entradas guardadas (JSON) ao objeto do domínio, ou levanta
+    ErroEntrada/TypeError; `calcular` faz a conta e devolve um resultado com `.avisos` (lista de Aviso)."""
+
+    chave: str
+    validar: Callable[[Any], Any]
+    calcular: Callable[[Any], Any]
+
+
+def _validar_erosao(entradas: Any) -> Caso:
+    if not isinstance(entradas, dict):
+        raise TypeError(type(entradas).__name__)
+    return Caso.de_dict(entradas)
+
+
+def _validar_choke(entradas: Any) -> dict[str, Any]:
+    """As entradas da abertura de choke: exatamente as seis chaves de `choke_abertura.calcular`, os números finitos
+    e a unidade conhecida. Os limites físicos (P1 ≥ P2 > 0, ρ > 0) são do cálculo, que os recusa com ErroEntrada."""
+    if not isinstance(entradas, dict):
+        raise TypeError(type(entradas).__name__)
+    faltam = [c for c in CHAVES_CHOKE if c not in entradas]
+    sobram = sorted(c for c in entradas if c not in CHAVES_CHOKE)
+    if faltam:
+        raise ErroEntrada("erro.analise.campo_faltando", campo=faltam[0])
+    if sobram:
+        raise ErroEntrada("erro.caso_chave_desconhecida", chaves=", ".join(sobram))
+    for chave in CHAVES_CHOKE[:-1]:
+        valor = entradas[chave]
+        if isinstance(valor, bool) or not isinstance(valor, (int, float)) or not math.isfinite(valor):
+            raise ErroEntrada("erro.nao_finito", nome=chave, valor=valor)
+    if entradas["unidade"] not in choke_abertura.UNIDADES_CARGA:
+        raise ErroEntrada("erro.choke_unidade_desconhecida", chave=entradas["unidade"])
+    return {c: (float(entradas[c]) if c != "unidade" else entradas[c]) for c in CHAVES_CHOKE}
+
+
+TIPOS: dict[str, TipoAnalise] = {
+    TIPO_EROSAO: TipoAnalise(TIPO_EROSAO, _validar_erosao, executor.calcular),
+    TIPO_CHOKE: TipoAnalise(TIPO_CHOKE, _validar_choke, lambda e: choke_abertura.calcular(**e)),
+}
+
+
+def novo_id() -> str:
+    """Um identificador novo, estável no arquivo: 16 caracteres hexadecimais (64 bits aleatórios)."""
+    return secrets.token_hex(8)
+
+
+@dataclass
+class Analise:
+    id: str
+    tipo: str
+    nome: str = ""  # vazio = o nome automático (o tipo e, na erosão, o componente), na língua da tela
+    entradas: Any = field(default_factory=dict)
+    depende_de: list[str] = field(default_factory=list)
+    extras: dict[str, Any] = field(default_factory=dict)  # as chaves que esta versão não conhece
+
+    def para_dict(self) -> dict[str, Any]:
+        base = copy.deepcopy(self.extras)
+        base.update({"id": self.id, "tipo": self.tipo, "nome": self.nome, "entradas": copy.deepcopy(self.entradas),
+                     "depende_de": list(self.depende_de)})
+        return base
+
+    @classmethod
+    def de_dict(cls, bruto: Any) -> "Analise":
+        """Recusa (ValueError com a CHAVE do erro e o campo) a estrutura errada; NÃO valida as entradas — uma
+        entrada ilegível fica intacta e o estado diz o motivo."""
+        if not isinstance(bruto, dict):
+            raise ValueError("erro.projeto.analise", "analise")
+        ident, tipo = bruto.get("id"), bruto.get("tipo")
+        nome, depende = bruto.get("nome", ""), bruto.get("depende_de", [])
+        if not isinstance(ident, str) or not ident or len(ident) > TAMANHO_ID:
+            raise ValueError("erro.projeto.analise", "id")
+        if not isinstance(tipo, str) or not tipo:
+            raise ValueError("erro.projeto.analise", "tipo")
+        if not isinstance(nome, str):
+            raise ValueError("erro.projeto.analise", "nome")
+        if "entradas" not in bruto:
+            raise ValueError("erro.projeto.analise", "entradas")
+        if not isinstance(depende, list) or not all(isinstance(d, str) for d in depende):
+            raise ValueError("erro.projeto.analise", "depende_de")
+        conhecidas = {"id", "tipo", "nome", "entradas", "depende_de"}
+        return cls(id=ident, tipo=tipo, nome=nome, entradas=copy.deepcopy(bruto["entradas"]),
+                   depende_de=list(depende), extras={k: copy.deepcopy(v) for k, v in bruto.items()
+                                                     if k not in conhecidas})
+
+
+def nova(tipo: str, entradas: Any, nome: str = "") -> Analise:
+    if tipo not in TIPOS:
+        raise ValueError(f"tipo de análise desconhecido: {tipo!r}")
+    return Analise(id=novo_id(), tipo=tipo, nome=nome, entradas=copy.deepcopy(entradas))
+
+
+def duplicar(analise: Analise, existentes: Iterable[str] = ()) -> Analise:
+    """A cópia com outro identificador e as MESMAS entradas e dependências; o nome volta ao automático."""
+    usados = set(existentes)
+    ident = novo_id()
+    while ident in usados:  # 64 bits: a repetição é improvável, mas não impossível
+        ident = novo_id()
+    return Analise(id=ident, tipo=analise.tipo, nome="", entradas=copy.deepcopy(analise.entradas),
+                   depende_de=list(analise.depende_de), extras=copy.deepcopy(analise.extras))
+
+
+def conferir_cadeia(analises: list[Analise]) -> None:
+    """A cadeia é válida: identificadores únicos, cada dependência é OUTRA análise do projeto, sem ciclo.
+    Levanta ValueError(chave, id) — o projeto (core/projeto.py) a transforma em ErroProjeto."""
+    por_id: dict[str, Analise] = {}
+    for analise in analises:
+        if analise.id in por_id:
+            raise ValueError("erro.projeto.id_repetido", analise.id)
+        por_id[analise.id] = analise
+    for analise in analises:
+        for dep in analise.depende_de:
+            if dep == analise.id or dep not in por_id:
+                raise ValueError("erro.projeto.dependencia", analise.id)
+    visitando, prontos = set(), set()
+
+    def visitar(ident: str) -> None:
+        if ident in prontos:
+            return
+        if ident in visitando:
+            raise ValueError("erro.projeto.ciclo", ident)
+        visitando.add(ident)
+        for dep in por_id[ident].depende_de:
+            visitar(dep)
+        visitando.discard(ident)
+        prontos.add(ident)
+
+    for analise in analises:
+        visitar(analise.id)
+
+
+def dependentes(analises: list[Analise], ident: str) -> list[str]:
+    """As análises que dependem de `ident`, direta ou indiretamente, na ordem da lista."""
+    alcancados = {ident}
+    mudou = True
+    while mudou:
+        mudou = False
+        for analise in analises:
+            if analise.id not in alcancados and any(d in alcancados for d in analise.depende_de):
+                alcancados.add(analise.id)
+                mudou = True
+    return [a.id for a in analises if a.id in alcancados and a.id != ident]
+
+
+# ---- a sessão: os cálculos feitos (não vão ao arquivo) -------------------------------------------------------
+@dataclass
+class Calculo:
+    """Um cálculo feito na sessão: as entradas usadas (cópia), o resultado (ou None no erro), o texto-chave do erro,
+    a VERSÃO (cresce a cada cálculo da sessão) e a versão de cada dependência quando ele foi feito."""
+
+    entradas: Any
+    resultado: Any
+    erro: ErroEntrada | None
+    versao: int
+    versoes_dependencias: dict[str, int]
+
+    @property
+    def avisos(self) -> list[Aviso]:
+        return list(getattr(self.resultado, "avisos", []) or [])
+
+
+def calcular(analise: Analise, versao: int, calculos: dict[str, Calculo]) -> Calculo:
+    """Faz a conta da análise com as entradas atuais. ErroEntrada (entrada recusada) vira um Calculo sem resultado;
+    qualquer outro erro sobe (é defeito do programa, não do usuário). O tipo desconhecido levanta KeyError."""
+    tipo = TIPOS[analise.tipo]
+    entradas = copy.deepcopy(analise.entradas)
+    deps = {d: calculos[d].versao for d in analise.depende_de if d in calculos}
+    try:
+        objeto = tipo.validar(entradas)
+    except TypeError as erro:
+        return Calculo(entradas, None, ErroEntrada("erro.analise.entradas", tipo=str(erro)), versao, deps)
+    except ErroEntrada as erro:
+        return Calculo(entradas, None, erro, versao, deps)
+    try:
+        resultado = tipo.calcular(objeto)
+    except ErroEntrada as erro:
+        return Calculo(entradas, None, erro, versao, deps)
+    return Calculo(entradas, resultado, None, versao, deps)
+
+
+def estado(analise: Analise, calculos: dict[str, Calculo], por_id: dict[str, Analise]) -> str:
+    """O estado da análise na sessão. Ordem: tipo desconhecido; entradas ilegíveis; nunca calculada; o cálculo
+    falhou com as entradas atuais; desatualizada (as entradas mudaram depois do cálculo, ou uma dependência foi
+    recalculada, mudou, falhou ou não está calculada); calculada."""
+    if analise.tipo not in TIPOS:
+        return TIPO_DESCONHECIDO
+    try:
+        TIPOS[analise.tipo].validar(copy.deepcopy(analise.entradas))
+    except (TypeError, ErroEntrada):
+        return ERRO_ENTRADA
+    calculo = calculos.get(analise.id)
+    if calculo is None:
+        return NAO_CALCULADA
+    if calculo.entradas != analise.entradas:
+        return DESATUALIZADA
+    if calculo.erro is not None:
+        return ERRO_CALCULO
+    for dep in analise.depende_de:
+        feito = calculos.get(dep)
+        if (feito is None or feito.versao != calculo.versoes_dependencias.get(dep)
+                or estado(por_id[dep], calculos, por_id) != CALCULADA):
+            return DESATUALIZADA
+    return CALCULADA
+
+
+def erro_das_entradas(analise: Analise) -> ErroEntrada | None:
+    """O motivo de as entradas guardadas não serem lidas (None se são lidas ou se o tipo é desconhecido)."""
+    tipo = TIPOS.get(analise.tipo)
+    if tipo is None:
+        return None
+    try:
+        tipo.validar(copy.deepcopy(analise.entradas))
+    except TypeError as erro:
+        return ErroEntrada("erro.analise.entradas", tipo=str(erro))
+    except ErroEntrada as erro:
+        return erro
+    return None

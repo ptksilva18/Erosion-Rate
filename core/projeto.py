@@ -11,6 +11,11 @@ O JSON é estrito (allow_nan=False): NaN e infinito não são JSON e outra ferra
 
 Os erros de leitura saem como ErroProjeto, com CHAVE traduzível (o texto mora em idiomas/), como os
 erros do domínio; o erro do sistema operacional (OSError) sobe como veio.
+
+O formato 2 (D-2026-12-18-5) guarda a cadeia de ANÁLISES (`analises`, core/analises.py): cada uma com o id, o tipo,
+o nome, as entradas e as dependências; a cadeia é conferida ao abrir (ids únicos, dependências existentes, sem
+ciclo). O formato 1 (um caso de erosão em `dados["caso_erosao"]`) ainda se lê: migra ao abrir, em memória; o
+arquivo no disco só muda no próximo Salvar.
 """
 from __future__ import annotations
 
@@ -22,8 +27,12 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-FORMATO = 1  # sobe quando o esquema muda; a migração é explícita e testada
+from core.analises import TIPO_EROSAO, Analise, conferir_cadeia, novo_id
+
+FORMATO = 2  # sobe quando o esquema muda; a migração é explícita e testada
+FORMATOS_LIDOS = (1, 2)  # o formato 1 (um caso de erosão em dados) migra para o 2 ao abrir — `_migrar_1_para_2`
 EXTENSAO = ".json"  # a extensão do arquivo do projeto (o filtro dos diálogos e o sufixo padrão)
+CHAVE_CASO_FORMATO_1 = "caso_erosao"  # onde o formato 1 guardava o (único) caso de erosão, dentro de `dados`
 
 
 class ErroProjeto(ValueError):
@@ -39,34 +48,74 @@ class ErroProjeto(ValueError):
 class Projeto:
     nome: str = "Untitled"
     unidades: str = "SI"
+    analises: list[Analise] = field(default_factory=list)  # a cadeia, na ordem da árvore (core/analises.py)
     dados: dict[str, Any] = field(default_factory=dict)
     extras: dict[str, Any] = field(default_factory=dict)  # as chaves que esta versão não conhece
+    migrado_de: int | None = field(default=None, compare=False)  # o formato lido, se migrou (não vai ao arquivo)
 
     def para_dict(self) -> dict[str, Any]:
         base = dict(self.extras)
-        base.update({"formato": FORMATO, "nome": self.nome, "unidades": self.unidades, "dados": self.dados})
+        base.update({"formato": FORMATO, "nome": self.nome, "unidades": self.unidades,
+                     "analises": [a.para_dict() for a in self.analises], "dados": self.dados})
         return base
+
+    def por_id(self) -> dict[str, Analise]:
+        return {a.id: a for a in self.analises}
 
     @classmethod
     def de_dict(cls, bruto: Any) -> "Projeto":
         if not isinstance(bruto, dict):
             raise ErroProjeto("erro.projeto.raiz")
         formato = bruto.get("formato")
-        if isinstance(formato, bool) or formato != FORMATO:  # True == 1 no Python: o booleano não é um formato
+        # True == 1 no Python: o booleano não é um formato
+        if isinstance(formato, bool) or not isinstance(formato, int) or formato not in FORMATOS_LIDOS:
             raise ErroProjeto("erro.projeto.formato", formato=formato, esperado=FORMATO)
+        migrado_de = None
+        if formato == 1:
+            bruto, migrado_de = _migrar_1_para_2(bruto), 1
         nome = bruto.get("nome", "Untitled")
         unidades = bruto.get("unidades", "SI")
         dados = bruto.get("dados", {})
-        for campo, valor, tipo in (("nome", nome, str), ("unidades", unidades, str), ("dados", dados, dict)):
+        lista = bruto.get("analises", [])
+        for campo, valor, tipo in (("nome", nome, str), ("unidades", unidades, str), ("dados", dados, dict),
+                                   ("analises", lista, list)):
             if not isinstance(valor, tipo):
                 raise ErroProjeto("erro.projeto.campo", campo=campo)
-        conhecidas = {"formato", "nome", "unidades", "dados"}
+        try:
+            analises = [Analise.de_dict(a) for a in lista]
+            conferir_cadeia(analises)
+        except ValueError as erro:
+            chave, detalhe = erro.args
+            raise ErroProjeto(chave, detalhe=detalhe) from erro
+        conhecidas = {"formato", "nome", "unidades", "dados", "analises"}
         return cls(
             nome=nome,
             unidades=unidades,
+            analises=analises,
             dados=dict(dados),
             extras={k: v for k, v in bruto.items() if k not in conhecidas},
+            migrado_de=migrado_de,
         )
+
+
+def _migrar_1_para_2(bruto: dict[str, Any]) -> dict[str, Any]:
+    """Formato 1 → 2: o caso de erosão de `dados["caso_erosao"]` (um objeto JSON) vira a PRIMEIRA análise da cadeia,
+    com as entradas intactas (mesmo as que esta versão não lê) e o nome automático; o resto de `dados` fica onde
+    estava. Um `caso_erosao` que não é objeto JSON também fica em `dados`, intacto (nada se perde em silêncio).
+    O formato 1 não tinha a chave `analises`: se ela aparecer, o arquivo é ambíguo e é recusado."""
+    if "analises" in bruto:
+        raise ErroProjeto("erro.projeto.campo", campo="analises")
+    novo = {k: v for k, v in bruto.items() if k != "formato"}
+    dados = novo.get("dados", {})
+    if not isinstance(dados, dict):
+        raise ErroProjeto("erro.projeto.campo", campo="dados")
+    dados = dict(dados)
+    analises = []
+    if isinstance(dados.get(CHAVE_CASO_FORMATO_1), dict):
+        analises.append(Analise(id=novo_id(), tipo=TIPO_EROSAO, entradas=dados.pop(CHAVE_CASO_FORMATO_1))
+                        .para_dict())
+    novo.update({"dados": dados, "analises": analises})
+    return novo
 
 
 def texto(projeto: Projeto) -> str:
