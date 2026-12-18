@@ -284,3 +284,59 @@ def test_caixa_de_escolha_nao_encolhe_abaixo_do_texto(qapp):
     caixa.addItem("x")  # a lista curta: a caixa volta à largura dos numéricos, nunca abaixo dela
     assert caixa.sizeHint().width() == LARGURA_NUMERICA
     pai.close()
+
+
+def test_caixa_de_escolha_mede_como_o_qt_sem_a_dica_guardada(qapp, monkeypatch):
+    """BUGS.md §9: no Windows do dono a «Input varied», mostrada vazia e preenchida depois, ficou na dica da lista
+    vazia. A caixa mede a largura ela mesma: (1) igual à de um combobox NOVO do Qt com os mesmos itens, para todas
+    as listas de textos das três línguas; (2) certa mesmo com a dica do Qt presa na lista vazia (o que o dono viu)."""
+    from PyQt6.QtCore import QSize
+    from PyQt6.QtWidgets import QComboBox
+
+    import idiomas
+    from gui.widgets.accessible_window import LARGURA_NUMERICA, CaixaEscolha
+
+    comparadas = 0
+    for tabela in idiomas.TEXTOS.values():
+        textos = list(tabela.values())
+        for inicio in range(0, len(textos), 7):
+            itens = textos[inicio:inicio + 7]
+            caixa = CaixaEscolha()
+            caixa.addItems(itens)
+            novo = QComboBox()
+            novo.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToContents)
+            novo.addItems(itens)
+            assert caixa.sizeHint() == novo.sizeHint().expandedTo(QSize(LARGURA_NUMERICA, 0)), itens
+            comparadas += 1
+    print(f"{comparadas} listas com a mesma dica do Qt")
+    assert comparadas > 100
+    caixa = CaixaEscolha()
+    caixa.show()
+    qapp.processEvents()
+    vazia = caixa.sizeHint()
+    monkeypatch.setattr(QComboBox, "sizeHint", lambda self: vazia)  # a dica do Qt presa na lista vazia
+    caixa.addItems(["x", "Gas–oil ratio [Sm³/Sm³]"])
+    qapp.processEvents()
+    precisa = caixa.fontMetrics().boundingRect("Gas–oil ratio [Sm³/Sm³]").width()
+    print(f"vazia {vazia.width()} · preenchida {caixa.sizeHint().width()} · texto {precisa}")
+    assert caixa.sizeHint().width() > precisa > vazia.width() - 30
+    caixa.close()
+
+
+def test_entrada_variada_preenchida_depois_de_mostrada_cabe(janela_principal, qapp):
+    """O gesto do print do dono: a aba Charts aberta SEM caso (a «Input varied» vazia), depois um caso da galeria
+    de choke em black oil e a razão gás-óleo escolhida; o texto inteiro cabe na caixa."""
+    from core.dnv.caso import Caso
+
+    janela_principal.abas_centrais.setCurrentIndex(2)
+    qapp.processEvents()
+    painel = janela_principal.graficos
+    assert painel.campo.count() == 0
+    _calcular_pela_tela(janela_principal, qapp, Caso(componente="choke_galeria", modo_fluido="black_oil"))
+    painel.campo.setCurrentIndex(painel.campo.findData("gor"))
+    for _ in range(3):
+        qapp.processEvents()
+    assert painel.campo.currentData() == "gor"
+    cabe, medida = _texto_cabe(painel.campo)
+    print(f"Input varied: {medida} · atual {painel.campo.currentText()!r}")
+    assert cabe, medida

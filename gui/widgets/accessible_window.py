@@ -21,8 +21,10 @@ H. Gráfico e tabela com um mínimo FUNCIONAL de altura, dentro da rolagem da p�
 """
 from __future__ import annotations
 
+import math
+
 from PyQt6.QtCore import QEvent, QObject, QPoint, QRect, QSize, Qt
-from PyQt6.QtGui import QGuiApplication, QShowEvent
+from PyQt6.QtGui import QFontMetricsF, QGuiApplication, QShowEvent
 from PyQt6.QtWidgets import (
     QComboBox,
     QDialog,
@@ -33,6 +35,8 @@ from PyQt6.QtWidgets import (
     QHBoxLayout,
     QLabel,
     QScrollArea,
+    QStyle,
+    QStyleOptionComboBox,
     QTabWidget,
     QVBoxLayout,
     QWidget,
@@ -152,15 +156,35 @@ class CaixaEscolha(QComboBox):
     2. o mínimo que o Qt dá a um combobox é ~79 px, e um formulário apertado o espremia abaixo do texto
        (corrigido aqui: o mínimo é a própria dica, de modo que quem fica estreito é o formulário, nunca a caixa);
     3. um `setMinimumWidth` explícito passa por cima do mínimo da dica no layout do Qt (qSmartMinSize) — por
-       isso a largura dos numéricos entra pela dica, não por um mínimo explícito.
+       isso a largura dos numéricos entra pela dica, não por um mínimo explícito;
+    4. no Windows do dono, uma caixa mostrada VAZIA e preenchida depois (a «Input varied» da aba Charts, que só
+       ganha itens quando há caso) ficou na dica da lista vazia, mesmo com AdjustToContents — a dica guardada pelo
+       Qt não foi refeita (não reproduzido no Linux; BUGS.md §9). Por isso a largura é medida AQUI, a cada
+       pedido, sobre os itens atuais, como o próprio Qt mede (o texto mais largo, e o estilo soma a seta e as
+       margens), e toda mudança da lista pede um novo layout.
     """
 
     def __init__(self) -> None:
         super().__init__()
         self.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToContents)
+        modelo = self.model()
+        for sinal in (modelo.rowsInserted, modelo.rowsRemoved, modelo.dataChanged, modelo.modelReset,
+                      modelo.layoutChanged):
+            sinal.connect(self.updateGeometry)
+
+    def largura_do_texto(self) -> int:
+        """A largura do item mais largo da lista, medida como o Qt mede em AdjustToContents (o retângulo do texto
+        na fonte da caixa; a lista vazia vale 7 «x»). As caixas do programa não têm ícone."""
+        metrica = self.fontMetrics()
+        if self.count() == 0:
+            return 7 * metrica.horizontalAdvance("x")
+        return max(metrica.boundingRect(self.itemText(i)).width() for i in range(self.count()))
 
     def sizeHint(self) -> QSize:  # noqa: N802 (nome do Qt)
-        dica = super().sizeHint()
+        opcao = QStyleOptionComboBox()
+        self.initStyleOption(opcao)
+        conteudo = QSize(self.largura_do_texto(), max(math.ceil(QFontMetricsF(self.font()).height()), 14) + 2)
+        dica = self.style().sizeFromContents(QStyle.ContentsType.CT_ComboBox, opcao, conteudo, self)
         return QSize(max(dica.width(), LARGURA_NUMERICA), dica.height())
 
     def minimumSizeHint(self) -> QSize:  # noqa: N802 (nome do Qt)
