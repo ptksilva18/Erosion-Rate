@@ -7,7 +7,7 @@ from PyQt6.QtCore import Qt
 def test_leiaute(janela_principal):
     j = janela_principal
     assert j.centralWidget() is j.abas_centrais
-    assert [j.abas_centrais.tabText(i) for i in range(j.abas_centrais.count())] == ["Model", "Results"]
+    assert [j.abas_centrais.tabText(i) for i in range(j.abas_centrais.count())] == ["Model", "Results", "Charts"]
     areas = {
         "Project": Qt.DockWidgetArea.LeftDockWidgetArea,
         "Properties": Qt.DockWidgetArea.RightDockWidgetArea,

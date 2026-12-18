@@ -1,0 +1,186 @@
+"""O desenho (aba Model) e os gráficos (aba Charts) PELA TELA (regra 3): a janela principal real calcula o caso pela
+janela de erosão e a régua LÊ o que a tela mostra — as cotas e a legenda do desenho, os dados das linhas do
+gráfico, o texto do ponto de operação — e compara ao repr dos números do domínio. Também: abrir um projeto desenha
+o caso sem calcular, trocar de caso limpa o resultado anterior, a língua troca os textos, e a exportação grava os
+três formatos."""
+from __future__ import annotations
+
+import dataclasses
+import json
+import math
+from pathlib import Path
+
+import pytest
+
+from core.dnv import sensibilidade, vida
+from core.dnv.caso import Caso
+from core.dnv.executor import calcular
+from core.geometria.desenho_componente import desenhar
+from core.projeto import Projeto, salvar
+
+ACERVO = Path(__file__).resolve().parents[1] / "baselines" / "fixture" / "casos_dnv.json"
+DADOS = json.loads(ACERVO.read_text(encoding="utf-8"))
+EXEMPLO = Caso.de_dict(next(c for c in DADOS["validacao"] if c["nome"] == "secao_4_7_exemplo")["caso"])
+
+
+def _calcular_pela_tela(janela, qapp, caso: Caso) -> None:
+    janela.acao_erosao.trigger()
+    qapp.processEvents()
+    dialogo = janela.dialogo_aberto
+    dialogo.preencher(caso)
+    dialogo.botao_calcular.click()
+    qapp.processEvents()
+    dialogo.close()
+    qapp.processEvents()
+
+
+def _linhas(eixos):
+    return [linha for linha in eixos.get_lines() if linha.get_label() and not linha.get_label().startswith("_")]
+
+
+def test_desenho_da_curva_pela_tela(janela_principal, qapp):
+    _calcular_pela_tela(janela_principal, qapp, EXEMPLO)
+    vista = janela_principal.vista_modelo
+    res = calcular(EXEMPLO)
+    alfa = res.intermediarios["alpha_graus"].valor
+    print(f"cotas na tela: {vista.textos_cotas}")
+    assert f"α = {alfa!r} °" in vista.textos_cotas
+    assert f"D = {EXEMPLO.d!r} m" in vista.textos_cotas
+    assert f"R·D = {EXEMPLO.r * EXEMPLO.d!r} m" in vista.textos_cotas
+    legenda = [(vista.legenda.item(i, 0).text(), vista.legenda.item(i, 1).text())
+               for i in range(vista.legenda.rowCount())]
+    t = janela_principal.t
+    assert legenda == [(t(item.chave), repr(item.valor)) for item in desenhar(EXEMPLO).legenda]
+    assert ("Impact angle α", repr(alfa)) in legenda       # o mesmo α que a conta usou (Eq. 4.28)
+    assert vista.cena.items() and vista.botao_exportar.isEnabled()
+
+
+def test_sensibilidade_pela_tela(janela_principal, qapp):
+    _calcular_pela_tela(janela_principal, qapp, EXEMPLO)
+    painel = janela_principal.graficos
+    painel.tipo.setCurrentIndex(painel.tipo.findData("sensibilidade"))
+    painel.campo.setCurrentIndex(painel.campo.findData("v_gs"))
+    painel.saida.setCurrentIndex(painel.saida.findData("e_lm_mm_ton"))
+    painel.inicio.setValue(1.0)
+    painel.fim.setValue(30.0)
+    painel.n.setValue(30)
+    painel.desenhar()
+    qapp.processEvents()
+    eixos = painel.tela.figura.axes[0]
+    curva, ponto = _linhas(eixos)
+    grade = sensibilidade.grade(1.0, 30.0, 30)
+    esperado = [p.saida("e_lm_mm_ton") for p in sensibilidade.variar(EXEMPLO, "v_gs", grade)]
+    assert list(curva.get_xdata()) == grade
+    assert list(curva.get_ydata()) == esperado                     # ao bit, ponto a ponto
+    base = calcular(EXEMPLO)
+    assert list(ponto.get_xdata()) == [EXEMPLO.v_gs] and list(ponto.get_ydata()) == [base.e_lm_mm_ton]
+    texto = painel.situacao.text()
+    print(texto)
+    assert f"y = {base.e_lm_mm_ton!r}" in texto and "0.014395967310546785" in texto
+
+
+def test_sensibilidade_lacuna_quando_a_conta_recusa(janela_principal, qapp):
+    caso = dataclasses.replace(EXEMPLO, v_ls=0.0)
+    _calcular_pela_tela(janela_principal, qapp, caso)
+    painel = janela_principal.graficos
+    painel.tipo.setCurrentIndex(painel.tipo.findData("sensibilidade"))
+    painel.campo.setCurrentIndex(painel.campo.findData("v_gs"))
+    painel.inicio.setValue(0.0)
+    painel.fim.setValue(10.0)
+    painel.n.setValue(11)
+    painel.desenhar()
+    curva = _linhas(painel.tela.figura.axes[0])[0]
+    assert math.isnan(curva.get_ydata()[0]) and not any(math.isnan(y) for y in curva.get_ydata()[1:])
+    assert "1 of 11" in painel.situacao.text()
+
+
+def test_vida_pela_tela(janela_principal, qapp):
+    _calcular_pela_tela(janela_principal, qapp, EXEMPLO)
+    painel = janela_principal.graficos
+    painel.tipo.setCurrentIndex(painel.tipo.findData("vida"))
+    painel.espessura.setValue(0.5)
+    painel.horizonte.setValue(400.0)
+    painel.desenhar()
+    taxa = calcular(EXEMPLO).e_ly_mm_ano
+    anos = vida.vida_anos(0.5, taxa)
+    texto = painel.situacao.text()
+    print(texto)
+    assert f"{taxa!r} mm/year" in texto and f"{anos!r} years" in texto
+    curva, limite, linha_vida = _linhas(painel.tela.figura.axes[0])
+    assert list(curva.get_ydata()) == [e for _, e in vida.curva_perda(taxa, 400.0)]
+    assert list(linha_vida.get_xdata()) == [anos, anos]
+    painel.horizonte.setValue(10.0)                               # a vida passa do período: sem a linha, com o texto
+    painel.desenhar()
+    assert len(_linhas(painel.tela.figura.axes[0])) == 2 and "beyond" in painel.situacao.text()
+
+
+def test_f_alfa_pela_tela(janela_principal, qapp):
+    _calcular_pela_tela(janela_principal, qapp, EXEMPLO)
+    painel = janela_principal.graficos
+    painel.tipo.setCurrentIndex(painel.tipo.findData("f_alfa"))
+    painel.desenhar()
+    res = calcular(EXEMPLO)
+    curva, ponto = _linhas(painel.tela.figura.axes[0])
+    assert list(ponto.get_xdata()) == [res.intermediarios["alpha_graus"].valor]
+    assert list(ponto.get_ydata()) == [res.intermediarios["F_alpha"].valor]
+    assert len(curva.get_xdata()) == 181
+    te = dataclasses.replace(EXEMPLO, componente="te_cego")
+    _calcular_pela_tela(janela_principal, qapp, te)
+    painel.tipo.setCurrentIndex(painel.tipo.findData("f_alfa"))
+    painel.desenhar()
+    assert not _linhas(painel.tela.figura.axes[0]) and "does not use" in painel.situacao.text()
+
+
+def test_abrir_desenha_sem_calcular_e_troca_limpa(janela_principal, qapp, tmp_path):
+    _calcular_pela_tela(janela_principal, qapp, EXEMPLO)
+    assert janela_principal.resultados.tabela.rowCount() > 0
+    outro = dataclasses.replace(EXEMPLO, componente="reducao")
+    projeto = Projeto(dados={"caso_erosao": outro.para_dict()})
+    caminho = tmp_path / "p.json"
+    salvar(projeto, caminho)
+    janela_principal.abrir_arquivo(caminho)
+    qapp.processEvents()
+    assert janela_principal.vista_modelo.desenho.componente == "reducao"
+    assert janela_principal.resultados.tabela.rowCount() == 0       # o resultado do caso anterior não fica
+    assert janela_principal.ultimo_resultado is None
+    assert not _linhas(janela_principal.graficos.tela.figura.axes[0])
+    assert janela_principal.graficos.situacao.text() == "Press Draw to calculate and plot this case."
+    # OK na janela com outro caso: o resultado anterior some; com o mesmo caso, fica
+    _calcular_pela_tela(janela_principal, qapp, EXEMPLO)
+    janela_principal._guardar_caso(lambda: EXEMPLO)
+    assert janela_principal.resultados.tabela.rowCount() > 0
+    janela_principal._guardar_caso(lambda: outro)
+    assert janela_principal.resultados.tabela.rowCount() == 0 and janela_principal.ultimo_resultado is None
+
+
+def test_lingua_troca_desenho_e_graficos(janela_principal, qapp):
+    _calcular_pela_tela(janela_principal, qapp, EXEMPLO)
+    janela_principal.definir_idioma("pt")
+    qapp.processEvents()
+    abas = [janela_principal.abas_centrais.tabText(i) for i in range(3)]
+    assert abas == ["Modelo", "Resultados", "Gráficos"]
+    assert janela_principal.vista_modelo.titulo.text() == "Curva — desenho cotado"
+    eixos = janela_principal.graficos.tela.figura.axes[0]
+    assert "[m/s]" in eixos.get_xlabel() and "Ponto de operação" in janela_principal.graficos.situacao.text()
+    janela_principal.definir_idioma("es")
+    assert janela_principal.graficos.botao.text() == "Dibujar"
+
+
+@pytest.mark.parametrize("sufixo", [".png", ".svg", ".pdf"])
+def test_exportar_desenho_e_grafico(janela_principal, qapp, tmp_path, sufixo):
+    from gui.graficos.tela import exportar
+
+    _calcular_pela_tela(janela_principal, qapp, EXEMPLO)
+    desenho = tmp_path / f"desenho{sufixo}"
+    janela_principal.vista_modelo.exportar(desenho)
+    grafico = tmp_path / f"grafico{sufixo}"
+    exportar(janela_principal.graficos.tela.figura, grafico)
+    cabecalhos = {".png": b"\x89PNG", ".svg": b"<?xml", ".pdf": b"%PDF"}
+    for arquivo in (desenho, grafico):
+        conteudo = arquivo.read_bytes()
+        print(f"{arquivo.name}: {len(conteudo)} bytes")
+        assert len(conteudo) > 500 and conteudo.startswith(cabecalhos[sufixo]), arquivo
+    with pytest.raises(ValueError):
+        janela_principal.vista_modelo.exportar(tmp_path / "x.bmp")
+    with pytest.raises(ValueError):
+        exportar(janela_principal.graficos.tela.figura, tmp_path / "x.bmp")

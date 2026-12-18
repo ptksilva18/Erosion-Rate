@@ -3,8 +3,9 @@
 O leiaute (docs/ARQUITETURA.md, «A janela principal»):
   menu (File · Edit · View · Tools · Help) e barra de ferramentas;
   à esquerda, o dock «Project» (a árvore dos objetos do modelo);
-  no centro, as abas de trabalho — «Model» (a vista do modelo) e «Results» (a variável escolhida
-  num combobox + a tabela dos valores);
+  no centro, as abas de trabalho — «Model» (o desenho cotado do componente do caso, gui/desenhos/),
+  «Results» (a variável escolhida num combobox + a tabela dos valores) e «Charts» (sensibilidade, vida e
+  F(α), gui/graficos/);
   à direita, o dock «Properties» (o formulário do objeto selecionado, numa área que rola);
   embaixo, o dock «Messages» (os avisos do último cálculo, cada um uma vez, e o registro);
   a barra de estado (o projeto, as unidades, o estado).
@@ -29,8 +30,6 @@ from PyQt6.QtWidgets import (
     QComboBox,
     QDockWidget,
     QFileDialog,
-    QGraphicsScene,
-    QGraphicsView,
     QHBoxLayout,
     QLabel,
     QMainWindow,
@@ -50,8 +49,10 @@ from core.dnv.resultado import Resultado
 from core.projeto import EXTENSAO, ErroProjeto, Projeto, carregar, salvar
 from core.projeto import texto as texto_projeto
 from core.versao_modelo import MODEL_VERSION
+from gui.desenhos.vista_modelo import VistaModelo
 from gui.dialogs.erosao import JanelaErosao
 from gui.dialogs.exemplo import JanelaExemplo
+from gui.graficos.painel import PainelGraficos
 from gui.widgets import icones
 from gui.widgets.accessible_window import area_rolavel, formulario, rotulo_longo
 from gui.widgets.formatacao import linhas_intermediarios, linhas_saidas, textos_avisos
@@ -117,6 +118,7 @@ class MainWindow(QMainWindow):
         self.caminho: Path | None = None
         self.dialogo_aberto: JanelaExemplo | JanelaErosao | None = None
         self.ultimo_resultado: Resultado | None = None
+        self.caso_calculado: Caso | None = None
         self._salvo = texto_projeto(self.projeto)  # o texto da última gravação: alterado = diferente dele
         self.setMinimumSize(MINIMO_PRINCIPAL)
         self.setDockOptions(
@@ -127,11 +129,14 @@ class MainWindow(QMainWindow):
         # o centro: as abas de trabalho
         self.abas_centrais = QTabWidget()
         self.abas_centrais.setDocumentMode(True)
-        self.cena = QGraphicsScene(self)
-        self.vista_modelo = QGraphicsView(self.cena)
+        self.vista_modelo = VistaModelo(self.t)
         self.resultados = PainelResultados()
-        self.abas_centrais.addTab(self.vista_modelo, "Model")
+        self.graficos = PainelGraficos(self.t)
+        # o desenho e os gráficos têm um mínimo funcional (regra H): dentro de uma rolagem, para não forçar o
+        # mínimo da janela principal acima da menor tela prevista
+        self.abas_centrais.addTab(area_rolavel(self.vista_modelo), "Model")
         self.abas_centrais.addTab(self.resultados, "Results")
+        self.abas_centrais.addTab(area_rolavel(self.graficos), "Charts")
         self.setCentralWidget(self.abas_centrais)
         # os docks
         self.arvore = QTreeWidget()
@@ -237,6 +242,9 @@ class MainWindow(QMainWindow):
         self.dock_mensagens.setWindowTitle(t("ui.dock.mensagens"))
         self.abas_centrais.setTabText(0, t("ui.aba.modelo"))
         self.abas_centrais.setTabText(1, t("ui.aba.resultados"))
+        self.abas_centrais.setTabText(2, t("ui.aba.graficos"))
+        self.vista_modelo.traduzir(t)
+        self.graficos.traduzir(t)
         self.rotulo_propriedades.setText(t("ui.selecione_objeto"))
         self.resultados.rotulo_variavel.setText(t("ui.resultados.variavel"))
         self.mensagens.definir_textos(t("ui.msg.titulo_avisos"), t("ui.msg.nenhum"), t("ui.msg.avisos"),
@@ -386,9 +394,11 @@ class MainWindow(QMainWindow):
         self.projeto, self.caminho = Projeto(), None
         self._salvo = texto_projeto(self.projeto)
         self.ultimo_resultado = None
+        self.caso_calculado = None
         self.resultados.definir({})
         self._atualizar_arvore()
         self._atualizar_estado()
+        self._atualizar_vistas(desenhar_graficos=False)
         self.mensagens.registrar(self.t("ui.log.novo"))
 
     def abrir_projeto(self) -> None:
@@ -409,8 +419,12 @@ class MainWindow(QMainWindow):
         self._salvo = texto_projeto(self.projeto)
         self.configuracoes.setValue("pasta_projetos", str(caminho.parent))
         self._avisar_caso_ilegivel()
+        self.ultimo_resultado = None
+        self.caso_calculado = None
+        self.resultados.definir({})
         self._atualizar_arvore()
         self._atualizar_estado()
+        self._atualizar_vistas(desenhar_graficos=False)
         self.mensagens.registrar(self.t("ui.log.aberto", caminho=caminho))
 
     def _avisar_caso_ilegivel(self) -> None:
@@ -472,9 +486,18 @@ class MainWindow(QMainWindow):
             return
         self.projeto.dados[CHAVE_CASO] = caso.para_dict()
         self._atualizar_arvore()
+        if caso == self.caso_calculado:
+            self.vista_modelo.mostrar(caso)  # o mesmo caso do último cálculo: os resultados e os gráficos valem
+            return
+        # outro caso: o resultado e os gráficos do caso anterior não valem para ele
+        self.ultimo_resultado = None
+        self.caso_calculado = None
+        self.resultados.definir({})
+        self._atualizar_vistas(desenhar_graficos=False)
 
     def _ao_calcular(self, resultado: Resultado | None, caso: Caso | None) -> None:
         self.ultimo_resultado = resultado
+        self.caso_calculado = caso if resultado is not None else None
         if resultado is None:
             self.resultados.definir({})
             return
@@ -484,6 +507,13 @@ class MainWindow(QMainWindow):
         if caso is not None:
             self.projeto.dados[CHAVE_CASO] = caso.para_dict()
             self._atualizar_arvore()
+            self._atualizar_vistas(desenhar_graficos=True)
+
+    def _atualizar_vistas(self, desenhar_graficos: bool) -> None:
+        """O desenho (aba Model) e os gráficos (aba Charts) com o caso do projeto."""
+        caso = self._caso_do_projeto()
+        self.vista_modelo.mostrar(caso)
+        self.graficos.definir_caso(caso, desenhar_graficos and caso is not None)
 
     def _mostrar_resultado(self, resultado: Resultado) -> None:
         t = self.t

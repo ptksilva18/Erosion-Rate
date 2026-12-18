@@ -1,0 +1,311 @@
+"""A aba Charts: três gráficos do caso do projeto, cada um com os seus controles numa moldura.
+
+  Sensitivity — uma saída (E_L,m, E_L,y, E) contra uma entrada variada numa faixa (core.dnv.sensibilidade)
+  Life        — E(t) = E_L,y·t e a vida até a espessura admissível (core.dnv.vida)
+  F(α)        — a função de ângulo do material com o ângulo de impacto do caso (Eq. 3.3 / 3.4)
+
+Toda conta é do domínio; aqui se lê a tela, pede-se o domínio e desenha-se. O texto abaixo do gráfico traz os
+números exatos (repr): o ponto de operação, a vida, quantos pontos a conta recusou. O gráfico se refaz depois de
+cada cálculo (Tools → Erosion calculation…) e no botão Draw; ao abrir um projeto o caso entra nos controles, mas o
+gráfico espera o Draw (abrir não calcula).
+"""
+from __future__ import annotations
+
+import matplotlib
+from PyQt6.QtCore import Qt
+from PyQt6.QtWidgets import (
+    QComboBox,
+    QDoubleSpinBox,
+    QFormLayout,
+    QGroupBox,
+    QLabel,
+    QPushButton,
+    QSpinBox,
+    QSplitter,
+    QVBoxLayout,
+    QWidget,
+)
+
+from core.dnv import executor, materiais, sensibilidade, vida
+from core.dnv.avisos import ErroEntrada
+from core.dnv.caso import Caso
+from core.dnv.resultado import Resultado
+from gui.graficos import f_alfa as grafico_f_alfa
+from gui.graficos import sensibilidade as grafico_sensibilidade
+from gui.graficos import vida as grafico_vida
+from gui.graficos.tela import ESTILO, TelaGrafico
+from gui.widgets import campos_erosao as ce
+from gui.widgets.accessible_window import (
+    LARGURA_NUMERICA,
+    alinhar_formularios,
+    area_rolavel,
+    campo_escolha,
+    campo_numerico,
+    formulario,
+    rotulo_longo,
+)
+from gui.widgets.formatacao import SAIDAS, unidade
+from idiomas import Tradutor
+
+TIPOS = ("sensibilidade", "vida", "f_alfa")
+PONTOS_PADRAO = 101
+FAIXA_PADRAO = (0.25, 2.0)          # a faixa inicial da sensibilidade: 0.25× e 2× o valor do caso
+ESPESSURA_ADMISSIVEL_PADRAO = 3.0   # [mm] o valor inicial do campo (dado do projeto; o usuário escolhe)
+HORIZONTE_PADRAO = 25.0             # [ano]
+SEM_F_ALFA = {"te_cego", "tubo_reto", "solda_jusante"}
+
+
+class PainelGraficos(QWidget):
+    def __init__(self, t: Tradutor, parent: QWidget | None = None) -> None:
+        super().__init__(parent)
+        self.t = t
+        self.caso: Caso | None = None
+        self.resultado: Resultado | None = None
+        self.pontos: list[sensibilidade.Ponto] = []
+        self._rotulos: list[tuple[QLabel, str]] = []
+        self._molduras: list[tuple[QGroupBox, str]] = []
+        controles = QWidget()
+        coluna = QVBoxLayout(controles)
+        form_tipo = self._moldura(coluna, "ui.graf.grupo.grafico")
+        self.tipo = self._escolha(form_tipo, "ui.graf.tipo")
+        form_sens = self._moldura(coluna, "ui.graf.grupo.sensibilidade")
+        self.moldura_sensibilidade = form_sens.parentWidget()
+        self.campo = self._escolha(form_sens, "ui.graf.campo")
+        self.saida = self._escolha(form_sens, "ui.graf.saida")
+        self.inicio = self._numero(form_sens, "ui.graf.inicio")
+        self.fim = self._numero(form_sens, "ui.graf.fim")
+        self.n = QSpinBox()
+        self.n.setRange(sensibilidade.N_MINIMO, sensibilidade.N_MAXIMO)
+        self.n.setValue(PONTOS_PADRAO)
+        self.n.setFixedWidth(LARGURA_NUMERICA)
+        self._linha(form_sens, "ui.graf.n", self.n)
+        form_vida = self._moldura(coluna, "ui.graf.grupo.vida")
+        self.moldura_vida = form_vida.parentWidget()
+        self.espessura = self._numero(form_vida, "ui.graf.espessura", "mm", 4, 1.0e-4, 1.0e4)
+        self.espessura.setValue(ESPESSURA_ADMISSIVEL_PADRAO)
+        self.horizonte = self._numero(form_vida, "ui.graf.horizonte", "", 2, 0.01, 1.0e4)
+        self.horizonte.setValue(HORIZONTE_PADRAO)
+        self._unidade_horizonte = self.horizonte.parentWidget().findChild(QLabel)
+        self._formularios = (form_tipo, form_sens, form_vida)
+        self.botao = QPushButton()
+        coluna.addWidget(self.botao, 0, Qt.AlignmentFlag.AlignLeft)
+        self.situacao = rotulo_longo("")
+        coluna.addWidget(self.situacao)
+        coluna.addStretch(1)
+        self.tela = TelaGrafico(t)
+        divisor = QSplitter(Qt.Orientation.Horizontal)
+        self.controles = controles
+        self.rolagem = area_rolavel(controles)
+        self.rolagem.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        divisor.addWidget(self.rolagem)
+        divisor.addWidget(self.tela)
+        divisor.setStretchFactor(0, 1)
+        divisor.setStretchFactor(1, 3)
+        divisor.setChildrenCollapsible(False)
+        externo = QVBoxLayout(self)
+        externo.setContentsMargins(0, 0, 0, 0)
+        externo.addWidget(divisor)
+        self.botao.clicked.connect(self.desenhar)
+        self.tipo.currentIndexChanged.connect(self._visibilidade)
+        self.campo.currentIndexChanged.connect(self._faixa_padrao)
+        self.traduzir(t)
+
+    # ---- montagem -------------------------------------------------------------------------------
+    def _moldura(self, coluna: QVBoxLayout, chave: str) -> QFormLayout:
+        moldura = QGroupBox()
+        form = formulario()
+        moldura.setLayout(form)
+        coluna.addWidget(moldura)
+        self._molduras.append((moldura, chave))
+        return form
+
+    def _linha(self, form: QFormLayout, chave: str, campo: QWidget) -> None:
+        rotulo = QLabel()
+        form.addRow(rotulo, campo)
+        self._rotulos.append((rotulo, chave))
+
+    def _escolha(self, form: QFormLayout, chave: str) -> QComboBox:
+        linha, caixa = campo_escolha([])
+        self._linha(form, chave, linha)
+        return caixa
+
+    def _numero(self, form: QFormLayout, chave: str, unid: str = " ", decimais: int = 4, minimo: float = -1.0e12,
+                maximo: float = 1.0e12) -> QDoubleSpinBox:
+        linha, caixa = campo_numerico(0.0, unid or " ", decimais=decimais, minimo=minimo, maximo=maximo)
+        self._linha(form, chave, linha)
+        return caixa
+
+    # ---- os textos ------------------------------------------------------------------------------
+    def traduzir(self, t: Tradutor) -> None:
+        self.t = t
+        for moldura, chave in self._molduras:
+            moldura.setTitle(t(chave))
+        for rotulo, chave in self._rotulos:
+            rotulo.setText(t(chave))
+        self._preencher_escolha(self.tipo, [(tipo, t("ui.graf.tipo." + tipo)) for tipo in TIPOS])
+        self._preencher_escolha(self.saida, [(s, f"{t('res.' + s)} [{unidade(u, t)}]") for s, u in SAIDAS])
+        self._preencher_campos()
+        if self._unidade_horizonte is not None:
+            self._unidade_horizonte.setText(t("unidade.ano"))
+        self.botao.setText(t("ui.graf.desenhar"))
+        self.tela.barra.traduzir(t)
+        # os rótulos mudaram de largura: realinhar as molduras e dar aos controles a largura deles (a rolagem
+        # dos controles é só vertical; o gráfico fica com a sobra)
+        for form in self._formularios:
+            for linha in range(form.rowCount()):
+                item = form.itemAt(linha, QFormLayout.ItemRole.LabelRole)
+                if item is not None and item.widget() is not None:
+                    item.widget().setMinimumWidth(0)
+        alinhar_formularios(*self._formularios)
+        self.rolagem.setMinimumWidth(self.controles.sizeHint().width()
+                                     + self.rolagem.verticalScrollBar().sizeHint().width())
+        self._visibilidade()
+        if self.resultado is not None or self.pontos:
+            self.desenhar()
+        elif self.caso is None:
+            self.situacao.setText(t("ui.graf.sem_caso"))
+
+    @staticmethod
+    def _preencher_escolha(caixa: QComboBox, itens: list[tuple[str, str]]) -> None:
+        atual = caixa.currentData()
+        caixa.blockSignals(True)
+        caixa.clear()
+        for dado, texto in itens:
+            caixa.addItem(texto, dado)
+        indice = caixa.findData(atual)
+        caixa.setCurrentIndex(indice if indice >= 0 else 0)
+        caixa.blockSignals(False)
+
+    def _rotulo_campo(self, campo: str) -> str:
+        spec = ce.CAMPOS[campo]
+        texto = self.t(ce.ROTULO_D.get(self.caso.componente, spec.rotulo) if campo == "d" and self.caso
+                       else spec.rotulo).rstrip(":")
+        u = self.t("unidade." + self.caso.unidade_areia) if campo == "carga_areia" and self.caso else spec.unidade
+        return f"{texto} [{u}]" if u else texto
+
+    def _preencher_campos(self) -> None:
+        campos = sensibilidade.campos_variaveis(self.caso) if self.caso is not None else ()
+        atual = self.campo.currentData()
+        self._preencher_escolha(self.campo, [(c, self._rotulo_campo(c)) for c in campos])
+        if self.campo.currentData() != atual:
+            self._faixa_padrao()
+
+    def _visibilidade(self) -> None:
+        tipo = self.tipo.currentData()
+        self.moldura_sensibilidade.setVisible(tipo == "sensibilidade")
+        self.moldura_vida.setVisible(tipo == "vida")
+
+    def _faixa_padrao(self) -> None:
+        """A faixa inicial: 0.25× a 2× o valor do caso, presa na faixa da caixa do campo (campos_erosao)."""
+        campo = self.campo.currentData()
+        if self.caso is None or campo is None:
+            return
+        spec = ce.CAMPOS[campo]
+        for caixa in (self.inicio, self.fim):
+            caixa.setDecimals(spec.decimais)
+            caixa.setRange(spec.minimo, spec.maximo)
+        atual = sensibilidade.valor_atual(self.caso, campo)
+        if atual > 0.0:
+            inicio, fim = FAIXA_PADRAO[0] * atual, FAIXA_PADRAO[1] * atual
+        else:
+            inicio, fim = 0.0, 1.0
+        self.inicio.setValue(max(inicio, spec.minimo))
+        self.fim.setValue(min(fim, spec.maximo))
+
+    # ---- o caso ---------------------------------------------------------------------------------
+    def definir_caso(self, caso: Caso | None, desenhar: bool) -> None:
+        """O caso do projeto entra nos controles; `desenhar` refaz o gráfico (depois de um cálculo)."""
+        self.caso = caso
+        self.resultado = None
+        self.pontos = []
+        self._preencher_campos()
+        self._faixa_padrao()
+        self.tela.eixos_novos()
+        self.tela.redesenhar()
+        if caso is None:
+            self.situacao.setText(self.t("ui.graf.sem_caso"))
+        elif desenhar:
+            self.desenhar()
+        else:
+            self.situacao.setText(self.t("ui.graf.aperte_desenhar"))
+
+    # ---- o desenho ------------------------------------------------------------------------------
+    def desenhar(self) -> None:
+        t = self.t
+        eixos = self.tela.eixos_novos()
+        self.pontos = []
+        if self.caso is None:
+            self.situacao.setText(t("ui.graf.sem_caso"))
+            self.tela.redesenhar()
+            return
+        try:
+            self.resultado = executor.calcular(self.caso)
+            tipo = self.tipo.currentData()
+            with matplotlib.rc_context(ESTILO):  # o estilo vale na criação de cada texto da figura
+                if tipo == "sensibilidade":
+                    texto = self._sensibilidade(eixos)
+                elif tipo == "vida":
+                    texto = self._vida(eixos)
+                else:
+                    texto = self._f_alfa(eixos)
+        except ErroEntrada as erro:
+            self.resultado = None
+            texto = t("ui.graf.erro", erro=t(erro.chave, **erro.params))
+        self.situacao.setText(texto)
+        self.tela.redesenhar()
+
+    def _sensibilidade(self, eixos) -> str:
+        t = self.t
+        campo, saida = self.campo.currentData(), self.saida.currentData()
+        grade = sensibilidade.grade(self.inicio.value(), self.fim.value(), self.n.value())
+        self.pontos = sensibilidade.variar(self.caso, campo, grade)
+        x_atual = sensibilidade.valor_atual(self.caso, campo)
+        y_atual = getattr(self.resultado, saida)
+        u = dict(SAIDAS)[saida]
+        rotulo_y = f"{t('res.' + saida)} [{unidade(u, t)}]"
+        grafico_sensibilidade.plotar(eixos, self.pontos, saida, x_atual, y_atual, self._rotulo_campo(campo),
+                                     rotulo_y, t("ui.graf.curva_modelo"), t("ui.graf.ponto_operacao"))
+        recusados = [p for p in self.pontos if p.resultado is None]
+        sem_saida = [p for p in self.pontos if p.resultado is not None and p.saida(saida) is None]
+        linhas = [t("ui.graf.ponto_texto", x=x_atual, y=y_atual)]
+        if recusados:
+            primeiro = recusados[0].erro
+            linhas.append(t("ui.graf.recusados", n=len(recusados), total=len(self.pontos),
+                            erro=t(primeiro.chave, **primeiro.params)))
+        if sem_saida:
+            linhas.append(t("ui.graf.sem_saida", n=len(sem_saida)))
+        return "\n".join(linhas)
+
+    def _vida(self, eixos) -> str:
+        t = self.t
+        taxa = self.resultado.e_ly_mm_ano
+        if taxa is None:
+            return t("ui.graf.sem_taxa")
+        e_adm = self.espessura.value()
+        anos = vida.vida_anos(e_adm, taxa)
+        curva = vida.curva_perda(taxa, self.horizonte.value())
+        grafico_vida.plotar(eixos, curva, e_adm, anos, f"{t('ui.graf.tempo')} [{t('unidade.ano')}]",
+                            f"{t('res.e_mm')} [mm]", t("ui.graf.perda"), t("ui.graf.limite"),
+                            None if anos is None else t("ui.graf.vida"))
+        linhas = [t("ui.graf.taxa_texto", taxa=taxa)]
+        linhas.append(t("ui.graf.vida_infinita") if anos is None else t("ui.graf.vida_texto", anos=anos, e_adm=e_adm))
+        if anos is not None and anos > curva[-1][0]:
+            linhas.append(t("ui.graf.vida_alem", horizonte=curva[-1][0]))
+        return "\n".join(linhas)
+
+    def _f_alfa(self, eixos) -> str:
+        t = self.t
+        c = self.caso.componente
+        if c in SEM_F_ALFA:
+            return t("ui.graf.f_nao_usa", componente=t("componente." + c))
+        material = materiais.material(self.caso.material)
+        curva = sensibilidade.curva_f_alfa(material.ductilidade)
+        alfa = sensibilidade.alfa_do_caso_graus(self.caso, self.resultado)
+        f = self.resultado.intermediarios["F_alpha"].valor
+        grafico_f_alfa.plotar(eixos, curva, alfa, f if alfa is not None else None,
+                              f"{t('inter.alpha_graus')} [°]", t("inter.F_alpha"),
+                              t("ui.graf.f_material", material=material.chave),
+                              t("ui.graf.ponto_operacao"))
+        if alfa is None:
+            return t("ui.graf.f_conservador", f=f)
+        return t("ui.graf.f_texto", alfa=alfa, f=f)
