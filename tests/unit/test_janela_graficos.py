@@ -131,6 +131,41 @@ def test_f_alfa_pela_tela(janela_principal, qapp):
     assert not _linhas(painel.tela.figura.axes[0]) and "does not use" in painel.situacao.text()
 
 
+def test_validacao_pela_tela_sem_caso(janela_principal, qapp):
+    """O gráfico do programa contra os ensaios medidos desenha SEM caso no projeto; a régua lê os dados das séries e
+    o texto e compara ao repr do domínio (core.dnv.validacao)."""
+    from core.dnv import validacao
+
+    painel = janela_principal.graficos
+    assert painel.caso is None
+    painel.tipo.setCurrentIndex(painel.tipo.findData("validacao"))
+    painel.botao.click()
+    qapp.processEvents()
+    pontos = validacao.pontos()
+    t = janela_principal.t
+    series = {linha.get_label(): linha for linha in _linhas(painel.tela.figura.axes[0])}
+    assert list(series) == [t("ui.graf.val.igual"), t("ui.graf.val.fator"), t("ui.graf.val.impresso"),
+                            t("ui.graf.val.programa")]
+    programa, impresso = series[t("ui.graf.val.programa")], series[t("ui.graf.val.impresso")]
+    assert list(programa.get_xdata()) == [p.medido for p in pontos]
+    assert list(programa.get_ydata()) == [p.programa for p in pontos]
+    assert list(impresso.get_ydata()) == [p.impresso for p in pontos]
+    fator = series[t("ui.graf.val.fator")]
+    assert [y / x for x, y in zip(fator.get_xdata(), fator.get_ydata())] == [2.0, 2.0]
+    linhas = painel.situacao.text().splitlines()
+    print("\n".join(linhas[:4]))
+    assert linhas[0] == t("ui.graf.val.resumo", dentro=13, total=17, minimo=min(p.razao for p in pontos),
+                          maximo=max(p.razao for p in pontos))
+    e2 = next(p for p in pontos if p.nome == "E-2")
+    assert linhas[2] == (t("ui.graf.val.linha", ensaio=t("ui.val.ensaio.E_2"), programa=e2.programa,
+                           medido=e2.medido, razao=e2.razao, impresso=e2.impresso) + " " + t("ui.graf.val.fora"))
+    assert f"{e2.razao!r}" in linhas[2] and "⟦" not in painel.situacao.text()
+    assert "DNV" not in painel.situacao.text()  # o nome da referência fica fora da tela (D-2026-12-18-2)
+    # a língua troca e redesenha
+    janela_principal.definir_idioma("pt")
+    assert painel.situacao.text().splitlines()[0].startswith("13 de 17 ensaios")
+
+
 def test_abrir_desenha_sem_calcular_e_troca_limpa(janela_principal, qapp, tmp_path):
     _calcular_pela_tela(janela_principal, qapp, EXEMPLO)
     assert janela_principal.resultados.tabela.rowCount() > 0

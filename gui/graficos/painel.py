@@ -3,6 +3,7 @@
   Sensitivity — uma saída (E_L,m, E_L,y, E) contra uma entrada variada numa faixa (core.dnv.sensibilidade)
   Life        — E(t) = E_L,y·t e a vida até a espessura admissível (core.dnv.vida)
   F(α)        — a função de ângulo do material com o ângulo de impacto do caso (Eq. 3.3 / 3.4)
+  Validation  — o programa contra os ensaios medidos do Apêndice E (core.dnv.validacao); NÃO usa o caso do projeto
 
 Toda conta é do domínio; aqui se lê a tela, pede-se o domínio e desenha-se. O texto abaixo do gráfico traz os
 números exatos (repr): o ponto de operação, a vida, quantos pontos a conta recusou. O gráfico se refaz depois de
@@ -26,12 +27,13 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
-from core.dnv import executor, materiais, sensibilidade, vida
+from core.dnv import executor, materiais, sensibilidade, validacao, vida
 from core.dnv.avisos import ErroEntrada
 from core.dnv.caso import Caso
 from core.dnv.resultado import Resultado
 from gui.graficos import f_alfa as grafico_f_alfa
 from gui.graficos import sensibilidade as grafico_sensibilidade
+from gui.graficos import validacao as grafico_validacao
 from gui.graficos import vida as grafico_vida
 from gui.graficos.tela import ESTILO, TelaGrafico
 from gui.widgets import campos_erosao as ce
@@ -47,7 +49,8 @@ from gui.widgets.accessible_window import (
 from gui.widgets.formatacao import SAIDAS, unidade
 from idiomas import Tradutor
 
-TIPOS = ("sensibilidade", "vida", "f_alfa")
+TIPOS = ("sensibilidade", "vida", "f_alfa", "validacao")
+SEM_CASO = {"validacao"}   # os gráficos que não dependem do caso do projeto
 PONTOS_PADRAO = 101
 FAIXA_PADRAO = (0.25, 2.0)          # a faixa inicial da sensibilidade: 0.25× e 2× o valor do caso
 ESPESSURA_ADMISSIVEL_PADRAO = 3.0   # [mm] o valor inicial do campo (dado do projeto; o usuário escolhe)
@@ -62,6 +65,7 @@ class PainelGraficos(QWidget):
         self.caso: Caso | None = None
         self.resultado: Resultado | None = None
         self.pontos: list[sensibilidade.Ponto] = []
+        self.validacao: list[validacao.PontoValidacao] = []
         self._rotulos: list[tuple[QLabel, str]] = []
         self._molduras: list[tuple[QGroupBox, str]] = []
         controles = QWidget()
@@ -160,7 +164,7 @@ class PainelGraficos(QWidget):
         self.rolagem.setMinimumWidth(self.controles.sizeHint().width()
                                      + self.rolagem.verticalScrollBar().sizeHint().width())
         self._visibilidade()
-        if self.resultado is not None or self.pontos:
+        if self.resultado is not None or self.pontos or self.validacao:
             self.desenhar()
         elif self.caso is None:
             self.situacao.setText(t("ui.graf.sem_caso"))
@@ -218,6 +222,7 @@ class PainelGraficos(QWidget):
         self.caso = caso
         self.resultado = None
         self.pontos = []
+        self.validacao = []
         self._preencher_campos()
         self._faixa_padrao()
         self.tela.eixos_novos()
@@ -234,15 +239,18 @@ class PainelGraficos(QWidget):
         t = self.t
         eixos = self.tela.eixos_novos()
         self.pontos = []
-        if self.caso is None:
+        self.validacao = []
+        tipo = self.tipo.currentData()
+        if self.caso is None and tipo not in SEM_CASO:
             self.situacao.setText(t("ui.graf.sem_caso"))
             self.tela.redesenhar()
             return
         try:
-            self.resultado = executor.calcular(self.caso)
-            tipo = self.tipo.currentData()
+            self.resultado = executor.calcular(self.caso) if tipo not in SEM_CASO else None
             with matplotlib.rc_context(ESTILO):  # o estilo vale na criação de cada texto da figura
-                if tipo == "sensibilidade":
+                if tipo == "validacao":
+                    texto = self._validacao(eixos)
+                elif tipo == "sensibilidade":
                     texto = self._sensibilidade(eixos)
                 elif tipo == "vida":
                     texto = self._vida(eixos)
@@ -309,3 +317,27 @@ class PainelGraficos(QWidget):
         if alfa is None:
             return t("ui.graf.f_conservador", f=f)
         return t("ui.graf.f_texto", alfa=alfa, f=f)
+
+    def ensaio(self, ponto: validacao.PontoValidacao) -> str:
+        """O nome do ensaio na tela (sem o número da tabela da referência: regra 8)."""
+        if ponto.grupo == "E-4":
+            return self.t("ui.val.ensaio.E_4", caso=int(ponto.nome.split("_")[1]))
+        return self.t("ui.val.ensaio." + ponto.nome.replace("-", "_"))
+
+    def _validacao(self, eixos) -> str:
+        t = self.t
+        self.validacao = validacao.pontos()
+        u = "[mm/ton]"
+        grafico_validacao.plotar(eixos, self.validacao, f"{t('ui.graf.val.eixo_x')} {u}",
+                                 f"{t('ui.graf.val.eixo_y')} {u}", t("ui.graf.val.programa"),
+                                 t("ui.graf.val.impresso"), t("ui.graf.val.igual"), t("ui.graf.val.fator"))
+        razoes = [p.razao for p in self.validacao]
+        dentro = sum(p.dentro for p in self.validacao)
+        linhas = [t("ui.graf.val.resumo", dentro=dentro, total=len(self.validacao), minimo=min(razoes),
+                    maximo=max(razoes))]
+        for p in self.validacao:
+            linha = t("ui.graf.val.linha", ensaio=self.ensaio(p), programa=p.programa, medido=p.medido,
+                      razao=p.razao, impresso=p.impresso)
+            linhas.append(linha if p.dentro else f"{linha} {t('ui.graf.val.fora')}")
+        linhas.append(t("ui.graf.val.nota"))
+        return "\n".join(linhas)
