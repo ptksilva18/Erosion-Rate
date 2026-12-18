@@ -49,7 +49,9 @@ from core.dnv.resultado import Resultado
 from core.projeto import EXTENSAO, ErroProjeto, Projeto, carregar, salvar
 from core.projeto import texto as texto_projeto
 from core.versao_modelo import MODEL_VERSION
+from core.dnv.choke_abertura import Abertura
 from gui.desenhos.vista_modelo import VistaModelo
+from gui.dialogs.choke import JanelaChoke
 from gui.dialogs.erosao import JanelaErosao
 from gui.dialogs.exemplo import JanelaExemplo
 from gui.graficos.painel import PainelGraficos
@@ -116,7 +118,7 @@ class MainWindow(QMainWindow):
         self.t = Tradutor(lingua if isinstance(lingua, str) else PADRAO)
         self.projeto = Projeto()
         self.caminho: Path | None = None
-        self.dialogo_aberto: JanelaExemplo | JanelaErosao | None = None
+        self.dialogo_aberto: JanelaExemplo | JanelaErosao | JanelaChoke | None = None
         self.ultimo_resultado: Resultado | None = None
         self.caso_calculado: Caso | None = None
         self._salvo = texto_projeto(self.projeto)  # o texto da última gravação: alterado = diferente dele
@@ -210,8 +212,10 @@ class MainWindow(QMainWindow):
             self.acoes_idioma[lingua] = acao
         self.menu_ferramentas = barra.addMenu("")
         self.acao_erosao = self._acao(self.abrir_erosao)
+        self.acao_choke = self._acao(self.abrir_choke)
         self.acao_exemplo = self._acao(self.abrir_exemplo)
         self.menu_ferramentas.addAction(self.acao_erosao)
+        self.menu_ferramentas.addAction(self.acao_choke)
         self.menu_ferramentas.addAction(self.acao_exemplo)
         self.menu_ajuda = barra.addMenu("")
         self.acao_sobre = self._acao(self.sobre)
@@ -235,6 +239,7 @@ class MainWindow(QMainWindow):
         for acao, chave in ((self.acao_novo, "ui.acao.novo"), (self.acao_abrir, "ui.acao.abrir"),
                             (self.acao_salvar, "ui.acao.salvar"), (self.acao_salvar_como, "ui.acao.salvar_como"),
                             (self.acao_sair, "ui.acao.sair"), (self.acao_erosao, "ui.acao.erosao"),
+                            (self.acao_choke, "ui.acao.choke"),
                             (self.acao_exemplo, "ui.acao.exemplo"), (self.acao_sobre, "ui.acao.sobre")):
             acao.setText(t(chave))
         self.dock_projeto.setWindowTitle(t("ui.dock.projeto"))
@@ -523,6 +528,18 @@ class MainWindow(QMainWindow):
             (t("ui.resultados.grandeza"), t("ui.resultados.valor")))
 
     # ---- as janelas -----------------------------------------------------------------------------
+    def abrir_choke(self) -> None:
+        """A abertura mínima de choke: uma ferramenta à parte, sem caso no projeto (as entradas não são gravadas)."""
+        self.dialogo_aberto = JanelaChoke(self.t, self._ao_calcular_choke, self)
+        self.dialogo_aberto.open()  # modal sem bloquear o laço de eventos (as réguas usam o mesmo caminho)
+
+    def _ao_calcular_choke(self, resultado: Abertura | None) -> None:
+        """Os avisos da abertura de choke vão ao painel Messages (o último cálculo), como os do cálculo de erosão."""
+        if resultado is None:
+            return
+        self.mensagens.mostrar_avisos(textos_avisos(resultado.avisos, self.t))
+        self.mensagens.registrar(self.t("ui.log.choke"))
+
     def abrir_exemplo(self) -> None:
         self.dialogo_aberto = JanelaExemplo(self)
         self.dialogo_aberto.open()  # modal sem bloquear o laço de eventos (as réguas usam o mesmo caminho)
