@@ -32,6 +32,10 @@
   linha com a hora, a gravidade (**Info**, **Warning**, **Error**), a análise de origem e o texto. **Show** filtra
   pela gravidade; **Copy** copia as linhas mostradas; **Export…** grava-as num arquivo de texto; **Clear** limpa.
   Clicar numa linha que tem origem seleciona a análise na árvore. As mensagens valem na sessão (não vão ao projeto).
+  As colunas **Time**, **Severity** e **Source** ficam na largura do texto mais largo; arraste a divisa no cabeçalho
+  para mudar a largura de uma delas (ela fica como você deixou), e dê duplo clique na divisa para voltar à largura
+  do texto. Ao trocar a língua em **View → Language**, as linhas já escritas também mudam de língua (só a mensagem
+  de erro que vem do sistema operacional fica como veio).
 - **Barra de estado**: o projeto aberto e o sistema de unidades.
 - A janela, os painéis e a posição deles voltam como ficaram na última vez.
 

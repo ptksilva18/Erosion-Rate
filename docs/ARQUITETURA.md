@@ -70,6 +70,14 @@
   de arquivo), cada linha com a hora, a gravidade, a análise de origem e o texto; filtro por gravidade, Copy,
   Export… (UTF-8, tabulação, LF) e Clear; clicar numa linha com origem seleciona a análise. Os avisos de UM
   cálculo saem cada um UMA vez. Os números de aviso e de erro vão em `repr` (sem `:g`; régua `test_idiomas.py`).
+  Cada linha é guardada como chave e campos (`gui/widgets/textos.py`: `Chave`, `Lista`, `NomeAnalise`, o nome da
+  hora da mensagem) e se escreve de novo quando a língua muda; só o texto de fora (o erro do sistema operacional)
+  fica como veio. As colunas da hora, da gravidade e da origem nascem na largura do texto e se arrastam; o duplo
+  clique na divisa volta ao texto.
+- **As larguras das colunas** (`gui/widgets/colunas.py`, BUGS.md §11): uma coluna de tabela que não pode cortar o
+  texto (o Messages, a legenda da Model, a grandeza na Results e na janela de erosão) usa o `DelegadoSemQuebra` e a
+  `largura_coluna`, medida pelo programa com o recuo que o estilo usa ao desenhar — nunca só a dica do Qt
+  (`ResizeToContents`, `resizeColumnsToContents`), que no Windows do dono ficou abaixo do texto.
 - Os resultados ficam PRONTOS e SELECIONÁVEIS: escolhe-se a variável no combobox; a tabela (e, depois, o gráfico) mostra.
 - **Model** (`gui/desenhos/vista_modelo.py`): o desenho da análise de erosão SELECIONADA (não precisa calcular), a legenda
   (grandeza, `repr` do valor, unidade) e as notas; ajuste, zoom pela roda, arraste, exportação PNG/SVG/PDF.

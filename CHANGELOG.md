@@ -24,6 +24,10 @@
   Properties resume a análise selecionada; o Messages junta o registro, os avisos e os erros, com filtro, cópia e
   exportação; as entradas da abertura de choke ficam no projeto; os números dos avisos aparecem inteiros. O arquivo
   passa ao formato 2 (o 1 abre e migra). Nenhum número de erosão mudou (MODEL_VERSION 2).
+- Os ajustes do print da estrutura: as colunas da hora, da gravidade e da origem do Messages, a legenda da aba Model,
+  a aba Results e a tabela da janela de erosão não cortam mais o texto; as colunas do Messages se ajustam ao texto e
+  podem ser arrastadas (o duplo clique na divisa volta ao texto); as linhas antigas do Messages trocam de língua junto
+  com a tela.
 
 ## 2026-12-17
 - A fundação: a árvore em camadas, os documentos de memória, o vigia, o push gate, a catraca, o censo, o alcance

@@ -518,3 +518,66 @@ Nenhuma equação mudou: a referência da catraca saiu IDÊNTICA (PROVA; `core/p
   OK depois da PROVA (52 vigiados; a referência do Linux idêntica); varredura LIMPA (160 arquivos, com os três commits); censo: 12
   abertos (C:2 E:3 F:7), 8 fechados (14 − 2). No Windows o esperado é passed=282 e skipped=2, e a catraca fica
   PLATAFORMA PENDENTE até o dono registrar (`python scripts/catraca.py registrar --plataforma`).
+
+## §11 — os ajustes do print da estrutura: colunas cortadas e linhas do Messages numa língua só (2026-12-18)
+
+O roteiro da estrutura voltou todo OK e o dono publicou (GitHub `d164d07`). Depois, dois prints dele no Windows, um
+em inglês e um em português, com o caso da galeria de choke. Nenhum número mudou (a catraca seguiu OK, 52 vigiados,
+sem PROVA).
+
+### §11.1 — as colunas do Messages e a legenda da aba Model cortavam o texto
+- O que o dono viu (pedido dele: «deixar possivel de ajustar as larguras ou fazer automaticamente para ajustar»):
+  no Messages, «18:4…» na hora e «Erosion 1 — Pipe…» e «Minimum choke openin…» na origem; na legenda da aba Model
+  em pt, «0....» no valor da área da galeria (o `repr` é `0.004`, só um caractere a mais que o `0.02` da linha de
+  cima, que cabia) e «Diâmetro interno do tubo a montant…» na grandeza.
+- Antes: as colunas curtas do Messages em `ResizeToContents`, e a legenda em `resizeColumnsToContents()`: as duas
+  usam a dica de tamanho que o estilo dá à célula. No Linux (Fusion) a dica cobre o texto (medido:
+  `arquivos/261218_mede_colunas.py`, colunas de 97, 138 e 157 px para textos de 46, 131 e 150 px). No Windows ela
+  ficou alguns pixels abaixo do texto que o estilo de lá desenha. A causa exata no Windows não foi medida (o PC do
+  dono não roda aqui); a hipótese é o estilo do Windows desenhar o texto num retângulo mais estreito que a célula
+  (um recuo) que a dica não soma.
+- Depois (`gui/widgets/colunas.py`): a largura é medida pelo programa: o texto na fonte da célula + o recuo que o
+  PRÓPRIO estilo usa ao desenhar (`subElementRect(SE_ItemViewItemText)`) + as margens do texto + a linha da grade,
+  e fica a maior entre essa conta e a dica do Qt. As colunas curtas ficam numa linha só (`DelegadoSemQuebra`). No
+  Messages, a hora, a gravidade e a origem nascem na largura do texto mais largo e crescem com as linhas novas; o
+  usuário arrasta a divisa e a largura dele fica; o duplo clique na divisa volta ao texto; a origem e o texto trazem
+  o texto inteiro na dica do mouse. Na legenda, a grandeza e o valor; a unidade fica com a sobra.
+- Achado na conferência destes ajustes (não estava no print, e acontecia também no Linux): na aba Results e na
+  tabela da janela de erosão, a coluna da grandeza ficava nos 100 px padrão do Qt e cortava «Relative thickness loss
+  E_L,m [mm/ton]» em «Relative …» (`arquivos/261218_sonda_resultados.py`: 100 px para um texto de 221 px). O mesmo
+  conserto, nas duas.
+- As réguas (`tests/unit/test_mensagens_lingua_e_colunas.py`): cada célula lida como o estilo a DESENHA (o
+  retângulo do texto da célula contra a largura do texto), nas três línguas, no estilo do sistema e num estilo que
+  imita o Windows (`EstiloComoNoWindows`: a dica da célula de 8 px e o texto recuado 12 px de cada lado):
+  `test_colunas_curtas_do_messages_nao_cortam`, `test_legenda_do_model_nao_corta` (o caso da galeria do print),
+  `test_nome_da_grandeza_nos_resultados_nao_corta`; o gesto: `test_arrastar_a_divisa_fica_e_o_duplo_clique_volta`.
+- As iscas, cada uma UMA vez e desfeita por cópia: (1) a largura de volta à dica do Qt (`return dica + grade`) →
+  as duas réguas do estilo do Windows CAEM com «Diâmetro interno do tubo a montante d» 219 px num espaço de 195 px
+  e «21:59:17» 46 px num espaço de 22 px — os sintomas do print; `colunas.py` ae12d93b… conferido; (3) a legenda
+  sem a largura medida → CAI (219 px em 30 px); `vista_modelo.py` 1ac4b285… conferido; (4) a aba Results sem a
+  largura medida → CAI também no estilo do sistema («Perda de espessura relativa E_L,m [mm/ton]» 250 px em 93 px);
+  `main.py` 7d0827c8… conferido.
+
+### §11.2 — as linhas antigas do Messages ficavam na língua em que foram escritas
+- O que se viu no print em pt: as linhas escritas antes da troca de língua seguiam em inglês, a origem e o texto
+  («Choke opening guidance is an example…», «Erosion 3 — Choke gallery»), ao lado da gravidade já em português.
+- Antes: o painel guardava o texto pronto (era o desenho da §10: «o texto de cada mensagem fica na língua em que foi
+  escrito»).
+- Depois (`gui/widgets/textos.py`): o painel guarda a chave e os campos de cada linha (`Chave`), e um campo pode ser
+  outro texto guardado (o erro dentro da linha, a lista de nomes); a origem é o nome da análise COMO ERA na hora da
+  mensagem (`NomeAnalise`: o nome do usuário, ou a ordem e o componente do automático), escrito na língua de agora
+  — renomear ou apagar depois não muda as linhas antigas. Ao trocar a língua, cada linha se escreve de novo; a volta
+  à língua de antes dá as mesmas linhas, ao caractere. Só o texto que vem de fora (a mensagem de erro do sistema
+  operacional) fica como veio. A repetição idêntica de um aviso no mesmo cálculo continua saindo (pelo texto, como
+  antes).
+- As réguas: `test_linhas_antigas_trocam_de_lingua` (o caso da galeria: as linhas em pt iguais às chaves escritas
+  em pt, a tabela igual às mensagens, e a volta ao inglês igual ao original), `test_o_nome_guardado_e_o_da_hora_da_
+  mensagem`, `test_textos_guardados_dentro_de_textos`.
+- A isca (2): `traduzir` sem escrever as linhas de novo → as três réguas CAEM; `mensagens.py` b4fcbf7b… conferido.
+
+### §11.3 — os números
+- `SUITE: PASS passed=294 failed=0` (`arquivos/vigia/ajustes11_completo`: 284 + 10 réguas novas); catraca OK sem
+  PROVA (52 vigiados, nada vigiado mudou); varredura LIMPA (167 arquivos); censo sem mudança (12 abertos, 8 fechados: os três
+  ajustes nasceram e fecharam nesta sessão). No Windows o esperado é passed=292 e skipped=2, e a catraca OK.
+- Visto e não mudado: a raiz da árvore e a barra de estado dizem «Untitled» também em pt e es: é o nome guardado no
+  projeto novo (`core/projeto.py`, `Projeto.nome`), não um texto de tela.

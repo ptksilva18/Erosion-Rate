@@ -66,3 +66,7 @@
   imprime a causa e o caminho do python; «0 nós» é FALHA.
 - 2026-12-17 · a régua que só exige «não diminuiu» deixa passar o tamanho fixo. · Toda régua de gesto exige o
   efeito do gesto (diminuir DIMINUI, maximizar CRESCE, restaurar VOLTA) — e a isca prova.
+- 2026-12-18 · a dica de tamanho que o Qt dá a uma célula ou a uma caixa cobre o texto no Linux e NÃO no Windows do
+  dono (as caixas de escolha, §8 e §9; as colunas, §11): a régua no Fusion passa e o dono vê «…». · Largura que
+  não pode cortar texto é medida pelo programa (`gui/widgets/colunas.py`, `CaixaEscolha`) e a régua roda também
+  num estilo que imita o defeito (`EstiloComoNoWindows`), com a isca que volta à dica do Qt.
