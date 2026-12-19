@@ -11,8 +11,11 @@ projeção isométrica, não um erro): a cota dele ainda diz o comprimento verda
 
 O desenho sai como peças do domínio (core/geometria/primitivas.py), sem Qt: `Tubo` (o trecho, com a posição do
 componente na lista `rota.itens`, para a tela o pintar pela perda calculada), `Junta` (o nó), `Rotulo` (o número do
-nó e os eixos), `Cota` (o comprimento) e `Seta` (o sentido do escoamento, no 1.º trecho). Os tamanhos que não são
-dado (o afastamento das cotas, o tamanho dos eixos e da seta) são frações da extensão do desenho: esquemáticos.
+nó — o 1.º marcado como a ENTRADA e o último como a SAÍDA — e os eixos), `Cota` (o comprimento) e `Seta` (o sentido
+do escoamento: saindo da entrada e chegando à saída). Os textos e as cotas levam um `ident` (`ident_no`,
+`ident_cota`, «eixo:x|y|z»): a tela os deixa arrastar e o arranjo da análise (core/geometria/arranjo.py) guarda onde
+ficaram. Os tamanhos que não são dado (o afastamento das cotas, o tamanho dos eixos e das setas) são frações da
+extensão do desenho: esquemáticos.
 """
 from __future__ import annotations
 
@@ -25,9 +28,25 @@ COS_30 = math.sqrt(3.0) / 2.0
 SIN_30 = 0.5
 FRACAO_COTA = 0.04     # o afastamento das cotas, em fração da extensão do desenho
 FRACAO_EIXOS = 0.15    # o comprimento dos eixos de referência, idem (0.10 encavalava os rótulos na captura)
-FRACAO_SETA = 0.25     # a seta do escoamento, em fração do 1.º trecho projetado
+FRACAO_SETA = 0.25     # a seta que sai da entrada, em fração do 1.º trecho projetado
+SETA_SAIDA = (0.70, 0.95)  # a seta que chega à saída, de/até, em fração do último trecho (a ponta fica fora do nó)
 EIXOS_PROJETADOS = (("des.rota.eixo_x", (COS_30, SIN_30)), ("des.rota.eixo_y", (-COS_30, SIN_30)),
                     ("des.rota.eixo_z", (0.0, 1.0)))
+
+
+def ident_no(numero: int) -> str:
+    """O nome do texto do nó `numero` no arranjo (core/geometria/arranjo.py)."""
+    return f"no:{numero}"
+
+
+def ident_cota(de: int, ate: int) -> str:
+    """O nome da cota do trecho `de`–`ate` no arranjo."""
+    return f"cota:{de}-{ate}"
+
+
+def _em(a: tuple[float, float], b: tuple[float, float], fracao: float) -> tuple[float, float]:
+    """O ponto a + fracao·(b − a)."""
+    return (a[0] + fracao * (b[0] - a[0]), a[1] + fracao * (b[1] - a[1]))
 
 
 def projetar(p: Ponto3) -> tuple[float, float]:
@@ -55,18 +74,24 @@ def desenhar(rota: Rota) -> Desenho:
     for numero in range(1, len(papel)):
         a, b = papel[numero - 1], papel[numero]
         des.add(Tubo(a, b, indice_trecho[numero]),
-                Cota(a, b, FRACAO_COTA * escala, "des.cota.l", trechos[numero - 1], "m"))
+                Cota(a, b, FRACAO_COTA * escala, "des.cota.l", trechos[numero - 1], "m",
+                     ident=ident_cota(numero, numero + 1)))
+    ultimo = len(papel)
     for numero, p in enumerate(papel, start=1):
-        des.add(Junta(p, indice_no.get(numero)), Rotulo(p, "des.rota.no", (("n", numero),)))
+        chave = "des.rota.no_entrada" if numero == 1 else "des.rota.no_saida" if numero == ultimo else "des.rota.no"
+        des.add(Junta(p, indice_no.get(numero)), Rotulo(p, chave, (("n", numero),), ident=ident_no(numero)))
+    # o sentido do escoamento: a seta que sai da ENTRADA (o nó 1) e a que chega à SAÍDA (o último nó)
     a, b = papel[0], papel[1]
-    des.add(Seta(a, (a[0] + FRACAO_SETA * (b[0] - a[0]), a[1] + FRACAO_SETA * (b[1] - a[1]))))
+    des.add(Seta(_em(a, b, 0.0), _em(a, b, FRACAO_SETA)))
+    a, b = papel[-2], papel[-1]
+    des.add(Seta(_em(a, b, SETA_SAIDA[0]), _em(a, b, SETA_SAIDA[1])))
     # os eixos de referência à esquerda e abaixo do desenho
     xs = [p[0] for p in papel]
     ys = [p[1] for p in papel]
     origem = (min(xs) - 2.0 * FRACAO_EIXOS * escala, min(ys) - FRACAO_EIXOS * escala)
     for chave, (ux, uy) in EIXOS_PROJETADOS:
         ponta = (origem[0] + FRACAO_EIXOS * escala * ux, origem[1] + FRACAO_EIXOS * escala * uy)
-        des.add(Linha(origem, ponta, "eixo"), Rotulo(ponta, chave))
+        des.add(Linha(origem, ponta, "eixo"), Rotulo(ponta, chave, ident="eixo:" + chave.rsplit("_", 1)[1]))
     des.anotar("des.leg.rota.comprimento", math.fsum(trechos), "m", "geometria")
     des.notas.append("des.nota.rota_iso")
     if any(no.componente == "curva" for no in rota.nos):

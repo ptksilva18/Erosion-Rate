@@ -530,6 +530,12 @@ TEXTOS: dict[str, str] = {
     "ui.rota.inserir": "Insert node",
     "ui.rota.remover": "Remove node",
     "ui.rota.importar": "Import CSV…",
+    "ui.rota.inverter": "Reverse flow",
+    "ui.des.restaurar": "Reset layout",
+    "ui.des.nota_arrastar": "Drag a node number, an axis name, a dimension text or a dimension line to move it: a text "
+                            "stays tied to "
+                            "its point by a dashed line, and a dimension line moves only across its pipe. Reset layout "
+                            "puts everything back. The layout is saved with the project and changes no calculation.",
     "ui.rota.sem_componente": "(none)",
     "ui.rota.importar_titulo": "Import route nodes",
     "ui.rota.filtro_csv": "CSV file (*.csv);;Text file (*.txt)",
@@ -550,6 +556,8 @@ TEXTOS: dict[str, str] = {
     "ui.graf.rota_linha": "{item}: {valor}",
     "des.cota.l": "L",
     "des.rota.no": "{n}",
+    "des.rota.no_entrada": "{n} (inlet)",
+    "des.rota.no_saida": "{n} (outlet)",
     "des.rota.eixo_x": "E (x)",
     "des.rota.eixo_y": "N (y)",
     "des.rota.eixo_z": "Up (z)",

@@ -64,7 +64,10 @@ class Marca:
 
 @dataclass(frozen=True)
 class Cota:
-    """Uma cota linear entre `a` e `b`, deslocada `deslocamento` metros para a ESQUERDA de a→b (negativo: direita)."""
+    """Uma cota linear entre `a` e `b`, deslocada `deslocamento` metros para a ESQUERDA de a→b (negativo: direita).
+
+    `ident` (não vazio): a cota pode ser arrastada na tela, e o arranjo (core/geometria/arranjo.py) guarda a distância
+    e a posição do texto por esse nome; vazio = uma cota fixa (os desenhos de componente)."""
 
     a: Ponto
     b: Ponto
@@ -72,6 +75,7 @@ class Cota:
     chave: str
     valor: float
     unidade: str
+    ident: str = ""
 
 
 @dataclass(frozen=True)
@@ -108,11 +112,13 @@ class Junta:
 
 @dataclass(frozen=True)
 class Rotulo:
-    """Um texto curto num ponto: a chave do texto (idiomas/) e os campos dele (o número do nó, o nome do eixo)."""
+    """Um texto curto num ponto: a chave do texto (idiomas/) e os campos dele (o número do nó, o nome do eixo).
+    `ident` (não vazio): o texto pode ser arrastado na tela, preso ao ponto por uma linha de chamada (o arranjo)."""
 
     ponto: Ponto
     chave: str
     campos: tuple[tuple[str, object], ...] = ()
+    ident: str = ""
 
 
 @dataclass(frozen=True)

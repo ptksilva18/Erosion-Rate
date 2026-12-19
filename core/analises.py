@@ -24,6 +24,7 @@ from core.dnv import choke_abertura, executor
 from core.dnv import rota as rota_dnv
 from core.dnv.avisos import Aviso, ErroEntrada
 from core.dnv.caso import Caso
+from core.geometria import arranjo
 from core.geometria import rota as rota_geo
 
 TIPO_EROSAO = "erosao"
@@ -103,11 +104,16 @@ class Analise:
     entradas: Any = field(default_factory=dict)
     depende_de: list[str] = field(default_factory=list)
     extras: dict[str, Any] = field(default_factory=dict)  # as chaves que esta versão não conhece
+    # o arranjo do desenho (core/geometria/arranjo.py): onde o usuário deixou os textos e as cotas. FORA das entradas:
+    # mover um texto não desatualiza o cálculo. Vazio = a posição automática, e a chave não vai ao arquivo.
+    desenho: dict[str, dict] = field(default_factory=dict)
 
     def para_dict(self) -> dict[str, Any]:
         base = copy.deepcopy(self.extras)
         base.update({"id": self.id, "tipo": self.tipo, "nome": self.nome, "entradas": copy.deepcopy(self.entradas),
                      "depende_de": list(self.depende_de)})
+        if self.desenho:
+            base["desenho"] = copy.deepcopy(self.desenho)
         return base
 
     @classmethod
@@ -128,10 +134,14 @@ class Analise:
             raise ValueError("erro.projeto.analise", "entradas")
         if not isinstance(depende, list) or not all(isinstance(d, str) for d in depende):
             raise ValueError("erro.projeto.analise", "depende_de")
-        conhecidas = {"id", "tipo", "nome", "entradas", "depende_de"}
+        try:
+            desenho = arranjo.validar(bruto.get("desenho", {}))
+        except ValueError:
+            raise ValueError("erro.projeto.analise", "desenho") from None
+        conhecidas = {"id", "tipo", "nome", "entradas", "depende_de", "desenho"}
         return cls(id=ident, tipo=tipo, nome=nome, entradas=copy.deepcopy(bruto["entradas"]),
                    depende_de=list(depende), extras={k: copy.deepcopy(v) for k, v in bruto.items()
-                                                     if k not in conhecidas})
+                                                     if k not in conhecidas}, desenho=desenho)
 
 
 def nova(tipo: str, entradas: Any, nome: str = "") -> Analise:
@@ -141,13 +151,15 @@ def nova(tipo: str, entradas: Any, nome: str = "") -> Analise:
 
 
 def duplicar(analise: Analise, existentes: Iterable[str] = ()) -> Analise:
-    """A cópia com outro identificador e as MESMAS entradas e dependências; o nome volta ao automático."""
+    """A cópia com outro identificador e as MESMAS entradas, dependências e arranjo do desenho; o nome volta ao
+    automático."""
     usados = set(existentes)
     ident = novo_id()
     while ident in usados:  # 64 bits: a repetição é improvável, mas não impossível
         ident = novo_id()
     return Analise(id=ident, tipo=analise.tipo, nome="", entradas=copy.deepcopy(analise.entradas),
-                   depende_de=list(analise.depende_de), extras=copy.deepcopy(analise.extras))
+                   depende_de=list(analise.depende_de), extras=copy.deepcopy(analise.extras),
+                   desenho=copy.deepcopy(analise.desenho))
 
 
 def conferir_cadeia(analises: list[Analise]) -> None:

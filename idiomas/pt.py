@@ -531,6 +531,13 @@ TEXTOS: dict[str, str] = {
     "ui.rota.inserir": "Inserir nó",
     "ui.rota.remover": "Remover nó",
     "ui.rota.importar": "Importar CSV…",
+    "ui.rota.inverter": "Inverter o sentido",
+    "ui.des.restaurar": "Restaurar arranjo",
+    "ui.des.nota_arrastar": "Arraste o número de um nó, o nome de um eixo, o texto de uma cota ou a linha de uma cota "
+                            "para mudá-lo de "
+                            "lugar: o texto fica preso ao seu ponto por uma linha tracejada, e a linha de cota só se "
+                            "move na perpendicular ao seu tubo. Restaurar arranjo volta tudo ao lugar. O arranjo fica "
+                            "gravado no projeto e não muda cálculo nenhum.",
     "ui.rota.sem_componente": "(nenhum)",
     "ui.rota.importar_titulo": "Importar os nós da rota",
     "ui.rota.filtro_csv": "Arquivo CSV (*.csv);;Arquivo de texto (*.txt)",
@@ -551,6 +558,8 @@ TEXTOS: dict[str, str] = {
     "ui.graf.rota_linha": "{item}: {valor}",
     "des.cota.l": "L",
     "des.rota.no": "{n}",
+    "des.rota.no_entrada": "{n} (entrada)",
+    "des.rota.no_saida": "{n} (saída)",
     "des.rota.eixo_x": "L (x)",
     "des.rota.eixo_y": "N (y)",
     "des.rota.eixo_z": "Cima (z)",

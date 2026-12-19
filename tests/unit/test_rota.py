@@ -4,6 +4,7 @@ componente — que é o executor da DNV-RP-O501, ao bit, com o caso da base —,
 de cima na cadeia), a ida e volta no arquivo do projeto e a leitura do CSV."""
 from __future__ import annotations
 
+import json
 import math
 from dataclasses import replace
 
@@ -14,11 +15,11 @@ from core.dnv import executor
 from core.dnv import rota as rota_dnv
 from core.dnv.avisos import ErroEntrada
 from core.dnv.caso import Caso
-from core.geometria import isometrico
+from core.geometria import arranjo, isometrico
 from core.geometria import rota as rg
-from core.geometria.primitivas import Cota, Junta, Seta, Tubo
+from core.geometria.primitivas import Cota, Junta, Rotulo, Seta, Tubo
 from core.geometria.rota_csv import ler_csv, ler_numero
-from core.projeto import Projeto, carregar, salvar
+from core.projeto import ErroProjeto, Projeto, carregar, salvar
 from idiomas import LINGUAS, TEXTOS
 
 
@@ -128,8 +129,21 @@ def test_desenho_isometrico():
                                            for a, b in zip(rota.nos, rota.nos[1:])]
     assert [c.valor for c in cotas] == [10.0, 4.0, 4.0, 3.0] and all(c.chave == "des.cota.l" for c in cotas)
     assert [lista[j.item].inicio if j.item is not None else None for j in juntas] == [1, 2, 3, 4, 5]
+    # o sentido do escoamento: a seta que sai da entrada e a que chega à saída, à mão (0.25, e 0.70→0.95)
     seta = [p for p in des.pecas if isinstance(p, Seta)]
-    assert len(seta) == 1 and seta[0].a == isometrico.projetar(rota.nos[0].ponto)
+    a, b = isometrico.projetar(rota.nos[0].ponto), isometrico.projetar(rota.nos[1].ponto)
+    c, d = isometrico.projetar(rota.nos[-2].ponto), isometrico.projetar(rota.nos[-1].ponto)
+    assert seta == [Seta((a[0] + 0.0 * (b[0] - a[0]), a[1] + 0.0 * (b[1] - a[1])),
+                         (a[0] + 0.25 * (b[0] - a[0]), a[1] + 0.25 * (b[1] - a[1]))),
+                    Seta((c[0] + 0.70 * (d[0] - c[0]), c[1] + 0.70 * (d[1] - c[1])),
+                         (c[0] + 0.95 * (d[0] - c[0]), c[1] + 0.95 * (d[1] - c[1])))]
+    # a entrada e a saída marcadas; cada texto e cada cota com o seu nome no arranjo
+    rotulos = [p for p in des.pecas if isinstance(p, Rotulo)]
+    nos = [(r.chave, dict(r.campos)["n"], r.ident) for r in rotulos if r.ident.startswith("no:")]
+    assert nos == [("des.rota.no_entrada", 1, "no:1"), ("des.rota.no", 2, "no:2"), ("des.rota.no", 3, "no:3"),
+                   ("des.rota.no", 4, "no:4"), ("des.rota.no_saida", 5, "no:5")]
+    assert [r.ident for r in rotulos if r.ident.startswith("eixo:")] == ["eixo:x", "eixo:y", "eixo:z"]
+    assert [c.ident for c in cotas] == ["cota:1-2", "cota:2-3", "cota:3-4", "cota:4-5"]
     assert [(i.chave, i.valor) for i in des.legenda] == [("des.leg.rota.comprimento", 21.0)]
     assert des.notas == ["des.nota.rota_iso", "des.nota.rota_deflexao", "des.nota.rota_um_estado"]
 
@@ -226,6 +240,63 @@ def test_projeto_com_rota_ida_e_volta(tmp_path):
     lido = carregar(caminho)
     assert [a.para_dict() for a in lido.analises] == [base.para_dict(), rota.para_dict()]
     assert an.erro_das_entradas(lido.analises[1]) is None
+    assert "desenho" not in rota.para_dict()  # sem arranjo, a chave nem vai ao arquivo (o arquivo de antes igual)
+
+
+# ---- o arranjo do desenho: onde o usuário deixou os textos e as cotas --------------------------------------
+def test_arranjo_lido_e_normalizado():
+    assert arranjo.validar({}) == {}
+    assert arranjo.validar({"rotulos": {}, "cotas": {}}) == {}
+    lido = arranjo.validar({"rotulos": {"no:1": [1, -2.5]}, "cotas": {"cota:1-2": 3}})
+    assert lido == {"rotulos": {"no:1": [1.0, -2.5]}, "cotas": {"cota:1-2": 3.0}}
+    assert type(lido["rotulos"]["no:1"][0]) is float and type(lido["cotas"]["cota:1-2"]) is float
+    novo = arranjo.com_rotulo(lido, "eixo:x", (0.125, 0.0))
+    assert novo["rotulos"] == {"no:1": [1.0, -2.5], "eixo:x": [0.125, 0.0]}
+    assert "eixo:x" not in lido["rotulos"]  # o original não muda
+    assert arranjo.com_cota({}, "cota:2-3", -0.75) == {"cotas": {"cota:2-3": -0.75}}
+
+
+@pytest.mark.parametrize("bruto, campo", [
+    ([], "desenho"),
+    ({"outra": {}}, "desenho.outra"),
+    ({"rotulos": []}, "desenho.rotulos"),
+    ({"rotulos": {"no:1": [1.0]}}, "desenho.rotulos.no:1"),
+    ({"rotulos": {"no:1": [1.0, float("nan")]}}, "desenho.rotulos.no:1"),
+    ({"rotulos": {"no:1": [True, 0.0]}}, "desenho.rotulos.no:1"),
+    ({"rotulos": {"": [0.0, 0.0]}}, "desenho.rotulos."),
+    ({"cotas": {"cota:1-2": "1"}}, "desenho.cotas.cota:1-2"),
+    ({"cotas": {"cota:1-2": float("inf")}}, "desenho.cotas.cota:1-2"),
+])
+def test_arranjo_recusado(bruto, campo):
+    with pytest.raises(ValueError) as erro:
+        arranjo.validar(bruto)
+    assert erro.value.args == (campo,)
+
+
+def test_arranjo_no_projeto_fora_das_entradas(tmp_path):
+    base = an.nova(an.TIPO_EROSAO, BASE.para_dict())
+    rota = an.nova(an.TIPO_ROTA, ENTRADAS)
+    rota.depende_de = [base.id]
+    rota.desenho = {"rotulos": {"no:2": [0.5, 1.25]}, "cotas": {"cota:1-2": -0.4}}
+    caminho = tmp_path / "p.json"
+    salvar(Projeto(analises=[base, rota]), caminho)
+    lido = carregar(caminho).analises[1]
+    assert lido.desenho == rota.desenho and lido.entradas == ENTRADAS and lido.extras == {}
+    assert an.duplicar(lido).desenho == rota.desenho
+    # o cálculo não depende do arranjo: a mesma conta, e o cálculo de antes continua valendo
+    calculos = {base.id: an.calcular(base, 1, {})}
+    por_id = {base.id: base, rota.id: rota}
+    calculo = an.calcular(rota, 2, calculos, por_id)
+    rota.desenho = {"rotulos": {"no:2": [9.0, 9.0]}}
+    calculos[rota.id] = calculo
+    assert an.estado(rota, calculos, por_id) == an.CALCULADA
+    # um arranjo errado no arquivo: a leitura estrita recusa o projeto, com o campo
+    bruto = json.loads(caminho.read_text(encoding="utf-8"))
+    bruto["analises"][1]["desenho"] = {"rotulos": {"no:1": [0.0]}}
+    caminho.write_text(json.dumps(bruto), encoding="utf-8")
+    with pytest.raises(ErroProjeto) as erro:
+        carregar(caminho)
+    assert erro.value.params.get("detalhe") == "desenho"
 
 
 # ---- o CSV e o número digitado ---------------------------------------------------------------------------
