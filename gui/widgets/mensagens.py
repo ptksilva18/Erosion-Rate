@@ -72,7 +72,8 @@ class Mensagem:
     gravidade: str     # INFO, AVISO ou ERRO
     origem: str        # o nome da análise na hora da mensagem ("" = o programa)
     id_origem: str     # o identificador da análise ("" = nenhuma)
-    texto: str
+    texto: str         # com as casas decimais da tela
+    texto_exato: str = ""  # o mesmo texto com todos os dígitos: a dica, o Copy e o Export (D-2026-12-19-4)
 
 
 @dataclass(frozen=True)
@@ -150,8 +151,14 @@ class PainelMensagens(QWidget):
         self.mensagens = [self._escrever(r) for r in self._registros]
         self._redesenhar()
 
+    def _exato(self) -> Callable[..., str]:
+        """O tradutor de todos os dígitos (o da tela, se ele não sabe escrever de outro jeito)."""
+        exato = getattr(self._t, "exato", None)
+        return exato() if callable(exato) else self._t
+
     def _escrever(self, r: _Registro) -> Mensagem:
-        return Mensagem(r.hora, r.gravidade, str(em(r.origem, self._t)), r.id_origem, str(em(r.texto, self._t)))
+        return Mensagem(r.hora, r.gravidade, str(em(r.origem, self._t)), r.id_origem, str(em(r.texto, self._t)),
+                        str(em(r.texto, self._exato())))
 
     # ---- escrever -------------------------------------------------------------------------------
     def registrar(self, texto: Any, gravidade: str = INFO, origem: Any = "", id_origem: str = "") -> Mensagem:
@@ -172,11 +179,13 @@ class PainelMensagens(QWidget):
         `linhas_unicas`); devolve as linhas registradas, escritas (para as réguas)."""
         vistas: set[str] = set()
         registradas: list[str] = []
+        exato = self._exato()
         for aviso in avisos:
             texto = str(em(aviso, self._t)).rstrip()
-            if not texto or texto in vistas:
+            chave_exata = str(em(aviso, exato)).rstrip()   # a repetição medida em todos os dígitos
+            if not chave_exata or chave_exata in vistas:
                 continue
-            vistas.add(texto)
+            vistas.add(chave_exata)
             guardado = callable(getattr(aviso, "em", None))  # o texto pronto entra sem o espaço do fim, como antes
             self.registrar(aviso if guardado else texto, AVISO, origem, id_origem)
             registradas.append(texto)
@@ -196,11 +205,12 @@ class PainelMensagens(QWidget):
 
     def texto_tabulado(self, mensagens: Iterable[Mensagem] | None = None) -> str:
         """As mensagens (as visíveis, por padrão) em texto separado por tabulação, com o cabeçalho, uma por linha.
-        Uma quebra de linha dentro do texto vira espaço, para cada mensagem caber em UMA linha."""
+        Uma quebra de linha dentro do texto vira espaço, para cada mensagem caber em UMA linha. O texto vai com
+        TODOS os dígitos (o Copy e o Export levam o valor exato, D-2026-12-19-4)."""
         t = self._t
         linhas = ["\t".join(t(c) for c in CHAVES_COLUNAS)]
         for m in self.visiveis() if mensagens is None else mensagens:
-            campos = (m.hora, t(CHAVES_GRAVIDADE[m.gravidade]), m.origem, m.texto)
+            campos = (m.hora, t(CHAVES_GRAVIDADE[m.gravidade]), m.origem, m.texto_exato or m.texto)
             linhas.append("\t".join(" ".join(c.split()) if "\n" in c or "\t" in c else c for c in campos))
         return "\n".join(linhas) + "\n"
 
@@ -249,8 +259,10 @@ class PainelMensagens(QWidget):
         for coluna, texto in enumerate((m.hora, self._t(CHAVES_GRAVIDADE[m.gravidade]), m.origem, m.texto)):
             item = QTableWidgetItem(texto)
             item.setData(Qt.ItemDataRole.UserRole, m.id_origem)
-            if coluna in (2, COLUNA_TEXTO):  # a origem e o texto: inteiros na dica, mesmo numa coluna estreitada
+            if coluna == 2:  # a origem: inteira na dica, mesmo numa coluna estreitada
                 item.setToolTip(texto)
+            elif coluna == COLUNA_TEXTO:  # o texto: inteiro e com todos os dígitos na dica (D-2026-12-19-4)
+                item.setToolTip(m.texto_exato or texto)
             self.tabela.setItem(linha, coluna, item)
         if ajustar:
             self.ajustar_colunas(range(linha, linha + 1))

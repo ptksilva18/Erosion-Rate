@@ -23,7 +23,6 @@ from PyQt6.QtWidgets import (
     QLabel,
     QPushButton,
     QTableWidget,
-    QTableWidgetItem,
     QVBoxLayout,
     QWidget,
 )
@@ -33,6 +32,7 @@ from core.dnv.avisos import ErroEntrada
 from core.dnv.caso import Caso
 from core.dnv.resultado import Resultado
 from gui.widgets import campos_erosao as ce
+from gui.widgets import celulas
 from gui.widgets.accessible_window import (
     JanelaAcessivel,
     alinhar_formularios,
@@ -171,6 +171,7 @@ class JanelaErosao(JanelaAcessivel):
         self.tabela.horizontalHeader().setStretchLastSection(True)
         sem_quebra(self.tabela, (0,))  # o nome da grandeza inteiro (BUGS.md §11); o valor fica com a sobra
         self.tabela.setMinimumHeight(220)  # o mínimo FUNCIONAL (regra H)
+        celulas.instalar_copia(self.tabela, self.t)
         coluna.addWidget(self.tabela, 1)
         self.situacao = rotulo_longo("")
         coluna.addWidget(self.situacao)
@@ -262,8 +263,8 @@ class JanelaErosao(JanelaAcessivel):
         linhas = linhas_saidas(res, self.t) + linhas_intermediarios(res, self.t)
         self.tabela.setRowCount(len(linhas))
         for i, (nome, valor) in enumerate(linhas):
-            self.tabela.setItem(i, 0, QTableWidgetItem(nome))
-            self.tabela.setItem(i, 1, QTableWidgetItem(repr(valor)))
+            self.tabela.setItem(i, 0, celulas.celula(nome))
+            self.tabela.setItem(i, 1, celulas.celula_numero(valor, self.t))
         self.tabela.setColumnWidth(0, largura_coluna(self.tabela, 0))
         n = len(res.avisos)
         self.situacao.setText(self.t("ui.ero.n_avisos", n=n) if n else self.t("ui.ero.sem_avisos"))

@@ -138,6 +138,7 @@ def _tres_graficos_do_caso_que_governa(g, t, res) -> None:
 
 def test_riser_catenaria_com_o_mbr_de_projeto(janela_principal, qapp):
     j = janela_principal
+    j.definir_casas(None)   # View → Decimal places → todos os dígitos: a tela inteira em repr (D-2026-12-19-4)
     t = j.t
     base = _nova_erosao(j, qapp, BASE)
     dialogo = _abrir_riser(j, qapp)
@@ -245,6 +246,7 @@ def test_riser_catenaria_com_o_mbr_de_projeto(janela_principal, qapp):
 
 def test_riser_com_o_raio_local_do_perfil(janela_principal, qapp):
     j = janela_principal
+    j.definir_casas(None)   # todos os dígitos: a tela em repr (D-2026-12-19-4)
     t = j.t
     _nova_erosao(j, qapp, BASE)
     dialogo = _abrir_riser(j, qapp)
@@ -308,6 +310,7 @@ def test_riser_com_o_raio_local_do_perfil(janela_principal, qapp):
 
 def test_pontos_importados_de_csv(janela_principal, qapp, tmp_path):
     j = janela_principal
+    j.definir_casas(None)   # todos os dígitos: a tela em repr (D-2026-12-19-4)
     t = j.t
     _nova_erosao(j, qapp, BASE)
     dialogo = _abrir_riser(j, qapp)
@@ -412,6 +415,7 @@ def test_so_a_erosao_de_flexivel_serve_de_base(janela_principal, qapp):
 
 def test_ida_e_volta_no_arquivo_recalcular_e_lingua(janela_principal, qapp, tmp_path):
     j = janela_principal
+    j.definir_casas(None)   # todos os dígitos: a tela em repr (D-2026-12-19-4)
     base = _nova_erosao(j, qapp, BASE)
     dialogo = _abrir_riser(j, qapp)
     _digitar_catenaria(dialogo)

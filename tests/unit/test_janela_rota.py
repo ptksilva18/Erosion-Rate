@@ -55,6 +55,7 @@ def _tabela(tabela) -> list[tuple[str, ...]]:
 
 def test_rota_calculada_pela_tela(janela_principal, qapp):
     j = janela_principal
+    j.definir_casas(None)   # todos os dígitos: a tela em repr (D-2026-12-19-4); as 3 casas: test_casas_decimais.py
     t = j.t
     base = _nova_erosao(j, qapp, BASE)
     dialogo = _abrir_rota(j, qapp)

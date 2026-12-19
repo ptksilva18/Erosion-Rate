@@ -85,7 +85,19 @@ def _caneta_cor(cor: str, largura: float = 1.0) -> QPen:
 
 
 def texto_cota(chave: str, valor: float, unidade: str, t: Tradutor) -> str:
+    """O texto de uma cota com as casas decimais da tela (D-2026-12-19-4); `texto_cota_exato` dá o da dica."""
+    numero = t.numero(valor) if isinstance(t, Tradutor) else repr(valor)
+    return f"{t(chave)} = {numero} {unidade}".rstrip()
+
+
+def texto_cota_exato(chave: str, valor: float, unidade: str, t: Tradutor) -> str:
     return f"{t(chave)} = {valor!r} {unidade}".rstrip()
+
+
+def _dica_exata(item: QGraphicsSimpleTextItem, exato: str) -> None:
+    """O valor exato na dica do texto, quando a tela mostra outro (as casas decimais, D-2026-12-19-4)."""
+    if exato != item.text():
+        item.setToolTip(exato)
 
 
 def extensao(desenho: Desenho) -> float:
@@ -174,9 +186,11 @@ def desenhar(cena: QGraphicsScene, desenho: Desenho, t: Tradutor, cores: dict[in
             automatico = list(peca.afastamento) if peca.afastamento != (0.0, 0.0) else None
             lugar = rotulos.get(peca.ident, automatico)   # o do usuário vale; senão, o automático do desenho
             if peca.ident and ao_mover is not None:
-                _texto_movel(cena, texto, ponto(peca.ponto), COR_ROTULO, peca.ident, lugar, ao_mover)
+                item = _texto_movel(cena, texto, ponto(peca.ponto), COR_ROTULO, peca.ident, lugar, ao_mover)
             else:
-                _texto(cena, texto, _com_deslocamento(ponto(peca.ponto), lugar), COR_ROTULO)
+                item = _texto(cena, texto, _com_deslocamento(ponto(peca.ponto), lugar), COR_ROTULO)
+            if isinstance(t, Tradutor):
+                _dica_exata(item, t.exato()(peca.chave, **dict(peca.campos)))
         elif isinstance(peca, Linha):
             cena.addLine(QLineF(ponto(peca.a), ponto(peca.b)), caneta(peca.estilo))
         elif isinstance(peca, Arco):
@@ -225,7 +239,8 @@ def _cota(cena: QGraphicsScene, cota: Cota, tamanho: float, t: Tradutor) -> str:
     _ponta(cena, b, a, tamanho, COR_COTA)
     _ponta(cena, a, b, tamanho, COR_COTA)
     texto = texto_cota(cota.chave, cota.valor, cota.unidade, t)
-    _texto(cena, texto, QPointF((a.x() + b.x()) / 2.0, (a.y() + b.y()) / 2.0), COR_COTA)
+    item = _texto(cena, texto, QPointF((a.x() + b.x()) / 2.0, (a.y() + b.y()) / 2.0), COR_COTA)
+    _dica_exata(item, texto_cota_exato(cota.chave, cota.valor, cota.unidade, t))
     return texto
 
 
@@ -235,7 +250,8 @@ def _cota_angulo(cena: QGraphicsScene, cota: CotaAngulo, tamanho: float, t: Trad
     cena.addPath(_arco(QRectF(c.x() - r, c.y() - r, 2 * r, 2 * r), cota.inicio, cota.fim), _caneta_cor(COR_COTA))
     meio = (cota.inicio + cota.fim) / 2.0
     texto = texto_cota(cota.chave, cota.valor, cota.unidade, t)
-    _texto(cena, texto, QPointF(c.x() + r * math.cos(meio), c.y() - r * math.sin(meio)), COR_COTA)
+    item = _texto(cena, texto, QPointF(c.x() + r * math.cos(meio), c.y() - r * math.sin(meio)), COR_COTA)
+    _dica_exata(item, texto_cota_exato(cota.chave, cota.valor, cota.unidade, t))
     return texto
 
 
@@ -420,5 +436,6 @@ def _cota_movel(cena: QGraphicsScene, cota: Cota, deslocamento: float, tamanho: 
     cena.addItem(linha)
     texto = texto_cota(cota.chave, cota.valor, cota.unidade, t)
     linha.texto = _texto_movel(cena, texto, linha.meio(), COR_COTA, cota.ident, deslocamento_texto, ao_mover)
+    _dica_exata(linha.texto, texto_cota_exato(cota.chave, cota.valor, cota.unidade, t))
     linha.atualizar()
     return texto

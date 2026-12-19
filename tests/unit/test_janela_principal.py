@@ -32,7 +32,8 @@ def test_resultados_selecionaveis(janela_principal):
     assert [painel.variavel.itemText(i) for i in range(painel.variavel.count())] == ["Pressure", "Temperature"]
     assert painel.tabela.rowCount() == 2
     painel.variavel.setCurrentText("Temperature")
-    assert painel.tabela.rowCount() == 1 and painel.tabela.item(0, 1).text() == "60.0"
+    assert painel.tabela.rowCount() == 1 and painel.tabela.item(0, 1).text() == "60.000"
+    assert painel.tabela.item(0, 1).toolTip() == "60.0"   # o exato na dica (D-2026-12-19-4)
 
 
 def test_avisos_uma_vez(janela_principal):

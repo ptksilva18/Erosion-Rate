@@ -12,6 +12,7 @@ from PyQt6.QtWidgets import QDoubleSpinBox
 import idiomas
 from core.dnv import choke_abertura
 from gui.widgets.accessible_window import LARGURA_NUMERICA
+from gui.widgets.celulas import exato
 from gui.widgets.formatacao import textos_avisos
 
 
@@ -24,7 +25,13 @@ def _abrir(janela_principal, qapp):
 
 
 def _tabela(tabela) -> list[tuple[str, str]]:
+    """O que a tela mostra (as casas decimais escolhidas, D-2026-12-19-4)."""
     return [(tabela.item(i, 0).text(), tabela.item(i, 1).text()) for i in range(tabela.rowCount())]
+
+
+def _exata(tabela) -> list[tuple[str, str]]:
+    """O valor exato de cada célula (a dica e o Copy)."""
+    return [(exato(tabela.item(i, 0)), exato(tabela.item(i, 1))) for i in range(tabela.rowCount())]
 
 
 @pytest.mark.parametrize("entradas", [
@@ -42,11 +49,16 @@ def test_calcular_pela_tela(janela_principal, qapp, entradas):
     t = janela_principal.t
     lido = _tabela(dialogo.tabela)
     print(f"{entradas}: {lido}")
-    assert lido == [(t("ui.chk.res.v_c"), repr(res.v_c)), (t("ui.chk.res.carga_g_s"), repr(res.carga_g_s)),
-                    (t("ui.chk.res.abertura"), repr(res.abertura))]
-    assert dialogo.faixa.text() == t("ui.chk.faixa", abertura=repr(res.abertura))
+    assert lido == [(t("ui.chk.res.v_c"), t.numero(res.v_c)), (t("ui.chk.res.carga_g_s"), t.numero(res.carga_g_s)),
+                    (t("ui.chk.res.abertura"), t.numero(res.abertura))]
+    exatas = [(t("ui.chk.res.v_c"), repr(res.v_c)), (t("ui.chk.res.carga_g_s"), repr(res.carga_g_s)),
+              (t("ui.chk.res.abertura"), repr(res.abertura))]
+    assert _exata(dialogo.tabela) == exatas
+    assert dialogo.faixa.text() == t("ui.chk.faixa", abertura=res.abertura)
+    assert dialogo.faixa.toolTip() == t.exato()("ui.chk.faixa", abertura=res.abertura)
     assert dialogo.celula_marcada == (res.linha, res.coluna)
-    assert dialogo.guia.item(res.linha, res.coluna).text() == f"{res.abertura!r} %"
+    assert dialogo.guia.item(res.linha, res.coluna).text() == f"{t.numero(res.abertura)} %"
+    assert exato(dialogo.guia.item(res.linha, res.coluna)) == f"{res.abertura!r} %"
     assert dialogo.guia.item(res.linha, res.coluna).font().bold()
     # o cálculo virou uma análise do projeto, calculada e selecionada, com as entradas da tela
     analises = janela_principal.projeto.analises
@@ -58,10 +70,12 @@ def test_calcular_pela_tela(janela_principal, qapp, entradas):
     assert [m.texto for m in mensagens if m.gravidade == "aviso"] == textos_avisos(res.avisos, t)
     assert (mensagens[-1].texto, mensagens[-1].origem, mensagens[-1].id_origem) == \
         (t("ui.log.calculado", nome=nome), nome, analise.id)
-    # a aba Results e o Properties mostram os mesmos números, em repr
+    # a aba Results e o Properties mostram os mesmos números, com o mesmo exato
     assert _tabela(janela_principal.resultados.tabela) == lido
+    assert _exata(janela_principal.resultados.tabela) == exatas
     titulo = t("ui.prop.grupo.resultados")
     assert [(r, janela_principal.propriedades.valor(titulo, r)) for r, _ in lido] == lido
+    assert [(r, janela_principal.propriedades.valor_exato(titulo, r)) for r, _ in lido] == exatas
     dialogo.close()
 
 
@@ -70,7 +84,8 @@ def test_valores_iniciais_a_mao(janela_principal, qapp):
     dialogo = _abrir(janela_principal, qapp)
     dialogo.botao_calcular.click()
     qapp.processEvents()
-    assert _tabela(dialogo.tabela)[0][1] == "219.08902300206645"  # (4·(100·10^5 − 40·10^5)/(300 + 200))^0.5
+    assert _exata(dialogo.tabela)[0][1] == "219.08902300206645"  # (4·(100·10^5 − 40·10^5)/(300 + 200))^0.5
+    assert _tabela(dialogo.tabela)[0][1] == "219.089"             # na tela, as 3 casas
     assert dialogo.celula_marcada == (1, 3)
     dialogo.close()
 
@@ -83,8 +98,10 @@ def test_acima_da_tabela_nao_da_abertura(janela_principal, qapp):
     res = choke_abertura.calcular(200.0, 1.0, 1.0, 1.0, 1.0, "g_s")
     t = janela_principal.t
     assert res.abertura is None
-    assert _tabela(dialogo.tabela) == [(t("ui.chk.res.v_c"), repr(res.v_c)),
-                                       (t("ui.chk.res.carga_g_s"), repr(res.carga_g_s))]
+    assert _exata(dialogo.tabela) == [(t("ui.chk.res.v_c"), repr(res.v_c)),
+                                      (t("ui.chk.res.carga_g_s"), repr(res.carga_g_s))]
+    assert _tabela(dialogo.tabela) == [(t("ui.chk.res.v_c"), t.numero(res.v_c)),
+                                       (t("ui.chk.res.carga_g_s"), t.numero(res.carga_g_s))]
     assert dialogo.faixa.text() == t("ui.chk.fora")
     assert dialogo.celula_marcada is None
     painel = [m.texto for m in janela_principal.mensagens.mensagens if m.gravidade == "aviso"]

@@ -31,7 +31,6 @@ from PyQt6.QtWidgets import (
     QLineEdit,
     QPushButton,
     QTableWidget,
-    QTableWidgetItem,
     QVBoxLayout,
     QWidget,
 )
@@ -49,6 +48,7 @@ from gui.widgets.accessible_window import (
     formulario,
     rotulo_longo,
 )
+from gui.widgets import celulas
 from gui.widgets.colunas import largura_coluna, sem_quebra
 from gui.widgets.formatacao import texto_erro, unidade
 from gui.widgets.tabela_pontos import TabelaCamadas, TabelaPontos
@@ -147,6 +147,7 @@ class JanelaRiser(JanelaAcessivel):
         self.botao_calcular = QPushButton(t("ui.ero.calcular"))
         coluna.addWidget(self.botao_calcular, 0, Qt.AlignmentFlag.AlignLeft)
         self.tabela = self._montar_tabela_resultado()
+        celulas.instalar_copia(self.tabela, self.t)
         coluna.addWidget(self.tabela, 1)   # a tabela do resultado fica com a sobra da altura (um ponto por linha)
         self.situacao = rotulo_longo("")
         coluna.addWidget(self.situacao)
@@ -268,13 +269,16 @@ class JanelaRiser(JanelaAcessivel):
         self.tabela.setRowCount(len(pontos))
         for i, p in enumerate(pontos):
             taxa = taxas.get(p.numero)
-            textos = (str(p.numero), repr(p.s), "" if p.r is None else ("∞" if math.isinf(p.r) else repr(p.r)),
-                      "" if taxa is None else repr(taxa))
-            for j, texto in enumerate(textos):
-                self.tabela.setItem(i, j, QTableWidgetItem(texto))
+            t = self.t
+            linha = (celulas.celula(str(p.numero)), celulas.celula_numero(p.s, t),
+                     celulas.celula("") if p.r is None else (celulas.celula("∞", repr(p.r)) if math.isinf(p.r)
+                                                             else celulas.celula_numero(p.r, t)),
+                     celulas.celula("") if taxa is None else celulas.celula_numero(taxa, t))
+            for j, celula in enumerate(linha):
+                self.tabela.setItem(i, j, celula)
         for j in range(3):
             self.tabela.setColumnWidth(j, largura_coluna(self.tabela, j))
-        self.situacao.setText("\n".join(linhas_situacao(calculo, self.t)))
+        celulas.dica_exata(self.situacao, celulas.juntar(linhas_situacao(calculo, celulas.TradutorDuplo(self.t))))
 
 
 def linhas_situacao(calculo: Calculo, t: Tradutor) -> list[str]:

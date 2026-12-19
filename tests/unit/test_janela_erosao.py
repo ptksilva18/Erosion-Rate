@@ -16,6 +16,7 @@ import idiomas
 from core.dnv.caso import Caso
 from core.dnv.executor import calcular
 from gui.widgets.accessible_window import LARGURA_NUMERICA
+from gui.widgets.celulas import exato
 from gui.widgets.formatacao import linhas_intermediarios, linhas_saidas, textos_avisos
 
 ACERVO = Path(__file__).resolve().parents[1] / "baselines" / "fixture" / "casos_dnv.json"
@@ -32,7 +33,13 @@ def _abrir(janela_principal, qapp):
 
 
 def _tabela(tabela) -> list[tuple[str, str]]:
+    """O que a tela mostra (as casas decimais escolhidas, D-2026-12-19-4)."""
     return [(tabela.item(i, 0).text(), tabela.item(i, 1).text()) for i in range(tabela.rowCount())]
+
+
+def _exata(tabela) -> list[tuple[str, str]]:
+    """O valor exato de cada célula (a dica e o Copy)."""
+    return [(exato(tabela.item(i, 0)), exato(tabela.item(i, 1))) for i in range(tabela.rowCount())]
 
 
 @pytest.mark.parametrize("nome,bruto", CASOS, ids=[n for n, _ in CASOS])
@@ -56,24 +63,30 @@ def test_calcular_pela_tela(janela_principal, qapp):
     qapp.processEvents()
     res = calcular(caso)
     t = janela_principal.t
-    esperado = [(n, repr(v)) for n, v in linhas_saidas(res, t) + linhas_intermediarios(res, t)]
-    lido = _tabela(dialogo.tabela)
+    linhas = linhas_saidas(res, t) + linhas_intermediarios(res, t)
+    esperado = [(n, repr(v)) for n, v in linhas]
+    lido = _exata(dialogo.tabela)
     print(f"tabela da janela: {len(lido)} linhas · 1.ª {lido[0]}")
     assert lido == esperado
     assert lido[0][1] == "0.014395967310546785"  # o E_L,m da secção 4.7, como o domínio o calcula (acervo)
+    # na tela, as 3 casas (D-2026-12-19-4); o valor abaixo de 0.001 em notação científica
+    assert _tabela(dialogo.tabela) == [(n, t.numero(v)) for n, v in linhas]
+    assert _tabela(dialogo.tabela)[0][1] == "0.014"
     # a janela principal mostra as saídas na aba Results
     painel = janela_principal.resultados
     assert painel.variavel.count() == 2
-    assert _tabela(painel.tabela) == [(n, repr(v)) for n, v in linhas_saidas(res, t)]
+    assert _exata(painel.tabela) == [(n, repr(v)) for n, v in linhas_saidas(res, t)]
+    assert _tabela(painel.tabela) == [(n, t.numero(v)) for n, v in linhas_saidas(res, t)]
     # o caso calculado foi ao projeto: uma análise de erosão com as entradas da tela, calculada e selecionada
     analises = janela_principal.projeto.analises
     assert [(a.tipo, a.entradas) for a in analises] == [("erosao", caso.para_dict())]
     assert janela_principal.id_selecionado == analises[0].id == dialogo.id_analise
     assert janela_principal.estado(analises[0]) == "calculada"
-    # o Properties mostra os mesmos resultados, em repr
+    # o Properties mostra os mesmos resultados, com o exato na dica
     titulo = t("ui.prop.grupo.resultados")
     for nome, valor in linhas_saidas(res, t):
-        assert janela_principal.propriedades.valor(titulo, nome) == repr(valor)
+        assert janela_principal.propriedades.valor(titulo, nome) == t.numero(valor)
+        assert janela_principal.propriedades.valor_exato(titulo, nome) == repr(valor)
     dialogo.close()
 
 

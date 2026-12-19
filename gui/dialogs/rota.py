@@ -24,7 +24,6 @@ from PyQt6.QtWidgets import (
     QGroupBox,
     QPushButton,
     QTableWidget,
-    QTableWidgetItem,
     QVBoxLayout,
     QWidget,
 )
@@ -40,6 +39,7 @@ from gui.widgets.accessible_window import (
     formulario,
     rotulo_longo,
 )
+from gui.widgets import celulas
 from gui.widgets.colunas import largura_coluna, sem_quebra
 from gui.widgets.formatacao import SAIDAS, nome_item_rota, texto_erro, unidade
 from gui.widgets.tabela_nos import TabelaNos
@@ -90,6 +90,7 @@ class JanelaRota(JanelaAcessivel):
         self.botao_calcular = QPushButton(t("ui.ero.calcular"))
         coluna.addWidget(self.botao_calcular, 0, Qt.AlignmentFlag.AlignLeft)
         self.tabela = self._montar_tabela_resultado()
+        celulas.instalar_copia(self.tabela, self.t)
         coluna.addWidget(self.tabela)
         self.situacao = rotulo_longo("")
         coluna.addWidget(self.situacao)
@@ -189,13 +190,13 @@ class JanelaRota(JanelaAcessivel):
         res = calculo.resultado
         self.tabela.setRowCount(len(res.itens))
         for i, calculado in enumerate(res.itens):
-            self.tabela.setItem(i, 0, QTableWidgetItem(nome_item_rota(calculado.item, t)))
+            self.tabela.setItem(i, 0, celulas.celula(nome_item_rota(calculado.item, t)))
             for j, (saida, _u) in enumerate(SAIDAS, start=1):
                 valor = getattr(calculado.resultado, saida)
-                self.tabela.setItem(i, j, QTableWidgetItem("" if valor is None else repr(valor)))
+                self.tabela.setItem(i, j, celulas.celula("") if valor is None else celulas.celula_numero(valor, t))
         for j in range(len(SAIDAS)):  # o nome e as saídas inteiros; a última coluna fica com a sobra
             self.tabela.setColumnWidth(j, largura_coluna(self.tabela, j))
-        self.situacao.setText("\n".join(linhas_situacao(calculo, t)))
+        celulas.dica_exata(self.situacao, celulas.juntar(linhas_situacao(calculo, celulas.TradutorDuplo(t))))
 
 
 def linhas_situacao(calculo: Calculo, t: Tradutor) -> list[str]:

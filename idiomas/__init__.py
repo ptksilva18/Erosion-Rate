@@ -17,6 +17,7 @@ import string
 from typing import Any
 
 from idiomas import en, es, pt
+from idiomas.numeros import NumeroTela, formatar
 
 LINGUAS: tuple[str, ...] = ("pt", "en", "es")
 PADRAO = "en"
@@ -30,14 +31,17 @@ def campos(modelo: str) -> set[str]:
     return {nome for _, nome, _, _ in string.Formatter().parse(modelo) if nome}
 
 
-def traduzir(chave: str, lingua: str = PADRAO, /, **params: Any) -> str:
-    """`chave` e `lingua` só POSICIONAIS (o «/»): um parâmetro do texto também pode se chamar «chave» ou «lingua»
-    (ex.: «erro.componente_desconhecido», chave=…), como já permite o ErroEntrada."""
+def traduzir(chave: str, lingua: str = PADRAO, casas: int | None = None, /, **params: Any) -> str:
+    """`chave`, `lingua` e `casas` só POSICIONAIS (o «/»): um parâmetro do texto também pode se chamar «chave» ou
+    «lingua» (ex.: «erro.componente_desconhecido», chave=…), como já permite o ErroEntrada.
+
+    `casas` (idiomas/numeros.py, D-2026-12-19-4): cada parâmetro float se escreve com essas casas decimais; None =
+    todos os dígitos (o repr). Um inteiro (o número de um nó, uma contagem) e um texto passam iguais."""
     tabela = TEXTOS.get(lingua, TEXTOS[PADRAO])
     modelo = tabela.get(chave)
     if modelo is None:
         return f"⟦{chave}⟧"
-    prontos = dict(params)
+    prontos = {nome: NumeroTela(valor, casas) if type(valor) is float else valor for nome, valor in params.items()}
     for nome, prefixo in _TRADUZ_PARAMETRO.items():
         if nome in prontos and isinstance(prontos[nome], str):
             prontos[nome] = tabela.get(prefixo + prontos[nome], prontos[nome])
@@ -48,10 +52,24 @@ def traduzir(chave: str, lingua: str = PADRAO, /, **params: Any) -> str:
 
 
 class Tradutor:
-    """O tradutor de uma língua escolhida (a interface guarda um e troca a língua)."""
+    """O tradutor de uma língua escolhida e das casas decimais da tela (a interface guarda um e troca os dois).
 
-    def __init__(self, lingua: str = PADRAO) -> None:
+    `casas`: as casas decimais dos números (idiomas/numeros.py); None = todos os dígitos. Um Tradutor sem `casas`
+    escreve todos os dígitos; a janela principal cria o seu com a escolha gravada (CASAS_PADRAO na 1.ª abertura, a
+    escolha do dono) e o passa às janelas das análises. `exato()` devolve o tradutor da mesma língua com todos os
+    dígitos — o da dica, do Copy e do Export (D-2026-12-19-4)."""
+
+    def __init__(self, lingua: str = PADRAO, casas: int | None = None) -> None:
         self.lingua = lingua if lingua in LINGUAS else PADRAO
+        self.casas = casas
 
     def __call__(self, chave: str, /, **params: Any) -> str:
-        return traduzir(chave, self.lingua, **params)
+        return traduzir(chave, self.lingua, self.casas, **params)
+
+    def numero(self, valor: float) -> str:
+        """O número sozinho, com as casas da tela (o valor de uma tabela)."""
+        return formatar(valor, self.casas)
+
+    def exato(self) -> Tradutor:
+        """O tradutor da mesma língua com todos os dígitos (o repr)."""
+        return Tradutor(self.lingua, None)

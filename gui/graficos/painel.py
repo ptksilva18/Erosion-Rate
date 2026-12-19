@@ -61,6 +61,7 @@ from gui.widgets.accessible_window import (
     formulario,
     rotulo_longo,
 )
+from gui.widgets.celulas import TradutorDuplo, dica_exata, juntar
 from gui.widgets.formatacao import SAIDAS, nome_item_rota, unidade
 from idiomas import Tradutor
 
@@ -190,7 +191,7 @@ class PainelGraficos(QWidget):
         if self.resultado is not None or self.pontos or self.validacao or self.barras or self.riser is not None:
             self.desenhar()
         elif self.caso is None:
-            self.situacao.setText(t(self._sem_caso()))
+            dica_exata(self.situacao, t(self._sem_caso()))
 
     def _preencher_tipos(self) -> None:
         """A caixa Chart só com os gráficos que valem para o que a árvore selecionou (POR_SELECAO; o dono, no
@@ -271,22 +272,22 @@ class PainelGraficos(QWidget):
         self.tela.eixos_novos()
         self.tela.redesenhar()
         if caso is None:
-            self.situacao.setText(self.t("ui.graf.sem_caso"))
+            dica_exata(self.situacao, self.t("ui.graf.sem_caso"))
         elif desenhar:
             self.desenhar()
         else:
-            self.situacao.setText(self.t("ui.graf.aperte_desenhar"))
+            dica_exata(self.situacao, self.t("ui.graf.aperte_desenhar"))
 
     # ---- o desenho ------------------------------------------------------------------------------
     def desenhar(self) -> None:
-        t = self.t
+        t = TradutorDuplo(self.t)   # os textos com as casas da tela e, junto, o exato (a dica)
         eixos = self.tela.eixos_novos()
         self.pontos = []
         self.validacao = []
         self.barras = []
         tipo = self.tipo.currentData()
         if self.caso is None and tipo not in SEM_CASO:
-            self.situacao.setText(t(self._sem_caso()))
+            dica_exata(self.situacao, t(self._sem_caso()))
             self.tela.redesenhar()
             return
         try:
@@ -310,12 +311,12 @@ class PainelGraficos(QWidget):
             self.resultado = None
             texto = t("ui.graf.erro", erro=t(erro.chave, **erro.params))
         if self.riser is not None and tipo not in SEM_CASO:
-            texto = f"{self._caso_do_riser()}\n{texto}"
-        self.situacao.setText(texto)
+            texto = juntar([self._caso_do_riser(), texto])
+        dica_exata(self.situacao, texto)
         self.tela.redesenhar()
 
     def _sensibilidade(self, eixos) -> str:
-        t = self.t
+        t = TradutorDuplo(self.t)   # os textos com as casas da tela e, junto, o exato (a dica)
         campo, saida = self.campo.currentData(), self.saida.currentData()
         grade = sensibilidade.grade(self.inicio.value(), self.fim.value(), self.n.value())
         self.pontos = sensibilidade.variar(self.caso, campo, grade)
@@ -334,10 +335,10 @@ class PainelGraficos(QWidget):
                             erro=t(primeiro.chave, **primeiro.params)))
         if sem_saida:
             linhas.append(t("ui.graf.sem_saida", n=len(sem_saida)))
-        return "\n".join(linhas)
+        return juntar(linhas)
 
     def _vida(self, eixos) -> str:
-        t = self.t
+        t = TradutorDuplo(self.t)   # os textos com as casas da tela e, junto, o exato (a dica)
         taxa = self.resultado.e_ly_mm_ano
         if taxa is None:
             return t("ui.graf.sem_taxa")
@@ -351,10 +352,10 @@ class PainelGraficos(QWidget):
         linhas.append(t("ui.graf.vida_infinita") if anos is None else t("ui.graf.vida_texto", anos=anos, e_adm=e_adm))
         if anos is not None and anos > curva[-1][0]:
             linhas.append(t("ui.graf.vida_alem", horizonte=curva[-1][0]))
-        return "\n".join(linhas)
+        return juntar(linhas)
 
     def _f_alfa(self, eixos) -> str:
-        t = self.t
+        t = TradutorDuplo(self.t)   # os textos com as casas da tela e, junto, o exato (a dica)
         c = self.caso.componente
         if c in SEM_F_ALFA:
             return t("ui.graf.f_nao_usa", componente=t("componente." + c))
@@ -380,10 +381,10 @@ class PainelGraficos(QWidget):
             self.tipo.setCurrentIndex(self.tipo.findData("rota"))
             self.desenhar()
         else:
-            self.situacao.setText(self.t("ui.graf.sem_rota"))
+            dica_exata(self.situacao, self.t("ui.graf.sem_rota"))
 
     def _rota(self, eixos) -> str:
-        t = self.t
+        t = TradutorDuplo(self.t)   # os textos com as casas da tela e, junto, o exato (a dica)
         if self.rota is None:
             return t("ui.graf.sem_rota")
         com_taxa = [c for c in self.rota.itens if c.resultado.e_ly_mm_ano is not None]
@@ -402,7 +403,7 @@ class PainelGraficos(QWidget):
             linhas.insert(0, t("ui.rota.pior", item=self.barras[indice][0], valor=self.barras[indice][1]))
         else:
             linhas.insert(0, t("ui.rota.zero"))
-        return "\n".join(linhas)
+        return juntar(linhas)
 
     # ---- o riser --------------------------------------------------------------------------------
     def definir_riser(self, riser: ResultadoRiser | None) -> None:
@@ -426,17 +427,18 @@ class PainelGraficos(QWidget):
                 self.tipo.setCurrentIndex(self.tipo.findData("riser_raio"))
             self.desenhar()
         else:
-            self.situacao.setText(self.t("ui.graf.sem_riser"))
+            dica_exata(self.situacao, self.t("ui.graf.sem_riser"))
 
     def _caso_do_riser(self) -> str:
         """A primeira linha da sensibilidade, da vida e do F(α) com o riser selecionado: de que caso é o gráfico."""
         g = self.riser.governante
+        t = TradutorDuplo(self.t)
         if g is None:
-            return self.t("ui.graf.riser.caso_mbr", mbr=self.riser.caso_base.mbr)
-        return self.t("ui.graf.riser.caso_ponto", ponto=g.ponto.numero, s=g.ponto.s, r=g.ponto.r)
+            return t("ui.graf.riser.caso_mbr", mbr=self.riser.caso_base.mbr)
+        return t("ui.graf.riser.caso_ponto", ponto=g.ponto.numero, s=g.ponto.s, r=g.ponto.r)
 
     def _riser_raio(self, eixos) -> str:
-        t = self.t
+        t = TradutorDuplo(self.t)   # os textos com as casas da tela e, junto, o exato (a dica)
         if self.riser is None:
             return t("ui.graf.sem_riser")
         mbr = self.riser.caso_base.mbr
@@ -448,10 +450,10 @@ class PainelGraficos(QWidget):
         linhas = [t("ui.graf.riser.mbr_texto", mbr=mbr)]
         linhas.append(t("ui.graf.riser.r_min_texto", r=menor.r, s=menor.s, ponto=menor.numero) if menor
                       else t("ui.graf.riser.sem_raio"))
-        return "\n".join(linhas)
+        return juntar(linhas)
 
     def _riser_perda(self, eixos) -> str:
-        t = self.t
+        t = TradutorDuplo(self.t)   # os textos com as casas da tela e, junto, o exato (a dica)
         if self.riser is None:
             return t("ui.graf.sem_riser")
         rotulo_y = f"{t('res.e_ly_mm_ano')} [{unidade('mm/ano', t)}]"
@@ -479,7 +481,7 @@ class PainelGraficos(QWidget):
         return self.t("ui.val.ensaio." + ponto.nome.replace("-", "_"))
 
     def _validacao(self, eixos) -> str:
-        t = self.t
+        t = TradutorDuplo(self.t)   # os textos com as casas da tela e, junto, o exato (a dica)
         self.validacao = validacao.pontos()
         u = "[mm/ton]"
         grafico_validacao.plotar(eixos, self.validacao, f"{t('ui.graf.val.eixo_x')} {u}",
@@ -492,6 +494,6 @@ class PainelGraficos(QWidget):
         for p in self.validacao:
             linha = t("ui.graf.val.linha", ensaio=self.ensaio(p), programa=p.programa, medido=p.medido,
                       razao=p.razao, impresso=p.impresso)
-            linhas.append(linha if p.dentro else f"{linha} {t('ui.graf.val.fora')}")
+            linhas.append(linha if p.dentro else juntar([linha, t("ui.graf.val.fora")], " "))
         linhas.append(t("ui.graf.val.nota"))
-        return "\n".join(linhas)
+        return juntar(linhas)

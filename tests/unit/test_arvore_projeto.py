@@ -61,17 +61,27 @@ def test_properties_da_erosao_em_repr(janela_principal, qapp):
     caso = Caso(d=0.2, v_ls=1.25, rho_p=None)
     a = _nova_erosao(j, qapp, caso)
     t = j.t
+    assert t.casas == 3   # a 1.ª abertura: as 3 casas do dono (D-2026-12-19-4)
     entradas = t("ui.prop.grupo.entradas")
-    lido = j.propriedades.valor
+    lido, exato = j.propriedades.valor, j.propriedades.valor_exato
     assert lido(entradas, t("ui.campo.componente")) == t("componente.curva")
-    assert lido(entradas, t("ui.campo.d")) == f"{caso.d!r} m"
-    assert lido(entradas, t("ui.campo.v_ls")) == f"{caso.v_ls!r} m/s"
-    assert lido(entradas, t("ui.campo.r")) == f"{caso.r!r} D"
+    # na tela, as 3 casas; na dica e no Copy, o repr (a precisão inteira)
+    for campo, valor, unid in (("ui.campo.d", caso.d, "m"), ("ui.campo.v_ls", caso.v_ls, "m/s"),
+                               ("ui.campo.r", caso.r, "D"),
+                               ("ui.campo.carga", caso.carga_areia, t("unidade." + caso.unidade_areia))):
+        assert lido(entradas, t(campo)) == f"{valor:.3f} {unid}"
+        assert exato(entradas, t(campo)) == f"{valor!r} {unid}"
     assert lido(entradas, t("ui.campo.rho_p")) == t("ui.prop.nao_informado")
-    assert lido(entradas, t("ui.campo.carga")) == f"{caso.carga_areia!r} {t('unidade.' + caso.unidade_areia)}"
     res = calcular(caso)
     resultados = t("ui.prop.grupo.resultados")
-    assert lido(resultados, f"{t('res.e_lm_mm_ton')} [mm/ton]") == repr(res.e_lm_mm_ton)
+    rotulo = f"{t('res.e_lm_mm_ton')} [mm/ton]"
+    assert lido(resultados, rotulo) == t.numero(res.e_lm_mm_ton)
+    assert exato(resultados, rotulo) == repr(res.e_lm_mm_ton)
+    # a dica do rótulo da tela é o exato
+    from PyQt6.QtWidgets import QLabel
+
+    dicas = {r.toolTip() for r in j.propriedades.findChildren(QLabel) if not r.isHidden()}
+    assert repr(res.e_lm_mm_ton) in dicas
     assert lido(t("ui.prop.grupo.analise"), t("ui.prop.estado")) == t("ui.analise.estado.calculada")
     assert lido(t("ui.prop.grupo.cadeia"), t("ui.prop.depende_de")) == t("ui.prop.nenhuma")
     assert j.propriedades.botao_editar.isEnabled() and j.propriedades.botao_recalcular.isEnabled()
@@ -96,11 +106,13 @@ def test_properties_do_choke(janela_principal, qapp):
     dialogo.close()
     t = j.t
     entradas = t("ui.prop.grupo.entradas")
-    assert j.propriedades.valor(entradas, t("ui.chk.p1")) == "100.0 bara"
-    assert j.propriedades.valor(entradas, t("ui.chk.rho2")) == "200.0 kg/m³"
-    assert j.propriedades.valor(entradas, t("ui.chk.carga")) == f"0.05 {t('unidade.g_s')}"
+    assert j.propriedades.valor(entradas, t("ui.chk.p1")) == "100.000 bara"
+    assert j.propriedades.valor(entradas, t("ui.chk.rho2")) == "200.000 kg/m³"
+    assert j.propriedades.valor(entradas, t("ui.chk.carga")) == f"0.050 {t('unidade.g_s')}"
+    assert j.propriedades.valor_exato(entradas, t("ui.chk.carga")) == f"0.05 {t('unidade.g_s')}"
     res = choke_abertura.calcular(**CHOKE)
-    assert j.propriedades.valor(t("ui.prop.grupo.resultados"), t("ui.chk.res.v_c")) == repr(res.v_c)
+    assert j.propriedades.valor(t("ui.prop.grupo.resultados"), t("ui.chk.res.v_c")) == t.numero(res.v_c)
+    assert j.propriedades.valor_exato(t("ui.prop.grupo.resultados"), t("ui.chk.res.v_c")) == repr(res.v_c)
     # o Model não desenha choke; o Charts também não
     assert j.vista_modelo.titulo.text() == t("ui.des.sem_caso")
     assert j.graficos.situacao.text() == t("ui.graf.sem_caso")

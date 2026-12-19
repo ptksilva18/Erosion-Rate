@@ -8,6 +8,9 @@ TEXTOS: dict[str, str] = {
     "ui.menu.ferramentas": "&Ferramentas",
     "ui.menu.ajuda": "Aj&uda",
     "ui.menu.idioma": "&Idioma",
+    "ui.menu.casas": "&Casas decimais",
+    "ui.menu.casas.todas": "Todos os dígitos (valor exato)",
+    "ui.num.copiar_exato": "Copiar o valor exato",
     "ui.acao.novo": "&Novo",
     "ui.acao.abrir": "&Abrir…",
     "ui.acao.salvar": "&Salvar",
@@ -260,8 +263,9 @@ TEXTOS: dict[str, str] = {
     "ui.ero.sem_avisos": "Nenhum aviso.",
     "ui.ero.erro": "Não é possível calcular: {erro}",
     "ui.ero.informado": "informado",
-    "ui.ero.nota_precisao": "Os resultados aparecem com precisão total; a exatidão do modelo é a que a "
-                            "referência de cálculo declara para cada componente.",
+    "ui.ero.nota_precisao": "Os resultados aparecem com as casas decimais escolhidas em Exibir → Casas decimais; o "
+                            "valor exato está na dica e no Copiar. A exatidão do modelo é a que a referência de "
+                            "cálculo declara para cada componente.",
     "ui.chk.titulo": "Abertura mínima de choke",
     "ui.chk.grupo.escoamento": "Pressões e densidades da mistura",
     "ui.chk.p1": "Pressão a montante P1:",

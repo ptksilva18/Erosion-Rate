@@ -92,7 +92,8 @@ def test_linhas_antigas_trocam_de_lingua(janela_principal, qapp):
     assert avisos, "o caso da galeria precisa ter aviso — senão a régua não mede o texto dos avisos"
     em_ingles = [(m.gravidade, m.origem, m.texto) for m in j.mensagens.mensagens]
     j.definir_idioma("pt")
-    pt = Tradutor("pt")
+    pt = Tradutor("pt", j.t.casas)   # as casas da tela (D-2026-12-19-4)
+    assert pt.casas == 3
     nome = traduzir("ui.analise.nome.erosao", "pt", n=1, componente=pt("componente.choke_galeria"))
     linhas = [(m.gravidade, m.origem, m.texto) for m in j.mensagens.mensagens]
     print("\n".join(map(str, linhas)))
@@ -230,6 +231,7 @@ def test_legenda_do_model_nao_corta(janela_principal, qapp, estilo):
     """«0....» no lugar da área da galeria A_g, e «Diâmetro interno do tubo a montant…», no print do dono em pt:
     a grandeza e o valor inteiros, nas três línguas, também no estilo que imita o Windows."""
     j = janela_principal
+    j.definir_casas(None)   # todos os dígitos: o texto mais longo de cada valor é o caso que pode cortar
     guardar: list = []
     _aplicar(j.vista_modelo.legenda, estilo, guardar)
     _nova_erosao(j, qapp, GALERIA)

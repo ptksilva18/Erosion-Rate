@@ -18,6 +18,7 @@ from core.dnv.executor import calcular
 from core.geometria.desenho_componente import desenhar
 from core.analises import TIPO_EROSAO, nova
 from core.projeto import Projeto, salvar
+from gui.widgets.celulas import exato
 
 ACERVO = Path(__file__).resolve().parents[1] / "baselines" / "fixture" / "casos_dnv.json"
 DADOS = json.loads(ACERVO.read_text(encoding="utf-8"))
@@ -45,14 +46,20 @@ def test_desenho_da_curva_pela_tela(janela_principal, qapp):
     res = calcular(EXEMPLO)
     alfa = res.intermediarios["alpha_graus"].valor
     print(f"cotas na tela: {vista.textos_cotas}")
-    assert f"α = {alfa!r} °" in vista.textos_cotas
-    assert f"D = {EXEMPLO.d!r} m" in vista.textos_cotas
-    assert f"R·D = {EXEMPLO.r * EXEMPLO.d!r} m" in vista.textos_cotas
+    t = janela_principal.t
+    # na tela, as 3 casas (D-2026-12-19-4); na dica de cada texto, o repr
+    assert f"α = {t.numero(alfa)} °" in vista.textos_cotas
+    assert f"D = {t.numero(EXEMPLO.d)} m" in vista.textos_cotas
+    assert f"R·D = {t.numero(EXEMPLO.r * EXEMPLO.d)} m" in vista.textos_cotas
+    dicas = {item.toolTip() for item in vista.cena.items() if item.toolTip()}
+    assert {f"α = {alfa!r} °", f"D = {EXEMPLO.d!r} m", f"R·D = {EXEMPLO.r * EXEMPLO.d!r} m"} <= dicas
     legenda = [(vista.legenda.item(i, 0).text(), vista.legenda.item(i, 1).text())
                for i in range(vista.legenda.rowCount())]
-    t = janela_principal.t
-    assert legenda == [(t(item.chave), repr(item.valor)) for item in desenhar(EXEMPLO).legenda]
-    assert ("Impact angle α", repr(alfa)) in legenda       # o mesmo α que a conta usou (Eq. 4.28)
+    legenda_exata = [(exato(vista.legenda.item(i, 0)), exato(vista.legenda.item(i, 1)))
+                     for i in range(vista.legenda.rowCount())]
+    assert legenda == [(t(item.chave), t.numero(item.valor)) for item in desenhar(EXEMPLO).legenda]
+    assert legenda_exata == [(t(item.chave), repr(item.valor)) for item in desenhar(EXEMPLO).legenda]
+    assert ("Impact angle α", repr(alfa)) in legenda_exata   # o mesmo α que a conta usou (Eq. 4.28)
     assert vista.cena.items() and vista.botao_exportar.isEnabled()
 
 
@@ -77,7 +84,9 @@ def test_sensibilidade_pela_tela(janela_principal, qapp):
     assert list(ponto.get_xdata()) == [EXEMPLO.v_gs] and list(ponto.get_ydata()) == [base.e_lm_mm_ton]
     texto = painel.situacao.text()
     print(texto)
-    assert f"y = {base.e_lm_mm_ton!r}" in texto and "0.014395967310546785" in texto
+    assert "y = 0.014" in texto and f"x = {EXEMPLO.v_gs:.3f}" in texto    # as 3 casas na tela
+    dica = painel.situacao.toolTip()                                      # o exato na dica
+    assert f"y = {base.e_lm_mm_ton!r}" in dica and "0.014395967310546785" in dica
 
 
 def test_sensibilidade_lacuna_quando_a_conta_recusa(janela_principal, qapp):
@@ -106,7 +115,10 @@ def test_vida_pela_tela(janela_principal, qapp):
     anos = vida.vida_anos(0.5, taxa)
     texto = painel.situacao.text()
     print(texto)
-    assert f"{taxa!r} mm/year" in texto and f"{anos!r} years" in texto
+    t = janela_principal.t
+    assert f"{t.numero(taxa)} mm/year" in texto and f"{t.numero(anos)} years" in texto
+    dica = painel.situacao.toolTip()
+    assert f"{taxa!r} mm/year" in dica and f"{anos!r} years" in dica
     curva, limite, linha_vida = _linhas(painel.tela.figura.axes[0])
     assert list(curva.get_ydata()) == [e for _, e in vida.curva_perda(taxa, 400.0)]
     assert list(linha_vida.get_xdata()) == [anos, anos]
@@ -160,7 +172,8 @@ def test_validacao_pela_tela_sem_caso(janela_principal, qapp):
     e2 = next(p for p in pontos if p.nome == "E-2")
     assert linhas[2] == (t("ui.graf.val.linha", ensaio=t("ui.val.ensaio.E_2"), programa=e2.programa,
                            medido=e2.medido, razao=e2.razao, impresso=e2.impresso) + " " + t("ui.graf.val.fora"))
-    assert f"{e2.razao!r}" in linhas[2] and "⟦" not in painel.situacao.text()
+    assert f"{e2.razao:.3f}" in linhas[2] and "⟦" not in painel.situacao.text()
+    assert f"{e2.razao!r}" in painel.situacao.toolTip().splitlines()[2]   # o exato na dica
     assert "DNV" not in painel.situacao.text()  # o nome da referência fica fora da tela (D-2026-12-18-2)
     # a língua troca e redesenha
     janela_principal.definir_idioma("pt")

@@ -1,7 +1,9 @@
 """Do resultado do domínio ao texto da tela: as linhas da tabela, os avisos e os erros, na língua escolhida.
 
-Os números vão em repr() — a precisão TOTAL do float, sem arredondamento de exibição (a régua compara o texto
-da tela com o número do domínio). A grandeza ausente (o anual sem m_p, o acumulado sem M_p) não aparece.
+Os números dos textos saem pelo Tradutor, com as casas decimais da tela (idiomas/numeros.py, D-2026-12-19-4); o
+tradutor exato (`t.exato()`) escreve a precisão TOTAL do float (repr), a da dica e do Copy. Os valores das tabelas
+voltam como float e a tela os escreve (gui/widgets/celulas.py). A grandeza ausente (o anual sem m_p, o acumulado
+sem M_p) não aparece.
 """
 from __future__ import annotations
 
@@ -74,6 +76,22 @@ def texto_aviso(aviso: Aviso, t: Tradutor) -> str:
 
 def textos_avisos(avisos: list[Aviso], t: Tradutor) -> list[str]:
     return [texto_aviso(a, t) for a in avisos]
+
+
+def avisos_unicos(avisos: list[Aviso], t: Tradutor) -> list[str]:
+    """Os textos dos avisos escritos por `t`, na ordem da 1.ª aparição, sem a repetição: a repetição é medida no
+    texto EXATO (todos os dígitos). Dois avisos que só diferem além das casas da tela continuam dois (com as casas
+    da tela eles se escreveriam iguais e um sumiria), e a lista tem o mesmo tamanho com qualquer número de casas —
+    o Properties põe a lista da tela e a exata lado a lado (D-2026-12-19-4)."""
+    exato = t.exato() if isinstance(t, Tradutor) else t
+    vistos: set[str] = set()
+    saida: list[str] = []
+    for aviso in avisos:
+        chave = texto_aviso(aviso, exato).rstrip()
+        if chave and chave not in vistos:
+            vistos.add(chave)
+            saida.append(texto_aviso(aviso, t).rstrip())
+    return saida
 
 
 def texto_erro(erro: ErroEntrada, t: Tradutor) -> str:

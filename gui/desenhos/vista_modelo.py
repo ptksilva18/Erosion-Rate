@@ -3,7 +3,8 @@ notas. O desenho nasce do Caso — não precisa da conta — e se refaz ao abrir
 língua. Uma entrada que o domínio recusa (ErroEntrada) mostra o erro no lugar do desenho, nunca um desenho
 inventado.
 
-A legenda é uma tabela (a grandeza, o valor em repr, a unidade): o número exato mora nela e nas cotas. A origem
+A legenda é uma tabela (a grandeza, o valor, a unidade): o valor com as casas decimais da tela e o exato (repr) na
+dica e no Copy (D-2026-12-19-4); as cotas do mesmo jeito, com o exato na dica do texto. A origem
 de cada valor (a equação) fica no domínio e na documentação: a tela não leva número de secção (remember.md,
 regra 8). A exportação grava a cena em PNG, SVG ou PDF pela extensão escolhida.
 """
@@ -36,7 +37,6 @@ from PyQt6.QtWidgets import (
     QPushButton,
     QSizePolicy,
     QTableWidget,
-    QTableWidgetItem,
     QVBoxLayout,
     QWidget,
 )
@@ -54,6 +54,7 @@ from core.geometria.riser import EntradasRiser
 from core.geometria.rota import Rota, deflexoes, itens
 from gui.desenhos import cena as cena_qt
 from gui.desenhos import escala
+from gui.widgets import celulas
 from gui.widgets.formatacao import nome_item_rota, texto_motivo, unidade
 from gui.widgets.accessible_window import CaixaEscolha, rotulo_longo
 from gui.widgets.colunas import largura_coluna, sem_quebra
@@ -68,6 +69,7 @@ FATOR_ZOOM = 1.15                 # por passo da roda do mouse
 MARGEM = 0.08                    # a folga em volta do desenho, em fração do lado maior
 ESPACO_ARRASTE = 2.0             # quanto a vista pode ser arrastada além do desenho, em lados maiores
 DESENHOS_RISER = ("perfil", "secao")  # os dois desenhos do riser (a caixa de escolha; texto «ui.des.riser.<chave>»)
+Linha = tuple[str, float | int | str | None, str, str | None]  # (a grandeza, o valor, a unidade, a cor) da legenda
 
 
 class VistaDesenho(QGraphicsView):
@@ -145,6 +147,7 @@ class VistaModelo(QWidget):
         self.legenda = QTableWidget(0, 3)
         self.legenda.horizontalHeader().setStretchLastSection(True)
         sem_quebra(self.legenda, COLUNAS_MEDIDAS)
+        celulas.instalar_copia(self.legenda, t)
         self.legenda.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
         self.notas = rotulo_longo("")
         coluna = QVBoxLayout(self)
@@ -169,6 +172,7 @@ class VistaModelo(QWidget):
         self.botao_ajustar.setText(t("ui.des.ajustar"))
         self.botao_exportar.setText(t("ui.des.exportar"))
         self.botao_restaurar.setText(t("ui.des.restaurar"))
+        celulas.traduzir_copia(self.legenda, t)
         self.legenda.setHorizontalHeaderLabels([t("ui.resultados.grandeza"), t("ui.resultados.valor"),
                                                 t("ui.des.unidade")])
         atual = self.escolha_desenho.currentData() or "perfil"
@@ -215,15 +219,7 @@ class VistaModelo(QWidget):
         self.desenho = desenho
         self.titulo.setText(t("ui.des.titulo", componente=t("componente." + desenho.componente)))
         self.textos_cotas = cena_qt.desenhar(self.cena, desenho, t)
-        self.legenda.setRowCount(len(desenho.legenda))
-        for i, item in enumerate(desenho.legenda):
-            for j, texto in enumerate((t(item.chave), repr(item.valor), item.unidade)):
-                self.legenda.setItem(i, j, QTableWidgetItem(texto))
-        self.legenda.resizeColumnsToContents()
-        for coluna in COLUNAS_MEDIDAS:  # a largura medida pelo programa, não só a dica do estilo (BUGS.md §11)
-            self.legenda.setColumnWidth(coluna, largura_coluna(self.legenda, coluna))
-        self.legenda.horizontalHeader().setStretchLastSection(True)
-        self._ajustar_legenda()
+        self._preencher_legenda([(t(item.chave), item.valor, item.unidade, None) for item in desenho.legenda])
         self.notas.setText("\n".join(t(chave) for chave in desenho.notas))
         self.botao_exportar.setEnabled(True)
         self.vista.ajustar()
@@ -263,28 +259,14 @@ class VistaModelo(QWidget):
                  if c.resultado.e_ly_mm_ano is not None} if resultado is not None else {}
         self.cores = escala.cores(taxas)
         self.textos_cotas = cena_qt.desenhar(self.cena, desenho, t, self.cores, self.arranjo, self._ao_mover)
-        linhas: list[tuple[str, str, str, str | None]] = [(t(i.chave), repr(i.valor), i.unidade, None)
-                                                          for i in desenho.legenda]
+        linhas: list[Linha] = [(t(i.chave), i.valor, i.unidade, None) for i in desenho.legenda]
         for numero, delta in enumerate(deflexoes(rota), start=1):
             if delta is not None:
-                linhas.append((t("ui.rota.leg.deflexao", n=numero), repr(delta), "°", None))
+                linhas.append((t("ui.rota.leg.deflexao", n=numero), delta, "°", None))
         u = f"{t('res.e_ly_mm_ano')} [{unidade('mm/ano', t)}]"
         for i, item in enumerate(itens(rota)):
-            valor = taxas.get(i)
-            linhas.append((f"{nome_item_rota(item, t)} — {u}", "" if valor is None else repr(valor),
-                           unidade("mm/ano", t), self.cores.get(i)))
-        self.legenda.setRowCount(len(linhas))
-        for i, (nome, valor, unid, cor) in enumerate(linhas):
-            for j, texto in enumerate((nome, valor, unid)):
-                celula = QTableWidgetItem(texto)
-                if j == 0 and cor is not None:
-                    celula.setIcon(_amostra(cor))
-                self.legenda.setItem(i, j, celula)
-        self.legenda.resizeColumnsToContents()
-        for coluna in COLUNAS_MEDIDAS:
-            self.legenda.setColumnWidth(coluna, largura_coluna(self.legenda, coluna))
-        self.legenda.horizontalHeader().setStretchLastSection(True)
-        self._ajustar_legenda()
+            linhas.append((f"{nome_item_rota(item, t)} — {u}", taxas.get(i), unidade("mm/ano", t), self.cores.get(i)))
+        self._preencher_legenda(linhas)
         notas = [t(chave) for chave in desenho.notas]
         notas.append(t("des.nota.rota_cores") if resultado is not None else t("des.nota.rota_sem_cor"))
         notas.append(t("ui.des.nota_arrastar"))
@@ -317,11 +299,18 @@ class VistaModelo(QWidget):
         self.botao_restaurar.setVisible(False)
         self._ajustar_legenda()
 
-    def _preencher_legenda(self, linhas: list[tuple[str, str, str, str | None]]) -> None:
+    def _preencher_legenda(self, linhas: list[Linha]) -> None:
+        """As linhas (a grandeza, o valor, a unidade, a cor): um valor float com as casas da tela e o exato na dica
+        e no Copy (D-2026-12-19-4); um texto como veio; None, a célula vazia."""
         self.legenda.setRowCount(len(linhas))
         for i, (nome, valor, unid, cor) in enumerate(linhas):
-            for j, texto in enumerate((nome, valor, unid)):
-                celula = QTableWidgetItem(texto)
+            if isinstance(valor, float):
+                celula_valor = celulas.celula_numero(valor, self.t)
+            elif isinstance(valor, int) and not isinstance(valor, bool):
+                celula_valor = celulas.celula(str(valor))   # uma contagem: sem casa decimal
+            else:
+                celula_valor = celulas.celula("" if valor is None else str(valor))
+            for j, celula in enumerate((celulas.celula(nome), celula_valor, celulas.celula(unid))):
                 if j == 0 and cor is not None:
                     celula.setIcon(_amostra(cor))
                 self.legenda.setItem(i, j, celula)
@@ -345,7 +334,7 @@ class VistaModelo(QWidget):
             self._sem_desenho(t("ui.des.erro", erro=texto_motivo(entradas, t)))
             return
         secao = self.escolha_desenho.currentData() == "secao"
-        linhas: list[tuple[str, str, str, str | None]] = []
+        linhas: list[Linha] = []
         if secao:
             if base is None:
                 self._sem_desenho(t("ui.des.riser.sem_base"))
@@ -366,10 +355,10 @@ class VistaModelo(QWidget):
         self.desenho = desenho
         self.titulo.setText(titulo)
         self.textos_cotas = cena_qt.desenhar(self.cena, desenho, t, self.cores, self.arranjo, self._ao_mover)
-        linhas += [(t(i.chave), repr(i.valor), i.unidade, None) for i in desenho.legenda]
+        linhas += [(t(i.chave), i.valor, i.unidade, None) for i in desenho.legenda]
         if not secao:
             if base is not None:
-                linhas.append((t("des.leg.riser.mbr"), repr(base.mbr), "m", None))
+                linhas.append((t("des.leg.riser.mbr"), base.mbr, "m", None))
             linhas.append((t("des.leg.riser.r_conta"),
                            t("ui.riser.r_local" if entradas.r_do_perfil else "ui.riser.r_mbr"), "", None))
             if resultado is not None and resultado.resultado.e_ly_mm_ano is not None:
@@ -377,7 +366,7 @@ class VistaModelo(QWidget):
                 rotulo = (t("res.e_ly_mm_ano") if gov is None
                           else f"{t('res.e_ly_mm_ano')} — {t('des.leg.riser.governa')} {gov.ponto.numero}")
                 cor = self.cores.get(gov.ponto.numero - 1) if gov is not None else None
-                linhas.append((rotulo, repr(resultado.resultado.e_ly_mm_ano), unidade("mm/ano", t), cor))
+                linhas.append((rotulo, resultado.resultado.e_ly_mm_ano, unidade("mm/ano", t), cor))
         self._preencher_legenda(linhas)
         notas = [t(chave) for chave in desenho.notas]
         if not secao:

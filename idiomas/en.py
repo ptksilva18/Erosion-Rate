@@ -8,6 +8,9 @@ TEXTOS: dict[str, str] = {
     "ui.menu.ferramentas": "&Tools",
     "ui.menu.ajuda": "&Help",
     "ui.menu.idioma": "&Language",
+    "ui.menu.casas": "&Decimal places",
+    "ui.menu.casas.todas": "All digits (exact value)",
+    "ui.num.copiar_exato": "Copy exact value",
     "ui.acao.novo": "&New",
     "ui.acao.abrir": "&Open…",
     "ui.acao.salvar": "&Save",
@@ -261,8 +264,9 @@ TEXTOS: dict[str, str] = {
     "ui.ero.sem_avisos": "No warnings.",
     "ui.ero.erro": "Cannot calculate: {erro}",
     "ui.ero.informado": "given",
-    "ui.ero.nota_precisao": "Results are shown with full precision; the model accuracy is that stated by "
-                            "the calculation reference for each component.",
+    "ui.ero.nota_precisao": "Results are shown with the decimal places chosen in View → Decimal places; the exact "
+                            "value is in the tooltip and in Copy. The model accuracy is that stated by the "
+                            "calculation reference for each component.",
     "ui.chk.titulo": "Minimum choke opening",
     "ui.chk.grupo.escoamento": "Pressures and mixture densities",
     "ui.chk.p1": "Upstream pressure P1:",

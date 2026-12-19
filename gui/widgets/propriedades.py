@@ -1,8 +1,9 @@
 """O painel Properties: o resumo da análise selecionada na árvore do projeto (D-2026-12-18-5).
 
 Mostra, em molduras: a análise (o tipo, o nome, o estado e o motivo de um erro), as entradas principais, os
-resultados principais, os avisos do último cálculo e as dependências. Os números aparecem em `repr` (a precisão
-inteira, como as tabelas de resultado). Os botões Edit… e Recalculate fazem o mesmo que os itens do menu Edit.
+resultados principais, os avisos do último cálculo e as dependências. Os números aparecem com as casas decimais
+da tela; o valor exato (`repr`, a precisão inteira) fica na dica e no menu de contexto de cada valor
+(D-2026-12-19-4). Os botões Edit… e Recalculate fazem o mesmo que os itens do menu Edit.
 
 Por quê só o resumo, e não a edição no painel: as entradas de cada análise moram na janela dela, com as faixas, as
 unidades e a validação; um segundo lugar de entrada seria uma segunda fonte de verdade. Editar campos simples aqui
@@ -15,6 +16,8 @@ from collections.abc import Sequence
 from PyQt6.QtWidgets import QGroupBox, QHBoxLayout, QLabel, QPushButton, QSizePolicy, QVBoxLayout, QWidget
 
 from gui.widgets.accessible_window import alinhar_formularios, formulario, rotulo_longo
+from gui.widgets.celulas import instalar_copia_rotulo
+from idiomas import Tradutor
 
 Grupo = tuple[str, Sequence[tuple[str, str]]]  # (o título da moldura, as linhas (rótulo, valor))
 
@@ -38,32 +41,46 @@ class PainelPropriedades(QWidget):
         coluna.addLayout(botoes)
         coluna.addStretch(1)
         self.grupos: list[Grupo] = []
+        self.exatos: list[Grupo] = []
         self.mostrar_vazio("")
 
     def mostrar_vazio(self, texto: str) -> None:
         """Nada selecionado (ou a raiz do projeto): só o texto, sem botões."""
         self._limpar()
         self.grupos = []
+        self.exatos = []
         self.vazio.setText(texto)
         self.vazio.setVisible(True)
         self.botao_editar.setVisible(False)
         self.botao_recalcular.setVisible(False)
 
     def mostrar(self, grupos: Sequence[Grupo], textos_botoes: tuple[str, str] | None = None,
-                editar_ativo: bool = False, recalcular_ativo: bool = False) -> None:
-        """As molduras (uma moldura sem linhas não aparece). `textos_botoes` None = sem os botões (o projeto)."""
+                editar_ativo: bool = False, recalcular_ativo: bool = False,
+                exatos: Sequence[Grupo] | None = None, t: Tradutor | None = None) -> None:
+        """As molduras (uma moldura sem linhas não aparece). `textos_botoes` None = sem os botões (o projeto).
+
+        `exatos`: as MESMAS molduras com os números em todos os dígitos (D-2026-12-19-4): cada valor mostra o texto
+        de `grupos` e leva o de `exatos` na dica e no menu de contexto «Copy exact value». As duas listas têm de ter
+        as mesmas linhas, na mesma ordem (ValueError, senão: um valor exato no lugar de outro seria um erro calado)."""
         self._limpar()
         self.grupos = [(titulo, list(linhas)) for titulo, linhas in grupos]
+        self.exatos = ([(titulo, list(linhas)) for titulo, linhas in exatos] if exatos is not None
+                       else [(titulo, list(linhas)) for titulo, linhas in self.grupos])
+        if [len(l) for _, l in self.exatos] != [len(l) for _, l in self.grupos]:
+            raise ValueError("as molduras exatas não correspondem às da tela")
+        t = t if t is not None else Tradutor()
         self.vazio.setVisible(False)
         formularios = []
-        for titulo, linhas in self.grupos:
+        for (titulo, linhas), (_, linhas_exatas) in zip(self.grupos, self.exatos):
             if not linhas:
                 continue
             moldura = QGroupBox(titulo)
             form = formulario()
             moldura.setLayout(form)
-            for rotulo, valor in linhas:
-                form.addRow(QLabel(rotulo), _valor(valor))
+            for (rotulo, valor), (_, valor_exato) in zip(linhas, linhas_exatas):
+                campo = _valor(valor)
+                instalar_copia_rotulo(campo, valor_exato, t)
+                form.addRow(QLabel(rotulo), campo)
             self._molduras.addWidget(moldura)
             formularios.append(form)
         if formularios:
@@ -82,6 +99,16 @@ class PainelPropriedades(QWidget):
         for grupo, linhas in self.grupos:
             if grupo == titulo:
                 for nome, valor in linhas:
+                    if nome == rotulo:
+                        return valor
+        return None
+
+    def valor_exato(self, titulo: str, rotulo: str) -> str | None:
+        """O valor EXATO (a dica e o Copy) da linha de rótulo `rotulo` na moldura `titulo`; None se não há. O
+        rótulo procurado é o da tela (o mesmo nas duas listas quando não tem número)."""
+        for (grupo, linhas), (_, exatas) in zip(self.grupos, self.exatos):
+            if grupo == titulo:
+                for (nome, _valor_tela), (_, valor) in zip(linhas, exatas):
                     if nome == rotulo:
                         return valor
         return None

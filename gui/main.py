@@ -48,7 +48,6 @@ from PyQt6.QtWidgets import (
     QMenu,
     QMessageBox,
     QTableWidget,
-    QTableWidgetItem,
     QTabWidget,
     QTreeWidget,
     QTreeWidgetItem,
@@ -77,25 +76,27 @@ from gui.dialogs.rota import JanelaRota, linhas_situacao
 from gui.dialogs.exemplo import JanelaExemplo
 from gui.graficos.painel import PainelGraficos
 from gui.widgets import campos_erosao as ce
+from gui.widgets import celulas
 from gui.widgets import icones
 from gui.widgets.accessible_window import area_rolavel
 from gui.widgets.colunas import largura_coluna, sem_quebra
 from gui.widgets.formatacao import (
     SAIDAS,
     aviso_guardado,
+    avisos_unicos,
     erro_guardado,
     linhas_intermediarios,
     linhas_rota,
     linhas_saidas,
     motivo_guardado,
     texto_motivo,
-    textos_avisos,
     unidade,
 )
-from gui.widgets.mensagens import AVISO, PainelMensagens, linhas_unicas
+from gui.widgets.mensagens import AVISO, PainelMensagens
 from gui.widgets.propriedades import PainelPropriedades
 from gui.widgets import textos as tx
 from idiomas import LINGUAS, NOMES, PADRAO, Tradutor
+from idiomas import numeros
 
 TITULO = "Erosion Rate"  # o nome do programa
 ORGANIZACAO = "Erosion Rate"  # a chave das configurações gravadas
@@ -106,6 +107,7 @@ FRACAO_MENSAGENS = 0.22  # a altura inicial do dock Messages — a área de trab
 ID_WINDOWS = "ErosionRate.ErosionRate"  # o AppUserModelID: a barra de tarefas do Windows mostra o ícone do programa
 PAPEL_ID = Qt.ItemDataRole.UserRole  # o identificador da análise guardado no item da árvore
 COLUNA_NOME, COLUNA_ESTADO = 0, 1
+CASAS_TODAS = "todas"  # o valor gravado de «todos os dígitos» nas configurações (o número de casas vai como inteiro)
 
 # as chaves de texto (literais: a régua dos idiomas as varre)
 CHAVES_ESTADO = {
@@ -125,11 +127,13 @@ LINHAS_CHOKE = (("p1_bara", "ui.chk.p1", "bara"), ("p2_bara", "ui.chk.p2", "bara
 
 class PainelResultados(QWidget):
     """Os resultados prontos e selecionáveis: escolhe-se a variável no combobox, a tabela mostra os valores.
-    A 1.ª coluna é a posição (número) ou o nome da grandeza (texto); a 2.ª, o valor em repr (precisão total)."""
+    A 1.ª coluna é a posição (número) ou o nome da grandeza (texto); a 2.ª, o valor com as casas decimais da tela,
+    o exato (repr) na dica e no Copy (gui/widgets/celulas.py, D-2026-12-19-4)."""
 
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self._series: dict[str, list[tuple[float | str, float]]] = {}
+        self.t = Tradutor()  # as casas decimais da tela (a janela principal dá o seu em `definir_tradutor`)
         self.variavel = QComboBox()
         self.tabela = QTableWidget(0, 2)
         self.tabela.setHorizontalHeaderLabels(["Position", "Value"])
@@ -143,6 +147,13 @@ class PainelResultados(QWidget):
         coluna.addLayout(topo)
         coluna.addWidget(self.tabela, 1)
         self.variavel.currentTextChanged.connect(self._mostrar)
+        celulas.instalar_copia(self.tabela, self.t)
+
+    def definir_tradutor(self, t: Tradutor) -> None:
+        """A língua e as casas decimais novas: a tabela se escreve de novo (os valores guardados são os exatos)."""
+        self.t = t
+        celulas.traduzir_copia(self.tabela, t)
+        self._mostrar(self.variavel.currentText())
 
     def definir(self, series: dict[str, list[tuple[float | str, float]]],
                 cabecalhos: tuple[str, str] | None = None) -> None:
@@ -159,8 +170,14 @@ class PainelResultados(QWidget):
         pontos = self._series.get(nome, [])
         self.tabela.setRowCount(len(pontos))
         for i, (x, y) in enumerate(pontos):
-            self.tabela.setItem(i, 0, QTableWidgetItem(x if isinstance(x, str) else repr(x)))
-            self.tabela.setItem(i, 1, QTableWidgetItem(repr(y)))
+            if isinstance(x, tuple):    # (o texto da tela, o texto exato): um rótulo com números (o ponto do riser)
+                primeira = celulas.celula(*x)
+            elif isinstance(x, str):
+                primeira = celulas.celula(x)
+            else:
+                primeira = celulas.celula_numero(x, self.t)
+            self.tabela.setItem(i, 0, primeira)
+            self.tabela.setItem(i, 1, celulas.celula_numero(y, self.t))
         self.tabela.setColumnWidth(0, largura_coluna(self.tabela, 0))
 
 
@@ -169,7 +186,7 @@ class MainWindow(QMainWindow):
         super().__init__()
         self.configuracoes = configuracoes or QSettings(ORGANIZACAO, TITULO)
         lingua = self.configuracoes.value("idioma", PADRAO)
-        self.t = Tradutor(lingua if isinstance(lingua, str) else PADRAO)
+        self.t = Tradutor(lingua if isinstance(lingua, str) else PADRAO, self._casas_gravadas())
         self.projeto = Projeto()
         self.caminho: Path | None = None
         self.dialogo_aberto: JanelaExemplo | JanelaErosao | JanelaChoke | JanelaRota | None = None
@@ -190,6 +207,7 @@ class MainWindow(QMainWindow):
         self.abas_centrais.setDocumentMode(True)
         self.vista_modelo = VistaModelo(self.t)
         self.resultados = PainelResultados()
+        self.resultados.definir_tradutor(self.t)
         self.graficos = PainelGraficos(self.t)
         # o desenho e os gráficos têm um mínimo funcional (regra H): dentro de uma rolagem, para não forçar o
         # mínimo da janela principal acima da menor tela prevista
@@ -291,6 +309,19 @@ class MainWindow(QMainWindow):
             self.grupo_idioma.addAction(acao)
             self.menu_idioma.addAction(acao)
             self.acoes_idioma[lingua] = acao
+        # as casas decimais da tela (D-2026-12-19-4): 0 a 10, ou todos os dígitos (o repr)
+        self.menu_casas = self.menu_exibir.addMenu("")
+        self.grupo_casas = QActionGroup(self)
+        self.acoes_casas: dict[int | None, QAction] = {}
+        for casas in (*numeros.OPCOES, None):
+            if casas is None:
+                self.menu_casas.addSeparator()
+            acao = QAction(str(casas) if casas is not None else "", self, checkable=True)
+            acao.setChecked(casas == self.t.casas)
+            acao.triggered.connect(lambda _marcada, c=casas: self.definir_casas(c))
+            self.grupo_casas.addAction(acao)
+            self.menu_casas.addAction(acao)
+            self.acoes_casas[casas] = acao
         self.menu_ferramentas = barra.addMenu("")
         self.acao_erosao = self._acao(self.abrir_erosao)
         self.acao_choke = self._acao(self.abrir_choke)
@@ -318,9 +349,11 @@ class MainWindow(QMainWindow):
             (self.menu_arquivo, "ui.menu.arquivo"), (self.menu_editar, "ui.menu.editar"),
             (self.menu_exibir, "ui.menu.exibir"), (self.menu_ferramentas, "ui.menu.ferramentas"),
             (self.menu_ajuda, "ui.menu.ajuda"), (self.menu_idioma, "ui.menu.idioma"),
+            (self.menu_casas, "ui.menu.casas"),
         )
         for menu, chave in textos:
             menu.setTitle(t(chave))
+        self.acoes_casas[None].setText(t("ui.menu.casas.todas"))
         for acao, chave in ((self.acao_novo, "ui.acao.novo"), (self.acao_abrir, "ui.acao.abrir"),
                             (self.acao_salvar, "ui.acao.salvar"), (self.acao_salvar_como, "ui.acao.salvar_como"),
                             (self.acao_sair, "ui.acao.sair"), (self.acao_erosao, "ui.acao.erosao"),
@@ -341,6 +374,7 @@ class MainWindow(QMainWindow):
         self.vista_modelo.traduzir(t)
         self.graficos.traduzir(t)
         self.resultados.rotulo_variavel.setText(t("ui.resultados.variavel"))
+        self.resultados.definir_tradutor(t)
         self.mensagens.traduzir(t)
         self._atualizar_arvore()
         self._atualizar_estado()
@@ -349,11 +383,33 @@ class MainWindow(QMainWindow):
     def definir_idioma(self, lingua: str) -> None:
         if lingua not in LINGUAS:
             return
-        self.t = Tradutor(lingua)
+        self.t = Tradutor(lingua, self.t.casas)
         self.configuracoes.setValue("idioma", lingua)
         self.acoes_idioma[lingua].setChecked(True)
         self._traduzir()
         self.mensagens.registrar(tx.chave("ui.log.idioma", nome=NOMES[lingua]))
+
+    # ---- as casas decimais da tela (D-2026-12-19-4) ---------------------------------------------------
+    def _casas_gravadas(self) -> int | None:
+        """As casas gravadas nas configurações: um inteiro de 0 a 10, ou "todas" (todos os dígitos); sem nada
+        gravado, ou com um valor que não é nenhum desses (o arquivo editado à mão), a escolha do dono (3)."""
+        gravado = self.configuracoes.value("casas_decimais", None)
+        if gravado == CASAS_TODAS:
+            return None
+        try:
+            return numeros.validar(int(gravado)) if gravado is not None else numeros.CASAS_PADRAO
+        except (TypeError, ValueError):
+            return numeros.CASAS_PADRAO
+
+    def definir_casas(self, casas: int | None) -> None:
+        """As casas decimais de todos os números da tela (None = todos os dígitos); a tela inteira se escreve de
+        novo, os valores guardados não mudam."""
+        casas = numeros.validar(casas)
+        self.t = Tradutor(self.t.lingua, casas)
+        self.configuracoes.setValue("casas_decimais", CASAS_TODAS if casas is None else casas)
+        self.acoes_casas[casas].setChecked(True)
+        self._chave_vistas = None   # o desenho e os gráficos têm números nos textos: refazem-se
+        self._traduzir()            # (e o _traduzir mostra a seleção de novo: o Properties e as abas)
 
     # ---- geometria ------------------------------------------------------------------------------
     def _restaurar_geometria(self) -> None:
@@ -569,9 +625,9 @@ class MainWindow(QMainWindow):
         chave_tipo = CHAVES_TIPO[analise.tipo] if analise.tipo in an.TIPOS else None
         return tx.NomeAnalise(analise.nome, analise.tipo, n, chave_tipo, componente, detalhe)
 
-    def _motivo(self, analise: Analise, estado: str) -> str | None:
-        """Por que a análise não está calculada (None se não há o que dizer)."""
-        t = self.t
+    def _motivo(self, analise: Analise, estado: str, t: Tradutor | None = None) -> str | None:
+        """Por que a análise não está calculada (None se não há o que dizer), escrito por `t` (o da tela, sem ele)."""
+        t = self.t if t is None else t
         if estado == an.TIPO_DESCONHECIDO:
             return t("ui.analise.motivo.tipo", tipo=analise.tipo)
         if estado == an.ERRO_ENTRADA:
@@ -672,47 +728,53 @@ class MainWindow(QMainWindow):
             self.propriedades.vazio.setVisible(True)
             return
         estado = self.estado(analise)
+        conhecida = analise.tipo in an.TIPOS
+        # as mesmas linhas duas vezes: com as casas da tela (o que se lê) e com todos os dígitos (a dica e o Copy,
+        # D-2026-12-19-4); as duas listas têm as mesmas linhas, na mesma ordem
+        self.propriedades.mostrar(self._grupos_propriedades(analise, estado, t),
+                                  (t("ui.acao.editar"), t("ui.acao.recalcular")),
+                                  editar_ativo=conhecida,
+                                  recalcular_ativo=conhecida and estado != an.ERRO_ENTRADA,
+                                  exatos=self._grupos_propriedades(analise, estado, t.exato()), t=t)
+
+    def _grupos_propriedades(self, analise: Analise, estado: str, t: Tradutor) -> list:
+        """As molduras do Properties de uma análise, com os números escritos por `t`."""
         tipo = t(CHAVES_TIPO[analise.tipo]) if analise.tipo in CHAVES_TIPO else analise.tipo
-        linhas = [(t("ui.prop.tipo"), tipo), (t("ui.prop.nome"), self.nome_analise(analise)),
+        linhas = [(t("ui.prop.tipo"), tipo), (t("ui.prop.nome"), self.nome_guardado(analise).em(t)),
                   (t("ui.prop.estado"), t(CHAVES_ESTADO[estado]))]
-        motivo = self._motivo(analise, estado)
+        motivo = self._motivo(analise, estado, t)
         if motivo:
             linhas.append((t("ui.prop.motivo"), motivo))
         calculo = self.calculo_valido(analise)
-        avisos = linhas_unicas(textos_avisos(calculo.avisos, t)) if calculo is not None else []
+        avisos = avisos_unicos(calculo.avisos, t) if calculo is not None else []
         por_id = self.projeto.por_id()
         nenhuma = t("ui.prop.nenhuma")
-        acima = [self.nome_analise(por_id[d]) for d in analise.depende_de if d in por_id]
-        abaixo = [self.nome_analise(por_id[d]) for d in an.dependentes(self.projeto.analises, analise.id)]
-        grupos = [
+        acima = [self.nome_guardado(por_id[d]).em(t) for d in analise.depende_de if d in por_id]
+        abaixo = [self.nome_guardado(por_id[d]).em(t) for d in an.dependentes(self.projeto.analises, analise.id)]
+        return [
             (t("ui.prop.grupo.analise"), linhas),
-            (t("ui.prop.grupo.entradas"), self._linhas_entradas(analise)),
-            (t("ui.prop.grupo.resultados"), self._linhas_resultado(analise, calculo)),
+            (t("ui.prop.grupo.entradas"), self._linhas_entradas(analise, t)),
+            (t("ui.prop.grupo.resultados"), self._linhas_resultado(analise, calculo, t)),
             (t("ui.prop.grupo.avisos"), [(f"{i}.", texto) for i, texto in enumerate(avisos, start=1)]),
             (t("ui.prop.grupo.cadeia"), [(t("ui.prop.depende_de"), ", ".join(acima) or nenhuma),
                                           (t("ui.prop.usada_por"), ", ".join(abaixo) or nenhuma)]),
         ]
-        conhecida = analise.tipo in an.TIPOS
-        self.propriedades.mostrar(grupos, (t("ui.acao.editar"), t("ui.acao.recalcular")),
-                                  editar_ativo=conhecida,
-                                  recalcular_ativo=conhecida and estado != an.ERRO_ENTRADA)
 
-    def _linhas_entradas(self, analise: Analise) -> list[tuple[str, str]]:
-        """As entradas guardadas, na ordem e com os rótulos da janela da análise; os números em repr."""
+    def _linhas_entradas(self, analise: Analise, t: Tradutor) -> list[tuple[str, str]]:
+        """As entradas guardadas, na ordem e com os rótulos da janela da análise; os números escritos por `t`."""
         if analise.tipo not in an.TIPOS or an.erro_das_entradas(analise) is not None:
             return []
-        t = self.t
         if analise.tipo == an.TIPO_CHOKE:
             entradas = analise.entradas
             u = t("unidade." + entradas["unidade"])
-            linhas = [(t(rotulo), f"{float(entradas[chave])!r} {unidade if unidade is not None else u}")
+            linhas = [(t(rotulo), f"{t.numero(float(entradas[chave]))} {unidade if unidade is not None else u}")
                       for chave, rotulo, unidade in LINHAS_CHOKE]
             linhas.insert(4, (t("ui.chk.unidade"), u))
             return linhas
         if analise.tipo == an.TIPO_ROTA:
-            return self._linhas_entradas_rota(analise)
+            return self._linhas_entradas_rota(analise, t)
         if analise.tipo == an.TIPO_RISER:
-            return self._linhas_entradas_riser(analise)
+            return self._linhas_entradas_riser(analise, t)
         caso = Caso.de_dict(analise.entradas)
         comp = caso.componente
         linhas = [(t("ui.campo.componente"), t("componente." + comp))]
@@ -729,29 +791,28 @@ class MainWindow(QMainWindow):
             linhas_f = [(t("ui.campo.f_conservador"), t("ui.prop.sim" if caso.f_conservador else "ui.prop.nao"))]
         else:
             linhas_f = []
-        linhas += self._linhas_numericas(caso, nomes) + linhas_f
+        linhas += self._linhas_numericas(caso, nomes, t) + linhas_f
         linhas.append((t("ui.campo.modo_fluido"), t("modo." + caso.modo_fluido)))
         fluido = ce.BLACK_OIL if caso.modo_fluido == "black_oil" else ce.POR_MODO[caso.modo_fluido]
-        linhas += self._linhas_numericas(caso, list(fluido))
-        linhas += self._linhas_numericas(caso, ["d_p_um", "rho_p"])
+        linhas += self._linhas_numericas(caso, list(fluido), t)
+        linhas += self._linhas_numericas(caso, ["d_p_um", "rho_p"], t)
         linhas.append((t("ui.campo.unidade_areia"), t("unidade." + caso.unidade_areia)))
-        linhas += self._linhas_numericas(caso, ["carga_areia", "massa_total_ton"])
+        linhas += self._linhas_numericas(caso, ["carga_areia", "massa_total_ton"], t)
         return linhas
 
-    def _linhas_entradas_rota(self, analise: Analise) -> list[tuple[str, str]]:
-        """A linha, a base e cada nó: as coordenadas [m] em repr, o componente e, na curva, o R [D]."""
-        t = self.t
+    def _linhas_entradas_rota(self, analise: Analise, t: Tradutor) -> list[tuple[str, str]]:
+        """A linha, a base e cada nó: as coordenadas [m], o componente e, na curva, o R [D]."""
         rota = rota_geo.validar(analise.entradas)
         base = self.analise(analise.depende_de[0]) if len(analise.depende_de) == 1 else None
         linhas = [(t("ui.rota.linha"), t("ui.rota.linha." + rota.linha)),
-                  (t("ui.rota.base"), self.nome_analise(base) if base is not None else t("ui.prop.nenhuma")),
+                  (t("ui.rota.base"), self.nome_guardado(base).em(t) if base is not None else t("ui.prop.nenhuma")),
                   (t("ui.rota.prop.n_nos"), str(len(rota.nos)))]
         for numero, no in enumerate(rota.nos, start=1):
-            texto = f"({no.x!r}, {no.y!r}, {no.z!r}) m"
+            texto = f"({t.numero(no.x)}, {t.numero(no.y)}, {t.numero(no.z)}) m"
             if no.componente:
                 texto += f" · {t('componente.' + no.componente)}"
             if no.r is not None:
-                texto += f" · R = {no.r!r} D"
+                texto += f" · R = {t.numero(no.r)} D"
             linhas.append((t("ui.rota.prop.no", n=numero), texto))
         return linhas
 
@@ -762,28 +823,26 @@ class MainWindow(QMainWindow):
             return None
         return Caso.de_dict(base.entradas)
 
-    def _linhas_entradas_riser(self, analise: Analise) -> list[tuple[str, str]]:
+    def _linhas_entradas_riser(self, analise: Analise, t: Tradutor) -> list[tuple[str, str]]:
         """A base, a fonte do perfil (os pontos: quantos; a catenária: h, θ e o espaçamento), o raio da conta e as
-        camadas, em repr."""
-        t = self.t
+        camadas, os números escritos por `t`."""
         e = riser_geo.validar(analise.entradas)
         base = self.analise(analise.depende_de[0]) if len(analise.depende_de) == 1 else None
-        linhas = [(t("ui.riser.base"), self.nome_analise(base) if base is not None else t("ui.prop.nenhuma")),
+        linhas = [(t("ui.riser.base"), self.nome_guardado(base).em(t) if base is not None else t("ui.prop.nenhuma")),
                   (t("ui.riser.fonte"), t("ui.riser.fonte." + e.fonte))]
         if e.fonte == "pontos":
             linhas.append((t("ui.riser.prop.n_pontos"), str(len(e.pontos))))
         else:
             for chave, rotulo, unid in (("h", "ui.riser.h", "m"), ("theta", "ui.riser.theta", "°"),
                                         ("passo", "ui.riser.passo", "m")):
-                linhas.append((t(rotulo), f"{getattr(e, chave)!r} {unid}"))
+                linhas.append((t(rotulo), f"{t.numero(getattr(e, chave))} {unid}"))
         linhas.append((t("des.leg.riser.r_conta"), t("ui.riser.r_local" if e.r_do_perfil else "ui.riser.r_mbr")))
         for numero, camada in enumerate(e.camadas, start=1):
             linhas.append((t("ui.riser.prop.camada", n=numero),
-                           f"{t('camada.' + camada.tipo)} · {camada.espessura_mm!r} mm"))
+                           f"{t('camada.' + camada.tipo)} · {t.numero(camada.espessura_mm)} mm"))
         return linhas
 
-    def _linhas_numericas(self, caso: Caso, nomes: list[str]) -> list[tuple[str, str]]:
-        t = self.t
+    def _linhas_numericas(self, caso: Caso, nomes: list[str], t: Tradutor) -> list[tuple[str, str]]:
         linhas = []
         for nome in nomes:
             spec = ce.CAMPOS[nome]
@@ -793,17 +852,17 @@ class MainWindow(QMainWindow):
                 linhas.append((rotulo, t("ui.prop.nao_informado")))
                 continue
             unidade = t("unidade." + caso.unidade_areia) if nome == "carga_areia" else spec.unidade
-            linhas.append((rotulo, f"{valor!r} {unidade}" if unidade not in ("", "-") else repr(valor)))
+            numero = t.numero(valor)
+            linhas.append((rotulo, f"{numero} {unidade}" if unidade not in ("", "-") else numero))
         return linhas
 
-    def _linhas_resultado(self, analise: Analise, calculo: Calculo | None) -> list[tuple[str, str]]:
+    def _linhas_resultado(self, analise: Analise, calculo: Calculo | None, t: Tradutor) -> list[tuple[str, str]]:
         if calculo is None:
             return []
         if analise.tipo == an.TIPO_CHOKE:
-            return [(nome, repr(valor)) if isinstance(valor, float) else (nome, valor)
-                    for nome, valor in self._linhas_choke(calculo.resultado, com_fora=True)]
+            return [(nome, t.numero(valor)) if isinstance(valor, float) else (nome, valor)
+                    for nome, valor in self._linhas_choke(calculo.resultado, com_fora=True, t=t)]
         if analise.tipo == an.TIPO_ROTA:
-            t = self.t
             # rótulos CURTOS (o nó, o trecho): o painel alinha os rótulos numa coluna só, e um rótulo longo empurra
             # os valores para fora do dock estreito (visto na captura da fase 3)
             linhas = [(t("ui.rota.prop.resumo"), texto) for texto in linhas_situacao(calculo, t)[:1]]
@@ -814,24 +873,24 @@ class MainWindow(QMainWindow):
                     continue
                 if item.tipo == rota_geo.TRECHO:
                     linhas.append((t("ui.rota.prop.trecho", de=item.inicio, ate=item.fim),
-                                   f"E_L,y = {taxa!r} {u}"))
+                                   f"E_L,y = {t.numero(taxa)} {u}"))
                 else:
                     linhas.append((t("ui.rota.prop.no", n=item.inicio),
-                                   f"{t('componente.' + item.componente)}: E_L,y = {taxa!r} {u}"))
+                                   f"{t('componente.' + item.componente)}: E_L,y = {t.numero(taxa)} {u}"))
             return linhas
         if analise.tipo == an.TIPO_RISER:
-            t = self.t
             res = calculo.resultado
             linhas = [(t("ui.rota.prop.resumo"), texto) for texto in linhas_situacao_riser(calculo, t)[:1]]
             menor = res.perfil.menor_raio
             if menor is not None:
-                linhas.append((t("des.leg.riser.r_min"), f"{menor.r!r} m · s = {menor.s!r} m"))
-            linhas += [(nome, repr(valor)) for nome, valor in linhas_saidas(res.resultado, t)]
+                linhas.append((t("des.leg.riser.r_min"), f"{t.numero(menor.r)} m · s = {t.numero(menor.s)} m"))
+            linhas += [(nome, t.numero(valor)) for nome, valor in linhas_saidas(res.resultado, t)]
             return linhas
-        return [(nome, repr(valor)) for nome, valor in linhas_saidas(calculo.resultado, self.t)]
+        return [(nome, t.numero(valor)) for nome, valor in linhas_saidas(calculo.resultado, t)]
 
-    def _linhas_choke(self, res: Abertura, com_fora: bool = False) -> list[tuple[str, float | str]]:
-        t = self.t
+    def _linhas_choke(self, res: Abertura, com_fora: bool = False,
+                      t: Tradutor | None = None) -> list[tuple[str, float | str]]:
+        t = self.t if t is None else t
         linhas: list[tuple[str, float | str]] = [(t("ui.chk.res.v_c"), res.v_c),
                                                  (t("ui.chk.res.carga_g_s"), res.carga_g_s)]
         if res.abertura is not None:
@@ -906,7 +965,10 @@ class MainWindow(QMainWindow):
                          else t("ui.riser.res.saidas_ponto", ponto=gov.ponto.numero))
         secoes = {titulo_saidas: linhas_saidas(res.resultado, t),
                   t("ui.resultados.intermediarios"): linhas_intermediarios(res.resultado, t)}
-        por_ponto = [(t("ui.riser.res.ponto", ponto=c.ponto.numero, s=c.ponto.s, r=c.ponto.r), c.resultado.e_ly_mm_ano)
+        exato = t.exato()
+        por_ponto = [((t("ui.riser.res.ponto", ponto=c.ponto.numero, s=c.ponto.s, r=c.ponto.r),
+                       exato("ui.riser.res.ponto", ponto=c.ponto.numero, s=c.ponto.s, r=c.ponto.r)),
+                      c.resultado.e_ly_mm_ano)
                      for c in res.pontos if c.resultado.e_ly_mm_ano is not None]
         if por_ponto:
             secoes[f"{t('res.e_ly_mm_ano')} [{unidade('mm/ano', t)}]"] = por_ponto

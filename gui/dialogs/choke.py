@@ -25,7 +25,6 @@ from PyQt6.QtWidgets import (
     QGroupBox,
     QPushButton,
     QTableWidget,
-    QTableWidgetItem,
     QVBoxLayout,
     QWidget,
 )
@@ -40,6 +39,7 @@ from gui.widgets.accessible_window import (
     formulario,
     rotulo_longo,
 )
+from gui.widgets import celulas
 from gui.widgets.formatacao import texto_erro
 from idiomas import Tradutor
 
@@ -88,6 +88,7 @@ class JanelaChoke(JanelaAcessivel):
         self.botao_calcular = QPushButton(t("ui.ero.calcular"))
         coluna.addWidget(self.botao_calcular, 0, Qt.AlignmentFlag.AlignLeft)
         self.tabela = self._montar_tabela_resultado()
+        celulas.instalar_copia(self.tabela, self.t)
         coluna.addWidget(self.tabela)
         self.faixa = rotulo_longo("")
         coluna.addWidget(self.faixa)
@@ -146,15 +147,15 @@ class JanelaChoke(JanelaAcessivel):
         guia.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
         guia.setSelectionMode(QAbstractItemView.SelectionMode.NoSelection)
         inicios = (0.0,) + ca.FAIXAS_VC[:-1]
-        colunas = [t("ui.chk.col", inicio=repr(i), fim=repr(f)) for i, f in zip(inicios[:-1], ca.FAIXAS_VC[:-1])]
-        colunas.append(t("ui.chk.col_ultima", inicio=repr(inicios[-1]), fim=repr(ca.FAIXAS_VC[-1])))
+        colunas = [t("ui.chk.col", inicio=i, fim=f) for i, f in zip(inicios[:-1], ca.FAIXAS_VC[:-1])]
+        colunas.append(t("ui.chk.col_ultima", inicio=inicios[-1], fim=ca.FAIXAS_VC[-1]))
         guia.setHorizontalHeaderLabels(colunas)
         a, b = ca.FAIXAS_CARGA
-        guia.setVerticalHeaderLabels([t("ui.chk.lin_primeira", fim=repr(a)), t("ui.chk.lin", inicio=repr(a),
-                                      fim=repr(b)), t("ui.chk.lin_ultima", inicio=repr(b))])
+        guia.setVerticalHeaderLabels([t("ui.chk.lin_primeira", fim=a), t("ui.chk.lin", inicio=a, fim=b),
+                                      t("ui.chk.lin_ultima", inicio=b)])
         for i, linha in enumerate(ca.TABELA_4_8):
             for j, valor in enumerate(linha):
-                item = QTableWidgetItem(f"{valor!r} %")
+                item = celulas.celula(f"{t.numero(valor)} %", f"{valor!r} %")
                 item.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
                 guia.setItem(i, j, item)
         guia.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
@@ -212,7 +213,7 @@ class JanelaChoke(JanelaAcessivel):
     # ---- o cálculo ------------------------------------------------------------------------------
     def calcular(self) -> None:
         self.tabela.setRowCount(0)
-        self.faixa.setText("")
+        celulas.dica_exata(self.faixa, "")
         try:
             res = ca.calcular(**self.ler())
         except ErroEntrada as erro:
@@ -229,15 +230,15 @@ class JanelaChoke(JanelaAcessivel):
         linhas: list[tuple[str, float]] = [(t("ui.chk.res.v_c"), res.v_c), (t("ui.chk.res.carga_g_s"), res.carga_g_s)]
         if res.abertura is not None:
             linhas.append((t("ui.chk.res.abertura"), res.abertura))
-            self.faixa.setText(t("ui.chk.faixa", abertura=repr(res.abertura)))
+            celulas.dica_exata(self.faixa, celulas.TradutorDuplo(t)("ui.chk.faixa", abertura=res.abertura))
             self._marcar((res.linha, res.coluna))
         else:
-            self.faixa.setText(t("ui.chk.fora"))
+            celulas.dica_exata(self.faixa, t("ui.chk.fora"))
             self._marcar(None)
         self.tabela.setRowCount(len(linhas))
         for i, (nome, valor) in enumerate(linhas):
-            self.tabela.setItem(i, 0, QTableWidgetItem(nome))
-            self.tabela.setItem(i, 1, QTableWidgetItem(repr(valor)))
+            self.tabela.setItem(i, 0, celulas.celula(nome))
+            self.tabela.setItem(i, 1, celulas.celula_numero(valor, t))
         n = len(res.avisos)
         self.situacao.setText(t("ui.ero.n_avisos", n=n) if n else t("ui.ero.sem_avisos"))
         if self.ao_calcular is not None:
