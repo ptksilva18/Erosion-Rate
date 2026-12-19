@@ -99,4 +99,10 @@ decimais da tela (D-2026-12-19-4: View → Decimal places, 3 por padrão, o exat
 `core/geometria/malha3d.py`, `cena3d.py`, `gui/vista3d/vista3d.py` com pyqtgraph.opengl; BUGS.md §18), o que fecha
 as cinco fases do plano da janela principal (`docs/handoffs/HANDOFF_2026-12-19_fase5.md`); o roteiro todo OK, as
 14 leituras das D-2026-12-19-4 e -5 confirmadas, e a régua da altura da aba Model que caiu uma vez no ensaio do push
-(BUGS.md §19, `docs/handoffs/HANDOFF_2026-12-19_fase5_push.md`, o mais recente).
+(BUGS.md §19, `docs/handoffs/HANDOFF_2026-12-19_fase5_push.md`; publicada, GitHub `82b426a`); por cima, a seção do
+riser pela especificação de dutos flexíveis (D-2026-12-19-6: os tipos de camada, a família II ou III com a pilha
+típica e a conferência da pilha em `core/geometria/secao_flexivel.py`; a cópia licenciada em `arquivos/fontes/`;
+BUGS.md §20), os parâmetros da aba Charts gravados com cada análise (D-2026-12-19-7, `Analise.graficos`,
+`core/parametros_graficos.py`; BUGS.md §21) e o zoom do desenho 2D que fica ao mudar de tamanho (D-2026-12-19-8,
+`VistaDesenho.ajustada`; BUGS.md §22), o que fecha `FLEX-ESPECIFICACAO`, `GRAF-PARAMETROS-PROJETO` e
+`DES-ZOOM-REDIMENSIONAR` (`docs/handoffs/HANDOFF_2026-12-19_camadas.md`, o mais recente).

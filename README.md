@@ -6,7 +6,8 @@ erosion probe, flexible pipe carcass and choke gallery — following the recomme
 (PyQt6) with the interface in **English, Portuguese and Spanish** (View → Language).
 
 - Every equation in `core/dnv/` names its section and equation number of the recommended practice.
-- Every number on screen is shown at full floating-point precision (no display rounding).
+- Every calculation keeps full floating-point precision; the screen shows the decimal places chosen in View →
+  Decimal places (3 by default, or all digits), and the exact value is in each number's tooltip and in Copy.
 - Results: thickness loss per mass of sand [mm/ton], annual thickness loss [mm/year] (with a sand rate) and
   total thickness loss [mm] (with a total sand mass), plus every intermediate value with its equation.
 - Out-of-range inputs (the application limits of the recommended practice) give a warning, never silence.
@@ -26,6 +27,12 @@ the code cites the section and the equation number of each one.
 **Erosion Rate is an independent project. It is not affiliated with, endorsed, sponsored or approved by DNV, and
 it is not a DNV product or service.** "DNV" is a trademark of its owner. The program's windows deliberately do
 not carry that name, so that the program is not mistaken for a DNV product.
+
+The layer names, the product families and the stack check of the flexible riser cross-section (a drawing only: the
+layers do not enter the erosion calculation) follow **API RP 17B** *Recommended Practice for Flexible Pipe* (5th
+edition, May 2014), Tables 1 and 2. That document is licensed too and is not distributed here; the code cites the
+table it follows, and the program's windows do not carry its name. Erosion Rate is not affiliated with or endorsed
+by API.
 
 The results are the responsibility of whoever uses them: check them against the recommended practice before any
 design or integrity decision. The program is provided as is, without warranty of any kind.

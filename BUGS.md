@@ -921,3 +921,88 @@ deu PROVA (63 vigiados: 2 mudados — `core/analises.py`, `core/geometria/primit
   → 1 CAI (a rota pela janela), `gui/desenhos/vista_modelo.py` ee93c080….
 - **Os números**: `SUITE: PASS passed=470` no Linux; a catraca OK; o commit `29f4182`. O RESULTADO do dono entrou
   byte a byte (sha256 3ccc8826…09f5) no commit `96bf41d`.
+
+## §20 — 2026-12-19 — as camadas da seção do riser pela especificação do duto flexível (D-2026-12-19-6)
+
+- **O que entrou**: `core/geometria/secao_flexivel.py` (as famílias II e III, a pilha típica, os avisos da
+  conferência: os tipos que faltam à família, a armadura de pressão na II, as armaduras de tração em número ímpar e
+  13 regras de ordem); `core/geometria/riser.py` com 11 tipos de camada (4 novos: `anticolapso`,
+  `capa_intermediaria`, `antiflambagem`, `camada_externa`; as 7 chaves de antes ficam) e a chave opcional `familia`
+  (sem ela, o arquivo de antes); `core/dnv/riser.py` põe os avisos da conferência por último, nos dois caminhos; a
+  janela do riser com a caixa «Product family» e o botão «Fill typical layers»; a família no Properties e na legenda
+  da seção; os nomes da especificação nas três línguas.
+- **A fonte**: a cópia licenciada do dono da especificação de dutos flexíveis não aderidos (5.ª edição, maio de
+  2014), em `arquivos/fontes/` (fora do git), DIGITALIZADA (sem camada de texto): lida nas páginas renderizadas — a
+  Tabela 1, a Tabela 2 com as notas, a 4.3.4 e a Figura 6 b). A página do PDF = a página impressa + 8.
+- **Os achados das capturas da janela real** (Xvfb, `arquivos/261219_captura_camadas.py`), consertados antes da
+  entrega: (a) em português, o botão ao lado da caixa da família alargava a linha do formulário e a página ganhava a
+  barra horizontal, cortando o texto da nota da base à direita — o botão passa a uma linha só dele; (b) o aviso das
+  armaduras ímpares dizia «1 tensile armour layers» — o texto passa a «odd number of tensile armour layers (1)», nas
+  três línguas; (c) DE ANTES (desde `85d7d20`, a legenda da aba Model): um riser novo que abre direto na seção
+  deixava a coluna da unidade da legenda na largura do texto, e a legenda ficava estreita, com o fundo cinza à
+  direita (medido em `82b426a`: as colunas 241 + 45 + 36 px numa área de 967 px) — o `resizeColumnsToContents`
+  punha a última coluna no tamanho do conteúdo e ela só voltava a esticar na próxima mudança de tamanho (trocar de
+  desenho mudava o tamanho e escondia o defeito). O conserto tira essa chamada: as duas primeiras colunas já são
+  medidas por `largura_coluna` e a unidade fica com a sobra (`gui/desenhos/vista_modelo.py`, `_preencher_legenda`).
+- **As réguas**: `tests/unit/test_secao_flexivel.py` (25: as tabelas da especificação escritas À MÃO na régua — os
+  tipos, as pilhas, as 13 regras —, as pilhas típicas e a da Figura 6 b) sem aviso, cada regra invertida dá o seu
+  aviso com os números, «todas» e «última», a ordem dos avisos, os textos nas três línguas, a família opcional e a ida
+  e volta no arquivo, e a conta do riser com os avisos no fim sem mudar número nos dois caminhos);
+  `tests/unit/test_janela_riser.py::test_familia_preenche_a_pilha_e_confere` (pela janela real: o botão só com a
+  família e a tabela vazia, a pilha da III, as espessuras em branco recusam o cálculo, os avisos no resumo e no
+  Messages, a família no Properties e na legenda, e a legenda que estica num riser novo aberto na seção, com as
+  MESMAS 9 linhas — com outro número de linhas a altura muda e esconde o defeito (c)); os textos renomeados nas
+  réguas de antes.
+- **As iscas**, desfeitas por cópia, o sha256 conferido: (1) a regra «última» trocada por «todas»
+  (`referencia = min(b)`), UMA vez → 2 CAEM (a pilha com duas capas externas e o par da «última»),
+  `core/geometria/secao_flexivel.py` c8ecbc12…; (2) o `resizeColumnsToContents` de volta, DUAS vezes: na 1.ª a
+  régua da janela, ainda com outro número de linhas na legenda, PASSOU (a isca mostrou que ela não pegava o defeito
+  — `arquivos/vigia/camadas_isca2`); a régua passou às mesmas 9 linhas e, na 2.ª, CAI (468 < 987 px,
+  `arquivos/vigia/camadas_isca3`), `gui/desenhos/vista_modelo.py` ba2256ca….
+- **Visto e não mexido** (de antes): o Properties do riser com os valores à direita, alcançados pela barra
+  horizontal (§18; o dono: «por hora, está bom»).
+- **Os números**: a suíte inteira pelo vigia deu 495 passam e 1 cai, a régua da catraca (`test_catraca_coerente`:
+  PROVA pendente, como devia); registrada a PROVA (`core/geometria/riser.py`, `core/dnv/riser.py` e o módulo novo;
+  a referência IDÊNTICA; o win32 fica pendente para o dono registrar), a régua passa (496 ao todo); a varredura
+  LIMPA; o commit `42d9f94`. As corridas inteiras seguintes (§21 e §22) passaram todas.
+
+## §21 — 2026-12-19 — os parâmetros da aba Charts gravados com cada análise (D-2026-12-19-7)
+
+- **O que se mediu**: `GRAF-PARAMETROS-PROJETO` (a entrada variada, a faixa, os pontos, a espessura admissível e o
+  horizonte voltavam aos iniciais ao abrir o projeto; `gui/graficos/painel.py`); medido também: todo cálculo voltava a
+  faixa a 0.25× a 2× do caso.
+- **O conserto**: `core/parametros_graficos.py` (a leitura estrita da chave "graficos"), `Analise.graficos` em
+  `core/analises.py` (fora das entradas; sem a chave quando vazio; o duplicar copia), o painel avisa a janela
+  principal a cada gesto do usuário (`ao_mudar_parametros`; o que o programa põe nos controles não avisa:
+  `_programa`) e aplica os guardados por cima dos iniciais (`_aplicar`, cada valor só se a caixa o aceita exato).
+- **O achado da régua nova**, consertado antes da entrega: a segunda análise mostrava os pontos, a espessura e o
+  horizonte que ficaram da primeira (a régua caiu: 101/3.0/25.0 esperados, 30/0.5/400.0 na tela) — o painel nunca
+  voltava esses três aos iniciais ao trocar de caso. Com os parâmetros por análise, isso mostraria na tela o que o
+  arquivo daquela análise não tem: `_valores_iniciais` volta todos aos iniciais antes de aplicar os guardados.
+- **As réguas**: `tests/unit/test_parametros_graficos.py` (4: a leitura estrita com 13 formas erradas; a análise que
+  leva os parâmetros, o arquivo sem a chave quando vazios, o duplicar; pela janela real, o gesto guarda, o * do
+  título, recalcular, outra análise nos iniciais, voltar, a língua, gravar e abrir, o Draw com a faixa guardada;
+  os guardados que não valem ficam nos iniciais e o que vale entra).
+- **A isca**, UMA vez e desfeita por cópia, o sha256 conferido: (3) `_aplicar` desligado em `definir_caso` → 2 CAEM,
+  `gui/graficos/painel.py` bf59b71e….
+- **Os números**: `SUITE: PASS passed=500`; a catraca PROVA (`core/analises.py` e o módulo novo; a referência
+  IDÊNTICA); o commit `91a01d4`.
+
+## §22 — 2026-12-19 — o zoom do desenho 2D fica quando a vista muda de tamanho (D-2026-12-19-8)
+
+- **O que se mediu**: `DES-ZOOM-REDIMENSIONAR` (`VistaDesenho.resizeEvent` chamava `ajustar` sempre: o zoom e o
+  arraste do usuário voltavam ao ajuste inteiro a cada mudança de tamanho da janela ou de um painel).
+- **O conserto**: a vista guarda se está AJUSTADA (o desenho novo ou o «Fit view» foi o último a mexer nela); o
+  tamanho novo refaz o ajuste só nela. A roda, o arraste que MOVEU a vista (a rolagem ou a transformação diferentes
+  entre apertar e soltar o botão) e a tecla que rolou tiram a vista do ajuste; arrastar um texto não move a vista. Sem
+  o ajuste, o tamanho novo guarda o ponto do centro (`setResizeAnchor(AnchorViewCenter)`; o padrão do Qt guardava o
+  canto) e o zoom.
+- **As réguas**: `tests/unit/test_zoom_desenho.py` (5, pelos gestos do Qt: o ajuste refeito no tamanho novo; a roda
+  guarda o zoom e o centro, o «Fit view» volta; o texto arrastado não conta e o fundo arrastado conta; a tecla que
+  rola; na janela real, o zoom fica com a janela menor e o «Fit view» refaz).
+- **A isca**, UMA vez e desfeita por cópia, o sha256 conferido: (4) o ajuste em todo tamanho novo, como antes → 3
+  CAEM, `gui/desenhos/vista_modelo.py` 933bcecb….
+- **Fora da regra, dito**: para ler os números impressos das réguas do zoom, uma corrida do `pytest -s` solto (sem o
+  vigia), depois da isca e já com o arquivo restaurado; ela não vale como portão (o portão é a suíte inteira pelo
+  vigia, abaixo).
+- **Os números**: `SUITE: PASS passed=505`; a catraca OK (nada do domínio mudou); o commit `ff27cca`.

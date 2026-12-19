@@ -473,3 +473,95 @@
 - **As consequências aceitas**: numa rota de quilômetros o tubo só aparece de perto (a linha de centro mostra o
   traçado e as cores); a perspectiva não mede (as medidas estão na legenda e no isométrico).
 - **Supersede**: nenhuma.
+
+## D-2026-12-19-6 — as camadas da seção do riser pela especificação do duto flexível
+
+- **O contexto**: o débito `FLEX-ESPECIFICACAO` (a seção do riser desenhava só o que o usuário digitava, sem cópia da
+  especificação de dutos flexíveis no projeto). O dono pôs no projeto a cópia licenciada dele da especificação de
+  dutos flexíveis não aderidos (a 5.ª edição, maio de 2014), copiada para `arquivos/fontes/` (fora do git, como a
+  norma de erosão). Lidas nas páginas RENDERIZADAS (a cópia é digitalizada, sem texto): a Tabela 1 (pp. 22–23, as
+  camadas), a Tabela 2 (p. 26, as famílias de produto do duto não aderido, com as notas 1 a 7), a 4.3.4 (p. 21) e a
+  Figura 6 b) (p. 24, a pilha do furo rugoso).
+- **A palavra do dono** (na letra): «é a que eu tenho, pode usar essa mesmo, as revisões não apresentam grandes
+  alterações» (2026-12-19 17:19 UTC, com a cópia); «2 e 3» (17:22 UTC: a especificação nas camadas, depois os dois
+  débitos do plano); na pergunta «Como a API 17B entra nas camadas da seção do riser?», a escolha «Nomes, família e
+  conferência» (17:23 UTC).
+- **A decisão**: os tipos de camada passam a ser os da especificação (11: os 10 da Tabela 1 que são camadas, mais a
+  camada externa de proteção da Tabela 2, linha 9); a janela do riser ganha a «família do produto» (não informada,
+  II ou III), o botão que põe a pilha típica da família na tabela vazia (as espessuras ficam em branco, para o
+  usuário) e a conferência da pilha, que dá avisos. A seção continua SÓ DESENHO: nenhum número da erosão muda
+  (catraca PROVA). O código é `core/geometria/secao_flexivel.py` (as fontes de cada regra no docstring).
+- **As leituras do programa — W5, a confirmar** (o roteiro de 2026-12-19, Parte F):
+  1. Os nomes na tela são os da Tabela 1 (em inglês, na grafia britânica do programa: «armour»), traduzidos em
+     português e espanhol; as sete chaves de antes ficam (os arquivos gravados continuam lidos). A antiga «Anti-wear
+     tape» passa a «Antiwear layer» (a Tabela 1: «applied as a tape or an extruded layer»).
+  2. Só as famílias de furo RUGOSO, II e III: a conta do riser é a erosão da carcaça, e a família I (furo liso) não
+     tem carcaça (a Tabela 2, linha 1).
+  3. A pilha típica é a das linhas 1 a 6 da Tabela 2 para a família, na ordem da Figura 6 b), com DUAS armaduras de
+     tração (a nota 3: «generally is either two or four»): II = carcaça, barreira de pressão interna, 2 armaduras de
+     tração, capa externa; III = a mesma com a armadura de pressão depois da barreira. As opcionais e as não
+     estruturais (isolamento, antiflambagem, antidesgaste, camada externa de proteção) não entram: o usuário as
+     acrescenta. O botão só age com a tabela VAZIA (nunca apaga nem troca uma camada dada).
+  4. A conferência dá AVISOS, nunca erro (a especificação admite variações: as notas 1, 2 e 4), e só com camadas: com
+     a família, um aviso por tipo da pilha típica que falta e um pela armadura de pressão na família II (a 4.3.4);
+     com ou sem família, um pela quantidade ÍMPAR de armaduras de tração (a Tabela 1: «cross wound for torsional
+     balance») e um por regra de ORDEM quebrada (13 regras, cada uma com a fonte no docstring; «A dentro de toda B»,
+     ou «A dentro da B mais de fora» quando a especificação admite mais de uma capa externa). Cada aviso diz os
+     números das camadas.
+  5. Os avisos entram por último na lista do cálculo do riser (o Messages, o resumo da janela, o Properties): saem
+     ao Calcular, não ao digitar.
+  6. A família é opcional no arquivo: sem ela, a chave nem vai (o arquivo de antes sai igual, byte a byte); a
+     família aparece no Properties e, quando dada, na legenda da seção.
+  7. Nenhum texto da tela nomeia a especificação nem cita tabela ou secção dela (como a D-2026-12-18-2); o código e
+     os documentos citam.
+- **O que ela PROÍBE**: pôr na tela uma espessura ou qualquer valor tirado da especificação; copiar texto, tabela ou
+  figura dela no repositório; a conferência parar o cálculo.
+- **As consequências aceitas**: uma pilha que a especificação admite por uma variação (uma subcamada, uma capa
+  externa entre outras) pode receber um aviso — o usuário lê e decide; a família I não tem pilha típica.
+- **Supersede**: nenhuma; fecha `FLEX-ESPECIFICACAO`.
+
+## D-2026-12-19-7 — os parâmetros da aba Charts gravados com cada análise
+
+- **O contexto**: o débito `GRAF-PARAMETROS-PROJETO` (os controles da aba Charts voltavam aos iniciais ao abrir o
+  projeto).
+- **A palavra do dono** (na letra): «2 e 3» (2026-12-19 17:22 UTC: depois da especificação, os débitos do plano).
+- **A decisão**: os controles da sensibilidade e da vida que o usuário muda vão à análise selecionada
+  (`Analise.graficos`, a chave "graficos" do arquivo, FORA das entradas, como o arranjo do desenho) e voltam ao
+  selecioná-la, depois de um cálculo e ao abrir o projeto (`core/parametros_graficos.py`, `gui/graficos/painel.py`).
+- **As leituras do programa — W5, a confirmar** (o roteiro de 2026-12-19, Parte F):
+  1. POR ANÁLISE, não pelo projeto: cada análise tem o seu caso, e a faixa da entrada variada é a do caso dela.
+  2. Guardam-se a entrada variada, a saída, a faixa, os pontos, a espessura admissível e o horizonte. O tipo de
+     gráfico não se guarda: ele segue a seleção (D-2026-12-19-3).
+  3. Guarda-se no gesto (não precisa do Draw); o que o programa põe nos controles não guarda; o * do título mostra
+     que há o que salvar. Trocar um parâmetro não desatualiza o cálculo.
+  4. A análise sem nada guardado mostra os valores INICIAIS (a primeira entrada variada com a faixa 0.25× a 2× do
+     caso, 101 pontos, 3.0 mm, 25 anos), não os que ficaram da análise vista antes (antes, os pontos, a espessura e o
+     horizonte passavam de uma análise para a outra na sessão).
+  5. Recalcular não volta aos iniciais (antes, todo cálculo voltava a faixa a 0.25× a 2×).
+  6. Um valor guardado que não vale para o caso de agora (o campo que o componente não tem, a faixa fora da caixa
+     ou com casas a mais) fica no valor inicial, sem mensagem.
+  7. Duplicar a análise copia os parâmetros; sem parâmetros, a chave nem vai ao arquivo (o de antes sai igual).
+- **O que ela PROÍBE**: arredondar o valor guardado para caber na caixa (ou entra exato, ou fica o inicial); guardar
+  dentro das entradas.
+- **As consequências aceitas**: quem quer a mesma espessura admissível em várias análises a digita em cada uma.
+- **Supersede**: nenhuma; fecha `GRAF-PARAMETROS-PROJETO`.
+
+## D-2026-12-19-8 — o zoom e o arraste do desenho 2D ficam quando a vista muda de tamanho
+
+- **O contexto**: o débito `DES-ZOOM-REDIMENSIONAR` (o zoom e o arraste do desenho da aba Model voltavam ao ajuste
+  inteiro a cada mudança de tamanho da janela ou dos painéis).
+- **A palavra do dono** (na letra): «2 e 3» (2026-12-19 17:22 UTC).
+- **A decisão**: a mesma regra da vista 3D (D-2026-12-19-5, leitura 8), no desenho 2D (`VistaDesenho`,
+  `gui/desenhos/vista_modelo.py`).
+- **As leituras do programa — W5, a confirmar** (o roteiro de 2026-12-19, Parte F):
+  1. Enquanto a vista é a do ajuste inteiro (o desenho novo ou o «Fit view» foi o último a mexer nela), mudar de
+     tamanho refaz o ajuste.
+  2. Depois da roda, do arraste do FUNDO ou de uma tecla que rola a vista, mudar de tamanho guarda o zoom e o ponto
+     que está no centro da vista.
+  3. Arrastar um texto ou uma linha de cota não muda a vista: ela continua ajustada.
+  4. «Fit view», trocar de análise ou de desenho voltam ao ajuste inteiro.
+  5. O zoom não vai ao arquivo (só o arranjo dos textos e das cotas vai).
+- **O que ela PROÍBE**: refazer o ajuste por cima do zoom do usuário sem um gesto dele.
+- **As consequências aceitas**: com o zoom do usuário, encolher muito a janela pode deixar parte do desenho fora da
+  vista até o «Fit view».
+- **Supersede**: nenhuma; fecha `DES-ZOOM-REDIMENSIONAR`.

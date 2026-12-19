@@ -141,6 +141,24 @@
   (a sensibilidade, a vida e o F(α) com `ResultadoRiser.caso_governante`, D-2026-12-19-2; a caixa Chart lista só
   os gráficos de cada seleção, `POR_SELECAO`, D-2026-12-19-3);
   na Results, `MainWindow._mostrar_resultado_riser`. No arnês com o rótulo «riser».
+- **A seção do riser pela especificação do duto flexível** (D-2026-12-19-6, BUGS.md §20): os tipos de camada
+  (`riser.CAMADAS`, 11) e a família do produto (`EntradasRiser.familia`: `None`, `"II"` ou `"III"`; opcional no
+  arquivo, `riser.OPCIONAIS`) moram em `core/geometria/riser.py`; a pilha típica de cada família e a conferência da
+  pilha, em `core/geometria/secao_flexivel.py` (`PILHA_TIPICA`, `conferir` → avisos com chave, as 13 `RegraOrdem`,
+  cada uma com a fonte no docstring). `core/dnv/riser.py` junta os avisos da conferência por último; nenhum número
+  muda. A tela: a caixa da família e o botão **Fill typical layers** em `gui/dialogs/riser.py` (só com a tabela
+  vazia; `TabelaPontos.definir_tipos` deixa as espessuras em branco); a família no Properties e na legenda da seção.
+  A especificação licenciada mora em `arquivos/fontes/` (fora do git); a tela não a nomeia.
+- **Os parâmetros da aba Charts** (D-2026-12-19-7, BUGS.md §21): `Analise.graficos` (a chave `"graficos"` do
+  arquivo, FORA das entradas, como o arranjo; vazio, não vai ao arquivo), lido estrito por
+  `core/parametros_graficos.py`. `PainelGraficos.definir_caso`/`definir_riser(…, parametros)` põem os valores
+  iniciais e depois os guardados (`_valores_iniciais`, `_aplicar`; o valor que não vale para o caso fica o
+  inicial); o gesto do usuário chama `ao_mudar_parametros` (o que o programa põe nos controles não chama: o contador
+  `_enchendo`); `MainWindow._mudar_graficos` guarda e põe o `*` no título.
+- **O zoom do desenho 2D** (D-2026-12-19-8, BUGS.md §22): `VistaDesenho.ajustada` em `gui/desenhos/vista_modelo.py`
+  — o `ajustar` liga, a roda, o arraste do fundo e a tecla que rola desligam (o arraste de um texto ou de uma cota
+  não muda a posição e não desliga); `resizeEvent` só refaz o ajuste com ela ligada; senão a âncora do centro
+  (`AnchorViewCenter`) guarda o ponto do meio. A mesma regra da vista 3D (`vigiar`).
 
 ## As janelas (`gui/widgets/accessible_window.py` — a peça ÚNICA)
 
@@ -193,6 +211,8 @@ sobre o executor (sem física nova): sensibilidade.py (o executor com UM campo t
 core/geometria/ ── primitivas.py · trechos.py · desenho_componente.py (o despacho, as validações)
                    rota.py · isometrico.py · rota_csv.py · arranjo.py (o arranjo dos textos e das cotas, D-2026-12-18-7)
                    curvatura.py · catenaria.py · riser.py · pontos_csv.py · desenho_riser.py (o riser, D-2026-12-19-1)
+                   secao_flexivel.py (a pilha típica e a conferência da seção, D-2026-12-19-6)
+core/parametros_graficos.py (a leitura estrita dos parâmetros da aba Charts de cada análise, D-2026-12-19-7)
                    componentes/ ── um desenho por componente (curva, flexível, tê, redução, tubo reto, solda, sonda, choke)
 ```
 

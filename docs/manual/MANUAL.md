@@ -119,7 +119,11 @@ As contas seguem a DNV-RP-O501 (DNV, 2015, emendada em 2021). A janela tem quatr
   da curva e do flexível, a extremidade cega do tê, as paredes do cone da redução, o flanco do cordão de solda ou
   a zona a jusante dele, a face da sonda, a parede do corpo em volta da galeria).
 - A tabela abaixo do desenho lista cada grandeza do caso com o valor completo e a unidade.
-- **Fit view** ajusta o desenho à aba; a roda do mouse aproxima e afasta, e arrastar move o desenho.
+- **Fit view** ajusta o desenho à aba; a roda do mouse aproxima e afasta, e arrastar o fundo move o desenho.
+  Enquanto você não aproxima nem move, o desenho se reajusta quando a janela ou os painéis mudam de tamanho; depois
+  da roda, do arraste do fundo ou de uma tecla que rola a vista, o seu zoom e o ponto do meio da vista ficam até o
+  **Fit view** (ou até trocar de análise ou de desenho). Arrastar um texto ou uma linha de cota não conta. O zoom
+  não vai ao arquivo.
 - **Export…** grava o desenho em PNG, SVG ou PDF (A4 paisagem).
 
 ## 7. A aba Charts: os gráficos
@@ -150,7 +154,12 @@ dois, os três de caso e os ensaios de validação (secção 10).
   ensaios ficam dentro do fator 2 e, para cada um, o programa, o medido e a razão (o exato na dica); os
   ensaios fora do fator 2 vêm marcados.
 - A barra do gráfico volta a vista, aproxima, move e **exporta** em PNG, SVG ou PDF.
-- Os controles da aba ainda não são gravados no arquivo do projeto: ao abrir, voltam aos valores iniciais.
+- Os controles que você muda (a entrada variada, a saída, a faixa, o número de pontos, a espessura admissível e o
+  horizonte) ficam guardados com a análise selecionada e vão ao arquivo do projeto (o * do título mostra que há o
+  que salvar): voltam ao selecionar a análise, depois de recalcular e ao abrir o projeto. Cada análise tem os seus;
+  uma análise sem nada guardado abre com os valores iniciais. Um valor guardado que não vale mais para o caso (a
+  entrada que o componente não tem, a faixa fora da caixa) volta ao inicial. O gráfico escolhido em **Chart** não
+  se guarda: ele segue a seleção.
 
 ## 8. A abertura mínima de choke (Tools → New minimum choke opening analysis…)
 
@@ -252,9 +261,20 @@ fita. Uma análise de erosão de outro componente não serve de base; sem nenhum
   dinâmica), que a catenária é estática, se o menor raio do perfil passa do MBR (menos conservador) e quantos pontos
   passam de 50 diâmetros (fora da faixa do modelo; eles são calculados e avisados). Pontos sem raio finito não têm
   perda.
-- **Cross-section (drawing only)**: as camadas de dentro para fora (carcaça, barreira de pressão, armaduras, fita,
-  isolamento, capa), cada uma com a espessura em mm que você digitar. Só desenho: não entram na conta e nenhuma
-  espessura é suposta. A carcaça só pode ser a primeira.
+- **Cross-section (drawing only)**: as camadas de dentro para fora, cada uma com a espessura em mm que você digitar.
+  Os tipos são os da especificação de dutos flexíveis não aderidos: **Carcass**, **Internal pressure sheath**,
+  **Pressure armour**, **Anticollapse sheath**, **Intermediate sheath**, **Antiwear layer**, **Tensile armour**,
+  **Antibuckling layer**, **Insulation**, **Outer sheath** e **Outer protective layer**. Só desenho: não entram na
+  conta e nenhuma espessura é suposta. A carcaça só pode ser a primeira.
+  - **Product family**: **Not given** (o padrão), **II — Rough bore pipe** ou **III — Rough bore reinforced pipe**
+    (as duas famílias de furo rugoso, as que têm carcaça). Com a tabela de camadas VAZIA, **Fill typical layers** põe
+    a pilha típica da família, sem espessura (você digita): a II tem carcaça, barreira de pressão interna, duas
+    armaduras de tração e capa externa; a III, a mesma com a armadura de pressão depois da barreira. As opcionais e
+    as não estruturais (isolamento, antiflambagem, antidesgaste, camada externa de proteção) você acrescenta.
+  - Ao **Calculate**, a pilha é conferida e os avisos vão ao **Messages** (nunca param a conta): com a família, o
+    tipo da pilha típica que falta e a armadura de pressão na família II; com ou sem família, um número ímpar de
+    armaduras de tração e uma camada fora da ordem de costume (ex.: a barreira por fora de uma armadura). Cada aviso
+    diz os números das camadas. A família aparece no **Properties** e, quando dada, na legenda da seção.
 - **Calculate**: a tabela traz cada ponto (s ao longo desde o topo, R, e E_L,y quando o raio local é o da conta); o
   texto embaixo diz a perda que vale e onde. Os avisos vão ao **Messages**.
 - **Model**: a caixa ao lado do título escolhe **Profile**, **Cross-section** ou **3D view**. O perfil é a vista desenvolvida (a

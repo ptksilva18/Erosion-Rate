@@ -27,6 +27,17 @@
   mover e aproximar com o mouse, Fit view e PNG. As dependências novas: pyqtgraph e PyOpenGL. Nenhum número de
   erosão mudou (MODEL_VERSION 2). O roteiro do dono voltou todo OK, com as 14 leituras das casas decimais e da
   vista 3D confirmadas; a régua da altura da aba Model passou a conferir a dica de tamanho (BUGS.md §19).
+- A seção do riser pela especificação de dutos flexíveis não aderidos (D-2026-12-19-6): os 11 tipos de camada com os
+  nomes dela, a família do produto (II ou III, as de furo rugoso), o botão **Fill typical layers** que põe a pilha
+  típica da família na tabela vazia (as espessuras são do usuário) e a conferência da pilha, que dá avisos (o tipo
+  que falta, a armadura de pressão na família II, as armaduras de tração em número ímpar, a ordem das camadas). A
+  coluna da unidade da legenda da seção volta a esticar ao abrir um riser novo. Nenhum número de erosão mudou
+  (MODEL_VERSION 2).
+- Os parâmetros da aba Charts gravados com cada análise (D-2026-12-19-7): a entrada variada, a saída, a faixa, os
+  pontos, a espessura admissível e o horizonte voltam ao selecionar a análise, depois de recalcular e ao abrir o
+  projeto; uma análise nova abre com os valores iniciais, e não mais com os da análise vista antes.
+- O zoom e o arraste do desenho 2D da aba Model ficam quando a janela ou os painéis mudam de tamanho
+  (D-2026-12-19-8), como na vista 3D; até o primeiro gesto, o desenho continua se reajustando.
 
 ## 2026-12-18
 - A persistência completa: a gravação atômica e a leitura estrita do projeto, a pergunta antes de descartar

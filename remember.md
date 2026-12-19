@@ -70,3 +70,6 @@
   dono (as caixas de escolha, §8 e §9; as colunas, §11): a régua no Fusion passa e o dono vê «…». · Largura que
   não pode cortar texto é medida pelo programa (`gui/widgets/colunas.py`, `CaixaEscolha`) e a régua roda também
   num estilo que imita o defeito (`EstiloComoNoWindows`), com a isca que volta à dica do Qt.
+- 2026-12-19 · a régua da legenda que estica (BUGS.md §20 c) passou COM o defeito: com outro número de linhas a
+  altura da legenda muda, o Qt manda um tamanho novo e ele esconde o defeito. · Régua de defeito que some com um
+  tamanho novo repete o caso com o MESMO tamanho (as mesmas linhas); a isca prova que ela cai.
