@@ -73,3 +73,12 @@
 - 2026-12-19 · a régua da legenda que estica (BUGS.md §20 c) passou COM o defeito: com outro número de linhas a
   altura da legenda muda, o Qt manda um tamanho novo e ele esconde o defeito. · Régua de defeito que some com um
   tamanho novo repete o caso com o MESMO tamanho (as mesmas linhas); a isca prova que ela cai.
+- 2026-12-19 · a régua `test_properties_do_choke` AFIRMAVA «nenhuma análise de erosão selecionada» com o choke
+  selecionado (BUGS.md §24): o texto errado era o comportamento registrado, e a suíte verde o protegia. · Régua que
+  afirma um texto de «vazio» confere que o texto diz a verdade sobre a seleção; um tipo de análise sem ramo próprio
+  na janela principal cai no ramo do tipo sem desenho, que diz o nome dele.
+- 2026-12-19 · o contêiner da nuvem tem `/etc/matplotlib/matplotlibrc` com `figure.dpi` 200 (o Windows do dono usa o
+  padrão, 100): as capturas mostravam os textos dos gráficos em dobro e a legenda cortada, que no Windows cabe — e
+  escondiam uma legenda que no Windows ficava no limite. · Captura ou medida de gráfico na nuvem roda com
+  `MATPLOTLIBRC=<venv>/…/matplotlib/mpl-data/matplotlibrc` no MESMO comando; a largura da legenda mede-se a 100 dpi
+  na menor janela (1280 × 800) e nas três línguas.

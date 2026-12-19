@@ -1031,3 +1031,61 @@ deu PROVA (63 vigiados: 2 mudados — `core/analises.py`, `core/geometria/primit
 - **A isca**, UMA vez e desfeita por cópia, o sha256 conferido: (5) `sizeHint` devolvendo a dica do Qt → CAI
   (`QSize(1440, 780)` contra `QSize(240, 160)`), `gui/desenhos/vista_modelo.py` 3ff917e3….
 - **Os números**: `SUITE: PASS passed=506`; a catraca OK (nada do domínio mudou); o commit `38b7f5f`.
+
+## §24 — 2026-12-19 — a abertura mínima de choke sem desenho nem gráfico: as abas diziam «nenhuma análise de erosão selecionada» (D-2026-12-19-9)
+
+- **O que se mediu**: a palavra do dono, na letra (2026-12-19 19:13 UTC): «estamos com problemas no chocke, quando
+  rodamos a análise de erosão, tudo certo, o desenho está ok, quando aplicamos a análise de choque, o desenho some,
+  não consigo plotar gráficos etc.. não temos o desenho 2D ou 3D do choke, pode ser por isso»; e (19:24 UTC) «o
+  problema do choke e agora, om o que temos já registrado no pc e no git». Reproduzido no `ddbb6f8` + `0fb3938` (a
+  janela principal real, o choke pelo diálogo com os valores iniciais): a aba Model e a aba Charts diziam «No erosion
+  analysis selected. Select one in the Project tree, or create one with Tools → New erosion analysis…» com a análise
+  de choke SELECIONADA na árvore; a aba Results e o Properties mostravam os números do choke.
+- **A causa**: `gui/main.py`, `MainWindow._mostrar_vistas` (linhas 905–942 do `ddbb6f8`) tinha ramos só para o
+  riser, a rota e a erosão; o choke caía no ramo da erosão com `caso = None` (`vista_modelo.mostrar(None)`,
+  `graficos.definir_caso(None, …)`), e o caso vazio da erosão escreve `ui.des.sem_caso` e `ui.graf.sem_caso`. Era o
+  comportamento de projeto desde a estrutura das análises (`42883ed`, 2026-12-18: «o Model não desenha choke; o
+  Charts também não»), mas o texto dizia que não havia análise selecionada — e a régua
+  `test_arvore_projeto.py::test_properties_do_choke` AFIRMAVA o texto errado (a régua protegia o defeito).
+- **O conserto** (`613b685` o domínio, `dbf7082` a tela):
+  a) o domínio, sem física nova: `choke_abertura.velocidade_por_queda` (a mesma expressão da Figura 4-8 a partir de
+     P1 − P2; `velocidade_estrangulamento` passa a chamá-la, o número IGUAL ao bit) e a inversa
+     `queda_por_velocidade`; `core/dnv/choke_graficos.py` (os degraus da tabela para a carga, fechados embaixo e
+     abertos em cima, o último fechado em 400 m/s, pela própria `abertura_minima`; a curva V_c × ΔP de 0 a P1 em 201
+     pontos; a queda em cada fronteira de velocidade); `core/geometria/choke_corte.py` (o corte esquemático de um
+     choke de gaiola em ângulo, sem escala e sem cota); `core/geometria/choke_3d.py` com
+     `malha3d.setor_anular` (a mesma peça em 3D, o corpo e a gaiola cortados, sem a metade da frente);
+  b) a tela: um ramo do choke em `_mostrar_vistas` — a Model com o corte e a vista 3D (`mostrar_choke`, a legenda
+     com as entradas e, com a conta, V_c, a carga em g/s e a abertura) e a Charts com «abertura mínima × V_c» (os
+     degraus da carga do caso, a faixa recomendada e o ponto de operação; acima da tabela, a V_c tracejada) e «V_c ×
+     queda de pressão» (ρ1,m, ρ2,m e P1 do caso, as fronteiras 50/100/200/400 m/s e o ponto), mais a validação; um
+     tipo sem desenho nem gráfico (o que esta versão não lê) diz qual é, com o nome (`mostrar_sem_desenho`,
+     `definir_sem_grafico`); a régua antiga passa a afirmar a vista do choke.
+- **Achados das capturas e das leituras da janela real, consertados antes da entrega** (`arquivos/261219_captura_choke.py`,
+  `arquivos/261219_leituras_roteiro_choke.py`): (a) o texto P1 sobre a parede do corpo no 2D → a entrada mais
+  longe (`X_ENTRADA` −6); (b) a legenda do gráfico dentro dos eixos cobria os degraus → fora, embaixo; (c) a legenda
+  do 3D com 12 linhas e barra de rolagem → só as 8 grandezas, os nomes das peças como textos do 3D; (d) o texto da
+  entrada no 3D cobria o tubo → a entrada pelo −y; (e) «Body» sobre a entrada → no alto, à esquerda; (f) a ajuda dos
+  gestos do 3D dizia «Fit view brings back the whole line» no choke → `ui.des3d.ajuda_choke` («the whole choke»);
+  (g) a legenda dos gráficos do choke em duas colunas ocupava, a 100 dpi (o padrão do matplotlib, o do Windows do
+  dono), 494 a 510 px numa figura de 505 a 517 px (a janela 1280 × 800, pt/es) → uma coluna (326 a 337 px). ⚠️ O
+  contêiner tem `/etc/matplotlib/matplotlibrc` com `figure.dpi` 200: as capturas sem `MATPLOTLIBRC` mostram os textos
+  dos gráficos em dobro (também na validação, publicada).
+- **As réguas**: `tests/unit/test_choke_dominio.py` (19, à mão: a tabela digitada da página renderizada da Figura 4-8,
+  os degraus e as fronteiras da carga, a V_c igual ao bit antes e depois da divisão, a curva, as quedas, as recusas,
+  o volume assinado do setor anular contra o do sólido de faces planas, os vértices na superfície, o corte sem cota
+  e a cena 3D sem vértice na metade tirada) e `tests/unit/test_choke_vistas.py` (3, pela janela principal real: o
+  título, a legenda — o exato pela dica —, os textos do 2D e do 3D, as notas, a lista da Charts, o texto embaixo de
+  cada gráfico contra o exato e o ponto de operação na figura; o choke acima da tabela e o sem conta; o tipo
+  desconhecido).
+- **As iscas**, UMA vez cada e desfeitas por cópia, o sha256 conferido: (1) o ramo do choke desligado em `main.py` →
+  3 CAEM, `gui/main.py` 1fa7b1aa…1f13; (2) os degraus pela ponta de CIMA da faixa → 4 CAEM,
+  `core/dnv/choke_graficos.py` 7a888b58…edb70; (3) o setor anular sem a orientação das faces → 5 CAEM,
+  `core/geometria/malha3d.py` 046df60e…9040; (4) a ajuda dos gestos da rota no choke → 1 CAI,
+  `gui/desenhos/vista_modelo.py` 0268a3d6…8615.
+- **Medido e deixado aberto** (`DES-EROSAO-ENTRADA-INVALIDA`): uma análise de EROSÃO com entradas que não valem (um
+  arquivo editado à mão, `{"componente": "xyz"}`) cai no mesmo caso vazio e diz «No erosion analysis selected»
+  (`arquivos/261219_mede_erosao_entrada_invalida.py`); o Messages e o Properties dizem o erro.
+- **Os números**: `SUITE: PASS passed=528`; a catraca PROVA registrada (a referência IDÊNTICA: 2 vigiados mudados,
+  3 novos, 70 vigiados) e depois OK; o commit de domínio verificado sozinho numa worktree limpa (`SUITE: PASS
+  passed=525`).

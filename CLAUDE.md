@@ -106,5 +106,11 @@ BUGS.md §20), os parâmetros da aba Charts gravados com cada análise (D-2026-1
 `core/parametros_graficos.py`; BUGS.md §21) e o zoom do desenho 2D que fica ao mudar de tamanho (D-2026-12-19-8,
 `VistaDesenho.ajustada`; BUGS.md §22), o que fecha `FLEX-ESPECIFICACAO`, `GRAF-PARAMETROS-PROJETO` e
 `DES-ZOOM-REDIMENSIONAR`; e, do print do dono no roteiro, o desenho 2D que não empurra mais a legenda para fora da
-vista depois da vista 3D (BUGS.md §23) (`docs/handoffs/HANDOFF_2026-12-19_camadas.md`, o mais recente; os dois
-roteiros todos OK, as 19 leituras das D-2026-12-19-6 a -8 confirmadas; publicada pelo dono, GitHub `ddbb6f8`).
+vista depois da vista 3D (BUGS.md §23) (`docs/handoffs/HANDOFF_2026-12-19_camadas.md`; os dois
+roteiros todos OK, as 19 leituras das D-2026-12-19-6 a -8 confirmadas; publicada pelo dono, GitHub `ddbb6f8`); por
+cima, a abertura mínima de choke nas abas Model e Charts (D-2026-12-19-9, BUGS.md §24): antes as duas diziam
+«nenhuma análise de erosão selecionada» com o choke selecionado; agora o corte esquemático e a vista 3D de um choke
+de gaiola (`core/geometria/choke_corte.py`, `choke_3d.py`, `malha3d.setor_anular`), os gráficos «abertura mínima ×
+V_c» e «V_c × queda de pressão» (`core/dnv/choke_graficos.py`, `gui/graficos/choke.py`) e o tipo sem desenho nem
+gráfico que diz qual é; as 8 leituras W5 da D-2026-12-19-9 esperam o roteiro do dono
+(`docs/handoffs/HANDOFF_2026-12-19_choke.md`, o mais recente).

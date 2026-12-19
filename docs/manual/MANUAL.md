@@ -177,7 +177,17 @@ carga de areia e pela velocidade de estrangulamento. Cada cálculo é uma análi
 - O aviso de que a orientação é um exemplo (ajuste às recomendações do fabricante do choke) vai ao painel
   **Messages**. **Calculate** e **OK** guardam as entradas na análise (e no arquivo, ao salvar); **Edit inputs…**
   reabre a janela com elas; **Cancel** fecha sem guardar o que não foi calculado. O resultado aparece também na aba
-  **Results** e no **Properties**; as abas **Model** e **Charts** não desenham a abertura de choke.
+  **Results** e no **Properties**.
+- A aba **Model**, com a análise selecionada: na caixa ao lado do título, **Schematic cut** (o corte de um choke de
+  gaiola em ângulo) ou **3D view** (o mesmo, com o corpo e a gaiola cortados). É um ESQUEMA, sem escala e sem cota:
+  a análise não tem as dimensões do choke; a posição do obturador é ilustrativa e não mostra a abertura. A legenda
+  traz as entradas e, depois do **Calculate**, a V_c, a carga em g/s e a abertura mínima.
+- A aba **Charts**: **Choke: minimum opening against V_c** (os degraus da linha da tabela que vale para a carga do
+  caso, a faixa recomendada e o ponto de operação; o círculo cheio diz que a ponta pertence à faixa, o vazado que não;
+  acima de 400 m/s, a V_c do caso tracejada) e **Choke: V_c against the pressure drop** (a equação com ρ1,m, ρ2,m e
+  P1 do caso fixos e P2 de P1 a zero; o texto diz a queda em que a V_c chega a 50, 100, 200 e 400 m/s). Numa linha
+  real ρ2,m muda com P2: a curva é a equação com os números do caso, não um modelo do escoamento. A validação também
+  aparece na lista.
 
 ## 9. A rota (Tools → New route analysis…)
 

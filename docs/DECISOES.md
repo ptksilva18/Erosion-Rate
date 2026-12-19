@@ -571,3 +571,48 @@
 - **As consequências aceitas**: com o zoom do usuário, encolher muito a janela pode deixar parte do desenho fora da
   vista até o «Fit view».
 - **Supersede**: nenhuma; fecha `DES-ZOOM-REDIMENSIONAR`.
+
+## D-2026-12-19-9 — a abertura mínima de choke nas abas Model e Charts: o esquema 2D e 3D e os dois gráficos da Figura 4-8
+
+- **O contexto**: com a análise de abertura mínima de choke selecionada, as abas Model e Charts diziam «No erosion
+  analysis selected» (BUGS.md §24): a análise não tinha desenho nem gráfico, e o texto parecia dizer que o desenho
+  tinha sumido. O plano da fase CFD tinha posto o conserto na F5, junto do CFD do choke.
+- **A palavra do dono** (na letra): «estamos com problemas no chocke, quando rodamos a análise de erosão, tudo certo,
+  o desenho está ok, quando aplicamos a análise de choque, o desenho some, não consigo plotar gráficos etc.. não
+  temos o desenho 2D ou 3D do choke, pode ser por isso. fazemos juntos com o CFD» (2026-12-19 19:13 UTC); e depois
+  «lembrando que o problema do choke e agora, om o que temos já registrado no pc e no git» (19:24 UTC): agora, sobre
+  o publicado, e não com o CFD.
+- **A decisão**: o choke ganha, sem física nova e sem entrada nova, o corte esquemático e a vista 3D na Model e os
+  gráficos «abertura mínima × V_c» e «V_c × queda de pressão» na Charts (`core/dnv/choke_graficos.py`,
+  `core/geometria/choke_corte.py`, `choke_3d.py`, `gui/graficos/choke.py`); um tipo de análise sem desenho nem
+  gráfico diz qual é. Nenhum número muda (a catraca PROVA). As dimensões do choke e o CFD continuam na F5 do plano
+  (`CHOKE-GEOMETRIA`).
+- **As leituras do programa — W5, a confirmar pelo dono no roteiro**
+  (`docs/sessions/ROTEIRO_VALIDACAO_UI_2026-12-19_choke.md`, Parte F):
+  1. O desenho é um ESQUEMA de choke de gaiola em ângulo (o tipo de choke da orientação da Figura 4-8), sem escala e
+     sem cota: a análise não tem as dimensões do choke (só P1, P2, ρ1,m, ρ2,m e a carga). Entrada horizontal com
+     P1, saída para baixo com P2, o caminho do escoamento tracejado pelas janelas da gaiola, onde vale a V_c.
+  2. A posição do obturador é ilustrativa e NÃO mostra a abertura: o Cv da gaiola contra o curso do obturador
+     depende do projeto da guarnição (dito na nota).
+  3. A vista 3D é o mesmo esquema, com o corpo e a gaiola cortados (a metade da frente tirada) para mostrar o
+     obturador e as janelas; a entrada vem pelo −y (o texto P1 não cobre o tubo); os nomes das peças são textos do
+     desenho, e a legenda traz só as grandezas (8 linhas, sem barra de rolagem).
+  4. «Abertura mínima × V_c»: os degraus da linha da tabela que vale para a carga do caso, a faixa recomendada (da
+     abertura mínima a 100 % do Cv máximo) e o ponto de operação; a ponta de baixo de cada faixa de velocidade
+     pertence a ela (círculo cheio) e a de cima não (vazado), e a última fecha em 400 m/s (a D-2026-12-17-2, leitura
+     8); acima de 400 m/s nenhuma abertura, e a V_c do caso vai como linha tracejada.
+  5. «V_c × queda de pressão»: a equação da Figura 4-8 com ρ1,m, ρ2,m e P1 do caso FIXOS e P2 de P1 a zero (201
+     pontos); as quedas em que a V_c chega a 50, 100, 200 e 400 m/s, e a fronteira acima de P1 dita «não alcançada»;
+     numa linha real ρ2,m muda com P2 — a curva é a equação com os números do caso, não um modelo do escoamento (dito
+     no texto).
+  6. A caixa Chart com o choke selecionado: os dois gráficos do choke e a validação (como a D-2026-12-19-3); vindo de
+     outra análise abre na «abertura mínima × V_c», e de um choke para outro fica o gráfico escolhido.
+  7. Um choke sem conta: o desenho com as entradas e a nota «Calculate the analysis…»; a Charts pede o cálculo.
+  8. Uma análise de um tipo que esta versão não lê (de um arquivo mais novo): as abas dizem «This analysis (<tipo>)
+     has no drawing.» e «… has no charts of its own …», com o nome do tipo, e a Charts lista só a validação.
+- **O que ela PROÍBE**: uma cota, uma escala ou uma posição do obturador que pareça medida no esquema; tirar da
+  curva V_c × ΔP uma ρ2,m que muda com P2 sem um modelo dito; dizer «nenhuma análise de erosão selecionada» com uma
+  análise de outro tipo selecionada.
+- **As consequências aceitas**: o esquema é o mesmo para todo choke (as dimensões só entram com a F5 do plano).
+- **Supersede**: nenhuma decisão; muda o que o manual dizia («as abas Model e Charts não desenham a abertura de
+  choke»).

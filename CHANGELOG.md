@@ -40,6 +40,11 @@
   (D-2026-12-19-8), como na vista 3D; até o primeiro gesto, o desenho continua se reajustando.
 - O desenho 2D da aba Model não empurra mais a legenda e as notas para fora da vista depois da vista 3D (o print do
   dono do perfil do riser; BUGS.md §23).
+- A abertura mínima de choke nas abas Model e Charts (D-2026-12-19-9, BUGS.md §24): antes, com ela selecionada, as
+  duas abas diziam «No erosion analysis selected». Agora a Model mostra o corte esquemático e a vista 3D de um choke
+  de gaiola (sem escala, com P1 e P2 e a legenda das grandezas) e a Charts os gráficos «abertura mínima × V_c» (os
+  degraus da tabela para a carga do caso e o ponto de operação) e «V_c × queda de pressão»; uma análise de um tipo
+  sem desenho nem gráfico diz qual é. Nenhum número mudou (MODEL_VERSION 2).
 
 ## 2026-12-18
 - A persistência completa: a gravação atômica e a leitura estrita do projeto, a pergunta antes de descartar

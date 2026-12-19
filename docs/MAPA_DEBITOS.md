@@ -8,7 +8,12 @@
 
 ## O placar
 
-2026-12-19 (as camadas da seção pela especificação do flexível e os dois débitos do plano, BUGS.md §20 a §22,
+2026-12-19 (a abertura mínima de choke nas abas Model e Charts, BUGS.md §24, D-2026-12-19-9) · `abertos = 12 (A:0
+B:0 C:2 D:1 E:3 F:6) | fechados = 12 | sem data de medição = 0` — 10 + 2 nascidos (`CHOKE-GEOMETRIA`,
+`DES-EROSAO-ENTRADA-INVALIDA`) − 0 fechados = 12 (o choke que dizia «nenhuma análise de erosão selecionada» e os sete
+achados das capturas, BUGS.md §24 a–g, nasceram e fecharam na sessão).
+
+Antes: 2026-12-19 (as camadas da seção pela especificação do flexível e os dois débitos do plano, BUGS.md §20 a §22,
 D-2026-12-19-6 a -8) · `abertos = 10 (A:0 B:0 C:1 D:1 E:3 F:5) | fechados = 12 | sem data de medição = 0` — 13 + 0
 nascidos − 3 fechados (`FLEX-ESPECIFICACAO`, `GRAF-PARAMETROS-PROJETO`, `DES-ZOOM-REDIMENSIONAR`) = 10 (os três
 achados das capturas e o da régua dos parâmetros, BUGS.md §20 a–c e §21, nasceram e fecharam na sessão).
@@ -68,6 +73,8 @@ o número da descrição (vazia ⇒ conta como «sem data»).
 | `GUI-SONDA-INVERSA` | F | 2026-12-17 | 2026-12-17 | a vazão de areia pela erosão medida da sonda (Eq. 4.63) existe no domínio e não tem janela | `core/dnv/componentes/sonda.py` | §2.1 |
 | `REGUA-IMAGEM-3D` | D | 2026-12-19 | 2026-12-19 | a régua roda na plataforma «offscreen», que não cria contexto OpenGL: ela confere a cena 3D e os dados que iriam ao OpenGL (`gui/vista3d/vista3d.py`, `dados`), não a imagem; a imagem é conferida pelas capturas (Xvfb com OpenGL por software, 8 achados consertados na fase 5, BUGS.md §18 a–h) e pelo roteiro no Windows | `tests/unit/test_vista3d.py` | §18 |
 | `GUI-CASAS-DECIMAIS` | C | 2026-12-17 | 2026-12-17 | as caixas numéricas têm casas fixas (ex.: D 5 casas = 0.01 mm; μ 9 casas = 1E-09 Pa·s): um valor com mais algarismos não entra; os casos do acervo voltam ao bit | `gui/widgets/campos_erosao.py` | §2.3 |
+| `CHOKE-GEOMETRIA` | F | 2026-12-19 | 2026-12-19 | o corte e a vista 3D do choke são um ESQUEMA de choke de gaiola, sem escala e sem cota (D-2026-12-19-9, leituras 1 a 3): a análise não pede o diâmetro da gaiola, as janelas, o curso do obturador nem o corpo; essas entradas entram com o CFD do choke (a F5 do plano da fase CFD) | `core/geometria/choke_corte.py`, `core/geometria/choke_3d.py` | §24 |
+| `DES-EROSAO-ENTRADA-INVALIDA` | C | 2026-12-19 | 2026-12-19 | uma análise de EROSÃO com entradas que não valem (um arquivo editado à mão, `{"componente": "xyz"}`) faz as abas Model e Charts dizerem «No erosion analysis selected», com ela selecionada; o Messages e o Properties dizem o erro (`arquivos/261219_mede_erosao_entrada_invalida.py`) | `gui/main.py` (`_mostrar_vistas`, o ramo da erosão) | §24 |
 | `NORMA-TAB-4-4` | F | 2026-12-17 | 2026-12-17 | Tabela 4-4 (respostas anormais de choke e causas) não implementada — é qualitativa | — | §2.1 |
 | `NORMA-SECAO-2` | F | 2026-12-17 | 2026-12-17 | a secção 2 (gestão de areia) não implementada — é qualitativa | — | §2.1 |
 | `NORMA-APENDICE-C` | F | 2026-12-17 | 2026-12-17 | o Apêndice C (CFD) fora do escopo desta frente | — | §2.1 |

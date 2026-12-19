@@ -159,6 +159,16 @@
   — o `ajustar` liga, a roda, o arraste do fundo e a tecla que rola desligam (o arraste de um texto ou de uma cota
   não muda a posição e não desliga); `resizeEvent` só refaz o ajuste com ela ligada; senão a âncora do centro
   (`AnchorViewCenter`) guarda o ponto do meio. A mesma regra da vista 3D (`vigiar`).
+- **A abertura mínima de choke na Model e na Charts** (D-2026-12-19-9, BUGS.md §24): `MainWindow._mostrar_vistas`
+  tem um ramo por tipo (a erosão, a rota, o riser, o choke) e um para o tipo sem desenho nem gráfico
+  (`VistaModelo.mostrar_sem_desenho`, `PainelGraficos.definir_sem_grafico`, com o nome do tipo) — um tipo NOVO que
+  não ganhar ramo cai nesse, nunca no caso vazio da erosão. O domínio, sem física nova: `core/dnv/choke_graficos.py`
+  (os degraus da Figura 4-8 pela própria `choke_abertura.abertura_minima`, a curva V_c × ΔP por
+  `choke_abertura.velocidade_por_queda`, a queda em cada fronteira), `core/geometria/choke_corte.py` (o corte
+  esquemático, sem cota) e `core/geometria/choke_3d.py` (a cena 3D cortada; `malha3d.setor_anular`, o sólido de
+  revolução fechado entre dois ângulos, as faces para fora). A tela: `VistaModelo.mostrar_choke` (a caixa
+  Schematic cut/3D view, `DESENHOS_CHOKE`), `PainelGraficos.definir_choke` e `gui/graficos/choke.py` (a legenda
+  fora dos eixos, em uma coluna).
 
 ## As janelas (`gui/widgets/accessible_window.py` — a peça ÚNICA)
 
@@ -203,6 +213,7 @@ Caso (caso.py: todas as entradas, unidades do usuário)
              usam: angulo.py (3.3, 3.4) · correcao_c2.py (4.25/4.53/4.59) · resposta.py (3.1, 3.2, 4.1–4.5)
                    constantes.py (cada constante com a origem) · resultado.py (Resultado, intermediários)
 ferramenta com janela própria: choke_abertura.py (Figura 4-8; gui/dialogs/choke.py)
+                               choke_graficos.py (os degraus e a curva V_c × ΔP para a aba Charts, D-2026-12-19-9)
 ferramenta sem janela ainda: ensaio_material.py (Apêndice B.10)
 sobre o executor (sem física nova): sensibilidade.py (o executor com UM campo trocado; F(α) de 0° a 90°)
                                     vida.py (E(t) = E_L,y·t; t_vida = e_adm/E_L,y)
@@ -212,6 +223,7 @@ core/geometria/ ── primitivas.py · trechos.py · desenho_componente.py (o d
                    rota.py · isometrico.py · rota_csv.py · arranjo.py (o arranjo dos textos e das cotas, D-2026-12-18-7)
                    curvatura.py · catenaria.py · riser.py · pontos_csv.py · desenho_riser.py (o riser, D-2026-12-19-1)
                    secao_flexivel.py (a pilha típica e a conferência da seção, D-2026-12-19-6)
+                   choke_corte.py · choke_3d.py (o esquema do choke de gaiola em 2D e em 3D, D-2026-12-19-9)
 core/parametros_graficos.py (a leitura estrita dos parâmetros da aba Charts de cada análise, D-2026-12-19-7)
                    componentes/ ── um desenho por componente (curva, flexível, tê, redução, tubo reto, solda, sonda, choke)
 ```
