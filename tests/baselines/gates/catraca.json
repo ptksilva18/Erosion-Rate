@@ -6,7 +6,7 @@
  ],
  "vigiados": {
   "core/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-  "core/analises.py": "ca7288c289fd24e34fa2db9695be8e76e5db5b532f004bdd77365d6f3e463882",
+  "core/analises.py": "6a0c5ab7f8c1c2c1832e43578b4cee9d30710bf842b4e29bec90d5fc749424c0",
   "core/dnv/__init__.py": "1824811f18e02d01720844ba7511b0ece50f1b01d983a2a9fd351cbd248ab4a9",
   "core/dnv/agentes.py": "7154fd2c77e9607141f015b18ef05286c75b69d8601182164232da630a30ad6e",
   "core/dnv/angulo.py": "7c23a70e8613c7ce4dba05504fc5bd6e32b591bdf77113957c6e339ee448b603",
@@ -68,6 +68,7 @@
   "core/geometria/rota_csv.py": "9c1a9c61e0fbfdef337f525f0ed829f54aa18470ebccc694036754ab068d9d49",
   "core/geometria/secao_flexivel.py": "c8ecbc128275a4f31220fafcb774041a11e6b5b94d312373adde73893857a314",
   "core/geometria/trechos.py": "5c607312503b5ada447864237b6ac7993c7319db083a649106babeeb92ebb7cf",
+  "core/parametros_graficos.py": "5dd914bf70f001a7de9776061bff23849af505a46c30d3a84713e3a37917930d",
   "core/projeto.py": "df0c08c6ade5bd89b0a828580f673e9317d93f70c12e84f98c0967536e82a5cb",
   "core/versao_modelo.py": "483d5bbb2a332867d9e38b2d5b473c43945195567d60a5bdbd0f0f63f356c9ca",
   "scripts/catraca_referencia.py": "73074fd132131823058ab542a5680c7be35b506040dfc36a4d546d17685d1428"
@@ -424,11 +425,26 @@
    ],
    "retirados": [],
    "referencia_igual": true
+  },
+  {
+   "data": "2026-12-19",
+   "tipo": "PROVA",
+   "head_antes": "42d9f94",
+   "versao": 2,
+   "plataforma": "linux",
+   "mudados": [
+    "core/analises.py"
+   ],
+   "novos": [
+    "core/parametros_graficos.py"
+   ],
+   "retirados": [],
+   "referencia_igual": true
   }
  ],
  "plataformas": {
   "linux": {
-   "selo": "29b28c6b48becc642164bc40d11c09e9fc8dfcc022adcb80779a604c05d7899f",
+   "selo": "115d6c071c4105276fac59fd0d74735205b17fa391fd778e6ff3382e02c538de",
    "model_version": 2
   }
  },

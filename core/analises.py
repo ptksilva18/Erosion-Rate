@@ -20,6 +20,7 @@ from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 from typing import Any
 
+from core import parametros_graficos
 from core.dnv import choke_abertura, executor
 from core.dnv import riser as riser_dnv
 from core.dnv import rota as rota_dnv
@@ -112,6 +113,9 @@ class Analise:
     # o arranjo do desenho (core/geometria/arranjo.py): onde o usuário deixou os textos e as cotas. FORA das entradas:
     # mover um texto não desatualiza o cálculo. Vazio = a posição automática, e a chave não vai ao arquivo.
     desenho: dict[str, dict] = field(default_factory=dict)
+    # os parâmetros da aba Charts (core/parametros_graficos.py): a faixa, os pontos, a espessura admissível… Também
+    # FORA das entradas, e vazio = os valores iniciais da tela, sem a chave no arquivo.
+    graficos: dict[str, Any] = field(default_factory=dict)
 
     def para_dict(self) -> dict[str, Any]:
         base = copy.deepcopy(self.extras)
@@ -119,6 +123,8 @@ class Analise:
                      "depende_de": list(self.depende_de)})
         if self.desenho:
             base["desenho"] = copy.deepcopy(self.desenho)
+        if self.graficos:
+            base["graficos"] = copy.deepcopy(self.graficos)
         return base
 
     @classmethod
@@ -143,10 +149,14 @@ class Analise:
             desenho = arranjo.validar(bruto.get("desenho", {}))
         except ValueError:
             raise ValueError("erro.projeto.analise", "desenho") from None
-        conhecidas = {"id", "tipo", "nome", "entradas", "depende_de", "desenho"}
+        try:
+            graficos = parametros_graficos.validar(bruto.get("graficos", {}))
+        except ValueError:
+            raise ValueError("erro.projeto.analise", "graficos") from None
+        conhecidas = {"id", "tipo", "nome", "entradas", "depende_de", "desenho", "graficos"}
         return cls(id=ident, tipo=tipo, nome=nome, entradas=copy.deepcopy(bruto["entradas"]),
                    depende_de=list(depende), extras={k: copy.deepcopy(v) for k, v in bruto.items()
-                                                     if k not in conhecidas}, desenho=desenho)
+                                                     if k not in conhecidas}, desenho=desenho, graficos=graficos)
 
 
 def nova(tipo: str, entradas: Any, nome: str = "") -> Analise:
@@ -156,15 +166,15 @@ def nova(tipo: str, entradas: Any, nome: str = "") -> Analise:
 
 
 def duplicar(analise: Analise, existentes: Iterable[str] = ()) -> Analise:
-    """A cópia com outro identificador e as MESMAS entradas, dependências e arranjo do desenho; o nome volta ao
-    automático."""
+    """A cópia com outro identificador e as MESMAS entradas, dependências, arranjo do desenho e parâmetros dos
+    gráficos; o nome volta ao automático."""
     usados = set(existentes)
     ident = novo_id()
     while ident in usados:  # 64 bits: a repetição é improvável, mas não impossível
         ident = novo_id()
     return Analise(id=ident, tipo=analise.tipo, nome="", entradas=copy.deepcopy(analise.entradas),
                    depende_de=list(analise.depende_de), extras=copy.deepcopy(analise.extras),
-                   desenho=copy.deepcopy(analise.desenho))
+                   desenho=copy.deepcopy(analise.desenho), graficos=copy.deepcopy(analise.graficos))
 
 
 def conferir_cadeia(analises: list[Analise]) -> None:

@@ -918,13 +918,17 @@ class MainWindow(QMainWindow):
             chave += (json.dumps(base.para_dict(), sort_keys=True, default=repr) if base is not None else None,)
         if chave != self._chave_vistas:
             self._chave_vistas = chave
+            # os parâmetros da aba Charts que o usuário muda vão a ESTA análise (GRAF-PARAMETROS-PROJETO)
+            self.graficos.ao_mudar_parametros = (None if analise is None else
+                                                 lambda p, ident=analise.id: self._mudar_graficos(ident, p))
+            parametros = dict(analise.graficos) if analise is not None else {}
             if riser:
                 erro = an.erro_das_entradas(analise)
                 self.vista_modelo.mostrar_riser(erro if erro is not None else riser_geo.validar(analise.entradas),
                                                 calculo.resultado if calculo is not None else None, base,
                                                 analise.desenho,
                                                 lambda arranjo, ident=analise.id: self._mudar_arranjo(ident, arranjo))
-                self.graficos.definir_riser(calculo.resultado if calculo is not None else None)
+                self.graficos.definir_riser(calculo.resultado if calculo is not None else None, parametros)
             elif rota:
                 erro = an.erro_das_entradas(analise)
                 self.vista_modelo.mostrar_rota(erro if erro is not None else rota_geo.validar(analise.entradas),
@@ -935,7 +939,7 @@ class MainWindow(QMainWindow):
                 self.graficos.definir_rota(calculo.resultado if calculo is not None else None)
             else:
                 self.vista_modelo.mostrar(caso)
-                self.graficos.definir_caso(caso, caso is not None and calculo is not None)
+                self.graficos.definir_caso(caso, caso is not None and calculo is not None, parametros)
         t = self.t
         if calculo is None:
             self.resultados.definir({}, (t("ui.resultados.posicao"), t("ui.resultados.valor")))
@@ -1222,6 +1226,15 @@ class MainWindow(QMainWindow):
         if analise is None:
             return
         analise.desenho = arranjo
+        self._atualizar_titulo()
+
+    def _mudar_graficos(self, ident: str, parametros: dict) -> None:
+        """Um controle da aba Charts mudado pelo usuário: os parâmetros vão à análise (e ao arquivo, ao salvar). Como
+        o arranjo, não tocam nas entradas nem no cálculo; só o * do título acompanha."""
+        analise = self.analise(ident)
+        if analise is None or analise.graficos == parametros:
+            return
+        analise.graficos = dict(parametros)
         self._atualizar_titulo()
 
     def duplicar_analise(self) -> None:

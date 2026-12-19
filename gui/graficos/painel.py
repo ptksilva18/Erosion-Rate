@@ -19,8 +19,18 @@ Toda conta é do domínio; aqui se lê a tela, pede-se o domínio e desenha-se. 
 números exatos (repr): o ponto de operação, a vida, quantos pontos a conta recusou. O gráfico se refaz depois de
 cada cálculo (Tools → Erosion calculation…) e no botão Draw; ao abrir um projeto o caso entra nos controles, mas o
 gráfico espera o Draw (abrir não calcula).
+
+Os controles da sensibilidade e da vida que o USUÁRIO muda (a entrada variada, a saída, a faixa, os pontos, a
+espessura admissível, o horizonte) vão à análise selecionada (`ao_mudar_parametros` → Analise.graficos,
+core/parametros_graficos.py; D-2026-12-19-7) e voltam quando ela é selecionada de novo, depois de um cálculo e ao
+abrir o projeto; a análise sem nada guardado mostra os valores iniciais (não os da análise vista antes). O tipo de
+gráfico não se guarda: ele segue a seleção (D-2026-12-19-3).
 """
 from __future__ import annotations
+
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
+from typing import Any
 
 import matplotlib
 from PyQt6.QtCore import Qt
@@ -93,6 +103,10 @@ class PainelGraficos(QWidget):
         self.barras: list[tuple[str, float]] = []        # (o componente, E_L,y) do último gráfico de barras
         self.riser: ResultadoRiser | None = None        # o riser calculado selecionado (o raio e a perda ao longo)
         self.selecao = "caso"                            # o que a árvore selecionou: "caso", "rota" ou "riser"
+        # os parâmetros que o USUÁRIO muda vão à análise selecionada (core/parametros_graficos.py); o que o programa
+        # põe nos controles (o caso novo, a tradução, os guardados) não avisa: _enchendo > 0
+        self.ao_mudar_parametros: Callable[[dict[str, Any]], None] | None = None
+        self._enchendo = 0
         self._rotulos: list[tuple[QLabel, str]] = []
         self._molduras: list[tuple[QGroupBox, str]] = []
         controles = QWidget()
@@ -139,6 +153,10 @@ class PainelGraficos(QWidget):
         self.tipo.currentIndexChanged.connect(self._visibilidade)
         self.campo.currentIndexChanged.connect(self._faixa_padrao)
         self.traduzir(t)
+        for caixa in (self.campo, self.saida):   # depois do _faixa_padrao: a faixa nova já está nas caixas
+            caixa.currentIndexChanged.connect(self._parametros_mudaram)
+        for numero in (self.inicio, self.fim, self.n, self.espessura, self.horizonte):
+            numero.valueChanged.connect(self._parametros_mudaram)
 
     # ---- montagem -------------------------------------------------------------------------------
     def _moldura(self, coluna: QVBoxLayout, chave: str) -> QFormLayout:
@@ -165,8 +183,87 @@ class PainelGraficos(QWidget):
         self._linha(form, chave, linha)
         return caixa
 
+    # ---- os parâmetros guardados na análise (GRAF-PARAMETROS-PROJETO, D-2026-12-19-7) --------------------------
+    @contextmanager
+    def _programa(self) -> Iterator[None]:
+        """O programa mexe nos controles: nada vai à análise."""
+        self._enchendo += 1
+        try:
+            yield
+        finally:
+            self._enchendo -= 1
+
+    def parametros(self) -> dict[str, Any]:
+        """Os controles da sensibilidade e da vida como a análise os guarda (core/parametros_graficos.py). Sem caso
+        (uma rota, um riser sem conta, nada), nenhum: esses controles não valem."""
+        if self.caso is None:
+            return {}
+        p: dict[str, Any] = {}
+        if self.campo.currentData() is not None:
+            p.update(campo=self.campo.currentData(), inicio=self.inicio.value(), fim=self.fim.value())
+        p.update(saida=self.saida.currentData(), n=self.n.value(), espessura_mm=self.espessura.value(),
+                 horizonte_anos=self.horizonte.value())
+        return p
+
+    def _parametros_mudaram(self, *_args: Any) -> None:
+        if self._enchendo or self.ao_mudar_parametros is None or self.caso is None:
+            return
+        self.ao_mudar_parametros(self.parametros())
+
+    @staticmethod
+    def _valor_exato(caixa: QDoubleSpinBox | QSpinBox, valor: float | int) -> bool:
+        """Põe o valor guardado na caixa só se ela o aceita SEM mudar (dentro da faixa, nas casas dela); senão a caixa
+        fica como estava e devolve False."""
+        antes = caixa.value()
+        if not caixa.minimum() <= valor <= caixa.maximum():
+            return False
+        caixa.setValue(valor)
+        if caixa.value() != valor:
+            caixa.setValue(antes)
+            return False
+        return True
+
+    def _valores_iniciais(self) -> None:
+        """Os controles nos valores iniciais (a primeira entrada variada com a faixa padrão dela, a primeira saída,
+        PONTOS_PADRAO, ESPESSURA_ADMISSIVEL_PADRAO, HORIZONTE_PADRAO): cada análise mostra os SEUS parâmetros, e uma
+        sem nada guardado mostra estes — nunca os que ficaram da análise vista antes, que o arquivo dela não tem."""
+        with self._programa():
+            if self.campo.count():
+                self.campo.setCurrentIndex(0)
+            self._faixa_padrao()
+            if self.saida.count():
+                self.saida.setCurrentIndex(0)
+            self.n.setValue(PONTOS_PADRAO)
+            self.espessura.setValue(ESPESSURA_ADMISSIVEL_PADRAO)
+            self.horizonte.setValue(HORIZONTE_PADRAO)
+
+    def _aplicar(self, parametros: dict[str, Any]) -> None:
+        """Os parâmetros guardados da análise nos controles, cada um só se VALE para o caso de agora (o campo existe
+        para o componente; a faixa e os números cabem nas caixas sem arredondar); o que não vale fica no valor
+        inicial. A faixa só com o campo guardado, e os dois extremos juntos, com o início abaixo do fim."""
+        with self._programa():
+            campo = parametros.get("campo")
+            if campo is not None and self.campo.findData(campo) >= 0:
+                self.campo.setCurrentIndex(self.campo.findData(campo))   # a faixa inicial dele, pelo sinal
+                inicio, fim = parametros.get("inicio"), parametros.get("fim")
+                if inicio is not None and fim is not None and inicio < fim:
+                    faixa_antes = (self.inicio.value(), self.fim.value())
+                    if not (self._valor_exato(self.inicio, inicio) and self._valor_exato(self.fim, fim)):
+                        self.inicio.setValue(faixa_antes[0])
+                        self.fim.setValue(faixa_antes[1])
+            saida = parametros.get("saida")
+            if saida is not None and self.saida.findData(saida) >= 0:
+                self.saida.setCurrentIndex(self.saida.findData(saida))
+            for chave, caixa in (("n", self.n), ("espessura_mm", self.espessura), ("horizonte_anos", self.horizonte)):
+                if chave in parametros:
+                    self._valor_exato(caixa, parametros[chave])
+
     # ---- os textos ------------------------------------------------------------------------------
     def traduzir(self, t: Tradutor) -> None:
+        with self._programa():
+            self._traduzir(t)
+
+    def _traduzir(self, t: Tradutor) -> None:
         self.t = t
         for moldura, chave in self._molduras:
             moldura.setTitle(t(chave))
@@ -257,18 +354,22 @@ class PainelGraficos(QWidget):
         self.fim.setValue(min(fim, spec.maximo))
 
     # ---- o caso ---------------------------------------------------------------------------------
-    def definir_caso(self, caso: Caso | None, desenhar: bool) -> None:
-        """O caso do projeto entra nos controles; `desenhar` refaz o gráfico (depois de um cálculo)."""
-        self.caso = caso
-        self.resultado = None
-        self.pontos = []
-        self.validacao = []
-        self.rota = None
-        self.barras = []
-        self.riser = None
-        self._selecionar("caso")
-        self._preencher_campos()
-        self._faixa_padrao()
+    def definir_caso(self, caso: Caso | None, desenhar: bool, parametros: dict[str, Any] | None = None) -> None:
+        """O caso do projeto entra nos controles, com os parâmetros guardados na análise por cima dos iniciais
+        (`_aplicar`); `desenhar` refaz o gráfico (depois de um cálculo)."""
+        with self._programa():
+            self.caso = caso
+            self.resultado = None
+            self.pontos = []
+            self.validacao = []
+            self.rota = None
+            self.barras = []
+            self.riser = None
+            self._selecionar("caso")
+            self._preencher_campos()
+            self._valores_iniciais()
+            if caso is not None and parametros:
+                self._aplicar(parametros)
         self.tela.eixos_novos()
         self.tela.redesenhar()
         if caso is None:
@@ -406,7 +507,7 @@ class PainelGraficos(QWidget):
         return juntar(linhas)
 
     # ---- o riser --------------------------------------------------------------------------------
-    def definir_riser(self, riser: ResultadoRiser | None) -> None:
+    def definir_riser(self, riser: ResultadoRiser | None, parametros: dict[str, Any] | None = None) -> None:
         """O riser calculado selecionado (None = nenhum): o gráfico passa ao raio ao longo do riser (ou fica na
         perda, se ela já estava escolhida) e desenha. O MBR de projeto vem do caso da base (riser.caso_base.mbr).
         A sensibilidade, a vida e o F(α) usam o caso que governa (riser.caso_governante: o do ponto de maior perda
@@ -416,7 +517,7 @@ class PainelGraficos(QWidget):
         # análise ou de um riser ainda sem conta, o riser abre no raio ao longo do riser (a perda, se já escolhida)
         vinha_de_riser = self.selecao == "riser" and self.riser is not None
         tipo_antes = self.tipo.currentData()   # antes de definir_caso trocar a lista da caixa
-        self.definir_caso(riser.caso_governante if riser is not None else None, False)
+        self.definir_caso(riser.caso_governante if riser is not None else None, False, parametros)
         self.riser = riser
         self._selecionar("riser")
         if tipo_antes in POR_SELECAO["riser"]:
