@@ -131,6 +131,8 @@ def test_rota_calculada_pela_tela(janela_principal, qapp):
     # a aba Charts: as barras por componente, os mesmos números
     graficos = j.graficos
     assert graficos.tipo.currentData() == "rota"
+    # a caixa Chart só lista o que vale para uma rota (D-2026-12-19-3): as barras e a validação
+    assert [graficos.tipo.itemData(i) for i in range(graficos.tipo.count())] == ["rota", "validacao"]
     assert graficos.barras == [(nome_item_rota(c.item, t), c.resultado.e_ly_mm_ano) for c in res.itens]
     assert graficos.situacao.text().splitlines()[0] == dialogo.situacao.text().splitlines()[0]
 

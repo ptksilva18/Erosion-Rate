@@ -251,6 +251,18 @@ def _texto_cabe(caixa) -> tuple[bool, str]:
     return campo >= precisa and direita <= visivel, medida
 
 
+def test_caixa_chart_lista_so_o_que_vale_para_a_selecao(janela_principal, qapp):
+    """D-2026-12-19-3: a caixa Chart lista só os gráficos que funcionam com o que a árvore selecionou. Com uma
+    análise de erosão (e sem nada), os quatro de caso; cada tipo de gráfico aparece em ao menos uma lista."""
+    from gui.graficos.painel import POR_SELECAO, TIPOS
+    assert {tipo for lista in POR_SELECAO.values() for tipo in lista} == set(TIPOS)
+    painel = janela_principal.graficos
+    assert [painel.tipo.itemData(i) for i in range(painel.tipo.count())] == list(POR_SELECAO["caso"])
+    _calcular_pela_tela(janela_principal, qapp, EXEMPLO)
+    assert [painel.tipo.itemData(i) for i in range(painel.tipo.count())] == \
+        ["sensibilidade", "vida", "f_alfa", "validacao"]
+
+
 def test_escolhas_nao_cortam_o_texto_em_nenhuma_lingua(janela_principal, qapp):
     """GRAF-ESCOLHA-CORTADA (BUGS.md §8): o dono viu «Sensibilidade a uma entrad…» na caixa «Gráfico» em pt. A
     régua troca a língua com o caso calculado e lê, em cada caixa da aba Charts, o campo de texto contra o item

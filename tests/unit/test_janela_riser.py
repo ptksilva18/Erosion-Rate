@@ -15,6 +15,7 @@ from core.dnv.caso import Caso
 from core.geometria import riser as riser_geo
 from gui.desenhos import escala
 from gui.widgets.formatacao import linhas_intermediarios, linhas_saidas, unidade
+from tests.unit.test_janela_graficos import _texto_cabe
 
 BASE = Caso(componente="flexivel", d=0.15, mbr=3.0, v_ls=3.0, v_gs=8.0, carga_areia=2.0, t_fita_mm=1.0)
 CATENARIA = {"h": 1000.0, "theta": 10.0, "passo": 50.0}
@@ -120,6 +121,19 @@ def _tres_graficos_do_caso_que_governa(g, t, res) -> None:
     # o mesmo riser de novo (recalculado, ou outro riser): o gráfico escolhido fica
     g.definir_riser(res)
     assert g.tipo.currentData() == "f_alfa" and g.situacao.text().splitlines()[0] == linha_caso
+    # a caixa Chart só lista o que vale para um riser (D-2026-12-19-3: «único que não fez» era a rota), e cada
+    # gráfico da lista desenha alguma coisa, sem o texto de «selecione outra análise»
+    tipos = [g.tipo.itemData(i) for i in range(g.tipo.count())]
+    assert tipos == ["riser_raio", "riser_perda", "sensibilidade", "vida", "f_alfa", "validacao"]
+    vazios = {t(chave) for chave in ("ui.graf.sem_caso", "ui.graf.sem_rota", "ui.graf.sem_riser")}
+    for tipo in tipos:
+        g.tipo.setCurrentIndex(g.tipo.findData(tipo))
+        g.desenhar()
+        eixos = g.tela.figura.axes[0]
+        assert eixos.get_lines() or eixos.patches or eixos.collections, tipo
+        assert g.situacao.text() not in vazios and t("ui.graf.sem_taxa") not in g.situacao.text(), tipo
+    g.definir_riser(res)   # recalculado: a validação, escolhida, também fica
+    assert g.tipo.currentData() == "validacao"
 
 
 def test_riser_catenaria_com_o_mbr_de_projeto(janela_principal, qapp):
@@ -208,6 +222,16 @@ def test_riser_catenaria_com_o_mbr_de_projeto(janela_principal, qapp):
     assert g.situacao.text() == t("ui.graf.riser.perda_mbr", taxa=res.base.e_ly_mm_ano)
     # a sensibilidade, a vida e o F(α): o caso da base, com o MBR de projeto
     _tres_graficos_do_caso_que_governa(g, t, res)
+    # a lista do riser (o item mais longo é o do raio) cabe na caixa em cada língua
+    j.abas_centrais.setCurrentIndex(2)
+    for lingua in ("en", "pt", "es", "en"):
+        j.definir_idioma(lingua)
+        for _ in range(3):  # a coluna segue os pedidos de layout na fila (RolagemVertical)
+            qapp.processEvents()
+        cabe, medida = _texto_cabe(g.tipo)
+        print(f"{lingua} tipo (riser): {medida}")
+        assert cabe, f"{lingua}: {medida}"
+    t = j.t
     # vindo de uma análise de erosão, o riser abre no raio ao longo do riser
     g.definir_caso(BASE, False)
     g.definir_riser(res)

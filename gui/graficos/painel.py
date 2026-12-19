@@ -11,6 +11,10 @@
                 selecionado, Sensitivity, Life e F(α) usam o caso que governa (ResultadoRiser.caso_governante: o do
                 ponto de maior perda com o raio do perfil, ou o da base com o MBR de projeto), dito na 1.ª linha
 
+A caixa Chart lista só os gráficos que funcionam com o que a árvore selecionou (POR_SELECAO, D-2026-12-19-3): com
+uma análise de erosão, os quatro de caso; com uma rota, as barras e a validação; com um riser, os seus dois, os três
+de caso e a validação.
+
 Toda conta é do domínio; aqui se lê a tela, pede-se o domínio e desenha-se. O texto abaixo do gráfico traz os
 números exatos (repr): o ponto de operação, a vida, quantos pontos a conta recusou. O gráfico se refaz depois de
 cada cálculo (Tools → Erosion calculation…) e no botão Draw; ao abrir um projeto o caso entra nos controles, mas o
@@ -62,7 +66,13 @@ from idiomas import Tradutor
 
 TIPOS = ("sensibilidade", "vida", "f_alfa", "validacao", "rota", "riser_raio", "riser_perda")
 SEM_CASO = {"validacao", "rota", "riser_raio", "riser_perda"}   # os que não dependem do caso de erosão selecionado
-DO_RISER = ("riser_raio", "riser_perda", "sensibilidade", "vida", "f_alfa")  # os que valem com um riser selecionado
+# a caixa Chart lista só os gráficos que funcionam com o que a árvore selecionou (D-2026-12-19-3): uma análise de
+# erosão (ou nada), uma rota, um riser; a validação não depende do caso e vale sempre
+POR_SELECAO: dict[str, tuple[str, ...]] = {
+    "caso": ("sensibilidade", "vida", "f_alfa", "validacao"),
+    "rota": ("rota", "validacao"),
+    "riser": ("riser_raio", "riser_perda", "sensibilidade", "vida", "f_alfa", "validacao"),
+}
 PONTOS_PADRAO = 101
 FAIXA_PADRAO = (0.25, 2.0)          # a faixa inicial da sensibilidade: 0.25× e 2× o valor do caso
 ESPESSURA_ADMISSIVEL_PADRAO = 3.0   # [mm] o valor inicial do campo (dado do projeto; o usuário escolhe)
@@ -161,7 +171,7 @@ class PainelGraficos(QWidget):
             moldura.setTitle(t(chave))
         for rotulo, chave in self._rotulos:
             rotulo.setText(t(chave))
-        self._preencher_escolha(self.tipo, [(tipo, t("ui.graf.tipo." + tipo)) for tipo in TIPOS])
+        self._preencher_tipos()
         self._preencher_escolha(self.saida, [(s, f"{t('res.' + s)} [{unidade(u, t)}]") for s, u in SAIDAS])
         self._preencher_campos()
         if self._unidade_horizonte is not None:
@@ -181,6 +191,18 @@ class PainelGraficos(QWidget):
             self.desenhar()
         elif self.caso is None:
             self.situacao.setText(t(self._sem_caso()))
+
+    def _preencher_tipos(self) -> None:
+        """A caixa Chart só com os gráficos que valem para o que a árvore selecionou (POR_SELECAO; o dono, no
+        roteiro dos gráficos do riser: «único que não fez» — a rota com o riser selecionado). O gráfico escolhido
+        fica quando está na lista nova; senão, o primeiro dela."""
+        itens = [(tipo, self.t("ui.graf.tipo." + tipo)) for tipo in POR_SELECAO[self.selecao]]
+        self._preencher_escolha(self.tipo, itens)
+        self._visibilidade()
+
+    def _selecionar(self, selecao: str) -> None:
+        self.selecao = selecao
+        self._preencher_tipos()
 
     def _sem_caso(self) -> str:
         """A chave do texto quando não há caso: com um riser selecionado e ainda não calculado, o do riser."""
@@ -243,7 +265,7 @@ class PainelGraficos(QWidget):
         self.rota = None
         self.barras = []
         self.riser = None
-        self.selecao = "caso"
+        self._selecionar("caso")
         self._preencher_campos()
         self._faixa_padrao()
         self.tela.eixos_novos()
@@ -353,7 +375,7 @@ class PainelGraficos(QWidget):
         """A rota calculada selecionada (None = nenhuma): o gráfico passa às barras por componente e desenha."""
         self.definir_caso(None, False)
         self.rota = rota
-        self.selecao = "rota"
+        self._selecionar("rota")
         if rota is not None:
             self.tipo.setCurrentIndex(self.tipo.findData("rota"))
             self.desenhar()
@@ -392,12 +414,15 @@ class PainelGraficos(QWidget):
         # vindo de um riser CALCULADO (outro riser, ou o mesmo recalculado), o gráfico escolhido fica; vindo de outra
         # análise ou de um riser ainda sem conta, o riser abre no raio ao longo do riser (a perda, se já escolhida)
         vinha_de_riser = self.selecao == "riser" and self.riser is not None
+        tipo_antes = self.tipo.currentData()   # antes de definir_caso trocar a lista da caixa
         self.definir_caso(riser.caso_governante if riser is not None else None, False)
         self.riser = riser
-        self.selecao = "riser"
+        self._selecionar("riser")
+        if tipo_antes in POR_SELECAO["riser"]:
+            self.tipo.setCurrentIndex(self.tipo.findData(tipo_antes))
         if riser is not None:
-            if not (vinha_de_riser and self.tipo.currentData() in DO_RISER) and \
-                    self.tipo.currentData() not in ("riser_raio", "riser_perda"):
+            if not (vinha_de_riser and tipo_antes in POR_SELECAO["riser"]) and \
+                    tipo_antes not in ("riser_raio", "riser_perda"):
                 self.tipo.setCurrentIndex(self.tipo.findData("riser_raio"))
             self.desenhar()
         else:
