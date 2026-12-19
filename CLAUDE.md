@@ -112,5 +112,10 @@ cima, a abertura mínima de choke nas abas Model e Charts (D-2026-12-19-9, BUGS.
 «nenhuma análise de erosão selecionada» com o choke selecionado; agora o corte esquemático e a vista 3D de um choke
 de gaiola (`core/geometria/choke_corte.py`, `choke_3d.py`, `malha3d.setor_anular`), os gráficos «abertura mínima ×
 V_c» e «V_c × queda de pressão» (`core/dnv/choke_graficos.py`, `gui/graficos/choke.py`) e o tipo sem desenho nem
-gráfico que diz qual é (`docs/handoffs/HANDOFF_2026-12-19_choke.md`, o mais recente; o roteiro todo OK, as 8
-leituras da D-2026-12-19-9 confirmadas; publicada pelo dono, GitHub `2a2ab46`).
+gráfico que diz qual é (`docs/handoffs/HANDOFF_2026-12-19_choke.md`; o roteiro todo OK, as 8
+leituras da D-2026-12-19-9 confirmadas; publicada pelo dono, GitHub `2a2ab46`); por cima, os manuais em português
+(D-2026-12-19-10, etapa 1): o do usuário e o técnico em `docs/manual/pt/`, o índice `docs/manual/MANUAL.md`, o
+projeto de exemplo, os desenhos e os gráficos SVG e as capturas PNG gerados por `scripts/manual_figuras.py`, a régua
+`tests/unit/test_manuais.py`; e o desenho exportado em SVG e PDF com os textos das cotas, sem texto cortado na
+borda (BUGS.md §25, `VistaModelo.area_exportada`) (`docs/handoffs/HANDOFF_2026-12-19_manuais.md`, o mais recente; o
+inglês e o menu Help na etapa 2, `MANUAIS-EN`).

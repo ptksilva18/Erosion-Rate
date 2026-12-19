@@ -15,6 +15,7 @@
 | `tests/baselines/fixture/` | o ACERVO: o(s) arquivo(s) de caso, com o `sha256` em `ACERVO.txt` | muda só por decisão registrada |
 | `tests/baselines/gates/` | as bases versionadas dos portões e da catraca | regenera-se só por decisão, nunca para passar |
 | `docs/` | a memória: decisões, débitos, sessões, handoffs, prompts, roteiros, manual, SPECs | ver o CLAUDE.md |
+| `docs/manual/` | os manuais (D-2026-12-19-10): `MANUAL.md` (o índice), `<língua>/MANUAL_USUARIO.md` e `<língua>/MANUAL_TECNICO.md` (pt e en), `exemplos/projeto_exemplo.json`, `figuras/<língua>/*.svg` e `capturas/<língua>/*.png` — o exemplo, as figuras, as capturas e o apêndice das mensagens saem de `scripts/manual_figuras.py` | ⛔ figura ou equação em imagem feita à mão; ⛔ constante de tabela da norma copiada (régua `test_manuais.py`); ⛔ comentário HTML (a varredura) |
 | `arquivos/` | ⛔ fora do git: os oráculos, as fontes (PDFs), os pacotes de referência, as medições `AAMMDD_*.py` e as saídas | inventariar a pasta inteira antes de dizer que um dado não existe |
 
 ⛔ `.py` novo na raiz; ⛔ módulo ou função duplicada — antes de criar um arquivo, imprime-se o caminho e a justificativa por esta tabela.

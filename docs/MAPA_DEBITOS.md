@@ -8,7 +8,12 @@
 
 ## O placar
 
-2026-12-19 (a abertura mínima de choke nas abas Model e Charts, BUGS.md §24, D-2026-12-19-9) · `abertos = 12 (A:0
+2026-12-19 (os manuais em português e o desenho exportado com os textos, BUGS.md §25, D-2026-12-19-10) · `abertos =
+13 (A:0 B:0 C:2 D:1 E:3 F:7) | fechados = 12 | sem data de medição = 0` — 12 + 1 nascido (`MANUAIS-EN`) − 0
+fechados = 13 (o SVG e o PDF sem texto, o texto cortado na borda e os comentários escondidos dos marcadores e dos
+SVG, BUGS.md §25, nasceram e fecharam na sessão).
+
+Antes: 2026-12-19 (a abertura mínima de choke nas abas Model e Charts, BUGS.md §24, D-2026-12-19-9) · `abertos = 12 (A:0
 B:0 C:2 D:1 E:3 F:6) | fechados = 12 | sem data de medição = 0` — 10 + 2 nascidos (`CHOKE-GEOMETRIA`,
 `DES-EROSAO-ENTRADA-INVALIDA`) − 0 fechados = 12 (o choke que dizia «nenhuma análise de erosão selecionada» e os sete
 achados das capturas, BUGS.md §24 a–g, nasceram e fecharam na sessão).
@@ -75,6 +80,7 @@ o número da descrição (vazia ⇒ conta como «sem data»).
 | `GUI-CASAS-DECIMAIS` | C | 2026-12-17 | 2026-12-17 | as caixas numéricas têm casas fixas (ex.: D 5 casas = 0.01 mm; μ 9 casas = 1E-09 Pa·s): um valor com mais algarismos não entra; os casos do acervo voltam ao bit | `gui/widgets/campos_erosao.py` | §2.3 |
 | `CHOKE-GEOMETRIA` | F | 2026-12-19 | 2026-12-19 | o corte e a vista 3D do choke são um ESQUEMA de choke de gaiola, sem escala e sem cota (D-2026-12-19-9, leituras 1 a 3): a análise não pede o diâmetro da gaiola, as janelas, o curso do obturador nem o corpo; essas entradas entram com o CFD do choke (a F5 do plano da fase CFD) | `core/geometria/choke_corte.py`, `core/geometria/choke_3d.py` | §24 |
 | `DES-EROSAO-ENTRADA-INVALIDA` | C | 2026-12-19 | 2026-12-19 | uma análise de EROSÃO com entradas que não valem (um arquivo editado à mão, `{"componente": "xyz"}`) faz as abas Model e Charts dizerem «No erosion analysis selected», com ela selecionada; o Messages e o Properties dizem o erro (`arquivos/261219_mede_erosao_entrada_invalida.py`) | `gui/main.py` (`_mostrar_vistas`, o ramo da erosão) | §24 |
+| `MANUAIS-EN` | F | 2026-12-19 | 2026-12-19 | a etapa 2 dos manuais (D-2026-12-19-10): o manual do usuário e o técnico em inglês (`docs/manual/en/`, as figuras e as capturas em inglês pelo script) e o menu Help → User manual / Technical manual (a página na língua da tela; sem rede, o arquivo local; o espanhol abre o inglês); hoje há só os dois em português e o Help só com About | `docs/manual/MANUAL.md`, `gui/main.py` (`_menus`) | §25 |
 | `NORMA-TAB-4-4` | F | 2026-12-17 | 2026-12-17 | Tabela 4-4 (respostas anormais de choke e causas) não implementada — é qualitativa | — | §2.1 |
 | `NORMA-SECAO-2` | F | 2026-12-17 | 2026-12-17 | a secção 2 (gestão de areia) não implementada — é qualitativa | — | §2.1 |
 | `NORMA-APENDICE-C` | F | 2026-12-17 | 2026-12-17 | o Apêndice C (CFD) fora do escopo desta frente | — | §2.1 |

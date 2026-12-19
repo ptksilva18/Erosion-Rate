@@ -617,3 +617,48 @@
 - **As consequências aceitas**: o esquema é o mesmo para todo choke (as dimensões só entram com a F5 do plano).
 - **Supersede**: nenhuma decisão; muda o que o manual dizia («as abas Model e Charts não desenham a abertura de
   choke»).
+
+## D-2026-12-19-10 — os manuais do usuário e técnico: português e inglês, as equações e os desenhos editáveis, a norma só citada
+
+- **O contexto**: a ordem do dono para depois das camadas (2026-12-19 18:44 UTC): o manual do usuário e o manual
+  técnico com todas as equações e os métodos, e depois a fase CFD. O plano (o documento do plano da fase CFD e dos
+  manuais, decisões D1 a D10) recomendou: D10a — os manuais primeiro em português, depois nas outras línguas; D10b —
+  o menu Help abre o manual; D10c — o que o manual técnico faz com as tabelas da norma licenciada. Antes desta
+  sessão havia um manual só (`docs/manual/MANUAL.md`, o do usuário, em português com os nomes da tela em inglês).
+- **A palavra do dono** (na letra): «aceita as recomendações» (2026-12-19 18:56 UTC, as D1 a D10 do plano); sobre a
+  D10c, «Só citar a tabela e o código» (19:06 UTC); «SIM» (20:15 UTC, começar os manuais); «todas as equações devem
+  ser editávies assim como os desenhos» (20:15 UTC); «apenas em portugues e ingles os manuais» (20:23 UTC).
+- **A decisão**:
+  1. Dois manuais, em `docs/manual/<língua>/`: `MANUAL_USUARIO.md` (o que a tela mostra, com o projeto de exemplo
+     passo a passo) e `MANUAL_TECNICO.md` (cada equação, cada método, de onde vem cada número e a matriz de rastreio
+     equação → função → régua). `docs/manual/MANUAL.md` passa a ser o índice. Só português e inglês (a tela continua
+     em três línguas); o português primeiro (esta sessão), o inglês na etapa 2.
+  2. O manual técnico CITA a tabela da norma e o nome no código, e não copia as constantes das tabelas (as
+     propriedades dos materiais e dos agentes, os limites da Tabela 4-1, as constantes do black oil, os fatores de
+     geometria, as aberturas da Figura 4-8, o C1 da galeria, os A, B, C e k ao lado da Eq. 3.3). As equações e as
+     relações vão escritas por inteiro, com os coeficientes que fazem parte delas (o 2.5 do C1 da curva, o
+     8.0·10⁻¹⁰ da Eq. 4.21).
+  3. A régua `tests/unit/test_manuais.py`: toda equação citada no código está na matriz do manual técnico e toda
+     equação da norma (3.1 a 3.4, 4.1 a 4.63) tem a sua linha e aparece no corpo; cada função e cada régua das
+     matrizes existe; o apêndice das mensagens e o projeto de exemplo são os que o script gera; nenhuma constante de
+     tabela copiada; toda imagem e todo link interno existem.
+- **As leituras do programa — W5, a confirmar pelo dono**:
+  1. «Editáveis» = texto que se edita sem ferramenta especial: as equações em LaTeX dentro do Markdown (o GitHub as
+     mostra formatadas; nenhuma equação em imagem), os diagramas em Mermaid, os desenhos e os gráficos em SVG com o
+     texto como texto, gerados do próprio programa por `scripts/manual_figuras.py` a partir do projeto de exemplo
+     (`docs/manual/exemplos/projeto_exemplo.json`). As capturas de tela e as vistas 3D ficam PNG (uma foto de tela e
+     uma imagem de OpenGL não têm forma vetorial) e também saem do script.
+  2. O manual do usuário em português usa os nomes da tela em português, com o nome em inglês entre parênteses na
+     primeira vez (a tela abre em inglês).
+  3. O projeto de exemplo: a curva do exemplo da secção 4.7, uma rota de seis nós sobre ela, o flexível canônico do
+     acervo, um riser pela catenária (h = 1500 m, θ = 8°, Δs = 50 m) com o raio de projeto (o padrão da
+     D-2026-12-19-1) e a seção típica da família II com espessuras de exemplo ditas digitadas, e a abertura de choke
+     de 100 → 40 bara.
+  4. Etapa 2 (D10b): **Help → User manual / Technical manual** abre a página do GitHub na língua da tela e, sem rede,
+     o arquivo local; a tela em espanhol abre o manual em inglês.
+- **O que ela PROÍBE**: copiar para os manuais um valor de tabela da norma ou da especificação de dutos flexíveis
+  (cita-se a tabela e o código); uma equação em imagem; uma figura de manual desenhada à mão fora do programa; um
+  manual em espanhol.
+- **As consequências aceitas**: quem lê o manual técnico precisa da norma (a cópia licenciada) para os valores das
+  tabelas, ou do código (o nome dito em cada linha).
+- **Supersede**: a D10a do plano no ponto das línguas (ela previa as três).

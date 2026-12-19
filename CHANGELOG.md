@@ -4,6 +4,15 @@
 > números ficam nas sessões (`docs/sessions/`).
 
 ## 2026-12-19
+- Os manuais em português (D-2026-12-19-10): o manual do usuário (`docs/manual/pt/MANUAL_USUARIO.md`, 14 capítulos e
+  o apêndice de todos os avisos e erros, com o projeto de exemplo `docs/manual/exemplos/projeto_exemplo.json` passo
+  a passo) e o manual técnico (`docs/manual/pt/MANUAL_TECNICO.md`, cada equação em LaTeX, cada método, a matriz
+  equação → função → régua; a norma só citada, sem as constantes das tabelas); os desenhos e os gráficos em SVG e as
+  capturas em PNG saem do programa (`scripts/manual_figuras.py`); a régua `tests/unit/test_manuais.py`. O inglês e o
+  menu Help vêm na etapa 2.
+- O desenho exportado pela aba Model (BUGS.md §25): o SVG e o PDF saem com os textos das cotas legíveis (antes, o
+  SVG da rota, do riser e do choke e todo PDF saíam sem texto), e nenhum texto fica cortado na borda (o rótulo das
+  janelas da gaiola do choke, também no PNG). Nenhum número mudou (MODEL_VERSION 2).
 - A fase 4 da janela principal, o riser flexível (D-2026-12-19-1): um tipo novo de análise (Tools → New flexible
   riser analysis…) com base numa análise de erosão do duto flexível; o perfil por pontos x, y, z (digitados ou de um
   CSV, o raio pelos três pontos) ou pela catenária estática (h, θ, Δs); o raio da conta é o MBR de projeto da base e

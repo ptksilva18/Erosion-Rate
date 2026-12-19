@@ -1089,3 +1089,43 @@ deu PROVA (63 vigiados: 2 mudados — `core/analises.py`, `core/geometria/primit
 - **Os números**: `SUITE: PASS passed=528`; a catraca PROVA registrada (a referência IDÊNTICA: 2 vigiados mudados,
   3 novos, 70 vigiados) e depois OK; o commit de domínio verificado sozinho numa worktree limpa (`SUITE: PASS
   passed=525`).
+
+## §25 — 2026-12-19 — o desenho exportado em SVG e em PDF sem os textos das cotas, e textos cortados na borda (os manuais)
+
+- **O que se mediu**: ao gerar as figuras dos manuais pelo **Export…** da aba Model (`scripts/manual_figuras.py`,
+  `VistaModelo.exportar`, sobre `cf19df7`), (a) o isométrico da rota, o perfil do riser e o corte do choke saíam em
+  SVG SEM nenhum texto legível: a folha tinha o tamanho da cena (a rota 42641 × 37716 unidades, o perfil do riser
+  1742616 × 2347929) e os textos 9 unidades (a régua: «9.0 / 34113.1» do lado maior); (b) TODO desenho saía em PDF
+  sem texto (a curva inclusive): o PDF ia a 1200 ppp, o padrão do `QPdfWriter`, e o texto ficava com
+  12 × 0.06 = 0.72 pt (a página renderizada a 60 ppp não mostra nenhuma cota); (c) o rótulo «Janelas da gaiola
+  (estrangulamento: V_c)» do corte do choke saía cortado pela borda direita no SVG e no PNG (95 pixels de tinta na
+  faixa de 1 % da borda).
+- **A causa**: os textos e as setas das cotas são `ItemIgnoresTransformations` (`gui/desenhos/cena.py:145` e
+  `:288`): têm o tamanho da TELA em px do dispositivo, não o do desenho. `gui/desenhos/vista_modelo.py`
+  (`VistaModelo.exportar`, `cf19df7` linhas 672–688) (a) desenhava o SVG numa folha do tamanho da cena e (b) o PDF a
+  1200 ppp; e (c) a área exportada era `itemsBoundingRect()` mais a folga, que conta os textos com 1 px do
+  dispositivo por unidade da cena — numa folha de outra escala um texto na borda passava da área.
+- **O conserto** (o commit da tela): (a) o SVG numa folha de `LARGURA_SVG` = 1200 unidades no lado maior; (b) o PDF a
+  `RESOLUCAO_PDF` = 96 ppp; (c) `VistaModelo.area_exportada(escala_de)`: a área com os textos contados na escala da
+  folha (o tamanho em px do dispositivo dividido pela escala), repetida até não mudar (teto `ITERACOES_AREA` = 20),
+  para o PNG, o SVG e o PDF. Na tela nada muda.
+- **As réguas**: `tests/unit/test_exportar_desenho.py` (10): no SVG, o menor texto ≥ 0.005 do lado maior da folha e
+  cada texto de cota da tela no arquivo (a curva e a rota); no PDF, o menor texto ≥ 5 pt (a escala da primeira
+  matriz `cm` × o tamanho do `Tf`; a curva e a rota); no PNG e no SVG (renderizado), a faixa de 1 % da borda
+  branca, sem tinta de texto cortado (a curva, a rota e o choke).
+- **As iscas**, UMA vez cada e desfeitas por cópia, o sha256 conferido: (1) a escala do SVG 1.0 e o PDF sem
+  `setResolution` → 3 CAEM (o SVG da rota e os dois PDF; o SVG da curva passa, como devia: a cena dela tem ~600
+  unidades), `gui/desenhos/vista_modelo.py` 40fdabc1…0eaa; (2) a área sem a volta dos textos (`range(0)`) → 2 CAEM
+  (o choke em PNG e em SVG), `gui/desenhos/vista_modelo.py` d65c0da9…802f.
+- **Os manuais** (a frente desta sessão; a régua `tests/unit/test_manuais.py`, 15): a isca dos manuais, UMA vez e
+  desfeita por cópia (sha256 conferido): a linha da Eq. 4.43 tirada da matriz, um ρ_t da Tabela 3-2 escrito no manual
+  técnico, um texto do apêndice das mensagens mudado e um link de figura para um arquivo que não existe → 5 CAEM
+  (`MANUAL_TECNICO.md` 20d52ba5…5704, `MANUAL_USUARIO.md` 1e75a553…1c79); depois da troca dos marcadores (abaixo),
+  a linha da 4.43 tirada outra vez → 2 CAEM (`MANUAL_TECNICO.md` fe790ec2…1bc6).
+- **Achado no caminho**: os marcadores das matrizes e do apêndice eram comentários HTML, e os SVG dos gráficos traziam
+  os comentários do matplotlib (o texto-fonte de cada rótulo matemático): a varredura do repositório os recusa
+  (texto escondido na renderização; `test_portoes.py::test_repositorio_sem_defeito_de_texto` caiu). Os marcadores
+  passaram a ser os títulos 19.1 a 19.3 e uma linha visível no apêndice; o script tira os comentários dos SVG dos
+  gráficos.
+- **Os números**: `SUITE: PASS passed=553` (528 + 10 + 15); a catraca OK (70 vigiados, nenhum mudado); a varredura
+  LIMPA (274 arquivos).
