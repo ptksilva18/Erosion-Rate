@@ -46,6 +46,7 @@
   "core/geometria/__init__.py": "59a06704d87618c51014a9d5e19ebe412c54e1debbd048d56fbdb12011f637e9",
   "core/geometria/arranjo.py": "0cef0a657dfc036efee3453b1f56f5b5ab8ea21de9351538b37469f8eacdc0c7",
   "core/geometria/catenaria.py": "e68444f8d72902b70e00203722d8668ced1b36b60be044b7c4fc6b4e735d0226",
+  "core/geometria/cena3d.py": "a8cdfa0bf1e2725a90b72e84f43c83d254e0d279fcffa527e0197f12dda7c80d",
   "core/geometria/componentes/__init__.py": "7ee2c5cdcc76d794a7e4543806d73283f5688e60433df80604e3ab447480e2f9",
   "core/geometria/componentes/choke.py": "cb15d10e0c1cd6f62cda76419437e6dddb8a0120b6b3c4e8d41c010d9c972014",
   "core/geometria/componentes/curva.py": "d6c87466f3c7962648f91807152af56dba9000d89910ac5b7f00f068b067ffd9",
@@ -59,6 +60,7 @@
   "core/geometria/desenho_componente.py": "6c4c9cc69a1f5b5e1f41316ca3b974dd8b6190661c8f80d573536e5cc321cba0",
   "core/geometria/desenho_riser.py": "43def328aa541d14816119b3fdc06d6151e06d8d8f16f5da942cec5cd658ff90",
   "core/geometria/isometrico.py": "7f15404d187a8cb8517fe09b2eaf195d8415a70a6218d1389cb20b0470d42931",
+  "core/geometria/malha3d.py": "b2d07c267d096a956deeaced66abb8e52226b4aebec89950f29f9ba771488e99",
   "core/geometria/pontos_csv.py": "5e464a70180c54428e4e7bef0104257570388789b3eb76f1ed0d61ea3306a43c",
   "core/geometria/primitivas.py": "ac9eafb4d789fa129a077f158f6160bffd1b69b93337996a2d43aff0e8084b26",
   "core/geometria/riser.py": "a5888283cfa2f2f1be1343352ee1033b42e6729a9d3a1b883e63f7a334910e49",
@@ -376,15 +378,25 @@
    "numeros_diferentes": 8,
    "pior_relativa": 3.017767348568591e-16,
    "pior_ulps": 2
+  },
+  {
+   "data": "2026-12-19",
+   "tipo": "PROVA",
+   "head_antes": "3e35438",
+   "versao": 2,
+   "plataforma": "linux",
+   "mudados": [],
+   "novos": [
+    "core/geometria/cena3d.py",
+    "core/geometria/malha3d.py"
+   ],
+   "retirados": [],
+   "referencia_igual": true
   }
  ],
  "plataformas": {
   "linux": {
-   "selo": "104777c4ca8b62fb49abbc76ea147c894d7c78e8e278ad09aceb74402c6d4589",
-   "model_version": 2
-  },
-  "win32": {
-   "selo": "104777c4ca8b62fb49abbc76ea147c894d7c78e8e278ad09aceb74402c6d4589",
+   "selo": "72fe87bfac25308639dbe143d7494a522cbc970ec2c8993344e01be5a4b740fa",
    "model_version": 2
   }
  },
