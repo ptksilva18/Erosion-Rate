@@ -1,0 +1,224 @@
+{
+  "analises": [
+    {
+      "depende_de": [],
+      "entradas": {
+        "agente": "quartzo",
+        "alfa_reducao": 30.0,
+        "alfa_solda": null,
+        "alfa_sonda": 45.0,
+        "arranjo": "isolado",
+        "carga_areia": 0.1,
+        "componente": "curva",
+        "d": 0.1,
+        "d2": 0.05,
+        "d_p_um": 250.0,
+        "f_conservador": false,
+        "folga": 0.02,
+        "fracao_toleravel": 0.1,
+        "gf_carcaca": 2.0,
+        "gf_valor": null,
+        "gor": 100.0,
+        "h_galeria": 0.1,
+        "h_solda": 0.002,
+        "m_g": 0.0,
+        "m_l": 0.0,
+        "massa_total_ton": null,
+        "material": "aco_carbono",
+        "mbr": 1.0,
+        "modo_fluido": "velocidades",
+        "mu_g": 1.5e-05,
+        "mu_g_bo": 1.5e-05,
+        "mu_l": 0.001,
+        "mu_o": 0.001,
+        "mu_w": 0.001,
+        "mw": 20.0,
+        "p_bara": 50.0,
+        "q_o": 1000.0,
+        "r": 1.5,
+        "r_galeria": 0.1,
+        "rho_g": 100.0,
+        "rho_l": 800.0,
+        "rho_o": 800.0,
+        "rho_p": null,
+        "rho_w": 1000.0,
+        "t_c": 60.0,
+        "t_fita_mm": null,
+        "unidade_areia": "ton_ano",
+        "v_gs": 10.0,
+        "v_ls": 5.0,
+        "wc": 0.0,
+        "z": 0.9
+      },
+      "id": "exemplo-1-curva",
+      "nome": "",
+      "tipo": "erosao"
+    },
+    {
+      "depende_de": [
+        "exemplo-1-curva"
+      ],
+      "entradas": {
+        "linha": "producao",
+        "nos": [
+          {
+            "componente": "",
+            "r": null,
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          },
+          {
+            "componente": "curva",
+            "r": 1.5,
+            "x": 10.0,
+            "y": 0.0,
+            "z": 0.0
+          },
+          {
+            "componente": "te_cego",
+            "r": null,
+            "x": 10.0,
+            "y": 0.0,
+            "z": 6.0
+          },
+          {
+            "componente": "solda_face",
+            "r": null,
+            "x": 10.0,
+            "y": 8.0,
+            "z": 6.0
+          },
+          {
+            "componente": "sonda",
+            "r": null,
+            "x": 10.0,
+            "y": 15.0,
+            "z": 6.0
+          },
+          {
+            "componente": "reducao",
+            "r": null,
+            "x": 10.0,
+            "y": 20.0,
+            "z": 6.0
+          }
+        ]
+      },
+      "id": "exemplo-2-rota",
+      "nome": "",
+      "tipo": "rota"
+    },
+    {
+      "depende_de": [],
+      "entradas": {
+        "agente": "quartzo",
+        "alfa_reducao": 30.0,
+        "alfa_solda": null,
+        "alfa_sonda": 45.0,
+        "arranjo": "desconhecido",
+        "carga_areia": 0.1,
+        "componente": "flexivel",
+        "d": 0.15,
+        "d2": 0.05,
+        "d_p_um": 250.0,
+        "f_conservador": false,
+        "folga": 0.02,
+        "fracao_toleravel": 0.1,
+        "gf_carcaca": 2.0,
+        "gf_valor": null,
+        "gor": 100.0,
+        "h_galeria": 0.1,
+        "h_solda": 0.002,
+        "m_g": 0.0,
+        "m_l": 0.0,
+        "massa_total_ton": null,
+        "material": "aco_carbono",
+        "mbr": 2.0,
+        "modo_fluido": "velocidades",
+        "mu_g": 1.5e-05,
+        "mu_g_bo": 1.5e-05,
+        "mu_l": 0.001,
+        "mu_o": 0.001,
+        "mu_w": 0.001,
+        "mw": 20.0,
+        "p_bara": 50.0,
+        "q_o": 1000.0,
+        "r": 1.5,
+        "r_galeria": 0.1,
+        "rho_g": 100.0,
+        "rho_l": 800.0,
+        "rho_o": 800.0,
+        "rho_p": null,
+        "rho_w": 1000.0,
+        "t_c": 60.0,
+        "t_fita_mm": 1.0,
+        "unidade_areia": "ton_ano",
+        "v_gs": 10.0,
+        "v_ls": 5.0,
+        "wc": 0.0,
+        "z": 0.9
+      },
+      "id": "exemplo-3-flexivel",
+      "nome": "",
+      "tipo": "erosao"
+    },
+    {
+      "depende_de": [
+        "exemplo-3-flexivel"
+      ],
+      "entradas": {
+        "camadas": [
+          {
+            "espessura_mm": 7.0,
+            "tipo": "carcaca"
+          },
+          {
+            "espessura_mm": 8.0,
+            "tipo": "barreira_pressao"
+          },
+          {
+            "espessura_mm": 5.0,
+            "tipo": "armadura_tracao"
+          },
+          {
+            "espessura_mm": 5.0,
+            "tipo": "armadura_tracao"
+          },
+          {
+            "espessura_mm": 10.0,
+            "tipo": "capa_externa"
+          }
+        ],
+        "familia": "II",
+        "fonte": "catenaria",
+        "h": 1500.0,
+        "passo": 50.0,
+        "pontos": [],
+        "r_do_perfil": false,
+        "theta": 8.0
+      },
+      "id": "exemplo-4-riser",
+      "nome": "",
+      "tipo": "riser"
+    },
+    {
+      "depende_de": [],
+      "entradas": {
+        "carga": 0.05,
+        "p1_bara": 100.0,
+        "p2_bara": 40.0,
+        "rho1_m": 300.0,
+        "rho2_m": 200.0,
+        "unidade": "g_s"
+      },
+      "id": "exemplo-5-choke",
+      "nome": "",
+      "tipo": "choke_abertura"
+    }
+  ],
+  "dados": {},
+  "formato": 2,
+  "nome": "Exemplo do manual",
+  "unidades": "SI"
+}
