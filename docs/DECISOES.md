@@ -239,6 +239,10 @@
   janela de erosão, pelo mesmo executor). BUGS.md §12.
 - **A palavra do dono** (na letra): «na ordem» (as fases 3, 4, 5, 2026-12-18 21:08 UTC). Sobre os pontos abaixo,
   nenhuma ainda: são W5 (o caminho conservador declarado) e vão ao roteiro da fase 3 para o dono confirmar.
+- **A confirmação do dono** (2026-12-18 23:48 UTC, a Parte E do roteiro da fase 3, marcado por ele): «Confirmo» nas
+  sete. As leituras deixam de ser W5: são a palavra do dono. A pergunta do item 7 (a linha anular leva areia?) ficou
+  sem resposta; o programa segue com a areia da base. (O RESULTADO publicado em `60ce545` saiu sem as marcas; o
+  arquivo marcado que ele mandou na conversa entrou no lugar, BUGS.md §13.)
 - **A decisão** (W5):
   1. Uma linha (produção ou anular) usa UM estado de escoamento, o da análise de erosão BASE de que a rota depende
      (exatamente uma): o D, o fluido, a areia, o material, o arranjo e a geometria de solda, sonda e redução. Sem
@@ -260,4 +264,34 @@
   deflexão no modelo da curva sem decisão; adivinhar o separador decimal.
 - **As consequências aceitas**: coordenadas com erro de arredondamento pedem correção manual; uma linha com
   pressão variável vira várias rotas.
+- **Supersede**: nenhuma.
+
+## D-2026-12-18-7 — o desenho da rota: a entrada e a saída marcadas, e os textos e as cotas que se arrastam
+
+- **O contexto**: o roteiro da fase 3 voltou todo OK; no fim, o dono escreveu o que falta no isométrico. Proposta
+  na conversa (23:48 UTC): marcar o nó 1 como a entrada e o último como a saída, com um botão que inverte o sentido;
+  arrastar os números dos nós, os textos das cotas e os nomes dos eixos, cada um preso ao seu ponto por uma linha
+  de chamada; a linha de cota só na perpendicular do tubo, com as pontas presas às do tubo; as posições gravadas no
+  projeto, com um botão que volta tudo ao automático; NÃO arrastar os próprios nós (mudaria a coordenada, que é
+  física, com a imprecisão do mouse).
+- **A palavra do dono** (na letra): «Ficou bom, mas é preciso definir entrada e saída da tubulação, além disso, ser
+  possível arrastar com mouse, alterar posição dos textos, dimensões de forma bem dinamica, mas sempre atrelado ao
+  ponto para não ficar bagunçado.» (o RESULTADO da fase 3). No cartão de decisão escolheu «Ajustes antes da fase 4»
+  (23:49 UTC). Sobre não arrastar os nós, ainda nenhuma: W5, a confirmar.
+- **A decisão**:
+  1. O sentido do escoamento é a ordem dos nós: o 1.º é a ENTRADA, o último a SAÍDA; o isométrico os marca no texto
+     do nó e com uma seta saindo da entrada e outra chegando à saída. «Reverse flow» inverte a ordem dos nós na
+     tabela (cada nó com o seu componente e o seu R); a posição dos componentes é conferida de novo no Calcular.
+  2. O ARRANJO (`core/geometria/arranjo.py`): o deslocamento de cada texto ao seu ponto e a distância de cada linha
+     de cota ao tubo, em metros do papel, pelo nome do texto ou da cota. Mora na análise (`Analise.desenho`, a
+     chave "desenho" do arquivo), FORA das entradas: arrastar não desatualiza o cálculo. Vazio, a chave não vai ao
+     arquivo (o arquivo sem arranjo fica igual ao de antes); o formato do arquivo continua 2 (uma versão anterior
+     guarda a chave intacta como desconhecida). A leitura é estrita: um arranjo errado recusa o arquivo, com o campo.
+  3. Os nós NÃO se arrastam (W5).
+- **O que ela PROÍBE**: guardar o arranjo nas entradas (um texto movido desatualizaria o cálculo); um texto solto,
+  sem linha de chamada até o seu ponto; mudar coordenada de nó pelo mouse sem decisão.
+- **As consequências aceitas**: os desenhos de componente (a erosão) seguem com textos fixos; o arranjo vale pelo
+  NÚMERO do nó e pelo par de nós da cota: depois de «Reverse flow», de inserir ou de remover um nó, um texto movido
+  segue preso, pela sua linha de chamada, ao ponto que tem aquele número agora (o «Reset layout» volta ao
+  automático); o arranjo de um nó removido fica guardado e volta a valer se o nó voltar.
 - **Supersede**: nenhuma.

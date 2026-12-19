@@ -33,6 +33,11 @@
   pelo mesmo cálculo da janela de erosão; na aba Model o isométrico com as cotas de comprimento verdadeiro e cada
   componente na cor da sua perda; na Results uma linha por componente; na Charts as barras por componente. O
   Properties não corta mais um valor longo. Nenhum número de erosão mudou (MODEL_VERSION 2).
+- O desenho da rota (D-2026-12-18-7): a entrada e a saída marcadas no isométrico, com uma seta no começo e outra no
+  fim; o botão **Reverse flow** na janela da rota; o número dos nós, o nome dos eixos e o texto das cotas
+  arrastam-se com o mouse, presos ao seu ponto por uma linha tracejada, e a linha de cota anda só na perpendicular
+  ao tubo; o arranjo vai com o projeto, fora das entradas (não muda cálculo), e **Reset layout** volta ao
+  automático; arrastar o fundo move a vista. Nenhum número de erosão mudou (MODEL_VERSION 2).
 
 ## 2026-12-17
 - A fundação: a árvore em camadas, os documentos de memória, o vigia, o push gate, a catraca, o censo, o alcance

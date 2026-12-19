@@ -97,6 +97,18 @@
   `core/geometria/rota_csv.py`. A tela: `gui/dialogs/rota.py` e `gui/widgets/tabela_nos.py`; na Model,
   `VistaModelo.mostrar_rota` com as cores de `gui/desenhos/escala.py`; na Charts, `PainelGraficos.definir_rota` e
   `gui/graficos/barras_rota.py`. Um tipo novo com base (o flexível da fase 4) segue o mesmo caminho.
+- **O arranjo do desenho** (D-2026-12-18-7, BUGS.md §13): onde o usuário arrastou os textos e as linhas de cota
+  mora em `Analise.desenho` (a chave `"desenho"` do arquivo), FORA das entradas: mudar o arranjo não desatualiza o
+  cálculo; vazio, a chave não vai ao arquivo; o formato segue 2. O domínio: `core/geometria/arranjo.py`
+  (`validar` — a leitura estrita, `ValueError` com o campo; `com_rotulo`, `com_cota` devolvem dicionários novos);
+  as peças arrastáveis têm `ident` (`Rotulo.ident`, `Cota.ident` em `primitivas.py`: `no:N`, `cota:A-B`,
+  `eixo:x|y|z`, de `isometrico.ident_no`/`ident_cota`). A tela: `gui/desenhos/cena.py` (`TextoMovel`, o texto preso
+  à âncora por uma linha tracejada; `CotaMovel`, a linha de cota que só anda na normal do tubo, com as linhas de
+  chamada presas às pontas; as duas chamam `ao_mover(tipo, ident, valor)` só ao soltar depois de mover),
+  `VistaModelo.mostrar_rota(…, arranjo, ao_mudar_arranjo)` e **Reset layout**, `MainWindow._mudar_arranjo` (o `*`
+  no título). `ESPACO_ARRASTE` em `vista_modelo.py` dá à cena folga em volta do desenho para o arraste do fundo
+  mover a vista mesmo com o desenho ajustado. O sentido da rota inverte-se na tabela
+  (`TabelaNos.inverter`), sem física nova.
 
 ## As janelas (`gui/widgets/accessible_window.py` — a peça ÚNICA)
 
@@ -147,6 +159,7 @@ sobre o executor (sem física nova): sensibilidade.py (o executor com UM campo t
                                     validacao.py (o executor nos ensaios do acervo contra o medido, D-2026-12-18-3;
                                     lê tests/baselines/fixture/casos_dnv.json, a fonte única dos números)
 core/geometria/ ── primitivas.py · trechos.py · desenho_componente.py (o despacho, as validações)
+                   rota.py · isometrico.py · rota_csv.py · arranjo.py (o arranjo dos textos e das cotas, D-2026-12-18-7)
                    componentes/ ── um desenho por componente (curva, flexível, tê, redução, tubo reto, solda, sonda, choke)
 ```
 

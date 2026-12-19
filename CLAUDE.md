@@ -78,4 +78,9 @@ pelo programa (`gui/widgets/colunas.py`) e as linhas do Messages guardadas como 
 `2daa84d`); por cima, a fase 3: a rota de produção e anular como o primeiro tipo novo de análise, com base numa
 análise de erosão (`core/geometria/rota.py`, `core/dnv/rota.py`, `core/geometria/isometrico.py`,
 `gui/dialogs/rota.py`), o isométrico colorido na Model e as barras na Charts, as leituras W5 da D-2026-12-18-6, e o
-Properties que não corta valor longo (BUGS.md §12, `docs/handoffs/HANDOFF_2026-12-18_fase3.md`, o mais recente).
+Properties que não corta valor longo (BUGS.md §12, `docs/handoffs/HANDOFF_2026-12-18_fase3.md`; publicada, GitHub
+`60ce545`); por cima, os ajustes do desenho da rota pedidos no roteiro da fase 3 (D-2026-12-18-7): a entrada e a
+saída marcadas, o botão Reverse flow, os textos e as linhas de cota arrastáveis presos ao ponto, o arranjo guardado
+em `Analise.desenho` fora das entradas (`core/geometria/arranjo.py`, `TextoMovel` e `CotaMovel` em
+`gui/desenhos/cena.py`) e o Reset layout (BUGS.md §13, `docs/handoffs/HANDOFF_2026-12-18_desenho_rota.md`, o mais
+recente).

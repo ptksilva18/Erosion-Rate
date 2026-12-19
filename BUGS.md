@@ -650,3 +650,55 @@ A captura `arquivos/261218_captura_rota.py` (a janela principal real em 2560×13
 - Uma falta de método nesta sessão: três edições pequenas de arquivo saíram pelo shell (`python` e `sed -i`) em vez
   da ferramenta de edição (a chave `ui.rota.prop.trecho` nas três línguas, `calculado_rota` → `calculo.resultado.
   itens` em `gui/main.py`, e o trecho do Properties da régua da tela, com o nome `u_ano`). O conteúdo foi conferido pelas réguas acima.
+
+## §13 — o desenho da rota: a entrada e a saída, e os textos e as cotas que se arrastam (2026-12-18, D-2026-12-18-7)
+
+O roteiro da fase 3 voltou todo OK no Windows do dono (337 + 2 puladas, a plataforma win32 registrada em `287636d`)
+e ele publicou (`60ce545`). No fim do roteiro, o pedido: «definir entrada e saída da tubulação, além disso, ser
+possível arrastar com mouse, alterar posição dos textos, dimensões de forma bem dinamica, mas sempre atrelado ao
+ponto». Nenhum número mudou: a catraca deu PROVA (57 vigiados: 3 mudados, 1 novo) e foi registrada.
+
+### §13.1 — o que entrou
+- A entrada e a saída: o texto do nó 1 diz «1 (inlet)» e o do último «N (outlet)» (nas três línguas); uma seta sai
+  da entrada (a de antes) e outra chega à saída (0.70→0.95 do último trecho: a ponta fica fora do círculo do nó).
+  **Reverse flow** na tabela de nós inverte a ordem, cada nó com o texto das suas células (mesmo uma ainda errada),
+  o seu componente e o seu R.
+- Os textos e as cotas que se arrastam (`gui/desenhos/cena.py`): `TextoMovel` (o número do nó, o texto da cota, o
+  nome do eixo) preso à âncora por uma linha de chamada tracejada que aparece quando ele sai do lugar; `CotaMovel`
+  (a linha de cota) só na perpendicular do tubo (`itemChange` projeta o passo na normal), as pontas presas às do
+  tubo pelas linhas de chamada da cota, as pontas de seta filhas da linha e o texto andando junto. Soltar sem ter
+  movido não muda nada. **Reset layout** volta tudo ao automático.
+- O arranjo (`core/geometria/arranjo.py`, `Analise.desenho`): guardado na análise, fora das entradas; o * do título
+  acompanha, o estado continua Calculated. A leitura do arquivo é estrita (o campo errado recusa o projeto).
+- Achado ao conferir o arraste do fundo: com o desenho ajustado, a área da cena era a do desenho e a vista não tinha
+  para onde rolar — arrastar o fundo não fazia nada até aproximar com a roda. A área da cena passa a ir dois lados
+  maiores além do desenho (`ESPACO_ARRASTE`, `gui/desenhos/vista_modelo.py`), e o arraste move a vista sempre.
+  Régua: `test_arrastar_o_fundo_move_a_vista`.
+- O texto que se arrasta nasce 5 px ao lado do seu ponto (`FOLGA_TEXTO_PX`, uma translação do próprio item, em
+  pixels): na captura, «1 (inlet)» cobria o círculo do nó.
+
+### §13.2 — o RESULTADO da fase 3 publicado sem as marcas
+- O que se viu: `docs/sessions/ROTEIRO_VALIDACAO_UI_2026-12-18_fase3_RESULTADO.md` em `60ce545` é o roteiro limpo
+  (nenhum «ok», nenhum «Confirmo», sem o pedido do fim). A cópia marcada pelo dono veio na conversa (o anexo): a
+  diferença contra a publicada é só as marcas e o pedido (conferido trocando as marcas por «[ ]»: o resto é igual
+  linha a linha). A marcada entrou no lugar, copiada byte a byte (UTF-8 sem BOM, LF).
+
+### §13.3 — as réguas e as iscas
+- `tests/unit/test_rota.py` (+11): a entrada, a saída, as duas setas à mão, os nomes no arranjo; o arranjo lido,
+  normalizado e recusado (9 casos, cada um com o campo); o arranjo no arquivo fora das entradas (o cálculo continua
+  valendo, a cópia leva o arranjo, o arquivo com o arranjo errado é recusado com o campo).
+- `tests/unit/test_janela_rota_arranjo.py` (6), com o MOUSE de verdade (QTest no viewport): a entrada e a saída na
+  tela; o número do nó arrastado (a chamada da âncora ao texto, o arranjo na análise, as entradas e o cálculo
+  intactos, o *, o clique sem arraste, a troca de língua com o texto no lugar); a linha de cota arrastada na
+  diagonal anda só na perpendicular; a ida e volta no arquivo e o Reset layout; o Reverse flow (duas vezes = o
+  original); o arraste do fundo.
+- As iscas, cada uma UMA vez e desfeita por cópia: (1) a linha de cota sem a projeção na normal (`return valor`) →
+  `test_arrastar_a_linha_de_cota_so_na_perpendicular` CAI (69.8 mm de passo ao longo do tubo); `cena.py` 47718fdc…
+  conferido; (2) a leitura do arquivo sem o arranjo (`arranjo.validar({})`) → `test_arranjo_no_projeto_fora_das_
+  entradas` e `test_arranjo_volta_do_arquivo_e_reset` CAEM; `analises.py` b577482b… conferido.
+
+### §13.4 — os números
+- `SUITE: PASS passed=356 failed=0` (`arquivos/vigia/arr_completo`: 339 + 17); catraca PROVA registrada (57
+  vigiados); varredura LIMPA (187 arquivos, com os documentos da sessão); acervo OK; censo sem mudança. No Windows: a catraca `PLATAFORMA
+  PENDENTE` (registrar `--plataforma`), depois passed=354 e skipped=2.
+- O RESULTADO marcado foi copiado com `cp` (a cópia fiel de um arquivo do dono), não pela ferramenta de edição.

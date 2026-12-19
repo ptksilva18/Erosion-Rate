@@ -173,7 +173,8 @@ do projeto e depende de UMA análise de erosão (a **base**): a rota aparece na 
   direção muda (a curva pede o **R** em diâmetros do tubo); solda (face ou jusante) ou sonda num nó onde a direção
   não muda; redução só no último nó; ou nenhum. Uma mudança de direção sem curva nem tê é recusada, com o ângulo na
   mensagem (mesmo um quase reto: corrija a coordenada). Os números só com ponto decimal, sem separador de milhar.
-  **Add node**, **Insert node** (acima do selecionado), **Remove node**.
+  **Add node**, **Insert node** (acima do selecionado), **Remove node**. **Reverse flow** inverte a ordem dos nós:
+  a entrada vira a saída; as coordenadas, o componente e o R de cada nó vão juntos, como digitados.
 - **Import CSV…**: um arquivo com o cabeçalho `x, y, z, component, r` (em qualquer ordem; `component` ou
   `componente`), separado por `;`, tabulação ou `,`, e o componente pela chave: `curva`, `te_cego`,
   `solda_face`, `solda_jusante`, `sonda`, `reducao` (vazio = nenhum). A linha errada é dita pelo número.
@@ -186,10 +187,17 @@ do projeto e depende de UMA análise de erosão (a **base**): a rota aparece na 
   usa um estado de escoamento só (o da base): sem hidráulica ao longo da rota; para pressão e velocidade que mudam,
   divida a linha em rotas, cada uma com a sua base.
 - **Model**: o isométrico da rota (os eixos horizontais a 30°: o tamanho no papel não é o verdadeiro; cada cota
-  L é o comprimento 3D verdadeiro do tubo), os nós numerados, a seta do escoamento, os eixos de referência, e cada
-  componente na cor da sua perda anual, do azul (a menor) ao vermelho (a maior) desta rota. A legenda traz o
+  L é o comprimento 3D verdadeiro do tubo), os nós numerados (o primeiro como «1 (inlet)», o último como
+  «N (outlet)»), uma seta do escoamento no começo do primeiro tubo e outra no fim do último, os eixos de referência,
+  e cada componente na cor da sua perda anual, do azul (a menor) ao vermelho (a maior) desta rota. A legenda traz o
   comprimento total, a deflexão de cada nó interno e a perda anual de cada item com todos os algarismos (com mais de
   8 linhas, ela rola). **Export…** como nos outros desenhos.
+- O arranjo do desenho da rota: arraste com o mouse o número de um nó, o nome de um eixo ou o texto de uma cota; ele
+  fica preso ao seu ponto por uma linha tracejada. A linha de uma cota arrasta-se só na perpendicular ao tubo, e as
+  linhas de chamada seguem presas às pontas do tubo. Os nós não se arrastam (as coordenadas mudam-se na tabela). Um
+  clique sem arrastar não muda nada. O arranjo vai com o projeto ao salvar (o título ganha o `*`), sem mudar
+  entrada nem cálculo: a análise segue **Calculated**. Ele fica igual ao trocar de língua. **Reset layout** volta ao
+  desenho automático. Arrastar o fundo move a vista.
 - **Results**: uma linha por item, na ordem do escoamento. **Charts**: **Route: loss per component**, as barras
   da perda anual com as mesmas cores, o item de maior perda com a borda grossa e os números exatos embaixo.
 - **Properties**: a linha, a base, o número de nós e cada nó (as coordenadas, o componente, o R); o resumo e a
