@@ -9,6 +9,8 @@
 - Nenhuma constante de tabela da norma foi copiada para os manuais (a decisão do dono, D10c: «Só citar a tabela e o
   código»): as propriedades dos materiais e dos agentes, as constantes do black oil que não são de equação, o C1 da
   galeria e os limites próprios da Tabela 4-1.
+- O Word e o PDF de cada manual são os do Markdown atual (a impressão digital nas palavras-chave), cada equação é
+  uma equação nativa do Word, e cada figura e cada diagrama vão dentro do .docx (D-2026-12-19-11).
 - Toda imagem dos manuais é um arquivo que existe (os desenhos e os gráficos em SVG em figuras/, as capturas em PNG em
   capturas/: nenhuma equação em imagem), e todo link interno aponta para um arquivo e uma secção que existem.
 """
@@ -19,6 +21,8 @@ import importlib
 import json
 import re
 import unicodedata
+import zipfile
+import zlib
 from pathlib import Path
 
 import pytest
@@ -295,3 +299,84 @@ def test_exemplo_de_rota_do_manual_le_como_csv():
     exemplo = json.loads(_script().texto_exemplo())
     rota = next(a for a in exemplo["analises"] if a["tipo"] == "rota")
     assert ler_csv(bloco.group(1)) == rota["entradas"]["nos"]
+
+
+# ---- o Word e o PDF (D-2026-12-19-11) ----------------------------------------------------------------------------
+# Gerados por scripts/manual_word.py (na nuvem ou no Linux: pandoc, XeLaTeX); estas réguas não precisam de nenhum dos
+# dois: leem o .docx (um zip de XML) e o PDF (os fluxos comprimidos) com a biblioteca padrão.
+def _word():
+    return importlib.import_module("scripts.manual_word")
+
+
+_MANUAIS_MD = [*TECNICOS, *USUARIOS]
+_TEX_RESTANTE = re.compile(r"\$\$|\\(?:frac|text|mathrm|cdot|qquad|quad|alpha|rho|left|right|begin|end)(?![A-Za-z])")
+
+
+def _partes_docx(caminho: Path) -> dict[str, str]:
+    with zipfile.ZipFile(caminho) as pacote:
+        return {nome: pacote.read(nome).decode("utf-8") for nome in pacote.namelist()
+                if nome.endswith((".xml", ".rels"))}
+
+
+def _textos_pdf(caminho: Path) -> list[bytes]:
+    dados = caminho.read_bytes()
+    assert dados.startswith(b"%PDF-")
+    textos = [dados]
+    for inicio in re.finditer(rb"stream\r?\n", dados):
+        try:
+            textos.append(zlib.decompressobj().decompress(dados[inicio.end():]))
+        except zlib.error:
+            continue
+    return textos
+
+
+@pytest.mark.parametrize("arquivo", _MANUAIS_MD, ids=lambda p: f"{p.parent.name}-{p.stem}")
+def test_word_e_pdf_sao_os_do_markdown_atual(arquivo: Path):
+    """O .docx e o PDF carregam nas palavras-chave a impressão digital do Markdown e de cada imagem que ele mostra:
+    um manual (ou uma figura) mudado sem refazer o Word e o PDF cai aqui."""
+    word = _word()
+    marca = word.PREFIXO_IMPRESSAO + word.impressao(arquivo)
+    comando = f"`python scripts/manual_word.py word --lingua {arquivo.parent.name}`"
+    docx, pdf = arquivo.with_suffix(".docx"), arquivo.with_suffix(".pdf")
+    assert docx.is_file() and pdf.is_file(), f"faltam o .docx ou o PDF: rode {comando}"
+    nucleo = _partes_docx(docx)["docProps/core.xml"]
+    assert marca in nucleo, f"o .docx não é o do Markdown atual: rode {comando}"
+    em_utf16 = marca.encode("utf-16-be").hex().encode("ascii")
+    assert any(marca.encode("ascii") in t or em_utf16 in t.lower() for t in _textos_pdf(pdf)), (
+        f"o PDF não é o do Markdown atual: rode {comando}")
+
+
+@pytest.mark.parametrize("arquivo", _MANUAIS_MD, ids=lambda p: f"{p.parent.name}-{p.stem}")
+def test_word_tem_cada_equacao_como_equacao_do_word(arquivo: Path):
+    """Cada equação do Markdown é uma equação nativa do Word (OMML: m:oMathPara em bloco, m:oMath na linha), na mesma
+    conta; e nenhum texto do Word guarda LaTeX que não virou equação."""
+    em_bloco, na_linha = _word().contar_equacoes(arquivo.read_text(encoding="utf-8"))
+    documento = _partes_docx(arquivo.with_suffix(".docx"))["word/document.xml"]
+    assert documento.count("<m:oMathPara>") == em_bloco
+    assert documento.count("<m:oMath>") == em_bloco + na_linha
+    restos = []
+    for corrida in re.findall(r"<w:r>.*?</w:r>", documento, re.S):
+        if 'w:val="VerbatimChar"' in corrida:
+            continue   # o código na linha (o manual cita «$$…$$» como código ao explicar a notação)
+        restos += [t for t in re.findall(r"<w:t(?: [^>]*)?>([^<]*)</w:t>", corrida) if _TEX_RESTANTE.search(t)]
+    assert not restos, restos[:5]
+
+
+@pytest.mark.parametrize("arquivo", _MANUAIS_MD, ids=lambda p: f"{p.parent.name}-{p.stem}")
+def test_word_traz_cada_figura_e_cada_diagrama(arquivo: Path):
+    """Toda imagem do Markdown e cada diagrama Mermaid vão dentro do .docx; cada SVG com a imagem de reserva em PNG;
+    e o PNG de cada diagrama é o do texto atual do bloco Mermaid."""
+    word = _word()
+    texto = arquivo.read_text(encoding="utf-8")
+    for numero, codigo in enumerate(word.blocos_mermaid(texto), start=1):
+        png = word.arquivo_diagrama(arquivo.parent.name, arquivo.stem, numero)
+        assert word.texto_png(png).get("Comment") == word.PREFIXO_DIAGRAMA + word.sha_texto(codigo), (
+            f"{png.name} não é o do bloco Mermaid {numero}: rode `python scripts/manual_word.py diagramas`")
+    imagens = word.imagens_do_markdown(arquivo)
+    partes = _partes_docx(arquivo.with_suffix(".docx"))
+    documento = partes["word/document.xml"]
+    assert documento.count("<wp:docPr ") == len(imagens)
+    assert documento.count("<asvg:svgBlip ") == sum(1 for i in imagens if i.suffix == ".svg")
+    assert "<a:blip>" not in documento   # toda imagem com a referência à figura (o SVG, com a reserva)
+    relacoes = partes["word/_rels/document.xml.rels"]
+    assert ".svgz" not in relacoes

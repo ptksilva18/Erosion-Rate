@@ -5,7 +5,8 @@
 > equações, os métodos e de onde vem cada número estão no [manual técnico](MANUAL_TECNICO.md). Os desenhos e os
 > gráficos deste manual são SVG (texto editável) e as capturas de tela são PNG; todos saem do próprio programa pelo
 > `scripts/manual_figuras.py`, com o projeto de exemplo [`projeto_exemplo.json`](../exemplos/projeto_exemplo.json).
-> Cada frente que muda a tela atualiza o capítulo dela no mesmo commit de documentação.
+> Cada frente que muda a tela atualiza o capítulo dela no mesmo commit de documentação. Este manual também sai em
+> Word (`MANUAL_USUARIO.docx`) e em PDF (`MANUAL_USUARIO.pdf`), gerados deste texto por `scripts/manual_word.py`.
 
 ## Sumário
 

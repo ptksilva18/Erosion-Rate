@@ -16,6 +16,9 @@
   próprio programa a partir do projeto de exemplo (`docs/manual/exemplos/projeto_exemplo.json`) pelo script
   `scripts/manual_figuras.py`. Para mudar um desenho, muda-se o código do desenho ou o projeto de exemplo e roda-se o
   script de novo; o SVG também abre num editor vetorial.
+- Este manual também sai em Word (`MANUAL_TECNICO.docx`), com cada equação como equação nativa do Word (clique nela
+  e o editor de equações do Word a abre), e em PDF (`MANUAL_TECNICO.pdf`). Os dois são gerados deste Markdown por
+  `scripts/manual_word.py`: uma correção feita no Word volta para este texto, e o Word e o PDF são refeitos dele.
 
 ### 0.2 O que vem da norma e o que não vem
 
@@ -231,8 +234,9 @@ sem padrão. A formulação é por Sm³ de óleo: exige $Q_o > 0$ e $WC < 1$ (`e
 As velocidades superficiais e as massas específicas de fase não são saídas da norma neste modelo; o programa as
 separa dos próprios termos das Eq. 4.14 e 4.17, só para conferir a Tabela 4-1:
 
-$$V_{ls} = \frac{Q_o\,(1 + r_w)}{86\,400\,A_{pipe}},\quad V_{gs} = \frac{Q_o\,GOR\,f_g}{86\,400\,A_{pipe}},\quad
-\rho_l = \frac{\rho_o + r_w\,\rho_w}{1 + r_w},\quad \rho_g = \frac{P_0\,MW\cdot10^5}{R\,T_0\,f_g},\quad
+$$V_{ls} = \frac{Q_o\,(1 + r_w)}{86\,400\,A_{pipe}},\qquad V_{gs} = \frac{Q_o\,GOR\,f_g}{86\,400\,A_{pipe}},$$
+
+$$\rho_l = \frac{\rho_o + r_w\,\rho_w}{1 + r_w},\qquad \rho_g = \frac{P_0\,MW\cdot10^5}{R\,T_0\,f_g},\qquad
 \mu_l = \frac{\mu_o + r_w\,\mu_w}{1 + r_w}.$$
 
 A régua confere que essas fases, levadas às Eq. 4.9 e 4.10, devolvem o $\rho_m$ e o $\mu_m$ das Eq. 4.17 e 4.18.
@@ -330,8 +334,8 @@ solda (a mudança dela ao erodir não é considerada). Código: `core/dnv/compon
    \beta = \frac{\rho_p}{\rho_m} \qquad \text{(Eq. 4.29)}$$
 3. O diâmetro crítico relativo da partícula:
    $$\gamma_c = \frac{d_{p,c}}{D} = \begin{cases} \dfrac{1}{\beta\,[1.88\ln A - 6.04]}, & 0 < \gamma_c < 0.1\\[2mm]
-   0.1, & \gamma_c > 0.1 \ \text{ou}\ \gamma_c \le 0\end{cases} \qquad \text{(Eq. 4.30)},\qquad
-   \gamma = \frac{d_p}{D}$$
+   0.1, & \gamma_c > 0.1 \ \text{ou}\ \gamma_c \le 0\end{cases} \qquad \text{(Eq. 4.30)}$$
+   com $\gamma = d_p/D$.
    Quando $1.88\ln A - 6.04 = 0$ o quociente não existe: é o limite em que $\gamma_c\to\pm\infty$, e a própria
    equação manda $0.1$ dos dois lados; o programa usa $0.1$ (`curva.gama_critico`). Nota: com $\gamma_c$
    exatamente $0.1$ a equação não diz o ramo; os dois dão $0.1$.
@@ -363,8 +367,8 @@ $R$: a deflexão da curva não entra (o desenho a mostra com 90°, e a rota a mo
    Re_D = \frac{V_m\,D}{\nu_m}\ \ \text{(Eq. 4.39)}$$
    Para $\beta < 40$:
    $$\gamma_c = \frac{0.14}{\beta}\ \ \text{(Eq. 4.40)},\qquad
-   c = \begin{cases} \dfrac{19}{\ln Re_D}, & \gamma < \gamma_c\\ 0, & \gamma \ge \gamma_c\end{cases}\ \ \text{(Eq. 4.41)},
-   \qquad C_1 = \frac{3}{\beta^{0.3}}\ \ \text{(Eq. 4.42)}$$
+   c = \begin{cases} \dfrac{19}{\ln Re_D}, & \gamma < \gamma_c\\ 0, & \gamma \ge \gamma_c\end{cases}\ \ \text{(Eq. 4.41)},$$
+   $$C_1 = \frac{3}{\beta^{0.3}}\ \ \text{(Eq. 4.42)}$$
    Para $\beta \ge 40$:
    $$b = \Big[\ln\Big(\frac{Re_D}{10\,000} + 1\Big) + 1\Big]^{-0.6} - 1.2,\qquad
    \gamma_c = 0.0035\Big(\frac{\beta}{40}\Big)^{b},$$
@@ -373,8 +377,8 @@ $R$: a deflexão da curva não entra (o desenho a mostra com 90°, e a rota a mo
 2. $$G = \Big(\frac{\gamma}{\gamma_c}\Big)^{c} \qquad \text{(Eq. 4.44)}$$
 3. $$A_t = \frac{\pi D^2}{4} \qquad \text{(Eq. 4.45)}$$
 4. o $C_{unit}$ da Eq. 4.46;
-5. $$E_{L,m} = \frac{K\,U_p^{\,n}}{\rho_t\,A_t}\,G\,C_1\,GF\cdot10^{6}\ \ \text{(Eq. 4.47)},\qquad
-   E_{L,y} = \frac{K\,U_p^{\,n}}{\rho_t\,A_t}\,G\,C_1\,GF\,m_p\,C_{unit}\ \ \text{(Eq. 4.48)},$$
+5. $$E_{L,m} = \frac{K\,U_p^{\,n}}{\rho_t\,A_t}\,G\,C_1\,GF\cdot10^{6}\ \ \text{(Eq. 4.47)},$$
+   $$E_{L,y} = \frac{K\,U_p^{\,n}}{\rho_t\,A_t}\,G\,C_1\,GF\,m_p\,C_{unit}\ \ \text{(Eq. 4.48)},$$
    $$E = \frac{K\,U_p^{\,n}}{\rho_t\,A_t}\,G\,C_1\,GF\,M_p\cdot10^{3}\ \ \text{(Eq. 4.49)},\qquad U_p = V_m.$$
 
 O tê não tem $F(\alpha)$ (o impacto é frontal na parede cega). As leituras (D-2026-12-17-2):
@@ -399,8 +403,8 @@ O ângulo $\alpha$ é o da parede cônica com o eixo; o modelo vale para $\alpha
 4. $$U_p = V_{m,2} = V_{m,1}\,\Big(\frac{D_1}{D_2}\Big)^2 \qquad \text{(Eq. 4.52)}$$
 5. o $C_2$ da Eq. 4.53 (a mesma forma da Eq. 4.25);
 6. o $C_{unit}$ da Eq. 4.54;
-7. $$E_{L,m} = \frac{K\,F(\alpha)\,U_p^{\,n}}{\rho_t\,A_t}\,A_{ratio}\,C_2\,GF\cdot10^{6}\ \ \text{(Eq. 4.55)},\qquad
-   E_{L,y} = \frac{K\,F(\alpha)\,U_p^{\,n}}{\rho_t\,A_t}\,A_{ratio}\,C_2\,GF\,m_p\,C_{unit}\ \ \text{(Eq. 4.56)},$$
+7. $$E_{L,m} = \frac{K\,F(\alpha)\,U_p^{\,n}}{\rho_t\,A_t}\,A_{ratio}\,C_2\,GF\cdot10^{6}\ \ \text{(Eq. 4.55)},$$
+   $$E_{L,y} = \frac{K\,F(\alpha)\,U_p^{\,n}}{\rho_t\,A_t}\,A_{ratio}\,C_2\,GF\,m_p\,C_{unit}\ \ \text{(Eq. 4.56)},$$
    $$E = \frac{K\,F(\alpha)\,U_p^{\,n}}{\rho_t\,A_t}\,A_{ratio}\,C_2\,GF\,M_p\cdot10^{3}\ \ \text{(Eq. 4.57)}.$$
 
 $\rho_m$ e o $GF$ são os da linha de montante (o caso). Código: `core/dnv/componentes/reducao.py`.
@@ -415,8 +419,8 @@ O modelo vale para o ângulo da superfície da sonda entre 10° e 90° (típico 
    «F(α) = 1» da tela escolhe a segunda);
 3. o $C_2$ da Eq. 4.59;
 4. o $C_{unit}$ da Eq. 4.60;
-5. $$E_{L,m} = \frac{K\,U_p^{\,n}\,F(\alpha)}{A_t\,\rho_t}\,C_2\cdot10^{6}\ \ \text{(Eq. 4.61)},\qquad
-   E_{L,y} = \frac{K\,U_p^{\,n}\,F(\alpha)}{A_t\,\rho_t}\,C_2\,m_p\,C_{unit}\ \ \text{(Eq. 4.62)}.$$
+5. $$E_{L,m} = \frac{K\,U_p^{\,n}\,F(\alpha)}{A_t\,\rho_t}\,C_2\cdot10^{6}\ \ \text{(Eq. 4.61)},$$
+   $$E_{L,y} = \frac{K\,U_p^{\,n}\,F(\alpha)}{A_t\,\rho_t}\,C_2\,m_p\,C_{unit}\ \ \text{(Eq. 4.62)}.$$
 
 **A vazão de areia pela erosão medida na sonda** (a inversa):
 
@@ -441,7 +445,7 @@ c) um fator mínimo de 2 para a borda de ataque da carcaça, aplicado por cima d
 
 d) a erosão tolerável da carcaça: 10 % da espessura da fita, salvo outra indicação do fabricante.
 
-$$E^{flex} = GF_{carcaça}\cdot E^{curva}\big(D_{min},\,R = \text{MBR}/D_{min},\,GF\big),\qquad GF_{carcaça} \ge 2,$$
+$$E^{\text{flex}} = GF_{\text{carcaça}}\cdot E^{\text{curva}}\big(D_{\min},\,R = \text{MBR}/D_{\min},\,GF\big),\qquad GF_{\text{carcaça}} \ge 2,$$
 
 para as três saídas. A leitura (D-2026-12-17-2, leitura 7, confirmada): o fator da carcaça **multiplica** o resultado
 do modelo de curva, que já leva o $GF$ do arranjo da Tabela 4-2. Com a espessura da fita $t_{fita}$ [mm] e a fração
