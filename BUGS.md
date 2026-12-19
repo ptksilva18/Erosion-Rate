@@ -823,3 +823,83 @@ deu PROVA (63 vigiados: 2 mudados — `core/analises.py`, `core/geometria/primit
   testes de catenária da tela); `gui/graficos/painel.py` e0180b42… (antes da saída do `DO_RISER`).
 - **Os números**: `SUITE: PASS passed=414` no Linux (a régua nova da caixa); a catraca OK (só a tela mudou); a
   captura `arquivos/261219_captura_lista_riser.py` lista com o riser os seis gráficos e desenha a validação.
+
+## §17 — 2026-12-19 — as casas decimais da tela (D-2026-12-19-4)
+
+- **O pedido**: o dono, no roteiro da fase 4: «controle de casas decimais, 3 fica bom para tudo»; o alcance pelo
+  cartão da fase 5: «Tela toda; exato na dica e Copy». Antes, cada número da tela saía em `repr` (17 dígitos).
+- **O que entrou**: `idiomas/numeros.py` (`formatar`: N casas fixas, notação científica com N casas abaixo de 10^−N,
+  o não finito em `repr`; `NumeroTela`, o float que o `Tradutor` embrulha para os textos `{x!r}` saírem com as
+  casas); `Tradutor(lingua, casas)` com `numero()` e `exato()`; `gui/widgets/celulas.py` (a célula com o exato no
+  papel `PAPEL_EXATO`, na dica e no Copy; o `TradutorDuplo`, que escreve o texto da tela e o exato juntos, para a
+  dica dos textos de situação e dos gráficos); o menu View → Decimal places (0 a 10 e «All digits»), gravado nas
+  configurações. As tabelas das janelas e da Results, o Properties (as linhas exatas em paralelo, `valor_exato`), o
+  Messages (a linha guarda o texto exato: Copy, Export e a dica), a legenda e as cotas do desenho usam as casas.
+- **As réguas**: `tests/unit/test_casas_decimais.py` (32: `formatar` à mão, a validação, o tradutor, o menu e a
+  gravação, o Copy exato, o Messages, o arquivo que guarda o float inteiro); as réguas de tela que liam `repr` agora
+  leem o texto com as casas E o exato pela dica (`test_janela_erosao`, `test_janela_choke`, `test_arvore_projeto`,
+  `test_janela_graficos`, `test_janela_principal`, `test_mensagens_lingua_e_colunas`); as da rota e do riser fixam
+  «All digits» para ler ao bit.
+- **As iscas**, UMA vez cada e desfeitas por cópia, o sha256 conferido: (1) a notação científica desligada em
+  `formatar` → 4 CAEM, `idiomas/numeros.py` 2565d0e4…; (2) o exato da célula igual ao texto da tela → 10 CAEM,
+  `gui/widgets/celulas.py` afb9f8b3….
+- **Um achado da régua**: o arquivo guardava d = 0.123456789 como 0.12346 — a caixa de entrada da janela de erosão
+  tem 5 casas (de antes; ela guarda os casos do acervo ao bit). Não é desta mudança: a régua usa 0.15432.
+- **Os números**: `SUITE: PASS passed=446` no Linux; a catraca OK (só a tela mudou); commit `3e35438`.
+
+## §18 — 2026-12-19 — a fase 5: a vista 3D da rota e do riser (D-2026-12-19-5)
+
+- **O que entrou**: `core/geometria/malha3d.py` (o tubo varrido em meia-esquadria: cada vértice do anel de emenda a
+  r dos DOIS eixos, as faces para fora; o tronco, o disco, a esfera) e `core/geometria/cena3d.py` (a cena da rota —
+  a curva como o arco R·D tangente aos trechos quando cabe, a regra simétrica da que não cabe, as marcas da solda, da
+  sonda, do tê e da redução — e a do riser, com o diâmetro de `diametro_riser`); `gui/vista3d/vista3d.py` (os arrays
+  do OpenGL em `dados`, o GLViewWidget, a câmera do isométrico, o PNG) e a caixa de desenho da aba Model com «3D
+  view» na rota e no riser (`DESENHOS_ROTA`, `DESENHOS_RISER`, a escolha lembrada por tipo). A rota passa a receber o
+  caso da base (o D e o D2). `requirements.txt` ganha pyqtgraph e PyOpenGL.
+- **As réguas**: `tests/unit/test_geometria_3d.py` (17, à mão a 1e-12: a base ortonormal destra, o cilindro e o cone,
+  a esfera e o disco, a mitra sem fresta a 60°, o arco de 90° com R = 2 m — tangências, centro, ponto do meio e corda
+  de 5° —, as tangentes e a curva que não cabe, a rota com curva, tê, solda, sonda e redução, a rota sem D, o riser na
+  catenária, por pontos e com a junta redonda, o diâmetro externo); `tests/unit/test_vista3d.py` (6: a rota pela
+  janela principal real — a cena igual à do domínio, cada vértice na cor do seu item, os textos, a legenda, as notas,
+  a escolha lembrada, a troca de língua —, a rota sem base, o riser em 3D, as marcas e os eixos, a distância da
+  câmera à mão, a exportação recusada sem OpenGL). A régua roda «offscreen», que não cria OpenGL: confere os dados,
+  não a imagem.
+- **As iscas**, UMA vez cada e desfeitas por cópia, o sha256 conferido: (1) o sinal de t na mitra trocado → 3 CAEM
+  (a mitra, a rota com curva, o riser na catenária), `core/geometria/malha3d.py` b2d07c26…; (2) a cor de cada peça
+  tirada do item seguinte → 2 CAEM (a rota pela janela e o riser), `gui/vista3d/vista3d.py` 265cab35….
+- **Os achados das capturas** (Xvfb com OpenGL por software; consertados antes da entrega): (a) a linha de centro, as
+  marcas e os eixos com o padrão do pyqtgraph («additive») SOMAVAM a cor ao fundo branco e sumiam; (b) o sombreamento
+  «shaded» do pyqtgraph ilumina por trás (a luz em (1, −1, −1) no espaço da câmera): a face à vista saía quase preta
+  e a cor da perda não se lia — entrou a «lanterna» (`_sombra`, a luz junto do observador, 45 % de ambiente); (c) com
+  o teste de profundidade, o tubo de um pixel cobria a linha de centro aos pedaços (a linha pontilhada no riser) — a
+  linha e as marcas passam por cima, sem o teste; (d) o título dizia «isometric» na vista 3D — entraram
+  `ui.des.titulo_rota_3d` e `ui.des.titulo_riser_3d`. A captura junta a imagem do OpenGL (`grabFramebuffer`) à da
+  janela: o `QWidget.grab` não traz os textos que o pyqtgraph pinta sobre o OpenGL.
+- **Os achados das capturas da JANELA PRINCIPAL real** (`arquivos/261219_captura_fase5.py`, 1500 × 1000, os passos
+  do roteiro; as capturas acima eram da aba Model sozinha): (e) na vista 3D, a legenda e as notas saíam para baixo da
+  área visível da aba Model (a barra de rolagem aparecia e o OpenGL ficava com 968 × 825 numa área de 681 de altura):
+  o `QStackedWidget` dá a MAIOR dica de tamanho entre todas as páginas, e a do desenho 2D escondido (a cena sem a
+  escala do ajuste, até 3/4 da tela) entrava na altura pedida pela aba, que a área rolável seguia — conserto
+  `PilhaVisivel` (`gui/desenhos/vista_modelo.py`: a dica da página à vista, o mínimo funcional nas duas); (f) os
+  textos começavam NO ponto e cobriam a marca do nó e o começo da linha — o texto passa a ficar 8 px à direita e 6 px
+  acima do ponto, na tela (`_classe_texto`, `DESLOCAMENTO_TEXTO`); (g) a esfera do ajuste era a da caixa da cena SEM
+  os eixos, que ficam recuados no canto: numa vista baixa e larga os eixos saíam cortados embaixo — a esfera passa a
+  conter os eixos (`dados`); (h) o ajuste era feito antes do layout final, com a vista no tamanho velho: o riser da
+  catenária saía cortado em cima e no fundo — a vista AJUSTADA refaz o ajuste a cada tamanho novo até o primeiro
+  gesto do usuário (o clique, a roda, uma tecla: `vigiar`, `GESTOS_DO_USUARIO`); depois disso a câmera dele fica.
+- **As réguas dos achados**: em `test_rota_em_3d_pela_janela`, a dica da pilha é a da vista 3D e a aba Model não rola
+  (a régua CAIU antes do conserto: 1045 × 160 contra 318 × 45); `test_ajuste_refeito_ao_mudar_de_tamanho_ate_o_gesto`
+  (um widget no lugar do GLViewWidget guarda as câmeras: o ajuste refeito no tamanho novo, à mão pela
+  `distancia_ajustada`; o clique e a tecla param de refazer; «Ajustar» volta a vigiar); a esfera com os eixos em
+  `test_dados_marcas_e_textos`. O texto deslocado só se vê na imagem (offscreen não tem OpenGL): conferido nas
+  capturas.
+- **As iscas**, UMA vez e desfeitas por cópia, o sha256 conferido: (3) a dica da pilha de volta à do
+  `QStackedWidget` e o ramo do tamanho novo desligado → 2 CAEM (a rota pela janela e o ajuste refeito),
+  `gui/desenhos/vista_modelo.py` ee93c080…, `gui/vista3d/vista3d.py` b8fff19f….
+- **Visto e não mexido** (de antes, fora desta fase): no Properties do riser, os rótulos longos («Height of the top
+  above the seabed h») alargam a coluna dos rótulos e, a 1500 px, os valores ficam à direita, alcançados pela barra
+  horizontal (a regra do BUGS.md §12, o valor longo não se corta).
+- **Os números**: `SUITE: PASS passed=469` no Linux; a catraca PROVA (os dois módulos novos do domínio, a referência
+  IDÊNTICA; o win32 fica pendente para o dono registrar); o commit do domínio `ba2c349` conferido numa cópia limpa
+  (463 passam, a catraca OK); o da tela `2410bbe`. Depois dos achados (e)–(h): `SUITE: PASS passed=470`, a catraca
+  OK, a varredura LIMPA (220 arquivos); o commit `c9c16aa`.

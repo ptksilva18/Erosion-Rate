@@ -93,4 +93,8 @@ Charts (BUGS.md §14, `docs/handoffs/HANDOFF_2026-12-19_fase4.md`); por cima, de
 com o caso que governa (`ResultadoRiser.caso_governante`), e o controle de casas decimais marcado para a fase 5
 (BUGS.md §15, `docs/handoffs/HANDOFF_2026-12-19_graficos_riser.md`); por cima, a caixa Chart só com os gráficos que
 valem para a análise selecionada (D-2026-12-19-3, `POR_SELECAO` em `gui/graficos/painel.py`; BUGS.md §16,
-`docs/handoffs/HANDOFF_2026-12-19_lista_graficos.md`, o mais recente).
+`docs/handoffs/HANDOFF_2026-12-19_lista_graficos.md`; publicada, GitHub `51c69b5`); por cima, a fase 5: as casas
+decimais da tela (D-2026-12-19-4: View → Decimal places, 3 por padrão, o exato na dica e no Copy; `idiomas/numeros.py`,
+`gui/widgets/celulas.py`; BUGS.md §17) e a vista 3D da rota e do riser na aba Model (D-2026-12-19-5:
+`core/geometria/malha3d.py`, `cena3d.py`, `gui/vista3d/vista3d.py` com pyqtgraph.opengl; BUGS.md §18), o que fecha
+as cinco fases do plano da janela principal (`docs/handoffs/HANDOFF_2026-12-19_fase5.md`, o mais recente).

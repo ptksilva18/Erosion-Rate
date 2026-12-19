@@ -230,6 +230,8 @@
   é explícita: «formato 2 não suportado»); o nome automático numera pela ordem do tipo na cadeia e muda se uma
   análise de cima sai; as mensagens valem só na sessão (exportam-se, não vão ao projeto).
 - **Supersede**: nenhuma.
+- **Supersedida em parte** pela D-2026-12-19-4 (itens 5 e 6: os números na TELA saem com as casas escolhidas; o
+  `repr` fica na dica, no Copy e no Export).
 
 ## D-2026-12-18-6 — a rota (fase 3): as leituras de modelagem da análise de rota — W5, a confirmar
 
@@ -390,11 +392,82 @@
   validação; uma rota — as barras por componente e a validação; um riser — o raio e a perda ao longo, a
   sensibilidade, a vida, o F(α) e a validação. O gráfico escolhido fica quando está na lista nova; senão, o
   primeiro dela (com o riser, as regras da D-2026-12-19-2 para o raio). Os gráficos e os números não mudam.
-- **As leituras do programa — W5, a confirmar**:
+- **As leituras do programa — CONFIRMADAS pelo dono** (as três marcadas «[ok ]» na Parte C do roteiro,
+  `docs/sessions/ROTEIRO_VALIDACAO_UI_2026-12-19_lista_graficos_RESULTADO.md`, publicado 2026-12-19 11:35 UTC):
   1. Tirar da lista, e não fazer a rota desenhar algo com o riser: um riser não tem componentes de rota; a perda ao
      longo do riser é o gráfico dele.
   2. A validação (os ensaios medidos) fica em todas as listas: ela não depende da análise selecionada.
   3. Com uma rota selecionada, a sensibilidade, a vida e o F(α) saem da lista (cada componente da rota tem o seu
      caso; escolher um deles seria outra decisão).
 - **O que ela PROÍBE**: um gráfico na lista que, com aquela seleção, só mostra «selecione outra análise».
+- **Supersede**: nenhuma.
+
+## D-2026-12-19-4 — as casas decimais da tela: 3 por padrão, o valor exato na dica e no Copy
+
+- **O contexto**: até aqui a tela mostrava todo número em `repr` (os 17 dígitos que o float guarda: «0.014213562373095
+  049»). O dono pediu, no roteiro da fase 4, o controle das casas decimais para a fase 5 (D-2026-12-19-2, item 3).
+- **A palavra do dono** (na letra): «controle de casas decimais, 3 fica bom para tudo, entra na próxima fase junto
+  com a sequencia» (2026-12-19 10:51 UTC); «VAMOS PARA FASE 5» (11:37 UTC); no cartão «Onde vale o controle de casas
+  decimais (padrão 3)?» escolheu «Tela toda; exato na dica e Copy» (11:37 UTC): as tabelas, o Properties, o Messages
+  e as cotas do desenho com N casas (o menu View, de 0 a 10); abaixo de 0.001, a notação científica (1.234e-05); a
+  dica (passar o mouse) e o Copy dão o valor exato; os arquivos guardam tudo.
+- **A decisão**: View → Decimal places, de 0 a 10, 3 por padrão (`idiomas/numeros.py`, `CASAS_PADRAO`). Todo número
+  float que a tela ESCREVE (as tabelas das janelas e da aba Results, o Properties, o Messages, a legenda e as cotas do
+  desenho, os textos de situação e dos gráficos) sai com N casas fixas; um número diferente de zero com |x| < 10^−N
+  sai em notação científica com N casas na mantissa (a regra que o cartão mostrou com N = 3). O valor exato (`repr`)
+  fica na dica, no Copy (Ctrl+C e o menu de contexto) e no Copy/Export do Messages. A escolha mora nas configurações
+  do usuário (como a língua), não no projeto; o arquivo do projeto e as contas guardam o float inteiro.
+- **As leituras do programa — W5, a confirmar**:
+  1. As caixas de ENTRADA das janelas não mudam: elas mostram o que foi digitado, com as casas próprias delas (uma
+     caixa de N casas arredondaria o valor que o usuário digitou).
+  2. O menu ganha a opção «All digits (exact value)»: a tela inteira volta ao `repr` (o comportamento anterior), para
+     quem quiser ler o número inteiro sem passar o mouse.
+  3. O separador decimal é sempre o ponto, nas três línguas (como era): o Copy cola o mesmo número em qualquer língua.
+  4. Uma contagem (o número de pontos, o nó, o caso) não ganha casas: é inteira.
+  5. Uma janela já aberta fica com as casas (e a língua) de quando abriu; a mudança vale na próxima vez que ela abrir.
+  6. Os números dos eixos dos gráficos seguem a escala do matplotlib (os marcadores do eixo não são dado); os textos
+     dos gráficos seguem as casas escolhidas.
+- **O que ela PROÍBE**: arredondar o valor guardado, o arquivo ou a conta pela escolha da tela; um número na tela sem
+  o exato na dica e no Copy; formatar número no texto da língua (`:.3f` num texto de `idiomas/`: a regra de
+  `AVISOS-ARREDONDAM` continua, o texto leva `{x!r}` e o tradutor escreve com as casas).
+- **As consequências aceitas**: a tela não mostra mais, por padrão, a diferença de último bit entre dois números; quem
+  confere ao bit usa a dica, o Copy ou «All digits».
+- **Supersede**: em parte a D-2026-12-18-5, itens 5 e 6 (os números do Properties e do Messages em `repr` NA TELA): o
+  `repr` passa à dica, ao Copy e ao Export.
+
+## D-2026-12-19-5 — a vista 3D da rota e do riser (fase 5)
+
+- **O contexto**: a última fase do plano da janela principal (`JANELA-FASES-3-A-5`): «3D da rota e do riser, tubos
+  coloridos pela erosão, girar e aproximar, a mesma geometria do 8 e do 10» (o plano), com pyqtgraph.opengl (a
+  biblioteca recomendada no plano para a fase 5).
+- **A palavra do dono** (na letra): «VAMOS PARA FASE 5» (2026-12-19 11:37 UTC).
+- **A decisão**: a caixa ao lado do título da aba Model oferece, na rota, «Isometric» e «3D view» e, no riser,
+  «Profile», «Cross-section» e «3D view» (a escolha é lembrada por tipo de análise). A vista 3D desenha a cena do
+  domínio (`core/geometria/cena3d.py`, `malha3d.py`) com os mesmos nós e pontos do isométrico e do perfil, cada peça
+  na cor da perda do seu item (a mesma escala dos desenhos 2D); girar, mover e aproximar com o mouse; «Fit view»
+  volta à linha inteira vista da direção do isométrico; exporta PNG. Nenhum número de erosão muda (catraca PROVA).
+- **As leituras do programa — W5, a confirmar**:
+  1. O nó da rota é o ponto onde as linhas de centro dos trechos se cruzam (o vértice, como no isométrico). A curva é
+     desenhada como o arco de raio R·D tangente aos dois trechos (a tangente T = R·D·tan(δ/2) encurta cada trecho),
+     em cordas de no máximo 5°.
+  2. Uma curva que não cabe no trecho com o próprio R (as tangentes das duas pontas somam mais que o comprimento, com
+     TODAS as curvas no seu R: a regra é simétrica, sem escolher qual encolher) é desenhada como canto e uma nota diz
+     os nós; a conta usa o R como foi dado. Não vira aviso no Messages (a conta não depende da geometria da curva).
+  3. O tubo tem o diâmetro VERDADEIRO na escala dos comprimentos, sem exagero: na rota, o D interno da base; no riser,
+     o externo das camadas (D + 2·Σt) ou, sem camadas, o D da base — a legenda diz qual. Para a linha não sumir numa
+     rota longa, a linha de centro, na mesma cor, tem largura fixa na tela (3 pixels) e fica por cima do tubo.
+  4. A solda e a sonda são um colar (raio 1.25·D/2, comprimento 0.25·D); o tê cego ganha o lado fechado (um toco de
+     1 D tampado, na direção do trecho que chega); a redução é um tronco de cone de 1 D, de D a D2. São marcas de
+     tamanho esquemático (uma nota diz), como a junta do isométrico.
+  5. No riser, dois trechos seguidos emendam em meia-esquadria até 90° de deflexão; acima disso (um ponto que vira
+     para trás), a junta redonda (uma esfera de raio D/2). Na catenária, o fundo é a grade no plano do TDP.
+  6. Sem a análise de erosão base (sem o D), só a linha de centro; sem OpenGL na tela, um aviso no lugar da imagem
+     (o 2D e a legenda mostram os mesmos dados). A vista 3D exporta só PNG (não há forma vetorial).
+  7. Os textos do 3D (os números dos nós, o topo, o TDP, os eixos) não se arrastam: o arranjo continua só no 2D.
+  8. Enquanto a vista é a do «Fit view» (nenhum giro, movimento, zoom ou tecla depois), mudar o tamanho da janela ou
+     dos painéis refaz o ajuste; depois de um gesto do usuário, a câmera dele fica (BUGS.md §18 h).
+- **O que ela PROÍBE**: exagerar o diâmetro ou distorcer uma escala sem dizer; uma coordenada calculada na tela (toda
+  coordenada nasce em `core/geometria/`); mudar o R da conta por causa do desenho.
+- **As consequências aceitas**: numa rota de quilômetros o tubo só aparece de perto (a linha de centro mostra o
+  traçado e as cores); a perspectiva não mede (as medidas estão na legenda e no isométrico).
 - **Supersede**: nenhuma.

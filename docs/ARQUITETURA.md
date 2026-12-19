@@ -8,7 +8,7 @@
 | `core/dnv/` | os modelos da DNV-RP-O501, UM assunto por módulo (ver «O domínio da erosão» abaixo) | cada equação com o número dela no docstring; avisos e erros como CHAVES (`core/dnv/avisos.py`), nunca texto |
 | `core/geometria/` | os DESENHOS do componente como dados: primitivas (linha, arco, círculo, polígono, seta, marca, cota, cota de ângulo), em metros e radianos, uma legenda de chaves e as notas; um módulo por componente em `core/geometria/componentes/`, o despacho em `desenho_componente.py` | ⛔ Qt aqui (a tela só pinta); toda coordenada vem do `Caso` e da mesma geometria da norma, refeita à mão na régua `tests/unit/test_geometria.py`; o que não é cotado é esquemático e a nota diz |
 | `idiomas/` | os textos da tela em pt, en e es (`idiomas/pt.py`, `en.py`, `es.py`), uma chave por texto; `Tradutor` | ⛔ texto de tela fora daqui; ⛔ import de interface (régua `test_camadas.py`); as três línguas com as mesmas chaves e campos (régua `test_idiomas.py`) |
-| `gui/` | a interface: `gui/main.py` (a janela principal), `gui/dialogs/` (as janelas), `gui/widgets/` (as peças partilhadas), `gui/desenhos/` (a cena do Qt que pinta um `Desenho` e a vista da aba Model), `gui/graficos/` (a tela do matplotlib, um módulo por gráfico e o painel da aba Charts) | ⛔ conta de domínio aqui; uma peça partilhada existe UMA vez; os pontos de um gráfico vêm prontos do domínio (`core/dnv/sensibilidade.py`, `core/dnv/vida.py`) |
+| `gui/` | a interface: `gui/main.py` (a janela principal), `gui/dialogs/` (as janelas), `gui/widgets/` (as peças partilhadas), `gui/desenhos/` (a cena do Qt que pinta um `Desenho` e a vista da aba Model), `gui/vista3d/` (a vista 3D da aba Model, sobre a cena de `core/geometria/cena3d.py`), `gui/graficos/` (a tela do matplotlib, um módulo por gráfico e o painel da aba Charts) | ⛔ conta de domínio aqui; uma peça partilhada existe UMA vez; os pontos de um gráfico vêm prontos do domínio (`core/dnv/sensibilidade.py`, `core/dnv/vida.py`) |
 | `scripts/` | os portões e as ferramentas: o vigia, o push gate, a catraca, o censo, o alcance, o acervo, o pré-portão, a varredura | ⛔ produto aqui |
 | `scripts/gates/` | as réguas numéricas de portão (`gate_*.py`, uma linha `nome = valor` por número, repr) | determinísticas |
 | `tests/unit/` | as réguas (pytest) — as de tela abrem a janela principal real | ⛔ teste que sai da suíte; ⛔ `skip`/`xfail` sem decisão |
@@ -64,12 +64,14 @@
   métodos isolados (`_pedir_nome`, `_confirmar_apagar`) para as réguas.
 - **Properties** (`gui/widgets/propriedades.py`): o resumo da análise selecionada em molduras — a análise (tipo,
   nome, estado, motivo), as entradas (os rótulos e as unidades da janela dela), os resultados, os avisos do último
-  cálculo e a cadeia —, números em `repr`, com os botões Edit inputs… e Recalculate; a raiz mostra o projeto. A
+  cálculo e a cadeia —, números com as casas da tela (o exato na dica e no Copy, D-2026-12-19-4), com os botões
+  Edit inputs… e Recalculate; a raiz mostra o projeto. A
   entrada só se edita na janela da análise (um lugar só).
 - **Messages** (`gui/widgets/mensagens.py`): UMA lista com o registro, os avisos e os erros (de entrada, de cálculo,
   de arquivo), cada linha com a hora, a gravidade, a análise de origem e o texto; filtro por gravidade, Copy,
   Export… (UTF-8, tabulação, LF) e Clear; clicar numa linha com origem seleciona a análise. Os avisos de UM
-  cálculo saem cada um UMA vez. Os números de aviso e de erro vão em `repr` (sem `:g`; régua `test_idiomas.py`).
+  cálculo saem cada um UMA vez. Os textos de aviso e de erro levam `{x!r}` (sem `:g`; régua `test_idiomas.py`) e o
+  tradutor os escreve com as casas da tela; a linha guarda o texto exato (Copy, Export e a dica).
   Cada linha é guardada como chave e campos (`gui/widgets/textos.py`: `Chave`, `Lista`, `NomeAnalise`, o nome da
   hora da mensagem) e se escreve de novo quando a língua muda; só o texto de fora (o erro do sistema operacional)
   fica como veio. As colunas da hora, da gravidade e da origem nascem na largura do texto e se arrastam; o duplo
@@ -78,9 +80,27 @@
   texto (o Messages, a legenda da Model, a grandeza na Results e na janela de erosão) usa o `DelegadoSemQuebra` e a
   `largura_coluna`, medida pelo programa com o recuo que o estilo usa ao desenhar — nunca só a dica do Qt
   (`ResizeToContents`, `resizeColumnsToContents`), que no Windows do dono ficou abaixo do texto.
+- **As casas decimais da tela** (D-2026-12-19-4, BUGS.md §17): View → Decimal places (0 a 10, 3 por padrão, ou «All
+  digits»), nas configurações do usuário. `idiomas/numeros.py` (`formatar`, `NumeroTela`) e o `Tradutor(lingua,
+  casas)` (`numero`, `exato`): todo float que a tela escreve sai com as casas; abaixo de 10^−N, em notação
+  científica. `gui/widgets/celulas.py` é a peça ÚNICA da célula de número: o texto da tela e o exato (`PAPEL_EXATO`,
+  a dica, o Copy por Ctrl+C e pelo menu de contexto); `TradutorDuplo` escreve o texto e o exato juntos para a dica
+  dos textos de situação. As caixas de entrada das janelas não mudam. O arquivo e as contas guardam o float inteiro.
 - Os resultados ficam PRONTOS e SELECIONÁVEIS: escolhe-se a variável no combobox; a tabela (e, depois, o gráfico) mostra.
 - **Model** (`gui/desenhos/vista_modelo.py`): o desenho da análise de erosão SELECIONADA (não precisa calcular), a legenda
-  (grandeza, `repr` do valor, unidade) e as notas; ajuste, zoom pela roda, arraste, exportação PNG/SVG/PDF.
+  (grandeza, o valor com as casas da tela e o exato na dica, unidade) e as notas; ajuste, zoom pela roda, arraste,
+  exportação PNG/SVG/PDF. A caixa ao lado do título escolhe o desenho da rota (`DESENHOS_ROTA`: o isométrico ou a
+  vista 3D) e do riser (`DESENHOS_RISER`: o perfil, a seção ou a vista 3D), lembrada por tipo; o desenho 2D e a vista
+  3D dividem o lugar (`PilhaVisivel`: a dica de tamanho é a da página À VISTA — a do `QStackedWidget`, a maior de
+  todas, esticava a aba para baixo da área visível; BUGS.md §18 e).
+- **A vista 3D** (fase 5, D-2026-12-19-5, BUGS.md §18): o domínio monta a cena sem Qt — `core/geometria/malha3d.py`
+  (o tubo varrido em meia-esquadria, o tronco, o disco, a esfera) e `core/geometria/cena3d.py` (`cena_rota` com o D
+  e o D2 da base; `cena_riser` com `diametro_riser`; cada peça com o `item` dos desenhos 2D, para a cor). A tela:
+  `gui/vista3d/vista3d.py` — `dados` (os arrays do OpenGL, o que a régua confere), o `GLViewWidget` do
+  pyqtgraph.opengl (a malha com a lanterna `_sombra`; a linha de centro e as marcas por cima, em pixels; os textos;
+  os eixos; a grade do fundo), `ajustar` (a câmera do isométrico, a esfera da cena e dos eixos; refeito a cada
+  tamanho novo até o primeiro gesto do usuário, `vigiar`) e o PNG. Sem OpenGL (`gl_disponivel`, a
+  plataforma «offscreen» das réguas), o aviso no lugar da imagem. ⛔ coordenada calculada na tela.
   **Charts** (`gui/graficos/painel.py`): sensibilidade, perda acumulada e vida, F(α), e os ensaios de validação
   (`core/dnv/validacao.py`, o único gráfico que não usa o caso do projeto); calcula no **Draw**; o
   matplotlib desenha dentro de `rc_context(ESTILO)` (`gui/graficos/tela.py`), sem mexer no estado global. As duas
@@ -177,7 +197,8 @@ core/geometria/ ── primitivas.py · trechos.py · desenho_componente.py (o d
 ```
 
 - Uma conta devolve um `Resultado`: E_L,m [mm/ton] sempre; E_L,y [mm/ano] com a carga de areia; E [mm] com a
-  carga total; os intermediários (valor, unidade, equação) e os avisos (chaves). A tela mostra tudo em `repr`.
+  carga total; os intermediários (valor, unidade, equação) e os avisos (chaves). A tela mostra tudo com as casas
+  escolhidas e o `repr` na dica e no Copy (D-2026-12-19-4).
 - Os avisos nunca param a conta (fora da Tabela 4-1, ângulo fora da faixa de validade); `ErroEntrada` para.
 - As leituras da norma onde ela é ambígua: D-2026-12-17-2. O oráculo e o acervo: D-2026-12-17-3.
 - A janela `gui/dialogs/erosao.py` (Tools → New erosion analysis…, ou Edit inputs… numa análise de erosão; edita

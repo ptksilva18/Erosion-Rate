@@ -18,6 +18,14 @@
 - A caixa Chart lista só os gráficos que funcionam com a análise selecionada (D-2026-12-19-3): com o riser não
   aparece mais a rota em branco, com uma análise de erosão não aparecem os do riser e o da rota, com uma rota só as
   barras e a validação. As duas leituras dos gráficos do riser foram confirmadas pelo dono.
+- As casas decimais da tela (D-2026-12-19-4): View → Decimal places, de 0 a 10 (3 por padrão) ou todos os dígitos;
+  as tabelas, o Properties, o Messages, a legenda e as cotas saem com as casas escolhidas, abaixo da última casa em
+  notação científica; o valor exato fica na dica, no Copy e no Export do Messages; as contas e o arquivo guardam o
+  número inteiro. As três leituras da caixa Chart por seleção foram confirmadas pelo dono.
+- A fase 5 da janela principal, a vista 3D (D-2026-12-19-5): na aba Model, a rota e o riser em 3D (a caixa ao lado
+  do título), em escala verdadeira, cada peça na cor da perda, as curvas com o raio R·D tangentes aos tubos, girar,
+  mover e aproximar com o mouse, Fit view e PNG. As dependências novas: pyqtgraph e PyOpenGL. Nenhum número de
+  erosão mudou (MODEL_VERSION 2).
 
 ## 2026-12-18
 - A persistência completa: a gravação atômica e a leitura estrita do projeto, a pergunta antes de descartar
