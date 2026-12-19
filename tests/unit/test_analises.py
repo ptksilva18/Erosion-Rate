@@ -19,10 +19,12 @@ def _erosao(**campos) -> an.Analise:
     return an.nova(an.TIPO_EROSAO, Caso(**campos).para_dict())
 
 
-def test_registro_tem_os_tres_tipos():
-    """A rota (fase 3) entrou como mais uma linha do registro, a única com base (D-2026-12-18-5, item 1)."""
-    assert set(an.TIPOS) == {an.TIPO_EROSAO, an.TIPO_CHOKE, an.TIPO_ROTA} == {"erosao", "choke_abertura", "rota"}
-    assert [k for k, tipo in an.TIPOS.items() if tipo.base] == ["rota"]
+def test_registro_tem_os_quatro_tipos():
+    """A rota (fase 3) e o riser flexível (fase 4) entraram como mais linhas do registro, as duas com base
+    (D-2026-12-18-5, item 1)."""
+    assert set(an.TIPOS) == {an.TIPO_EROSAO, an.TIPO_CHOKE, an.TIPO_ROTA, an.TIPO_RISER} == \
+        {"erosao", "choke_abertura", "rota", "riser"}
+    assert [k for k, tipo in an.TIPOS.items() if tipo.base] == ["rota", "riser"]
     with pytest.raises(ValueError):
         an.nova("cfd", {})
 

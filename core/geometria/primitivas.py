@@ -113,12 +113,16 @@ class Junta:
 @dataclass(frozen=True)
 class Rotulo:
     """Um texto curto num ponto: a chave do texto (idiomas/) e os campos dele (o número do nó, o nome do eixo).
-    `ident` (não vazio): o texto pode ser arrastado na tela, preso ao ponto por uma linha de chamada (o arranjo)."""
+    `ident` (não vazio): o texto pode ser arrastado na tela, preso ao ponto por uma linha de chamada (o arranjo).
+    `afastamento` (dx, dy) [m do papel]: o lugar AUTOMÁTICO do texto, longe do ponto (a seção do riser: os nomes das
+    camadas fora do círculo, cada um ligado à sua camada pela linha de chamada); (0, 0) = no ponto. O arranjo do
+    usuário, quando há, vale no lugar dele."""
 
     ponto: Ponto
     chave: str
     campos: tuple[tuple[str, object], ...] = ()
     ident: str = ""
+    afastamento: tuple[float, float] = (0.0, 0.0)
 
 
 @dataclass(frozen=True)

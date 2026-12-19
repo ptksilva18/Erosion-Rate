@@ -450,6 +450,17 @@ TEXTOS: dict[str, str] = {
                                    "probe reading should not be used.",
     "aviso.flexivel_r_maximo": "Radius of curvature of {valor!r} diameters is above {maximo!r}: the elbow "
                                "model is not applicable to the flexible pipe.",
+    "aviso.riser.r_abaixo_mbr": "The profile has a radius of curvature of {r!r} m at point {ponto} (s = {s!r} m), "
+                                "smaller than the design MBR of {mbr!r} m used in the calculation.",
+    "aviso.riser.r_do_perfil": "The local radius of the profile was chosen for the calculation. The calculation "
+                               "reference asks for the minimum bending radius in operation, also considering dynamic "
+                               "behaviour; the design MBR is the conservative value.",
+    "aviso.riser.catenaria_estatica": "Static catenary: no bending stiffness, no current, no vessel motion, no "
+                                      "dynamics, flat seabed. It is a reference profile, not a global analysis.",
+    "aviso.riser.r_acima_mbr": "The smallest radius of the profile ({r!r} m) is larger than the design MBR "
+                               "({mbr!r} m): the loss is smaller than with the design MBR (less conservative).",
+    "aviso.riser.r_acima_50d": "{n} points have a radius of curvature above {maximo!r} diameters (up to {maior!r}): "
+                               "the elbow model is not applicable to the flexible pipe there.",
     "aviso.choke_incerteza": "The choke gallery model is not more accurate than a factor of ±{fator!r} on the "
                              "predicted erosion rate.",
     "aviso.choke_vc_fora": "Throttling velocity {valor!r} m/s is above the guidance table ({maximo!r} m/s).",
@@ -572,6 +583,127 @@ TEXTOS: dict[str, str] = {
     "des.nota.rota_cores": "Colour: annual loss of each component, from the lowest (blue) to the highest (red) of "
                            "this route; the exact values are in the legend.",
     "des.nota.rota_sem_cor": "Not calculated: the components are drawn without the loss colour.",
+    # ---- the flexible riser (profile, cross-section, radius and loss along the riser) ----
+    "ui.acao.riser": "New flexible riser analysis…",
+    "ui.analise.tipo.riser": "Flexible riser",
+    "ui.riser.titulo": "Flexible riser",
+    "ui.riser.grupo.base": "Base",
+    "ui.riser.base": "Base erosion analysis:",
+    "ui.riser.sem_base": "The project has no flexible pipe erosion analysis yet: create one with Tools → New erosion "
+                         "analysis… and the component Flexible pipe. It gives the riser its inner diameter, design "
+                         "minimum bend radius, flow, sand and carcass.",
+    "ui.riser.nota_base": "Taken from the base erosion analysis: the minimum inner diameter of the carcass D, the "
+                          "design minimum bend radius in operation (MBR), the flow, the sand, the carcass factor and "
+                          "the strip thickness. The base must be a flexible pipe erosion analysis.",
+    "ui.riser.grupo.perfil": "Profile",
+    "ui.riser.fonte": "Profile source:",
+    "ui.riser.fonte.pontos": "Points (table or CSV file)",
+    "ui.riser.fonte.catenaria": "Static catenary",
+    "ui.riser.nota_pontos": "Points in metres from the top to the bottom: x and y horizontal, z up; decimal point, "
+                            "no thousands separator. The radius of curvature at each inner point is that of the "
+                            "circle through it and its two neighbours; the first and the last point have no radius. "
+                            "A CSV file has the header x, y, z.",
+    "ui.riser.h": "Height of the top above the seabed h:",
+    "ui.riser.theta": "Top angle from the vertical θ:",
+    "ui.riser.passo": "Point spacing along the riser Δs:",
+    "ui.riser.nota_catenaria": "Static catenary from the top to the touchdown point (TDP) on a flat seabed, tangent "
+                               "to the seabed at the TDP: the catenary parameter is a = h·sin θ/(1 − sin θ), and the "
+                               "smallest radius, a, is at the TDP. Points every Δs along the riser from the TDP, "
+                               "plus the top. Decimal point, no thousands separator.",
+    "ui.riser.r_do_perfil": "Use the local radius of the profile in the calculation (instead of the design MBR)",
+    "ui.riser.nota_r": "By default the calculation uses the design minimum bend radius of the base analysis, the "
+                       "conservative value, the same along the whole riser. Ticked, each point with a finite radius "
+                       "is calculated with its own radius and the point with the highest annual loss governs; the "
+                       "warnings say where the profile radius is smaller or larger than the design MBR.",
+    "ui.riser.grupo.secao": "Cross-section (drawing only)",
+    "ui.riser.nota_secao": "Layers from the inside out, each with the thickness you type: the section is drawn from "
+                           "the inner diameter D of the base outwards. No thickness is assumed, and the layers do "
+                           "not enter the calculation.",
+    "ui.riser.col.ponto": "Point",
+    "ui.riser.col.s": "s [m]",
+    "ui.riser.col.r": "R [m]",
+    "ui.riser.col.e_ly": "E_L,y",
+    "ui.riser.col.camada": "Layer",
+    "ui.riser.col.espessura": "Thickness [mm]",
+    "ui.riser.adicionar_ponto": "Add point",
+    "ui.riser.inserir_ponto": "Insert point",
+    "ui.riser.remover_ponto": "Remove point",
+    "ui.riser.adicionar_camada": "Add layer",
+    "ui.riser.inserir_camada": "Insert layer",
+    "ui.riser.remover_camada": "Remove layer",
+    "ui.riser.importar_titulo": "Import riser points",
+    "ui.riser.csv_lido": "{n} points read from {caminho}.",
+    "ui.riser.r_local": "Local radius of the profile",
+    "ui.riser.r_mbr": "Design MBR of the base",
+    "ui.riser.resumo_mbr": "Design MBR: annual loss of {taxa!r} mm/year, the same along the whole riser.",
+    "ui.riser.resumo_local": "Local radius: highest annual loss of {taxa!r} mm/year at point {ponto} (s = {s!r} m, "
+                             "R = {r!r} m).",
+    "ui.riser.resumo_sem_taxa": "No annual loss: the base analysis has no sand rate (the loss per ton of sand is "
+                                "in the Results tab).",
+    "ui.riser.prop.n_pontos": "Number of points",
+    "ui.riser.prop.camada": "Layer {n}",
+    "ui.riser.res.saidas_ponto": "Outputs at the governing point {ponto}",
+    "ui.riser.res.ponto": "Point {ponto} (s = {s!r} m, R = {r!r} m)",
+    "camada.carcaca": "Carcass",
+    "camada.barreira_pressao": "Inner pressure sheath",
+    "camada.armadura_pressao": "Pressure armour",
+    "camada.armadura_tracao": "Tensile armour",
+    "camada.fita_antidesgaste": "Anti-wear tape",
+    "camada.isolamento": "Insulation",
+    "camada.capa_externa": "Outer sheath",
+    "ui.des.riser.perfil": "Profile",
+    "ui.des.riser.secao": "Cross-section",
+    "ui.des.riser.sem_base": "The cross-section needs the base erosion analysis (its inner diameter D).",
+    "ui.des.titulo_riser": "Flexible riser — profile",
+    "ui.des.titulo_secao": "Flexible riser — cross-section",
+    "ui.des.nota_arrastar_riser": "Drag a text or a dimension line to move it: a text stays tied to its point by a "
+                                  "dashed line. Reset layout puts everything back. The layout is saved with the "
+                                  "project and changes no calculation.",
+    "ui.graf.tipo.riser_raio": "Riser: radius of curvature along the riser",
+    "ui.graf.tipo.riser_perda": "Riser: annual loss along the riser",
+    "ui.graf.sem_riser": "Select a calculated flexible riser analysis to see the radius and the loss along the riser.",
+    "ui.graf.riser.s": "Length along the riser from the top s [m]",
+    "ui.graf.riser.r": "Radius of curvature R [m]",
+    "ui.graf.riser.mbr": "Design MBR",
+    "ui.graf.riser.mbr_texto": "Design MBR of the base: {mbr!r} m.",
+    "ui.graf.riser.r_min_texto": "Smallest radius of the profile: {r!r} m at point {ponto} (s = {s!r} m).",
+    "ui.graf.riser.sem_raio": "No point of the profile has a finite radius of curvature (straight profile).",
+    "ui.graf.riser.perda_mbr": "Design MBR: one annual loss along the whole riser, {taxa!r} mm/year.",
+    "ui.graf.riser.perda_texto": "Highest annual loss: {taxa!r} mm/year at point {ponto} (s = {s!r} m, R = {r!r} m).",
+    "des.cota.h_riser": "h",
+    "des.cota.x_riser": "X",
+    "des.cota.d_min": "D",
+    "des.riser.topo": "Top",
+    "des.riser.tdp": "TDP",
+    "des.riser.fim": "Bottom",
+    "des.riser.r_min": "R min = {r!r} m",
+    "des.riser.tdp_r_min": "TDP · R min = {r!r} m",
+    "des.riser.fim_r_min": "Bottom · R min = {r!r} m",
+    "des.leg.riser.comprimento_arco": "Riser length from the top to the TDP (arc)",
+    "des.leg.riser.a": "Catenary parameter a (the smallest radius, at the TDP)",
+    "des.leg.riser.alcance": "Horizontal distance from the top to the TDP X",
+    "des.leg.riser.comprimento_poligonal": "Riser length (sum of the chords between the points)",
+    "des.leg.riser.r_min": "Smallest radius of curvature of the profile",
+    "des.leg.riser.s_r_min": "Position of the smallest radius from the top s",
+    "des.leg.riser.d_min": "Minimum inner diameter of the carcass D",
+    "des.leg.riser.d_externo": "Outer diameter (D + 2 × the layers)",
+    "des.leg.riser.mbr": "Design minimum bend radius (MBR) of the base",
+    "des.leg.riser.r_conta": "Radius used in the calculation",
+    "des.leg.riser.governa": "governing point",
+    "des.nota.riser_desenvolvido": "Developed view: the horizontal axis is the horizontal distance along the riser "
+                                   "from the top, the vertical axis is the height z; a profile that turns in plan is "
+                                   "shown unrolled.",
+    "des.nota.riser_catenaria": "Static catenary: the radius at each point is that of the catenary itself, "
+                                "R = (a² + s²)/a, with s the arc length from the TDP.",
+    "des.nota.riser_menger": "Points: the radius at each inner point is that of the circle through it and its two "
+                             "neighbours; the first and the last point have none.",
+    "des.nota.secao_usuario": "Layer thicknesses typed by the user, drawn to scale; they do not enter the "
+                              "calculation.",
+    "des.nota.riser_cores": "Colour: annual loss of each point calculated with its own radius, from the lowest "
+                            "(blue) to the highest (red); each segment takes the colour of its lower point. The exact "
+                            "values are in the Results tab.",
+    "des.nota.riser_sem_cor": "Without colour: not calculated, or calculated with the design MBR (one loss for the "
+                              "whole riser).",
     "erro.base.sem_base": "Choose the base erosion analysis.",
     "erro.base.uma_so": "The analysis must depend on exactly one base analysis (it depends on {n}).",
     "erro.base.tipo": "The base must be an erosion analysis of the project.",
@@ -599,6 +731,33 @@ TEXTOS: dict[str, str] = {
     "erro.rota.item_trecho": "Straight pipe {de}–{ate}: {erro}",
     "erro.rota.celula": "Node {no}: {campo} \"{texto}\" is not a number (use a decimal point, no thousands "
                         "separator).",
+    "erro.riser.numero": "{campo} must be a finite number (got {valor!r}).",
+    "erro.riser.fonte": "Unknown profile source \"{chave}\".",
+    "erro.riser.pontos_lista": "The points must be a list (got {tipo}).",
+    "erro.riser.ponto_campos": "Point {ponto}: wrong fields ({chaves}).",
+    "erro.riser.pontos_iguais": "Points {de} and {ate} are at the same position.",
+    "erro.riser.poucos_pontos": "The profile needs at least {minimo} points to have a radius of curvature (got {n}).",
+    "erro.riser.camadas_lista": "The layers must be a list (got {tipo}).",
+    "erro.riser.camada_campos": "Layer {camada}: wrong fields ({chaves}).",
+    "erro.riser.camada_tipo": "Layer {camada}: unknown layer type \"{chave}\".",
+    "erro.riser.camada_espessura": "Layer {camada}: the thickness must be greater than zero (got {valor!r} mm).",
+    "erro.riser.carcaca_dentro": "Layer {camada}: the carcass can only be the innermost layer.",
+    "erro.riser.catenaria_campo": "The catenary needs {campo}.",
+    "erro.riser.base_componente": "The base analysis is a {componente}: the riser needs a flexible pipe erosion "
+                                  "analysis as its base.",
+    "erro.riser.sem_raio": "No point of the profile has a finite radius of curvature (the profile is straight): "
+                           "the local radius cannot be used.",
+    "erro.riser.ponto": "Point {ponto}: {erro}",
+    "erro.riser.celula_ponto": "Point {ponto}: {campo} \"{texto}\" is not a number (use a decimal point, no "
+                               "thousands separator).",
+    "erro.riser.celula_camada": "Layer {camada}: the thickness \"{texto}\" is not a number (use a decimal point, no "
+                                "thousands separator).",
+    "erro.riser.campo_texto": "{campo} \"{texto}\" is not a number (use a decimal point, no thousands separator).",
+    "erro.catenaria.altura": "The height of the top above the seabed must be greater than zero (got {valor!r} m).",
+    "erro.catenaria.angulo": "The top angle from the vertical must be between 0° and 90°, both excluded (got "
+                             "{valor!r}°).",
+    "erro.catenaria.passo": "The point spacing must be greater than zero (got {valor!r} m).",
+    "erro.catenaria.pontos_demais": "This spacing gives {n} points, more than {maximo}: use a larger spacing.",
     "erro.csv.vazio": "The file is empty.",
     "erro.csv.cabecalho": "Line {linha}: the header must have the columns {esperado}.",
     "erro.csv.colunas": "Line {linha}: {n} columns instead of {esperado}.",

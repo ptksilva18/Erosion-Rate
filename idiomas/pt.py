@@ -449,6 +449,18 @@ TEXTOS: dict[str, str] = {
                                    "de areia pela leitura da sonda não deve ser usada.",
     "aviso.flexivel_r_maximo": "Raio de curvatura de {valor!r} diâmetros acima de {maximo!r}: o modelo de "
                                "curva não se aplica ao duto flexível.",
+    "aviso.riser.r_abaixo_mbr": "O perfil tem raio de curvatura de {r!r} m no ponto {ponto} (s = {s!r} m), menor "
+                                "que o MBR de projeto de {mbr!r} m usado no cálculo.",
+    "aviso.riser.r_do_perfil": "O raio local do perfil foi escolhido para o cálculo. A referência de cálculo pede o "
+                               "menor raio de curvatura em operação, considerando também o comportamento dinâmico; "
+                               "o MBR de projeto é o valor conservador.",
+    "aviso.riser.catenaria_estatica": "Catenária estática: sem rigidez à flexão, sem corrente, sem movimento da "
+                                      "unidade, sem dinâmica, fundo plano. É um perfil de referência, não uma análise "
+                                      "global.",
+    "aviso.riser.r_acima_mbr": "O menor raio do perfil ({r!r} m) é maior que o MBR de projeto ({mbr!r} m): a perda "
+                               "sai menor que com o MBR de projeto (menos conservadora).",
+    "aviso.riser.r_acima_50d": "{n} pontos têm raio de curvatura acima de {maximo!r} diâmetros (até {maior!r}): ali "
+                               "o modelo de curva não se aplica ao duto flexível.",
     "aviso.choke_incerteza": "O modelo da galeria de choke não é mais preciso que um fator ±{fator!r} na taxa de "
                              "erosão prevista.",
     "aviso.choke_vc_fora": "Velocidade de estrangulamento {valor!r} m/s acima da tabela de orientação "
@@ -574,6 +586,128 @@ TEXTOS: dict[str, str] = {
     "des.nota.rota_cores": "Cor: a perda anual de cada componente, da menor (azul) à maior (vermelho) desta rota; "
                            "os valores exatos estão na legenda.",
     "des.nota.rota_sem_cor": "Não calculada: os componentes aparecem sem a cor da perda.",
+    # ---- o riser flexível (o perfil, a seção, o raio e a perda ao longo do riser) ----
+    "ui.acao.riser": "Nova análise de riser flexível…",
+    "ui.analise.tipo.riser": "Riser flexível",
+    "ui.riser.titulo": "Riser flexível",
+    "ui.riser.grupo.base": "Base",
+    "ui.riser.base": "Análise de erosão base:",
+    "ui.riser.sem_base": "O projeto ainda não tem análise de erosão de duto flexível: crie uma em Ferramentas → Nova "
+                         "análise de erosão… com o componente Duto flexível. Ela dá ao riser o diâmetro interno, o "
+                         "menor raio de curvatura de projeto, o escoamento, a areia e a carcaça.",
+    "ui.riser.nota_base": "Vêm da análise de erosão base: o menor diâmetro interno da carcaça D, o menor raio de "
+                          "curvatura em operação de projeto (MBR), o escoamento, a areia, o fator da carcaça e a "
+                          "espessura da fita. A base tem de ser uma análise de erosão de duto flexível.",
+    "ui.riser.grupo.perfil": "Perfil",
+    "ui.riser.fonte": "Origem do perfil:",
+    "ui.riser.fonte.pontos": "Pontos (tabela ou arquivo CSV)",
+    "ui.riser.fonte.catenaria": "Catenária estática",
+    "ui.riser.nota_pontos": "Pontos em metros, do topo para baixo: x e y horizontais, z para cima; ponto decimal, sem "
+                            "separador de milhar. O raio de curvatura em cada ponto interno é o do círculo que passa "
+                            "por ele e pelos dois vizinhos; o primeiro e o último ponto não têm raio. Um arquivo CSV "
+                            "tem o cabeçalho x, y, z.",
+    "ui.riser.h": "Altura do topo acima do fundo h:",
+    "ui.riser.theta": "Ângulo do topo com a vertical θ:",
+    "ui.riser.passo": "Espaçamento dos pontos ao longo do riser Δs:",
+    "ui.riser.nota_catenaria": "Catenária estática do topo ao ponto de toque (TDP) num fundo plano, tangente ao "
+                               "fundo no TDP: o parâmetro da catenária é a = h·sen θ/(1 − sen θ), e o menor raio, a, "
+                               "fica no TDP. Pontos a cada Δs ao longo do riser a partir do TDP, e o topo. Ponto "
+                               "decimal, sem separador de milhar.",
+    "ui.riser.r_do_perfil": "Usar o raio local do perfil no cálculo (no lugar do MBR de projeto)",
+    "ui.riser.nota_r": "Por padrão o cálculo usa o menor raio de curvatura de projeto da análise base, o valor "
+                       "conservador, o mesmo no riser inteiro. Marcada, cada ponto com raio finito é calculado com o "
+                       "seu raio e o ponto de maior perda anual governa; os avisos dizem onde o raio do perfil é "
+                       "menor ou maior que o MBR de projeto.",
+    "ui.riser.grupo.secao": "Seção transversal (só desenho)",
+    "ui.riser.nota_secao": "Camadas de dentro para fora, cada uma com a espessura que você digitar: a seção é "
+                           "desenhada a partir do diâmetro interno D da base, para fora. Nenhuma espessura é suposta, "
+                           "e as camadas não entram no cálculo.",
+    "ui.riser.col.ponto": "Ponto",
+    "ui.riser.col.s": "s [m]",
+    "ui.riser.col.r": "R [m]",
+    "ui.riser.col.e_ly": "E_L,y",
+    "ui.riser.col.camada": "Camada",
+    "ui.riser.col.espessura": "Espessura [mm]",
+    "ui.riser.adicionar_ponto": "Adicionar ponto",
+    "ui.riser.inserir_ponto": "Inserir ponto",
+    "ui.riser.remover_ponto": "Remover ponto",
+    "ui.riser.adicionar_camada": "Adicionar camada",
+    "ui.riser.inserir_camada": "Inserir camada",
+    "ui.riser.remover_camada": "Remover camada",
+    "ui.riser.importar_titulo": "Importar os pontos do riser",
+    "ui.riser.csv_lido": "{n} pontos lidos de {caminho}.",
+    "ui.riser.r_local": "Raio local do perfil",
+    "ui.riser.r_mbr": "MBR de projeto da base",
+    "ui.riser.resumo_mbr": "MBR de projeto: perda anual de {taxa!r} mm/ano, a mesma no riser inteiro.",
+    "ui.riser.resumo_local": "Raio local: maior perda anual de {taxa!r} mm/ano no ponto {ponto} (s = {s!r} m, "
+                             "R = {r!r} m).",
+    "ui.riser.resumo_sem_taxa": "Sem perda anual: a análise base não tem a vazão de areia (a perda por tonelada de "
+                                "areia está na aba Results).",
+    "ui.riser.prop.n_pontos": "Número de pontos",
+    "ui.riser.prop.camada": "Camada {n}",
+    "ui.riser.res.saidas_ponto": "Saídas no ponto que governa, {ponto}",
+    "ui.riser.res.ponto": "Ponto {ponto} (s = {s!r} m, R = {r!r} m)",
+    "camada.carcaca": "Carcaça",
+    "camada.barreira_pressao": "Barreira de pressão interna",
+    "camada.armadura_pressao": "Armadura de pressão",
+    "camada.armadura_tracao": "Armadura de tração",
+    "camada.fita_antidesgaste": "Fita antidesgaste",
+    "camada.isolamento": "Isolamento",
+    "camada.capa_externa": "Capa externa",
+    "ui.des.riser.perfil": "Perfil",
+    "ui.des.riser.secao": "Seção transversal",
+    "ui.des.riser.sem_base": "A seção transversal precisa da análise de erosão base (o diâmetro interno D dela).",
+    "ui.des.titulo_riser": "Riser flexível — perfil",
+    "ui.des.titulo_secao": "Riser flexível — seção transversal",
+    "ui.des.nota_arrastar_riser": "Arraste um texto ou a linha de uma cota para mudá-lo de lugar: o texto fica preso "
+                                  "ao seu ponto por uma linha tracejada. Restaurar arranjo põe tudo de volta. O "
+                                  "arranjo é salvo com o projeto e não muda nenhum cálculo.",
+    "ui.graf.tipo.riser_raio": "Riser: raio de curvatura ao longo do riser",
+    "ui.graf.tipo.riser_perda": "Riser: perda anual ao longo do riser",
+    "ui.graf.sem_riser": "Selecione uma análise de riser flexível calculada para ver o raio e a perda ao longo do "
+                         "riser.",
+    "ui.graf.riser.s": "Comprimento ao longo do riser a partir do topo s [m]",
+    "ui.graf.riser.r": "Raio de curvatura R [m]",
+    "ui.graf.riser.mbr": "MBR de projeto",
+    "ui.graf.riser.mbr_texto": "MBR de projeto da base: {mbr!r} m.",
+    "ui.graf.riser.r_min_texto": "Menor raio do perfil: {r!r} m no ponto {ponto} (s = {s!r} m).",
+    "ui.graf.riser.sem_raio": "Nenhum ponto do perfil tem raio de curvatura finito (perfil reto).",
+    "ui.graf.riser.perda_mbr": "MBR de projeto: uma perda anual só no riser inteiro, {taxa!r} mm/ano.",
+    "ui.graf.riser.perda_texto": "Maior perda anual: {taxa!r} mm/ano no ponto {ponto} (s = {s!r} m, R = {r!r} m).",
+    "des.cota.h_riser": "h",
+    "des.cota.x_riser": "X",
+    "des.cota.d_min": "D",
+    "des.riser.topo": "Topo",
+    "des.riser.tdp": "TDP",
+    "des.riser.fim": "Fundo",
+    "des.riser.r_min": "R mín = {r!r} m",
+    "des.riser.tdp_r_min": "TDP · R mín = {r!r} m",
+    "des.riser.fim_r_min": "Fundo · R mín = {r!r} m",
+    "des.leg.riser.comprimento_arco": "Comprimento do riser do topo ao TDP (arco)",
+    "des.leg.riser.a": "Parâmetro da catenária a (o menor raio, no TDP)",
+    "des.leg.riser.alcance": "Distância horizontal do topo ao TDP X",
+    "des.leg.riser.comprimento_poligonal": "Comprimento do riser (soma das cordas entre os pontos)",
+    "des.leg.riser.r_min": "Menor raio de curvatura do perfil",
+    "des.leg.riser.s_r_min": "Posição do menor raio a partir do topo s",
+    "des.leg.riser.d_min": "Menor diâmetro interno da carcaça D",
+    "des.leg.riser.d_externo": "Diâmetro externo (D + 2 × as camadas)",
+    "des.leg.riser.mbr": "Menor raio de curvatura de projeto (MBR) da base",
+    "des.leg.riser.r_conta": "Raio usado no cálculo",
+    "des.leg.riser.governa": "ponto que governa",
+    "des.nota.riser_desenvolvido": "Vista desenvolvida: o eixo horizontal é a distância horizontal ao longo do riser "
+                                   "a partir do topo, o vertical é a altura z; um perfil que vira em planta aparece "
+                                   "desenrolado.",
+    "des.nota.riser_catenaria": "Catenária estática: o raio em cada ponto é o da própria catenária, "
+                                "R = (a² + s²)/a, com s o comprimento de arco a partir do TDP.",
+    "des.nota.riser_menger": "Pontos: o raio em cada ponto interno é o do círculo que passa por ele e pelos dois "
+                             "vizinhos; o primeiro e o último ponto não têm raio.",
+    "des.nota.secao_usuario": "Espessuras das camadas digitadas pelo usuário, desenhadas em escala; elas não entram "
+                              "no cálculo.",
+    "des.nota.riser_cores": "Cor: a perda anual de cada ponto calculado com o seu raio, da menor (azul) à maior "
+                            "(vermelho); cada trecho leva a cor do seu ponto de baixo. Os valores exatos estão na aba "
+                            "Results.",
+    "des.nota.riser_sem_cor": "Sem cor: não calculado, ou calculado com o MBR de projeto (uma perda só para o riser "
+                              "inteiro).",
     "erro.base.sem_base": "Escolha a análise de erosão base.",
     "erro.base.uma_so": "A análise tem de depender de exatamente uma análise base (depende de {n}).",
     "erro.base.tipo": "A base tem de ser uma análise de erosão do projeto.",
@@ -599,6 +733,33 @@ TEXTOS: dict[str, str] = {
                                  "tubo. Escolha uma base com um componente de tubo.",
     "erro.rota.item_no": "Nó {no}: {erro}",
     "erro.rota.item_trecho": "Tubo reto {de}–{ate}: {erro}",
+    "erro.riser.numero": "{campo} tem de ser um número finito (veio {valor!r}).",
+    "erro.riser.fonte": "Fonte de perfil desconhecida \"{chave}\".",
+    "erro.riser.pontos_lista": "Os pontos têm de ser uma lista (veio {tipo}).",
+    "erro.riser.ponto_campos": "Ponto {ponto}: campos errados ({chaves}).",
+    "erro.riser.pontos_iguais": "Os pontos {de} e {ate} estão na mesma posição.",
+    "erro.riser.poucos_pontos": "O perfil precisa de pelo menos {minimo} pontos para ter raio de curvatura (há {n}).",
+    "erro.riser.camadas_lista": "As camadas têm de ser uma lista (veio {tipo}).",
+    "erro.riser.camada_campos": "Camada {camada}: campos errados ({chaves}).",
+    "erro.riser.camada_tipo": "Camada {camada}: tipo de camada desconhecido \"{chave}\".",
+    "erro.riser.camada_espessura": "Camada {camada}: a espessura tem de ser maior que zero (veio {valor!r} mm).",
+    "erro.riser.carcaca_dentro": "Camada {camada}: a carcaça só pode ser a camada de dentro.",
+    "erro.riser.catenaria_campo": "A catenária precisa de {campo}.",
+    "erro.riser.base_componente": "A análise base é um(a) {componente}: o riser precisa de uma análise de erosão de "
+                                  "duto flexível como base.",
+    "erro.riser.sem_raio": "Nenhum ponto do perfil tem raio de curvatura finito (o perfil é reto): o raio local não "
+                           "pode ser usado.",
+    "erro.riser.ponto": "Ponto {ponto}: {erro}",
+    "erro.riser.celula_ponto": "Ponto {ponto}: {campo} \"{texto}\" não é um número (use ponto decimal, sem separador "
+                               "de milhar).",
+    "erro.riser.celula_camada": "Camada {camada}: a espessura \"{texto}\" não é um número (use ponto decimal, sem "
+                                "separador de milhar).",
+    "erro.riser.campo_texto": "{campo} \"{texto}\" não é um número (use ponto decimal, sem separador de milhar).",
+    "erro.catenaria.altura": "A altura do topo acima do fundo tem de ser maior que zero (veio {valor!r} m).",
+    "erro.catenaria.angulo": "O ângulo do topo com a vertical tem de estar entre 0° e 90°, sem os dois (veio "
+                             "{valor!r}°).",
+    "erro.catenaria.passo": "O espaçamento dos pontos tem de ser maior que zero (veio {valor!r} m).",
+    "erro.catenaria.pontos_demais": "Este espaçamento dá {n} pontos, mais que {maximo}: use um espaçamento maior.",
     "erro.rota.celula": "Nó {no}: {campo} \"{texto}\" não é um número (use ponto decimal, sem separador de "
                         "milhar).",
     "erro.csv.vazio": "O arquivo está vazio.",

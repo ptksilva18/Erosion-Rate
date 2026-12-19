@@ -6,7 +6,7 @@
  ],
  "vigiados": {
   "core/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-  "core/analises.py": "b577482b0dcdaf03641be78f559ba8d9abae449372e25fbbda4e74f4c7dc7c4a",
+  "core/analises.py": "ca7288c289fd24e34fa2db9695be8e76e5db5b532f004bdd77365d6f3e463882",
   "core/dnv/__init__.py": "1824811f18e02d01720844ba7511b0ece50f1b01d983a2a9fd351cbd248ab4a9",
   "core/dnv/agentes.py": "7154fd2c77e9607141f015b18ef05286c75b69d8601182164232da630a30ad6e",
   "core/dnv/angulo.py": "7c23a70e8613c7ce4dba05504fc5bd6e32b591bdf77113957c6e339ee448b603",
@@ -38,12 +38,14 @@
   "core/dnv/materiais.py": "0abcfd2eb85f1eaabd30d5e371dfd570c3d11bd15fe70140f0686424329b6d46",
   "core/dnv/resposta.py": "f74a7fc8e95ba071b6409ec41132bc626953863c1bf92f331fbc338fe7a238ea",
   "core/dnv/resultado.py": "19f5d83375a0cfb54f443f753edfa782ea67ec6f9e1884e1ee6019d516172a8a",
+  "core/dnv/riser.py": "cd6acb50e6d16be3eca7078efab86dc51c531f463cbf67a8ad0506d58439f345",
   "core/dnv/rota.py": "1e7b59f71deada2f76473af5b0e148f02fe393eefb3590f8d628ee1516018ed7",
   "core/dnv/sensibilidade.py": "137ef15c2e5d4c5b5819e3b2dc4cf398b101624e3f5ed000cc83b6624abaa191",
   "core/dnv/validacao.py": "f4620b9c50a1f55bdf69e79f1a3a086fe5a95f112d00fcf732059c61b2de99af",
   "core/dnv/vida.py": "919e5101e63007530b60809f6c6853d8250dff918e07ad3e72fd803de05ac4a1",
   "core/geometria/__init__.py": "59a06704d87618c51014a9d5e19ebe412c54e1debbd048d56fbdb12011f637e9",
   "core/geometria/arranjo.py": "0cef0a657dfc036efee3453b1f56f5b5ab8ea21de9351538b37469f8eacdc0c7",
+  "core/geometria/catenaria.py": "e68444f8d72902b70e00203722d8668ced1b36b60be044b7c4fc6b4e735d0226",
   "core/geometria/componentes/__init__.py": "7ee2c5cdcc76d794a7e4543806d73283f5688e60433df80604e3ab447480e2f9",
   "core/geometria/componentes/choke.py": "cb15d10e0c1cd6f62cda76419437e6dddb8a0120b6b3c4e8d41c010d9c972014",
   "core/geometria/componentes/curva.py": "d6c87466f3c7962648f91807152af56dba9000d89910ac5b7f00f068b067ffd9",
@@ -53,9 +55,13 @@
   "core/geometria/componentes/sonda.py": "c598d57ae486cf7444492104e25f5e88a54f5ecdd4281221f74a7b93478b9519",
   "core/geometria/componentes/te_cego.py": "60a7bd2fd2ddf28a6292875e1725a9846dd1f724d19d8a0dd62d842dacc50ba8",
   "core/geometria/componentes/tubo_reto.py": "d806244905faba7f8d42101a0ff9ba2d045d4202ee15fa246b0af469d797f708",
+  "core/geometria/curvatura.py": "353a762e05ce0a0e868eb6ae2bd10a8cd2815a58e667b9785d96a9876137378d",
   "core/geometria/desenho_componente.py": "6c4c9cc69a1f5b5e1f41316ca3b974dd8b6190661c8f80d573536e5cc321cba0",
+  "core/geometria/desenho_riser.py": "43def328aa541d14816119b3fdc06d6151e06d8d8f16f5da942cec5cd658ff90",
   "core/geometria/isometrico.py": "7f15404d187a8cb8517fe09b2eaf195d8415a70a6218d1389cb20b0470d42931",
-  "core/geometria/primitivas.py": "272e6064d69571c61f251bae344accd1a22a4c63a5c49aaede25f7650b858726",
+  "core/geometria/pontos_csv.py": "5e464a70180c54428e4e7bef0104257570388789b3eb76f1ed0d61ea3306a43c",
+  "core/geometria/primitivas.py": "ac9eafb4d789fa129a077f158f6160bffd1b69b93337996a2d43aff0e8084b26",
+  "core/geometria/riser.py": "a5888283cfa2f2f1be1343352ee1033b42e6729a9d3a1b883e63f7a334910e49",
   "core/geometria/rota.py": "da99af7f2e0a0d7e070d8cbe2bd32ed7f798ecd66be4691fd69c42c2132b3ff5",
   "core/geometria/rota_csv.py": "9c1a9c61e0fbfdef337f525f0ed829f54aa18470ebccc694036754ab068d9d49",
   "core/geometria/trechos.py": "5c607312503b5ada447864237b6ac7993c7319db083a649106babeeb92ebb7cf",
@@ -321,15 +327,32 @@
    "numeros_diferentes": 8,
    "pior_relativa": 3.017767348568591e-16,
    "pior_ulps": 2
+  },
+  {
+   "data": "2026-12-19",
+   "tipo": "PROVA",
+   "head_antes": "4514532",
+   "versao": 2,
+   "plataforma": "linux",
+   "mudados": [
+    "core/analises.py",
+    "core/geometria/primitivas.py"
+   ],
+   "novos": [
+    "core/dnv/riser.py",
+    "core/geometria/catenaria.py",
+    "core/geometria/curvatura.py",
+    "core/geometria/desenho_riser.py",
+    "core/geometria/pontos_csv.py",
+    "core/geometria/riser.py"
+   ],
+   "retirados": [],
+   "referencia_igual": true
   }
  ],
  "plataformas": {
   "linux": {
-   "selo": "7a57127ebe07115a96a3f09aae20887b20d42b5ee10b942b15d02758b4dee10b",
-   "model_version": 2
-  },
-  "win32": {
-   "selo": "7a57127ebe07115a96a3f09aae20887b20d42b5ee10b942b15d02758b4dee10b",
+   "selo": "4f5e3758f94522e544de416f9ab85a7e44056715d680437bd046c8529438e11c",
    "model_version": 2
   }
  },
