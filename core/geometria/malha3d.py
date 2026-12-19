@@ -168,6 +168,83 @@ def disco(centro: Ponto3, normal: Ponto3, raio: float, lados: int = LADOS) -> Ma
     return Malha(vertices, tuple((0, 1 + k, 1 + (k + 1) % lados) for k in range(lados)))
 
 
+def setor_anular(eixo_xy: tuple[float, float], z0: float, z1: float, r_interno: float, r_externo: float,
+                 phi0_graus: float, phi1_graus: float, lados: int = LADOS) -> Malha:
+    """O SÓLIDO de revolução em volta do eixo vertical que passa por `eixo_xy`, de z0 a z1, entre os raios r_interno
+    (0 = cheio até o eixo) e r_externo, só entre os ângulos φ0 e φ1 [°] (de +x, anti-horário visto de cima; φ1 − φ0
+    = 360 é a volta inteira, sem as faces do corte). É a peça CORTADA da vista 3D do choke (core/geometria/
+    choke_3d.py): o corpo e a gaiola com a metade da frente tirada, para o que está dentro se ver.
+
+    A volta sai em N = ⌈(φ1 − φ0)/(360/lados)⌉ passos iguais; cada vértice está na superfície verdadeira (os cilindros
+    r = r_interno e r = r_externo, os planos z = z0 e z = z1 e os dois planos do corte). As superfícies curvas
+    repartem os vértices (o sombreamento liso); cada face plana tem os seus (a aresta viva). Cada triângulo sai de
+    face para FORA do sólido: a sua normal (B − A) × (C − A) tem o sentido da normal de fora daquela superfície (a
+    radial, ±z, ou a perpendicular ao plano do corte), e o par trocado quando não tem (a régua confere)."""
+    if not (r_externo > r_interno >= 0.0) or not z1 > z0:
+        raise ValueError("medidas")
+    volta = phi1_graus - phi0_graus
+    if not 0.0 < volta <= 360.0:
+        raise ValueError("ângulos")
+    inteiro = volta == 360.0
+    passos = max(1, math.ceil(volta / (360.0 / lados)))
+    angulos = [math.radians(phi0_graus + volta * j / passos) for j in range(passos + 1)]
+    cx, cy = eixo_xy
+    vertices: list[Ponto3] = []
+    faces: list[Face] = []
+
+    def ponto(r: float, phi: float, z: float) -> Ponto3:
+        return (cx + r * math.cos(phi), cy + r * math.sin(phi), z)
+
+    def triangulo(a: int, b: int, c: int, normal: Ponto3) -> None:
+        va, vb, vc = vertices[a], vertices[b], vertices[c]
+        if escalar(vetorial(diferenca(vb, va), diferenca(vc, va)), normal) < 0.0:
+            b, c = c, b
+        faces.append((a, b, c))
+
+    def quadrilatero(a: int, b: int, c: int, d: int, normal: Ponto3) -> None:
+        triangulo(a, b, c, normal)
+        triangulo(a, c, d, normal)
+
+    def cilindro(r: float, para_fora: bool) -> None:
+        inicio = len(vertices)
+        for phi in angulos:
+            vertices.extend((ponto(r, phi, z0), ponto(r, phi, z1)))
+        for j in range(passos):
+            meio = (angulos[j] + angulos[j + 1]) / 2.0
+            radial = (math.cos(meio), math.sin(meio), 0.0)
+            quadrilatero(inicio + 2 * j, inicio + 2 * j + 2, inicio + 2 * j + 3, inicio + 2 * j + 1,
+                         radial if para_fora else vezes(-1.0, radial))
+
+    def tampa(z: float, normal: Ponto3) -> None:
+        for j in range(passos):
+            inicio = len(vertices)
+            a, b = angulos[j], angulos[j + 1]
+            if r_interno > 0.0:
+                vertices.extend((ponto(r_interno, a, z), ponto(r_externo, a, z), ponto(r_externo, b, z),
+                                 ponto(r_interno, b, z)))
+                quadrilatero(inicio, inicio + 1, inicio + 2, inicio + 3, normal)
+            else:
+                vertices.extend(((cx, cy, z), ponto(r_externo, a, z), ponto(r_externo, b, z)))
+                triangulo(inicio, inicio + 1, inicio + 2, normal)
+
+    def corte(phi: float, normal: Ponto3) -> None:
+        inicio = len(vertices)
+        vertices.extend((ponto(r_interno, phi, z0), ponto(r_externo, phi, z0), ponto(r_externo, phi, z1),
+                         ponto(r_interno, phi, z1)))
+        quadrilatero(inicio, inicio + 1, inicio + 2, inicio + 3, normal)
+
+    cilindro(r_externo, True)
+    if r_interno > 0.0:
+        cilindro(r_interno, False)
+    tampa(z1, (0.0, 0.0, 1.0))
+    tampa(z0, (0.0, 0.0, -1.0))
+    if not inteiro:
+        a, b = angulos[0], angulos[-1]
+        corte(a, (math.sin(a), -math.cos(a), 0.0))     # o plano de φ0: para fora é o sentido horário
+        corte(b, (-math.sin(b), math.cos(b), 0.0))     # o de φ1: o anti-horário
+    return Malha(tuple(vertices), tuple(faces))
+
+
 def esfera(centro: Ponto3, raio: float, lados: int = LADOS, paralelos: int = PARALELOS) -> Malha:
     """A esfera UV: os dois polos (±z) e paralelos − 1 anéis no ângulo polar πj/paralelos, cada um com `lados`
     vértices em c + r·(sin θ cos φ, sin θ sin φ, cos θ); faces para fora."""

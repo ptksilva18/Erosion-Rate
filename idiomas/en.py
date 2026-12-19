@@ -864,4 +864,61 @@ TEXTOS: dict[str, str] = {
     "erro.csv.numero": "Line {linha}: {coluna} \"{texto}\" is not a number (use a decimal point, no thousands "
                        "separator).",
     "erro.csv.componente": "Line {linha}: unknown component \"{texto}\".",
+    # ---- the minimum choke opening in the Model and Charts tabs (BUGS.md §24) ----
+    "ui.des.choke.corte": "Schematic cut",
+    "ui.des.choke.vista3d": "3D view",
+    "ui.des.titulo_choke": "Minimum choke opening — schematic cut of a cage choke",
+    "ui.des.titulo_choke_3d": "Minimum choke opening — 3D view of a cage choke (schematic)",
+    "ui.des.sem_desenho_tipo": "This analysis ({tipo}) has no drawing.",
+    "des.choke.entrada": "Inlet · P1 = {p1} bara",
+    "des.choke.saida": "Outlet · P2 = {p2} bara",
+    "des.choke.corpo": "Body",
+    "des.choke.gaiola": "Cage",
+    "des.choke.obturador": "Plug and stem",
+    "des.choke.janelas": "Cage windows (throttling: V_c)",
+    "des.nota.choke_esquema": "Schematic of an angle cage choke, not to scale and without dimensions: the analysis has "
+                              "no choke dimensions, only the pressures, the mixture densities and the sand load. P1 "
+                              "is upstream (inlet), P2 downstream (outlet); the flow is throttled in the cage windows, "
+                              "where V_c applies.",
+    "des.nota.choke_obturador": "The plug position is illustrative and does not show the opening: the trim Cv against "
+                                "the plug travel depends on the trim design.",
+    "des3d.nota.choke_corte": "The body and the cage are cut away (the front half removed) to show the plug and the "
+                              "windows.",
+    "des.nota.choke_sem_conta": "Calculate the analysis to see V_c and the minimum opening.",
+    "des.leg.choke.p1": "Upstream pressure P1",
+    "des.leg.choke.p2": "Downstream pressure P2",
+    "des.leg.choke.rho1": "Upstream mixture density ρ1,m",
+    "des.leg.choke.rho2": "Downstream mixture density ρ2,m",
+    "des.leg.choke.carga": "Sand load",
+    "des.leg.choke.v_c": "Throttling velocity V_c",
+    "des.leg.choke.carga_g_s": "Sand load in the unit of the guidance table",
+    "des.leg.choke.abertura": "Minimum opening (of the maximum trim Cv)",
+    "des.leg.choke.fora": "above the guidance table",
+    "ui.graf.tipo.choke_abertura": "Choke: minimum opening against V_c",
+    "ui.graf.tipo.choke_vc": "Choke: V_c against the pressure drop",
+    "ui.graf.sem_choke": "Calculate this minimum choke opening analysis (Edit inputs…, then Calculate) to see its "
+                         "charts.",
+    "ui.graf.sem_grafico_tipo": "This analysis ({tipo}) has no charts of its own; the validation chart does not depend "
+                                "on the selected analysis.",
+    "ui.graf.choke.v_c": "Throttling velocity V_c",
+    "ui.graf.choke.abertura": "Opening [% of maximum trim Cv]",
+    "ui.graf.choke.faixa": "Recommended operating range",
+    "ui.graf.choke.minima": "Minimum opening for the sand load of the case",
+    "ui.graf.choke.fora_legenda": "V_c of the case (above the guidance table)",
+    "ui.graf.choke.ponto": "Operating point: V_c = {v_c} m/s with a sand load of {carga} g/s.",
+    "ui.graf.choke.degraus_nota": "Each velocity range includes its lower end and excludes its upper end (the last one "
+                                  "also includes {maximo} m/s): at a boundary the larger opening applies. Filled "
+                                  "circle: the end belongs to the range; open circle: it does not.",
+    "ui.graf.choke.exemplo": "The guidance table is an example: adjust it to the choke vendor's recommendations.",
+    "ui.graf.choke.queda": "Pressure drop P1 − P2",
+    "ui.graf.choke.curva": "V_c = (4·(P1 − P2) / (ρ1,m + ρ2,m))^0.5",
+    "ui.graf.choke.fronteiras": "Velocity limits of the guidance table",
+    "ui.graf.choke.ponto_queda": "Operating point: P1 − P2 = {dp} bar, V_c = {v_c} m/s.",
+    "ui.graf.choke.cruza": "V_c reaches {v} m/s at P1 − P2 = {dp} bar.",
+    "ui.graf.choke.nao_cruza": "V_c would reach {v} m/s at P1 − P2 = {dp} bar, above P1 = {p1} bara: not reached with "
+                               "this upstream pressure.",
+    "ui.graf.choke.curva_nota": "The curve keeps ρ1,m = {rho1} kg/m³, ρ2,m = {rho2} kg/m³ and P1 = {p1} bara of the "
+                                "case and lowers P2 from P1 to zero (the end of the axis). In a real line ρ2,m changes "
+                                "with P2: the curve is the equation with the numbers of the case, not a model of the "
+                                "flow.",
 }

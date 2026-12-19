@@ -52,8 +52,21 @@ class Abertura:
 
 def velocidade_estrangulamento(p1_pa: float, p2_pa: float, rho1_m: float, rho2_m: float) -> float:
     """Figura 4-8 — V_c [m/s]."""
-    dp = exigir_finito_dp(p1_pa, p2_pa)
+    return velocidade_por_queda(exigir_finito_dp(p1_pa, p2_pa), rho1_m, rho2_m)
+
+
+def velocidade_por_queda(dp_pa: float, rho1_m: float, rho2_m: float) -> float:
+    """Figura 4-8 — V_c [m/s] pela queda de pressão P1 − P2 = `dp_pa` [Pa] (≥ 0): a mesma expressão, que só depende
+    de P1 e P2 pela diferença (o gráfico de V_c contra a queda, core/dnv/choke_graficos.py)."""
+    dp = exigir_nao_negativo("P1-P2", dp_pa)
     return math.sqrt(4.0 * dp / (exigir_positivo("rho_1,m", rho1_m) + exigir_positivo("rho_2,m", rho2_m)))
+
+
+def queda_por_velocidade(v_c: float, rho1_m: float, rho2_m: float) -> float:
+    """A inversa da Figura 4-8: a queda P1 − P2 [Pa] que dá a V_c [m/s] com ρ_1,m e ρ_2,m [kg/m³]:
+        P1 − P2 = V_c² · (ρ_1,m + ρ_2,m) / 4."""
+    v = exigir_nao_negativo("V_c", v_c)
+    return v * v * (exigir_positivo("rho_1,m", rho1_m) + exigir_positivo("rho_2,m", rho2_m)) / 4.0
 
 
 def exigir_finito_dp(p1_pa: float, p2_pa: float) -> float:

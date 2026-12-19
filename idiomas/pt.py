@@ -873,4 +873,60 @@ TEXTOS: dict[str, str] = {
     "erro.csv.numero": "Linha {linha}: {coluna} \"{texto}\" não é um número (use ponto decimal, sem separador de "
                        "milhar).",
     "erro.csv.componente": "Linha {linha}: componente desconhecido \"{texto}\".",
+    # ---- a abertura mínima de choke nas abas Model e Charts (BUGS.md §24) ----
+    "ui.des.choke.corte": "Corte esquemático",
+    "ui.des.choke.vista3d": "Vista 3D",
+    "ui.des.titulo_choke": "Abertura mínima de choke — corte esquemático de um choke de gaiola",
+    "ui.des.titulo_choke_3d": "Abertura mínima de choke — vista 3D de um choke de gaiola (esquema)",
+    "ui.des.sem_desenho_tipo": "Esta análise ({tipo}) não tem desenho.",
+    "des.choke.entrada": "Entrada · P1 = {p1} bara",
+    "des.choke.saida": "Saída · P2 = {p2} bara",
+    "des.choke.corpo": "Corpo",
+    "des.choke.gaiola": "Gaiola",
+    "des.choke.obturador": "Obturador e haste",
+    "des.choke.janelas": "Janelas da gaiola (estrangulamento: V_c)",
+    "des.nota.choke_esquema": "Esquema de um choke de gaiola em ângulo, sem escala e sem dimensões: a análise não tem "
+                              "dimensões do choke, só as pressões, as massas específicas da mistura e a carga de "
+                              "areia. P1 é a montante (entrada), P2 a jusante (saída); o escoamento é estrangulado nas "
+                              "janelas da gaiola, onde vale a V_c.",
+    "des.nota.choke_obturador": "A posição do obturador é ilustrativa e não mostra a abertura: o Cv da gaiola contra o "
+                                "curso do obturador depende do projeto da guarnição.",
+    "des3d.nota.choke_corte": "O corpo e a gaiola aparecem cortados (sem a metade da frente) para mostrar o obturador "
+                              "e as janelas.",
+    "des.nota.choke_sem_conta": "Calcule a análise para ver a V_c e a abertura mínima.",
+    "des.leg.choke.p1": "Pressão a montante P1",
+    "des.leg.choke.p2": "Pressão a jusante P2",
+    "des.leg.choke.rho1": "Massa específica da mistura a montante ρ1,m",
+    "des.leg.choke.rho2": "Massa específica da mistura a jusante ρ2,m",
+    "des.leg.choke.carga": "Carga de areia",
+    "des.leg.choke.v_c": "Velocidade de estrangulamento V_c",
+    "des.leg.choke.carga_g_s": "Carga de areia na unidade da tabela de orientação",
+    "des.leg.choke.abertura": "Abertura mínima (do Cv máximo da gaiola)",
+    "des.leg.choke.fora": "acima da tabela de orientação",
+    "ui.graf.tipo.choke_abertura": "Choke: abertura mínima contra a V_c",
+    "ui.graf.tipo.choke_vc": "Choke: V_c contra a queda de pressão",
+    "ui.graf.sem_choke": "Calcule esta análise de abertura mínima de choke (Editar entradas…, depois Calcular) para "
+                         "ver os gráficos dela.",
+    "ui.graf.sem_grafico_tipo": "Esta análise ({tipo}) não tem gráficos próprios; o gráfico da validação não depende "
+                                "da análise selecionada.",
+    "ui.graf.choke.v_c": "Velocidade de estrangulamento V_c",
+    "ui.graf.choke.abertura": "Abertura [% do Cv máximo da gaiola]",
+    "ui.graf.choke.faixa": "Faixa de operação recomendada",
+    "ui.graf.choke.minima": "Abertura mínima para a carga de areia do caso",
+    "ui.graf.choke.fora_legenda": "V_c do caso (acima da tabela de orientação)",
+    "ui.graf.choke.ponto": "Ponto de operação: V_c = {v_c} m/s com a carga de areia de {carga} g/s.",
+    "ui.graf.choke.degraus_nota": "Cada faixa de velocidade inclui a ponta de baixo e exclui a de cima (a última "
+                                  "também inclui {maximo} m/s): na fronteira vale a abertura maior. Círculo cheio: a "
+                                  "ponta pertence à faixa; círculo vazado: não pertence.",
+    "ui.graf.choke.exemplo": "A tabela de orientação é um exemplo: ajuste-a às recomendações do fabricante do choke.",
+    "ui.graf.choke.queda": "Queda de pressão P1 − P2",
+    "ui.graf.choke.curva": "V_c = (4·(P1 − P2) / (ρ1,m + ρ2,m))^0.5",
+    "ui.graf.choke.fronteiras": "Limites de velocidade da tabela de orientação",
+    "ui.graf.choke.ponto_queda": "Ponto de operação: P1 − P2 = {dp} bar, V_c = {v_c} m/s.",
+    "ui.graf.choke.cruza": "A V_c chega a {v} m/s com P1 − P2 = {dp} bar.",
+    "ui.graf.choke.nao_cruza": "A V_c chegaria a {v} m/s com P1 − P2 = {dp} bar, acima de P1 = {p1} bara: não é "
+                               "alcançada com esta pressão a montante.",
+    "ui.graf.choke.curva_nota": "A curva mantém ρ1,m = {rho1} kg/m³, ρ2,m = {rho2} kg/m³ e P1 = {p1} bara do caso e "
+                                "baixa P2 de P1 até zero (o fim do eixo). Numa linha real ρ2,m muda com P2: a curva é "
+                                "a equação com os números do caso, não um modelo do escoamento.",
 }

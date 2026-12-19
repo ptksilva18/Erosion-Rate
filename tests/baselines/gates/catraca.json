@@ -13,7 +13,8 @@
   "core/dnv/areia.py": "128c6739adcc24ecfc4e982f33745e7e49a91a09fb98b99d8d7137c7348d01f7",
   "core/dnv/avisos.py": "f0711d7a9692f7adc417a5a49940ff3abcd69ff8924f047459596746d603051a",
   "core/dnv/caso.py": "acc528a402858d32634af8af11f9133b0675f34d3eca267b85a424404caabefa",
-  "core/dnv/choke_abertura.py": "3d5625e88b2ab923a7f47ae0efc2b34643a06f143a75444a40bf733d899cf04c",
+  "core/dnv/choke_abertura.py": "25537ee62d7c52ef7b4c45c25837c39c51ddd454d88c5e369db6a78a1267fed4",
+  "core/dnv/choke_graficos.py": "7a888b58448cc0b3804e0c4b1b8725961939928f7b65b97cafd6095fb8eedb70",
   "core/dnv/componentes/__init__.py": "295a3d4f15e94b6a3766b0108340f27d142e7628d58ab40537a408747c32ef7b",
   "core/dnv/componentes/choke_galeria.py": "563f260e55e8bbd362028a117d145c4a1d3d3dc02bd94f9031f9841a9bca719b",
   "core/dnv/componentes/curva.py": "78057cd3dfce0af8b374335b0ebbd92a667168449264242feb543a5555b205ea",
@@ -47,6 +48,8 @@
   "core/geometria/arranjo.py": "0cef0a657dfc036efee3453b1f56f5b5ab8ea21de9351538b37469f8eacdc0c7",
   "core/geometria/catenaria.py": "e68444f8d72902b70e00203722d8668ced1b36b60be044b7c4fc6b4e735d0226",
   "core/geometria/cena3d.py": "a8cdfa0bf1e2725a90b72e84f43c83d254e0d279fcffa527e0197f12dda7c80d",
+  "core/geometria/choke_3d.py": "239077c7588fa0f3de93c9299041a00f3068543b0f1663504018a2c5a86f140d",
+  "core/geometria/choke_corte.py": "9cabc2f961463a0480303886a3b1ba8baaba325ed4664f5c6796ffb3efa3ef6a",
   "core/geometria/componentes/__init__.py": "7ee2c5cdcc76d794a7e4543806d73283f5688e60433df80604e3ab447480e2f9",
   "core/geometria/componentes/choke.py": "cb15d10e0c1cd6f62cda76419437e6dddb8a0120b6b3c4e8d41c010d9c972014",
   "core/geometria/componentes/curva.py": "d6c87466f3c7962648f91807152af56dba9000d89910ac5b7f00f068b067ffd9",
@@ -60,7 +63,7 @@
   "core/geometria/desenho_componente.py": "6c4c9cc69a1f5b5e1f41316ca3b974dd8b6190661c8f80d573536e5cc321cba0",
   "core/geometria/desenho_riser.py": "43def328aa541d14816119b3fdc06d6151e06d8d8f16f5da942cec5cd658ff90",
   "core/geometria/isometrico.py": "7f15404d187a8cb8517fe09b2eaf195d8415a70a6218d1389cb20b0470d42931",
-  "core/geometria/malha3d.py": "b2d07c267d096a956deeaced66abb8e52226b4aebec89950f29f9ba771488e99",
+  "core/geometria/malha3d.py": "046df60e465f997daa1c9c8a731b4fac60a8b7630c9f398ae1f04b8c2f539040",
   "core/geometria/pontos_csv.py": "5e464a70180c54428e4e7bef0104257570388789b3eb76f1ed0d61ea3306a43c",
   "core/geometria/primitivas.py": "ac9eafb4d789fa129a077f158f6160bffd1b69b93337996a2d43aff0e8084b26",
   "core/geometria/riser.py": "13e5b4818a99a9d61c89aa11c1590e7983c19663b920827aa304307f1614a6d7",
@@ -455,15 +458,29 @@
    "numeros_diferentes": 8,
    "pior_relativa": 3.017767348568591e-16,
    "pior_ulps": 2
+  },
+  {
+   "data": "2026-12-19",
+   "tipo": "PROVA",
+   "head_antes": "0fb3938",
+   "versao": 2,
+   "plataforma": "linux",
+   "mudados": [
+    "core/dnv/choke_abertura.py",
+    "core/geometria/malha3d.py"
+   ],
+   "novos": [
+    "core/dnv/choke_graficos.py",
+    "core/geometria/choke_3d.py",
+    "core/geometria/choke_corte.py"
+   ],
+   "retirados": [],
+   "referencia_igual": true
   }
  ],
  "plataformas": {
   "linux": {
-   "selo": "115d6c071c4105276fac59fd0d74735205b17fa391fd778e6ff3382e02c538de",
-   "model_version": 2
-  },
-  "win32": {
-   "selo": "115d6c071c4105276fac59fd0d74735205b17fa391fd778e6ff3382e02c538de",
+   "selo": "1d890eec8102e6d5ab21bfdda79b0282d9a6d78322d6b30d08b4a1e91ebfa638",
    "model_version": 2
   }
  },

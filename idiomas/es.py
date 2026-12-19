@@ -891,4 +891,61 @@ TEXTOS: dict[str, str] = {
     "erro.csv.numero": "Línea {linha}: {coluna} \"{texto}\" no es un número (use punto decimal, sin separador de "
                        "miles).",
     "erro.csv.componente": "Línea {linha}: componente desconocido \"{texto}\".",
+    # ---- la apertura mínima de choke en las pestañas Model y Charts (BUGS.md §24) ----
+    "ui.des.choke.corte": "Corte esquemático",
+    "ui.des.choke.vista3d": "Vista 3D",
+    "ui.des.titulo_choke": "Apertura mínima de choke — corte esquemático de un choke de jaula",
+    "ui.des.titulo_choke_3d": "Apertura mínima de choke — vista 3D de un choke de jaula (esquema)",
+    "ui.des.sem_desenho_tipo": "Este análisis ({tipo}) no tiene dibujo.",
+    "des.choke.entrada": "Entrada · P1 = {p1} bara",
+    "des.choke.saida": "Salida · P2 = {p2} bara",
+    "des.choke.corpo": "Cuerpo",
+    "des.choke.gaiola": "Jaula",
+    "des.choke.obturador": "Obturador y vástago",
+    "des.choke.janelas": "Ventanas de la jaula (estrangulamiento: V_c)",
+    "des.nota.choke_esquema": "Esquema de un choke de jaula en ángulo, sin escala y sin dimensiones: el análisis no "
+                              "tiene dimensiones del choke, solo las presiones, las densidades de la mezcla y la carga "
+                              "de arena. P1 es aguas arriba (entrada), P2 aguas abajo (salida); el flujo se estrangula "
+                              "en las ventanas de la jaula, donde vale la V_c.",
+    "des.nota.choke_obturador": "La posición del obturador es ilustrativa y no muestra la apertura: el Cv de la jaula "
+                                "frente a la carrera del obturador depende del diseño del trim.",
+    "des3d.nota.choke_corte": "El cuerpo y la jaula aparecen cortados (sin la mitad delantera) para mostrar el "
+                              "obturador y las ventanas.",
+    "des.nota.choke_sem_conta": "Calcule el análisis para ver la V_c y la apertura mínima.",
+    "des.leg.choke.p1": "Presión aguas arriba P1",
+    "des.leg.choke.p2": "Presión aguas abajo P2",
+    "des.leg.choke.rho1": "Densidad de la mezcla aguas arriba ρ1,m",
+    "des.leg.choke.rho2": "Densidad de la mezcla aguas abajo ρ2,m",
+    "des.leg.choke.carga": "Carga de arena",
+    "des.leg.choke.v_c": "Velocidad de estrangulamiento V_c",
+    "des.leg.choke.carga_g_s": "Carga de arena en la unidad de la tabla de orientación",
+    "des.leg.choke.abertura": "Apertura mínima (del Cv máximo de la jaula)",
+    "des.leg.choke.fora": "por encima de la tabla de orientación",
+    "ui.graf.tipo.choke_abertura": "Choke: apertura mínima frente a la V_c",
+    "ui.graf.tipo.choke_vc": "Choke: V_c frente a la caída de presión",
+    "ui.graf.sem_choke": "Calcule este análisis de apertura mínima de choke (Editar entradas…, luego Calcular) para "
+                         "ver sus gráficos.",
+    "ui.graf.sem_grafico_tipo": "Este análisis ({tipo}) no tiene gráficos propios; el gráfico de validación no depende "
+                                "del análisis seleccionado.",
+    "ui.graf.choke.v_c": "Velocidad de estrangulamiento V_c",
+    "ui.graf.choke.abertura": "Apertura [% del Cv máximo de la jaula]",
+    "ui.graf.choke.faixa": "Rango de operación recomendado",
+    "ui.graf.choke.minima": "Apertura mínima para la carga de arena del caso",
+    "ui.graf.choke.fora_legenda": "V_c del caso (por encima de la tabla de orientación)",
+    "ui.graf.choke.ponto": "Punto de operación: V_c = {v_c} m/s con una carga de arena de {carga} g/s.",
+    "ui.graf.choke.degraus_nota": "Cada rango de velocidad incluye su extremo inferior y excluye el superior (el "
+                                  "último también incluye {maximo} m/s): en la frontera vale la apertura mayor. "
+                                  "Círculo lleno: el extremo pertenece al rango; círculo hueco: no pertenece.",
+    "ui.graf.choke.exemplo": "La tabla de orientación es un ejemplo: ajústela a las recomendaciones del fabricante del "
+                             "choke.",
+    "ui.graf.choke.queda": "Caída de presión P1 − P2",
+    "ui.graf.choke.curva": "V_c = (4·(P1 − P2) / (ρ1,m + ρ2,m))^0.5",
+    "ui.graf.choke.fronteiras": "Límites de velocidad de la tabla de orientación",
+    "ui.graf.choke.ponto_queda": "Punto de operación: P1 − P2 = {dp} bar, V_c = {v_c} m/s.",
+    "ui.graf.choke.cruza": "La V_c llega a {v} m/s con P1 − P2 = {dp} bar.",
+    "ui.graf.choke.nao_cruza": "La V_c llegaría a {v} m/s con P1 − P2 = {dp} bar, por encima de P1 = {p1} bara: no se "
+                               "alcanza con esta presión aguas arriba.",
+    "ui.graf.choke.curva_nota": "La curva mantiene ρ1,m = {rho1} kg/m³, ρ2,m = {rho2} kg/m³ y P1 = {p1} bara del caso "
+                                "y baja P2 de P1 a cero (el final del eje). En una línea real ρ2,m cambia con P2: la "
+                                "curva es la ecuación con los números del caso, no un modelo del flujo.",
 }
