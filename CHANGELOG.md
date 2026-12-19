@@ -3,6 +3,15 @@
 > O registro público: uma linha por frente que entrou, no commit de docs que acompanha o código. A narrativa e os
 > números ficam nas sessões (`docs/sessions/`).
 
+## 2026-12-19
+- A fase 4 da janela principal, o riser flexível (D-2026-12-19-1): um tipo novo de análise (Tools → New flexible
+  riser analysis…) com base numa análise de erosão do duto flexível; o perfil por pontos x, y, z (digitados ou de um
+  CSV, o raio pelos três pontos) ou pela catenária estática (h, θ, Δs); o raio da conta é o MBR de projeto da base e
+  só passa ao raio local de cada ponto quando a caixa é marcada, com os avisos; a aba Model desenha o perfil (as
+  cotas h e X, o TDP e o menor raio, cada trecho na cor da perda) e a seção com as camadas digitadas; a aba Charts
+  mostra o raio e a perda ao longo do riser; o Properties e a aba Results trazem o ponto que governa. A leitura dos
+  nós da rota que não se arrastam foi confirmada pelo dono. Nenhum número de erosão mudou (MODEL_VERSION 2).
+
 ## 2026-12-18
 - A persistência completa: a gravação atômica e a leitura estrita do projeto, a pergunta antes de descartar
   alterações não salvas (o * no título), o Save As com a extensão, os ícones das ações e o do programa; a janela de

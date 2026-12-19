@@ -202,3 +202,45 @@ do projeto e depende de UMA análise de erosão (a **base**): a rota aparece na 
   da perda anual com as mesmas cores, o item de maior perda com a borda grossa e os números exatos embaixo.
 - **Properties**: a linha, a base, o número de nós e cada nó (as coordenadas, o componente, o R); o resumo e a
   perda anual de cada nó e de cada tubo.
+
+## 10. O riser flexível (Tools → New flexible riser analysis…)
+
+O riser de duto flexível ao longo do comprimento: o perfil, o raio de curvatura de cada ponto e, por escolha, a
+perda anual de cada ponto. Cada riser é uma análise do projeto e depende de UMA análise de erosão de **duto
+flexível** (a **base**), debaixo da qual aparece na árvore. Da base vêm o menor diâmetro interno da carcaça D, o
+menor raio de curvatura em operação de projeto (MBR), o escoamento, a areia, o fator da carcaça e a espessura da
+fita. Uma análise de erosão de outro componente não serve de base; sem nenhuma de flexível, a janela diz como criar.
+
+- **Profile source**: **Points** ou **Static catenary**.
+  - **Points**: x e y horizontais, z para cima, em metros, do topo para o fundo, pelo menos 3, dois seguidos
+    nunca iguais. O raio em cada ponto interno é o do círculo que passa por ele e pelos dois vizinhos; o primeiro e o
+    último não têm raio; num trecho reto o raio é infinito (∞). **Import CSV…**: o cabeçalho `x, y, z` em qualquer
+    ordem, separado por `;`, tabulação ou `,`; outra coluna recusa o arquivo.
+  - **Static catenary**: a altura do topo acima do fundo **h**, o ângulo do topo com a vertical **θ** (entre 0° e
+    90°) e o espaçamento **Δs** dos pontos ao longo do riser. O riser chega ao fundo plano tangente a ele no ponto de
+    toque (TDP); o parâmetro a = h·sen θ/(1 − sen θ) é o menor raio, no TDP, e o raio em cada ponto é o exato da
+    catenária. Ela não tem rigidez à flexão, corrente, movimento da unidade nem dinâmica: é um perfil de referência.
+  - Os números só com ponto decimal, sem separador de milhar.
+- **Use the local radius of the profile in the calculation**: desmarcada (o padrão), a conta usa o **MBR de projeto
+  da base**, o valor conservador, a mesma no riser inteiro — o resultado é o da base, e um aviso diz se o perfil tem
+  raio menor que o MBR (e onde). Marcada, cada ponto de raio finito é calculado com o seu raio, e vale o ponto de
+  maior perda anual; os avisos dizem que o raio local foi escolhido (a referência pede o raio em operação, com a
+  dinâmica), que a catenária é estática, se o menor raio do perfil passa do MBR (menos conservador) e quantos pontos
+  passam de 50 diâmetros (fora da faixa do modelo; eles são calculados e avisados). Pontos sem raio finito não têm
+  perda.
+- **Cross-section (drawing only)**: as camadas de dentro para fora (carcaça, barreira de pressão, armaduras, fita,
+  isolamento, capa), cada uma com a espessura em mm que você digitar. Só desenho: não entram na conta e nenhuma
+  espessura é suposta. A carcaça só pode ser a primeira.
+- **Calculate**: a tabela traz cada ponto (s ao longo desde o topo, R, e E_L,y quando o raio local é o da conta); o
+  texto embaixo diz a perda que vale e onde. Os avisos vão ao **Messages**.
+- **Model**: a caixa ao lado do título escolhe **Profile** ou **Cross-section**. O perfil é a vista desenvolvida (a
+  distância horizontal acumulada desde o topo × a altura z, na mesma escala), com o topo, o TDP (ou o fundo) e o
+  menor raio marcados; na catenária, o fundo e as cotas h e X. Com o raio local, cada trecho na cor da perda do seu
+  ponto de baixo. A seção desenha o furo D e as camadas em escala, com os nomes fora do círculo ligados à camada. Os
+  textos e as linhas de cota arrastam-se como na rota; **Reset layout** volta ao automático.
+- **Charts**: **Riser: radius of curvature along the riser** (R em escala logarítmica, a linha do MBR de projeto e o
+  menor raio marcado) e **Riser: annual loss along the riser** (com o MBR, uma perda só; com o raio local, a de cada
+  ponto e o que governa marcado). Troque o gráfico e aperte **Draw**.
+- **Results**: as saídas e os intermediários da conta que vale (a da base, ou a do ponto que governa) e, com o raio
+  local, a perda anual de cada ponto. **Properties**: a base, a origem do perfil e os números dela, o raio da conta,
+  as camadas, o resumo, o menor raio do perfil e as saídas.

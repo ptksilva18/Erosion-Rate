@@ -702,3 +702,63 @@ ponto». Nenhum número mudou: a catraca deu PROVA (57 vigiados: 3 mudados, 1 no
   vigiados); varredura LIMPA (187 arquivos, com os documentos da sessão); acervo OK; censo sem mudança. No Windows: a catraca `PLATAFORMA
   PENDENTE` (registrar `--plataforma`), depois passed=354 e skipped=2.
 - O RESULTADO marcado foi copiado com `cp` (a cópia fiel de um arquivo do dono), não pela ferramenta de edição.
+
+## §14 — a fase 4: o riser flexível, o perfil, a seção, o raio e a perda ao longo (2026-12-19, D-2026-12-19-1)
+
+O roteiro do desenho da rota voltou todo OK (25 «ok», a Parte E confirma os nós que não se arrastam) e o dono
+publicou (`4514532`). A fase 4 entra como o segundo tipo novo de análise. Nenhum número de erosão mudou: a catraca
+deu PROVA (63 vigiados: 2 mudados — `core/analises.py`, `core/geometria/primitivas.py` —, 6 novos) e foi registrada.
+
+### §14.1 — o que entrou
+- O domínio: `core/geometria/curvatura.py` (o raio pelos três pontos, Menger; o comprimento acumulado pela soma
+  compensada de Neumaier), `core/geometria/catenaria.py` (a catenária estática pela forma do arco desde o TDP; até
+  100 000 pontos), `core/geometria/riser.py` (as entradas, a leitura estrita, o perfil), `core/geometria/pontos_csv.py`,
+  `core/dnv/riser.py` (a conta: o MBR de projeto da base por padrão; o raio de cada ponto só com a caixa marcada),
+  `core/geometria/desenho_riser.py` (o perfil desenvolvido e a seção); o tipo «riser» no registro (`core/analises.py`).
+- A tela: `gui/dialogs/riser.py` (a base, a origem do perfil, a tabela de pontos com Import CSV…, h/θ/Δs digitados
+  como texto, a caixa do raio local, as camadas, o Calculate e a tabela do resultado), `gui/widgets/tabela_pontos.py`,
+  `gui/graficos/riser.py` (R(s) em escala log com a linha do MBR; E_L,y(s) com o ponto que governa); a aba Model com
+  a caixa Profile / Cross-section; o Properties e a aba Results com o ponto que governa.
+- A medição antes (M2, `arquivos/261219_mede_catenaria.py` → `.txt`): a forma do arco contra a forma com cosh em 5
+  catenárias (θ de 0.001° a 89°): z(X)/h − 1 ≤ 5.3e-13, R/R_cosh − 1 ≤ 5.8e-15; o raio de Menger nos 2001 pontos contra
+  o exato ≤ 2.8e-6 (a discretização), exceto θ = 0.001° (a = 1.7 mm no TDP: 0.72, a malha de 5 cm não resolve o
+  raio de 1.7 mm — por isso a catenária usa o raio EXATO, não o de Menger); o círculo de R = 7 m volta com 7 ± 2.3e-13;
+  três pontos alinhados dão ∞.
+
+### §14.2 — os achados da captura (2560 × 1392, `arquivos/261219_captura_riser.py`), nascidos e fechados
+- O TDP e o «R min» no mesmo ponto (na catenária o menor raio é sempre o do TDP): os dois textos saíam um em cima do
+  outro. Conserto: quando o menor raio é o do fim, um texto só, «TDP · R min = …» (`desenho_riser.py`).
+- Os nomes das camadas dentro dos anéis finos saíam uns por cima dos outros. Conserto: `Rotulo.afastamento` (o lugar
+  automático do texto, longe do ponto; `core/geometria/primitivas.py`, usado em `gui/desenhos/cena.py`): os nomes
+  numa coluna fora do círculo, cada um ligado ao meio da sua camada por uma linha de chamada que não cruza as
+  outras; continuam arrastáveis e o Reset layout os devolve à coluna.
+- A janela nascia no tamanho natural (537 px de largura): depois do Calculate o resumo trazia a barra vertical, que
+  tirava 14 px e trazia a horizontal (viewport 528 < mínimo 542, medido). Conserto: a regra C′/C″ na janela do riser
+  (0.4 × 0.9 da área útil, largura ≤ 4/5 da altura), a tabela do resultado com a sobra da altura, o cabeçalho curto
+  «E_L,y [mm/year]» e sem a numeração de linha repetida.
+- A legenda do Model dizia «governing point» com o MBR de projeto (não há ponto que governa: a conta é uma só), e
+  «Number of points = 25.0» (um inteiro em float). Conserto: o rótulo só com o raio local, com o número do ponto;
+  a contagem saiu da legenda (fica no Properties).
+
+### §14.3 — as réguas e as iscas
+- `tests/unit/test_riser.py` (50 com os parâmetros): Menger à mão, ∞ e pontos iguais, a soma compensada contra
+  `math.fsum`, a catenária contra a forma com cosh (4 casos), o passo e as pontas, as recusas (7 + 16), a fonte fora
+  de uso guardada, o padrão ao bit com a base, o aviso do raio menor que o MBR, cada ponto ao bit com
+  `replace(BASE, mbr=R)`, o ponto que governa, os 50 D agregados, a base que não é flexível, o registro e o arquivo,
+  o CSV (3 aceitos, 7 recusados com os parâmetros), os dois desenhos (trechos, cotas, textos, legenda, as camadas).
+- `tests/unit/test_janela_riser.py` (6), pela janela principal real: a catenária com o MBR de projeto (a tabela, o
+  resumo, a árvore, o Properties, a aba Results, o perfil com as cotas e a legenda, a seção, os dois gráficos), o
+  raio local (cada ponto, os 4 avisos no Messages, as cores, a legenda do ponto que governa, a perda por ponto na
+  Results), o CSV com as colunas em outra ordem e o recusado, as células que não são número, a base que não é
+  flexível, a ida e volta no arquivo com o Recalcular e as três línguas. A janela do riser entrou no arnês
+  (`tests/harness_janelas.py`); `test_analises.py` passa a quatro tipos; `test_idiomas.py` vê as chaves montadas
+  pelo prefixo (as camadas, as origens, os dois desenhos, os tipos de gráfico).
+- As iscas, cada uma UMA vez e desfeita por cópia, o sha256 conferido: (1) a caixa do raio local ignorada (`if
+  True:`) → 5 réguas CAEM (3 do domínio, 2 da tela); `core/dnv/riser.py` cd6acb50… (2) o raio de Menger sem o 2 →
+  6 CAEM (a mão, as 4 catenárias, o CSV na tela); `curvatura.py` 353a762e… (3) o trecho com a cor do ponto de CIMA
+  (`i - 1`) → `test_desenho_do_perfil_da_catenaria` CAI (só o domínio a pega: a régua da tela compara o mapa de cores,
+  não o desenho); `desenho_riser.py` 2ee21a5e… (antes dos consertos da §14.2).
+
+### §14.4 — os números
+- Os números da suíte, da varredura e do censo estão na sessão `docs/sessions/SESSAO_2026-12-19_fase4.md`. No
+  Windows: a catraca `PLATAFORMA PENDENTE` (registrar `--plataforma`), depois passed = Linux − 2 e skipped=2.

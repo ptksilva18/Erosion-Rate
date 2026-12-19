@@ -109,6 +109,16 @@
   no título). `ESPACO_ARRASTE` em `vista_modelo.py` dá à cena folga em volta do desenho para o arraste do fundo
   mover a vista mesmo com o desenho ajustado. O sentido da rota inverte-se na tabela
   (`TabelaNos.inverter`), sem física nova.
+- **O riser flexível** (fase 4, D-2026-12-19-1, BUGS.md §14): o tipo `riser` do registro, o 2.º com BASE (uma
+  análise de erosão de `flexivel`). O domínio: `core/geometria/curvatura.py` (o raio pelos três pontos, o comprimento
+  acumulado compensado), `core/geometria/catenaria.py` (a catenária estática pelo arco desde o TDP),
+  `core/geometria/riser.py` (as entradas, a validação, o `Perfil`), `core/geometria/pontos_csv.py`,
+  `core/dnv/riser.py` (o padrão = a conta da base; com `r_do_perfil`, cada ponto = `replace(base, mbr=R)` pelo
+  mesmo executor; `ResultadoRiser.governante`), `core/geometria/desenho_riser.py` (o perfil desenvolvido e a seção;
+  `Rotulo.afastamento` põe o nome da camada fora do círculo, preso à camada). A tela: `gui/dialogs/riser.py`
+  (regra C′/C″), `gui/widgets/tabela_pontos.py`; na Model, `VistaModelo.mostrar_riser` com a caixa
+  Profile/Cross-section (`DESENHOS_RISER`); na Charts, `PainelGraficos.definir_riser` e `gui/graficos/riser.py`;
+  na Results, `MainWindow._mostrar_resultado_riser`. No arnês com o rótulo «riser».
 
 ## As janelas (`gui/widgets/accessible_window.py` — a peça ÚNICA)
 
@@ -160,6 +170,7 @@ sobre o executor (sem física nova): sensibilidade.py (o executor com UM campo t
                                     lê tests/baselines/fixture/casos_dnv.json, a fonte única dos números)
 core/geometria/ ── primitivas.py · trechos.py · desenho_componente.py (o despacho, as validações)
                    rota.py · isometrico.py · rota_csv.py · arranjo.py (o arranjo dos textos e das cotas, D-2026-12-18-7)
+                   curvatura.py · catenaria.py · riser.py · pontos_csv.py · desenho_riser.py (o riser, D-2026-12-19-1)
                    componentes/ ── um desenho por componente (curva, flexível, tê, redução, tubo reto, solda, sonda, choke)
 ```
 

@@ -277,7 +277,9 @@
 - **A palavra do dono** (na letra): «Ficou bom, mas é preciso definir entrada e saída da tubulação, além disso, ser
   possível arrastar com mouse, alterar posição dos textos, dimensões de forma bem dinamica, mas sempre atrelado ao
   ponto para não ficar bagunçado.» (o RESULTADO da fase 3). No cartão de decisão escolheu «Ajustes antes da fase 4»
-  (23:49 UTC). Sobre não arrastar os nós, ainda nenhuma: W5, a confirmar.
+  (23:49 UTC). Sobre não arrastar os nós: «[ ok]» na Parte E do roteiro do desenho da rota
+  (`docs/sessions/ROTEIRO_VALIDACAO_UI_2026-12-18_desenho_rota_RESULTADO.md`, linha 149, publicado em `4514532`,
+  2026-12-19) — CONFIRMADO.
 - **A decisão**:
   1. O sentido do escoamento é a ordem dos nós: o 1.º é a ENTRADA, o último a SAÍDA; o isométrico os marca no texto
      do nó e com uma seta saindo da entrada e outra chegando à saída. «Reverse flow» inverte a ordem dos nós na
@@ -287,11 +289,56 @@
      chave "desenho" do arquivo), FORA das entradas: arrastar não desatualiza o cálculo. Vazio, a chave não vai ao
      arquivo (o arquivo sem arranjo fica igual ao de antes); o formato do arquivo continua 2 (uma versão anterior
      guarda a chave intacta como desconhecida). A leitura é estrita: um arranjo errado recusa o arquivo, com o campo.
-  3. Os nós NÃO se arrastam (W5).
+  3. Os nós NÃO se arrastam (confirmado pelo dono, «[ ok]», 2026-12-19).
 - **O que ela PROÍBE**: guardar o arranjo nas entradas (um texto movido desatualizaria o cálculo); um texto solto,
   sem linha de chamada até o seu ponto; mudar coordenada de nó pelo mouse sem decisão.
 - **As consequências aceitas**: os desenhos de componente (a erosão) seguem com textos fixos; o arranjo vale pelo
   NÚMERO do nó e pelo par de nós da cota: depois de «Reverse flow», de inserir ou de remover um nó, um texto movido
   segue preso, pela sua linha de chamada, ao ponto que tem aquele número agora (o «Reset layout» volta ao
   automático); o arranjo de um nó removido fica guardado e volta a valer se o nó voltar.
+- **Supersede**: nenhuma.
+
+## D-2026-12-19-1 — o riser flexível (fase 4): o MBR de projeto por padrão, o raio do perfil só por escolha
+
+- **O contexto**: a fase 4 do plano da janela principal (o duto flexível: o perfil por pontos ou pela catenária
+  estática, a seção, o raio e a perda ao longo do riser). A referência de cálculo, na secção do duto flexível, pede
+  o menor diâmetro interno da carcaça e o menor raio de curvatura EM OPERAÇÃO, considerando também o comportamento
+  dinâmico, e diz que o MBR de projeto é a escolha conservadora; o modelo de curva vale até R = 50 D. Um perfil
+  (importado ou a catenária estática) dá um raio local em cada ponto, mas a catenária estática não tem dinâmica.
+- **A palavra do dono** (na letra): no cartão «Qual R do flexível entra no cálculo da erosão ao longo do riser?»
+  escolheu «MBR de projeto; perfil por escolha» (2026-12-19 01:03 UTC). Sobre as colunas do arquivo de pontos que o
+  programa de análise global dele exporta: «sem resposta po hora» (2026-12-19, na conversa) — o programa lê x, y, z em metros.
+- **A decisão**:
+  1. Um tipo novo de análise no registro (`core/analises.py`): «riser», com BASE numa análise de erosão de duto
+     flexível (o D da carcaça, o MBR de projeto, o escoamento, a areia, o fator da carcaça e a fita vêm dela). Uma
+     base de outro componente é recusada (`erro.riser.base_componente`).
+  2. O raio da conta: por PADRÃO o MBR de projeto da base — a conta é a da base, ao bit, a mesma no riser inteiro;
+     se o perfil tem raio menor que o MBR, um aviso diz onde (`aviso.riser.r_abaixo_mbr`). Só com a caixa «usar o
+     raio local do perfil» marcada, cada ponto de raio finito é calculado pelo executor com o caso da base e o MBR
+     trocado pelo raio do ponto (`replace(base, mbr=R)`), e governa o ponto de MAIOR perda anual (o primeiro no
+     empate; sem a perda anual, a maior por tonelada). Então os avisos: o raio local foi escolhido (a referência pede
+     o de operação com dinâmica), a catenária é estática, o menor raio do perfil passa do MBR (menos conservador), e
+     os pontos acima de 50 D numa linha só, com quantos e o maior.
+  3. O perfil: (a) PONTOS x, y, z [m], z para cima, do topo para o fundo, pelo menos 3, dois seguidos iguais
+     recusados; o raio em cada ponto interno é o do círculo pelos três pontos (Menger), infinito no trecho reto, nenhum
+     nas pontas; o comprimento ao longo é a soma compensada das cordas. (b) A CATENÁRIA ESTÁTICA pela altura do topo
+     acima do fundo h, o ângulo do topo com a vertical θ e o espaçamento Δs: o parâmetro a = h·sen θ/(1 − sen θ), o
+     raio R(s) = (a² + s²)/a com s o arco desde o TDP, o menor raio a no TDP — derivados no docstring de
+     `core/geometria/catenaria.py` a partir da catenária do cabo sem rigidez, z = a·(cosh(x/a) − 1), fundo plano e
+     tangente no TDP; nenhum coeficiente tirado de norma.
+  4. A seção: as camadas de dentro para fora com a espessura que o usuário digita; só desenho, não entram na conta.
+     Nenhuma espessura é suposta (o projeto não tem cópia licenciada da especificação do duto flexível).
+- **As leituras do programa — W5, a confirmar**:
+  1. Os pontos com raio acima de 50 D são CALCULADOS e avisados (o modelo fora da faixa), não tirados da conta.
+  2. Os pontos sem raio finito (as pontas dos pontos importados, o trecho reto) não são calculados: ali a tela não
+     mostra perda.
+  3. No perfil, cada trecho leva a cor da perda do seu ponto de BAIXO.
+  4. O arquivo de pontos: o cabeçalho x, y, z em qualquer ordem, o separador «;», a tabulação ou a «,», o ponto
+     decimal; outra coluna recusa o arquivo com o cabeçalho esperado (nada convertido por adivinhação).
+  5. O desenho do perfil é a vista DESENVOLVIDA: no eixo horizontal, a distância horizontal acumulada desde o topo
+     (um perfil que vira em planta aparece desenrolado).
+- **O que ela PROÍBE**: usar o raio do perfil sem a caixa marcada; tirar o fator de dinâmica ou o raio de operação
+  de memória; espessura de camada ou valor de especificação sem fonte no disco.
+- **As consequências aceitas**: o fator de geometria e a erosão tolerável continuam os da base; o raio de operação
+  com dinâmica (de uma análise global) só entra como pontos importados; a catenária é um perfil de referência.
 - **Supersede**: nenhuma.

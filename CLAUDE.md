@@ -82,5 +82,10 @@ Properties que não corta valor longo (BUGS.md §12, `docs/handoffs/HANDOFF_2026
 `60ce545`); por cima, os ajustes do desenho da rota pedidos no roteiro da fase 3 (D-2026-12-18-7): a entrada e a
 saída marcadas, o botão Reverse flow, os textos e as linhas de cota arrastáveis presos ao ponto, o arranjo guardado
 em `Analise.desenho` fora das entradas (`core/geometria/arranjo.py`, `TextoMovel` e `CotaMovel` em
-`gui/desenhos/cena.py`) e o Reset layout (BUGS.md §13, `docs/handoffs/HANDOFF_2026-12-18_desenho_rota.md`, o mais
-recente).
+`gui/desenhos/cena.py`) e o Reset layout (BUGS.md §13, `docs/handoffs/HANDOFF_2026-12-18_desenho_rota.md`;
+publicado, GitHub `4514532`; os nós que não se arrastam confirmados pelo dono); 2026-12-19 — por cima, a fase 4: o
+riser flexível como o segundo tipo novo de análise, com base numa análise de erosão do flexível (D-2026-12-19-1: o
+MBR de projeto por padrão, o raio local do perfil só com a caixa marcada), o perfil por pontos (o raio pelos três
+pontos) ou pela catenária estática (`core/geometria/curvatura.py`, `catenaria.py`, `riser.py`, `pontos_csv.py`,
+`desenho_riser.py`, `core/dnv/riser.py`, `gui/dialogs/riser.py`), o perfil e a seção na Model, R(s) e E_L,y(s) na
+Charts (BUGS.md §14, `docs/handoffs/HANDOFF_2026-12-19_fase4.md`, o mais recente).
