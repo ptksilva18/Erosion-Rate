@@ -38,6 +38,8 @@
   projeto; uma análise nova abre com os valores iniciais, e não mais com os da análise vista antes.
 - O zoom e o arraste do desenho 2D da aba Model ficam quando a janela ou os painéis mudam de tamanho
   (D-2026-12-19-8), como na vista 3D; até o primeiro gesto, o desenho continua se reajustando.
+- O desenho 2D da aba Model não empurra mais a legenda e as notas para fora da vista depois da vista 3D (o print do
+  dono do perfil do riser; BUGS.md §23).
 
 ## 2026-12-18
 - A persistência completa: a gravação atômica e a leitura estrita do projeto, a pergunta antes de descartar

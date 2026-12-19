@@ -12,6 +12,11 @@
   PDF = a impressa + 8). Digitalizada: ler as páginas renderizadas (`pdftoppm -r 150`), nunca de memória.
 - O dono recebe `erosion-rate-2026-12-19-camadas.bundle` (NOME NOVO) com o roteiro
   `docs/sessions/ROTEIRO_VALIDACAO_UI_2026-12-19_camadas.md` dentro. O PC dele deve estar limpo no `82b426a`.
+- O complemento, do print dele no meio do roteiro (BUGS.md §23): `38b7f5f` `fix(gui)` e o `docs` dele, no pacote
+  `erosion-rate-2026-12-19-camadas-perfil.bundle` (de `c182b64`), com o roteiro
+  `docs/sessions/ROTEIRO_VALIDACAO_UI_2026-12-19_camadas_perfil.md`: entram por `cherry-pick` por cima do que ele
+  tiver (o win32, o RESULTADO) — no PC dele os dois commits ganham OUTROS hashes; o próximo pacote parte do `main`
+  que ele publicar, nunca do ramo daqui. A suíte passa a 506 no Linux, 504 + 2 pulados no Windows.
 
 ## Depois do RESULTADO do dono — PowerShell, um bloco de cada vez
 
@@ -28,8 +33,8 @@ $env:PUSH_GATE_DRY = "1"
 Remove-Item Env:PUSH_GATE_DRY
 ```
 
-⛔ PARE se o `status` listar algo, ou se o ensaio não terminar em `SUITE: PASS passed=503 failed=0 errors=0
-skipped=2` e `PUSH_GATE: ENSAIO - tudo verde`.
+⛔ PARE se o `status` listar algo, ou se o ensaio não terminar em `SUITE: PASS passed=504 failed=0 errors=0
+skipped=2` (com o complemento do perfil; 503 sem ele) e `PUSH_GATE: ENSAIO - tudo verde`.
 
 ```powershell
 & .\scripts\push_gate.ps1

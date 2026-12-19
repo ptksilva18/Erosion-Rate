@@ -102,3 +102,27 @@ O censo fecha contra o da sessão anterior (`abertos = 13 … fechados = 9`): �
 4. A pergunta da linha anular respondida ao dono (igual à de produção: as mesmas regras, dados separados; sem areia,
    a perda é 0.0) — nada mudou no código.
 5. Visto e não mexido: o Properties do riser com os valores à direita (o dono: «por hora, está bom»).
+
+## O complemento: o print do dono no meio do roteiro (BUGS.md §23)
+
+O dono, rodando o roteiro (18:28 UTC), na letra: «2D quando cria não acompanha a tabela com os resultados, olha o
+3D, deveria ficar igual ao 3d», com o print do perfil sem a legenda e as notas e o da vista 3D com elas.
+Reproduzido na janela maximizada a 2560 × 1400 (`arquivos/261219_depura_perfil_legenda.py`, as capturas em
+`arquivos/telas/depura_perfil/` e `…_depois/`), também no `82b426a` (DE ANTES, da fase 5). A causa e o conserto no
+BUGS.md §23.
+
+```
+$ (o depura no 82b426a e no c182b64)        → de volta do 3D: a aba 1430 px numa área de 815, a legenda em y 1094
+$ python scripts/roda_suite.py nos --saida arquivos/vigia/perfil1 -- tests/unit/test_vista3d.py tests/unit/test_zoom_desenho.py tests/unit/test_janela_riser.py
+SUITE: PASS passed=20
+$ (isca 5: a dica do Qt de volta)           → SUITE: FAIL passed=0 failed=1   (QSize(1440, 780) contra QSize(240, 160))
+$ (o depura com o conserto)                 → a aba 815 px em todos os passos, a legenda à vista
+$ python scripts/catraca.py verificar
+CATRACA: OK — versão código 2 · registrada 2 · 67 vigiados · 0 mudados · 0 novos · 0 retirados · sistema linux (canônico linux) · referência 684 linhas de número (tests/baselines/gates/catraca_referencia.txt)
+$ python scripts/roda_suite.py completo --saida arquivos/vigia/perfil_completo
+SUITE: PASS passed=506 failed=0 errors=0 skipped=0 xfailed=0 quedas=0 limites=0 orfaos_encontrados=0 orfaos_depois=0 tempo=22.1s
+                                                                 (commit 38b7f5f)
+```
+
+O complemento vai num pacote próprio (`erosion-rate-2026-12-19-camadas-perfil.bundle`, de `c182b64`) com o roteiro
+`docs/sessions/ROTEIRO_VALIDACAO_UI_2026-12-19_camadas_perfil.md`, por `cherry-pick` por cima do que o dono já fez.

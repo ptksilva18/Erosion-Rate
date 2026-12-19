@@ -105,4 +105,5 @@ típica e a conferência da pilha em `core/geometria/secao_flexivel.py`; a cópi
 BUGS.md §20), os parâmetros da aba Charts gravados com cada análise (D-2026-12-19-7, `Analise.graficos`,
 `core/parametros_graficos.py`; BUGS.md §21) e o zoom do desenho 2D que fica ao mudar de tamanho (D-2026-12-19-8,
 `VistaDesenho.ajustada`; BUGS.md §22), o que fecha `FLEX-ESPECIFICACAO`, `GRAF-PARAMETROS-PROJETO` e
-`DES-ZOOM-REDIMENSIONAR` (`docs/handoffs/HANDOFF_2026-12-19_camadas.md`, o mais recente).
+`DES-ZOOM-REDIMENSIONAR`; e, do print do dono no roteiro, o desenho 2D que não empurra mais a legenda para fora da
+vista depois da vista 3D (BUGS.md §23) (`docs/handoffs/HANDOFF_2026-12-19_camadas.md`, o mais recente).

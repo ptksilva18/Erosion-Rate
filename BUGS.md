@@ -1006,3 +1006,28 @@ deu PROVA (63 vigiados: 2 mudados — `core/analises.py`, `core/geometria/primit
   vigia), depois da isca e já com o arquivo restaurado; ela não vale como portão (o portão é a suíte inteira pelo
   vigia, abaixo).
 - **Os números**: `SUITE: PASS passed=505`; a catraca OK (nada do domínio mudou); o commit `ff27cca`.
+
+## §23 — 2026-12-19 — o perfil 2D do riser sem a legenda e as notas depois da vista 3D (o print do dono)
+
+- **O que se mediu**: o print do dono no roteiro das camadas (2026-12-19 18:28 UTC, a tela 2559 × 1394, em português),
+  na letra: «2D quando cria não acompanha a tabela com os resultados, olha o 3D, deveria ficar igual ao 3d» — o perfil
+  do riser na aba Model ocupava a aba inteira, sem a legenda e as notas embaixo; na vista 3D elas apareciam.
+  Reproduzido na janela real maximizada (Xvfb 2560 × 1400, `arquivos/261219_depura_perfil_legenda.py`): o perfil novo
+  vinha certo (a aba 815 px, a legenda em y 479); depois da vista 3D e de volta ao perfil, a aba passava a 1430 px numa
+  área visível de 815, a legenda em y 1094 — fora da vista, alcançada só pela barra de rolagem da aba —, e assim
+  ficava em TODO desenho 2D seguinte (a seção, a erosão). DE ANTES: o mesmo no `82b426a` (a fase 5 publicada).
+- **A causa**: a área rolável da aba (`area_rolavel`, `widgetResizable`) pede ao conteúdo a altura PARA A LARGURA (as
+  notas quebram linha), e essa altura é feita das DICAS de tamanho. A dica do desenho 2D (`VistaDesenho`, um
+  `QGraphicsView`) é a da cena — com a folga do arraste (`ESPACO_ARRASTE`), até 3/4 da tela: 1050 px. A
+  `PilhaVisivel` (§18 e) consertou a dica da página ESCONDIDA; a da página à vista, quando é o 2D, continuou a da
+  cena, e a troca de página (`updateGeometry`) fazia a área reler as dicas: 1050 + a legenda + as notas.
+- **O conserto**: `VistaDesenho.sizeHint` = o mínimo funcional `MINIMO_VISTA` (240 × 160), como a vista 3D: o desenho
+  é a área de trabalho e fica com a SOBRA da aba (o fator 1 no layout). Medido de novo no mesmo caminho: a aba 815
+  px em todos os passos, a barra de rolagem sem curso, a legenda à vista.
+- **A régua**: `tests/unit/test_vista3d.py::test_perfil_2d_depois_do_3d_nao_empurra_a_legenda` (pela janela real: o
+  riser pelo diálogo, o perfil → a vista 3D → o perfil; a condição do defeito existe — a dica do Qt para a cena é
+  maior que o mínimo —, a dica do desenho e a da pilha são o mínimo, e a altura que a aba pede à área rolável é menor
+  que a dica da cena). Confere as DICAS, não a altura assentada (§19).
+- **A isca**, UMA vez e desfeita por cópia, o sha256 conferido: (5) `sizeHint` devolvendo a dica do Qt → CAI
+  (`QSize(1440, 780)` contra `QSize(240, 160)`), `gui/desenhos/vista_modelo.py` 3ff917e3….
+- **Os números**: `SUITE: PASS passed=506`; a catraca OK (nada do domínio mudou); o commit `38b7f5f`.
