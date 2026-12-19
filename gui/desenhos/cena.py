@@ -171,11 +171,12 @@ def desenhar(cena: QGraphicsScene, desenho: Desenho, t: Tradutor, cores: dict[in
                             QBrush(QColor(cor)))
         elif isinstance(peca, Rotulo):
             texto = t(peca.chave, **dict(peca.campos))
+            automatico = list(peca.afastamento) if peca.afastamento != (0.0, 0.0) else None
+            lugar = rotulos.get(peca.ident, automatico)   # o do usuário vale; senão, o automático do desenho
             if peca.ident and ao_mover is not None:
-                _texto_movel(cena, texto, ponto(peca.ponto), COR_ROTULO, peca.ident, rotulos.get(peca.ident),
-                             ao_mover)
+                _texto_movel(cena, texto, ponto(peca.ponto), COR_ROTULO, peca.ident, lugar, ao_mover)
             else:
-                _texto(cena, texto, _com_deslocamento(ponto(peca.ponto), rotulos.get(peca.ident)), COR_ROTULO)
+                _texto(cena, texto, _com_deslocamento(ponto(peca.ponto), lugar), COR_ROTULO)
         elif isinstance(peca, Linha):
             cena.addLine(QLineF(ponto(peca.a), ponto(peca.b)), caneta(peca.estilo))
         elif isinstance(peca, Arco):

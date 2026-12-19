@@ -191,7 +191,7 @@ def medir(largura: int, altura: int, escala: float) -> dict:
         app.processEvents()
 
     dialogos = (("exemplo", principal.acao_exemplo), ("erosao", principal.acao_erosao),
-                ("choke", principal.acao_choke), ("rota", principal.acao_rota))
+                ("choke", principal.acao_choke), ("rota", principal.acao_rota), ("riser", principal.acao_riser))
     for rotulo, acao in dialogos:
         medir_dialogo(rotulo, acao)
     principal.close()

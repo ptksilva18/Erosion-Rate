@@ -62,6 +62,8 @@ from core.dnv.avisos import ErroEntrada
 from core.dnv.caso import Caso
 from core.dnv.choke_abertura import Abertura
 from core.dnv.resultado import Resultado
+from core.dnv.riser import ResultadoRiser
+from core.geometria import riser as riser_geo
 from core.geometria import rota as rota_geo
 from core.projeto import EXTENSAO, FORMATO, ErroProjeto, Projeto, carregar, salvar
 from core.projeto import texto as texto_projeto
@@ -69,6 +71,8 @@ from core.versao_modelo import MODEL_VERSION
 from gui.desenhos.vista_modelo import VistaModelo
 from gui.dialogs.choke import JanelaChoke
 from gui.dialogs.erosao import JanelaErosao
+from gui.dialogs.riser import JanelaRiser
+from gui.dialogs.riser import linhas_situacao as linhas_situacao_riser
 from gui.dialogs.rota import JanelaRota, linhas_situacao
 from gui.dialogs.exemplo import JanelaExemplo
 from gui.graficos.painel import PainelGraficos
@@ -113,7 +117,7 @@ CHAVES_ESTADO = {
     an.TIPO_DESCONHECIDO: "ui.analise.estado.tipo_desconhecido",
 }
 CHAVES_TIPO = {an.TIPO_EROSAO: "ui.analise.tipo.erosao", an.TIPO_CHOKE: "ui.analise.tipo.choke_abertura",
-               an.TIPO_ROTA: "ui.analise.tipo.rota"}
+               an.TIPO_ROTA: "ui.analise.tipo.rota", an.TIPO_RISER: "ui.analise.tipo.riser"}
 # as entradas da abertura de choke no Properties: (a chave, o rótulo, a unidade; None = a unidade da carga)
 LINHAS_CHOKE = (("p1_bara", "ui.chk.p1", "bara"), ("p2_bara", "ui.chk.p2", "bara"),
                 ("rho1_m", "ui.chk.rho1", "kg/m³"), ("rho2_m", "ui.chk.rho2", "kg/m³"), ("carga", "ui.chk.carga", None))
@@ -291,10 +295,12 @@ class MainWindow(QMainWindow):
         self.acao_erosao = self._acao(self.abrir_erosao)
         self.acao_choke = self._acao(self.abrir_choke)
         self.acao_rota = self._acao(self.abrir_rota)
+        self.acao_riser = self._acao(self.abrir_riser)
         self.acao_exemplo = self._acao(self.abrir_exemplo)
         self.menu_ferramentas.addAction(self.acao_erosao)
         self.menu_ferramentas.addAction(self.acao_choke)
         self.menu_ferramentas.addAction(self.acao_rota)
+        self.menu_ferramentas.addAction(self.acao_riser)
         self.menu_ferramentas.addAction(self.acao_exemplo)
         self.menu_ajuda = barra.addMenu("")
         self.acao_sobre = self._acao(self.sobre)
@@ -319,6 +325,7 @@ class MainWindow(QMainWindow):
                             (self.acao_salvar, "ui.acao.salvar"), (self.acao_salvar_como, "ui.acao.salvar_como"),
                             (self.acao_sair, "ui.acao.sair"), (self.acao_erosao, "ui.acao.erosao"),
                             (self.acao_choke, "ui.acao.choke"), (self.acao_rota, "ui.acao.rota"),
+                            (self.acao_riser, "ui.acao.riser"),
                             (self.acao_exemplo, "ui.acao.exemplo"), (self.acao_sobre, "ui.acao.sobre"),
                             (self.acao_editar, "ui.acao.editar"), (self.acao_recalcular, "ui.acao.recalcular"),
                             (self.acao_duplicar, "ui.acao.duplicar"), (self.acao_renomear, "ui.acao.renomear"),
@@ -704,6 +711,8 @@ class MainWindow(QMainWindow):
             return linhas
         if analise.tipo == an.TIPO_ROTA:
             return self._linhas_entradas_rota(analise)
+        if analise.tipo == an.TIPO_RISER:
+            return self._linhas_entradas_riser(analise)
         caso = Caso.de_dict(analise.entradas)
         comp = caso.componente
         linhas = [(t("ui.campo.componente"), t("componente." + comp))]
@@ -746,6 +755,33 @@ class MainWindow(QMainWindow):
             linhas.append((t("ui.rota.prop.no", n=numero), texto))
         return linhas
 
+    def _caso_base(self, analise: Analise) -> Caso | None:
+        """O caso da análise de erosão base (as entradas guardadas dela, lidas), ou None se ela falta ou não é lida."""
+        base = self.analise(analise.depende_de[0]) if len(analise.depende_de) == 1 else None
+        if base is None or base.tipo != an.TIPO_EROSAO or an.erro_das_entradas(base) is not None:
+            return None
+        return Caso.de_dict(base.entradas)
+
+    def _linhas_entradas_riser(self, analise: Analise) -> list[tuple[str, str]]:
+        """A base, a fonte do perfil (os pontos: quantos; a catenária: h, θ e o espaçamento), o raio da conta e as
+        camadas, em repr."""
+        t = self.t
+        e = riser_geo.validar(analise.entradas)
+        base = self.analise(analise.depende_de[0]) if len(analise.depende_de) == 1 else None
+        linhas = [(t("ui.riser.base"), self.nome_analise(base) if base is not None else t("ui.prop.nenhuma")),
+                  (t("ui.riser.fonte"), t("ui.riser.fonte." + e.fonte))]
+        if e.fonte == "pontos":
+            linhas.append((t("ui.riser.prop.n_pontos"), str(len(e.pontos))))
+        else:
+            for chave, rotulo, unid in (("h", "ui.riser.h", "m"), ("theta", "ui.riser.theta", "°"),
+                                        ("passo", "ui.riser.passo", "m")):
+                linhas.append((t(rotulo), f"{getattr(e, chave)!r} {unid}"))
+        linhas.append((t("des.leg.riser.r_conta"), t("ui.riser.r_local" if e.r_do_perfil else "ui.riser.r_mbr")))
+        for numero, camada in enumerate(e.camadas, start=1):
+            linhas.append((t("ui.riser.prop.camada", n=numero),
+                           f"{t('camada.' + camada.tipo)} · {camada.espessura_mm!r} mm"))
+        return linhas
+
     def _linhas_numericas(self, caso: Caso, nomes: list[str]) -> list[tuple[str, str]]:
         t = self.t
         linhas = []
@@ -783,6 +819,15 @@ class MainWindow(QMainWindow):
                     linhas.append((t("ui.rota.prop.no", n=item.inicio),
                                    f"{t('componente.' + item.componente)}: E_L,y = {taxa!r} {u}"))
             return linhas
+        if analise.tipo == an.TIPO_RISER:
+            t = self.t
+            res = calculo.resultado
+            linhas = [(t("ui.rota.prop.resumo"), texto) for texto in linhas_situacao_riser(calculo, t)[:1]]
+            menor = res.perfil.menor_raio
+            if menor is not None:
+                linhas.append((t("des.leg.riser.r_min"), f"{menor.r!r} m · s = {menor.s!r} m"))
+            linhas += [(nome, repr(valor)) for nome, valor in linhas_saidas(res.resultado, t)]
+            return linhas
         return [(nome, repr(valor)) for nome, valor in linhas_saidas(calculo.resultado, self.t)]
 
     def _linhas_choke(self, res: Abertura, com_fora: bool = False) -> list[tuple[str, float | str]]:
@@ -806,9 +851,20 @@ class MainWindow(QMainWindow):
         chave = (analise.id if analise else None, json.dumps(analise.entradas, sort_keys=True, default=repr)
                  if analise else None, calculo.versao if calculo else None)
         rota = analise is not None and analise.tipo == an.TIPO_ROTA
+        riser = analise is not None and analise.tipo == an.TIPO_RISER
+        if riser:  # a base entra na chave: o D e o MBR dela estão no desenho
+            base = self._caso_base(analise)
+            chave += (json.dumps(base.para_dict(), sort_keys=True, default=repr) if base is not None else None,)
         if chave != self._chave_vistas:
             self._chave_vistas = chave
-            if rota:
+            if riser:
+                erro = an.erro_das_entradas(analise)
+                self.vista_modelo.mostrar_riser(erro if erro is not None else riser_geo.validar(analise.entradas),
+                                                calculo.resultado if calculo is not None else None, base,
+                                                analise.desenho,
+                                                lambda arranjo, ident=analise.id: self._mudar_arranjo(ident, arranjo))
+                self.graficos.definir_riser(calculo.resultado if calculo is not None else None)
+            elif rota:
                 erro = an.erro_das_entradas(analise)
                 self.vista_modelo.mostrar_rota(erro if erro is not None else rota_geo.validar(analise.entradas),
                                                calculo.resultado if calculo is not None else None,
@@ -826,6 +882,8 @@ class MainWindow(QMainWindow):
                 {f"{t('res.' + s)} [{unidade(u, t)}]": linhas_rota(calculo.resultado, s, t) for s, u in SAIDAS
                  if linhas_rota(calculo.resultado, s, t)},
                 (t("ui.rota.col.item"), t("ui.resultados.valor")))
+        elif riser:
+            self._mostrar_resultado_riser(calculo.resultado)
         elif analise.tipo == an.TIPO_CHOKE:
             self.resultados.definir({t("ui.analise.tipo.choke_abertura"): self._linhas_choke(calculo.resultado)},
                                     (t("ui.resultados.grandeza"), t("ui.resultados.valor")))
@@ -838,6 +896,21 @@ class MainWindow(QMainWindow):
             {t("ui.resultados.saidas"): linhas_saidas(resultado, t),
              t("ui.resultados.intermediarios"): linhas_intermediarios(resultado, t)},
             (t("ui.resultados.grandeza"), t("ui.resultados.valor")))
+
+    def _mostrar_resultado_riser(self, res: ResultadoRiser) -> None:
+        """As saídas e os intermediários da conta que vale (a do ponto que governa, com o raio do perfil; a da base,
+        com o MBR de projeto) e, com o raio do perfil, a perda anual de cada ponto calculado, na ordem do topo."""
+        t = self.t
+        gov = res.governante
+        titulo_saidas = (t("ui.resultados.saidas") if gov is None
+                         else t("ui.riser.res.saidas_ponto", ponto=gov.ponto.numero))
+        secoes = {titulo_saidas: linhas_saidas(res.resultado, t),
+                  t("ui.resultados.intermediarios"): linhas_intermediarios(res.resultado, t)}
+        por_ponto = [(t("ui.riser.res.ponto", ponto=c.ponto.numero, s=c.ponto.s, r=c.ponto.r), c.resultado.e_ly_mm_ano)
+                     for c in res.pontos if c.resultado.e_ly_mm_ano is not None]
+        if por_ponto:
+            secoes[f"{t('res.e_ly_mm_ano')} [{unidade('mm/ano', t)}]"] = por_ponto
+        self.resultados.definir(secoes, (t("ui.resultados.grandeza"), t("ui.resultados.valor")))
 
     # ---- os cálculos -----------------------------------------------------------------------------
     def _novo_calculo(self, analise: Analise, resultado) -> Calculo:
@@ -1010,6 +1083,44 @@ class MainWindow(QMainWindow):
         self._guardar_entradas(janela, an.TIPO_ROTA, entradas, [base_id] if base_id else [])
         self._atualizar_arvore()
 
+    def _bases_riser(self) -> list[tuple[str, str]]:
+        """As análises de erosão de duto FLEXÍVEL do projeto (as que servem de base a um riser), lidas."""
+        return [(a.id, self.nome_analise(a)) for a in self.projeto.analises
+                if a.tipo == an.TIPO_EROSAO and an.erro_das_entradas(a) is None
+                and Caso.de_dict(a.entradas).componente == "flexivel"]
+
+    def abrir_riser(self, analise: Analise | None = None) -> None:
+        """A janela do riser flexível: de uma análise existente ou de uma nova (Tools → New flexible riser…)."""
+        analise = analise if isinstance(analise, Analise) else None  # o triggered do QAction passa um bool
+        entradas = copy.deepcopy(analise.entradas) if self._avisar_padrao(analise) and analise is not None else None
+        base_id = analise.depende_de[0] if analise is not None and len(analise.depende_de) == 1 else None
+        janela = JanelaRiser(self.t, entradas, base_id, self._bases_riser(), None, self)
+        janela.calcular_fn = lambda entradas_lidas, base: self._calcular_riser(janela, entradas_lidas, base)
+        janela.ao_erro = lambda: self._erro_da_janela(janela)
+        janela.accepted.connect(lambda: self._aceitar_riser(janela))
+        self._abrir_janela(janela, analise)
+
+    def _calcular_riser(self, janela: JanelaRiser, entradas: dict, base_id: str | None) -> Calculo:
+        """O Calcular da janela do riser, como o da rota: as entradas e a base vão à análise e a cadeia é
+        calculada (a base antes, se não estiver calculada)."""
+        analise = self._guardar_entradas(janela, an.TIPO_RISER, entradas, [base_id] if base_id else [])
+        calculo = self._calcular_cadeia(analise)
+        self._atualizar_arvore()
+        return calculo
+
+    def _aceitar_riser(self, janela: JanelaRiser) -> None:
+        try:
+            entradas = janela.ler()
+        except ErroEntrada as erro:
+            janela.erro = erro
+            analise = self.analise(janela.id_analise)
+            nome, ident = (self.nome_guardado(analise), analise.id) if analise is not None else ("", "")
+            self.mensagens.erro(tx.chave("ui.log.nao_guardado", erro=motivo_guardado(erro)), nome, ident)
+            return
+        base_id = janela.base_id()
+        self._guardar_entradas(janela, an.TIPO_RISER, entradas, [base_id] if base_id else [])
+        self._atualizar_arvore()
+
     # ---- as ações do menu Edit ----------------------------------------------------------------------
     def editar_analise(self) -> None:
         analise = self.selecionada()
@@ -1021,6 +1132,8 @@ class MainWindow(QMainWindow):
             self.abrir_choke(analise)
         elif analise.tipo == an.TIPO_ROTA:
             self.abrir_rota(analise)
+        elif analise.tipo == an.TIPO_RISER:
+            self.abrir_riser(analise)
 
     def _ao_duplo_clique(self, item: QTreeWidgetItem, _coluna: int) -> None:
         if item is not self.item_raiz:

@@ -44,15 +44,18 @@ from PyQt6.QtWidgets import (
 from core.dnv.avisos import ErroEntrada
 from core.dnv.caso import Caso
 from core.geometria.desenho_componente import desenhar as desenhar_caso
+from core.dnv.riser import ResultadoRiser
 from core.dnv.rota import ResultadoRota
 from core.geometria import arranjo as arranjo_geo
-from core.geometria import isometrico
+from core.geometria import desenho_riser, isometrico
+from core.geometria import riser as riser_geo
 from core.geometria.primitivas import Desenho
+from core.geometria.riser import EntradasRiser
 from core.geometria.rota import Rota, deflexoes, itens
 from gui.desenhos import cena as cena_qt
 from gui.desenhos import escala
 from gui.widgets.formatacao import nome_item_rota, texto_motivo, unidade
-from gui.widgets.accessible_window import rotulo_longo
+from gui.widgets.accessible_window import CaixaEscolha, rotulo_longo
 from gui.widgets.colunas import largura_coluna, sem_quebra
 from idiomas import Tradutor
 
@@ -64,6 +67,7 @@ LARGURA_PNG = 2400                # px da imagem exportada (o lado maior)
 FATOR_ZOOM = 1.15                 # por passo da roda do mouse
 MARGEM = 0.08                    # a folga em volta do desenho, em fração do lado maior
 ESPACO_ARRASTE = 2.0             # quanto a vista pode ser arrastada além do desenho, em lados maiores
+DESENHOS_RISER = ("perfil", "secao")  # os dois desenhos do riser (a caixa de escolha; texto «ui.des.riser.<chave>»)
 
 
 class VistaDesenho(QGraphicsView):
@@ -117,6 +121,8 @@ class VistaModelo(QWidget):
         self.textos_cotas: list[str] = []
         self.arranjo: dict[str, dict] = {}                  # onde o usuário deixou os textos e as cotas da rota
         self.ao_mudar_arranjo: Callable[[dict[str, dict]], None] | None = None
+        # o riser mostrado: (as entradas ou o erro delas, o resultado, o caso da base); None = não é um riser
+        self.riser: tuple[EntradasRiser | ErroEntrada, ResultadoRiser | None, Caso | None] | None = None
         self.cena = QGraphicsScene(self)
         self.vista = VistaDesenho(self.cena)
         self.titulo = QLabel()
@@ -127,8 +133,12 @@ class VistaModelo(QWidget):
         self.botao_restaurar = QPushButton()   # só a rota: os textos e as cotas de volta ao lugar automático
         self.botao_restaurar.clicked.connect(self.restaurar_arranjo)
         self.botao_restaurar.setVisible(False)
+        self.escolha_desenho = CaixaEscolha()   # só o riser: o perfil ou a seção transversal
+        self.escolha_desenho.setVisible(False)
+        self.escolha_desenho.currentIndexChanged.connect(lambda _i: self._desenhar_riser())
         topo = QHBoxLayout()
         topo.addWidget(self.titulo, 1)
+        topo.addWidget(self.escolha_desenho)
         topo.addWidget(self.botao_ajustar)
         topo.addWidget(self.botao_restaurar)
         topo.addWidget(self.botao_exportar)
@@ -161,7 +171,16 @@ class VistaModelo(QWidget):
         self.botao_restaurar.setText(t("ui.des.restaurar"))
         self.legenda.setHorizontalHeaderLabels([t("ui.resultados.grandeza"), t("ui.resultados.valor"),
                                                 t("ui.des.unidade")])
-        if self.rota is not None:
+        atual = self.escolha_desenho.currentData() or "perfil"
+        self.escolha_desenho.blockSignals(True)
+        self.escolha_desenho.clear()
+        for chave in DESENHOS_RISER:
+            self.escolha_desenho.addItem(t("ui.des.riser." + chave), chave)
+        self.escolha_desenho.setCurrentIndex(self.escolha_desenho.findData(atual))
+        self.escolha_desenho.blockSignals(False)
+        if self.riser is not None:
+            self._desenhar_riser()
+        elif self.rota is not None:
             self.mostrar_rota(self.rota, self.resultado_rota, self.arranjo, self.ao_mudar_arranjo)
         else:
             self.mostrar(self.caso)
@@ -172,6 +191,8 @@ class VistaModelo(QWidget):
         t = self.t
         self.caso = caso
         self.rota, self.resultado_rota, self.cores = None, None, {}
+        self.riser = None
+        self.escolha_desenho.setVisible(False)
         self.arranjo, self.ao_mudar_arranjo = {}, None
         self.botao_restaurar.setVisible(False)
         self.desenho = None
@@ -218,6 +239,8 @@ class VistaModelo(QWidget):
         `ao_mudar_arranjo` com o arranjo NOVO inteiro (a janela principal o guarda na análise)."""
         t = self.t
         self.caso = None
+        self.riser = None
+        self.escolha_desenho.setVisible(False)
         self.rota, self.resultado_rota = rota, resultado
         self.arranjo = arranjo_geo.validar(arranjo or {})
         self.ao_mudar_arranjo = ao_mudar_arranjo
@@ -271,6 +294,101 @@ class VistaModelo(QWidget):
         self.botao_restaurar.setEnabled(bool(self.arranjo))
         self.vista.ajustar()
 
+    # ---- o riser flexível -----------------------------------------------------------------------
+    def mostrar_riser(self, entradas: EntradasRiser | ErroEntrada, resultado: ResultadoRiser | None,
+                      base: Caso | None, arranjo: dict[str, dict] | None = None,
+                      ao_mudar_arranjo: Callable[[dict[str, dict]], None] | None = None) -> None:
+        """O riser (core/geometria/desenho_riser.py): o PERFIL ou a SEÇÃO, pela caixa ao lado do título. Com o raio
+        do perfil na conta, cada trecho pintado pela E_L,y do seu ponto de baixo; com o MBR de projeto, neutro.
+        `base`: o caso da análise de erosão base (o D e o MBR); None quando ela falta ou não é lida. O arranjo e
+        `ao_mudar_arranjo` como na rota (os textos do perfil e da seção num arranjo só)."""
+        self.caso = None
+        self.rota, self.resultado_rota = None, None
+        self.riser = (entradas, resultado, base)
+        self.arranjo = arranjo_geo.validar(arranjo or {})
+        self.ao_mudar_arranjo = ao_mudar_arranjo
+        self.escolha_desenho.setVisible(True)
+        self._desenhar_riser()
+
+    def _sem_desenho(self, titulo: str) -> None:
+        self.titulo.setText(titulo)
+        self.notas.setText("")
+        self.botao_exportar.setEnabled(False)
+        self.botao_restaurar.setVisible(False)
+        self._ajustar_legenda()
+
+    def _preencher_legenda(self, linhas: list[tuple[str, str, str, str | None]]) -> None:
+        self.legenda.setRowCount(len(linhas))
+        for i, (nome, valor, unid, cor) in enumerate(linhas):
+            for j, texto in enumerate((nome, valor, unid)):
+                celula = QTableWidgetItem(texto)
+                if j == 0 and cor is not None:
+                    celula.setIcon(_amostra(cor))
+                self.legenda.setItem(i, j, celula)
+        self.legenda.resizeColumnsToContents()
+        for coluna in COLUNAS_MEDIDAS:
+            self.legenda.setColumnWidth(coluna, largura_coluna(self.legenda, coluna))
+        self.legenda.horizontalHeader().setStretchLastSection(True)
+        self._ajustar_legenda()
+
+    def _desenhar_riser(self) -> None:
+        if self.riser is None:
+            return
+        t = self.t
+        entradas, resultado, base = self.riser
+        self.desenho = None
+        self.textos_cotas = []
+        self.cores = {}
+        self.cena.clear()
+        self.legenda.setRowCount(0)
+        if isinstance(entradas, ErroEntrada):
+            self._sem_desenho(t("ui.des.erro", erro=texto_motivo(entradas, t)))
+            return
+        secao = self.escolha_desenho.currentData() == "secao"
+        linhas: list[tuple[str, str, str, str | None]] = []
+        if secao:
+            if base is None:
+                self._sem_desenho(t("ui.des.riser.sem_base"))
+                return
+            desenho = desenho_riser.desenhar_secao(base.d, entradas.camadas)
+            titulo = t("ui.des.titulo_secao")
+        else:
+            try:
+                perfil = resultado.perfil if resultado is not None else riser_geo.perfil(entradas)
+            except ErroEntrada as erro:
+                self._sem_desenho(t("ui.des.erro", erro=texto_motivo(erro, t)))
+                return
+            desenho = desenho_riser.desenhar_perfil(perfil)
+            titulo = t("ui.des.titulo_riser")
+            if resultado is not None and resultado.pontos:
+                self.cores = escala.cores({c.ponto.numero - 1: c.resultado.e_ly_mm_ano for c in resultado.pontos
+                                           if c.resultado.e_ly_mm_ano is not None})
+        self.desenho = desenho
+        self.titulo.setText(titulo)
+        self.textos_cotas = cena_qt.desenhar(self.cena, desenho, t, self.cores, self.arranjo, self._ao_mover)
+        linhas += [(t(i.chave), repr(i.valor), i.unidade, None) for i in desenho.legenda]
+        if not secao:
+            if base is not None:
+                linhas.append((t("des.leg.riser.mbr"), repr(base.mbr), "m", None))
+            linhas.append((t("des.leg.riser.r_conta"),
+                           t("ui.riser.r_local" if entradas.r_do_perfil else "ui.riser.r_mbr"), "", None))
+            if resultado is not None and resultado.resultado.e_ly_mm_ano is not None:
+                gov = resultado.governante   # None com o MBR de projeto: uma conta só, não há ponto que governa
+                rotulo = (t("res.e_ly_mm_ano") if gov is None
+                          else f"{t('res.e_ly_mm_ano')} — {t('des.leg.riser.governa')} {gov.ponto.numero}")
+                cor = self.cores.get(gov.ponto.numero - 1) if gov is not None else None
+                linhas.append((rotulo, repr(resultado.resultado.e_ly_mm_ano), unidade("mm/ano", t), cor))
+        self._preencher_legenda(linhas)
+        notas = [t(chave) for chave in desenho.notas]
+        if not secao:
+            notas.append(t("des.nota.riser_cores") if self.cores else t("des.nota.riser_sem_cor"))
+        notas.append(t("ui.des.nota_arrastar_riser"))
+        self.notas.setText("\n".join(notas))
+        self.botao_exportar.setEnabled(True)
+        self.botao_restaurar.setVisible(True)
+        self.botao_restaurar.setEnabled(bool(self.arranjo))
+        self.vista.ajustar()
+
     def _ao_mover(self, tipo: str, ident: str, valor: object) -> None:
         """Um texto ou uma cota solto num lugar novo: o arranjo novo vai à janela principal (que o guarda na
         análise). O desenho NÃO se refaz: o item já está onde o mouse o deixou."""
@@ -284,9 +402,14 @@ class VistaModelo(QWidget):
 
     def restaurar_arranjo(self) -> None:
         """Todos os textos e cotas de volta ao lugar automático (o arranjo vazio)."""
-        if self.rota is None or isinstance(self.rota, ErroEntrada) or not self.arranjo:
+        if not self.arranjo:
             return
-        self.mostrar_rota(self.rota, self.resultado_rota, {}, self.ao_mudar_arranjo)
+        if self.riser is not None:
+            self.mostrar_riser(*self.riser, {}, self.ao_mudar_arranjo)
+        elif self.rota is not None and not isinstance(self.rota, ErroEntrada):
+            self.mostrar_rota(self.rota, self.resultado_rota, {}, self.ao_mudar_arranjo)
+        else:
+            return
         if self.ao_mudar_arranjo is not None:
             self.ao_mudar_arranjo({})
 

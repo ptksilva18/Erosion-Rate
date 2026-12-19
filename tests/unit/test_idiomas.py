@@ -14,12 +14,15 @@ from core.dnv import agentes, areia, fator_geometria, materiais
 from core.dnv.caso import COMPONENTES, MODOS_FLUIDO, Caso
 from core.dnv.executor import calcular
 from core.dnv.limites import TABELA_4_1
+from core.geometria import riser as riser_geo
+from gui.desenhos.vista_modelo import DESENHOS_RISER
+from gui.graficos.painel import TIPOS as TIPOS_GRAFICO
 from gui.widgets import campos_erosao
 from gui.widgets.formatacao import SAIDAS, UNIDADES_TRADUZIDAS
 
 RAIZ = Path(__file__).resolve().parents[2]
 PREFIXOS = ("ui", "aviso", "erro", "res", "inter", "param", "unidade", "material", "agente", "componente",
-            "arranjo", "modo", "des")
+            "arranjo", "modo", "des", "camada")
 PADRAO_CHAVE = re.compile(r"^(%s)\.[a-z0-9_]+(\.[a-z0-9_]+)*$" % "|".join(PREFIXOS))
 ACERVO = RAIZ / "tests" / "baselines" / "fixture" / "casos_dnv.json"
 
@@ -51,6 +54,10 @@ def _dinamicas() -> set[str]:
     chaves |= {f"param.{p}" for p in TABELA_4_1} | {f"res.{s}" for s, _ in SAIDAS}
     chaves |= set(UNIDADES_TRADUZIDAS.values()) | {c.rotulo for c in campos_erosao.CAMPOS.values()}
     chaves |= set(campos_erosao.ROTULO_D.values())
+    # o riser: as camadas da seção, as origens do perfil e os dois desenhos (chaves montadas pelo prefixo)
+    chaves |= {f"camada.{c}" for c in riser_geo.CAMADAS} | {f"ui.riser.fonte.{f}" for f in riser_geo.FONTES}
+    chaves |= {f"ui.des.riser.{d}" for d in DESENHOS_RISER}
+    chaves |= {f"ui.graf.tipo.{g}" for g in TIPOS_GRAFICO}
     for res in _resultados_de_todos():
         chaves |= {f"inter.{nome}" for nome in res.intermediarios}
     return chaves

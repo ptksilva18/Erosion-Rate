@@ -6,6 +6,8 @@
   Validation  — o programa contra os ensaios medidos do Apêndice E (core.dnv.validacao); NÃO usa o caso do projeto
   Route       — a E_L,y de cada componente da rota selecionada (core.dnv.rota, gui/graficos/barras_rota.py); NÃO
                 usa o caso do projeto: recebe o resultado da rota pela janela principal (definir_rota)
+  Riser       — o raio R(s) e a perda E_L,y(s) ao longo do riser flexível selecionado (core.dnv.riser,
+                gui/graficos/riser.py); recebe o resultado pela janela principal (definir_riser)
 
 Toda conta é do domínio; aqui se lê a tela, pede-se o domínio e desenha-se. O texto abaixo do gráfico traz os
 números exatos (repr): o ponto de operação, a vida, quantos pontos a conta recusou. O gráfico se refaz depois de
@@ -33,10 +35,12 @@ from core.dnv import executor, materiais, sensibilidade, validacao, vida
 from core.dnv.avisos import ErroEntrada
 from core.dnv.caso import Caso
 from core.dnv.resultado import Resultado
+from core.dnv.riser import ResultadoRiser
 from core.dnv.rota import ResultadoRota
 from gui.desenhos import escala
 from gui.graficos import barras_rota as grafico_barras_rota
 from gui.graficos import f_alfa as grafico_f_alfa
+from gui.graficos import riser as grafico_riser
 from gui.graficos import sensibilidade as grafico_sensibilidade
 from gui.graficos import validacao as grafico_validacao
 from gui.graficos import vida as grafico_vida
@@ -54,8 +58,8 @@ from gui.widgets.accessible_window import (
 from gui.widgets.formatacao import SAIDAS, nome_item_rota, unidade
 from idiomas import Tradutor
 
-TIPOS = ("sensibilidade", "vida", "f_alfa", "validacao", "rota")
-SEM_CASO = {"validacao", "rota"}   # os gráficos que não dependem do caso de erosão selecionado
+TIPOS = ("sensibilidade", "vida", "f_alfa", "validacao", "rota", "riser_raio", "riser_perda")
+SEM_CASO = {"validacao", "rota", "riser_raio", "riser_perda"}   # os que não dependem do caso de erosão selecionado
 PONTOS_PADRAO = 101
 FAIXA_PADRAO = (0.25, 2.0)          # a faixa inicial da sensibilidade: 0.25× e 2× o valor do caso
 ESPESSURA_ADMISSIVEL_PADRAO = 3.0   # [mm] o valor inicial do campo (dado do projeto; o usuário escolhe)
@@ -73,6 +77,7 @@ class PainelGraficos(QWidget):
         self.validacao: list[validacao.PontoValidacao] = []
         self.rota: ResultadoRota | None = None          # a rota calculada selecionada (o gráfico de barras)
         self.barras: list[tuple[str, float]] = []        # (o componente, E_L,y) do último gráfico de barras
+        self.riser: ResultadoRiser | None = None        # o riser calculado selecionado (o raio e a perda ao longo)
         self._rotulos: list[tuple[QLabel, str]] = []
         self._molduras: list[tuple[QGroupBox, str]] = []
         controles = QWidget()
@@ -168,7 +173,7 @@ class PainelGraficos(QWidget):
                     item.widget().setMinimumWidth(0)
         alinhar_formularios(*self._formularios)
         self._visibilidade()
-        if self.resultado is not None or self.pontos or self.validacao or self.barras:
+        if self.resultado is not None or self.pontos or self.validacao or self.barras or self.riser is not None:
             self.desenhar()
         elif self.caso is None:
             self.situacao.setText(t("ui.graf.sem_caso"))
@@ -229,6 +234,7 @@ class PainelGraficos(QWidget):
         self.validacao = []
         self.rota = None
         self.barras = []
+        self.riser = None
         self._preencher_campos()
         self._faixa_padrao()
         self.tela.eixos_novos()
@@ -257,6 +263,10 @@ class PainelGraficos(QWidget):
             with matplotlib.rc_context(ESTILO):  # o estilo vale na criação de cada texto da figura
                 if tipo == "rota":
                     texto = self._rota(eixos)
+                elif tipo == "riser_raio":
+                    texto = self._riser_raio(eixos)
+                elif tipo == "riser_perda":
+                    texto = self._riser_perda(eixos)
                 elif tipo == "validacao":
                     texto = self._validacao(eixos)
                 elif tipo == "sensibilidade":
@@ -359,6 +369,56 @@ class PainelGraficos(QWidget):
         else:
             linhas.insert(0, t("ui.rota.zero"))
         return "\n".join(linhas)
+
+    # ---- o riser --------------------------------------------------------------------------------
+    def definir_riser(self, riser: ResultadoRiser | None) -> None:
+        """O riser calculado selecionado (None = nenhum): o gráfico passa ao raio ao longo do riser (ou fica na
+        perda, se ela já estava escolhida) e desenha. O MBR de projeto vem do caso da base (riser.caso_base.mbr)."""
+        self.definir_caso(None, False)
+        self.riser = riser
+        if riser is not None:
+            if self.tipo.currentData() not in ("riser_raio", "riser_perda"):
+                self.tipo.setCurrentIndex(self.tipo.findData("riser_raio"))
+            self.desenhar()
+        else:
+            self.situacao.setText(self.t("ui.graf.sem_riser"))
+
+    def _riser_raio(self, eixos) -> str:
+        t = self.t
+        if self.riser is None:
+            return t("ui.graf.sem_riser")
+        mbr = self.riser.caso_base.mbr
+        pontos = self.riser.perfil.pontos
+        menor = self.riser.perfil.menor_raio
+        grafico_riser.plotar_raio(eixos, [p.s for p in pontos], [p.r for p in pontos], mbr,
+                                  menor.s if menor else None, menor.r if menor else None,
+                                  t("ui.graf.riser.s"), t("ui.graf.riser.r"), t("ui.graf.riser.mbr"))
+        linhas = [t("ui.graf.riser.mbr_texto", mbr=mbr)]
+        linhas.append(t("ui.graf.riser.r_min_texto", r=menor.r, s=menor.s, ponto=menor.numero) if menor
+                      else t("ui.graf.riser.sem_raio"))
+        return "\n".join(linhas)
+
+    def _riser_perda(self, eixos) -> str:
+        t = self.t
+        if self.riser is None:
+            return t("ui.graf.sem_riser")
+        rotulo_y = f"{t('res.e_ly_mm_ano')} [{unidade('mm/ano', t)}]"
+        if not self.riser.pontos:  # o MBR de projeto: uma conta só, a mesma em todo o riser
+            taxa = self.riser.base.e_ly_mm_ano
+            if taxa is None:
+                return t("ui.graf.sem_taxa")
+            pontos = self.riser.perfil.pontos
+            grafico_riser.plotar_perda(eixos, [pontos[0].s, pontos[-1].s], [taxa, taxa], None, None,
+                                       t("ui.graf.riser.s"), rotulo_y)
+            return t("ui.graf.riser.perda_mbr", taxa=taxa)
+        com_taxa = [c for c in self.riser.pontos if c.resultado.e_ly_mm_ano is not None]
+        if not com_taxa:
+            return t("ui.graf.sem_taxa")
+        gov = self.riser.governante
+        grafico_riser.plotar_perda(eixos, [c.ponto.s for c in com_taxa], [c.resultado.e_ly_mm_ano for c in com_taxa],
+                                   gov.ponto.s, gov.resultado.e_ly_mm_ano, t("ui.graf.riser.s"), rotulo_y)
+        return t("ui.graf.riser.perda_texto", taxa=gov.resultado.e_ly_mm_ano, ponto=gov.ponto.numero, s=gov.ponto.s,
+                 r=gov.ponto.r)
 
     def ensaio(self, ponto: validacao.PontoValidacao) -> str:
         """O nome do ensaio na tela (sem o número da tabela da referência: regra 8)."""
