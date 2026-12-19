@@ -15,6 +15,9 @@
   F(α) da aba Charts usam o caso que governa (o da base com o MBR de projeto, ou o do ponto que governa com o raio
   local), dito na primeira linha do texto; um riser sem conta pede o riser calculado. As cinco leituras da fase 4
   foram confirmadas pelo dono. Nenhum número de erosão mudou (MODEL_VERSION 2).
+- A caixa Chart lista só os gráficos que funcionam com a análise selecionada (D-2026-12-19-3): com o riser não
+  aparece mais a rota em branco, com uma análise de erosão não aparecem os do riser e o da rota, com uma rota só as
+  barras e a validação. As duas leituras dos gráficos do riser foram confirmadas pelo dono.
 
 ## 2026-12-18
 - A persistência completa: a gravação atômica e a leitura estrita do projeto, a pergunta antes de descartar

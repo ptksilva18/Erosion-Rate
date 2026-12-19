@@ -116,7 +116,10 @@ As contas seguem a DNV-RP-O501 (DNV, 2015, emendada em 2021). A janela tem quatr
 ## 7. A aba Charts: os gráficos
 
 Escolha o gráfico em **Chart** e aperte **Draw**: o programa calcula o caso do projeto e desenha. Cada ponto de
-uma curva é o mesmo cálculo da janela de erosão, com todos os algarismos — nada é interpolado.
+uma curva é o mesmo cálculo da janela de erosão, com todos os algarismos — nada é interpolado. A caixa **Chart**
+lista só os gráficos que funcionam com a análise selecionada na árvore: com uma análise de erosão (ou nenhuma), os
+quatro abaixo; com uma rota, as barras por componente e os ensaios de validação (secção 9); com um riser, os seus
+dois, os três de caso e os ensaios de validação (secção 10).
 
 - **Sensitivity to one input**: escolha a entrada em **Input varied** (as do escoamento no modo escolhido —
   velocidades superficiais, vazões mássicas ou as do black oil —, o tamanho da partícula, a carga de areia e a

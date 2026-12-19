@@ -803,3 +803,23 @@ deu PROVA (63 vigiados: 2 mudados — `core/analises.py`, `core/geometria/primit
   anos, α = 12.604382648379183°, F(α) = 0.7395735262936899; com o raio local (ponto 25, R = 210.1383127306031 m)
   E_L,y = 4.648253580496536e-06, a vida até 3.0 mm 645403.6872230051 anos, α = 0.8837319826313361°, F(α) =
   0.04568334009440801. A suíte, a catraca e a varredura na sessão `docs/sessions/SESSAO_2026-12-19_graficos_riser.md`.
+
+## §16 — 2026-12-19 — a caixa Chart oferecia gráficos que não valem para a seleção (D-2026-12-19-3)
+
+- **O achado**: o dono, com o roteiro dos gráficos do riser todo OK e o print de «Route: loss per component» em
+  branco com o riser selecionado: «único que não fez». A causa: `PainelGraficos.traduzir` enchia a caixa com os
+  sete `TIPOS` para qualquer seleção (`gui/graficos/painel.py`); o gráfico da rota só desenha com uma rota. O
+  mesmo com uma análise de erosão selecionada (os dois do riser e a rota em branco) e com uma rota (a sensibilidade,
+  a vida e o F(α) sem caso).
+- **O conserto**: `POR_SELECAO` (os gráficos de cada seleção: «caso», «rota», «riser») e `_preencher_tipos`, chamado
+  em `traduzir` e a cada seleção (`_selecionar`, em `definir_caso`, `definir_rota` e `definir_riser`); o gráfico
+  escolhido fica quando está na lista nova. `DO_RISER` saiu: o gráfico que fica entre risers calculados é qualquer
+  um da lista do riser (a validação também; antes, um Recalcular a trocava pelo raio).
+- **As réguas**: `test_janela_graficos.py::test_caixa_chart_lista_so_o_que_vale_para_a_selecao` (cada tipo numa
+  lista; a lista da erosão); `test_janela_rota.py` (a lista da rota); `test_janela_riser.py` (a lista do riser, cada
+  gráfico dela desenha algo sem o texto de «selecione», a validação que fica, e o item mais longo cabe na caixa em
+  en, pt, es).
+- **A isca**, UMA vez e desfeita por cópia, o sha256 conferido: a rota de volta na lista do riser → 2 CAEM (os dois
+  testes de catenária da tela); `gui/graficos/painel.py` e0180b42… (antes da saída do `DO_RISER`).
+- **Os números**: `SUITE: PASS passed=414` no Linux (a régua nova da caixa); a catraca OK (só a tela mudou); a
+  captura `arquivos/261219_captura_lista_riser.py` lista com o riser os seis gráficos e desenha a validação.

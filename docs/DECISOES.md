@@ -364,7 +364,10 @@
      o gráfico escolhido fica.
   3. O controle de casas decimais (3 por padrão, «para tudo») entra na FASE 5, junto com o 3D. A forma dele (o que
      cobre, onde se escolhe, o que acontece com o valor exato) é decisão da fase 5; até lá a tela segue em repr.
-- **As leituras do programa — W5, a confirmar**:
+- **As leituras do programa — CONFIRMADAS pelo dono** (1 e 2 marcadas «[ok ]» na Parte D do roteiro dos gráficos do
+  riser, `docs/sessions/ROTEIRO_VALIDACAO_UI_2026-12-19_graficos_riser_RESULTADO.md`, devolvido 2026-12-19 11:12
+  UTC; o item 3, o que o controle de casas decimais deve cobrir, voltou «[ ok]» sem o texto pedido: a forma fica
+  para a proposta da fase 5):
   1. Com o raio local, os três gráficos são os do ponto que governa com o raio dele FIXO: os outros pontos não entram,
      e numa sensibilidade (à velocidade, por exemplo) o ponto que governa não é recalculado ao longo da curva.
   2. Um riser selecionado ainda sem conta: os três gráficos pedem o riser calculado (o texto do riser), não uma
@@ -373,4 +376,25 @@
 - **As consequências aceitas**: as entradas da sensibilidade são as de um flexível (as do escoamento pelo modo, o
   tamanho e a carga da areia, D e MBR — `core/dnv/sensibilidade.py`); a espessura da vida é a que o usuário digita
   (o caso que a janela de erosão abre não traz a espessura da fita).
+- **Supersede**: nenhuma.
+
+## D-2026-12-19-3 — a caixa Chart lista só os gráficos que valem para a análise selecionada
+
+- **O contexto**: o roteiro dos gráficos do riser voltou todo OK. A caixa Chart listava os sete gráficos para
+  qualquer seleção; com o riser selecionado, «Route: loss per component» ficava em branco com «Select a calculated
+  route analysis…» (e, com uma análise de erosão, os dois do riser e o da rota faziam o mesmo).
+- **A palavra do dono** (na letra, 2026-12-19 11:12 UTC, com o print da rota em branco e o riser selecionado):
+  «único que não fez».
+- **A decisão** (a leitura seguida, W5 abaixo): a caixa lista só o que funciona com o que a árvore selecionou
+  (`POR_SELECAO`, `gui/graficos/painel.py`): uma análise de erosão, ou nada — a sensibilidade, a vida, o F(α) e a
+  validação; uma rota — as barras por componente e a validação; um riser — o raio e a perda ao longo, a
+  sensibilidade, a vida, o F(α) e a validação. O gráfico escolhido fica quando está na lista nova; senão, o
+  primeiro dela (com o riser, as regras da D-2026-12-19-2 para o raio). Os gráficos e os números não mudam.
+- **As leituras do programa — W5, a confirmar**:
+  1. Tirar da lista, e não fazer a rota desenhar algo com o riser: um riser não tem componentes de rota; a perda ao
+     longo do riser é o gráfico dele.
+  2. A validação (os ensaios medidos) fica em todas as listas: ela não depende da análise selecionada.
+  3. Com uma rota selecionada, a sensibilidade, a vida e o F(α) saem da lista (cada componente da rota tem o seu
+     caso; escolher um deles seria outra decisão).
+- **O que ela PROÍBE**: um gráfico na lista que, com aquela seleção, só mostra «selecione outra análise».
 - **Supersede**: nenhuma.

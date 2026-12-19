@@ -118,7 +118,8 @@
   `Rotulo.afastamento` põe o nome da camada fora do círculo, preso à camada). A tela: `gui/dialogs/riser.py`
   (regra C′/C″), `gui/widgets/tabela_pontos.py`; na Model, `VistaModelo.mostrar_riser` com a caixa
   Profile/Cross-section (`DESENHOS_RISER`); na Charts, `PainelGraficos.definir_riser` e `gui/graficos/riser.py`
-  (a sensibilidade, a vida e o F(α) com `ResultadoRiser.caso_governante`, D-2026-12-19-2);
+  (a sensibilidade, a vida e o F(α) com `ResultadoRiser.caso_governante`, D-2026-12-19-2; a caixa Chart lista só
+  os gráficos de cada seleção, `POR_SELECAO`, D-2026-12-19-3);
   na Results, `MainWindow._mostrar_resultado_riser`. No arnês com o rótulo «riser».
 
 ## As janelas (`gui/widgets/accessible_window.py` — a peça ÚNICA)
