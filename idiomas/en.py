@@ -884,6 +884,9 @@ TEXTOS: dict[str, str] = {
                                 "the plug travel depends on the trim design.",
     "des3d.nota.choke_corte": "The body and the cage are cut away (the front half removed) to show the plug and the "
                               "windows.",
+    "ui.des3d.ajuda_choke": "Drag to rotate; Ctrl + drag, or drag with the middle button, to move; the wheel zooms "
+                            "in and out. Fit view brings back the whole choke, seen from the same direction as the "
+                            "isometric.",
     "des.nota.choke_sem_conta": "Calculate the analysis to see V_c and the minimum opening.",
     "des.leg.choke.p1": "Upstream pressure P1",
     "des.leg.choke.p2": "Downstream pressure P2",

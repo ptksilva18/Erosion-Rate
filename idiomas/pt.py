@@ -893,6 +893,9 @@ TEXTOS: dict[str, str] = {
                                 "curso do obturador depende do projeto da guarnição.",
     "des3d.nota.choke_corte": "O corpo e a gaiola aparecem cortados (sem a metade da frente) para mostrar o obturador "
                               "e as janelas.",
+    "ui.des3d.ajuda_choke": "Arraste para girar; Ctrl + arrastar, ou arrastar com o botão do meio, para mover; a "
+                            "roda aproxima e afasta. Ajustar à vista volta ao choke inteiro, visto da mesma direção "
+                            "do isométrico.",
     "des.nota.choke_sem_conta": "Calcule a análise para ver a V_c e a abertura mínima.",
     "des.leg.choke.p1": "Pressão a montante P1",
     "des.leg.choke.p2": "Pressão a jusante P2",

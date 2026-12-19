@@ -903,7 +903,8 @@ class MainWindow(QMainWindow):
 
     # ---- as abas Model, Results e Charts -------------------------------------------------------------
     def _mostrar_vistas(self, analise: Analise | None) -> None:
-        """O desenho e os gráficos (só da erosão) e a tabela de resultados da análise selecionada. O desenho e os
+        """O desenho e os gráficos de cada tipo de análise (a erosão, a rota, o riser e a abertura de choke; um tipo sem
+        eles diz qual é) e a tabela de resultados da análise selecionada. O desenho e os
         gráficos refazem-se só quando a análise, as entradas ou o cálculo mudam (o gráfico custa uma varredura)."""
         calculo = self.calculo_valido(analise)
         caso = None
@@ -937,6 +938,18 @@ class MainWindow(QMainWindow):
                                                lambda arranjo, ident=analise.id: self._mudar_arranjo(ident, arranjo),
                                                base)
                 self.graficos.definir_rota(calculo.resultado if calculo is not None else None)
+            elif analise is not None and analise.tipo == an.TIPO_CHOKE:
+                # o corte esquemático e os gráficos da Figura 4-8 (antes, o choke caía no caso vazio da erosão e as
+                # duas abas diziam «nenhuma análise de erosão selecionada»: BUGS.md §24)
+                erro = an.erro_das_entradas(analise)
+                resultado = calculo.resultado if calculo is not None else None
+                self.vista_modelo.mostrar_choke(erro if erro is not None else analise.entradas, resultado)
+                self.graficos.definir_choke(None if erro is not None else analise.entradas, resultado)
+            elif analise is not None and analise.tipo != an.TIPO_EROSAO:
+                # um tipo sem desenho nem gráfico (o que esta versão não lê): as abas dizem qual, com o nome dele
+                tipo = self.t(CHAVES_TIPO[analise.tipo]) if analise.tipo in CHAVES_TIPO else analise.tipo
+                self.vista_modelo.mostrar_sem_desenho(tipo)
+                self.graficos.definir_sem_grafico(tipo)
             else:
                 self.vista_modelo.mostrar(caso)
                 self.graficos.definir_caso(caso, caso is not None and calculo is not None, parametros)

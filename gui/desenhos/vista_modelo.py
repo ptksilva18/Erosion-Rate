@@ -1,5 +1,7 @@
 """A aba Model: o desenho cotado do componente do caso (core/geometria/), a legenda com os valores exatos e as
-notas. O desenho nasce do Caso — não precisa da conta — e se refaz ao abrir o projeto, ao calcular e ao trocar a
+notas. A rota, o riser e a abertura de choke têm os seus desenhos (a caixa ao lado do título escolhe entre o 2D e a
+vista 3D); a abertura de choke, um corte ESQUEMÁTICO do choke de gaiola, sem medidas (a análise não tem nenhuma);
+um tipo de análise sem desenho diz qual é (BUGS.md §24). O desenho nasce do Caso — não precisa da conta — e se refaz ao abrir o projeto, ao calcular e ao trocar a
 língua. Uma entrada que o domínio recusa (ErroEntrada) mostra o erro no lugar do desenho, nunca um desenho
 inventado.
 
@@ -50,7 +52,8 @@ from core.geometria.desenho_componente import desenhar as desenhar_caso
 from core.dnv.riser import ResultadoRiser
 from core.dnv.rota import ResultadoRota
 from core.geometria import arranjo as arranjo_geo
-from core.geometria import cena3d, desenho_riser, isometrico
+from core.dnv.choke_abertura import Abertura
+from core.geometria import cena3d, choke_3d, choke_corte, desenho_riser, isometrico
 from core.geometria import riser as riser_geo
 from core.geometria.primitivas import Desenho
 from core.geometria.riser import EntradasRiser
@@ -74,7 +77,13 @@ MARGEM = 0.08                    # a folga em volta do desenho, em fração do l
 ESPACO_ARRASTE = 2.0             # quanto a vista pode ser arrastada além do desenho, em lados maiores
 DESENHOS_RISER = ("perfil", "secao", "vista3d")  # os desenhos do riser (a caixa de escolha; «ui.des.riser.<chave>»)
 DESENHOS_ROTA = ("isometrico", "vista3d")          # os da rota («ui.des.rota.<chave>»)
+DESENHOS_CHOKE = ("corte", "vista3d")              # os da abertura de choke («ui.des.choke.<chave>»)
+DESENHOS = {"rota": DESENHOS_ROTA, "riser": DESENHOS_RISER, "choke": DESENHOS_CHOKE}
 VISTA_3D = "vista3d"
+# as cores das peças do esquema 3D do choke (core/geometria/choke_3d.py: o item de cada peça; os nomes vão nos textos
+# do 3D); a entrada e a saída (LINHAS) na cor clara dos tubos
+CORES_CHOKE = {choke_3d.CORPO: "#9aa5b1", choke_3d.GAIOLA: "#2c7bb6", choke_3d.OBTURADOR: "#f0b429",
+               choke_3d.JANELAS: "#1f2933", choke_3d.LINHAS: "#cbd2d9"}
 Linha = tuple[str, float | int | str | None, str, str | None]  # (a grandeza, o valor, a unidade, a cor) da legenda
 
 
@@ -196,7 +205,10 @@ class VistaModelo(QWidget):
         self.base_rota: Caso | None = None                  # o caso da base da rota mostrada (o D e o D2 do 3D)
         self.cena3d: cena3d.Cena3D | None = None            # a cena 3D mostrada (None = um desenho 2D)
         # o desenho escolhido na caixa, lembrado por tipo de análise (trocar de análise não perde a escolha)
-        self.escolhas: dict[str, str] = {"rota": DESENHOS_ROTA[0], "riser": DESENHOS_RISER[0]}
+        self.escolhas: dict[str, str] = {tipo: desenhos[0] for tipo, desenhos in DESENHOS.items()}
+        # a abertura de choke mostrada: (as entradas guardadas ou o erro delas, o resultado); None = não é um choke
+        self.choke: tuple[dict | ErroEntrada, Abertura | None] | None = None
+        self.sem_desenho_tipo: str | None = None            # o tipo de análise mostrado que não tem desenho
         self.cena = QGraphicsScene(self)
         self.vista = VistaDesenho(self.cena)
         self.vista3d = Vista3D(t)
@@ -252,7 +264,11 @@ class VistaModelo(QWidget):
         self.legenda.setHorizontalHeaderLabels([t("ui.resultados.grandeza"), t("ui.resultados.valor"),
                                                 t("ui.des.unidade")])
         self.vista3d.traduzir(t)
-        if self.riser is not None:
+        if self.choke is not None:
+            self._desenhar_choke()
+        elif self.sem_desenho_tipo is not None:
+            self.mostrar_sem_desenho(self.sem_desenho_tipo)
+        elif self.riser is not None:
             self._desenhar_riser()
         elif self.rota is not None:
             self.mostrar_rota(self.rota, self.resultado_rota, self.arranjo, self.ao_mudar_arranjo, self.base_rota)
@@ -260,12 +276,13 @@ class VistaModelo(QWidget):
             self.mostrar(self.caso)
 
     def _popular_escolha(self, tipo: str | None) -> None:
-        """A caixa de escolha com os desenhos do tipo («rota», «riser»), na escolha lembrada dele; None a esconde."""
+        """A caixa de escolha com os desenhos do tipo («rota», «riser», «choke»), na escolha lembrada dele; None a
+        esconde."""
         caixa = self.escolha_desenho
         caixa.blockSignals(True)
         caixa.clear()
         if tipo is not None:
-            for chave in DESENHOS_ROTA if tipo == "rota" else DESENHOS_RISER:
+            for chave in DESENHOS[tipo]:
                 caixa.addItem(self.t(f"ui.des.{tipo}.{chave}"), chave)
             caixa.setCurrentIndex(caixa.findData(self.escolhas[tipo]))
         caixa.blockSignals(False)
@@ -276,7 +293,10 @@ class VistaModelo(QWidget):
         escolha = self.escolha_desenho.currentData()
         if escolha is None:
             return
-        if self.riser is not None:
+        if self.choke is not None:
+            self.escolhas["choke"] = escolha
+            self._desenhar_choke()
+        elif self.riser is not None:
             self.escolhas["riser"] = escolha
             self._desenhar_riser()
         elif self.rota is not None:
@@ -306,7 +326,9 @@ class VistaModelo(QWidget):
 
     def _notas_3d(self, cena: cena3d.Cena3D) -> list[str]:
         t = self.t
-        return [t(chave, **dict(campos)) for chave, campos in cena.notas] + [t("ui.des3d.ajuda")]
+        # a ajuda dos gestos: o «Fit view» volta à linha inteira (a rota, o riser) ou ao choke inteiro
+        ajuda = "ui.des3d.ajuda_choke" if cena.tipo == "choke" else "ui.des3d.ajuda"
+        return [t(chave, **dict(campos)) for chave, campos in cena.notas] + [t(ajuda)]
 
     # ---- o desenho ------------------------------------------------------------------------------
     def mostrar(self, caso: Caso | None) -> None:
@@ -315,6 +337,7 @@ class VistaModelo(QWidget):
         self.caso = caso
         self.rota, self.resultado_rota, self.cores = None, None, {}
         self.riser = None
+        self.choke, self.sem_desenho_tipo = None, None
         self.base_rota = None
         self._popular_escolha(None)
         self._mostrar_3d(None)
@@ -360,6 +383,7 @@ class VistaModelo(QWidget):
         t = self.t
         self.caso = None
         self.riser = None
+        self.choke, self.sem_desenho_tipo = None, None
         self.base_rota = base
         self._popular_escolha("rota")
         self.rota, self.resultado_rota = rota, resultado
@@ -415,6 +439,7 @@ class VistaModelo(QWidget):
         `ao_mudar_arranjo` como na rota (os textos do perfil e da seção num arranjo só)."""
         self.caso = None
         self.rota, self.resultado_rota = None, None
+        self.choke, self.sem_desenho_tipo = None, None
         self.riser = (entradas, resultado, base)
         self.arranjo = arranjo_geo.validar(arranjo or {})
         self.ao_mudar_arranjo = ao_mudar_arranjo
@@ -524,6 +549,73 @@ class VistaModelo(QWidget):
         self.botao_restaurar.setEnabled(bool(self.arranjo))
         self._mostrar_3d(cena)
         self.ajustar()
+
+    # ---- a abertura mínima de choke -------------------------------------------------------------
+    def mostrar_choke(self, entradas: dict | ErroEntrada, resultado: Abertura | None) -> None:
+        """A abertura mínima de choke: o CORTE esquemático do choke de gaiola (core/geometria/choke_corte.py) ou, pela
+        caixa ao lado do título, a vista 3D esquemática (core/geometria/choke_3d.py), com P1 e P2 da análise nos
+        textos. A legenda dá as entradas e, com o cálculo, V_c, a carga em g/s e a abertura mínima (o exato na dica e
+        no Copy). `entradas`: as guardadas na análise (as chaves de choke_abertura.calcular) ou o erro delas."""
+        self.caso = None
+        self.rota, self.resultado_rota = None, None
+        self.riser = None
+        self.base_rota = None
+        self.sem_desenho_tipo = None
+        self.arranjo, self.ao_mudar_arranjo = {}, None
+        self.choke = (entradas, resultado)
+        self._desenhar_choke()
+
+    def _desenhar_choke(self) -> None:
+        if self.choke is None:
+            return
+        t = self.t
+        entradas, resultado = self.choke
+        self._popular_escolha("choke")
+        self.desenho = None
+        self.textos_cotas = []
+        self.cores = {}
+        self.cena.clear()
+        self.legenda.setRowCount(0)
+        self.botao_restaurar.setVisible(False)
+        if isinstance(entradas, ErroEntrada):
+            self._sem_desenho(t("ui.des.erro", erro=texto_motivo(entradas, t)))
+            return
+        p1, p2 = entradas["p1_bara"], entradas["p2_bara"]
+        desenho = choke_corte.desenhar(p1, p2)
+        self.desenho = desenho
+        self.textos_cotas = cena_qt.desenhar(self.cena, desenho, t)
+        linhas: list[Linha] = [(t("des.leg.choke.p1"), p1, "bara", None), (t("des.leg.choke.p2"), p2, "bara", None),
+                               (t("des.leg.choke.rho1"), entradas["rho1_m"], "kg/m³", None),
+                               (t("des.leg.choke.rho2"), entradas["rho2_m"], "kg/m³", None),
+                               (t("des.leg.choke.carga"), entradas["carga"], t("unidade." + entradas["unidade"]), None)]
+        if resultado is not None:
+            linhas += [(t("des.leg.choke.v_c"), resultado.v_c, "m/s", None),
+                       (t("des.leg.choke.carga_g_s"), resultado.carga_g_s, t("unidade.g_s"), None),
+                       (t("des.leg.choke.abertura"),
+                        resultado.abertura if resultado.abertura is not None else t("des.leg.choke.fora"),
+                        "%" if resultado.abertura is not None else "", None)]
+        cena = None
+        self.titulo.setText(t("ui.des.titulo_choke"))
+        if self.escolhas["choke"] == VISTA_3D:
+            cena = choke_3d.cena_choke(p1, p2)
+            self.cores = dict(CORES_CHOKE)   # os nomes das peças estão nos textos do 3D: a legenda fica com os números
+            self.titulo.setText(t("ui.des.titulo_choke_3d"))
+        self._preencher_legenda(linhas)
+        notas = [t(chave) for chave in desenho.notas] if cena is None else self._notas_3d(cena)
+        if resultado is None:
+            notas.append(t("des.nota.choke_sem_conta"))
+        self.notas.setText("\n".join(notas))
+        self.botao_exportar.setEnabled(True)
+        self._mostrar_3d(cena)
+        self.ajustar()
+
+    def mostrar_sem_desenho(self, tipo: str) -> None:
+        """Uma análise de um tipo que não tem desenho (o tipo que esta versão não lê, guardado intacto): o título diz
+        qual é, com o nome dela — nunca «nenhuma análise de erosão selecionada», que fazia parecer que o desenho tinha
+        sumido (o choke antes deste desenho, BUGS.md §24)."""
+        self.mostrar(None)
+        self.sem_desenho_tipo = tipo
+        self.titulo.setText(self.t("ui.des.sem_desenho_tipo", tipo=tipo))
 
     def _ao_mover(self, tipo: str, ident: str, valor: object) -> None:
         """Um texto ou uma cota solto num lugar novo: o arranjo novo vai à janela principal (que o guarda na

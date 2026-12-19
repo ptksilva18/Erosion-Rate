@@ -10,10 +10,15 @@
                 gui/graficos/riser.py); recebe o resultado pela janela principal (definir_riser). Com o riser
                 selecionado, Sensitivity, Life e F(α) usam o caso que governa (ResultadoRiser.caso_governante: o do
                 ponto de maior perda com o raio do perfil, ou o da base com o MBR de projeto), dito na 1.ª linha
+  Choke       — a abertura mínima contra V_c (os degraus da Figura 4-8 para a carga do caso, a faixa recomendada e o
+                ponto de operação) e V_c contra a queda P1 − P2 (core.dnv.choke_graficos, gui/graficos/choke.py);
+                recebem as entradas e o resultado da análise de abertura de choke pela janela principal
+                (definir_choke). Um tipo de análise sem gráfico próprio fica só com a validação e o texto diz qual é
+                (definir_sem_grafico; BUGS.md §24)
 
 A caixa Chart lista só os gráficos que funcionam com o que a árvore selecionou (POR_SELECAO, D-2026-12-19-3): com
 uma análise de erosão, os quatro de caso; com uma rota, as barras e a validação; com um riser, os seus dois, os três
-de caso e a validação.
+de caso e a validação; com uma abertura de choke, os seus dois e a validação.
 
 Toda conta é do domínio; aqui se lê a tela, pede-se o domínio e desenha-se. O texto abaixo do gráfico traz os
 números exatos (repr): o ponto de operação, a vida, quantos pontos a conta recusou. O gráfico se refaz depois de
@@ -47,7 +52,8 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
-from core.dnv import executor, materiais, sensibilidade, validacao, vida
+from core.dnv import choke_graficos, executor, materiais, sensibilidade, validacao, vida
+from core.dnv.choke_abertura import Abertura
 from core.dnv.avisos import ErroEntrada
 from core.dnv.caso import Caso
 from core.dnv.resultado import Resultado
@@ -56,6 +62,7 @@ from core.dnv.rota import ResultadoRota
 from gui.desenhos import escala
 from gui.graficos import barras_rota as grafico_barras_rota
 from gui.graficos import f_alfa as grafico_f_alfa
+from gui.graficos import choke as grafico_choke
 from gui.graficos import riser as grafico_riser
 from gui.graficos import sensibilidade as grafico_sensibilidade
 from gui.graficos import validacao as grafico_validacao
@@ -75,14 +82,18 @@ from gui.widgets.celulas import TradutorDuplo, dica_exata, juntar
 from gui.widgets.formatacao import SAIDAS, nome_item_rota, unidade
 from idiomas import Tradutor
 
-TIPOS = ("sensibilidade", "vida", "f_alfa", "validacao", "rota", "riser_raio", "riser_perda")
-SEM_CASO = {"validacao", "rota", "riser_raio", "riser_perda"}   # os que não dependem do caso de erosão selecionado
+TIPOS = ("sensibilidade", "vida", "f_alfa", "validacao", "rota", "riser_raio", "riser_perda", "choke_abertura",
+         "choke_vc")
+# os que não dependem do caso de erosão selecionado
+SEM_CASO = {"validacao", "rota", "riser_raio", "riser_perda", "choke_abertura", "choke_vc"}
 # a caixa Chart lista só os gráficos que funcionam com o que a árvore selecionou (D-2026-12-19-3): uma análise de
 # erosão (ou nada), uma rota, um riser; a validação não depende do caso e vale sempre
 POR_SELECAO: dict[str, tuple[str, ...]] = {
     "caso": ("sensibilidade", "vida", "f_alfa", "validacao"),
     "rota": ("rota", "validacao"),
     "riser": ("riser_raio", "riser_perda", "sensibilidade", "vida", "f_alfa", "validacao"),
+    "choke": ("choke_abertura", "choke_vc", "validacao"),
+    "sem_grafico": ("validacao",),   # um tipo de análise sem gráfico próprio (o que esta versão não lê)
 }
 PONTOS_PADRAO = 101
 FAIXA_PADRAO = (0.25, 2.0)          # a faixa inicial da sensibilidade: 0.25× e 2× o valor do caso
@@ -102,6 +113,9 @@ class PainelGraficos(QWidget):
         self.rota: ResultadoRota | None = None          # a rota calculada selecionada (o gráfico de barras)
         self.barras: list[tuple[str, float]] = []        # (o componente, E_L,y) do último gráfico de barras
         self.riser: ResultadoRiser | None = None        # o riser calculado selecionado (o raio e a perda ao longo)
+        # a abertura de choke selecionada: (as entradas guardadas, ou None se a análise as recusa; o resultado)
+        self.choke: tuple[dict | None, Abertura | None] | None = None
+        self.sem_grafico_tipo = ""                       # o nome do tipo selecionado que não tem gráfico próprio
         self.selecao = "caso"                            # o que a árvore selecionou: "caso", "rota" ou "riser"
         # os parâmetros que o USUÁRIO muda vão à análise selecionada (core/parametros_graficos.py); o que o programa
         # põe nos controles (o caso novo, a tradução, os guardados) não avisa: _enchendo > 0
@@ -285,10 +299,11 @@ class PainelGraficos(QWidget):
                     item.widget().setMinimumWidth(0)
         alinhar_formularios(*self._formularios)
         self._visibilidade()
-        if self.resultado is not None or self.pontos or self.validacao or self.barras or self.riser is not None:
+        if self.resultado is not None or self.pontos or self.validacao or self.barras or self.riser is not None \
+                or self._choke_calculado():
             self.desenhar()
         elif self.caso is None:
-            dica_exata(self.situacao, t(self._sem_caso()))
+            dica_exata(self.situacao, t(self._sem_caso(), tipo=self.sem_grafico_tipo))
 
     def _preencher_tipos(self) -> None:
         """A caixa Chart só com os gráficos que valem para o que a árvore selecionou (POR_SELECAO; o dono, no
@@ -303,8 +318,14 @@ class PainelGraficos(QWidget):
         self._preencher_tipos()
 
     def _sem_caso(self) -> str:
-        """A chave do texto quando não há caso: com um riser selecionado e ainda não calculado, o do riser."""
-        return "ui.graf.sem_riser" if self.selecao == "riser" else "ui.graf.sem_caso"
+        """A chave do texto quando não há caso: com um riser selecionado e ainda não calculado, o do riser; com uma
+        abertura de choke sem conta, o do choke; com um tipo sem gráfico, o que diz o tipo (o campo «tipo»). Nunca
+        «nenhuma análise de erosão selecionada» com outra análise selecionada (BUGS.md §24)."""
+        return {"riser": "ui.graf.sem_riser", "choke": "ui.graf.sem_choke",
+                "sem_grafico": "ui.graf.sem_grafico_tipo"}.get(self.selecao, "ui.graf.sem_caso")
+
+    def _choke_calculado(self) -> bool:
+        return self.choke is not None and self.choke[0] is not None and self.choke[1] is not None
 
     @staticmethod
     def _preencher_escolha(caixa: QComboBox, itens: list[tuple[str, str]]) -> None:
@@ -365,6 +386,7 @@ class PainelGraficos(QWidget):
             self.rota = None
             self.barras = []
             self.riser = None
+            self.choke = None
             self._selecionar("caso")
             self._preencher_campos()
             self._valores_iniciais()
@@ -400,6 +422,10 @@ class PainelGraficos(QWidget):
                     texto = self._riser_raio(eixos)
                 elif tipo == "riser_perda":
                     texto = self._riser_perda(eixos)
+                elif tipo == "choke_abertura":
+                    texto = self._choke_abertura(eixos)
+                elif tipo == "choke_vc":
+                    texto = self._choke_vc(eixos)
                 elif tipo == "validacao":
                     texto = self._validacao(eixos)
                 elif tipo == "sensibilidade":
@@ -574,6 +600,66 @@ class PainelGraficos(QWidget):
                                    gov.ponto.s, gov.resultado.e_ly_mm_ano, t("ui.graf.riser.s"), rotulo_y)
         return t("ui.graf.riser.perda_texto", taxa=gov.resultado.e_ly_mm_ano, ponto=gov.ponto.numero, s=gov.ponto.s,
                  r=gov.ponto.r)
+
+    # ---- a abertura mínima de choke -------------------------------------------------------------
+    def definir_choke(self, entradas: dict | None, resultado: Abertura | None) -> None:
+        """A abertura de choke selecionada: `entradas` as guardadas na análise (None quando ela as recusa) e o
+        resultado do cálculo (None sem conta). A lista passa aos dois gráficos do choke e à validação (POR_SELECAO);
+        vindo de outro choke, o gráfico escolhido fica; vindo de outra análise, abre na abertura contra V_c. Com a
+        conta, desenha; sem ela, o texto pede o cálculo."""
+        vinha_de_choke = self.selecao == "choke"
+        tipo_antes = self.tipo.currentData()   # antes de definir_caso trocar a lista da caixa
+        self.definir_caso(None, False)
+        self.choke = (entradas, resultado)
+        self._selecionar("choke")
+        escolhido = tipo_antes if vinha_de_choke and tipo_antes in POR_SELECAO["choke"] else "choke_abertura"
+        self.tipo.setCurrentIndex(self.tipo.findData(escolhido))
+        if self._choke_calculado():
+            self.desenhar()
+        else:
+            dica_exata(self.situacao, self.t("ui.graf.sem_choke"))
+
+    def definir_sem_grafico(self, tipo: str) -> None:
+        """Uma análise de um tipo sem gráfico próprio (`tipo`: o nome dela na tela): a lista fica só com a validação,
+        que não depende da análise, e o texto diz que este tipo não tem gráfico."""
+        self.definir_caso(None, False)
+        self.sem_grafico_tipo = tipo
+        self._selecionar("sem_grafico")
+        dica_exata(self.situacao, self.t("ui.graf.sem_grafico_tipo", tipo=tipo))
+
+    def _choke_abertura(self, eixos) -> str:
+        t = TradutorDuplo(self.t)   # os textos com as casas da tela e, junto, o exato (a dica)
+        if not self._choke_calculado():
+            return t("ui.graf.sem_choke")
+        res = self.choke[1]
+        degraus = choke_graficos.degraus(res.carga_g_s)
+        grafico_choke.plotar_abertura(eixos, degraus, res.v_c, res.abertura, f"{t('ui.graf.choke.v_c')} [m/s]",
+                                      t("ui.graf.choke.abertura"), t("ui.graf.choke.faixa"),
+                                      t("ui.graf.choke.minima"), t("ui.graf.ponto_operacao"),
+                                      t("ui.graf.choke.fora_legenda"))
+        linhas = [t("ui.graf.choke.ponto", v_c=res.v_c, carga=res.carga_g_s)]
+        linhas.append(t("ui.chk.faixa", abertura=res.abertura) if res.abertura is not None else t("ui.chk.fora"))
+        linhas += [t("ui.graf.choke.degraus_nota", maximo=degraus[-1].v_fim), t("ui.graf.choke.exemplo")]
+        return juntar(linhas)
+
+    def _choke_vc(self, eixos) -> str:
+        t = TradutorDuplo(self.t)   # os textos com as casas da tela e, junto, o exato (a dica)
+        if not self._choke_calculado():
+            return t("ui.graf.sem_choke")
+        entradas, res = self.choke
+        p1, rho1, rho2 = entradas["p1_bara"], entradas["rho1_m"], entradas["rho2_m"]
+        dp = choke_graficos.queda_bar(p1, entradas["p2_bara"])
+        curva = choke_graficos.curva_vc(p1, rho1, rho2)
+        fronteiras = choke_graficos.quedas_nas_fronteiras(rho1, rho2)
+        grafico_choke.plotar_vc(eixos, curva, fronteiras, dp, res.v_c, f"{t('ui.graf.choke.queda')} [bar]",
+                                f"{t('ui.graf.choke.v_c')} [m/s]", t("ui.graf.choke.curva"),
+                                t("ui.graf.choke.fronteiras"), t("ui.graf.ponto_operacao"))
+        linhas = [t("ui.graf.choke.ponto_queda", dp=dp, v_c=res.v_c)]
+        for v, queda in fronteiras:
+            chave = "ui.graf.choke.cruza" if queda <= p1 else "ui.graf.choke.nao_cruza"
+            linhas.append(t(chave, v=v, dp=queda, p1=p1))
+        linhas.append(t("ui.graf.choke.curva_nota", rho1=rho1, rho2=rho2, p1=p1))
+        return juntar(linhas)
 
     def ensaio(self, ponto: validacao.PontoValidacao) -> str:
         """O nome do ensaio na tela (sem o número da tabela da referência: regra 8)."""

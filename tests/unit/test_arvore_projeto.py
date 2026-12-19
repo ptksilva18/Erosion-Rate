@@ -113,9 +113,11 @@ def test_properties_do_choke(janela_principal, qapp):
     res = choke_abertura.calcular(**CHOKE)
     assert j.propriedades.valor(t("ui.prop.grupo.resultados"), t("ui.chk.res.v_c")) == t.numero(res.v_c)
     assert j.propriedades.valor_exato(t("ui.prop.grupo.resultados"), t("ui.chk.res.v_c")) == repr(res.v_c)
-    # o Model não desenha choke; o Charts também não
-    assert j.vista_modelo.titulo.text() == t("ui.des.sem_caso")
-    assert j.graficos.situacao.text() == t("ui.graf.sem_caso")
+    # o Model e o Charts mostram o choke (antes diziam «nenhuma análise de erosão selecionada»: BUGS.md §24; o
+    # conteúdo deles é conferido em tests/unit/test_choke_vistas.py)
+    assert j.vista_modelo.titulo.text() == t("ui.des.titulo_choke")
+    assert j.graficos.tipo.currentData() == "choke_abertura"
+    assert t("ui.graf.sem_caso") not in (j.vista_modelo.titulo.text(), j.graficos.situacao.text())
 
 
 @pytest.mark.parametrize("largura", [350, 260])

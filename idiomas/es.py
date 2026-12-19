@@ -911,6 +911,9 @@ TEXTOS: dict[str, str] = {
                                 "frente a la carrera del obturador depende del diseño del trim.",
     "des3d.nota.choke_corte": "El cuerpo y la jaula aparecen cortados (sin la mitad delantera) para mostrar el "
                               "obturador y las ventanas.",
+    "ui.des3d.ajuda_choke": "Arrastre para girar; Ctrl + arrastrar, o arrastrar con el botón central, para mover; la "
+                            "rueda acerca y aleja. Ajustar a la vista vuelve al choke entero, visto desde la misma "
+                            "dirección del isométrico.",
     "des.nota.choke_sem_conta": "Calcule el análisis para ver la V_c y la apertura mínima.",
     "des.leg.choke.p1": "Presión aguas arriba P1",
     "des.leg.choke.p2": "Presión aguas abajo P2",
