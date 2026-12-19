@@ -22,7 +22,7 @@ from core.geometria import riser as riser_geo
 from core.geometria import rota as rg
 from gui.desenhos import escala
 from gui.desenhos.cena import COR_NEUTRA
-from gui.desenhos.vista_modelo import VistaModelo
+from gui.desenhos.vista_modelo import MINIMO_VISTA, VistaModelo
 from gui.vista3d import vista3d as v3
 from gui.widgets import celulas
 from idiomas import Tradutor
@@ -96,12 +96,12 @@ def test_rota_em_3d_pela_janela(janela_principal, qapp):
     assert t("des3d.nota.marcas") in notas and t("ui.des3d.ajuda") in notas
     assert t("ui.des.nota_arrastar") not in notas                 # nada se arrasta no 3D
     assert not vista.botao_restaurar.isVisibleTo(vista)
-    # a aba Model não estica para baixo da área visível: a legenda e as notas à vista, sem rolar (a dica de tamanho
-    # é a da página à vista; a do desenho 2D escondido, até 3/4 da tela, empurrava tudo — BUGS.md §18 e)
+    # a aba Model não estica para baixo da área visível: a dica de tamanho da pilha é a da página à vista (a do
+    # desenho 2D escondido, até 3/4 da tela, entrava na altura pedida pela aba e empurrava a legenda e as notas para
+    # fora — BUGS.md §18 e). Confere-se a DICA, que decide a altura; a altura em si chega por eventos do layout em
+    # cascata e a comparação dela com a área visível falhou uma vez no Windows (BUGS.md §19).
     assert vista.pilha.sizeHint() == vista.vista3d.sizeHint()
-    area = j.abas_centrais.widget(0)
-    assert area.widget() is vista and vista.height() == area.viewport().height()
-    assert not area.verticalScrollBar().isVisible()
+    assert vista.pilha.minimumSizeHint() == vista.vista3d.minimumSizeHint().expandedTo(MINIMO_VISTA)
     # sem OpenGL (offscreen): o aviso no lugar da imagem, e nada para exportar
     assert vista.vista3d.gl is None
     assert vista.vista3d.pilha.currentWidget() is vista.vista3d.aviso
