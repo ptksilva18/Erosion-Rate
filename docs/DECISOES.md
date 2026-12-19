@@ -491,7 +491,9 @@
   II ou III), o botão que põe a pilha típica da família na tabela vazia (as espessuras ficam em branco, para o
   usuário) e a conferência da pilha, que dá avisos. A seção continua SÓ DESENHO: nenhum número da erosão muda
   (catraca PROVA). O código é `core/geometria/secao_flexivel.py` (as fontes de cada regra no docstring).
-- **As leituras do programa — W5, a confirmar** (o roteiro de 2026-12-19, Parte F):
+- **As leituras do programa — CONFIRMADAS pelo dono** (as sete marcadas «[ok ]» na Parte F do roteiro,
+  `docs/sessions/ROTEIRO_VALIDACAO_UI_2026-12-19_camadas_RESULTADO.md`, publicado pelo dono em `ddbb6f8`,
+  2026-12-19 18:49 UTC):
   1. Os nomes na tela são os da Tabela 1 (em inglês, na grafia britânica do programa: «armour»), traduzidos em
      português e espanhol; as sete chaves de antes ficam (os arquivos gravados continuam lidos). A antiga «Anti-wear
      tape» passa a «Antiwear layer» (a Tabela 1: «applied as a tape or an extruded layer»).
@@ -528,7 +530,9 @@
 - **A decisão**: os controles da sensibilidade e da vida que o usuário muda vão à análise selecionada
   (`Analise.graficos`, a chave "graficos" do arquivo, FORA das entradas, como o arranjo do desenho) e voltam ao
   selecioná-la, depois de um cálculo e ao abrir o projeto (`core/parametros_graficos.py`, `gui/graficos/painel.py`).
-- **As leituras do programa — W5, a confirmar** (o roteiro de 2026-12-19, Parte F):
+- **As leituras do programa — CONFIRMADAS pelo dono** (as sete marcadas «[ok ]» na Parte F do roteiro,
+  `docs/sessions/ROTEIRO_VALIDACAO_UI_2026-12-19_camadas_RESULTADO.md`, publicado pelo dono em `ddbb6f8`,
+  2026-12-19 18:49 UTC):
   1. POR ANÁLISE, não pelo projeto: cada análise tem o seu caso, e a faixa da entrada variada é a do caso dela.
   2. Guardam-se a entrada variada, a saída, a faixa, os pontos, a espessura admissível e o horizonte. O tipo de
      gráfico não se guarda: ele segue a seleção (D-2026-12-19-3).
@@ -553,7 +557,9 @@
 - **A palavra do dono** (na letra): «2 e 3» (2026-12-19 17:22 UTC).
 - **A decisão**: a mesma regra da vista 3D (D-2026-12-19-5, leitura 8), no desenho 2D (`VistaDesenho`,
   `gui/desenhos/vista_modelo.py`).
-- **As leituras do programa — W5, a confirmar** (o roteiro de 2026-12-19, Parte F):
+- **As leituras do programa — CONFIRMADAS pelo dono** (as cinco marcadas «[ok ]» ou «[ ok]» na Parte F do roteiro,
+  `docs/sessions/ROTEIRO_VALIDACAO_UI_2026-12-19_camadas_RESULTADO.md`, publicado pelo dono em `ddbb6f8`,
+  2026-12-19 18:49 UTC):
   1. Enquanto a vista é a do ajuste inteiro (o desenho novo ou o «Fit view» foi o último a mexer nela), mudar de
      tamanho refaz o ajuste.
   2. Depois da roda, do arraste do FUNDO ou de uma tecla que rola a vista, mudar de tamanho guarda o zoom e o ponto

@@ -2,6 +2,12 @@
 
 ## Estado
 
+- **ATUALIZAÇÃO 2026-12-19 18:49 UTC**: o dono publicou tudo — GitHub `main` = `ddbb6f8` (conferido por fetch):
+  os quatro commits das camadas, o win32 dele (`a16fc25`), os dois do perfil por `cherry-pick` (`a34603f`,
+  `7ddd137`; os `38b7f5f` e `4b5a8c6` daqui ficam fora) e os dois RESULTADOS todos OK (`ddbb6f8`). As 19 leituras
+  das D-2026-12-19-6 a -8 CONFIRMADAS. O próximo trabalho parte do `main` publicado. Windows 504 + 2 pulados.
+  O que segue abaixo é o estado da entrega, antes do push.
+
 - O GitHub está em `82b426a` (a fase 5, publicada pelo dono). Quatro commits LOCAIS por cima, no ramo
   `claude/project-thread-67cxmg`: `42d9f94` `feat(riser)` (as camadas pela especificação, a família e a conferência;
   D-2026-12-19-6, BUGS.md §20), `91a01d4` `feat(charts)` (os parâmetros da aba Charts por análise; D-2026-12-19-7,
