@@ -183,7 +183,13 @@ class TabelaCamadas(_TabelaComBotoes):
         self.tabela.setItem(linha, COL_ESPESSURA, QTableWidgetItem(""))
         if dado is not None:
             caixa.setCurrentIndex(caixa.findData(dado["tipo"]))
-            self.tabela.item(linha, COL_ESPESSURA).setText(repr(float(dado["espessura_mm"])))
+            if dado["espessura_mm"] is not None:   # None: a pilha típica, a espessura em branco (definir_tipos)
+                self.tabela.item(linha, COL_ESPESSURA).setText(repr(float(dado["espessura_mm"])))
+
+    def definir_tipos(self, tipos: tuple[str, ...]) -> None:
+        """As camadas com estes tipos, de dentro para fora, e as espessuras EM BRANCO (o usuário as digita; uma em
+        branco recusa o cálculo com o número da camada, erro.riser.celula_camada)."""
+        self.definir([{"tipo": tipo, "espessura_mm": None} for tipo in tipos])
 
     def _medir(self) -> None:
         caixas = [self.caixa(i).sizeHint().width() for i in range(self.tabela.rowCount())

@@ -474,6 +474,62 @@ TEXTOS: dict[str, str] = {
                                "pérdida sale menor que con el MBR de diseño (menos conservadora).",
     "aviso.riser.r_acima_50d": "{n} puntos tienen radio de curvatura por encima de {maximo!r} diámetros (hasta "
                                "{maior!r}): allí el modelo de codo no se aplica a la tubería flexible.",
+    "aviso.secao.falta.carcaca": "Sección transversal: la familia {familia} tiene carcasa, y las capas no la tienen.",
+    "aviso.secao.falta.barreira_pressao": "Sección transversal: la familia {familia} tiene barrera de presión "
+                                          "interna, y las capas no la tienen.",
+    "aviso.secao.falta.armadura_pressao": "Sección transversal: la familia {familia} tiene armadura de presión, y "
+                                          "las capas no la tienen.",
+    "aviso.secao.falta.armadura_tracao": "Sección transversal: la familia {familia} tiene armaduras de tracción, y "
+                                         "las capas no las tienen.",
+    "aviso.secao.falta.capa_externa": "Sección transversal: la familia {familia} tiene cubierta externa, y las capas "
+                                      "no la tienen.",
+    "aviso.secao.pressao_na_ii": "Sección transversal: la capa {camada} es una armadura de presión, y la familia II "
+                                 "no la tiene (en ella, las armaduras de tracción llevan el esfuerzo circunferencial).",
+    "aviso.secao.tracao_impar": "Sección transversal: número impar de capas de armadura de tracción ({n}); las "
+                                "armaduras de tracción se enrollan cruzadas, en pares (en general dos o cuatro).",
+    "aviso.secao.ordem.barreira_armadura_pressao": "Sección transversal: la capa {dentro} (barrera de presión "
+                                                   "interna) está fuera de la capa {fora} (armadura de presión); la "
+                                                   "armadura de presión apoya la barrera de presión interna por "
+                                                   "fuera.",
+    "aviso.secao.ordem.barreira_anticolapso": "Sección transversal: la capa {dentro} (barrera de presión interna) "
+                                              "está fuera de la capa {fora} (cubierta anticolapso); la cubierta "
+                                              "anticolapso quita la presión del mar de encima de la barrera de "
+                                              "presión interna, por fuera.",
+    "aviso.secao.ordem.barreira_intermediaria": "Sección transversal: la capa {dentro} (barrera de presión interna) "
+                                                "está fuera de la capa {fora} (cubierta intermedia); la cubierta "
+                                                "intermedia va entre la barrera de presión interna y la cubierta "
+                                                "externa.",
+    "aviso.secao.ordem.barreira_tracao": "Sección transversal: la capa {dentro} (barrera de presión interna) está "
+                                         "fuera de la capa {fora} (armadura de tracción); las armaduras van por "
+                                         "fuera de la barrera de presión interna.",
+    "aviso.secao.ordem.pressao_tracao": "Sección transversal: la capa {dentro} (armadura de presión) está fuera de "
+                                        "la capa {fora} (armadura de tracción); la armadura de presión va por dentro "
+                                        "de las armaduras de tracción.",
+    "aviso.secao.ordem.tracao_antiflambagem": "Sección transversal: la capa {dentro} (armadura de tracción) está "
+                                              "fuera de la capa {fora} (capa antipandeo); la capa antipandeo sujeta "
+                                              "las armaduras de tracción por fuera.",
+    "aviso.secao.ordem.tracao_isolamento": "Sección transversal: la capa {dentro} (armadura de tracción) está fuera "
+                                           "de la capa {fora} (aislamiento); el aislamiento va entre las armaduras "
+                                           "de tracción y la cubierta externa.",
+    "aviso.secao.ordem.tracao_capa_externa": "Sección transversal: la capa {dentro} (armadura de tracción) está "
+                                             "fuera de la capa {fora} (cubierta externa); la cubierta externa va "
+                                             "sobre las armaduras de tracción.",
+    "aviso.secao.ordem.anticolapso_capa_externa": "Sección transversal: la capa {dentro} (cubierta anticolapso) "
+                                                  "está fuera de la cubierta externa más exterior (capa {fora}); la "
+                                                  "cubierta anticolapso va por debajo de la cubierta externa.",
+    "aviso.secao.ordem.intermediaria_capa_externa": "Sección transversal: la capa {dentro} (cubierta intermedia) "
+                                                    "está fuera de la cubierta externa más exterior (capa {fora}); la "
+                                                    "cubierta intermedia va entre la barrera de presión interna y la "
+                                                    "cubierta externa.",
+    "aviso.secao.ordem.antiflambagem_capa_externa": "Sección transversal: la capa {dentro} (capa antipandeo) está "
+                                                    "fuera de la cubierta externa más exterior (capa {fora}); la capa "
+                                                    "antipandeo va por debajo de la cubierta externa.",
+    "aviso.secao.ordem.isolamento_capa_externa": "Sección transversal: la capa {dentro} (aislamiento) está fuera de "
+                                                 "la cubierta externa más exterior (capa {fora}); el aislamiento va "
+                                                 "entre las armaduras de tracción y la cubierta externa.",
+    "aviso.secao.ordem.capa_externa_camada_externa": "Sección transversal: la capa {dentro} (cubierta externa) está "
+                                                     "fuera de la capa {fora} (capa externa de protección); la capa "
+                                                     "de protección va sobre la cubierta externa.",
     "aviso.choke_incerteza": "El modelo de la galería del estrangulador no es más preciso que un factor "
                              "±{fator!r} en la tasa de erosión prevista.",
     "aviso.choke_vc_fora": "Velocidad de estrangulamiento {valor!r} m/s por encima de la tabla de orientación "
@@ -665,13 +721,29 @@ TEXTOS: dict[str, str] = {
     "ui.riser.prop.camada": "Capa {n}",
     "ui.riser.res.saidas_ponto": "Salidas en el punto que gobierna, {ponto}",
     "ui.riser.res.ponto": "Punto {ponto} (s = {s!r} m, R = {r!r} m)",
+    "ui.riser.familia": "Familia del producto",
+    "ui.riser.familia.nenhuma": "No indicada",
+    "ui.riser.familia.ii": "II — Tubo de interior rugoso",
+    "ui.riser.familia.iii": "III — Tubo de interior rugoso reforzado",
+    "ui.riser.preencher_pilha": "Rellenar capas típicas",
+    "ui.riser.pilha_preenchida": "{n} capas típicas de la familia {familia} rellenadas: escriba los espesores.",
+    "ui.riser.nota_familia": "La familia rellena las capas típicas de un tubo no adherido de interior rugoso (solo "
+                             "con la tabla de capas vacía; los espesores son suyos) y las capas se comprueban contra "
+                             "ella: los avisos dicen lo que falta o está fuera del orden usual. Las capas opcionales "
+                             "y no estructurales (aislamiento, antipandeo, antidesgaste, capa externa de protección) "
+                             "no se rellenan: añádalas cuando el tubo las tenga. Sin familia, solo se comprueban el "
+                             "orden y los pares de armaduras de tracción.",
     "camada.carcaca": "Carcasa",
     "camada.barreira_pressao": "Barrera de presión interna",
     "camada.armadura_pressao": "Armadura de presión",
+    "camada.anticolapso": "Cubierta anticolapso",
+    "camada.capa_intermediaria": "Cubierta intermedia",
+    "camada.fita_antidesgaste": "Capa antidesgaste",
     "camada.armadura_tracao": "Armadura de tracción",
-    "camada.fita_antidesgaste": "Cinta antidesgaste",
+    "camada.antiflambagem": "Capa antipandeo",
     "camada.isolamento": "Aislamiento",
     "camada.capa_externa": "Cubierta externa",
+    "camada.camada_externa": "Capa externa de protección",
     "ui.des.riser.perfil": "Perfil",
     "ui.des.riser.secao": "Sección transversal",
     "ui.des.riser.sem_base": "La sección transversal necesita el análisis de erosión base (su diámetro interno D).",
@@ -793,6 +865,7 @@ TEXTOS: dict[str, str] = {
     "erro.riser.camada_tipo": "Capa {camada}: tipo de capa desconocido \"{chave}\".",
     "erro.riser.camada_espessura": "Capa {camada}: el espesor tiene que ser mayor que cero (llegó {valor!r} mm).",
     "erro.riser.carcaca_dentro": "Capa {camada}: la carcasa solo puede ser la capa interior.",
+    "erro.riser.familia": "Familia del producto desconocida \"{chave}\" (II o III).",
     "erro.riser.catenaria_campo": "La catenaria necesita {campo}.",
     "erro.riser.base_componente": "El análisis base es un(a) {componente}: el riser necesita un análisis de erosión "
                                   "de tubería flexible como base.",

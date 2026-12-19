@@ -14,6 +14,9 @@ A secção 4.11 b) pede o menor raio de curvatura EM OPERAÇÃO, considerando ta
 Os pontos sem raio (as pontas dos pontos importados) e os retos (raio infinito) ficam sem perda: o modelo de curva
 não se aplica a eles. O aviso do modelo de curva acima de 50 diâmetros (4.11) vem UMA vez, com quantos pontos e o
 maior R/D, em vez de um por ponto.
+
+Por último, nos dois caminhos, os avisos da conferência da seção (core/geometria/secao_flexivel.py, D-2026-12-19-6):
+a seção é só desenho, e a conferência não muda número nenhum.
 """
 from __future__ import annotations
 
@@ -25,6 +28,7 @@ from core.dnv.avisos import Aviso, ErroEntrada
 from core.dnv.caso import Caso
 from core.dnv.componentes.flexivel import R_MAX_DIAMETROS
 from core.dnv.resultado import Resultado
+from core.geometria import secao_flexivel
 from core.geometria.riser import EntradasRiser, Perfil, PontoPerfil, perfil
 
 AVISO_R_MAXIMO = "aviso.flexivel_r_maximo"
@@ -86,6 +90,7 @@ def calcular(entradas: EntradasRiser, base: Caso) -> ResultadoRiser:
         if menor is not None and menor.r < base.mbr:
             avisos.append(Aviso("aviso.riser.r_abaixo_mbr", {"r": menor.r, "ponto": menor.numero, "s": menor.s,
                                                               "mbr": base.mbr}))
+        avisos += secao_flexivel.conferir(entradas.camadas, entradas.familia)
         return ResultadoRiser(entradas, base, prf, resultado_base, [], executor.sem_repeticao(avisos))
     if menor is None:
         raise ErroEntrada("erro.riser.sem_raio")
@@ -115,4 +120,5 @@ def calcular(entradas: EntradasRiser, base: Caso) -> ResultadoRiser:
     if acima_50:
         avisos.append(Aviso("aviso.riser.r_acima_50d", {"n": acima_50, "maximo": R_MAX_DIAMETROS,
                                                          "maior": maior_r_d}))
+    avisos += secao_flexivel.conferir(entradas.camadas, entradas.familia)
     return ResultadoRiser(entradas, base, prf, resultado_base, calculados, executor.sem_repeticao(avisos))

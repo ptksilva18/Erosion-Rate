@@ -175,7 +175,8 @@ def test_riser_catenaria_com_o_mbr_de_projeto(janela_principal, qapp):
     assert p.valor(entradas, t("ui.riser.theta")) == "10.0 °"
     assert p.valor(entradas, t("ui.riser.passo")) == "50.0 m"
     assert p.valor(entradas, t("des.leg.riser.r_conta")) == "Design MBR of the base"
-    assert p.valor(entradas, t("ui.riser.prop.camada", n=2)) == "Inner pressure sheath · 10.0 mm"
+    assert p.valor(entradas, t("ui.riser.familia")) == "Not given"
+    assert p.valor(entradas, t("ui.riser.prop.camada", n=2)) == "Internal pressure sheath · 10.0 mm"
     resultados = t("ui.prop.grupo.resultados")
     menor = res.perfil.menor_raio
     assert p.valor(resultados, t("des.leg.riser.r_min")) == f"{menor.r!r} m · s = {menor.s!r} m"
@@ -210,7 +211,7 @@ def test_riser_catenaria_com_o_mbr_de_projeto(janela_principal, qapp):
     vista.escolha_desenho.setCurrentIndex(vista.escolha_desenho.findData("secao"))
     qapp.processEvents()
     assert vista.titulo.text() == "Flexible riser — cross-section" and vista.textos_cotas == ["D = 0.15 m"]
-    assert _legenda(vista) == [("Carcass", "8.0", "mm"), ("Inner pressure sheath", "10.0", "mm"),
+    assert _legenda(vista) == [("Carcass", "8.0", "mm"), ("Internal pressure sheath", "10.0", "mm"),
                                ("Minimum inner diameter of the carcass D", "0.15", "m"),
                                ("Outer diameter (D + 2 × the layers)", repr(0.15 + 2.0 * 18.0 / 1000.0), "m")]
     # a aba Charts: o raio ao longo do riser, depois a perda (uma só, com o MBR de projeto)
@@ -458,3 +459,101 @@ def test_ida_e_volta_no_arquivo_recalcular_e_lingua(janela_principal, qapp, tmp_
     qapp.processEvents()
     assert j.itens[riser_lido.id].text(0) == "Riser flexible 1"
     j.definir_idioma("en")
+
+
+def test_familia_preenche_a_pilha_e_confere(janela_principal, qapp):
+    """D-2026-12-19-6 pela tela: a família na caixa, «Fill typical layers» só com a tabela vazia, as espessuras em
+    branco recusam o cálculo com o número da camada, os avisos da conferência no resumo, no Messages e no
+    Properties, a família no Properties e na legenda da seção, e os números iguais aos sem camadas."""
+    j = janela_principal
+    j.definir_casas(None)
+    t = j.t
+    _nova_erosao(j, qapp, BASE)
+    dialogo = _abrir_riser(j, qapp)
+    assert dialogo.familia.currentData() is None and dialogo.familia.currentText() == "Not given"
+    assert [dialogo.familia.itemText(i) for i in range(dialogo.familia.count())] == [
+        "Not given", "II — Rough bore pipe", "III — Rough bore reinforced pipe"]
+    assert not dialogo.botao_pilha.isEnabled()                     # sem família
+    dialogo.familia.setCurrentIndex(dialogo.familia.findData("III"))
+    assert dialogo.botao_pilha.isEnabled()                         # família e tabela vazia
+    dialogo.botao_pilha.click()
+    tabela = dialogo.camadas.tabela
+    assert [dialogo.camadas.caixa(i).currentData() for i in range(tabela.rowCount())] == [
+        "carcaca", "barreira_pressao", "armadura_pressao", "armadura_tracao", "armadura_tracao", "capa_externa"]
+    assert [tabela.item(i, 1).text() for i in range(tabela.rowCount())] == [""] * 6
+    assert dialogo.situacao.text() == "6 typical layers of family III filled in: type the thicknesses."
+    assert not dialogo.botao_pilha.isEnabled()                     # a tabela tem camadas: o botão não as apaga
+    dialogo.fonte.setCurrentIndex(dialogo.fonte.findData("catenaria"))
+    for chave, valor in CATENARIA.items():
+        dialogo.campos[chave].setText(repr(valor))
+    dialogo.botao_calcular.click()
+    qapp.processEvents()
+    assert dialogo.situacao.text() == t("ui.ero.erro", erro=t("erro.riser.celula_camada", camada=1, texto=""))
+    # as espessuras digitadas; a camada 3 trocada por isolamento: falta a armadura de pressão da família III, e o
+    # isolamento (3) fica dentro das armaduras de tração (4 e 5)
+    for linha, espessura in enumerate((8.0, 10.0, 6.0, 4.0, 4.0, 12.0)):
+        tabela.item(linha, 1).setText(repr(espessura))
+    dialogo.camadas.caixa(2).setCurrentIndex(dialogo.camadas.caixa(2).findData("isolamento"))
+    entradas = dialogo.ler()
+    assert entradas["familia"] == "III"
+    dialogo.botao_calcular.click()
+    qapp.processEvents()
+    res = dialogo.calculo.resultado
+    secao = [a for a in res.avisos if a.chave.startswith("aviso.secao.")]
+    assert [(a.chave, a.params) for a in secao] == [("aviso.secao.falta.armadura_pressao", {"familia": "III"}),
+                                                    ("aviso.secao.ordem.tracao_isolamento", {"dentro": 5, "fora": 3})]
+    assert res.avisos[-2:] == secao                                # por último, depois dos da conta
+    sem_camadas = riser_dnv.calcular(riser_geo.validar({**entradas, "camadas": [], "familia": None}), BASE)
+    assert res.base.como_dict() == sem_camadas.base.como_dict()  # a seção não muda número nenhum
+    assert dialogo.situacao.text().splitlines()[-1] == t("ui.ero.n_avisos", n=len(res.avisos))
+    textos = [t(a.chave, **a.params) for a in secao]
+    assert textos == ["Cross-section: family III has a pressure armour, and the layers have none.",
+                      "Cross-section: layer 5 (tensile armour) is outside layer 3 (insulation); the insulation goes "
+                      "between the tensile armours and the outer sheath."]
+    painel = [m.texto for m in j.mensagens.mensagens if m.gravidade == "aviso"]
+    assert all(texto in painel for texto in textos)
+    analise = j.analise(dialogo.id_analise)
+    assert analise.entradas["familia"] == "III"
+    dialogo.close()
+    qapp.processEvents()
+    p = j.propriedades
+    assert p.valor(t("ui.prop.grupo.entradas"), t("ui.riser.familia")) == "III — Rough bore reinforced pipe"
+    assert p.valor(t("ui.prop.grupo.entradas"), t("ui.riser.prop.camada", n=3)) == "Insulation · 6.0 mm"
+    vista = j.vista_modelo
+    vista.escolha_desenho.setCurrentIndex(vista.escolha_desenho.findData("secao"))
+    qapp.processEvents()
+    assert _legenda(vista)[-1] == ("Product family", "III — Rough bore reinforced pipe", "")
+    # um riser novo abre direto na seção: a coluna da unidade estica até a borda (BUGS.md §20: ela ficava na largura
+    # do texto, a legenda estreita, até a próxima mudança de tamanho). As MESMAS 9 linhas na legenda (6 camadas, os
+    # dois diâmetros e a família): com outro número de linhas a altura da legenda muda, e essa mudança de tamanho
+    # escondia o defeito
+    dialogo = _abrir_riser(j, qapp)
+    dialogo.fonte.setCurrentIndex(dialogo.fonte.findData("catenaria"))
+    for chave, valor in CATENARIA.items():
+        dialogo.campos[chave].setText(repr(valor))
+    dialogo.familia.setCurrentIndex(dialogo.familia.findData("III"))
+    dialogo.botao_pilha.click()
+    for linha in range(6):
+        dialogo.camadas.tabela.item(linha, 1).setText("5.0")
+    dialogo.botao_calcular.click()
+    qapp.processEvents()
+    dialogo.close()
+    qapp.processEvents()
+    assert vista.escolha_desenho.currentData() == "secao" and vista.legenda.isVisible()
+    assert vista.legenda.rowCount() == 9
+    cabecalho = vista.legenda.horizontalHeader()
+    print("legenda:", [cabecalho.sectionSize(i) for i in range(3)], "área", vista.legenda.viewport().width())
+    assert cabecalho.length() >= vista.legenda.viewport().width()
+    # sem família: a chave nem vai às entradas, e o botão fica apagado mesmo com a tabela vazia
+    dialogo = _abrir_riser(j, qapp)
+    dialogo.familia.setCurrentIndex(0)   # «Not given»
+    assert dialogo.familia.currentData() is None
+    assert "familia" not in dialogo.ler() and not dialogo.botao_pilha.isEnabled()
+    dialogo.familia.setCurrentIndex(dialogo.familia.findData("II"))
+    assert dialogo.botao_pilha.isEnabled()
+    dialogo.camadas.botao_adicionar.click()
+    assert not dialogo.botao_pilha.isEnabled()                     # uma camada na tabela
+    dialogo.camadas.remover()
+    assert dialogo.botao_pilha.isEnabled()                         # vazia de novo
+    dialogo.close()
+    qapp.processEvents()

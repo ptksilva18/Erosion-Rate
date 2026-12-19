@@ -837,6 +837,8 @@ class MainWindow(QMainWindow):
                                         ("passo", "ui.riser.passo", "m")):
                 linhas.append((t(rotulo), f"{t.numero(getattr(e, chave))} {unid}"))
         linhas.append((t("des.leg.riser.r_conta"), t("ui.riser.r_local" if e.r_do_perfil else "ui.riser.r_mbr")))
+        linhas.append((t("ui.riser.familia"), t("ui.riser.familia.nenhuma") if e.familia is None
+                       else t("ui.riser.familia." + e.familia.lower())))
         for numero, camada in enumerate(e.camadas, start=1):
             linhas.append((t("ui.riser.prop.camada", n=numero),
                            f"{t('camada.' + camada.tipo)} · {t.numero(camada.espessura_mm)} mm"))

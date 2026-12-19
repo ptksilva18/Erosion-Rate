@@ -465,6 +465,56 @@ TEXTOS: dict[str, str] = {
                                "({mbr!r} m): the loss is smaller than with the design MBR (less conservative).",
     "aviso.riser.r_acima_50d": "{n} points have a radius of curvature above {maximo!r} diameters (up to {maior!r}): "
                                "the elbow model is not applicable to the flexible pipe there.",
+    "aviso.secao.falta.carcaca": "Cross-section: family {familia} has a carcass, and the layers have none.",
+    "aviso.secao.falta.barreira_pressao": "Cross-section: family {familia} has an internal pressure sheath, and the "
+                                          "layers have none.",
+    "aviso.secao.falta.armadura_pressao": "Cross-section: family {familia} has a pressure armour, and the layers "
+                                          "have none.",
+    "aviso.secao.falta.armadura_tracao": "Cross-section: family {familia} has tensile armours, and the layers have "
+                                         "none.",
+    "aviso.secao.falta.capa_externa": "Cross-section: family {familia} has an outer sheath, and the layers have none.",
+    "aviso.secao.pressao_na_ii": "Cross-section: layer {camada} is a pressure armour, and family II has none (its "
+                                 "tensile armours carry the hoop load).",
+    "aviso.secao.tracao_impar": "Cross-section: odd number of tensile armour layers ({n}); tensile armours are cross "
+                                "wound in pairs (usually two or four).",
+    "aviso.secao.ordem.barreira_armadura_pressao": "Cross-section: layer {dentro} (internal pressure sheath) is "
+                                                   "outside layer {fora} (pressure armour); the pressure armour "
+                                                   "supports the internal pressure sheath from outside.",
+    "aviso.secao.ordem.barreira_anticolapso": "Cross-section: layer {dentro} (internal pressure sheath) is outside "
+                                              "layer {fora} (anticollapse sheath); the anticollapse sheath keeps the "
+                                              "sea pressure off the internal pressure sheath from outside.",
+    "aviso.secao.ordem.barreira_intermediaria": "Cross-section: layer {dentro} (internal pressure sheath) is outside "
+                                                "layer {fora} (intermediate sheath); the intermediate sheath goes "
+                                                "between the internal pressure sheath and the outer sheath.",
+    "aviso.secao.ordem.barreira_tracao": "Cross-section: layer {dentro} (internal pressure sheath) is outside layer "
+                                         "{fora} (tensile armour); the armours go outside the internal pressure "
+                                         "sheath.",
+    "aviso.secao.ordem.pressao_tracao": "Cross-section: layer {dentro} (pressure armour) is outside layer {fora} "
+                                        "(tensile armour); the pressure armour goes inside the tensile armours.",
+    "aviso.secao.ordem.tracao_antiflambagem": "Cross-section: layer {dentro} (tensile armour) is outside layer "
+                                              "{fora} (antibuckling layer); the antibuckling layer holds the tensile "
+                                              "armours from outside.",
+    "aviso.secao.ordem.tracao_isolamento": "Cross-section: layer {dentro} (tensile armour) is outside layer {fora} "
+                                           "(insulation); the insulation goes between the tensile armours and the "
+                                           "outer sheath.",
+    "aviso.secao.ordem.tracao_capa_externa": "Cross-section: layer {dentro} (tensile armour) is outside layer {fora} "
+                                             "(outer sheath); the outer sheath goes over the tensile armours.",
+    "aviso.secao.ordem.anticolapso_capa_externa": "Cross-section: layer {dentro} (anticollapse sheath) is outside "
+                                                  "the outermost outer sheath (layer {fora}); the anticollapse sheath "
+                                                  "goes under the outer sheath.",
+    "aviso.secao.ordem.intermediaria_capa_externa": "Cross-section: layer {dentro} (intermediate sheath) is outside "
+                                                    "the outermost outer sheath (layer {fora}); the intermediate "
+                                                    "sheath goes between the internal pressure sheath and the outer "
+                                                    "sheath.",
+    "aviso.secao.ordem.antiflambagem_capa_externa": "Cross-section: layer {dentro} (antibuckling layer) is outside "
+                                                    "the outermost outer sheath (layer {fora}); the antibuckling layer "
+                                                    "goes under the outer sheath.",
+    "aviso.secao.ordem.isolamento_capa_externa": "Cross-section: layer {dentro} (insulation) is outside the outermost "
+                                                 "outer sheath (layer {fora}); the insulation goes between the tensile "
+                                                 "armours and the outer sheath.",
+    "aviso.secao.ordem.capa_externa_camada_externa": "Cross-section: layer {dentro} (outer sheath) is outside layer "
+                                                     "{fora} (outer protective layer); the protective layer goes over "
+                                                     "the outer sheath.",
     "aviso.choke_incerteza": "The choke gallery model is not more accurate than a factor of ±{fator!r} on the "
                              "predicted erosion rate.",
     "aviso.choke_vc_fora": "Throttling velocity {valor!r} m/s is above the guidance table ({maximo!r} m/s).",
@@ -649,13 +699,29 @@ TEXTOS: dict[str, str] = {
     "ui.riser.prop.camada": "Layer {n}",
     "ui.riser.res.saidas_ponto": "Outputs at the governing point {ponto}",
     "ui.riser.res.ponto": "Point {ponto} (s = {s!r} m, R = {r!r} m)",
+    "ui.riser.familia": "Product family",
+    "ui.riser.familia.nenhuma": "Not given",
+    "ui.riser.familia.ii": "II — Rough bore pipe",
+    "ui.riser.familia.iii": "III — Rough bore reinforced pipe",
+    "ui.riser.preencher_pilha": "Fill typical layers",
+    "ui.riser.pilha_preenchida": "{n} typical layers of family {familia} filled in: type the thicknesses.",
+    "ui.riser.nota_familia": "The family fills in the typical layers of an unbonded rough bore pipe (only when the "
+                             "layer table is empty; the thicknesses are yours) and the layers are checked against "
+                             "it: the warnings say what is missing or out of the usual order. Optional and "
+                             "nonstructural layers (insulation, antibuckling, antiwear, outer protective layer) are "
+                             "not filled in: add them when the pipe has them. Without a family, only the order and "
+                             "the pairs of tensile armours are checked.",
     "camada.carcaca": "Carcass",
-    "camada.barreira_pressao": "Inner pressure sheath",
+    "camada.barreira_pressao": "Internal pressure sheath",
     "camada.armadura_pressao": "Pressure armour",
+    "camada.anticolapso": "Anticollapse sheath",
+    "camada.capa_intermediaria": "Intermediate sheath",
+    "camada.fita_antidesgaste": "Antiwear layer",
     "camada.armadura_tracao": "Tensile armour",
-    "camada.fita_antidesgaste": "Anti-wear tape",
+    "camada.antiflambagem": "Antibuckling layer",
     "camada.isolamento": "Insulation",
     "camada.capa_externa": "Outer sheath",
+    "camada.camada_externa": "Outer protective layer",
     "ui.des.riser.perfil": "Profile",
     "ui.des.riser.secao": "Cross-section",
     "ui.des.riser.sem_base": "The cross-section needs the base erosion analysis (its inner diameter D).",
@@ -775,6 +841,7 @@ TEXTOS: dict[str, str] = {
     "erro.riser.camada_tipo": "Layer {camada}: unknown layer type \"{chave}\".",
     "erro.riser.camada_espessura": "Layer {camada}: the thickness must be greater than zero (got {valor!r} mm).",
     "erro.riser.carcaca_dentro": "Layer {camada}: the carcass can only be the innermost layer.",
+    "erro.riser.familia": "Unknown product family \"{chave}\" (II or III).",
     "erro.riser.catenaria_campo": "The catenary needs {campo}.",
     "erro.riser.base_componente": "The base analysis is a {componente}: the riser needs a flexible pipe erosion "
                                   "analysis as its base.",

@@ -38,7 +38,7 @@
   "core/dnv/materiais.py": "0abcfd2eb85f1eaabd30d5e371dfd570c3d11bd15fe70140f0686424329b6d46",
   "core/dnv/resposta.py": "f74a7fc8e95ba071b6409ec41132bc626953863c1bf92f331fbc338fe7a238ea",
   "core/dnv/resultado.py": "19f5d83375a0cfb54f443f753edfa782ea67ec6f9e1884e1ee6019d516172a8a",
-  "core/dnv/riser.py": "483f0f64093a214caf143e8f7cbae48757c1cb88734f36a6eae41855292d0940",
+  "core/dnv/riser.py": "73fa538a8c6b27ad3237d8566133717d9b51143d7120398d6dac77dfbd877269",
   "core/dnv/rota.py": "1e7b59f71deada2f76473af5b0e148f02fe393eefb3590f8d628ee1516018ed7",
   "core/dnv/sensibilidade.py": "137ef15c2e5d4c5b5819e3b2dc4cf398b101624e3f5ed000cc83b6624abaa191",
   "core/dnv/validacao.py": "f4620b9c50a1f55bdf69e79f1a3a086fe5a95f112d00fcf732059c61b2de99af",
@@ -63,9 +63,10 @@
   "core/geometria/malha3d.py": "b2d07c267d096a956deeaced66abb8e52226b4aebec89950f29f9ba771488e99",
   "core/geometria/pontos_csv.py": "5e464a70180c54428e4e7bef0104257570388789b3eb76f1ed0d61ea3306a43c",
   "core/geometria/primitivas.py": "ac9eafb4d789fa129a077f158f6160bffd1b69b93337996a2d43aff0e8084b26",
-  "core/geometria/riser.py": "a5888283cfa2f2f1be1343352ee1033b42e6729a9d3a1b883e63f7a334910e49",
+  "core/geometria/riser.py": "13e5b4818a99a9d61c89aa11c1590e7983c19663b920827aa304307f1614a6d7",
   "core/geometria/rota.py": "da99af7f2e0a0d7e070d8cbe2bd32ed7f798ecd66be4691fd69c42c2132b3ff5",
   "core/geometria/rota_csv.py": "9c1a9c61e0fbfdef337f525f0ed829f54aa18470ebccc694036754ab068d9d49",
+  "core/geometria/secao_flexivel.py": "c8ecbc128275a4f31220fafcb774041a11e6b5b94d312373adde73893857a314",
   "core/geometria/trechos.py": "5c607312503b5ada447864237b6ac7993c7319db083a649106babeeb92ebb7cf",
   "core/projeto.py": "df0c08c6ade5bd89b0a828580f673e9317d93f70c12e84f98c0967536e82a5cb",
   "core/versao_modelo.py": "483d5bbb2a332867d9e38b2d5b473c43945195567d60a5bdbd0f0f63f356c9ca",
@@ -407,15 +408,27 @@
    "numeros_diferentes": 8,
    "pior_relativa": 3.017767348568591e-16,
    "pior_ulps": 2
+  },
+  {
+   "data": "2026-12-19",
+   "tipo": "PROVA",
+   "head_antes": "82b426a",
+   "versao": 2,
+   "plataforma": "linux",
+   "mudados": [
+    "core/dnv/riser.py",
+    "core/geometria/riser.py"
+   ],
+   "novos": [
+    "core/geometria/secao_flexivel.py"
+   ],
+   "retirados": [],
+   "referencia_igual": true
   }
  ],
  "plataformas": {
   "linux": {
-   "selo": "72fe87bfac25308639dbe143d7494a522cbc970ec2c8993344e01be5a4b740fa",
-   "model_version": 2
-  },
-  "win32": {
-   "selo": "72fe87bfac25308639dbe143d7494a522cbc970ec2c8993344e01be5a4b740fa",
+   "selo": "29b28c6b48becc642164bc40d11c09e9fc8dfcc022adcb80779a604c05d7899f",
    "model_version": 2
   }
  },

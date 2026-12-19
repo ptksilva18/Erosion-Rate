@@ -403,7 +403,9 @@ class VistaModelo(QWidget):
                 if j == 0 and cor is not None:
                     celula.setIcon(_amostra(cor))
                 self.legenda.setItem(i, j, celula)
-        self.legenda.resizeColumnsToContents()
+        # sem resizeColumnsToContents: ele punha a coluna da unidade na largura do texto, e a última coluna deixava de
+        # esticar até a próxima mudança de tamanho (a legenda do riser novo aberto direto na seção saía estreita:
+        # captura das camadas, BUGS.md §20); as duas primeiras são medidas abaixo, a unidade fica com a sobra
         for coluna in COLUNAS_MEDIDAS:
             self.legenda.setColumnWidth(coluna, largura_coluna(self.legenda, coluna))
         self.legenda.horizontalHeader().setStretchLastSection(True)
@@ -447,6 +449,8 @@ class VistaModelo(QWidget):
         self.titulo.setText(titulo)
         self.textos_cotas = cena_qt.desenhar(self.cena, desenho, t, self.cores, self.arranjo, self._ao_mover)
         linhas += [(t(i.chave), i.valor, i.unidade, None) for i in desenho.legenda]
+        if secao and entradas.familia is not None:
+            linhas.append((t("ui.riser.familia"), t("ui.riser.familia." + entradas.familia.lower()), "", None))
         if not secao:
             if base is not None:
                 linhas.append((t("des.leg.riser.mbr"), base.mbr, "m", None))

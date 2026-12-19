@@ -16,8 +16,16 @@ O raio que entra na conta (D-2026-12-19-1, a escolha do dono): o MBR de projeto 
 sempre; o raio LOCAL do perfil só quando `r_do_perfil` é verdadeiro.
 
 A seção (`camadas`): as camadas de dentro para fora, cada uma com o tipo e a espessura em milímetros, como o
-usuário der (o programa não tem cópia da especificação de dutos flexíveis e não põe nenhum valor dela). A carcaça,
-quando existe, é a camada de dentro, e o seu diâmetro interno é o D da base (o D mínimo da carcaça).
+usuário der (nenhuma espessura vem da especificação). Os tipos (`CAMADAS`) são as camadas do duto flexível não
+aderido da especificação (core/geometria/secao_flexivel.py: a Tabela 1 e a «outer layer» da Tabela 2), na ordem da
+Tabela 1; as chaves dos sete tipos de antes ficam as mesmas (os arquivos gravados continuam lidos), e a
+«fita_antidesgaste» é a camada antidesgaste da Tabela 1 (fita ou extrudada). A carcaça, quando existe, é a camada de
+dentro, e o seu diâmetro interno é o D da base (o D mínimo da carcaça).
+
+A família de produto (`familia`, D-2026-12-19-6): None (não informada), "II" ou "III" (secao_flexivel.FAMILIAS). Ela
+só escolhe a pilha típica que a janela preenche e a conferência da pilha (avisos); a conta não a usa. É a única chave
+OPCIONAL: o arquivo de antes dela não a tem e se lê com None, e `para_dict` só a escreve quando há família (o arquivo
+sem família sai igual ao de antes, byte a byte).
 
 O desenho do perfil usa a coordenada horizontal DESENVOLVIDA u: a soma das distâncias horizontais entre pontos
 seguidos desde o topo (com a compensação de Neumaier). Para um perfil num plano vertical, u é a distância no plano.
@@ -31,12 +39,14 @@ from typing import Any
 from core.dnv.avisos import ErroEntrada
 from core.geometria import catenaria as cat
 from core.geometria import curvatura
+from core.geometria.secao_flexivel import FAMILIAS
 
 FONTES = ("pontos", "catenaria")
-CHAVES = ("fonte", "pontos", "h", "theta", "passo", "r_do_perfil", "camadas")
+CHAVES = ("fonte", "pontos", "h", "theta", "passo", "r_do_perfil", "camadas", "familia")
+OPCIONAIS = ("familia",)   # pode faltar no arquivo: lê-se None (o docstring do módulo)
 CHAVES_PONTO = ("x", "y", "z")
-CAMADAS = ("carcaca", "barreira_pressao", "armadura_pressao", "armadura_tracao", "fita_antidesgaste",
-           "isolamento", "capa_externa")
+CAMADAS = ("carcaca", "barreira_pressao", "armadura_pressao", "anticolapso", "capa_intermediaria",
+           "fita_antidesgaste", "armadura_tracao", "antiflambagem", "isolamento", "capa_externa", "camada_externa")
 CHAVES_CAMADA = ("tipo", "espessura_mm")
 PONTOS_MIN = 3
 
@@ -56,11 +66,16 @@ class EntradasRiser:
     passo: float | None
     r_do_perfil: bool
     camadas: tuple[Camada, ...]
+    familia: str | None = None
 
     def para_dict(self) -> dict[str, Any]:
-        return {"fonte": self.fonte, "pontos": [{"x": x, "y": y, "z": z} for x, y, z in self.pontos],
-                "h": self.h, "theta": self.theta, "passo": self.passo, "r_do_perfil": self.r_do_perfil,
-                "camadas": [{"tipo": c.tipo, "espessura_mm": c.espessura_mm} for c in self.camadas]}
+        dados: dict[str, Any] = {
+            "fonte": self.fonte, "pontos": [{"x": x, "y": y, "z": z} for x, y, z in self.pontos],
+            "h": self.h, "theta": self.theta, "passo": self.passo, "r_do_perfil": self.r_do_perfil,
+            "camadas": [{"tipo": c.tipo, "espessura_mm": c.espessura_mm} for c in self.camadas]}
+        if self.familia is not None:
+            dados["familia"] = self.familia
+        return dados
 
 
 @dataclass(frozen=True)
@@ -140,11 +155,11 @@ def _camadas(brutas: Any) -> tuple[Camada, ...]:
 
 def validar(entradas: Any) -> EntradasRiser:
     """As entradas guardadas (JSON) → EntradasRiser, ou ErroEntrada com o campo e o motivo. Recusa chave
-    desconhecida ou faltando, número que não é finito, dois pontos seguidos iguais, camada fora da lista e a fonte em
-    uso incompleta (o docstring do módulo)."""
+    desconhecida ou faltando (exceto as OPCIONAIS), número que não é finito, dois pontos seguidos iguais, camada fora
+    da lista, família fora de FAMILIAS e a fonte em uso incompleta (o docstring do módulo)."""
     if not isinstance(entradas, dict):
         raise TypeError(type(entradas).__name__)
-    faltam = [c for c in CHAVES if c not in entradas]
+    faltam = [c for c in CHAVES if c not in entradas and c not in OPCIONAIS]
     sobram = sorted(c for c in entradas if c not in CHAVES)
     if faltam:
         raise ErroEntrada("erro.analise.campo_faltando", campo=faltam[0])
@@ -157,6 +172,9 @@ def validar(entradas: Any) -> EntradasRiser:
     pontos = _pontos(entradas["pontos"])
     h, theta, passo = (_opcional(entradas[c], c) for c in ("h", "theta", "passo"))
     camadas = _camadas(entradas["camadas"])
+    familia = entradas.get("familia")
+    if familia is not None and (not isinstance(familia, str) or familia not in FAMILIAS):
+        raise ErroEntrada("erro.riser.familia", chave=familia)
     if entradas["fonte"] == "pontos":
         if len(pontos) < PONTOS_MIN:
             raise ErroEntrada("erro.riser.poucos_pontos", n=len(pontos), minimo=PONTOS_MIN)
@@ -164,7 +182,7 @@ def validar(entradas: Any) -> EntradasRiser:
         for campo, valor in (("h", h), ("theta", theta), ("passo", passo)):
             if valor is None:
                 raise ErroEntrada("erro.riser.catenaria_campo", campo=campo)
-    return EntradasRiser(entradas["fonte"], pontos, h, theta, passo, entradas["r_do_perfil"], camadas)
+    return EntradasRiser(entradas["fonte"], pontos, h, theta, passo, entradas["r_do_perfil"], camadas, familia)
 
 
 def _horizontal_desenvolvida(pontos: list[tuple[float, float, float]]) -> list[float]:

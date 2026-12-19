@@ -15,6 +15,7 @@ from core.dnv.caso import COMPONENTES, MODOS_FLUIDO, Caso
 from core.dnv.executor import calcular
 from core.dnv.limites import TABELA_4_1
 from core.geometria import riser as riser_geo
+from core.geometria import secao_flexivel
 from gui.desenhos.vista_modelo import DESENHOS_RISER, DESENHOS_ROTA
 from gui.graficos.painel import TIPOS as TIPOS_GRAFICO
 from gui.widgets import campos_erosao
@@ -56,6 +57,7 @@ def _dinamicas() -> set[str]:
     chaves |= set(campos_erosao.ROTULO_D.values())
     # o riser: as camadas da seção, as origens do perfil e os desenhos; os desenhos da rota (chaves pelo prefixo)
     chaves |= {f"camada.{c}" for c in riser_geo.CAMADAS} | {f"ui.riser.fonte.{f}" for f in riser_geo.FONTES}
+    chaves |= {f"ui.riser.familia.{f.lower()}" for f in secao_flexivel.FAMILIAS}
     chaves |= {f"ui.des.riser.{d}" for d in DESENHOS_RISER} | {f"ui.des.rota.{d}" for d in DESENHOS_ROTA}
     chaves |= {f"ui.graf.tipo.{g}" for g in TIPOS_GRAFICO}
     for res in _resultados_de_todos():

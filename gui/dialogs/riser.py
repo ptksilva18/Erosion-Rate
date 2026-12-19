@@ -40,6 +40,7 @@ from core.dnv.avisos import ErroEntrada
 from core.geometria.pontos_csv import ler_csv
 from core.geometria.riser import FONTES
 from core.geometria.rota_csv import ler_numero
+from core.geometria.secao_flexivel import FAMILIAS, pilha_tipica
 from gui.widgets.accessible_window import (
     LARGURA_NUMERICA,
     JanelaAcessivel,
@@ -138,11 +139,23 @@ class JanelaRiser(JanelaAcessivel):
         # a seção
         moldura_secao = QGroupBox(t("ui.riser.grupo.secao"))
         caixa_secao = QVBoxLayout(moldura_secao)
+        self.form_familia: QFormLayout = formulario()
+        linha, self.familia = campo_escolha([])
+        self.familia.addItem(t("ui.riser.familia.nenhuma"), None)
+        for familia in FAMILIAS:
+            self.familia.addItem(t("ui.riser.familia." + familia.lower()), familia)
+        self.form_familia.addRow(t("ui.riser.familia"), linha)
+        caixa_secao.addLayout(self.form_familia)
+        # o botão numa linha só dele: ao lado da caixa, em português, a linha passava da largura e a página inteira
+        # ganhava a barra horizontal (captura das camadas)
+        self.botao_pilha = QPushButton(t("ui.riser.preencher_pilha"))
+        caixa_secao.addWidget(self.botao_pilha, 0, Qt.AlignmentFlag.AlignLeft)
+        caixa_secao.addWidget(rotulo_longo(t("ui.riser.nota_familia")))
         self.camadas = TabelaCamadas(t)
         caixa_secao.addWidget(self.camadas)
         caixa_secao.addWidget(rotulo_longo(t("ui.riser.nota_secao")))
         coluna.addWidget(moldura_secao)
-        alinhar_formularios(self.form_base, self.form_fonte, self.form_catenaria)
+        alinhar_formularios(self.form_base, self.form_fonte, self.form_catenaria, self.form_familia)
         # o cálculo
         self.botao_calcular = QPushButton(t("ui.ero.calcular"))
         coluna.addWidget(self.botao_calcular, 0, Qt.AlignmentFlag.AlignLeft)
@@ -154,6 +167,11 @@ class JanelaRiser(JanelaAcessivel):
         coluna.addWidget(rotulo_longo(t("ui.ero.nota_precisao")))
         self.definir_conteudo(pagina)
         self.fonte.currentIndexChanged.connect(lambda _i: self._visibilidade())
+        self.familia.currentIndexChanged.connect(lambda _i: self._botao_pilha_ativo())
+        modelo_camadas = self.camadas.tabela.model()
+        modelo_camadas.rowsInserted.connect(lambda *_a: self._botao_pilha_ativo())
+        modelo_camadas.rowsRemoved.connect(lambda *_a: self._botao_pilha_ativo())
+        self.botao_pilha.clicked.connect(self.preencher_pilha)
         self.preencher(entradas if entradas is not None else dict(ENTRADAS_INICIAIS), base_id)
         self.botao_calcular.clicked.connect(self.calcular)
 
@@ -179,6 +197,21 @@ class JanelaRiser(JanelaAcessivel):
         self.catenaria.setVisible(not pontos)
         self.nota_catenaria.setVisible(not pontos)
 
+    def _botao_pilha_ativo(self) -> None:
+        """«Preencher camadas típicas» só com uma família escolhida e a tabela de camadas VAZIA: o botão nunca
+        apaga nem troca uma camada que o usuário já deu."""
+        self.botao_pilha.setEnabled(self.familia.currentData() is not None and self.camadas.tabela.rowCount() == 0)
+
+    def preencher_pilha(self) -> None:
+        """A pilha típica da família escolhida (core/geometria/secao_flexivel.py) na tabela vazia, as espessuras em
+        branco para o usuário digitar; nada acontece se o botão não estaria ativo."""
+        familia = self.familia.currentData()
+        if familia is None or self.camadas.tabela.rowCount() != 0:
+            return
+        tipos = pilha_tipica(familia)
+        self.camadas.definir_tipos(tipos)
+        self.situacao.setText(self.t("ui.riser.pilha_preenchida", n=len(tipos), familia=familia))
+
     # ---- a tela ↔ as entradas -------------------------------------------------------------------
     def preencher(self, entradas: dict, base_id: str | None) -> None:
         """As entradas guardadas do riser (core.geometria.riser.CHAVES) e a base."""
@@ -189,6 +222,8 @@ class JanelaRiser(JanelaAcessivel):
             self.campos[chave].setText("" if valor is None else repr(float(valor)))
         self.r_do_perfil.setChecked(bool(entradas["r_do_perfil"]))
         self.camadas.definir(entradas["camadas"])
+        self.familia.setCurrentIndex(max(self.familia.findData(entradas.get("familia")), 0))
+        self._botao_pilha_ativo()
         indice = self.base.findData(base_id) if base_id is not None else -1
         self.base.setCurrentIndex(indice if indice >= 0 else (0 if self.base.count() else -1))
         self._visibilidade()
@@ -207,6 +242,9 @@ class JanelaRiser(JanelaAcessivel):
             entradas[chave] = valor
         entradas["r_do_perfil"] = self.r_do_perfil.isChecked()
         entradas["camadas"] = self.camadas.ler()
+        familia = self.familia.currentData()
+        if familia is not None:  # sem família, a chave nem vai (o arquivo de antes dela igual: core/geometria/riser.py)
+            entradas["familia"] = familia
         return entradas
 
     def base_id(self) -> str | None:
