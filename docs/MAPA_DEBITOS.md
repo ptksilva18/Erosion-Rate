@@ -8,7 +8,11 @@
 
 ## O placar
 
-2026-12-19 (a fase 4, o riser flexível, BUGS.md §14, D-2026-12-19-1) · `abertos = 13 (A:0 B:0 C:2 D:0 E:4 F:7) |
+2026-12-19 (os gráficos de caso no riser, BUGS.md §15, D-2026-12-19-2) · `abertos = 13 (A:0 B:0 C:2 D:0 E:4 F:7) |
+fechados = 8 | sem data de medição = 0` — 13 + 0 nascidos − 0 fechados = 13 (os três gráficos vazios com o riser
+selecionado nasceram e fecharam na sessão; o controle de casas decimais entra no `JANELA-FASES-3-A-5`, fase 5).
+
+Antes: 2026-12-19 (a fase 4, o riser flexível, BUGS.md §14, D-2026-12-19-1) · `abertos = 13 (A:0 B:0 C:2 D:0 E:4 F:7) |
 fechados = 8 | sem data de medição = 0` — 12 + 1 nascido (`FLEX-ESPECIFICACAO`) − 0 fechados = 13 (o
 `JANELA-FASES-3-A-5` segue aberto pela fase 5; os textos sobrepostos da seção e do TDP e a janela estreita com a
 barra horizontal nasceram e fecharam na sessão).
@@ -52,7 +56,7 @@ o número da descrição (vazia ⇒ conta como «sem data»).
 | `GUI-SONDA-INVERSA` | F | 2026-12-17 | 2026-12-17 | a vazão de areia pela erosão medida da sonda (Eq. 4.63) existe no domínio e não tem janela | `core/dnv/componentes/sonda.py` | §2.1 |
 | `GRAF-PARAMETROS-PROJETO` | F | 2026-12-18 | 2026-12-18 | os controles da aba Charts (a entrada variada, a faixa, os pontos, a espessura admissível 3.0 mm e o horizonte 25 anos iniciais) não são gravados no arquivo do projeto: voltam aos iniciais ao abrir | `gui/graficos/painel.py:52-54` | §6.2 |
 | `DES-ZOOM-REDIMENSIONAR` | C | 2026-12-18 | 2026-12-18 | o zoom e o arraste do desenho da aba Model voltam ao ajuste inteiro quando a janela muda de tamanho | `gui/desenhos/vista_modelo.py:76` | §6.2 |
-| `JANELA-FASES-3-A-5` | F | 2026-12-18 | 2026-12-18 | as fases 3 a 5 do plano da janela principal (a rota de produção e anular com isométrico; o flexível com seção, pontos e catenária; o 3D) — o dono escolheu «na ordem» (3, 4, 5), depois da estrutura das análises (D-2026-12-18-5); cada fase entra como um tipo novo de análise. A fase 3 (a rota) entrou em 2026-12-18 (§12, D-2026-12-18-6); a 4 (o riser flexível) em 2026-12-19 (§14, D-2026-12-19-1); falta a 5 | — | §7.2, §10, §12, §14 |
+| `JANELA-FASES-3-A-5` | F | 2026-12-18 | 2026-12-18 | as fases 3 a 5 do plano da janela principal (a rota de produção e anular com isométrico; o flexível com seção, pontos e catenária; o 3D) — o dono escolheu «na ordem» (3, 4, 5), depois da estrutura das análises (D-2026-12-18-5); cada fase entra como um tipo novo de análise. A fase 3 (a rota) entrou em 2026-12-18 (§12, D-2026-12-18-6); a 4 (o riser flexível) em 2026-12-19 (§14, D-2026-12-19-1; os gráficos de caso no riser, §15, D-2026-12-19-2); falta a 5, que traz também o controle de casas decimais da tela pedido pelo dono («3 fica bom para tudo», D-2026-12-19-2) | — | §7.2, §10, §12, §14, §15 |
 | `FLEX-ESPECIFICACAO` | E | 2026-12-19 | 2026-12-19 | o projeto não tem cópia licenciada da especificação do duto flexível: a seção do riser só desenha as espessuras que o usuário digita (nenhum valor suposto) e o raio de operação com dinâmica só entra por pontos importados; a cópia foi pedida ao dono para `arquivos/fontes/` | `core/geometria/desenho_riser.py`, `core/dnv/riser.py` | §14 |
 | `GUI-CASAS-DECIMAIS` | C | 2026-12-17 | 2026-12-17 | as caixas numéricas têm casas fixas (ex.: D 5 casas = 0.01 mm; μ 9 casas = 1E-09 Pa·s): um valor com mais algarismos não entra; os casos do acervo voltam ao bit | `gui/widgets/campos_erosao.py` | §2.3 |
 | `NORMA-TAB-4-4` | F | 2026-12-17 | 2026-12-17 | Tabela 4-4 (respostas anormais de choke e causas) não implementada — é qualitativa | — | §2.1 |

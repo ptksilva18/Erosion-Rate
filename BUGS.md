@@ -762,3 +762,44 @@ deu PROVA (63 vigiados: 2 mudados — `core/analises.py`, `core/geometria/primit
 ### §14.4 — os números
 - Os números da suíte, da varredura e do censo estão na sessão `docs/sessions/SESSAO_2026-12-19_fase4.md`. No
   Windows: a catraca `PLATAFORMA PENDENTE` (registrar `--plataforma`), depois passed = Linux − 2 e skipped=2.
+
+## §15 — 2026-12-19 — os gráficos de caso vazios com o riser selecionado (D-2026-12-19-2)
+
+### §15.1 — o achado
+- O dono, com o roteiro da fase 4 todo OK: «nem todos os gráficos para fase 4 estão prontos ainda, confirmar e
+  fazer». Conferido: com um riser calculado selecionado, a aba Charts oferece os sete gráficos, e a sensibilidade, a
+  vida e o F(α) diziam «No erosion analysis selected…». A causa: `PainelGraficos.definir_riser`
+  (`gui/graficos/painel.py`) chamava `definir_caso(None, False)` — o riser entrava sem caso, e `desenhar` recusa os
+  gráficos fora de `SEM_CASO` sem caso. O dono escolheu, no cartão, os três no riser.
+- Também: um riser ainda sem conta, na sensibilidade, dizia «nenhuma análise de erosão», e não «selecione um riser
+  calculado»; e depois de uma troca de língua o mesmo texto voltava.
+
+### §15.2 — o conserto
+- `ResultadoRiser.caso_governante` (`core/dnv/riser.py`): o caso do resultado que vale — o do ponto que governa
+  (`replace(base, mbr=R)`) ou o da base (MBR de projeto). `definir_riser` passa esse caso a `definir_caso`; a
+  primeira linha do texto diz qual (`ui.graf.riser.caso_mbr`, `ui.graf.riser.caso_ponto`, nas três línguas).
+- `PainelGraficos.selecao` («caso», «rota» ou «riser»): sem caso com um riser selecionado, o texto é o do riser
+  (`_sem_caso`). Vindo de um riser calculado, o gráfico escolhido fica (sem isso, um Recalcular tiraria o usuário
+  da sensibilidade do riser); vindo de outra análise ou de um riser sem conta, abre no raio como
+  na fase 4 (a régua `test_ida_e_volta_no_arquivo_recalcular_e_lingua` pegou a 1.ª versão, que deixava a
+  sensibilidade depois do Recalcular de um riser aberto sem conta).
+
+### §15.3 — as réguas e as iscas
+- `tests/unit/test_riser.py::test_caso_que_governa_reproduz_o_resultado_ao_bit`: no padrão, o caso da base (o
+  mesmo objeto, MBR 3.0); com o raio local, `replace(BASE, mbr=a)`; a conta refeita com ele dá E_L,y, E_L,m e E do
+  resultado ao bit.
+- `tests/unit/test_janela_riser.py` (os dois testes de catenária): pela janela principal real, a sensibilidade ao MBR
+  (a grade, a curva ponto a ponto contra `sensibilidade.variar`, o ponto de operação, as duas primeiras linhas do
+  texto), a vida até a espessura da fita (o texto e a curva), o F(α) (o ponto e o texto), o gráfico que fica ao
+  selecionar o mesmo riser, o raio ao vir de uma análise de erosão, e o texto do riser sem conta.
+- As iscas, cada uma UMA vez e desfeita por cópia, o sha256 conferido: (1) `caso_governante` sempre o da base →
+  2 CAEM (`test_riser_com_o_raio_local_do_perfil`, `test_caso_que_governa_reproduz_o_resultado_ao_bit`);
+  `core/dnv/riser.py` 483f0f64…; (2) `definir_riser` sem o caso (`definir_caso(None, False)`, o defeito que o dono achou) →
+  2 CAEM (os dois testes de catenária da tela); `gui/graficos/painel.py` 13163ef7….
+
+### §15.4 — os números
+- A captura `arquivos/261219_captura_graficos_riser.py` (o caso do roteiro, a janela de erosão com o flexível como
+  abre): com o MBR de projeto (1.0 m) E_L,y = 0.0016660873119324223 mm/ano, a vida até 3.0 mm 1800.6259206910534
+  anos, α = 12.604382648379183°, F(α) = 0.7395735262936899; com o raio local (ponto 25, R = 210.1383127306031 m)
+  E_L,y = 4.648253580496536e-06, a vida até 3.0 mm 645403.6872230051 anos, α = 0.8837319826313361°, F(α) =
+  0.04568334009440801. A suíte, a catraca e a varredura na sessão `docs/sessions/SESSAO_2026-12-19_graficos_riser.md`.

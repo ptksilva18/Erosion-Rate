@@ -328,7 +328,9 @@
      tangente no TDP; nenhum coeficiente tirado de norma.
   4. A seção: as camadas de dentro para fora com a espessura que o usuário digita; só desenho, não entram na conta.
      Nenhuma espessura é suposta (o projeto não tem cópia licenciada da especificação do duto flexível).
-- **As leituras do programa — W5, a confirmar**:
+- **As leituras do programa — CONFIRMADAS pelo dono** (as cinco marcadas «[ok ]» ou «[ ok]» na Parte F do roteiro da
+  fase 4, `docs/sessions/ROTEIRO_VALIDACAO_UI_2026-12-19_fase4_RESULTADO.md`, devolvido 2026-12-19 10:51 UTC; na
+  mesma Parte, «[ ok]» na seção só com as espessuras digitadas — a cópia da especificação continua sem resposta):
   1. Os pontos com raio acima de 50 D são CALCULADOS e avisados (o modelo fora da faixa), não tirados da conta.
   2. Os pontos sem raio finito (as pontas dos pontos importados, o trecho reto) não são calculados: ali a tela não
      mostra perda.
@@ -341,4 +343,34 @@
   de memória; espessura de camada ou valor de especificação sem fonte no disco.
 - **As consequências aceitas**: o fator de geometria e a erosão tolerável continuam os da base; o raio de operação
   com dinâmica (de uma análise global) só entra como pontos importados; a catenária é um perfil de referência.
+- **Supersede**: nenhuma.
+
+## D-2026-12-19-2 — os gráficos de caso com o riser selecionado; as casas decimais vão para a fase 5
+
+- **O contexto**: o roteiro da fase 4 voltou todo OK. Com um riser selecionado, a aba Charts desenhava o raio e a
+  perda ao longo do riser, mas a sensibilidade, a vida e o F(α) diziam «nenhuma análise de erosão selecionada».
+- **A palavra do dono** (na letra, 2026-12-19 10:51 UTC, com o roteiro marcado): «controle de casas decimais, 3 fica
+  bom para tudo, entra na próxima fase junto com a sequencia. nem todos os gráficos para fase 4 estão prontos ainda,
+  confirmar e fazer». No cartão «Quais gráficos do riser faltam: são os três que hoje dizem 'nenhuma análise
+  selecionada'?» escolheu «Sensibilidade, vida e F(α) no riser» (10:52 UTC).
+- **A decisão**:
+  1. Com um riser CALCULADO selecionado, a sensibilidade, a vida e o F(α) usam o CASO QUE GOVERNA
+     (`ResultadoRiser.caso_governante`, `core/dnv/riser.py`): com o MBR de projeto, o caso da base; com o raio local,
+     o caso da base com o MBR trocado pelo raio do ponto que governa. A conta refeita com ele devolve o resultado do
+     riser ao bit. A primeira linha do texto abaixo do gráfico diz qual caso é; a sensibilidade ao «MBR» é então a
+     perda contra o raio de curvatura. Nenhum número de erosão muda.
+  2. O gráfico aberto ao selecionar: vindo de outra análise, ou de um riser ainda sem conta, o raio ao longo do riser
+     (a perda, se já estava escolhida), como na fase 4; vindo de um riser calculado (outro, ou o mesmo recalculado),
+     o gráfico escolhido fica.
+  3. O controle de casas decimais (3 por padrão, «para tudo») entra na FASE 5, junto com o 3D. A forma dele (o que
+     cobre, onde se escolhe, o que acontece com o valor exato) é decisão da fase 5; até lá a tela segue em repr.
+- **As leituras do programa — W5, a confirmar**:
+  1. Com o raio local, os três gráficos são os do ponto que governa com o raio dele FIXO: os outros pontos não entram,
+     e numa sensibilidade (à velocidade, por exemplo) o ponto que governa não é recalculado ao longo da curva.
+  2. Um riser selecionado ainda sem conta: os três gráficos pedem o riser calculado (o texto do riser), não uma
+     análise de erosão.
+- **O que ela PROÍBE**: um gráfico de caso do riser feito com outro caso que não o que governa sem dizer qual na tela.
+- **As consequências aceitas**: as entradas da sensibilidade são as de um flexível (as do escoamento pelo modo, o
+  tamanho e a carga da areia, D e MBR — `core/dnv/sensibilidade.py`); a espessura da vida é a que o usuário digita
+  (o caso que a janela de erosão abre não traz a espessura da fita).
 - **Supersede**: nenhuma.

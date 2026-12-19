@@ -240,7 +240,11 @@ fita. Uma análise de erosão de outro componente não serve de base; sem nenhum
   textos e as linhas de cota arrastam-se como na rota; **Reset layout** volta ao automático.
 - **Charts**: **Riser: radius of curvature along the riser** (R em escala logarítmica, a linha do MBR de projeto e o
   menor raio marcado) e **Riser: annual loss along the riser** (com o MBR, uma perda só; com o raio local, a de cada
-  ponto e o que governa marcado). Troque o gráfico e aperte **Draw**.
+  ponto e o que governa marcado). Troque o gráfico e aperte **Draw**. Com o riser calculado selecionado, a
+  sensibilidade, a vida e o F(α) também funcionam: usam o caso que governa — o da base com o MBR de projeto, ou o do
+  ponto que governa com o raio local dele no lugar do MBR —, dito na primeira linha do texto abaixo do gráfico. A
+  sensibilidade ao MBR mostra então a perda contra o raio de curvatura. Com o raio local, os outros pontos não entram
+  nesses três gráficos.
 - **Results**: as saídas e os intermediários da conta que vale (a da base, ou a do ponto que governa) e, com o raio
   local, a perda anual de cada ponto. **Properties**: a base, a origem do perfil e os números dela, o raio da conta,
   as camadas, o resumo, o menor raio do perfil e as saídas.

@@ -88,4 +88,7 @@ riser flexível como o segundo tipo novo de análise, com base numa análise de 
 MBR de projeto por padrão, o raio local do perfil só com a caixa marcada), o perfil por pontos (o raio pelos três
 pontos) ou pela catenária estática (`core/geometria/curvatura.py`, `catenaria.py`, `riser.py`, `pontos_csv.py`,
 `desenho_riser.py`, `core/dnv/riser.py`, `gui/dialogs/riser.py`), o perfil e a seção na Model, R(s) e E_L,y(s) na
-Charts (BUGS.md §14, `docs/handoffs/HANDOFF_2026-12-19_fase4.md`, o mais recente).
+Charts (BUGS.md §14, `docs/handoffs/HANDOFF_2026-12-19_fase4.md`); por cima, depois do roteiro da fase 4 todo OK
+(as cinco leituras confirmadas), os gráficos de caso no riser (D-2026-12-19-2): a sensibilidade, a vida e o F(α)
+com o caso que governa (`ResultadoRiser.caso_governante`), e o controle de casas decimais marcado para a fase 5
+(BUGS.md §15, `docs/handoffs/HANDOFF_2026-12-19_graficos_riser.md`, o mais recente).

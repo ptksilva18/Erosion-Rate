@@ -11,6 +11,10 @@
   cotas h e X, o TDP e o menor raio, cada trecho na cor da perda) e a seção com as camadas digitadas; a aba Charts
   mostra o raio e a perda ao longo do riser; o Properties e a aba Results trazem o ponto que governa. A leitura dos
   nós da rota que não se arrastam foi confirmada pelo dono. Nenhum número de erosão mudou (MODEL_VERSION 2).
+- Os gráficos de caso no riser (D-2026-12-19-2): com um riser calculado selecionado, a sensibilidade, a vida e o
+  F(α) da aba Charts usam o caso que governa (o da base com o MBR de projeto, ou o do ponto que governa com o raio
+  local), dito na primeira linha do texto; um riser sem conta pede o riser calculado. As cinco leituras da fase 4
+  foram confirmadas pelo dono. Nenhum número de erosão mudou (MODEL_VERSION 2).
 
 ## 2026-12-18
 - A persistência completa: a gravação atômica e a leitura estrita do projeto, a pergunta antes de descartar
