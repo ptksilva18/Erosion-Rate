@@ -2,6 +2,12 @@
 
 ## Estado
 
+- **ATUALIZAÇÃO 2026-12-19 20:14 UTC**: o dono publicou tudo — GitHub `main` = `2a2ab46` (conferido por fetch): os
+  quatro commits do pacote (`0fb3938`, `613b685`, `dbf7082`, `e0bb172`), o win32 dele (`bbded11`, 70 vigiados) e o
+  RESULTADO todo OK (`2a2ab46`, sha256 ca8e92ce…7d57; 33 marcas, Windows 526 + 2 pulados). As 8 leituras da
+  D-2026-12-19-9 CONFIRMADAS. O próximo trabalho parte do `main` publicado. O que segue abaixo é o estado da entrega,
+  antes do push.
+
 - O GitHub está em `ddbb6f8` (as camadas, publicadas pelo dono). Quatro commits LOCAIS por cima, no ramo
   `claude/project-thread-uedtys`: `0fb3938` `docs` (as confirmações das camadas, que o dono não tinha aplicado),
   `613b685` `feat(choke)` (o domínio: os degraus e a curva da Figura 4-8, o corte esquemático, a cena 3D e

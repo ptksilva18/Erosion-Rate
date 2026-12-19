@@ -587,8 +587,9 @@
   `core/geometria/choke_corte.py`, `choke_3d.py`, `gui/graficos/choke.py`); um tipo de análise sem desenho nem
   gráfico diz qual é. Nenhum número muda (a catraca PROVA). As dimensões do choke e o CFD continuam na F5 do plano
   (`CHOKE-GEOMETRIA`).
-- **As leituras do programa — W5, a confirmar pelo dono no roteiro**
-  (`docs/sessions/ROTEIRO_VALIDACAO_UI_2026-12-19_choke.md`, Parte F):
+- **As leituras do programa — CONFIRMADAS pelo dono** (as oito marcadas «[ok ]» ou «[ ok]» na Parte F do roteiro,
+  `docs/sessions/ROTEIRO_VALIDACAO_UI_2026-12-19_choke_RESULTADO.md`, publicado pelo dono em `2a2ab46`,
+  2026-12-19 20:14 UTC; as 33 marcas do roteiro todas OK, o Windows `SUITE: PASS passed=526 … skipped=2`):
   1. O desenho é um ESQUEMA de choke de gaiola em ângulo (o tipo de choke da orientação da Figura 4-8), sem escala e
      sem cota: a análise não tem as dimensões do choke (só P1, P2, ρ1,m, ρ2,m e a carga). Entrada horizontal com
      P1, saída para baixo com P2, o caminho do escoamento tracejado pelas janelas da gaiola, onde vale a V_c.

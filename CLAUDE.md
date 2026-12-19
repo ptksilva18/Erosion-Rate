@@ -112,5 +112,5 @@ cima, a abertura mínima de choke nas abas Model e Charts (D-2026-12-19-9, BUGS.
 «nenhuma análise de erosão selecionada» com o choke selecionado; agora o corte esquemático e a vista 3D de um choke
 de gaiola (`core/geometria/choke_corte.py`, `choke_3d.py`, `malha3d.setor_anular`), os gráficos «abertura mínima ×
 V_c» e «V_c × queda de pressão» (`core/dnv/choke_graficos.py`, `gui/graficos/choke.py`) e o tipo sem desenho nem
-gráfico que diz qual é; as 8 leituras W5 da D-2026-12-19-9 esperam o roteiro do dono
-(`docs/handoffs/HANDOFF_2026-12-19_choke.md`, o mais recente).
+gráfico que diz qual é (`docs/handoffs/HANDOFF_2026-12-19_choke.md`, o mais recente; o roteiro todo OK, as 8
+leituras da D-2026-12-19-9 confirmadas; publicada pelo dono, GitHub `2a2ab46`).
