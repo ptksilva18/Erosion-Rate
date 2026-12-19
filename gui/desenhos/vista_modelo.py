@@ -34,6 +34,7 @@ from PyQt6.QtGui import (
 from PyQt6.QtSvg import QSvgGenerator
 from PyQt6.QtWidgets import (
     QFileDialog,
+    QGraphicsItem,
     QGraphicsScene,
     QGraphicsView,
     QHBoxLayout,
@@ -72,6 +73,14 @@ MINIMO_LEGENDA = 90
 MAXIMO_LINHAS_LEGENDA = 8         # acima disso a legenda rola (a rota: uma linha por componente)
 COLUNAS_MEDIDAS = (0, 1)  # a grandeza e o valor, inteiros (BUGS.md §11); a unidade fica com a sobra
 LARGURA_PNG = 2400                # px da imagem exportada (o lado maior)
+# O SVG e o PDF (BUGS.md §25): os textos e as setas das cotas têm o tamanho da TELA (ItemIgnoresTransformations, em
+# px do dispositivo), não o do desenho. O SVG desenha-se numa folha de LARGURA_SVG unidades no lado maior (a ordem de
+# grandeza da vista na tela) e o PDF a RESOLUCAO_PDF pontos por polegada (a da tela): o texto fica na proporção que
+# tem na vista. Antes, o SVG tinha o tamanho da cena (a rota, o riser e o choke: dezenas de milhares de unidades, o
+# texto de 9 sumia) e o PDF saía a 1200 ppp (o padrão do QPdfWriter: o texto com 0.7 pt, invisível).
+LARGURA_SVG = 1200
+RESOLUCAO_PDF = 96
+ITERACOES_AREA = 20              # o teto das voltas da área exportada com os textos (VistaModelo.area_exportada)
 FATOR_ZOOM = 1.15                 # por passo da roda do mouse
 MARGEM = 0.08                    # a folga em volta do desenho, em fração do lado maior
 ESPACO_ARRASTE = 2.0             # quanto a vista pode ser arrastada além do desenho, em lados maiores
@@ -654,11 +663,9 @@ class VistaModelo(QWidget):
         if self.em_3d():
             self.vista3d.exportar(caminho)
             return
-        fonte = self.cena.itemsBoundingRect()
-        folga = MARGEM * max(fonte.width(), fonte.height(), 1.0)
-        fonte = fonte.adjusted(-folga, -folga, folga, folga)
         sufixo = caminho.suffix.lower()
         if sufixo == ".png":
+            fonte = self.area_exportada(lambda r: LARGURA_PNG / max(r.width(), r.height()))
             escala = LARGURA_PNG / max(fonte.width(), fonte.height())
             imagem = QImage(max(1, round(fonte.width() * escala)), max(1, round(fonte.height() * escala)),
                             QImage.Format.Format_ARGB32)
@@ -670,22 +677,61 @@ class VistaModelo(QWidget):
             if not imagem.save(str(caminho)):
                 raise OSError(str(caminho))
         elif sufixo == ".svg":
+            fonte = self.area_exportada(lambda r: LARGURA_SVG / max(r.width(), r.height()))
+            escala = LARGURA_SVG / max(fonte.width(), fonte.height())
+            largura, altura = fonte.width() * escala, fonte.height() * escala
             gerador = QSvgGenerator()
             gerador.setFileName(str(caminho))
-            gerador.setSize(QSize(round(fonte.width()), round(fonte.height())))
-            gerador.setViewBox(QRectF(0, 0, fonte.width(), fonte.height()))
+            gerador.setSize(QSize(max(1, round(largura)), max(1, round(altura))))
+            gerador.setViewBox(QRectF(0, 0, largura, altura))
             pintor = QPainter(gerador)
-            self.cena.render(pintor, QRectF(0, 0, fonte.width(), fonte.height()), fonte)
+            self.cena.render(pintor, QRectF(0, 0, largura, altura), fonte)
             pintor.end()
         elif sufixo == ".pdf":
             escritor = QPdfWriter(str(caminho))
+            escritor.setResolution(RESOLUCAO_PDF)
             escritor.setPageSize(QPageSize(QPageSize.PageSizeId.A4))
             escritor.setPageOrientation(QPageLayout.Orientation.Landscape)
+            largura, altura = escritor.width(), escritor.height()
+            # a cena cabe na página mantendo a proporção: a escala é a do lado que limita
+            fonte = self.area_exportada(lambda r: min(largura / r.width(), altura / r.height()))
             pintor = QPainter(escritor)
-            self.cena.render(pintor, QRectF(0, 0, escritor.width(), escritor.height()), fonte)
+            self.cena.render(pintor, QRectF(0, 0, largura, altura), fonte)
             pintor.end()
         else:
             raise ValueError(sufixo)
+
+    def area_exportada(self, escala_de: Callable[[QRectF], float]) -> QRectF:
+        """A área da cena que vai ao arquivo: o desenho, os textos e a folga MARGEM em volta (BUGS.md §25).
+
+        Os textos têm o tamanho da TELA (ItemIgnoresTransformations): na folha eles medem o mesmo número de px do
+        dispositivo qualquer que seja a escala, e a área que ocupam NA CENA é esse tamanho dividido pela escala
+        k = escala_de(área) [px do dispositivo por unidade da cena]. `itemsBoundingRect` os conta com k = 1, e numa
+        folha de outro tamanho um texto na borda saía cortado (o rótulo da janela da gaiola no corte do choke).
+        A escala depende da área e a área dos textos depende da escala: repete-se até a área não mudar (a parte dos
+        textos é uma fração pequena da folha e a sequência converge em poucas voltas; ITERACOES_AREA é o teto)."""
+        base = self.cena.itemsBoundingRect()
+        fixos = [i for i in self.cena.items()
+                 if i.isVisible() and i.flags() & QGraphicsItem.GraphicsItemFlag.ItemIgnoresTransformations]
+
+        def com_folga(caixa: QRectF) -> QRectF:
+            folga = MARGEM * max(caixa.width(), caixa.height(), 1.0)
+            return caixa.adjusted(-folga, -folga, folga, folga)
+
+        area = com_folga(base)
+        for _ in range(ITERACOES_AREA):
+            k = escala_de(area)
+            caixa = QRectF(base)
+            for item in fixos:
+                r = item.transform().mapRect(item.boundingRect())   # em px do dispositivo, a partir do ponto
+                p = item.scenePos()
+                caixa = caixa.united(QRectF(p.x() + r.left() / k, p.y() + r.top() / k, r.width() / k,
+                                            r.height() / k))
+            nova = com_folga(caixa)
+            if nova == area:
+                break
+            area = nova
+        return area
 
 
 def _amostra(cor: str) -> QIcon:
