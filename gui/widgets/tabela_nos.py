@@ -1,5 +1,6 @@
 """A tabela dos nós de uma rota (a janela da rota, gui/dialogs/rota.py): x, y, z [m], o componente do nó e o R da
-curva [diâmetros], uma linha por nó, na ordem do escoamento; os botões Adicionar, Inserir, Remover e Importar CSV.
+curva [diâmetros], uma linha por nó, na ordem do escoamento (o 1.º nó é a ENTRADA, o último a SAÍDA); os botões
+Adicionar, Inserir, Remover, Inverter o sentido (a ordem dos nós ao contrário) e Importar CSV.
 
 Os números são TEXTO digitado e lido por core.geometria.rota_csv.ler_numero (o ponto decimal, nada adivinhado) e
 mostrados em repr: a tabela não arredonda (uma caixa numérica de N casas cortaria a coordenada importada). O
@@ -49,8 +50,10 @@ class TabelaNos(QWidget):
         self.botao_inserir = QPushButton()
         self.botao_remover = QPushButton()
         self.botao_importar = QPushButton()
+        self.botao_inverter = QPushButton()
         botoes = QHBoxLayout()
-        for botao in (self.botao_adicionar, self.botao_inserir, self.botao_remover, self.botao_importar):
+        for botao in (self.botao_adicionar, self.botao_inserir, self.botao_remover, self.botao_inverter,
+                      self.botao_importar):
             botoes.addWidget(botao)
         botoes.addStretch(1)
         coluna = QVBoxLayout(self)
@@ -60,6 +63,7 @@ class TabelaNos(QWidget):
         self.botao_adicionar.clicked.connect(lambda: self.inserir(self.tabela.rowCount()))
         self.botao_inserir.clicked.connect(lambda: self.inserir(max(self.tabela.currentRow(), 0)))
         self.botao_remover.clicked.connect(self.remover)
+        self.botao_inverter.clicked.connect(self.inverter)
         self.ao_importar: Callable[[], None] | None = None
         self.botao_importar.clicked.connect(lambda: self.ao_importar() if self.ao_importar else None)
         self.tabela.itemChanged.connect(lambda _item: self._medir())  # o número digitado aparece inteiro
@@ -71,7 +75,8 @@ class TabelaNos(QWidget):
         self.tabela.setHorizontalHeaderLabels([t("ui.rota.col.x"), t("ui.rota.col.y"), t("ui.rota.col.z"),
                                                t("ui.rota.col.componente"), t("ui.rota.col.r")])
         for botao, chave in ((self.botao_adicionar, "ui.rota.adicionar"), (self.botao_inserir, "ui.rota.inserir"),
-                             (self.botao_remover, "ui.rota.remover"), (self.botao_importar, "ui.rota.importar")):
+                             (self.botao_remover, "ui.rota.remover"), (self.botao_inverter, "ui.rota.inverter"),
+                             (self.botao_importar, "ui.rota.importar")):
             botao.setText(t(chave))
         for linha in range(self.tabela.rowCount()):
             caixa = self.caixa(linha)
@@ -139,6 +144,26 @@ class TabelaNos(QWidget):
         if 0 <= linha < self.tabela.rowCount():
             self.tabela.removeRow(linha)
             self._medir()
+
+    def inverter(self) -> None:
+        """O sentido do escoamento ao contrário: a ordem dos nós invertida, cada nó com o SEU texto (as células como
+        estão, mesmo uma que ainda não é número), o seu componente e o seu R. A entrada vira a saída e vice-versa; a
+        posição dos componentes é conferida pela rota no Calcular (a redução, por exemplo, só vale no último nó)."""
+        n = self.tabela.rowCount()
+        linhas = [([self.tabela.item(i, c).text() for c, _eixo in COLUNAS_NUMERO], self.caixa(i).currentData(),
+                   self.tabela.item(i, COL_R).text()) for i in range(n)]
+        self.tabela.blockSignals(True)
+        try:
+            for i, (coordenadas, componente, r) in enumerate(reversed(linhas)):
+                for (coluna, _eixo), texto in zip(COLUNAS_NUMERO, coordenadas):
+                    self.tabela.item(i, coluna).setText(texto)
+                caixa = self.caixa(i)
+                caixa.setCurrentIndex(caixa.findData(componente))
+                self._ao_trocar(caixa)   # o R editável só na curva (o sinal da caixa não vem se o índice é o mesmo)
+                self.tabela.item(i, COL_R).setText(r)
+        finally:
+            self.tabela.blockSignals(False)
+        self._medir()
 
     def _linha_da_caixa(self, caixa: QComboBox) -> int:
         for linha in range(self.tabela.rowCount()):

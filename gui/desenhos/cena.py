@@ -4,14 +4,28 @@ A cena trabalha em MILÍMETROS com y para baixo (o eixo do Qt): (x, y) [m] → (
 é recalculada aqui — só a troca de unidade e de sentido do eixo y. As canetas são cosméticas (a espessura em pixels
 não muda com o zoom) e os textos ignoram a transformação da vista (ficam legíveis em qualquer escala). Os textos
 das cotas trazem o valor em repr (a precisão total — a regra da tela) e a unidade.
+
+Os textos e as cotas que têm `ident` (o isométrico da rota) se arrastam com o mouse quando a vista pede
+(`ao_mover`): o texto (`TextoMovel`) fica preso ao seu ponto por uma linha de chamada, a linha de cota (`CotaMovel`)
+só anda na perpendicular do seu tubo, com as pontas presas às do tubo. O lugar de cada um vem do arranjo da análise
+(core/geometria/arranjo.py) e volta a ele ao soltar. Nenhum número do desenho muda com isso.
 """
 from __future__ import annotations
 
 import math
+from collections.abc import Callable
+from typing import Any
 
 from PyQt6.QtCore import QLineF, QPointF, QRectF, Qt
-from PyQt6.QtGui import QBrush, QColor, QPainterPath, QPen, QPolygonF
-from PyQt6.QtWidgets import QGraphicsItem, QGraphicsScene, QGraphicsSimpleTextItem
+from PyQt6.QtGui import QBrush, QColor, QPainterPath, QPainterPathStroker, QPen, QPolygonF, QTransform
+from PyQt6.QtWidgets import (
+    QGraphicsItem,
+    QGraphicsLineItem,
+    QGraphicsPolygonItem,
+    QGraphicsScene,
+    QGraphicsSceneMouseEvent,
+    QGraphicsSimpleTextItem,
+)
 
 from core.geometria.primitivas import (
     Arco,
@@ -48,6 +62,9 @@ COR_NEUTRA = "#52606d"  # o trecho e o nó de uma rota sem cor de perda (não ca
 COR_ROTULO = "#1f2933"
 LARGURA_TUBO = 5.0      # px: o trecho da rota, grosso para a cor se ver
 FRACAO_SETA = 0.02     # o tamanho da ponta de seta e da marca, em fração da diagonal do desenho
+COR_CHAMADA = "#7b8794"  # a linha de chamada de um texto arrastado até o seu ponto
+FOLGA_TEXTO_PX = 5.0     # o afastamento do texto que se arrasta ao seu ponto, em pixels da tela
+AoMover = Callable[[str, str, Any], None]  # (o tipo: "rotulo" ou "cota", o ident, o novo lugar)
 
 
 def ponto(p: tuple[float, float]) -> QPointF:
@@ -127,12 +144,20 @@ def _arco(rect: QRectF, inicio: float, fim: float) -> QPainterPath:
     return caminho
 
 
-def desenhar(cena: QGraphicsScene, desenho: Desenho, t: Tradutor, cores: dict[int, str] | None = None) -> list[str]:
+def desenhar(cena: QGraphicsScene, desenho: Desenho, t: Tradutor, cores: dict[int, str] | None = None,
+             arranjo: dict[str, dict] | None = None, ao_mover: AoMover | None = None) -> list[str]:
     """Põe o desenho na cena (que é limpa antes) e devolve os textos das cotas, na ordem. `cores`: a cor de cada
-    componente de uma rota (a posição em core.geometria.rota.itens → a cor); o que não tem cor fica neutro."""
+    componente de uma rota (a posição em core.geometria.rota.itens → a cor); o que não tem cor fica neutro.
+
+    `arranjo` (core/geometria/arranjo.py): onde o usuário deixou os textos e as cotas que têm `ident`. Com `ao_mover`,
+    esses textos e essas linhas de cota se arrastam com o mouse, e ao soltar `ao_mover(tipo, ident, valor)` recebe
+    o novo lugar: ("rotulo", ident, (dx, dy) [m]) ou ("cota", ident, deslocamento [m])."""
     cena.clear()
     tamanho = FRACAO_SETA * extensao(desenho)
     cores = cores or {}
+    arranjo = arranjo or {}
+    rotulos = arranjo.get("rotulos", {})
+    distancias = arranjo.get("cotas", {})
     textos: list[str] = []
     for peca in desenho.pecas:
         if isinstance(peca, Tubo):
@@ -145,7 +170,12 @@ def desenhar(cena: QGraphicsScene, desenho: Desenho, t: Tradutor, cores: dict[in
             cena.addEllipse(QRectF(c.x() - raio, c.y() - raio, 2 * raio, 2 * raio), _caneta_cor(COR_ROTULO),
                             QBrush(QColor(cor)))
         elif isinstance(peca, Rotulo):
-            _texto(cena, t(peca.chave, **dict(peca.campos)), ponto(peca.ponto), COR_ROTULO)
+            texto = t(peca.chave, **dict(peca.campos))
+            if peca.ident and ao_mover is not None:
+                _texto_movel(cena, texto, ponto(peca.ponto), COR_ROTULO, peca.ident, rotulos.get(peca.ident),
+                             ao_mover)
+            else:
+                _texto(cena, texto, _com_deslocamento(ponto(peca.ponto), rotulos.get(peca.ident)), COR_ROTULO)
         elif isinstance(peca, Linha):
             cena.addLine(QLineF(ponto(peca.a), ponto(peca.b)), caneta(peca.estilo))
         elif isinstance(peca, Arco):
@@ -169,7 +199,11 @@ def desenhar(cena: QGraphicsScene, desenho: Desenho, t: Tradutor, cores: dict[in
             cena.addEllipse(QRectF(c.x() - raio, c.y() - raio, 2 * raio, 2 * raio), _caneta_cor(ESTILOS["erosao"][0]),
                             QBrush(QColor(ESTILOS["erosao"][0])))
         elif isinstance(peca, Cota):
-            textos.append(_cota(cena, peca, tamanho, t))
+            if peca.ident:
+                textos.append(_cota_movel(cena, peca, distancias.get(peca.ident, peca.deslocamento), tamanho, t,
+                                          rotulos.get(peca.ident), ao_mover))
+            else:
+                textos.append(_cota(cena, peca, tamanho, t))
         elif isinstance(peca, CotaAngulo):
             textos.append(_cota_angulo(cena, peca, tamanho, t))
     return textos
@@ -201,4 +235,189 @@ def _cota_angulo(cena: QGraphicsScene, cota: CotaAngulo, tamanho: float, t: Trad
     meio = (cota.inicio + cota.fim) / 2.0
     texto = texto_cota(cota.chave, cota.valor, cota.unidade, t)
     _texto(cena, texto, QPointF(c.x() + r * math.cos(meio), c.y() - r * math.sin(meio)), COR_COTA)
+    return texto
+
+
+# ---- os textos e as cotas que se arrastam (o arranjo, core/geometria/arranjo.py) -----------------------------
+def _com_deslocamento(onde: QPointF, deslocamento: list[float] | None) -> QPointF:
+    """O ponto da cena deslocado (dx, dy) [m] do papel (y para cima) — o lugar guardado de um texto."""
+    if deslocamento is None:
+        return QPointF(onde)
+    return QPointF(onde.x() + deslocamento[0] * MM_POR_M, onde.y() - deslocamento[1] * MM_POR_M)
+
+
+def _caneta_chamada() -> QPen:
+    pen = QPen(QColor(COR_CHAMADA), 1.0, Qt.PenStyle.DashLine)
+    pen.setCosmetic(True)
+    return pen
+
+
+class TextoMovel(QGraphicsSimpleTextItem):
+    """Um texto que o mouse arrasta, PRESO ao seu ponto (a âncora) por uma linha de chamada tracejada, que aparece
+    quando o texto sai do lugar automático. Ao soltar (só se mudou de lugar), `ao_soltar(ident, (dx, dy))` recebe o
+    deslocamento em metros do papel; `mover_ancora` leva o texto junto quando a âncora anda (o texto de uma cota)."""
+
+    def __init__(self, texto: str, ancora: QPointF, cor: str, ident: str,
+                 ao_soltar: Callable[[str, tuple[float, float]], None] | None) -> None:
+        super().__init__(texto)
+        self.ancora = QPointF(ancora)
+        self.ident = ident
+        self.ao_soltar = ao_soltar
+        self._ao_apertar = QPointF(ancora)
+        self.chamada = QGraphicsLineItem()
+        self.chamada.setPen(_caneta_chamada())
+        self.chamada.setVisible(False)
+        self.setBrush(QBrush(QColor(cor)))
+        self.setFlag(QGraphicsItem.GraphicsItemFlag.ItemIgnoresTransformations, True)
+        self.setFlag(QGraphicsItem.GraphicsItemFlag.ItemSendsGeometryChanges, True)
+        # o texto começa uns pixels ao lado do seu ponto, para não cobrir o nó (a posição continua sendo a do ponto)
+        self.setTransform(QTransform.fromTranslate(FOLGA_TEXTO_PX, FOLGA_TEXTO_PX))
+        if ao_soltar is not None:
+            self.setFlag(QGraphicsItem.GraphicsItemFlag.ItemIsMovable, True)
+            self.setCursor(Qt.CursorShape.SizeAllCursor)
+
+    def deslocamento(self) -> tuple[float, float]:
+        d = self.pos() - self.ancora
+        return (d.x() / MM_POR_M, -d.y() / MM_POR_M)
+
+    def mover_ancora(self, nova: QPointF) -> None:
+        d = self.pos() - self.ancora
+        self.ancora = QPointF(nova)
+        self.setPos(QPointF(nova.x() + d.x(), nova.y() + d.y()))
+        self._chamada()
+
+    def _chamada(self) -> None:
+        d = self.pos() - self.ancora
+        self.chamada.setLine(QLineF(self.ancora, self.pos()))
+        self.chamada.setVisible(d.x() != 0.0 or d.y() != 0.0)
+
+    def itemChange(self, mudanca: QGraphicsItem.GraphicsItemChange, valor: Any) -> Any:  # noqa: N802 (nome do Qt)
+        if mudanca == QGraphicsItem.GraphicsItemChange.ItemPositionHasChanged:
+            self._chamada()
+        return super().itemChange(mudanca, valor)
+
+    def mousePressEvent(self, evento: QGraphicsSceneMouseEvent) -> None:  # noqa: N802 (nome do Qt)
+        self._ao_apertar = QPointF(self.pos())
+        super().mousePressEvent(evento)
+
+    def mouseReleaseEvent(self, evento: QGraphicsSceneMouseEvent) -> None:  # noqa: N802 (nome do Qt)
+        super().mouseReleaseEvent(evento)
+        if self.ao_soltar is not None and self.pos() != self._ao_apertar:
+            self.ao_soltar(self.ident, self.deslocamento())
+
+
+def _texto_movel(cena: QGraphicsScene, texto: str, ancora: QPointF, cor: str, ident: str,
+                 deslocamento: list[float] | None, ao_mover: AoMover | None) -> TextoMovel:
+    ao_soltar = (lambda i, d: ao_mover("rotulo", i, d)) if ao_mover is not None else None
+    item = TextoMovel(texto, ancora, cor, ident, ao_soltar)
+    cena.addItem(item.chamada)
+    cena.addItem(item)
+    item.setPos(_com_deslocamento(ancora, deslocamento))
+    item._chamada()
+    return item
+
+
+class CotaMovel(QGraphicsLineItem):
+    """A linha de uma cota que o mouse arrasta SÓ na perpendicular ao trecho: as pontas continuam presas às pontas do
+    tubo pelas linhas de chamada da cota, e o texto anda junto (ele mesmo um TextoMovel preso ao meio da linha).
+    Ao soltar (só se mudou), `ao_soltar(ident, deslocamento)` recebe a nova distância ao tubo [m], com o sinal de
+    `Cota.deslocamento`. Um trecho que se projeta num ponto não tem perpendicular: a cota não se arrasta."""
+
+    def __init__(self, cota: Cota, deslocamento: float, tamanho: float,
+                 ao_soltar: Callable[[str, float], None] | None) -> None:
+        ax, ay = cota.a
+        bx, by = cota.b
+        comprimento = math.hypot(bx - ax, by - ay)
+        nx, ny = ((-(by - ay) / comprimento, (bx - ax) / comprimento) if comprimento > 0.0 else (0.0, 0.0))
+        super().__init__(QLineF(ponto((ax + nx * deslocamento, ay + ny * deslocamento)),
+                                ponto((bx + nx * deslocamento, by + ny * deslocamento))))
+        self.ident = cota.ident
+        self.ao_soltar = ao_soltar if comprimento > 0.0 else None
+        self.inicial = deslocamento
+        self.normal = QPointF(nx, -ny)   # a perpendicular na cena (o y da cena é invertido)
+        self.tubo_a, self.tubo_b = ponto(cota.a), ponto(cota.b)
+        self.largura_pega = tamanho      # a faixa em que o mouse pega a linha [mm da cena]
+        self._ao_apertar = QPointF(0.0, 0.0)
+        self.setPen(_caneta_cor(COR_COTA))
+        a, b = self.line().p1(), self.line().p2()
+        for de, para in ((b, a), (a, b)):  # as pontas de seta, filhas da linha: andam com ela
+            angulo = math.atan2(para.y() - de.y(), para.x() - de.x())
+            abertura = math.radians(25.0)
+            p1 = QPointF(para.x() - tamanho * math.cos(angulo - abertura),
+                         para.y() - tamanho * math.sin(angulo - abertura))
+            p2 = QPointF(para.x() - tamanho * math.cos(angulo + abertura),
+                         para.y() - tamanho * math.sin(angulo + abertura))
+            ponta = QGraphicsPolygonItem(QPolygonF([para, p1, p2]), self)
+            ponta.setPen(_caneta_cor(COR_COTA))
+            ponta.setBrush(QBrush(QColor(COR_COTA)))
+        self.chamada_a = QGraphicsLineItem()
+        self.chamada_b = QGraphicsLineItem()
+        for linha in (self.chamada_a, self.chamada_b):
+            linha.setPen(_caneta_cor(COR_COTA))
+        self.texto: TextoMovel | None = None
+        self.setFlag(QGraphicsItem.GraphicsItemFlag.ItemSendsGeometryChanges, True)
+        if self.ao_soltar is not None:
+            self.setFlag(QGraphicsItem.GraphicsItemFlag.ItemIsMovable, True)
+            self.setCursor(Qt.CursorShape.SizeAllCursor)
+
+    def deslocamento(self) -> float:
+        return self.inicial + QPointF.dotProduct(self.pos(), self.normal) / MM_POR_M
+
+    def pontas(self) -> tuple[QPointF, QPointF]:
+        return self.line().p1() + self.pos(), self.line().p2() + self.pos()
+
+    def meio(self) -> QPointF:
+        a, b = self.pontas()
+        return QPointF((a.x() + b.x()) / 2.0, (a.y() + b.y()) / 2.0)
+
+    def atualizar(self) -> None:
+        a, b = self.pontas()
+        self.chamada_a.setLine(QLineF(self.tubo_a, a))
+        self.chamada_b.setLine(QLineF(self.tubo_b, b))
+        fora = self.deslocamento() != 0.0
+        self.chamada_a.setVisible(fora)
+        self.chamada_b.setVisible(fora)
+        if self.texto is not None:
+            self.texto.mover_ancora(self.meio())
+
+    def itemChange(self, mudanca: QGraphicsItem.GraphicsItemChange, valor: Any) -> Any:  # noqa: N802 (nome do Qt)
+        if mudanca == QGraphicsItem.GraphicsItemChange.ItemPositionChange:
+            passo = QPointF.dotProduct(valor, self.normal)  # só a componente perpendicular ao trecho
+            return QPointF(self.normal.x() * passo, self.normal.y() * passo)
+        if mudanca == QGraphicsItem.GraphicsItemChange.ItemPositionHasChanged:
+            self.atualizar()
+        return super().itemChange(mudanca, valor)
+
+    def shape(self) -> QPainterPath:  # noqa: D102 — a faixa de pega, larga o bastante para o mouse
+        caminho = QPainterPath(self.line().p1())
+        caminho.lineTo(self.line().p2())
+        tracador = QPainterPathStroker()
+        tracador.setWidth(self.largura_pega)
+        return tracador.createStroke(caminho)
+
+    def boundingRect(self) -> QRectF:  # noqa: N802 (nome do Qt)
+        return self.shape().boundingRect().united(super().boundingRect())
+
+    def mousePressEvent(self, evento: QGraphicsSceneMouseEvent) -> None:  # noqa: N802 (nome do Qt)
+        self._ao_apertar = QPointF(self.pos())
+        super().mousePressEvent(evento)
+
+    def mouseReleaseEvent(self, evento: QGraphicsSceneMouseEvent) -> None:  # noqa: N802 (nome do Qt)
+        super().mouseReleaseEvent(evento)
+        if self.ao_soltar is not None and self.pos() != self._ao_apertar:
+            self.ao_soltar(self.ident, self.deslocamento())
+
+
+def _cota_movel(cena: QGraphicsScene, cota: Cota, deslocamento: float, tamanho: float, t: Tradutor,
+                deslocamento_texto: list[float] | None, ao_mover: AoMover | None) -> str:
+    """A cota de um desenho com arranjo: a linha à distância guardada (ou a automática) e o texto no lugar guardado.
+    Sem `ao_mover`, a mesma cota, parada (a exportação e a vista sem arranjo desenham igual)."""
+    ao_soltar = (lambda i, d: ao_mover("cota", i, d)) if ao_mover is not None else None
+    linha = CotaMovel(cota, deslocamento, tamanho, ao_soltar)
+    cena.addItem(linha.chamada_a)
+    cena.addItem(linha.chamada_b)
+    cena.addItem(linha)
+    texto = texto_cota(cota.chave, cota.valor, cota.unidade, t)
+    linha.texto = _texto_movel(cena, texto, linha.meio(), COR_COTA, cota.ident, deslocamento_texto, ao_mover)
+    linha.atualizar()
     return texto

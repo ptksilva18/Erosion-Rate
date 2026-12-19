@@ -9,6 +9,8 @@ regra 8). A exportação grava a cena em PNG, SVG ou PDF pela extensão escolhid
 """
 from __future__ import annotations
 
+import copy
+from collections.abc import Callable
 from pathlib import Path
 
 from PyQt6.QtCore import QRectF, QSize, Qt
@@ -43,6 +45,7 @@ from core.dnv.avisos import ErroEntrada
 from core.dnv.caso import Caso
 from core.geometria.desenho_componente import desenhar as desenhar_caso
 from core.dnv.rota import ResultadoRota
+from core.geometria import arranjo as arranjo_geo
 from core.geometria import isometrico
 from core.geometria.primitivas import Desenho
 from core.geometria.rota import Rota, deflexoes, itens
@@ -60,6 +63,7 @@ COLUNAS_MEDIDAS = (0, 1)  # a grandeza e o valor, inteiros (BUGS.md §11); a uni
 LARGURA_PNG = 2400                # px da imagem exportada (o lado maior)
 FATOR_ZOOM = 1.15                 # por passo da roda do mouse
 MARGEM = 0.08                    # a folga em volta do desenho, em fração do lado maior
+ESPACO_ARRASTE = 2.0             # quanto a vista pode ser arrastada além do desenho, em lados maiores
 
 
 class VistaDesenho(QGraphicsView):
@@ -90,6 +94,10 @@ class VistaDesenho(QGraphicsView):
         if caixa.isEmpty():
             return
         folga = MARGEM * max(caixa.width(), caixa.height())
+        # a área da cena bem maior que o desenho: arrastar o fundo move a vista também no ajuste inteiro (com a área
+        # do tamanho do desenho, a vista ajustada não tinha para onde rolar e o arraste não fazia nada)
+        lado = ESPACO_ARRASTE * max(caixa.width(), caixa.height())
+        self.setSceneRect(caixa.adjusted(-lado, -lado, lado, lado))
         self.fitInView(caixa.adjusted(-folga, -folga, folga, folga), Qt.AspectRatioMode.KeepAspectRatio)
 
     def resizeEvent(self, evento: QResizeEvent) -> None:  # noqa: N802 (nome do Qt)
@@ -107,6 +115,8 @@ class VistaModelo(QWidget):
         self.cores: dict[int, str] = {}                     # a cor de cada componente da rota, pela E_L,y
         self.desenho: Desenho | None = None
         self.textos_cotas: list[str] = []
+        self.arranjo: dict[str, dict] = {}                  # onde o usuário deixou os textos e as cotas da rota
+        self.ao_mudar_arranjo: Callable[[dict[str, dict]], None] | None = None
         self.cena = QGraphicsScene(self)
         self.vista = VistaDesenho(self.cena)
         self.titulo = QLabel()
@@ -114,9 +124,13 @@ class VistaModelo(QWidget):
         self.botao_exportar = QPushButton()
         self.botao_ajustar.clicked.connect(self.vista.ajustar)
         self.botao_exportar.clicked.connect(self._exportar_dialogo)
+        self.botao_restaurar = QPushButton()   # só a rota: os textos e as cotas de volta ao lugar automático
+        self.botao_restaurar.clicked.connect(self.restaurar_arranjo)
+        self.botao_restaurar.setVisible(False)
         topo = QHBoxLayout()
         topo.addWidget(self.titulo, 1)
         topo.addWidget(self.botao_ajustar)
+        topo.addWidget(self.botao_restaurar)
         topo.addWidget(self.botao_exportar)
         self.legenda = QTableWidget(0, 3)
         self.legenda.horizontalHeader().setStretchLastSection(True)
@@ -144,10 +158,11 @@ class VistaModelo(QWidget):
         self.t = t
         self.botao_ajustar.setText(t("ui.des.ajustar"))
         self.botao_exportar.setText(t("ui.des.exportar"))
+        self.botao_restaurar.setText(t("ui.des.restaurar"))
         self.legenda.setHorizontalHeaderLabels([t("ui.resultados.grandeza"), t("ui.resultados.valor"),
                                                 t("ui.des.unidade")])
         if self.rota is not None:
-            self.mostrar_rota(self.rota, self.resultado_rota)
+            self.mostrar_rota(self.rota, self.resultado_rota, self.arranjo, self.ao_mudar_arranjo)
         else:
             self.mostrar(self.caso)
 
@@ -157,6 +172,8 @@ class VistaModelo(QWidget):
         t = self.t
         self.caso = caso
         self.rota, self.resultado_rota, self.cores = None, None, {}
+        self.arranjo, self.ao_mudar_arranjo = {}, None
+        self.botao_restaurar.setVisible(False)
         self.desenho = None
         self.textos_cotas = []
         self.cena.clear()
@@ -191,12 +208,19 @@ class VistaModelo(QWidget):
         self.vista.ajustar()
 
     # ---- o isométrico da rota -------------------------------------------------------------------
-    def mostrar_rota(self, rota: Rota | ErroEntrada, resultado: ResultadoRota | None) -> None:
+    def mostrar_rota(self, rota: Rota | ErroEntrada, resultado: ResultadoRota | None,
+                     arranjo: dict[str, dict] | None = None,
+                     ao_mudar_arranjo: Callable[[dict[str, dict]], None] | None = None) -> None:
         """O isométrico da rota (core/geometria/isometrico.py). Com o cálculo, cada componente pintado pela E_L,y
-        (gui/desenhos/escala.py) e a legenda com o valor exato e a cor de cada um; sem ele, tudo neutro."""
+        (gui/desenhos/escala.py) e a legenda com o valor exato e a cor de cada um; sem ele, tudo neutro.
+
+        `arranjo` (core/geometria/arranjo.py): onde o usuário deixou os textos e as cotas; arrastar um deles chama
+        `ao_mudar_arranjo` com o arranjo NOVO inteiro (a janela principal o guarda na análise)."""
         t = self.t
         self.caso = None
         self.rota, self.resultado_rota = rota, resultado
+        self.arranjo = arranjo_geo.validar(arranjo or {})
+        self.ao_mudar_arranjo = ao_mudar_arranjo
         self.desenho = None
         self.textos_cotas = []
         self.cores = {}
@@ -206,6 +230,7 @@ class VistaModelo(QWidget):
             self.titulo.setText(t("ui.des.erro", erro=texto_motivo(rota, t)))
             self.notas.setText("")
             self.botao_exportar.setEnabled(False)
+            self.botao_restaurar.setVisible(False)
             self._ajustar_legenda()
             return
         desenho = isometrico.desenhar(rota)
@@ -214,7 +239,7 @@ class VistaModelo(QWidget):
         taxas = {i: c.resultado.e_ly_mm_ano for i, c in enumerate(resultado.itens)
                  if c.resultado.e_ly_mm_ano is not None} if resultado is not None else {}
         self.cores = escala.cores(taxas)
-        self.textos_cotas = cena_qt.desenhar(self.cena, desenho, t, self.cores)
+        self.textos_cotas = cena_qt.desenhar(self.cena, desenho, t, self.cores, self.arranjo, self._ao_mover)
         linhas: list[tuple[str, str, str, str | None]] = [(t(i.chave), repr(i.valor), i.unidade, None)
                                                           for i in desenho.legenda]
         for numero, delta in enumerate(deflexoes(rota), start=1):
@@ -239,9 +264,31 @@ class VistaModelo(QWidget):
         self._ajustar_legenda()
         notas = [t(chave) for chave in desenho.notas]
         notas.append(t("des.nota.rota_cores") if resultado is not None else t("des.nota.rota_sem_cor"))
+        notas.append(t("ui.des.nota_arrastar"))
         self.notas.setText("\n".join(notas))
         self.botao_exportar.setEnabled(True)
+        self.botao_restaurar.setVisible(True)
+        self.botao_restaurar.setEnabled(bool(self.arranjo))
         self.vista.ajustar()
+
+    def _ao_mover(self, tipo: str, ident: str, valor: object) -> None:
+        """Um texto ou uma cota solto num lugar novo: o arranjo novo vai à janela principal (que o guarda na
+        análise). O desenho NÃO se refaz: o item já está onde o mouse o deixou."""
+        if tipo == "rotulo":
+            self.arranjo = arranjo_geo.com_rotulo(self.arranjo, ident, valor)
+        else:
+            self.arranjo = arranjo_geo.com_cota(self.arranjo, ident, valor)
+        self.botao_restaurar.setEnabled(True)
+        if self.ao_mudar_arranjo is not None:
+            self.ao_mudar_arranjo(copy.deepcopy(self.arranjo))
+
+    def restaurar_arranjo(self) -> None:
+        """Todos os textos e cotas de volta ao lugar automático (o arranjo vazio)."""
+        if self.rota is None or isinstance(self.rota, ErroEntrada) or not self.arranjo:
+            return
+        self.mostrar_rota(self.rota, self.resultado_rota, {}, self.ao_mudar_arranjo)
+        if self.ao_mudar_arranjo is not None:
+            self.ao_mudar_arranjo({})
 
     # ---- a exportação ---------------------------------------------------------------------------
     def _exportar_dialogo(self) -> None:

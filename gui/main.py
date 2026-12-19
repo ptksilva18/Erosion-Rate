@@ -811,7 +811,9 @@ class MainWindow(QMainWindow):
             if rota:
                 erro = an.erro_das_entradas(analise)
                 self.vista_modelo.mostrar_rota(erro if erro is not None else rota_geo.validar(analise.entradas),
-                                               calculo.resultado if calculo is not None else None)
+                                               calculo.resultado if calculo is not None else None,
+                                               analise.desenho,
+                                               lambda arranjo, ident=analise.id: self._mudar_arranjo(ident, arranjo))
                 self.graficos.definir_rota(calculo.resultado if calculo is not None else None)
             else:
                 self.vista_modelo.mostrar(caso)
@@ -1034,6 +1036,15 @@ class MainWindow(QMainWindow):
             menu.addAction(acao)
         menu.popup(self.arvore.viewport().mapToGlobal(posicao))
         self.menu_aberto = menu  # as réguas leem as ações do menu
+
+    def _mudar_arranjo(self, ident: str, arranjo: dict) -> None:
+        """Um texto ou uma cota arrastado na aba Model: o arranjo vai à análise (e ao arquivo, ao salvar). Não toca nas
+        entradas: o cálculo continua válido e o desenho não se refaz; só o * do título acompanha."""
+        analise = self.analise(ident)
+        if analise is None:
+            return
+        analise.desenho = arranjo
+        self._atualizar_titulo()
 
     def duplicar_analise(self) -> None:
         """A cópia entra logo abaixo do original, com as mesmas entradas, sem cálculo e com o nome automático."""
