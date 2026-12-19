@@ -117,5 +117,7 @@ leituras da D-2026-12-19-9 confirmadas; publicada pelo dono, GitHub `2a2ab46`); 
 (D-2026-12-19-10, etapa 1): o do usuário e o técnico em `docs/manual/pt/`, o índice `docs/manual/MANUAL.md`, o
 projeto de exemplo, os desenhos e os gráficos SVG e as capturas PNG gerados por `scripts/manual_figuras.py`, a régua
 `tests/unit/test_manuais.py`; e o desenho exportado em SVG e PDF com os textos das cotas, sem texto cortado na
-borda (BUGS.md §25, `VistaModelo.area_exportada`) (`docs/handoffs/HANDOFF_2026-12-19_manuais.md`, o mais recente; o
-inglês e o menu Help na etapa 2, `MANUAIS-EN`).
+borda (BUGS.md §25, `VistaModelo.area_exportada`); por cima, os manuais em Word e em PDF (D-2026-12-19-11): o
+.docx com cada equação nativa do Word e o PDF pelo XeLaTeX, gerados do Markdown por `scripts/manual_word.py` (só na
+nuvem ou no Linux) e conferidos pela régua (`docs/handoffs/HANDOFF_2026-12-19_manuais.md`, o mais recente; o inglês
+e o menu Help na etapa 2, `MANUAIS-EN`).

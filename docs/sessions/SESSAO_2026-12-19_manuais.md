@@ -78,3 +78,44 @@ Na nuvem: `MATPLOTLIBRC=<venv>/…/mpl-data/matplotlibrc LIBGL_ALWAYS_SOFTWARE=1
 "-screen 0 1920x1080x24" .venv/bin/python scripts/manual_figuras.py figuras --lingua pt` (as variáveis só no
 comando). A janela principal real (1920 × 1040, os painéis laterais 380 e 470 px), 3 casas decimais, os gráficos a
 8 × 5 polegadas; os SVG do matplotlib sem os comentários. Conferidas uma a uma, renderizadas.
+
+## Parte 2 — os manuais em Word e em PDF (D-2026-12-19-11)
+
+O dono, 22:54 UTC: «me fala como uma pessoa vai ler o manual em .md?»; à proposta do Word com as equações nativas e
+do PDF, 22:55 UTC: «sim, word né... era para ter sido assim desde o começo, mas tá bom».
+
+O que se mediu no caminho (as ferramentas da nuvem: pandoc 3.1.3, LibreOffice 24.2, XeLaTeX do TeX Live do Ubuntu
+24.04, rsvg-convert, o mermaid 11.17.2 do npm):
+
+- O pandoc 3.1.3 escreve cada equação como OMML: 450 equações no manual técnico (74 em bloco), a mesma conta que o
+  Markdown tem fora do código (o contador próprio do script e o da régua).
+- O pandoc 3.1.3 grava o SVG como `media/rIdN.svgz` e SEM a imagem de reserva em PNG (`<a:blip>` vazio): o script
+  renomeia para `.svg` e acrescenta a reserva (`rsvg-convert`, 2000 px), como o próprio Word grava.
+- O PDF pelo LibreOffice a partir do .docx: sem o módulo de fórmulas instalado, nenhuma equação; com ele, «\(Eq.
+  4.4\)» no lugar de «(Eq. 4.4)» e a Eq. 3.3 cortada em «F(α) = A ¿», com o OMML do .docx certo (o pandoc o lê de
+  volta). Recusado: o PDF sai do XeLaTeX, da mesma árvore do pandoc.
+- No XeLaTeX: um «ç» num subscrito matemático (sem glifo na fonte matemática; virou `\text{carcaça}`), seis blocos
+  de equações que passavam da margem (de 1.4 a 149 pt; partidos), as tabelas com código que passavam por cima da
+  coluna vizinha (larguras das colunas pelo texto e o código que quebra depois de `. _ / : , = ( -`) e as figuras
+  que o LaTeX levava para longe do parágrafo (`float` com `H`). O script recusa o PDF com um caractere sem glifo ou
+  uma linha mais de 1 pt além da margem.
+- No Word (o .docx renderizado pelo LibreOffice, só para a paginação): os desenhos dos componentes numa tabela
+  saíam maiores que a célula (o pandoc limita a imagem à página); cada imagem de célula ganha a largura da coluna.
+
+```
+$ python scripts/manual_word.py diagramas --lingua pt --mermaid /tmp/mmd/node_modules/mermaid/dist/mermaid.min.js
+docs/manual/figuras/pt/tecnico_diagrama_1.png · docs/manual/figuras/pt/tecnico_diagrama_2.png
+$ python scripts/manual_word.py word --lingua pt         (duas corridas: os 4 arquivos iguais byte a byte)
+$ python arquivos/261219_ida_volta_omml.py               (o OMML do .docx lido de volta contra o LaTeX)
+IDA E VOLTA: 450 de 450 iguais após a normalização
+$ python scripts/roda_suite.py nos --saida arquivos/vigia/word2 -- tests/unit/test_manuais.py
+SUITE: PASS passed=21
+$ (isca 1: um texto de um bloco Mermaid mudado sem refazer)    → 2 failed (Word/PDF e diagrama)  MANUAL_TECNICO.md bfdb957a…a310
+$ (isca 2: o .docx refeito sem a imagem de reserva dos SVG)     → 2 failed (as figuras dos dois)   scripts/manual_word.py e6e80b39…46f0
+$ (isca 3: uma equação na linha a mais sem refazer)             → 2 failed (Word/PDF e equações)   MANUAL_TECNICO.md bfdb957a…a310
+$ python scripts/roda_suite.py completo --saida arquivos/vigia/word_completo2
+SUITE: PASS passed=559 failed=0 errors=0 skipped=0
+```
+
+A conferência «abre editável no Word» é estrutural (OMML, ida e volta) e pela régua: o Word em si roda no PC do
+dono (roteiro, Parte D).

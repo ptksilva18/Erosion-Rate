@@ -4,6 +4,10 @@
 > números ficam nas sessões (`docs/sessions/`).
 
 ## 2026-12-19
+- Os manuais em Word e em PDF (D-2026-12-19-11): `docs/manual/pt/MANUAL_USUARIO.docx`/`.pdf` e
+  `MANUAL_TECNICO.docx`/`.pdf`, gerados do Markdown por `scripts/manual_word.py`; no Word cada equação é uma equação
+  nativa (editável no editor de equações) e as figuras vão dentro do arquivo; o PDF pelo XeLaTeX, do mesmo texto. A
+  régua confere que os dois são os do Markdown atual.
 - Os manuais em português (D-2026-12-19-10): o manual do usuário (`docs/manual/pt/MANUAL_USUARIO.md`, 14 capítulos e
   o apêndice de todos os avisos e erros, com o projeto de exemplo `docs/manual/exemplos/projeto_exemplo.json` passo
   a passo) e o manual técnico (`docs/manual/pt/MANUAL_TECNICO.md`, cada equação em LaTeX, cada método, a matriz

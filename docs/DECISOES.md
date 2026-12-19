@@ -662,3 +662,36 @@
 - **As consequências aceitas**: quem lê o manual técnico precisa da norma (a cópia licenciada) para os valores das
   tabelas, ou do código (o nome dito em cada linha).
 - **Supersede**: a D10a do plano no ponto das línguas (ela previa as três).
+
+## D-2026-12-19-11 — os manuais em Word e em PDF, gerados do Markdown
+
+- **O contexto**: a etapa 1 da D-2026-12-19-10 entregou os manuais em Markdown. O dono perguntou (2026-12-19 22:54
+  UTC) «me fala como uma pessoa vai ler o manual em .md?»: o Markdown só se lê bem no site do GitHub (com rede) ou num
+  editor com pré-visualização; no Bloco de Notas as equações aparecem como `$$…$$`.
+- **A palavra do dono** (na letra): à proposta de gerar do mesmo texto um Word (.docx) editável, com as equações
+  nativas do Word, e um PDF para leitura, que o menu Help abre, com o Markdown como fonte no git: «sim, word né... era
+  para ter sido assim desde o começo, mas tá bom» (22:55 UTC).
+- **A decisão**:
+  1. Cada manual sai também em `docs/manual/<língua>/MANUAL_*.docx` e `MANUAL_*.pdf`, gerados do Markdown por
+     `scripts/manual_word.py` (o pandoc 3.1.3 lê o Markdown; o mesmo texto vai ao Word e ao PDF). O Markdown continua
+     a fonte: uma correção feita no Word volta para o Markdown, e os dois arquivos são refeitos.
+  2. No Word cada equação é uma equação nativa (OMML), editável no editor de equações; as figuras vão dentro do
+     arquivo (cada SVG com a imagem de reserva em PNG); os diagramas Mermaid vão como PNG desenhado do texto do bloco.
+  3. A régua `tests/unit/test_manuais.py` confere que o Word e o PDF são os do Markdown atual (a impressão digital
+     do texto e de cada imagem nas palavras-chave dos dois), que o Word tem cada equação como equação do Word e
+     nenhum LaTeX em texto, e que cada figura e cada diagrama estão dentro do .docx.
+- **As leituras do programa — W5, a confirmar pelo dono**:
+  1. O PDF é composto pelo XeLaTeX a partir do mesmo texto, e não convertido do .docx: o PDF pelo LibreOffice foi
+     medido e recusado (o importador de equações dele mostrou «\(Eq. 4.4\)» e cortou a Eq. 3.3 em «F(α) = A ¿», com o
+     OMML do .docx certo). O PDF e o Word têm o mesmo texto, as mesmas equações e as mesmas figuras; a paginação e a
+     tipografia diferem.
+  2. A página: A4 retrato, margens de 2 cm, corpo de 11 pt, o número da página no rodapé; as tabelas com grade e as
+     larguras das colunas pelo texto delas.
+  3. Os dois comandos (`diagramas` e `word`) rodam só na nuvem ou no Linux (pandoc, rsvg-convert, XeLaTeX, node), como
+     as figuras; no Windows só a régua roda (ela lê os arquivos com a biblioteca padrão).
+  4. Para isso, seis blocos de equações do manual técnico que passavam da margem do PDF (as relações do black oil
+     ao lado das Eq. 4.14 e 4.17, a Eq. 4.30 com a definição de γ, as Eq. 4.40 a 4.42, 4.47 e 4.48, 4.55 e 4.56,
+     4.61 e 4.62) foram partidos em blocos menores, e um subscrito com «ç» virou texto (GF_carcaça); nenhuma equação
+     mudou (a ida e volta do Word confere as 450 equações contra o LaTeX).
+- **Muda**: a leitura 4 da D-2026-12-19-10 (o menu Help, etapa 2) passa a abrir o PDF local na língua da tela (o
+  espanhol abre o inglês); a página do GitHub fica como o lugar do Markdown.
