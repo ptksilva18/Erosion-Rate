@@ -38,7 +38,7 @@
   "core/dnv/materiais.py": "0abcfd2eb85f1eaabd30d5e371dfd570c3d11bd15fe70140f0686424329b6d46",
   "core/dnv/resposta.py": "f74a7fc8e95ba071b6409ec41132bc626953863c1bf92f331fbc338fe7a238ea",
   "core/dnv/resultado.py": "19f5d83375a0cfb54f443f753edfa782ea67ec6f9e1884e1ee6019d516172a8a",
-  "core/dnv/riser.py": "cd6acb50e6d16be3eca7078efab86dc51c531f463cbf67a8ad0506d58439f345",
+  "core/dnv/riser.py": "483f0f64093a214caf143e8f7cbae48757c1cb88734f36a6eae41855292d0940",
   "core/dnv/rota.py": "1e7b59f71deada2f76473af5b0e148f02fe393eefb3590f8d628ee1516018ed7",
   "core/dnv/sensibilidade.py": "137ef15c2e5d4c5b5819e3b2dc4cf398b101624e3f5ed000cc83b6624abaa191",
   "core/dnv/validacao.py": "f4620b9c50a1f55bdf69e79f1a3a086fe5a95f112d00fcf732059c61b2de99af",
@@ -348,11 +348,24 @@
    ],
    "retirados": [],
    "referencia_igual": true
+  },
+  {
+   "data": "2026-12-19",
+   "tipo": "PROVA",
+   "head_antes": "41cd3df",
+   "versao": 2,
+   "plataforma": "linux",
+   "mudados": [
+    "core/dnv/riser.py"
+   ],
+   "novos": [],
+   "retirados": [],
+   "referencia_igual": true
   }
  ],
  "plataformas": {
   "linux": {
-   "selo": "4f5e3758f94522e544de416f9ab85a7e44056715d680437bd046c8529438e11c",
+   "selo": "104777c4ca8b62fb49abbc76ea147c894d7c78e8e278ad09aceb74402c6d4589",
    "model_version": 2
   }
  },

@@ -231,6 +231,21 @@ def test_raio_do_perfil_na_catenaria_e_o_aviso_dos_50_diametros():
     assert avisos["aviso.riser.r_acima_50d"].params == {"n": len(acima), "maximo": 50.0, "maior": max(acima)}
 
 
+def test_caso_que_governa_reproduz_o_resultado_ao_bit():
+    """O caso dos gráficos de sensibilidade, vida e F(α) com o riser selecionado: no padrão, o caso da base (o MBR de
+    projeto, 3.0 m); com o raio do perfil, o caso da base com mbr = R do ponto que governa. A conta refeita com ele
+    devolve o resultado que vale, ao bit."""
+    padrao = rd.calcular(rg.validar(CATENARIA), BASE)
+    assert padrao.caso_governante is padrao.caso_base and padrao.caso_governante.mbr == 3.0
+    local = rd.calcular(rg.validar({**CATENARIA, "r_do_perfil": True}), BASE)
+    a = local.perfil.catenaria.a
+    assert local.caso_governante == replace(BASE, mbr=a) and local.caso_governante is local.governante.caso
+    for res in (padrao, local):
+        refeito = executor.calcular(res.caso_governante)
+        assert refeito.e_ly_mm_ano == res.resultado.e_ly_mm_ano and refeito.e_lm_mm_ton == res.resultado.e_lm_mm_ton
+        assert refeito.e_mm == res.resultado.e_mm
+
+
 def test_base_que_nao_e_flexivel_e_perfil_reto():
     with pytest.raises(ErroEntrada) as erro:
         rd.calcular(rg.validar(entradas()), replace(BASE, componente="curva"))

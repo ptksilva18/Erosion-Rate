@@ -65,6 +65,14 @@ class ResultadoRiser:
         g = self.governante
         return self.base if g is None else g.resultado
 
+    @property
+    def caso_governante(self) -> Caso:
+        """O caso do resultado que vale: o do ponto que governa (o caso da base com mbr = R do ponto) ou o da base
+        (MBR de projeto). É o caso que os gráficos de sensibilidade, vida e F(α) usam com o riser selecionado:
+        executor.calcular(caso_governante) reproduz `resultado` ao bit."""
+        g = self.governante
+        return self.caso_base if g is None else g.caso
+
 
 def calcular(entradas: EntradasRiser, base: Caso) -> ResultadoRiser:
     if base.componente != "flexivel":
