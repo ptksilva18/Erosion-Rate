@@ -7,7 +7,9 @@
   Route       — a E_L,y de cada componente da rota selecionada (core.dnv.rota, gui/graficos/barras_rota.py); NÃO
                 usa o caso do projeto: recebe o resultado da rota pela janela principal (definir_rota)
   Riser       — o raio R(s) e a perda E_L,y(s) ao longo do riser flexível selecionado (core.dnv.riser,
-                gui/graficos/riser.py); recebe o resultado pela janela principal (definir_riser)
+                gui/graficos/riser.py); recebe o resultado pela janela principal (definir_riser). Com o riser
+                selecionado, Sensitivity, Life e F(α) usam o caso que governa (ResultadoRiser.caso_governante: o do
+                ponto de maior perda com o raio do perfil, ou o da base com o MBR de projeto), dito na 1.ª linha
 
 Toda conta é do domínio; aqui se lê a tela, pede-se o domínio e desenha-se. O texto abaixo do gráfico traz os
 números exatos (repr): o ponto de operação, a vida, quantos pontos a conta recusou. O gráfico se refaz depois de
@@ -60,6 +62,7 @@ from idiomas import Tradutor
 
 TIPOS = ("sensibilidade", "vida", "f_alfa", "validacao", "rota", "riser_raio", "riser_perda")
 SEM_CASO = {"validacao", "rota", "riser_raio", "riser_perda"}   # os que não dependem do caso de erosão selecionado
+DO_RISER = ("riser_raio", "riser_perda", "sensibilidade", "vida", "f_alfa")  # os que valem com um riser selecionado
 PONTOS_PADRAO = 101
 FAIXA_PADRAO = (0.25, 2.0)          # a faixa inicial da sensibilidade: 0.25× e 2× o valor do caso
 ESPESSURA_ADMISSIVEL_PADRAO = 3.0   # [mm] o valor inicial do campo (dado do projeto; o usuário escolhe)
@@ -78,6 +81,7 @@ class PainelGraficos(QWidget):
         self.rota: ResultadoRota | None = None          # a rota calculada selecionada (o gráfico de barras)
         self.barras: list[tuple[str, float]] = []        # (o componente, E_L,y) do último gráfico de barras
         self.riser: ResultadoRiser | None = None        # o riser calculado selecionado (o raio e a perda ao longo)
+        self.selecao = "caso"                            # o que a árvore selecionou: "caso", "rota" ou "riser"
         self._rotulos: list[tuple[QLabel, str]] = []
         self._molduras: list[tuple[QGroupBox, str]] = []
         controles = QWidget()
@@ -176,7 +180,11 @@ class PainelGraficos(QWidget):
         if self.resultado is not None or self.pontos or self.validacao or self.barras or self.riser is not None:
             self.desenhar()
         elif self.caso is None:
-            self.situacao.setText(t("ui.graf.sem_caso"))
+            self.situacao.setText(t(self._sem_caso()))
+
+    def _sem_caso(self) -> str:
+        """A chave do texto quando não há caso: com um riser selecionado e ainda não calculado, o do riser."""
+        return "ui.graf.sem_riser" if self.selecao == "riser" else "ui.graf.sem_caso"
 
     @staticmethod
     def _preencher_escolha(caixa: QComboBox, itens: list[tuple[str, str]]) -> None:
@@ -235,6 +243,7 @@ class PainelGraficos(QWidget):
         self.rota = None
         self.barras = []
         self.riser = None
+        self.selecao = "caso"
         self._preencher_campos()
         self._faixa_padrao()
         self.tela.eixos_novos()
@@ -255,7 +264,7 @@ class PainelGraficos(QWidget):
         self.barras = []
         tipo = self.tipo.currentData()
         if self.caso is None and tipo not in SEM_CASO:
-            self.situacao.setText(t("ui.graf.sem_caso"))
+            self.situacao.setText(t(self._sem_caso()))
             self.tela.redesenhar()
             return
         try:
@@ -278,6 +287,8 @@ class PainelGraficos(QWidget):
         except ErroEntrada as erro:
             self.resultado = None
             texto = t("ui.graf.erro", erro=t(erro.chave, **erro.params))
+        if self.riser is not None and tipo not in SEM_CASO:
+            texto = f"{self._caso_do_riser()}\n{texto}"
         self.situacao.setText(texto)
         self.tela.redesenhar()
 
@@ -342,6 +353,7 @@ class PainelGraficos(QWidget):
         """A rota calculada selecionada (None = nenhuma): o gráfico passa às barras por componente e desenha."""
         self.definir_caso(None, False)
         self.rota = rota
+        self.selecao = "rota"
         if rota is not None:
             self.tipo.setCurrentIndex(self.tipo.findData("rota"))
             self.desenhar()
@@ -373,15 +385,30 @@ class PainelGraficos(QWidget):
     # ---- o riser --------------------------------------------------------------------------------
     def definir_riser(self, riser: ResultadoRiser | None) -> None:
         """O riser calculado selecionado (None = nenhum): o gráfico passa ao raio ao longo do riser (ou fica na
-        perda, se ela já estava escolhida) e desenha. O MBR de projeto vem do caso da base (riser.caso_base.mbr)."""
-        self.definir_caso(None, False)
+        perda, se ela já estava escolhida) e desenha. O MBR de projeto vem do caso da base (riser.caso_base.mbr).
+        A sensibilidade, a vida e o F(α) usam o caso que governa (riser.caso_governante: o do ponto de maior perda
+        com o raio do perfil, ou o da base com o MBR de projeto — a escolha do dono de 2026-12-19, BUGS.md §15); o
+        texto abaixo do gráfico diz qual, na primeira linha."""
+        # vindo de um riser CALCULADO (outro riser, ou o mesmo recalculado), o gráfico escolhido fica; vindo de outra
+        # análise ou de um riser ainda sem conta, o riser abre no raio ao longo do riser (a perda, se já escolhida)
+        vinha_de_riser = self.selecao == "riser" and self.riser is not None
+        self.definir_caso(riser.caso_governante if riser is not None else None, False)
         self.riser = riser
+        self.selecao = "riser"
         if riser is not None:
-            if self.tipo.currentData() not in ("riser_raio", "riser_perda"):
+            if not (vinha_de_riser and self.tipo.currentData() in DO_RISER) and \
+                    self.tipo.currentData() not in ("riser_raio", "riser_perda"):
                 self.tipo.setCurrentIndex(self.tipo.findData("riser_raio"))
             self.desenhar()
         else:
             self.situacao.setText(self.t("ui.graf.sem_riser"))
+
+    def _caso_do_riser(self) -> str:
+        """A primeira linha da sensibilidade, da vida e do F(α) com o riser selecionado: de que caso é o gráfico."""
+        g = self.riser.governante
+        if g is None:
+            return self.t("ui.graf.riser.caso_mbr", mbr=self.riser.caso_base.mbr)
+        return self.t("ui.graf.riser.caso_ponto", ponto=g.ponto.numero, s=g.ponto.s, r=g.ponto.r)
 
     def _riser_raio(self, eixos) -> str:
         t = self.t

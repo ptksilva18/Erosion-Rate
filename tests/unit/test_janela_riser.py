@@ -9,6 +9,7 @@ Recalcular e a troca de língua."""
 from __future__ import annotations
 
 from core import analises as an
+from core.dnv import executor, sensibilidade, vida
 from core.dnv import riser as riser_dnv
 from core.dnv.caso import Caso
 from core.geometria import riser as riser_geo
@@ -68,6 +69,57 @@ def _legenda(vista) -> list[tuple[str, str, str]]:
 
 def _texto_r(r) -> str:
     return "" if r is None else ("∞" if r == float("inf") else repr(r))
+
+
+def _linhas_do_grafico(eixos):
+    return [linha for linha in eixos.get_lines() if linha.get_label() and not linha.get_label().startswith("_")]
+
+
+def _tres_graficos_do_caso_que_governa(g, t, res) -> None:
+    """Com o riser selecionado, a sensibilidade, a vida e o F(α) da aba Charts são os do caso que governa
+    (res.caso_governante; a escolha do dono de 2026-12-19): a régua lê a curva, o ponto e o texto e compara ao
+    domínio refeito à mão com esse caso."""
+    caso = res.caso_governante
+    gov = res.governante
+    linha_caso = (t("ui.graf.riser.caso_mbr", mbr=res.caso_base.mbr) if gov is None else
+                  t("ui.graf.riser.caso_ponto", ponto=gov.ponto.numero, s=gov.ponto.s, r=gov.ponto.r))
+    ref = executor.calcular(caso)
+    assert ref.e_ly_mm_ano == res.resultado.e_ly_mm_ano          # o caso reproduz o resultado que vale, ao bit
+    # a sensibilidade ao raio de curvatura (o campo MBR do caso: o MBR de projeto, ou o R local do ponto)
+    g.tipo.setCurrentIndex(g.tipo.findData("sensibilidade"))
+    assert g.moldura_sensibilidade.isVisibleTo(g)
+    g.campo.setCurrentIndex(g.campo.findData("mbr"))
+    g.saida.setCurrentIndex(g.saida.findData("e_ly_mm_ano"))
+    g.n.setValue(11)
+    g.desenhar()
+    grade = sensibilidade.grade(g.inicio.value(), g.fim.value(), 11)
+    curva, ponto = _linhas_do_grafico(g.tela.figura.axes[0])
+    assert list(curva.get_xdata()) == grade
+    assert list(curva.get_ydata()) == [p.saida("e_ly_mm_ano") for p in sensibilidade.variar(caso, "mbr", grade)]
+    assert list(ponto.get_xdata()) == [caso.mbr] and list(ponto.get_ydata()) == [ref.e_ly_mm_ano]
+    linhas = g.situacao.text().splitlines()
+    assert linhas[:2] == [linha_caso, t("ui.graf.ponto_texto", x=caso.mbr, y=ref.e_ly_mm_ano)]
+    # a vida até a espessura da fita da carcaça
+    g.tipo.setCurrentIndex(g.tipo.findData("vida"))
+    g.espessura.setValue(caso.t_fita_mm)
+    g.horizonte.setValue(1000.0)
+    g.desenhar()
+    anos = vida.vida_anos(caso.t_fita_mm, ref.e_ly_mm_ano)
+    assert g.situacao.text().splitlines()[:3] == [linha_caso, t("ui.graf.taxa_texto", taxa=ref.e_ly_mm_ano),
+                                                  t("ui.graf.vida_texto", anos=anos, e_adm=caso.t_fita_mm)]
+    curva = _linhas_do_grafico(g.tela.figura.axes[0])[0]
+    assert list(curva.get_ydata()) == [e for _, e in vida.curva_perda(ref.e_ly_mm_ano, 1000.0)]
+    # o F(α) do material com o ângulo de impacto do caso
+    g.tipo.setCurrentIndex(g.tipo.findData("f_alfa"))
+    g.desenhar()
+    alfa = sensibilidade.alfa_do_caso_graus(caso, ref)
+    f = ref.intermediarios["F_alpha"].valor
+    _, ponto = _linhas_do_grafico(g.tela.figura.axes[0])
+    assert list(ponto.get_xdata()) == [alfa] and list(ponto.get_ydata()) == [f]
+    assert g.situacao.text().splitlines() == [linha_caso, t("ui.graf.f_texto", alfa=alfa, f=f)]
+    # o mesmo riser de novo (recalculado, ou outro riser): o gráfico escolhido fica
+    g.definir_riser(res)
+    assert g.tipo.currentData() == "f_alfa" and g.situacao.text().splitlines()[0] == linha_caso
 
 
 def test_riser_catenaria_com_o_mbr_de_projeto(janela_principal, qapp):
@@ -154,6 +206,17 @@ def test_riser_catenaria_com_o_mbr_de_projeto(janela_principal, qapp):
     g.tipo.setCurrentIndex(g.tipo.findData("riser_perda"))
     g.desenhar()
     assert g.situacao.text() == t("ui.graf.riser.perda_mbr", taxa=res.base.e_ly_mm_ano)
+    # a sensibilidade, a vida e o F(α): o caso da base, com o MBR de projeto
+    _tres_graficos_do_caso_que_governa(g, t, res)
+    # vindo de uma análise de erosão, o riser abre no raio ao longo do riser
+    g.definir_caso(BASE, False)
+    g.definir_riser(res)
+    assert g.tipo.currentData() == "riser_raio"
+    # um riser ainda não calculado: a sensibilidade pede o riser calculado, não «nenhuma análise de erosão»
+    g.definir_riser(None)
+    g.tipo.setCurrentIndex(g.tipo.findData("sensibilidade"))
+    g.desenhar()
+    assert g.situacao.text() == t("ui.graf.sem_riser")
 
 
 def test_riser_com_o_raio_local_do_perfil(janela_principal, qapp):
@@ -213,6 +276,9 @@ def test_riser_com_o_raio_local_do_perfil(janela_principal, qapp):
     g.desenhar()
     assert g.situacao.text() == t("ui.graf.riser.perda_texto", taxa=gov.resultado.e_ly_mm_ano,
                                   ponto=gov.ponto.numero, s=gov.ponto.s, r=gov.ponto.r)
+    # a sensibilidade, a vida e o F(α): o caso do ponto que governa (o raio local dele no lugar do MBR)
+    assert g.riser.caso_governante == res.caso_governante
+    _tres_graficos_do_caso_que_governa(g, t, g.riser)
     assert j.estado(analise) == an.CALCULADA
 
 

@@ -670,6 +670,10 @@ TEXTOS: dict[str, str] = {
     "ui.graf.riser.sem_raio": "No point of the profile has a finite radius of curvature (straight profile).",
     "ui.graf.riser.perda_mbr": "Design MBR: one annual loss along the whole riser, {taxa!r} mm/year.",
     "ui.graf.riser.perda_texto": "Highest annual loss: {taxa!r} mm/year at point {ponto} (s = {s!r} m, R = {r!r} m).",
+    "ui.graf.riser.caso_mbr": "Flexible riser: the case of the base erosion analysis with the design MBR ({mbr!r} m), "
+                              "the same along the whole riser.",
+    "ui.graf.riser.caso_ponto": "Flexible riser: the case of the governing point {ponto} (s = {s!r} m), with its local "
+                                "radius R = {r!r} m in place of the MBR; the other points are not in this chart.",
     "des.cota.h_riser": "h",
     "des.cota.x_riser": "X",
     "des.cota.d_min": "D",

@@ -674,6 +674,10 @@ TEXTOS: dict[str, str] = {
     "ui.graf.riser.sem_raio": "Nenhum ponto do perfil tem raio de curvatura finito (perfil reto).",
     "ui.graf.riser.perda_mbr": "MBR de projeto: uma perda anual só no riser inteiro, {taxa!r} mm/ano.",
     "ui.graf.riser.perda_texto": "Maior perda anual: {taxa!r} mm/ano no ponto {ponto} (s = {s!r} m, R = {r!r} m).",
+    "ui.graf.riser.caso_mbr": "Riser flexível: o caso da análise de erosão base com o MBR de projeto ({mbr!r} m), o "
+                              "mesmo no riser inteiro.",
+    "ui.graf.riser.caso_ponto": "Riser flexível: o caso do ponto que governa {ponto} (s = {s!r} m), com o seu raio "
+                                "local R = {r!r} m no lugar do MBR; os outros pontos não entram neste gráfico.",
     "des.cota.h_riser": "h",
     "des.cota.x_riser": "X",
     "des.cota.d_min": "D",

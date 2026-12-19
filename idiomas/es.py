@@ -688,6 +688,10 @@ TEXTOS: dict[str, str] = {
     "ui.graf.riser.perda_mbr": "MBR de diseño: una sola pérdida anual en todo el riser, {taxa!r} mm/año.",
     "ui.graf.riser.perda_texto": "Mayor pérdida anual: {taxa!r} mm/año en el punto {ponto} (s = {s!r} m, "
                                  "R = {r!r} m).",
+    "ui.graf.riser.caso_mbr": "Riser flexible: el caso del análisis de erosión base con el MBR de diseño ({mbr!r} m), "
+                              "el mismo en todo el riser.",
+    "ui.graf.riser.caso_ponto": "Riser flexible: el caso del punto que gobierna {ponto} (s = {s!r} m), con su radio "
+                                "local R = {r!r} m en lugar del MBR; los demás puntos no entran en este gráfico.",
     "des.cota.h_riser": "h",
     "des.cota.x_riser": "X",
     "des.cota.d_min": "D",
