@@ -417,7 +417,8 @@
   sai em notação científica com N casas na mantissa (a regra que o cartão mostrou com N = 3). O valor exato (`repr`)
   fica na dica, no Copy (Ctrl+C e o menu de contexto) e no Copy/Export do Messages. A escolha mora nas configurações
   do usuário (como a língua), não no projeto; o arquivo do projeto e as contas guardam o float inteiro.
-- **As leituras do programa — W5, a confirmar**:
+- **As leituras do programa — CONFIRMADAS pelo dono** (as seis marcadas «[ok ]» ou «[ ok]» na Parte E do roteiro,
+  `docs/sessions/ROTEIRO_VALIDACAO_UI_2026-12-19_fase5_RESULTADO.md`, recebido 2026-12-19 13:47 UTC):
   1. As caixas de ENTRADA das janelas não mudam: elas mostram o que foi digitado, com as casas próprias delas (uma
      caixa de N casas arredondaria o valor que o usuário digitou).
   2. O menu ganha a opção «All digits (exact value)»: a tela inteira volta ao `repr` (o comportamento anterior), para
@@ -446,7 +447,8 @@
   domínio (`core/geometria/cena3d.py`, `malha3d.py`) com os mesmos nós e pontos do isométrico e do perfil, cada peça
   na cor da perda do seu item (a mesma escala dos desenhos 2D); girar, mover e aproximar com o mouse; «Fit view»
   volta à linha inteira vista da direção do isométrico; exporta PNG. Nenhum número de erosão muda (catraca PROVA).
-- **As leituras do programa — W5, a confirmar**:
+- **As leituras do programa — CONFIRMADAS pelo dono** (as oito marcadas «[ok ]» ou «[ ok]» na Parte E do roteiro,
+  `docs/sessions/ROTEIRO_VALIDACAO_UI_2026-12-19_fase5_RESULTADO.md`, recebido 2026-12-19 13:47 UTC):
   1. O nó da rota é o ponto onde as linhas de centro dos trechos se cruzam (o vértice, como no isométrico). A curva é
      desenhada como o arco de raio R·D tangente aos dois trechos (a tangente T = R·D·tan(δ/2) encurta cada trecho),
      em cordas de no máximo 5°.

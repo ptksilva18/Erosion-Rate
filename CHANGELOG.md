@@ -25,7 +25,8 @@
 - A fase 5 da janela principal, a vista 3D (D-2026-12-19-5): na aba Model, a rota e o riser em 3D (a caixa ao lado
   do título), em escala verdadeira, cada peça na cor da perda, as curvas com o raio R·D tangentes aos tubos, girar,
   mover e aproximar com o mouse, Fit view e PNG. As dependências novas: pyqtgraph e PyOpenGL. Nenhum número de
-  erosão mudou (MODEL_VERSION 2).
+  erosão mudou (MODEL_VERSION 2). O roteiro do dono voltou todo OK, com as 14 leituras das casas decimais e da
+  vista 3D confirmadas; a régua da altura da aba Model passou a conferir a dica de tamanho (BUGS.md §19).
 
 ## 2026-12-18
 - A persistência completa: a gravação atômica e a leitura estrita do projeto, a pergunta antes de descartar

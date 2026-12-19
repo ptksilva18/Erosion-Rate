@@ -97,4 +97,6 @@ valem para a análise selecionada (D-2026-12-19-3, `POR_SELECAO` em `gui/grafico
 decimais da tela (D-2026-12-19-4: View → Decimal places, 3 por padrão, o exato na dica e no Copy; `idiomas/numeros.py`,
 `gui/widgets/celulas.py`; BUGS.md §17) e a vista 3D da rota e do riser na aba Model (D-2026-12-19-5:
 `core/geometria/malha3d.py`, `cena3d.py`, `gui/vista3d/vista3d.py` com pyqtgraph.opengl; BUGS.md §18), o que fecha
-as cinco fases do plano da janela principal (`docs/handoffs/HANDOFF_2026-12-19_fase5.md`, o mais recente).
+as cinco fases do plano da janela principal (`docs/handoffs/HANDOFF_2026-12-19_fase5.md`); o roteiro todo OK, as
+14 leituras das D-2026-12-19-4 e -5 confirmadas, e a régua da altura da aba Model que caiu uma vez no ensaio do push
+(BUGS.md §19, `docs/handoffs/HANDOFF_2026-12-19_fase5_push.md`, o mais recente).

@@ -903,3 +903,21 @@ deu PROVA (63 vigiados: 2 mudados — `core/analises.py`, `core/geometria/primit
   IDÊNTICA; o win32 fica pendente para o dono registrar); o commit do domínio `ba2c349` conferido numa cópia limpa
   (463 passam, a catraca OK); o da tela `2410bbe`. Depois dos achados (e)–(h): `SUITE: PASS passed=470`, a catraca
   OK, a varredura LIMPA (220 arquivos); o commit `c9c16aa`.
+
+## §19 — 2026-12-19 — a régua da altura da aba Model caiu uma vez no ensaio do push do dono
+
+- **O que se mediu**: no PC do dono (Windows), o roteiro da fase 5 deu `SUITE: PASS passed=468 … skipped=2` no §1
+  e todo o roteiro OK; logo depois, o ensaio do `push_gate.ps1` (o mesmo código, só o commit do RESULTADO a mais) deu
+  `SUITE: FAIL passed=467 failed=1 … skipped=2`: `tests/unit/test_vista3d.py::test_rota_em_3d_pela_janela`, a linha
+  103, `assert area.widget() is vista and vista.height() == area.viewport().height()` (a mensagem completa não veio
+  no relato). No Linux a régua passou em todas as corridas (470).
+- **A causa**: a régua do achado (e) do §18 comparava a ALTURA da aba Model com a da área visível. Essa altura chega
+  por eventos de layout em cascata (o pedido de layout da aba, o redimensionamento da área rolável, o da barra de
+  rolagem), e um `processEvents` não garante que a cascata termine: a comparação depende do tempo. O que decide a
+  altura é a DICA de tamanho da pilha, e essa a régua já conferia na linha de cima.
+- **O conserto**: a régua confere a dica e o mínimo da pilha (`PilhaVisivel`: a da página à vista, o mínimo funcional
+  `MINIMO_VISTA`), sem a altura já assentada nem a barra de rolagem; o código da tela não muda.
+- **A isca**, UMA vez e desfeita por cópia, o sha256 conferido: (4) a dica da pilha de volta à do `QStackedWidget`
+  → 1 CAI (a rota pela janela), `gui/desenhos/vista_modelo.py` ee93c080….
+- **Os números**: `SUITE: PASS passed=470` no Linux; a catraca OK; o commit `29f4182`. O RESULTADO do dono entrou
+  byte a byte (sha256 3ccc8826…09f5) no commit `96bf41d`.
