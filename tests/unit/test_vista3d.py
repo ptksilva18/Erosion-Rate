@@ -10,6 +10,9 @@ import math
 from pathlib import Path
 
 import pytest
+from PyQt6.QtCore import QEvent, QPointF, Qt
+from PyQt6.QtGui import QKeyEvent, QMouseEvent, QVector3D
+from PyQt6.QtWidgets import QApplication, QWidget
 
 from core.dnv import riser as riser_dnv
 from core.dnv import rota as rota_dnv
@@ -93,6 +96,12 @@ def test_rota_em_3d_pela_janela(janela_principal, qapp):
     assert t("des3d.nota.marcas") in notas and t("ui.des3d.ajuda") in notas
     assert t("ui.des.nota_arrastar") not in notas                 # nada se arrasta no 3D
     assert not vista.botao_restaurar.isVisibleTo(vista)
+    # a aba Model não estica para baixo da área visível: a legenda e as notas à vista, sem rolar (a dica de tamanho
+    # é a da página à vista; a do desenho 2D escondido, até 3/4 da tela, empurrava tudo — BUGS.md §18 e)
+    assert vista.pilha.sizeHint() == vista.vista3d.sizeHint()
+    area = j.abas_centrais.widget(0)
+    assert area.widget() is vista and vista.height() == area.viewport().height()
+    assert not area.verticalScrollBar().isVisible()
     # sem OpenGL (offscreen): o aviso no lugar da imagem, e nada para exportar
     assert vista.vista3d.gl is None
     assert vista.vista3d.pilha.currentWidget() is vista.vista3d.aviso
@@ -166,10 +175,14 @@ def test_dados_marcas_e_textos(qapp):
     dados = v3.dados(cena, cores, t)
     assert [tuple(p) for p in dados.marcas] == [m.ponto for m in cena.marcas]
     assert [tuple(c) for c in dados.cores_marcas] == [v3.rgba(cores.get(m.item, COR_NEUTRA)) for m in cena.marcas]
-    caixa = cena.caixa()
-    assert dados.centro == tuple((caixa[0][k] + caixa[1][k]) / 2.0 for k in range(3))
-    assert dados.raio == math.dist(caixa[0], caixa[1]) / 2.0
+    # a esfera do ajuste contém a cena e os eixos (no canto de baixo de x e de y, recuados: fora da caixa da cena)
     origem, comprimento = cena.eixos
+    caixa = cena.caixa()
+    assert origem[0] < caixa[0][0] and origem[1] < caixa[0][1]
+    minimo = (origem[0], origem[1], caixa[0][2])
+    maximo = tuple(max(caixa[1][k], origem[k] + comprimento * (k == 2)) for k in range(3))
+    assert dados.centro == tuple((minimo[k] + maximo[k]) / 2.0 for k in range(3))
+    assert dados.raio == math.dist(minimo, maximo) / 2.0
     assert [tuple(p) for p in dados.eixos] == [origem, (origem[0] + comprimento, origem[1], origem[2]), origem,
                                                (origem[0], origem[1] + comprimento, origem[2]), origem,
                                                (origem[0], origem[1], origem[2] + comprimento)]
@@ -183,6 +196,53 @@ def test_distancia_ajustada_a_mao():
     assert abs(math.degrees(meio_v) - 16.102113751986016) <= 1e-12
     assert abs(v3.distancia_ajustada(10.0, 60.0, 800, 400) - 11.0 / math.sin(meio_v)) <= 1e-12
     assert abs(v3.distancia_ajustada(10.0, 60.0, 400, 800) - 22.0) <= 1e-12
+
+
+class _GLDeEnsaio(QWidget):
+    """O lugar do GLViewWidget na régua sem OpenGL: guarda as câmeras pedidas (o que o ajuste manda)."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.opts = {"fov": 60.0}
+        self.cameras: list[tuple[tuple[float, float, float], float, float, float]] = []
+
+    def setCameraPosition(self, pos, distance, elevation, azimuth) -> None:  # noqa: N802 (nome do pyqtgraph)
+        self.cameras.append(((pos.x(), pos.y(), pos.z()), distance, elevation, azimuth))
+
+
+def test_ajuste_refeito_ao_mudar_de_tamanho_ate_o_gesto(qapp):
+    """Ajustada, a vista refaz o ajuste a cada tamanho novo (a distância pela proporção nova); depois de um gesto do
+    usuário (o clique, a roda, uma tecla), mudar de tamanho não mexe na câmera dele; «Ajustar» volta a vigiar
+    (BUGS.md §18 h)."""
+    vista = v3.Vista3D(Tradutor("en", 3))
+    falso = _GLDeEnsaio()
+    vista.gl = falso
+    vista.vigiar(falso)
+    vista.dados = v3.dados(cena3d.cena_rota(rg.validar({"linha": "producao", "nos": NOS}), 0.15, 0.05), {},
+                           Tradutor("en", 3))
+    falso.resize(800, 400)
+    falso.show()                                                    # escondido, o Qt adia o evento de tamanho
+    qapp.processEvents()
+    vista.ajustar()
+    assert vista.ajustada and falso.cameras[-1][1] == v3.distancia_ajustada(vista.dados.raio, 60.0, 800, 400)
+    n = len(falso.cameras)
+    falso.resize(1000, 250)                                         # o layout muda: o ajuste se refaz
+    assert len(falso.cameras) == n + 1
+    centro = QVector3D(*vista.dados.centro)                         # a câmera do pyqtgraph é um QVector3D
+    assert falso.cameras[-1] == ((centro.x(), centro.y(), centro.z()),
+                                 v3.distancia_ajustada(vista.dados.raio, 60.0, 1000, 250), v3.ELEVACAO, v3.AZIMUTE)
+    for evento in (QMouseEvent(QEvent.Type.MouseButtonPress, QPointF(5.0, 5.0), QPointF(5.0, 5.0),
+                               Qt.MouseButton.LeftButton, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier),
+                   QKeyEvent(QEvent.Type.KeyPress, Qt.Key.Key_Left, Qt.KeyboardModifier.NoModifier)):
+        vista.ajustar()
+        QApplication.sendEvent(falso, evento)
+        assert not vista.ajustada
+        n = len(falso.cameras)
+        falso.resize(falso.width() + 10, 300)                       # a câmera do usuário fica
+        assert len(falso.cameras) == n
+    vista.ajustar()
+    assert vista.ajustada
+    falso.close()
 
 
 def test_exportar_3d_sem_opengl_e_extensao(qapp, tmp_path: Path):

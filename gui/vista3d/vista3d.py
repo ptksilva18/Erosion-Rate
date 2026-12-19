@@ -23,6 +23,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 import numpy as np
+from PyQt6.QtCore import QEvent
 from PyQt6.QtGui import QColor, QFont, QOpenGLContext, QVector3D
 from PyQt6.QtWidgets import QLabel, QSizePolicy, QStackedLayout, QWidget
 
@@ -40,6 +41,8 @@ ELEVACAO = math.degrees(math.atan(1.0 / math.sqrt(2.0)))   # 35.26°: a direçã
 AZIMUTE = 225.0
 FOLGA = 1.10                 # a vista ajustada deixa 10 % de folga em volta da esfera que contém a cena
 LUZ_AMBIENTE = 0.45          # a fração da cor que a face recebe mesmo de lado para a luz (o resto vem da lanterna)
+DESLOCAMENTO_TEXTO = (8.0, -6.0)   # px na tela (para a direita, para cima) do ponto ao canto do texto: fora da marca
+GESTOS_DO_USUARIO = frozenset({QEvent.Type.MouseButtonPress, QEvent.Type.Wheel, QEvent.Type.KeyPress})
 _GL: bool | None = None      # o OpenGL desta tela (conferido uma vez)
 
 
@@ -104,7 +107,10 @@ def dados(cena: Cena3D, cores: dict[int, str], t: Tradutor) -> DadosGL:
         o, comprimento = cena.eixos
         eixos = np.array([o, (o[0] + comprimento, o[1], o[2]), o, (o[0], o[1] + comprimento, o[2]),
                           o, (o[0], o[1], o[2] + comprimento)], dtype=float)
-    caixa = cena.caixa()
+    # a esfera do ajuste contém a cena E os eixos: com a caixa só da cena, o ajuste numa vista baixa e larga cortava
+    # os eixos embaixo (captura da janela real, fase 5; BUGS.md §18 g)
+    pontos = cena.pontos() + ([tuple(p) for p in eixos.tolist()] if eixos is not None else [])
+    caixa = (tuple(min(p[k] for p in pontos) for k in range(3)), tuple(max(p[k] for p in pontos) for k in range(3)))
     centro = tuple((caixa[0][k] + caixa[1][k]) / 2.0 for k in range(3))
     raio = math.dist(caixa[0], caixa[1]) / 2.0
     return DadosGL(np.array(vertices, dtype=float).reshape(-1, 3), np.array(faces, dtype=np.int64).reshape(-1, 3),
@@ -156,6 +162,29 @@ def _sombra():
     return _SOMBRA
 
 
+_TEXTO = None
+
+
+def _classe_texto():
+    """O texto do OpenGL com o canto deslocado DESLOCAMENTO_TEXTO pixels do ponto. O GLTextItem põe o canto de baixo
+    à esquerda do texto NO ponto: o texto cobria a marca do nó e o começo da linha (captura da janela real, fase 5;
+    BUGS.md §18 f). O deslocamento é na tela, o mesmo em qualquer zoom; a classe nasce na primeira vez (o
+    pyqtgraph.opengl só se importa com o OpenGL presente)."""
+    global _TEXTO
+    if _TEXTO is None:
+        from pyqtgraph.opengl import GLTextItem
+
+        class TextoAoLado(GLTextItem):
+            def align_text(self, pos):
+                pos = super().align_text(pos)
+                pos.setX(pos.x() + DESLOCAMENTO_TEXTO[0])
+                pos.setY(pos.y() + DESLOCAMENTO_TEXTO[1])
+                return pos
+
+        _TEXTO = TextoAoLado
+    return _TEXTO
+
+
 def distancia_ajustada(raio: float, fov_graus: float, largura: int, altura: int) -> float:
     """A distância da câmera que põe a esfera de raio `raio` inteira na vista: raio·FOLGA/sin(meio ângulo), com o
     MENOR dos dois meios ângulos (o fov do pyqtgraph é o horizontal; o vertical sai da proporção da vista)."""
@@ -174,6 +203,7 @@ class Vista3D(QWidget):
         self.aviso = QLabel()
         self.aviso.setWordWrap(True)
         self.gl = None                      # o GLViewWidget, criado só quando o OpenGL existe
+        self.ajustada = False               # a câmera é a do «Ajustar» (nenhum gesto do usuário depois): vigiar()
         self.pilha = QStackedLayout(self)
         self.pilha.addWidget(self.aviso)
         if gl_disponivel():
@@ -182,6 +212,7 @@ class Vista3D(QWidget):
             self.gl.setBackgroundColor("w")
             self.gl.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
             self.pilha.addWidget(self.gl)
+            self.vigiar(self.gl)
         self.traduzir(t)
 
     def traduzir(self, t: Tradutor) -> None:
@@ -231,8 +262,26 @@ class Vista3D(QWidget):
             vista.addItem(grade)
         fonte = QFont()
         fonte.setPointSize(9)
+        texto_ao_lado = _classe_texto()
         for ponto, texto in d.textos:
-            vista.addItem(gl.GLTextItem(pos=ponto, text=texto, color=QColor(COR_ROTULO), font=fonte))
+            vista.addItem(texto_ao_lado(pos=ponto, text=texto, color=QColor(COR_ROTULO), font=fonte))
+
+    def vigiar(self, gl: QWidget) -> None:
+        """Acompanha a vista do OpenGL: enquanto ela está AJUSTADA (o «Ajustar» foi o último gesto), mudar de tamanho
+        refaz o ajuste — a distância depende da proporção da vista, e o ajuste feito antes do layout final (a vista
+        ainda no tamanho velho) deixava o riser cortado numa vista baixa e larga (captura da janela real, fase 5;
+        BUGS.md §18 h). Depois que o usuário gira, move ou aproxima (o mouse, a roda, o teclado), a câmera dele fica:
+        mudar de tamanho não a desfaz."""
+        gl.installEventFilter(self)
+
+    def eventFilter(self, objeto, evento) -> bool:  # noqa: N802 (nome do Qt)
+        if objeto is self.gl:
+            tipo = evento.type()
+            if tipo in GESTOS_DO_USUARIO:
+                self.ajustada = False
+            elif tipo == QEvent.Type.Resize and self.ajustada:
+                self.ajustar()
+        return super().eventFilter(objeto, evento)
 
     def ajustar(self) -> None:
         """A vista inteira, na direção do isométrico (o docstring do módulo)."""
@@ -241,6 +290,7 @@ class Vista3D(QWidget):
         d = self.dados
         distancia = distancia_ajustada(d.raio, self.gl.opts["fov"], self.gl.width(), self.gl.height())
         self.gl.setCameraPosition(pos=QVector3D(*d.centro), distance=distancia, elevation=ELEVACAO, azimuth=AZIMUTE)
+        self.ajustada = True
 
     def exportar(self, caminho: Path) -> None:
         """A imagem da vista em PNG (outra extensão: ValueError; sem OpenGL: RuntimeError)."""

@@ -115,6 +115,28 @@ class VistaDesenho(QGraphicsView):
         self.ajustar()
 
 
+class PilhaVisivel(QStackedWidget):
+    """O desenho 2D ou a vista 3D no mesmo lugar, com a dica de tamanho da página À VISTA.
+
+    O QStackedWidget dá a maior dica entre TODAS as páginas, as escondidas também. Com a vista 3D à vista, a dica do
+    desenho 2D escondido (a cena dele sem a escala do ajuste: até 3/4 da tela) entrava na altura pedida pela aba
+    Model, que a área rolável seguia: a vista 3D esticava para baixo da área visível, levando a legenda e as notas
+    para fora da tela (captura da janela real, fase 5; BUGS.md §18 e). O mínimo é o funcional do desenho nos dois."""
+
+    def __init__(self, parent: QWidget | None = None) -> None:
+        super().__init__(parent)
+        self.currentChanged.connect(lambda _i: self.updateGeometry())
+
+    def sizeHint(self) -> QSize:  # noqa: N802 (nome do Qt)
+        pagina = self.currentWidget()
+        return pagina.sizeHint() if pagina is not None else super().sizeHint()
+
+    def minimumSizeHint(self) -> QSize:  # noqa: N802 (nome do Qt)
+        pagina = self.currentWidget()
+        dica = pagina.minimumSizeHint() if pagina is not None else super().minimumSizeHint()
+        return dica.expandedTo(MINIMO_VISTA)
+
+
 class VistaModelo(QWidget):
     def __init__(self, t: Tradutor, parent: QWidget | None = None) -> None:
         super().__init__(parent)
@@ -136,7 +158,7 @@ class VistaModelo(QWidget):
         self.cena = QGraphicsScene(self)
         self.vista = VistaDesenho(self.cena)
         self.vista3d = Vista3D(t)
-        self.pilha = QStackedWidget()          # o desenho 2D ou a vista 3D, no mesmo lugar
+        self.pilha = PilhaVisivel()            # o desenho 2D ou a vista 3D, no mesmo lugar
         self.pilha.addWidget(self.vista)
         self.pilha.addWidget(self.vista3d)
         self.titulo = QLabel()
