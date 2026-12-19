@@ -167,6 +167,42 @@ def test_riser_em_3d(qapp):
     assert not vista.em_3d() and vista.desenho.componente == "secao"
 
 
+def test_perfil_2d_depois_do_3d_nao_empurra_a_legenda(janela_principal, qapp):
+    """O print do dono (BUGS.md §23): o perfil do riser, de volta da vista 3D, sem a legenda e as notas embaixo — a
+    aba Model esticava para baixo da área visível. A área rolável pede ao conteúdo a altura para a largura (as notas
+    quebram linha), feita das DICAS de tamanho; a do desenho 2D era a da cena (com a folga do arraste, até 3/4 da
+    tela). Confere-se a dica, que decide a altura (a altura assentada chega por eventos em cascata: BUGS.md §19)."""
+    from PyQt6.QtWidgets import QGraphicsView
+
+    from tests.unit.test_janela_riser import BASE as BASE_RISER
+    from tests.unit.test_janela_riser import _abrir_riser, _digitar_catenaria
+    from tests.unit.test_janela_riser import _nova_erosao as _nova_erosao_flexivel
+
+    j = janela_principal
+    _nova_erosao_flexivel(j, qapp, BASE_RISER)
+    dialogo = _abrir_riser(j, qapp)
+    _digitar_catenaria(dialogo)
+    dialogo.botao_calcular.click()
+    dialogo.accept()
+    qapp.processEvents()
+    vista = j.vista_modelo
+    area = j.abas_centrais.widget(0)
+    assert area.widget() is vista and not vista.em_3d() and vista.escolha_desenho.currentData() == "perfil"
+    _escolher(vista, "vista3d")
+    qapp.processEvents()
+    assert vista.em_3d()
+    _escolher(vista, "perfil")
+    qapp.processEvents()
+    assert not vista.em_3d() and vista.legenda.rowCount() > 0 and vista.notas.text()
+    dica_da_cena = QGraphicsView.sizeHint(vista.vista)        # a dica do Qt: a da cena, que punha a legenda fora
+    print("a dica da cena:", dica_da_cena, "· a do desenho:", vista.vista.sizeHint(),
+          "· a altura pedida pela aba:", vista.heightForWidth(area.viewport().width()))
+    assert dica_da_cena.height() > MINIMO_VISTA.height()      # a condição do defeito existe nesta cena
+    assert vista.vista.sizeHint() == MINIMO_VISTA and vista.pilha.sizeHint() == MINIMO_VISTA
+    # a altura que a aba pede à área rolável não carrega mais a dica da cena
+    assert vista.heightForWidth(area.viewport().width()) < dica_da_cena.height()
+
+
 def test_dados_marcas_e_textos(qapp):
     t = Tradutor("en", 3)
     rota = rg.validar({"linha": "producao", "nos": NOS})

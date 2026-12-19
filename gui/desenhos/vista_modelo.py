@@ -103,6 +103,14 @@ class VistaDesenho(QGraphicsView):
         self.ajustada = False
         self._antes_do_gesto: tuple | None = None
 
+    def sizeHint(self) -> QSize:  # noqa: N802 (nome do Qt)
+        """O mínimo funcional, como a vista 3D: o desenho é a área de trabalho e fica com a SOBRA da aba (o fator 1
+        no layout). A dica do QGraphicsView é a da cena (com a folga do arraste, até 3/4 da tela); ela entrava na
+        altura que a aba Model pede à área rolável (a altura para a largura, por causa das notas que quebram linha),
+        a aba esticava para baixo da área visível e a legenda e as notas sumiam embaixo, roláveis — o print do dono
+        do perfil 2D do riser, depois de passar pela vista 3D (BUGS.md §23)."""
+        return QSize(MINIMO_VISTA)
+
     def _posicao(self) -> tuple:
         """O que define a vista: a rolagem e a transformação (o zoom)."""
         return self.horizontalScrollBar().value(), self.verticalScrollBar().value(), self.transform()
