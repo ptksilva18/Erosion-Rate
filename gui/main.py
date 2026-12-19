@@ -911,7 +911,7 @@ class MainWindow(QMainWindow):
                  if analise else None, calculo.versao if calculo else None)
         rota = analise is not None and analise.tipo == an.TIPO_ROTA
         riser = analise is not None and analise.tipo == an.TIPO_RISER
-        if riser:  # a base entra na chave: o D e o MBR dela estão no desenho
+        if riser or rota:  # a base entra na chave: o D e o MBR (o D2 da rota) dela estão no desenho e no 3D
             base = self._caso_base(analise)
             chave += (json.dumps(base.para_dict(), sort_keys=True, default=repr) if base is not None else None,)
         if chave != self._chave_vistas:
@@ -928,7 +928,8 @@ class MainWindow(QMainWindow):
                 self.vista_modelo.mostrar_rota(erro if erro is not None else rota_geo.validar(analise.entradas),
                                                calculo.resultado if calculo is not None else None,
                                                analise.desenho,
-                                               lambda arranjo, ident=analise.id: self._mudar_arranjo(ident, arranjo))
+                                               lambda arranjo, ident=analise.id: self._mudar_arranjo(ident, arranjo),
+                                               base)
                 self.graficos.definir_rota(calculo.resultado if calculo is not None else None)
             else:
                 self.vista_modelo.mostrar(caso)

@@ -1,0 +1,196 @@
+"""A VISTA 3D PELA TELA (a fase 5): a janela principal real calcula uma rota, a caixa ao lado do título troca o
+isométrico pela vista 3D e a régua confere o que iria ao OpenGL — a cena é a do domínio (core/geometria/cena3d.py)
+com o D e o D2 da base, cada vértice na cor do seu item (a mesma escala do isométrico), os textos, a legenda com o
+diâmetro desenhado, as notas, a escolha lembrada ao trocar de análise. A régua roda na plataforma «offscreen», que
+não cria contexto OpenGL: a vista mostra o aviso no lugar da imagem e não exporta — e a cena continua conferida. A
+imagem em si fica para as capturas e para o roteiro no Windows."""
+from __future__ import annotations
+
+import math
+from pathlib import Path
+
+import pytest
+
+from core.dnv import riser as riser_dnv
+from core.dnv import rota as rota_dnv
+from core.dnv.caso import Caso
+from core.geometria import cena3d
+from core.geometria import riser as riser_geo
+from core.geometria import rota as rg
+from gui.desenhos import escala
+from gui.desenhos.cena import COR_NEUTRA
+from gui.desenhos.vista_modelo import VistaModelo
+from gui.vista3d import vista3d as v3
+from gui.widgets import celulas
+from idiomas import Tradutor
+from tests.unit.test_janela_rota import BASE, NOS, _abrir_rota, _nova_erosao
+
+
+def _escolher(vista: VistaModelo, chave: str) -> None:
+    caixa = vista.escolha_desenho
+    caixa.setCurrentIndex(caixa.findData(chave))
+
+
+def _legenda(vista: VistaModelo) -> dict[str, str]:
+    """{a grandeza: o valor EXATO (repr, o da dica e do Copy)}."""
+    return {vista.legenda.item(i, 0).text(): celulas.exato(vista.legenda.item(i, 1))
+            for i in range(vista.legenda.rowCount())}
+
+
+def _conferir_cores(dados: v3.DadosGL, cena: cena3d.Cena3D, cores: dict[int, str]) -> None:
+    """Cada vértice de cada peça na cor do item da peça (ou a neutra); cada par da linha de centro idem."""
+    inicio = 0
+    for peca in cena.pecas:
+        esperada = v3.rgba(cores.get(peca.item, COR_NEUTRA) if peca.item is not None else COR_NEUTRA)
+        n = len(peca.malha.vertices)
+        assert [tuple(c) for c in dados.cores_vertices[inicio:inicio + n]] == [esperada] * n
+        assert [tuple(p) for p in dados.vertices[inicio:inicio + n]] == list(peca.malha.vertices)
+        inicio += n
+    assert inicio == len(dados.vertices)
+    k = 0
+    for linha in cena.linhas:
+        esperada = v3.rgba(cores.get(linha.item, COR_NEUTRA) if linha.item is not None else COR_NEUTRA)
+        for a, b in zip(linha.pontos, linha.pontos[1:]):
+            assert tuple(dados.linhas[k]) == a and tuple(dados.linhas[k + 1]) == b
+            assert tuple(dados.cores_linhas[k]) == tuple(dados.cores_linhas[k + 1]) == esperada
+            k += 2
+    assert k == len(dados.linhas)
+
+
+def test_rota_em_3d_pela_janela(janela_principal, qapp):
+    j = janela_principal
+    t = j.t
+    base = _nova_erosao(j, qapp, BASE)
+    dialogo = _abrir_rota(j, qapp)
+    dialogo.nos.definir(NOS)
+    dialogo.botao_calcular.click()
+    qapp.processEvents()
+    id_rota = dialogo.id_analise
+    dialogo.close()
+    qapp.processEvents()
+    vista = j.vista_modelo
+    assert not vista.em_3d() and vista.titulo.text() == "Production line — isometric"
+    assert [vista.escolha_desenho.itemData(i) for i in range(vista.escolha_desenho.count())] == \
+        ["isometrico", "vista3d"]
+    assert vista.base_rota == BASE                                 # a base chegou à vista (o D e o D2 do 3D)
+    _escolher(vista, "vista3d")
+    qapp.processEvents()
+    assert vista.em_3d() and vista.titulo.text() == "Production line — 3D view"
+    rota = rg.validar({"linha": "producao", "nos": NOS})
+    res = rota_dnv.calcular(rota, BASE)
+    esperada = cena3d.cena_rota(rota, BASE.d, BASE.d2)
+    assert vista.cena3d == esperada                               # a cena do domínio, sem nada da tela
+    assert vista.cores == escala.cores({i: c.resultado.e_ly_mm_ano for i, c in enumerate(res.itens)})
+    _conferir_cores(vista.vista3d.dados, esperada, vista.cores)
+    textos = [texto for _p, texto in vista.vista3d.dados.textos]
+    assert textos[:4] == ["1 (inlet)", "2", "3", "4 (outlet)"] and textos[4:] == ["E (x)", "N (y)", "Up (z)"]
+    # a legenda: a do isométrico e o diâmetro desenhado (o D da base), exato no Copy
+    legenda = _legenda(vista)
+    assert legenda[t("des3d.leg.d_rota")] == repr(BASE.d)
+    assert legenda["Total route length (true length)"] == repr(25.75)
+    notas = vista.notas.text().splitlines()
+    assert t("des3d.nota.escala") in notas and t("des3d.nota.rota_curvas", passo=5.0) in notas
+    assert t("des3d.nota.marcas") in notas and t("ui.des3d.ajuda") in notas
+    assert t("ui.des.nota_arrastar") not in notas                 # nada se arrasta no 3D
+    assert not vista.botao_restaurar.isVisibleTo(vista)
+    # sem OpenGL (offscreen): o aviso no lugar da imagem, e nada para exportar
+    assert vista.vista3d.gl is None
+    assert vista.vista3d.pilha.currentWidget() is vista.vista3d.aviso
+    assert vista.vista3d.aviso.text() == t("ui.des3d.sem_opengl")
+    assert not vista.botao_exportar.isEnabled()
+    # a escolha é lembrada: outra análise (a base, 2D) e de volta à rota, ainda em 3D
+    j.selecionar(base.id)
+    qapp.processEvents()
+    assert not vista.em_3d() and not vista.escolha_desenho.isVisibleTo(vista)
+    j.selecionar(id_rota)
+    qapp.processEvents()
+    assert vista.em_3d() and vista.escolha_desenho.currentData() == "vista3d"
+    # a troca de língua refaz a cena com os textos novos
+    j.definir_idioma("pt")
+    qapp.processEvents()
+    assert vista.titulo.text() == "Linha de produção — vista 3D"
+    assert [texto for _p, texto in vista.vista3d.dados.textos][0] == "1 (entrada)"
+    j.definir_idioma("en")
+    qapp.processEvents()
+    # de volta ao isométrico
+    _escolher(vista, "isometrico")
+    qapp.processEvents()
+    assert not vista.em_3d() and vista.cena3d is None and vista.botao_exportar.isEnabled()
+    assert vista.botao_restaurar.isVisibleTo(vista)
+
+
+def test_rota_em_3d_sem_base(qapp):
+    vista = VistaModelo(Tradutor("en", 3))
+    vista.escolhas["rota"] = "vista3d"
+    rota = rg.validar({"linha": "anular", "nos": NOS})
+    vista.mostrar_rota(rota, None, {}, None, None)
+    assert vista.em_3d() and vista.cena3d == cena3d.cena_rota(rota, None)
+    assert vista.cena3d.pecas == [] and vista.vista3d.dados.faces.shape == (0, 3)
+    notas = vista.notas.text().splitlines()
+    assert vista.t("des3d.nota.sem_d") in notas and vista.t("des.nota.rota_sem_cor") in notas
+    assert vista.t("des3d.leg.d_rota") not in _legenda(vista)
+
+
+def test_riser_em_3d(qapp):
+    """O riser com camadas: o tubo no diâmetro externo, D + 2·(7 + 10) mm = 0.15 + 0.034 = 0.184 m."""
+    base = Caso(componente="flexivel", d=0.15, mbr=3.0, v_ls=3.0, v_gs=8.0, carga_areia=2.0, t_fita_mm=1.0)
+    entradas = riser_geo.validar({"fonte": "catenaria", "pontos": [], "h": 120.0, "theta": 12.0, "passo": 5.0,
+                                  "r_do_perfil": True, "camadas": [{"tipo": "carcaca", "espessura_mm": 7.0},
+                                                                   {"tipo": "capa_externa", "espessura_mm": 10.0}]})
+    resultado = riser_dnv.calcular(entradas, base)
+    t = Tradutor("en", 3)
+    vista = VistaModelo(t)
+    vista.mostrar_riser(entradas, resultado, base)
+    assert [vista.escolha_desenho.itemData(i) for i in range(vista.escolha_desenho.count())] == \
+        ["perfil", "secao", "vista3d"]
+    _escolher(vista, "vista3d")
+    assert vista.em_3d() and vista.titulo.text() == "Flexible riser — 3D view"
+    diametro = cena3d.diametro_riser(base.d, entradas.camadas)
+    assert abs(diametro - 0.184) <= 1e-15
+    assert vista.cena3d == cena3d.cena_riser(resultado.perfil, diametro)
+    cores = escala.cores({c.ponto.numero - 1: c.resultado.e_ly_mm_ano for c in resultado.pontos})
+    assert vista.cores == cores
+    _conferir_cores(vista.vista3d.dados, vista.cena3d, cores)
+    assert _legenda(vista)[t("des3d.leg.d_riser_externo")] == repr(diametro)
+    assert t("des3d.nota.riser_fundo") in vista.notas.text().splitlines()
+    # a seção e o perfil continuam no 2D
+    _escolher(vista, "secao")
+    assert not vista.em_3d() and vista.desenho.componente == "secao"
+
+
+def test_dados_marcas_e_textos(qapp):
+    t = Tradutor("en", 3)
+    rota = rg.validar({"linha": "producao", "nos": NOS})
+    cena = cena3d.cena_rota(rota, 0.15, 0.05)
+    cores = {0: "#2c7bb6", 2: "#d7191c"}                            # o item 1 (a curva do nó 2) sem cor
+    dados = v3.dados(cena, cores, t)
+    assert [tuple(p) for p in dados.marcas] == [m.ponto for m in cena.marcas]
+    assert [tuple(c) for c in dados.cores_marcas] == [v3.rgba(cores.get(m.item, COR_NEUTRA)) for m in cena.marcas]
+    caixa = cena.caixa()
+    assert dados.centro == tuple((caixa[0][k] + caixa[1][k]) / 2.0 for k in range(3))
+    assert dados.raio == math.dist(caixa[0], caixa[1]) / 2.0
+    origem, comprimento = cena.eixos
+    assert [tuple(p) for p in dados.eixos] == [origem, (origem[0] + comprimento, origem[1], origem[2]), origem,
+                                               (origem[0], origem[1] + comprimento, origem[2]), origem,
+                                               (origem[0], origem[1], origem[2] + comprimento)]
+
+
+def test_distancia_ajustada_a_mao():
+    """Raio 10 m, fov horizontal 60°, vista 800 × 400: o meio ângulo vertical é atan(tan 30° · 0.5) = 16.1021°,
+    menor que 30°, e a distância é 1.1 · 10 / sin(16.1021°) = 39.6489… m. Numa vista alta (400 × 800), vale o
+    horizontal: 1.1 · 10 / sin 30° = 22 m."""
+    meio_v = math.atan(math.tan(math.radians(30.0)) * 400.0 / 800.0)
+    assert abs(math.degrees(meio_v) - 16.102113751986016) <= 1e-12
+    assert abs(v3.distancia_ajustada(10.0, 60.0, 800, 400) - 11.0 / math.sin(meio_v)) <= 1e-12
+    assert abs(v3.distancia_ajustada(10.0, 60.0, 400, 800) - 22.0) <= 1e-12
+
+
+def test_exportar_3d_sem_opengl_e_extensao(qapp, tmp_path: Path):
+    vista = VistaModelo(Tradutor("en", 3))
+    vista.escolhas["rota"] = "vista3d"
+    vista.mostrar_rota(rg.validar({"linha": "producao", "nos": NOS}), None, {}, None, BASE)
+    with pytest.raises(ValueError):
+        vista.exportar(tmp_path / "x.svg")                           # o 3D só exporta PNG
+    with pytest.raises(RuntimeError):
+        vista.exportar(tmp_path / "x.png")                           # e só com OpenGL
+    assert not (tmp_path / "x.png").exists()

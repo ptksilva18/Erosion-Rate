@@ -1,0 +1,252 @@
+"""A VISTA 3D da aba Model (fase 5): a cena do domínio (core/geometria/cena3d.py) desenhada num GLViewWidget
+(pyqtgraph.opengl). A tela não calcula nenhuma coordenada: ela só converte as peças em itens do OpenGL e pinta cada
+uma pela cor do seu item (gui/desenhos/escala.py, a mesma dos desenhos 2D; sem conta, a cor neutra).
+
+  - as malhas: uma só malha com a cor de cada vértice (cada peça tem os seus vértices), sombreada;
+  - a linha de centro: segmentos com a largura FIXA na tela (LARGURA_LINHA px), pintados como o tubo — ela continua
+    à vista quando o tubo, no diâmetro verdadeiro, fica fino demais para se ver; dentro do tubo, o tubo a esconde;
+  - as marcas dos componentes dos nós: pontos de tamanho fixo na tela; os textos; os eixos; o fundo (uma grade).
+
+Girar: arrastar com o botão esquerdo. Mover: Ctrl + arrastar, ou o botão do meio. Aproximar: a roda. «Ajustar»
+volta à vista inteira, na direção do isométrico (de −x, −y e de cima: o leste para a direita, o norte para a
+esquerda), em perspectiva.
+
+O OpenGL pode faltar (a tela sem placa de vídeo, a régua sem tela: a plataforma «offscreen» não cria contexto). A
+vista então mostra o aviso no lugar do desenho, e a cena continua montada (`dados`): a régua confere os dados que
+iriam ao OpenGL, não a imagem. A exportação grava PNG (a imagem da vista); a vista 3D não tem forma vetorial.
+"""
+from __future__ import annotations
+
+import importlib
+import math
+from dataclasses import dataclass, field
+from pathlib import Path
+
+import numpy as np
+from PyQt6.QtGui import QColor, QFont, QOpenGLContext, QVector3D
+from PyQt6.QtWidgets import QLabel, QSizePolicy, QStackedLayout, QWidget
+
+from core.geometria.cena3d import Cena3D
+from gui.desenhos.cena import COR_NEUTRA, COR_ROTULO
+from idiomas import Tradutor
+
+LARGURA_LINHA = 3.0          # a linha de centro, em pixels da tela
+TAMANHO_MARCA = 11.0         # as marcas dos componentes dos nós, idem
+COR_MARCA_SEM_ITEM = "#1f2933"   # a marca do menor raio do riser (não é um componente)
+COR_EIXOS = "#7b8794"
+COR_FUNDO = "#bcccdc"
+DIVISOES_FUNDO = 10          # as linhas da grade do fundo em cada direção
+ELEVACAO = math.degrees(math.atan(1.0 / math.sqrt(2.0)))   # 35.26°: a direção (−1, −1, 1) do isométrico
+AZIMUTE = 225.0
+FOLGA = 1.10                 # a vista ajustada deixa 10 % de folga em volta da esfera que contém a cena
+LUZ_AMBIENTE = 0.45          # a fração da cor que a face recebe mesmo de lado para a luz (o resto vem da lanterna)
+_GL: bool | None = None      # o OpenGL desta tela (conferido uma vez)
+
+
+def gl_disponivel() -> bool:
+    """Se esta tela cria um contexto OpenGL e o pyqtgraph.opengl importa (conferido uma vez por processo)."""
+    global _GL
+    if _GL is None:
+        try:
+            importlib.import_module("pyqtgraph.opengl")   # só a conferência: o pacote e o PyOpenGL instalados
+        except ImportError:
+            _GL = False
+        else:
+            _GL = QOpenGLContext().create()
+    return _GL
+
+
+def rgba(cor: str) -> tuple[float, float, float, float]:
+    c = QColor(cor)
+    return (c.redF(), c.greenF(), c.blueF(), 1.0)
+
+
+@dataclass
+class DadosGL:
+    """O que vai ao OpenGL, já em arrays: a régua confere isto sem precisar da imagem."""
+
+    vertices: np.ndarray                       # (N, 3) [m]
+    faces: np.ndarray                          # (M, 3)
+    cores_vertices: np.ndarray                 # (N, 4)
+    linhas: np.ndarray                         # (2K, 3): os segmentos da linha de centro, aos pares
+    cores_linhas: np.ndarray                   # (2K, 4)
+    marcas: np.ndarray                         # (P, 3)
+    cores_marcas: np.ndarray                   # (P, 4)
+    textos: list[tuple[tuple[float, float, float], str]] = field(default_factory=list)
+    eixos: np.ndarray | None = None            # (6, 3): os três eixos aos pares
+    centro: tuple[float, float, float] = (0.0, 0.0, 0.0)
+    raio: float = 1.0                          # o raio da esfera em volta da caixa da cena [m]
+
+
+def dados(cena: Cena3D, cores: dict[int, str], t: Tradutor) -> DadosGL:
+    """A cena → os arrays do OpenGL, cada peça com a cor do seu item (`cores`, a escala da perda) ou a neutra."""
+    def cor(item: int | None, sem_item: str = COR_NEUTRA) -> tuple[float, float, float, float]:
+        return rgba(cores.get(item, COR_NEUTRA) if item is not None else sem_item)
+
+    vertices: list[tuple[float, float, float]] = []
+    faces: list[tuple[int, int, int]] = []
+    cores_v: list[tuple[float, float, float, float]] = []
+    for peca in cena.pecas:
+        base = len(vertices)
+        vertices.extend(peca.malha.vertices)
+        faces.extend((a + base, b + base, c + base) for a, b, c in peca.malha.faces)
+        cores_v.extend([cor(peca.item)] * len(peca.malha.vertices))
+    pares: list[tuple[float, float, float]] = []
+    cores_l: list[tuple[float, float, float, float]] = []
+    for linha in cena.linhas:
+        c = cor(linha.item)
+        for a, b in zip(linha.pontos, linha.pontos[1:]):
+            pares += [a, b]
+            cores_l += [c, c]
+    textos = [(r.ponto, t(r.chave, **dict(r.campos))) for r in cena.rotulos]
+    eixos = None
+    if cena.eixos is not None:
+        o, comprimento = cena.eixos
+        eixos = np.array([o, (o[0] + comprimento, o[1], o[2]), o, (o[0], o[1] + comprimento, o[2]),
+                          o, (o[0], o[1], o[2] + comprimento)], dtype=float)
+    caixa = cena.caixa()
+    centro = tuple((caixa[0][k] + caixa[1][k]) / 2.0 for k in range(3))
+    raio = math.dist(caixa[0], caixa[1]) / 2.0
+    return DadosGL(np.array(vertices, dtype=float).reshape(-1, 3), np.array(faces, dtype=np.int64).reshape(-1, 3),
+                   np.array(cores_v, dtype=float).reshape(-1, 4), np.array(pares, dtype=float).reshape(-1, 3),
+                   np.array(cores_l, dtype=float).reshape(-1, 4),
+                   np.array([m.ponto for m in cena.marcas], dtype=float).reshape(-1, 3),
+                   np.array([cor(m.item, COR_MARCA_SEM_ITEM) for m in cena.marcas], dtype=float).reshape(-1, 4),
+                   textos, eixos, centro, raio if raio > 0.0 else 1.0)
+
+
+_SOMBRA = None
+
+
+def _sombra():
+    """O sombreamento das malhas: a luz vem de junto do observador (a «lanterna»), um pouco de cima e da esquerda,
+    e a face voltada para quem olha fica clara: cor·(LUZ_AMBIENTE + (1 − LUZ_AMBIENTE)·max(n·L, 0)). O «shaded» do
+    pyqtgraph ilumina por trás (a luz em (1, −1, −1) no espaço da câmera) e escurecia a face à vista até o azul quase
+    virar preto (captura da fase 5): a cor é a leitura da perda, tem de se ver."""
+    global _SOMBRA
+    if _SOMBRA is None:
+        from pyqtgraph.opengl import shaders
+        _SOMBRA = shaders.ShaderProgram("erosao_lanterna", [
+            shaders.VertexShader("""
+                uniform mat4 u_mvp;
+                uniform mat3 u_normal;
+                attribute vec4 a_position;
+                attribute vec3 a_normal;
+                attribute vec4 a_color;
+                varying vec4 v_color;
+                varying vec3 v_normal;
+                void main() {
+                    v_normal = normalize(u_normal * a_normal);
+                    v_color = a_color;
+                    gl_Position = u_mvp * a_position;
+                }
+            """),
+            shaders.FragmentShader("""
+                #ifdef GL_ES
+                precision mediump float;
+                #endif
+                varying vec4 v_color;
+                varying vec3 v_normal;
+                void main() {
+                    float p = max(dot(normalize(v_normal), normalize(vec3(-0.3, 0.4, 1.0))), 0.0);
+                    gl_FragColor = vec4(v_color.rgb * (%s + %s * p), v_color.a);
+                }
+            """ % (repr(LUZ_AMBIENTE), repr(1.0 - LUZ_AMBIENTE))),
+        ])
+    return _SOMBRA
+
+
+def distancia_ajustada(raio: float, fov_graus: float, largura: int, altura: int) -> float:
+    """A distância da câmera que põe a esfera de raio `raio` inteira na vista: raio·FOLGA/sin(meio ângulo), com o
+    MENOR dos dois meios ângulos (o fov do pyqtgraph é o horizontal; o vertical sai da proporção da vista)."""
+    meio_h = math.radians(fov_graus) / 2.0
+    meio_v = math.atan(math.tan(meio_h) * altura / largura) if largura > 0 and altura > 0 else meio_h
+    return FOLGA * raio / math.sin(min(meio_h, meio_v))
+
+
+class Vista3D(QWidget):
+    def __init__(self, t: Tradutor, parent: QWidget | None = None) -> None:
+        super().__init__(parent)
+        self.t = t
+        self.cena: Cena3D | None = None
+        self.cores: dict[int, str] = {}
+        self.dados: DadosGL | None = None
+        self.aviso = QLabel()
+        self.aviso.setWordWrap(True)
+        self.gl = None                      # o GLViewWidget, criado só quando o OpenGL existe
+        self.pilha = QStackedLayout(self)
+        self.pilha.addWidget(self.aviso)
+        if gl_disponivel():
+            import pyqtgraph.opengl as gl
+            self.gl = gl.GLViewWidget()
+            self.gl.setBackgroundColor("w")
+            self.gl.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
+            self.pilha.addWidget(self.gl)
+        self.traduzir(t)
+
+    def traduzir(self, t: Tradutor) -> None:
+        """Os textos da vista; a cena se refaz quando a aba Model a mostra de novo (os textos dela vêm de `t`)."""
+        self.t = t
+        self.aviso.setText(t("ui.des3d.sem_opengl"))
+
+    def mostrar(self, cena: Cena3D, cores: dict[int, str]) -> None:
+        self.cena, self.cores = cena, dict(cores)
+        self.dados = dados(cena, self.cores, self.t)
+        if self.gl is None:
+            self.pilha.setCurrentWidget(self.aviso)
+            return
+        self._montar()
+        self.pilha.setCurrentWidget(self.gl)
+        self.ajustar()
+
+    def _montar(self) -> None:
+        import pyqtgraph.opengl as gl
+        from OpenGL import GL
+        vista, d = self.gl, self.dados
+        for item in list(vista.items):
+            vista.removeItem(item)
+        if len(d.faces):
+            malha = gl.MeshData(vertexes=d.vertices, faces=d.faces, vertexColors=d.cores_vertices)
+            vista.addItem(gl.GLMeshItem(meshdata=malha, smooth=True, shader=_sombra(), glOptions="opaque"))
+        # as linhas e as marcas POR CIMA (sem o teste de profundidade) e misturadas pelo alfa: com o teste, o tubo de
+        # um pixel cobria a linha aos pedaços (a linha pontilhada da captura da fase 5); o padrão do pyqtgraph
+        # («additive») soma a cor ao fundo e, no fundo branco, a linha some. De perto a linha fica sobre o eixo do tubo.
+        por_cima = {GL.GL_DEPTH_TEST: False, GL.GL_BLEND: True, GL.GL_CULL_FACE: False,
+                    "glBlendFunc": (GL.GL_SRC_ALPHA, GL.GL_ONE_MINUS_SRC_ALPHA)}
+        if len(d.linhas):
+            vista.addItem(gl.GLLinePlotItem(pos=d.linhas, color=d.cores_linhas, width=LARGURA_LINHA, mode="lines",
+                                            antialias=True, glOptions=por_cima))
+        if len(d.marcas):
+            vista.addItem(gl.GLScatterPlotItem(pos=d.marcas, color=d.cores_marcas, size=TAMANHO_MARCA, pxMode=True,
+                                               glOptions=por_cima))
+        if d.eixos is not None:
+            vista.addItem(gl.GLLinePlotItem(pos=d.eixos, color=rgba(COR_EIXOS), width=2.0, mode="lines",
+                                            glOptions=por_cima))
+        fundo = self.cena.fundo
+        if fundo is not None:
+            grade = gl.GLGridItem(color=QColor(COR_FUNDO))
+            grade.setSize(fundo.x1 - fundo.x0, fundo.y1 - fundo.y0)
+            grade.setSpacing((fundo.x1 - fundo.x0) / DIVISOES_FUNDO, (fundo.y1 - fundo.y0) / DIVISOES_FUNDO)
+            grade.translate((fundo.x0 + fundo.x1) / 2.0, (fundo.y0 + fundo.y1) / 2.0, fundo.z)
+            vista.addItem(grade)
+        fonte = QFont()
+        fonte.setPointSize(9)
+        for ponto, texto in d.textos:
+            vista.addItem(gl.GLTextItem(pos=ponto, text=texto, color=QColor(COR_ROTULO), font=fonte))
+
+    def ajustar(self) -> None:
+        """A vista inteira, na direção do isométrico (o docstring do módulo)."""
+        if self.gl is None or self.dados is None:
+            return
+        d = self.dados
+        distancia = distancia_ajustada(d.raio, self.gl.opts["fov"], self.gl.width(), self.gl.height())
+        self.gl.setCameraPosition(pos=QVector3D(*d.centro), distance=distancia, elevation=ELEVACAO, azimuth=AZIMUTE)
+
+    def exportar(self, caminho: Path) -> None:
+        """A imagem da vista em PNG (outra extensão: ValueError; sem OpenGL: RuntimeError)."""
+        if caminho.suffix.lower() != ".png":
+            raise ValueError(caminho.suffix)
+        if self.gl is None:
+            raise RuntimeError("sem OpenGL")
+        if not self.gl.grabFramebuffer().save(str(caminho)):
+            raise OSError(str(caminho))

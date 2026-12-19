@@ -1,2 +1,4 @@
 PyQt6>=6.6
 matplotlib>=3.10
+pyqtgraph>=0.14
+PyOpenGL>=3.1

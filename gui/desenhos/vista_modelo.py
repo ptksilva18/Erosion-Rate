@@ -36,6 +36,7 @@ from PyQt6.QtWidgets import (
     QLabel,
     QPushButton,
     QSizePolicy,
+    QStackedWidget,
     QTableWidget,
     QVBoxLayout,
     QWidget,
@@ -47,13 +48,14 @@ from core.geometria.desenho_componente import desenhar as desenhar_caso
 from core.dnv.riser import ResultadoRiser
 from core.dnv.rota import ResultadoRota
 from core.geometria import arranjo as arranjo_geo
-from core.geometria import desenho_riser, isometrico
+from core.geometria import cena3d, desenho_riser, isometrico
 from core.geometria import riser as riser_geo
 from core.geometria.primitivas import Desenho
 from core.geometria.riser import EntradasRiser
 from core.geometria.rota import Rota, deflexoes, itens
 from gui.desenhos import cena as cena_qt
 from gui.desenhos import escala
+from gui.vista3d.vista3d import Vista3D
 from gui.widgets import celulas
 from gui.widgets.formatacao import nome_item_rota, texto_motivo, unidade
 from gui.widgets.accessible_window import CaixaEscolha, rotulo_longo
@@ -68,7 +70,9 @@ LARGURA_PNG = 2400                # px da imagem exportada (o lado maior)
 FATOR_ZOOM = 1.15                 # por passo da roda do mouse
 MARGEM = 0.08                    # a folga em volta do desenho, em fração do lado maior
 ESPACO_ARRASTE = 2.0             # quanto a vista pode ser arrastada além do desenho, em lados maiores
-DESENHOS_RISER = ("perfil", "secao")  # os dois desenhos do riser (a caixa de escolha; texto «ui.des.riser.<chave>»)
+DESENHOS_RISER = ("perfil", "secao", "vista3d")  # os desenhos do riser (a caixa de escolha; «ui.des.riser.<chave>»)
+DESENHOS_ROTA = ("isometrico", "vista3d")          # os da rota («ui.des.rota.<chave>»)
+VISTA_3D = "vista3d"
 Linha = tuple[str, float | int | str | None, str, str | None]  # (a grandeza, o valor, a unidade, a cor) da legenda
 
 
@@ -125,19 +129,27 @@ class VistaModelo(QWidget):
         self.ao_mudar_arranjo: Callable[[dict[str, dict]], None] | None = None
         # o riser mostrado: (as entradas ou o erro delas, o resultado, o caso da base); None = não é um riser
         self.riser: tuple[EntradasRiser | ErroEntrada, ResultadoRiser | None, Caso | None] | None = None
+        self.base_rota: Caso | None = None                  # o caso da base da rota mostrada (o D e o D2 do 3D)
+        self.cena3d: cena3d.Cena3D | None = None            # a cena 3D mostrada (None = um desenho 2D)
+        # o desenho escolhido na caixa, lembrado por tipo de análise (trocar de análise não perde a escolha)
+        self.escolhas: dict[str, str] = {"rota": DESENHOS_ROTA[0], "riser": DESENHOS_RISER[0]}
         self.cena = QGraphicsScene(self)
         self.vista = VistaDesenho(self.cena)
+        self.vista3d = Vista3D(t)
+        self.pilha = QStackedWidget()          # o desenho 2D ou a vista 3D, no mesmo lugar
+        self.pilha.addWidget(self.vista)
+        self.pilha.addWidget(self.vista3d)
         self.titulo = QLabel()
         self.botao_ajustar = QPushButton()
         self.botao_exportar = QPushButton()
-        self.botao_ajustar.clicked.connect(self.vista.ajustar)
+        self.botao_ajustar.clicked.connect(self.ajustar)
         self.botao_exportar.clicked.connect(self._exportar_dialogo)
         self.botao_restaurar = QPushButton()   # só a rota: os textos e as cotas de volta ao lugar automático
         self.botao_restaurar.clicked.connect(self.restaurar_arranjo)
         self.botao_restaurar.setVisible(False)
-        self.escolha_desenho = CaixaEscolha()   # só o riser: o perfil ou a seção transversal
+        self.escolha_desenho = CaixaEscolha()   # a rota e o riser: qual desenho (DESENHOS_ROTA, DESENHOS_RISER)
         self.escolha_desenho.setVisible(False)
-        self.escolha_desenho.currentIndexChanged.connect(lambda _i: self._desenhar_riser())
+        self.escolha_desenho.currentIndexChanged.connect(lambda _i: self._ao_escolher())
         topo = QHBoxLayout()
         topo.addWidget(self.titulo, 1)
         topo.addWidget(self.escolha_desenho)
@@ -152,7 +164,7 @@ class VistaModelo(QWidget):
         self.notas = rotulo_longo("")
         coluna = QVBoxLayout(self)
         coluna.addLayout(topo)
-        coluna.addWidget(self.vista, 1)       # o desenho fica com a sobra: é a área de trabalho
+        coluna.addWidget(self.pilha, 1)       # o desenho fica com a sobra: é a área de trabalho
         coluna.addWidget(self.legenda)
         coluna.addWidget(self.notas)
         self._ajustar_legenda()
@@ -175,19 +187,62 @@ class VistaModelo(QWidget):
         celulas.traduzir_copia(self.legenda, t)
         self.legenda.setHorizontalHeaderLabels([t("ui.resultados.grandeza"), t("ui.resultados.valor"),
                                                 t("ui.des.unidade")])
-        atual = self.escolha_desenho.currentData() or "perfil"
-        self.escolha_desenho.blockSignals(True)
-        self.escolha_desenho.clear()
-        for chave in DESENHOS_RISER:
-            self.escolha_desenho.addItem(t("ui.des.riser." + chave), chave)
-        self.escolha_desenho.setCurrentIndex(self.escolha_desenho.findData(atual))
-        self.escolha_desenho.blockSignals(False)
+        self.vista3d.traduzir(t)
         if self.riser is not None:
             self._desenhar_riser()
         elif self.rota is not None:
-            self.mostrar_rota(self.rota, self.resultado_rota, self.arranjo, self.ao_mudar_arranjo)
+            self.mostrar_rota(self.rota, self.resultado_rota, self.arranjo, self.ao_mudar_arranjo, self.base_rota)
         else:
             self.mostrar(self.caso)
+
+    def _popular_escolha(self, tipo: str | None) -> None:
+        """A caixa de escolha com os desenhos do tipo («rota», «riser»), na escolha lembrada dele; None a esconde."""
+        caixa = self.escolha_desenho
+        caixa.blockSignals(True)
+        caixa.clear()
+        if tipo is not None:
+            for chave in DESENHOS_ROTA if tipo == "rota" else DESENHOS_RISER:
+                caixa.addItem(self.t(f"ui.des.{tipo}.{chave}"), chave)
+            caixa.setCurrentIndex(caixa.findData(self.escolhas[tipo]))
+        caixa.blockSignals(False)
+        caixa.setVisible(tipo is not None)
+
+    def _ao_escolher(self) -> None:
+        """Outro desenho na caixa: lembrado para o tipo e redesenhado."""
+        escolha = self.escolha_desenho.currentData()
+        if escolha is None:
+            return
+        if self.riser is not None:
+            self.escolhas["riser"] = escolha
+            self._desenhar_riser()
+        elif self.rota is not None:
+            self.escolhas["rota"] = escolha
+            self.mostrar_rota(self.rota, self.resultado_rota, self.arranjo, self.ao_mudar_arranjo, self.base_rota)
+
+    def em_3d(self) -> bool:
+        """Se a vista 3D está à mostra (no lugar do desenho 2D)."""
+        return self.pilha.currentWidget() is self.vista3d
+
+    def ajustar(self) -> None:
+        """O desenho inteiro à vista (o botão Fit view): o 2D ou a câmera do 3D."""
+        if self.em_3d():
+            self.vista3d.ajustar()
+        else:
+            self.vista.ajustar()
+
+    def _mostrar_3d(self, cena: cena3d.Cena3D | None) -> None:
+        """A vista 3D com a cena (cada peça na cor do seu item, `self.cores`) ou, com None, o desenho 2D."""
+        self.cena3d = cena
+        if cena is None:
+            self.pilha.setCurrentWidget(self.vista)
+            return
+        self.pilha.setCurrentWidget(self.vista3d)
+        self.vista3d.mostrar(cena, self.cores)
+        self.botao_exportar.setEnabled(self.vista3d.gl is not None)   # sem OpenGL não há imagem para gravar
+
+    def _notas_3d(self, cena: cena3d.Cena3D) -> list[str]:
+        t = self.t
+        return [t(chave, **dict(campos)) for chave, campos in cena.notas] + [t("ui.des3d.ajuda")]
 
     # ---- o desenho ------------------------------------------------------------------------------
     def mostrar(self, caso: Caso | None) -> None:
@@ -196,7 +251,9 @@ class VistaModelo(QWidget):
         self.caso = caso
         self.rota, self.resultado_rota, self.cores = None, None, {}
         self.riser = None
-        self.escolha_desenho.setVisible(False)
+        self.base_rota = None
+        self._popular_escolha(None)
+        self._mostrar_3d(None)
         self.arranjo, self.ao_mudar_arranjo = {}, None
         self.botao_restaurar.setVisible(False)
         self.desenho = None
@@ -227,16 +284,20 @@ class VistaModelo(QWidget):
     # ---- o isométrico da rota -------------------------------------------------------------------
     def mostrar_rota(self, rota: Rota | ErroEntrada, resultado: ResultadoRota | None,
                      arranjo: dict[str, dict] | None = None,
-                     ao_mudar_arranjo: Callable[[dict[str, dict]], None] | None = None) -> None:
-        """O isométrico da rota (core/geometria/isometrico.py). Com o cálculo, cada componente pintado pela E_L,y
-        (gui/desenhos/escala.py) e a legenda com o valor exato e a cor de cada um; sem ele, tudo neutro.
+                     ao_mudar_arranjo: Callable[[dict[str, dict]], None] | None = None,
+                     base: Caso | None = None) -> None:
+        """O isométrico da rota (core/geometria/isometrico.py) ou, pela caixa ao lado do título, a vista 3D
+        (core/geometria/cena3d.py). Com o cálculo, cada componente pintado pela E_L,y (gui/desenhos/escala.py) e a
+        legenda com o valor exato e a cor de cada um; sem ele, tudo neutro.
 
         `arranjo` (core/geometria/arranjo.py): onde o usuário deixou os textos e as cotas; arrastar um deles chama
-        `ao_mudar_arranjo` com o arranjo NOVO inteiro (a janela principal o guarda na análise)."""
+        `ao_mudar_arranjo` com o arranjo NOVO inteiro (a janela principal o guarda na análise). `base`: o caso da
+        análise de erosão base (o D e o D2 do tubo 3D); None quando ela falta ou não é lida (o 3D só com a linha)."""
         t = self.t
         self.caso = None
         self.riser = None
-        self.escolha_desenho.setVisible(False)
+        self.base_rota = base
+        self._popular_escolha("rota")
         self.rota, self.resultado_rota = rota, resultado
         self.arranjo = arranjo_geo.validar(arranjo or {})
         self.ao_mudar_arranjo = ao_mudar_arranjo
@@ -246,11 +307,7 @@ class VistaModelo(QWidget):
         self.cena.clear()
         self.legenda.setRowCount(0)
         if isinstance(rota, ErroEntrada):
-            self.titulo.setText(t("ui.des.erro", erro=texto_motivo(rota, t)))
-            self.notas.setText("")
-            self.botao_exportar.setEnabled(False)
-            self.botao_restaurar.setVisible(False)
-            self._ajustar_legenda()
+            self._sem_desenho(t("ui.des.erro", erro=texto_motivo(rota, t)))
             return
         desenho = isometrico.desenhar(rota)
         self.desenho = desenho
@@ -266,15 +323,23 @@ class VistaModelo(QWidget):
         u = f"{t('res.e_ly_mm_ano')} [{unidade('mm/ano', t)}]"
         for i, item in enumerate(itens(rota)):
             linhas.append((f"{nome_item_rota(item, t)} — {u}", taxas.get(i), unidade("mm/ano", t), self.cores.get(i)))
+        cena = None
+        if self.escolhas["rota"] == VISTA_3D:
+            cena = cena3d.cena_rota(rota, base.d if base is not None else None, base.d2 if base is not None else None)
+            if base is not None:
+                linhas.append((t("des3d.leg.d_rota"), base.d, "m", None))
+            self.titulo.setText(t("ui.des.titulo_rota_3d", linha=t("ui.rota.linha." + rota.linha)))
         self._preencher_legenda(linhas)
-        notas = [t(chave) for chave in desenho.notas]
+        notas = [t(chave) for chave in desenho.notas] if cena is None else self._notas_3d(cena)
         notas.append(t("des.nota.rota_cores") if resultado is not None else t("des.nota.rota_sem_cor"))
-        notas.append(t("ui.des.nota_arrastar"))
+        if cena is None:
+            notas.append(t("ui.des.nota_arrastar"))
         self.notas.setText("\n".join(notas))
         self.botao_exportar.setEnabled(True)
-        self.botao_restaurar.setVisible(True)
+        self.botao_restaurar.setVisible(cena is None)
         self.botao_restaurar.setEnabled(bool(self.arranjo))
-        self.vista.ajustar()
+        self._mostrar_3d(cena)
+        self.ajustar()
 
     # ---- o riser flexível -----------------------------------------------------------------------
     def mostrar_riser(self, entradas: EntradasRiser | ErroEntrada, resultado: ResultadoRiser | None,
@@ -289,10 +354,12 @@ class VistaModelo(QWidget):
         self.riser = (entradas, resultado, base)
         self.arranjo = arranjo_geo.validar(arranjo or {})
         self.ao_mudar_arranjo = ao_mudar_arranjo
-        self.escolha_desenho.setVisible(True)
+        self.base_rota = None
         self._desenhar_riser()
 
     def _sem_desenho(self, titulo: str) -> None:
+        """O erro (ou o que falta) no título, no lugar do desenho: nem 2D nem 3D."""
+        self._mostrar_3d(None)
         self.titulo.setText(titulo)
         self.notas.setText("")
         self.botao_exportar.setEnabled(False)
@@ -325,6 +392,7 @@ class VistaModelo(QWidget):
             return
         t = self.t
         entradas, resultado, base = self.riser
+        self._popular_escolha("riser")
         self.desenho = None
         self.textos_cotas = []
         self.cores = {}
@@ -333,7 +401,8 @@ class VistaModelo(QWidget):
         if isinstance(entradas, ErroEntrada):
             self._sem_desenho(t("ui.des.erro", erro=texto_motivo(entradas, t)))
             return
-        secao = self.escolha_desenho.currentData() == "secao"
+        secao = self.escolhas["riser"] == "secao"
+        tres_d = self.escolhas["riser"] == VISTA_3D   # o perfil em 3D: a mesma legenda do perfil
         linhas: list[Linha] = []
         if secao:
             if base is None:
@@ -367,16 +436,26 @@ class VistaModelo(QWidget):
                           else f"{t('res.e_ly_mm_ano')} — {t('des.leg.riser.governa')} {gov.ponto.numero}")
                 cor = self.cores.get(gov.ponto.numero - 1) if gov is not None else None
                 linhas.append((rotulo, resultado.resultado.e_ly_mm_ano, unidade("mm/ano", t), cor))
+        cena = None
+        if tres_d:
+            diametro = cena3d.diametro_riser(base.d, entradas.camadas) if base is not None else None
+            cena = cena3d.cena_riser(perfil, diametro)
+            self.titulo.setText(t("ui.des.titulo_riser_3d"))
+            if base is not None:
+                linhas.append((t("des3d.leg.d_riser_externo" if entradas.camadas else "des3d.leg.d_riser_d"),
+                               diametro, "m", None))
         self._preencher_legenda(linhas)
-        notas = [t(chave) for chave in desenho.notas]
+        notas = [t(chave) for chave in desenho.notas] if cena is None else self._notas_3d(cena)
         if not secao:
             notas.append(t("des.nota.riser_cores") if self.cores else t("des.nota.riser_sem_cor"))
-        notas.append(t("ui.des.nota_arrastar_riser"))
+        if cena is None:
+            notas.append(t("ui.des.nota_arrastar_riser"))
         self.notas.setText("\n".join(notas))
         self.botao_exportar.setEnabled(True)
-        self.botao_restaurar.setVisible(True)
+        self.botao_restaurar.setVisible(cena is None)
         self.botao_restaurar.setEnabled(bool(self.arranjo))
-        self.vista.ajustar()
+        self._mostrar_3d(cena)
+        self.ajustar()
 
     def _ao_mover(self, tipo: str, ident: str, valor: object) -> None:
         """Um texto ou uma cota solto num lugar novo: o arranjo novo vai à janela principal (que o guarda na
@@ -396,7 +475,7 @@ class VistaModelo(QWidget):
         if self.riser is not None:
             self.mostrar_riser(*self.riser, {}, self.ao_mudar_arranjo)
         elif self.rota is not None and not isinstance(self.rota, ErroEntrada):
-            self.mostrar_rota(self.rota, self.resultado_rota, {}, self.ao_mudar_arranjo)
+            self.mostrar_rota(self.rota, self.resultado_rota, {}, self.ao_mudar_arranjo, self.base_rota)
         else:
             return
         if self.ao_mudar_arranjo is not None:
@@ -404,13 +483,17 @@ class VistaModelo(QWidget):
 
     # ---- a exportação ---------------------------------------------------------------------------
     def _exportar_dialogo(self) -> None:
-        caminho, _ = QFileDialog.getSaveFileName(self, self.t("ui.des.exportar_titulo"), "",
-                                                 self.t("ui.exportar.filtro"))
+        filtro = self.t("ui.exportar.filtro_png" if self.em_3d() else "ui.exportar.filtro")
+        caminho, _ = QFileDialog.getSaveFileName(self, self.t("ui.des.exportar_titulo"), "", filtro)
         if caminho:
             self.exportar(Path(caminho))
 
     def exportar(self, caminho: Path) -> None:
-        """Grava a cena pela extensão: .png, .svg ou .pdf (outra extensão é recusada com ValueError)."""
+        """Grava a cena pela extensão: .png, .svg ou .pdf (outra extensão é recusada com ValueError); a vista 3D, só
+        .png (a imagem dela: gui/vista3d/vista3d.py)."""
+        if self.em_3d():
+            self.vista3d.exportar(caminho)
+            return
         fonte = self.cena.itemsBoundingRect()
         folga = MARGEM * max(fonte.width(), fonte.height(), 1.0)
         fonte = fonte.adjusted(-folga, -folga, folga, folga)

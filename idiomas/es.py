@@ -580,6 +580,7 @@ TEXTOS: dict[str, str] = {
     "ui.rota.prop.trecho": "Tubo {de}–{ate}",
     "ui.rota.leg.deflexao": "Deflexión en el nodo {n} (el modelo de codo no la usa)",
     "ui.des.titulo_rota": "{linha} — isométrico",
+    "ui.des.titulo_rota_3d": "{linha} — vista 3D",
     "ui.graf.tipo.rota": "Ruta: pérdida por componente",
     "ui.graf.sem_rota": "Seleccione un análisis de ruta calculado para ver la pérdida de cada componente.",
     "ui.graf.rota_linha": "{item}: {valor}",
@@ -674,7 +675,33 @@ TEXTOS: dict[str, str] = {
     "ui.des.riser.perfil": "Perfil",
     "ui.des.riser.secao": "Sección transversal",
     "ui.des.riser.sem_base": "La sección transversal necesita el análisis de erosión base (su diámetro interno D).",
+    "ui.des.riser.vista3d": "Vista 3D",
+    "ui.des.rota.isometrico": "Isométrico",
+    "ui.des.rota.vista3d": "Vista 3D",
+    "ui.exportar.filtro_png": "Imagen PNG (*.png)",
+    "ui.des3d.sem_opengl": "La vista 3D necesita OpenGL, que esta pantalla no ofrece. Elija el dibujo 2D en la caja "
+                           "junto al título: él y la leyenda muestran los mismos datos.",
+    "ui.des3d.ajuda": "Arrastre para girar; Ctrl + arrastrar, o arrastrar con el botón central, para mover; la rueda "
+                      "acerca y aleja. Ajustar a la vista vuelve a la línea entera, vista desde la misma dirección "
+                      "del isométrico.",
+    "des3d.leg.d_rota": "Diámetro del tubo dibujado (el diámetro interno D de la base)",
+    "des3d.leg.d_riser_externo": "Diámetro del tubo dibujado (el externo, sobre las capas)",
+    "des3d.leg.d_riser_d": "Diámetro del tubo dibujado (el diámetro interno D de la carcasa: sin capas)",
+    "des3d.nota.sem_d": "Sin el análisis de erosión base (su diámetro D), solo se dibuja la línea de centro.",
+    "des3d.nota.escala": "Vista 3D a escala real: el tubo tiene su diámetro real. La línea de centro, del mismo color, "
+                         "tiene ancho fijo en la pantalla y sigue a la vista cuando el tubo es demasiado delgado para "
+                         "verse.",
+    "des3d.nota.rota_curvas": "Cada curva es el arco de radio R·D tangente a sus dos tramos rectos (el nodo es donde se "
+                              "cruzan sus líneas de centro), dibujado en cuerdas de como máximo {passo!r}°.",
+    "des3d.nota.nao_cabem": "La curva del/de los nodo(s) {nos} no cabe entre sus vecinos con su propio radio (la "
+                            "tangente R·D·tan(δ/2) es mayor que el tramo recto): se dibuja como esquina. El cálculo usa "
+                            "el R tal como se ingresó.",
+    "des3d.nota.marcas": "Las soldaduras, las sondas, el lado cerrado de la te ciega y la reducción se dibujan como "
+                         "marcas de tamaño esquemático, en el color de su pérdida calculada.",
+    "des3d.nota.riser_fundo": "Catenaria estática: la línea está en un plano vertical y la rejilla es el fondo marino, "
+                              "el plano horizontal que pasa por el TDP.",
     "ui.des.titulo_riser": "Riser flexible — perfil",
+    "ui.des.titulo_riser_3d": "Riser flexible — vista 3D",
     "ui.des.titulo_secao": "Riser flexible — sección transversal",
     "ui.des.nota_arrastar_riser": "Arrastre un texto o la línea de una cota para moverlo: el texto queda unido a su "
                                   "punto por una línea discontinua. Restablecer disposición lo devuelve todo. La "

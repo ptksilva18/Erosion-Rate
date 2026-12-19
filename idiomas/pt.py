@@ -569,6 +569,7 @@ TEXTOS: dict[str, str] = {
     "ui.rota.prop.trecho": "Tubo {de}–{ate}",
     "ui.rota.leg.deflexao": "Deflexão no nó {n} (o modelo de curva não a usa)",
     "ui.des.titulo_rota": "{linha} — isométrico",
+    "ui.des.titulo_rota_3d": "{linha} — vista 3D",
     "ui.graf.tipo.rota": "Rota: perda por componente",
     "ui.graf.sem_rota": "Selecione uma análise de rota calculada para ver a perda de cada componente.",
     "ui.graf.rota_linha": "{item}: {valor}",
@@ -661,7 +662,31 @@ TEXTOS: dict[str, str] = {
     "ui.des.riser.perfil": "Perfil",
     "ui.des.riser.secao": "Seção transversal",
     "ui.des.riser.sem_base": "A seção transversal precisa da análise de erosão base (o diâmetro interno D dela).",
+    "ui.des.riser.vista3d": "Vista 3D",
+    "ui.des.rota.isometrico": "Isométrico",
+    "ui.des.rota.vista3d": "Vista 3D",
+    "ui.exportar.filtro_png": "Imagem PNG (*.png)",
+    "ui.des3d.sem_opengl": "A vista 3D precisa de OpenGL, que esta tela não oferece. Escolha o desenho 2D na caixa ao "
+                           "lado do título: ele e a legenda mostram os mesmos dados.",
+    "ui.des3d.ajuda": "Arraste para girar; Ctrl + arrastar, ou arrastar com o botão do meio, para mover; a roda "
+                      "aproxima e afasta. Ajustar à vista volta à linha inteira, vista da mesma direção do isométrico.",
+    "des3d.leg.d_rota": "Diâmetro do tubo desenhado (o diâmetro interno D da base)",
+    "des3d.leg.d_riser_externo": "Diâmetro do tubo desenhado (o externo, sobre as camadas)",
+    "des3d.leg.d_riser_d": "Diâmetro do tubo desenhado (o diâmetro interno D da carcaça: sem camadas)",
+    "des3d.nota.sem_d": "Sem a análise de erosão base (o diâmetro D dela), só a linha de centro é desenhada.",
+    "des3d.nota.escala": "Vista 3D em escala verdadeira: o tubo tem o diâmetro real. A linha de centro, na mesma cor, "
+                         "tem largura fixa na tela e continua à vista quando o tubo fica fino demais para se ver.",
+    "des3d.nota.rota_curvas": "Cada curva é o arco de raio R·D tangente aos seus dois trechos retos (o nó é onde as "
+                              "linhas de centro deles se cruzam), desenhado em cordas de no máximo {passo!r}°.",
+    "des3d.nota.nao_cabem": "A curva do(s) nó(s) {nos} não cabe entre os vizinhos com o próprio raio (a tangente "
+                            "R·D·tan(δ/2) é maior que o trecho reto): ela é desenhada como canto. A conta usa o R "
+                            "como foi dado.",
+    "des3d.nota.marcas": "As soldas, as sondas, o lado fechado do tê cego e a redução são desenhados como marcas de "
+                         "tamanho esquemático, na cor da perda calculada de cada um.",
+    "des3d.nota.riser_fundo": "Catenária estática: a linha fica num plano vertical e a grade é o fundo do mar, o plano "
+                              "horizontal que passa pelo TDP.",
     "ui.des.titulo_riser": "Riser flexível — perfil",
+    "ui.des.titulo_riser_3d": "Riser flexível — vista 3D",
     "ui.des.titulo_secao": "Riser flexível — seção transversal",
     "ui.des.nota_arrastar_riser": "Arraste um texto ou a linha de uma cota para mudá-lo de lugar: o texto fica preso "
                                   "ao seu ponto por uma linha tracejada. Restaurar arranjo põe tudo de volta. O "

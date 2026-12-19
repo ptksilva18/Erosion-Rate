@@ -566,6 +566,7 @@ TEXTOS: dict[str, str] = {
     "ui.rota.prop.trecho": "Pipe {de}–{ate}",
     "ui.rota.leg.deflexao": "Deflection at node {n} (not used by the bend model)",
     "ui.des.titulo_rota": "{linha} — isometric",
+    "ui.des.titulo_rota_3d": "{linha} — 3D view",
     "ui.graf.tipo.rota": "Route: loss per component",
     "ui.graf.sem_rota": "Select a calculated route analysis to see the loss of each component.",
     "ui.graf.rota_linha": "{item}: {valor}",
@@ -658,7 +659,31 @@ TEXTOS: dict[str, str] = {
     "ui.des.riser.perfil": "Profile",
     "ui.des.riser.secao": "Cross-section",
     "ui.des.riser.sem_base": "The cross-section needs the base erosion analysis (its inner diameter D).",
+    "ui.des.riser.vista3d": "3D view",
+    "ui.des.rota.isometrico": "Isometric",
+    "ui.des.rota.vista3d": "3D view",
+    "ui.exportar.filtro_png": "PNG image (*.png)",
+    "ui.des3d.sem_opengl": "The 3D view needs OpenGL, which this screen does not offer. Choose the 2D drawing in the box "
+                           "next to the title: it and the legend show the same data.",
+    "ui.des3d.ajuda": "Drag to rotate; Ctrl + drag, or drag with the middle button, to move; the wheel zooms in and "
+                      "out. Fit view brings back the whole line, seen from the same direction as the isometric.",
+    "des3d.leg.d_rota": "Tube diameter drawn (inner diameter D of the base)",
+    "des3d.leg.d_riser_externo": "Tube diameter drawn (outer, over the layers)",
+    "des3d.leg.d_riser_d": "Tube diameter drawn (carcass inner diameter D: no layers given)",
+    "des3d.nota.sem_d": "Without the base erosion analysis (its diameter D), only the centre line is drawn.",
+    "des3d.nota.escala": "3D view in true scale: the tube has its real diameter. The centre line, in the same colour, "
+                         "keeps a fixed width on screen, so the line stays visible when the tube is too thin to see.",
+    "des3d.nota.rota_curvas": "Each bend is the arc of radius R·D tangent to its two straight runs (the node is where "
+                              "their centre lines meet), drawn in chords of at most {passo!r}°.",
+    "des3d.nota.nao_cabem": "The bend at node(s) {nos} does not fit between its neighbours with its own radius (the "
+                            "tangent R·D·tan(δ/2) is longer than the straight run): it is drawn as a corner. The "
+                            "calculation uses R as entered.",
+    "des3d.nota.marcas": "Welds, probes, the closed side of a blind tee and the reducer are drawn as marks of "
+                         "schematic size, in the colour of their calculated loss.",
+    "des3d.nota.riser_fundo": "Static catenary: the line lies in a vertical plane and the grid is the seabed, the "
+                              "horizontal plane through the TDP.",
     "ui.des.titulo_riser": "Flexible riser — profile",
+    "ui.des.titulo_riser_3d": "Flexible riser — 3D view",
     "ui.des.titulo_secao": "Flexible riser — cross-section",
     "ui.des.nota_arrastar_riser": "Drag a text or a dimension line to move it: a text stays tied to its point by a "
                                   "dashed line. Reset layout puts everything back. The layout is saved with the "
