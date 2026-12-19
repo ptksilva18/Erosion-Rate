@@ -19,6 +19,8 @@ from PyQt6.QtGui import (
     QColor,
     QIcon,
     QImage,
+    QKeyEvent,
+    QMouseEvent,
     QPageLayout,
     QPageSize,
     QPainter,
@@ -77,7 +79,12 @@ Linha = tuple[str, float | int | str | None, str, str | None]  # (a grandeza, o 
 
 
 class VistaDesenho(QGraphicsView):
-    """A vista que mantém o desenho inteiro à vista quando muda de tamanho."""
+    """A vista do desenho 2D. Enquanto ela está AJUSTADA (o ajuste inteiro foi o último a mexer nela: o desenho novo
+    ou o «Fit view»), mudar de tamanho refaz o ajuste e o desenho continua inteiro à vista. Depois de um gesto do
+    usuário que muda a vista — a roda (zoom), o arraste do fundo ou uma tecla que rola —, mudar de tamanho MANTÉM o
+    zoom e o ponto do centro (DES-ZOOM-REDIMENSIONAR, D-2026-12-19-8; antes, todo redimensionamento voltava ao
+    ajuste inteiro). Arrastar um texto ou uma cota não muda a vista: ela continua ajustada. O «Fit view» volta ao
+    ajuste inteiro e à vista ajustada, como na vista 3D (D-2026-12-19-5, leitura 8)."""
 
     def __init__(self, cena: QGraphicsScene, parent: QWidget | None = None) -> None:
         super().__init__(cena, parent)
@@ -91,13 +98,38 @@ class VistaDesenho(QGraphicsView):
         # num tubo de 100 mm) se vê de perto sem sair da escala
         self.setTransformationAnchor(QGraphicsView.ViewportAnchor.AnchorUnderMouse)
         self.setDragMode(QGraphicsView.DragMode.ScrollHandDrag)
+        # com o zoom do usuário, mudar de tamanho guarda o ponto do CENTRO da vista (o padrão do Qt guardava o canto)
+        self.setResizeAnchor(QGraphicsView.ViewportAnchor.AnchorViewCenter)
+        self.ajustada = False
+        self._antes_do_gesto: tuple | None = None
+
+    def _posicao(self) -> tuple:
+        """O que define a vista: a rolagem e a transformação (o zoom)."""
+        return self.horizontalScrollBar().value(), self.verticalScrollBar().value(), self.transform()
 
     def wheelEvent(self, evento: QWheelEvent) -> None:  # noqa: N802 (nome do Qt)
         passos = evento.angleDelta().y() / 120.0
         if passos:
             fator = FATOR_ZOOM ** passos
             self.scale(fator, fator)
+            self.ajustada = False
         evento.accept()
+
+    def mousePressEvent(self, evento: QMouseEvent) -> None:  # noqa: N802 (nome do Qt)
+        self._antes_do_gesto = self._posicao()
+        super().mousePressEvent(evento)
+
+    def mouseReleaseEvent(self, evento: QMouseEvent) -> None:  # noqa: N802 (nome do Qt)
+        super().mouseReleaseEvent(evento)
+        if self._antes_do_gesto is not None and self._posicao() != self._antes_do_gesto:
+            self.ajustada = False   # o fundo arrastado moveu a vista (um texto arrastado não move)
+        self._antes_do_gesto = None
+
+    def keyPressEvent(self, evento: QKeyEvent) -> None:  # noqa: N802 (nome do Qt)
+        antes = self._posicao()
+        super().keyPressEvent(evento)
+        if self._posicao() != antes:
+            self.ajustada = False
 
     def ajustar(self) -> None:
         caixa = self.scene().itemsBoundingRect()
@@ -109,10 +141,12 @@ class VistaDesenho(QGraphicsView):
         lado = ESPACO_ARRASTE * max(caixa.width(), caixa.height())
         self.setSceneRect(caixa.adjusted(-lado, -lado, lado, lado))
         self.fitInView(caixa.adjusted(-folga, -folga, folga, folga), Qt.AspectRatioMode.KeepAspectRatio)
+        self.ajustada = True
 
     def resizeEvent(self, evento: QResizeEvent) -> None:  # noqa: N802 (nome do Qt)
-        super().resizeEvent(evento)
-        self.ajustar()
+        super().resizeEvent(evento)   # sem ajuste: o centro fica (setResizeAnchor) e o zoom também
+        if self.ajustada:
+            self.ajustar()
 
 
 class PilhaVisivel(QStackedWidget):
