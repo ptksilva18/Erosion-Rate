@@ -129,4 +129,8 @@ em português na organização ISO (D-2026-12-20-2, fecha `MANUAIS-ORGANIZACAO`)
 figura, tabela e fórmula numerada e citada, o cabeçalho de página no Word e no PDF, a régua da organização; as
 capturas corrigidas pelo print do dono e os diagramas do técnico como mapas mentais; e as linhas do SVG exportado
 na escala do desenho, que sumiam no Word e no PDF (`gui/desenhos/svg_traco.py`, BUGS.md §27)
-(`docs/handoffs/HANDOFF_2026-12-20_manuais_iso.md`, o mais recente).
+(`docs/handoffs/HANDOFF_2026-12-20_manuais_iso.md`; o roteiro todo OK, as 8 leituras das D-2026-12-20-1 e -2
+confirmadas; publicada, GitHub `e1a48d6`); por cima, os manuais em inglês (D-2026-12-20-3, fecha `MANUAIS-EN`):
+`docs/manual/en/` na mesma organização ISO, com as figuras e as capturas da tela em inglês e a régua que confere o
+inglês contra o português (BUGS.md §28); e o menu Help → User manual / Technical manual, que abre o PDF na língua da
+tela (`gui/ajuda.py`; o espanhol abre o inglês) (`docs/handoffs/HANDOFF_2026-12-20_manuais_en.md`, o mais recente).

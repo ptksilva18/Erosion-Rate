@@ -4,6 +4,11 @@
 > números ficam nas sessões (`docs/sessions/`).
 
 ## 2026-12-20
+- Os manuais em inglês (D-2026-12-20-3): `docs/manual/en/MANUAL_USUARIO` e `MANUAL_TECNICO` em Markdown, Word e PDF,
+  na mesma organização ISO dos de português, com as figuras e as capturas da tela em inglês; a régua confere que o
+  inglês acompanha o português (as mesmas seções, figuras, tabelas e fórmulas nos mesmos números). O menu Help
+  ganha User manual e Technical manual, que abrem o PDF na língua da tela (o espanhol abre o inglês). Nenhum número
+  mudou (MODEL_VERSION 2).
 - O desenho exportado em SVG pela aba Model (BUGS.md §27): a espessura de cada linha escrita na escala do desenho;
   antes o Word e o PDF dos manuais (e todo leitor que ignora o `non-scaling-stroke`) sumiam com as linhas do perfil
   do riser, do isométrico e do choke e engrossavam as dos componentes. Nenhum número mudou (MODEL_VERSION 2).

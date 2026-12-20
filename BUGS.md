@@ -1198,3 +1198,23 @@ deu PROVA (63 vigiados: 2 mudados — `core/analises.py`, `core/geometria/primit
   `arquivos/vigia/isca_traco/log.txt`); `gui/desenhos/vista_modelo.py` 090e7d9c…8cc8.
 - **Nos manuais**: as figuras refeitas por `scripts/manual_figuras.py`; o PDF conferido página a página (o perfil do
   riser, o isométrico, os componentes e o corte do choke com as linhas).
+
+## §28 — 2026-12-20 — a régua das equações do manual técnico só achava o anexo em português
+
+- **O que se viu** (a etapa 2, o primeiro manual técnico em inglês): `test_cada_equacao_escrita_no_corpo[en]` caiu
+  com `assert 0 == 1` no `texto.count("\n" + CAPITULO_MATRIZ)` (`arquivos/vigia/en_manuais2/log.txt`).
+- **A causa**: `tests/unit/test_manuais.py`, `CAPITULO_MATRIZ = "## Anex"`, com o comentário «"## Anexo A
+  (informativo) …" / "## Annex A (informative) …"»; mas «Annex» começa «Ann», e «## Anex» só casa com o português. A
+  régua não deixava passar nada errado (caía), mas não servia ao inglês que o comentário prometia.
+- **O conserto** (o commit dos manuais em inglês): `CAPITULO_MATRIZ` é a expressão `^## (?:Anexo|Annex) [A-Z] ` e a
+  régua exige exatamente um anexo assim e lê o corpo até ele.
+- **A régua nova** no mesmo commit: `test_manual_em_ingles_acompanha_o_portugues[MANUAL_TECNICO, MANUAL_USUARIO]`
+  confere que o inglês tem as mesmas seções e subseções, as mesmas figuras, tabelas e fórmulas nos mesmos números e
+  na mesma ordem, as mesmas imagens (cada uma da pasta da sua língua) e, no técnico, as mesmas funções e réguas nas
+  três matrizes do Anexo A. As outras réguas já liam as duas línguas, mas cada uma sozinha: um manual mudado numa
+  língua só passava.
+- **As iscas**, UMA vez cada e desfeitas por cópia (sha256 `e67b2f59…9f65` do `docs/manual/en/MANUAL_TECNICO.md`
+  conferido depois de cada uma): (1) o `[Eq. 4.37]` da fórmula (12.17) do inglês trocado → a régua das equações CAI
+  com `['4.37']` (`arquivos/vigia/en_isca/log.txt`); (2) a função da linha 4.29 da Tabela A.1 do inglês trocada por
+  outra que existe (`curva.angulo_impacto`) → a régua nova CAI em `equacoes` e a das funções passa
+  (`arquivos/vigia/en_par_isca/log.txt`): só a régua nova pegava a diferença.

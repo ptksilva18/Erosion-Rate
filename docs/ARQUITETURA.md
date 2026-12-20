@@ -73,6 +73,10 @@
   Export… (UTF-8, tabulação, LF) e Clear; clicar numa linha com origem seleciona a análise. Os avisos de UM
   cálculo saem cada um UMA vez. Os textos de aviso e de erro levam `{x!r}` (sem `:g`; régua `test_idiomas.py`) e o
   tradutor os escreve com as casas da tela; a linha guarda o texto exato (Copy, Export e a dica).
+- **Help** (D-2026-12-20-3): User manual e Technical manual abrem o PDF em `docs/manual/<língua>/` na língua da tela
+  (`gui/ajuda.py`: `caminho_manual`; o espanhol abre o inglês) pelo leitor de PDF do sistema
+  (`QDesktopServices.openUrl`, guardado em `MainWindow.abrir_url` para as réguas trocarem); sem o arquivo ou sem
+  leitor, o erro vai ao Messages; depois, About.
   Cada linha é guardada como chave e campos (`gui/widgets/textos.py`: `Chave`, `Lista`, `NomeAnalise`, o nome da
   hora da mensagem) e se escreve de novo quando a língua muda; só o texto de fora (o erro do sistema operacional)
   fica como veio. As colunas da hora, da gravidade e da origem nascem na largura do texto e se arrastam; o duplo

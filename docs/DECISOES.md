@@ -769,3 +769,41 @@
 - **Muda**: a leitura 1 da D-2026-12-20-1 fica na forma da leitura 4 acima (a «revisão» do cabeçalho é a edição com
   a data). O débito `MANUAIS-ORGANIZACAO` fecha com os manuais em português; o `MANUAIS-EN` leva a organização ao
   inglês (a régua da organização já conhece os títulos em inglês).
+
+## D-2026-12-20-3 — os manuais em inglês e o menu Help
+
+- **O contexto**: a etapa 2 dos manuais (D-2026-12-19-10, `MANUAIS-EN`), na organização ISO dos de português
+  (D-2026-12-20-1 e -2), com o menu Help da leitura 4 da D-2026-12-19-10 na forma da D-2026-12-19-11 (o PDF local).
+- **A palavra do dono** (na letra): «apenas em portugues e ingles os manuais» (2026-12-19 20:23 UTC); depois do push
+  dos manuais em português na organização ISO, a etapa seguiu sem palavra nova (2026-12-20 21:09 UTC, «MANDA O PUSH,
+  MELHOR»; a ordem dele de 2026-12-19: os manuais, depois o CFD).
+- **A decisão**:
+  1. `docs/manual/en/MANUAL_USUARIO.md` e `MANUAL_TECNICO.md`, com o Word e o PDF pelo `scripts/manual_word.py`, as
+     figuras e as capturas da tela em inglês pelo `scripts/manual_figuras.py` (`figuras/en/`, `capturas/en/`) e o
+     Anexo A do manual do usuário gerado dos textos da tela em inglês.
+  2. **Help → User manual** e **Help → Technical manual** (`gui/ajuda.py`, `MainWindow.abrir_manual`): o PDF do
+     manual na língua da tela, aberto pelo leitor de PDF do sistema; o separador e o **About** embaixo.
+  3. A régua nova `test_manual_em_ingles_acompanha_o_portugues` (BUGS.md §28) e a régua do menu
+     (`tests/unit/test_menu_ajuda.py`).
+- **As leituras do programa — W5, a confirmar** (na Parte F do roteiro
+  `docs/sessions/ROTEIRO_VALIDACAO_UI_2026-12-20_manuais_en.md`):
+  1. Cada manual em inglês é a **Edição 1** («Edition 1 — 2026-12-20»), dita no Prefácio a versão em inglês da edição
+     2 do português: as mesmas seções, subseções, figuras, tabelas e fórmulas, com os mesmos números. As 74 fórmulas
+     em bloco e as 376 na linha do técnico são as do português, na mesma ordem, a menos das palavras traduzidas dentro
+     delas (`[mm/ano]` → `[mm/year]`, «ou» → «or» etc.), e os números do texto são os mesmos (conferido por
+     `arquivos/261220_compara_formulas_pt_en.py`).
+  2. Os subscritos de palavra das fórmulas vão em inglês: $t_{year}$, $t_{strip}$, $t_{life}$, $e_{allow}$,
+     $GF_{\text{carcass}}$, $E^{\text{bend}}$ (no português, $t_{ano}$, $t_{fita}$, $t_{vida}$, $e_{adm}$,
+     $GF_{\text{carcaça}}$, $E^{\text{curva}}$); os nomes do código (as chaves, os módulos, as funções) ficam como
+     estão, em português.
+  3. Os nomes da tela são os da tela em inglês (os textos de `idiomas/en.py`), na grafia britânica que a tela já usa
+     («colour», «metres»); as citações entre «» como na tela em inglês. A norma é citada como no português
+     («DNV-RP-O501, 4.7», «Appendix E», «Table 4-1»); as seções deste manual, «Clause N» e «see N.M», como nas
+     Diretivas ISO/IEC em inglês.
+  4. O menu Help abre o PDF local (`docs/manual/<língua>/MANUAL_*.pdf`, a pasta ao lado do programa), não a página do
+     GitHub: o manual aberto é o da versão instalada, e abre sem rede. A tela em português abre o português; em
+     inglês e em espanhol, o inglês (não há manual em espanhol).
+  5. Sem o PDF, o Messages diz «The manual file {caminho} was not found. …» (o erro); com o PDF mas sem um leitor que o abra (o sistema
+     recusa), «The system could not open {caminho}: is a PDF reader installed?»; aberto, a linha de log «Manual
+     opened: {caminho}.». Nenhuma janela de aviso aparece.
+- **Muda**: fecha o débito `MANUAIS-EN`; a partir daqui, mudar um manual é mudar os dois (a régua nova cai com um só).
