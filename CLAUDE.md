@@ -119,5 +119,9 @@ projeto de exemplo, os desenhos e os gráficos SVG e as capturas PNG gerados por
 `tests/unit/test_manuais.py`; e o desenho exportado em SVG e PDF com os textos das cotas, sem texto cortado na
 borda (BUGS.md §25, `VistaModelo.area_exportada`); por cima, os manuais em Word e em PDF (D-2026-12-19-11): o
 .docx com cada equação nativa do Word e o PDF pelo XeLaTeX, gerados do Markdown por `scripts/manual_word.py` (só na
-nuvem ou no Linux) e conferidos pela régua (`docs/handoffs/HANDOFF_2026-12-19_manuais.md`, o mais recente; o inglês
-e o menu Help na etapa 2, `MANUAIS-EN`).
+nuvem ou no Linux) e conferidos pela régua (`docs/handoffs/HANDOFF_2026-12-19_manuais.md`; o roteiro todo OK, as 8
+leituras das D-2026-12-19-10 e -11 confirmadas); 2026-12-20 — o ensaio do push caiu no Windows em 2 réguas do PDF
+exportado: lá o processo das réguas não tem fonte (BUGS.md §26); a régua exporta o PDF na plataforma nativa num
+processo à parte; e o pedido do dono de organizar os manuais no estilo das Diretivas ISO/IEC, Parte 2
+(D-2026-12-20-1, `MANUAIS-ORGANIZACAO`), junto com o inglês e o menu Help na etapa 2 (`MANUAIS-EN`)
+(`docs/handoffs/HANDOFF_2026-12-20_fonte_windows.md`, o mais recente).

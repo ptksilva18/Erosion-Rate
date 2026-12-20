@@ -3,6 +3,12 @@
 > O registro público: uma linha por frente que entrou, no commit de docs que acompanha o código. A narrativa e os
 > números ficam nas sessões (`docs/sessions/`).
 
+## 2026-12-20
+- A régua do desenho exportado em PDF no Windows (BUGS.md §26): o processo das réguas lá não tem fonte nenhuma, e o
+  PDF dele saía sem texto; a régua passa a exportar o mesmo desenho na plataforma nativa num processo à parte e a
+  medi-lo. O programa não muda (o PDF exportado no Windows sempre teve o texto). As leituras das D-2026-12-19-10 e
+  -11 confirmadas pelo dono; a organização dos manuais num padrão normativo (D-2026-12-20-1) vem na etapa 2.
+
 ## 2026-12-19
 - Os manuais em Word e em PDF (D-2026-12-19-11): `docs/manual/pt/MANUAL_USUARIO.docx`/`.pdf` e
   `MANUAL_TECNICO.docx`/`.pdf`, gerados do Markdown por `scripts/manual_word.py`; no Word cada equação é uma equação

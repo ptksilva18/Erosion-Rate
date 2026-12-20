@@ -642,7 +642,9 @@
      equação da norma (3.1 a 3.4, 4.1 a 4.63) tem a sua linha e aparece no corpo; cada função e cada régua das
      matrizes existe; o apêndice das mensagens e o projeto de exemplo são os que o script gera; nenhuma constante de
      tabela copiada; toda imagem e todo link interno existem.
-- **As leituras do programa — W5, a confirmar pelo dono**:
+- **As leituras do programa — CONFIRMADAS pelo dono** (as quatro marcadas «[ok ]» na Parte F do roteiro,
+  `docs/sessions/ROTEIRO_VALIDACAO_UI_2026-12-19_manuais-word_RESULTADO.md`, enviado pelo dono em 2026-12-20 11:03
+  UTC; a leitura 4 já na forma mudada pela D-2026-12-19-11):
   1. «Editáveis» = texto que se edita sem ferramenta especial: as equações em LaTeX dentro do Markdown (o GitHub as
      mostra formatadas; nenhuma equação em imagem), os diagramas em Mermaid, os desenhos e os gráficos em SVG com o
      texto como texto, gerados do próprio programa por `scripts/manual_figuras.py` a partir do projeto de exemplo
@@ -680,7 +682,9 @@
   3. A régua `tests/unit/test_manuais.py` confere que o Word e o PDF são os do Markdown atual (a impressão digital
      do texto e de cada imagem nas palavras-chave dos dois), que o Word tem cada equação como equação do Word e
      nenhum LaTeX em texto, e que cada figura e cada diagrama estão dentro do .docx.
-- **As leituras do programa — W5, a confirmar pelo dono**:
+- **As leituras do programa — CONFIRMADAS pelo dono** (as quatro marcadas «[ok ]» ou «[ ok]» na Parte F do roteiro,
+  `docs/sessions/ROTEIRO_VALIDACAO_UI_2026-12-19_manuais-word_RESULTADO.md`, 2026-12-20 11:03 UTC; a Parte D, o Word
+  e o PDF no PC dele, toda OK):
   1. O PDF é composto pelo XeLaTeX a partir do mesmo texto, e não convertido do .docx: o PDF pelo LibreOffice foi
      medido e recusado (o importador de equações dele mostrou «\(Eq. 4.4\)» e cortou a Eq. 3.3 em «F(α) = A ¿», com o
      OMML do .docx certo). O PDF e o Word têm o mesmo texto, as mesmas equações e as mesmas figuras; a paginação e a
@@ -695,3 +699,22 @@
      mudou (a ida e volta do Word confere as 450 equações contra o LaTeX).
 - **Muda**: a leitura 4 da D-2026-12-19-10 (o menu Help, etapa 2) passa a abrir o PDF local na língua da tela (o
   espanhol abre o inglês); a página do GitHub fica como o lugar do Markdown.
+
+## D-2026-12-20-1 — os manuais organizados num padrão normativo (o estilo das Diretivas ISO/IEC, Parte 2)
+
+- **O contexto**: depois de ler os manuais da D-2026-12-19-11 no Word e no PDF, o dono pediu outra organização.
+- **A palavra do dono** (na letra, 2026-12-20 10:56 UTC): «senti falta de uma organização nos documentos, algumas
+  imagens sairam com erros na hora do print, as imagens eu ajusto, mas a organização precisa melhorar, referenciar
+  tabelas, figuras equações, de forma profissional, seguindo um padrão normativo, cabeça. vamos fazer o push e avançar,
+  fazemos isso junto com o próximo passo». À pergunta «Qual padrão normativo usar para organizar os manuais no próximo
+  passo?», a escolha (10:56 UTC): «Estilo ISO (Diretivas ISO/IEC 2)» — «Seções numeradas, Figura N, Tabela N e Eq.
+  (N.n) com remissão, cabeçalho com título e revisão; o mesmo padrão serve ao pt e ao en.»
+- **A decisão**: os dois manuais, em português e em inglês, passam a seguir a organização das Diretivas ISO/IEC,
+  Parte 2: as secções numeradas; cada figura, tabela e equação numerada e com legenda, e citada no texto pelo número
+  (a remissão); o cabeçalho com o título e a revisão. Entra junto com a etapa 2 (`MANUAIS-EN`), antes da tradução; o
+  débito `MANUAIS-ORGANIZACAO` até lá. O push dos manuais como estão vai antes, a pedido do dono.
+- **As leituras do programa — W5, a confirmar pelo dono**:
+  1. «cabeça» lido como o cabeçalho de página (o título do manual e a revisão).
+  2. «as imagens eu ajusto»: as figuras e as capturas saem do programa por `scripts/manual_figuras.py`; um ajuste
+     feito à mão no arquivo se perde na próxima geração. As imagens com erro que o dono apontar são corrigidas no
+     gerador (ou no programa, se o erro for dele).

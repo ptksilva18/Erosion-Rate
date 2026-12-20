@@ -8,7 +8,12 @@
 
 ## O placar
 
-2026-12-19 (os manuais em português e o desenho exportado com os textos, BUGS.md §25, D-2026-12-19-10) · `abertos =
+2026-12-20 (a régua do PDF no Windows sem fonte, BUGS.md §26, e a organização dos manuais pedida, D-2026-12-20-1) ·
+`abertos = 15 (A:0 B:0 C:2 D:3 E:3 F:7) | fechados = 12 | sem data de medição = 0` — 13 + 2 nascidos
+(`MANUAIS-ORGANIZACAO`, `REGUA-FONTE-WINDOWS`) − 0 fechados = 15 (a régua do PDF que caía no Windows nasceu e fechou
+na sessão).
+
+Antes: 2026-12-19 (os manuais em português e o desenho exportado com os textos, BUGS.md §25, D-2026-12-19-10) · `abertos =
 13 (A:0 B:0 C:2 D:1 E:3 F:7) | fechados = 12 | sem data de medição = 0` — 12 + 1 nascido (`MANUAIS-EN`) − 0
 fechados = 13 (o SVG e o PDF sem texto, o texto cortado na borda e os comentários escondidos dos marcadores e dos
 SVG, BUGS.md §25, nasceram e fecharam na sessão).
@@ -81,6 +86,8 @@ o número da descrição (vazia ⇒ conta como «sem data»).
 | `CHOKE-GEOMETRIA` | F | 2026-12-19 | 2026-12-19 | o corte e a vista 3D do choke são um ESQUEMA de choke de gaiola, sem escala e sem cota (D-2026-12-19-9, leituras 1 a 3): a análise não pede o diâmetro da gaiola, as janelas, o curso do obturador nem o corpo; essas entradas entram com o CFD do choke (a F5 do plano da fase CFD) | `core/geometria/choke_corte.py`, `core/geometria/choke_3d.py` | §24 |
 | `DES-EROSAO-ENTRADA-INVALIDA` | C | 2026-12-19 | 2026-12-19 | uma análise de EROSÃO com entradas que não valem (um arquivo editado à mão, `{"componente": "xyz"}`) faz as abas Model e Charts dizerem «No erosion analysis selected», com ela selecionada; o Messages e o Properties dizem o erro (`arquivos/261219_mede_erosao_entrada_invalida.py`) | `gui/main.py` (`_mostrar_vistas`, o ramo da erosão) | §24 |
 | `MANUAIS-EN` | F | 2026-12-19 | 2026-12-19 | a etapa 2 dos manuais (D-2026-12-19-10): o manual do usuário e o técnico em inglês (`docs/manual/en/`, as figuras e as capturas em inglês pelo script, o Word e o PDF pelo `scripts/manual_word.py` — D-2026-12-19-11) e o menu Help → User manual / Technical manual (o PDF local na língua da tela; o espanhol abre o inglês); hoje há só os dois em português (Markdown, Word e PDF) e o Help só com About | `docs/manual/MANUAL.md`, `gui/main.py` (`_menus`) | §25 |
+| `MANUAIS-ORGANIZACAO` | D | 2026-12-20 | 2026-12-20 | os manuais (Markdown, Word e PDF) não seguem um padrão normativo (D-2026-12-20-1): as figuras, as tabelas e as equações sem número próprio nem remissão no texto (as equações citam o número da norma), sem cabeçalho de página; o pedido é o estilo das Diretivas ISO/IEC, Parte 2, nos dois idiomas, junto com a etapa 2 | `docs/manual/pt/MANUAL_USUARIO.md`, `docs/manual/pt/MANUAL_TECNICO.md`, `scripts/manual_word.py` | §26 |
+| `REGUA-FONTE-WINDOWS` | D | 2026-12-20 | 2026-12-20 | no Windows o processo das réguas (plataforma `offscreen`) não tem fonte nenhuma («Cannot find font directory …/Qt6/lib/fonts», a família real vazia): as réguas que medem texto (larguras das colunas, textos que não cortam, a borda do desenho exportado) provam o Windows só com a fonte de caixa; a do PDF exporta na plataforma nativa num processo à parte | `tests/conftest.py`, `tests/harness_janelas.py` | §26 |
 | `NORMA-TAB-4-4` | F | 2026-12-17 | 2026-12-17 | Tabela 4-4 (respostas anormais de choke e causas) não implementada — é qualitativa | — | §2.1 |
 | `NORMA-SECAO-2` | F | 2026-12-17 | 2026-12-17 | a secção 2 (gestão de areia) não implementada — é qualitativa | — | §2.1 |
 | `NORMA-APENDICE-C` | F | 2026-12-17 | 2026-12-17 | o Apêndice C (CFD) fora do escopo desta frente | — | §2.1 |

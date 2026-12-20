@@ -1129,3 +1129,39 @@ deu PROVA (63 vigiados: 2 mudados — `core/analises.py`, `core/geometria/primit
   gráficos.
 - **Os números**: `SUITE: PASS passed=553` (528 + 10 + 15); a catraca OK (70 vigiados, nenhum mudado); a varredura
   LIMPA (274 arquivos).
+
+## §26 — 2026-12-20 — a régua do PDF exportado caiu no Windows: o processo das réguas sem nenhuma fonte
+
+- **O que se mediu** (no PC do dono, 2026-12-20 ~10:58 UTC, sobre `c7a57ce`): o ensaio do `scripts/push_gate.ps1`
+  deu `SUITE: FAIL passed=555 failed=2 errors=0 skipped=2` e RECUSOU o push (o GitHub ficou em `2a2ab46`); as duas:
+  `test_exportar_desenho.py::test_pdf_com_texto_legivel[curva]` e `[rota]`, «AssertionError: o PDF não tem texto».
+  O diagnóstico `arquivos/261220_diag_pdf.py` (a curva exportada em PDF), rodado pelo dono: na plataforma nativa
+  (`windows`, Qt 6.12.0, PyQt 6.12.1) a fonte real é «Segoe UI», o PDF embute `SegoeUI-0-400` (`/FontFile2`) e o
+  conteúdo tem 3 `BT` e `/F11 12 Tf` com a escala 0.75 (9 pt, como no Linux); na plataforma `offscreen` (a das
+  réguas) o Qt diz «QFontDatabase: Cannot find font directory …/PyQt6/Qt6/lib/fonts. Note that Qt no longer ships
+  fonts», a família real sai vazia (`''`, −0.75 pt), o PDF não tem `BaseFont` nem `Tf` e os textos viram 3 caixas
+  preenchidas (`f`).
+- **A causa**: no Windows a plataforma `offscreen` não usa o banco de fontes do sistema; procura as fontes na pasta
+  `lib/fonts` do Qt, que o Qt não traz. No Linux o `offscreen` usa o fontconfig e acha as fontes. O programa está
+  certo (o PDF de verdade tem o texto); a régua media, no Windows, um processo sem fonte. A régua nasceu na §25 e o
+  Windows a rodou pela primeira vez nesse pacote. O RESULTADO do roteiro marcou «ok» a linha esperada
+  `SUITE: PASS passed=557` da corrida `arquivos\vigia\roteiro_manuais`; a última linha dela, no PC do dono, está a
+  conferir (o ensaio do push, no mesmo PC e no mesmo commit, deu as 2 quedas).
+- **O conserto** (o commit das réguas): `test_pdf_com_texto_legivel` confere se o processo tem fonte
+  (`_sem_fonte`: a família real do texto da cena vazia); sem fonte, exporta o MESMO desenho num processo à parte na
+  plataforma nativa (`exportar_pdf_nativo`, a variável `QT_QPA_PLATFORM` das réguas tirada do ambiente) e mede o PDF
+  dele aqui, com a mesma conta. O filho recusa se nem a plataforma nativa tiver fonte. A régua não é pulada em
+  nenhum sistema. No Linux o ramo não roda (o processo tem fonte).
+- **A prova do ramo no Linux** (M2, `arquivos/261220_forca_nativo.py` e `.txt`): o pai forçado a «sem fonte», o
+  filho no Xvfb (plataforma `xcb`) → `plataforma xcb`, «curva: escala 0.75, fontes [12.0] → 9.0 pt», «rota: … 9.0
+  pt», 2 passed.
+- **A isca**, UMA vez e desfeita por cópia (sha256 conferido): o filho sem o `vista.exportar` → 2 CAEM com o ramo
+  forçado (`AssertionError: (0, 'plataforma xcb …`; `arquivos/261220_isca_nativo.txt`),
+  `tests/unit/test_exportar_desenho.py` 656e0a61…aa59.
+- **O que fica** (`REGUA-FONTE-WINDOWS`): as outras réguas que medem texto rodam no Windows sem fonte (as caixas
+  têm o tamanho da fonte pedida, não o da fonte de verdade): as larguras das colunas, os textos que não cortam e a
+  borda branca do desenho exportado provam o Windows só com a fonte de caixa. Dar ao `offscreen` do Windows as
+  fontes do sistema (`QT_QPA_FONTDIR`) mudaria a medida de todas elas de uma vez; fica para uma sessão com o
+  Windows à mão.
+- **Os números**: `SUITE: PASS passed=559` no Linux; a catraca OK (70 vigiados, nenhum mudado). No Windows, 557 + 2
+  pulados esperados.
