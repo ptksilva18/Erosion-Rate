@@ -147,7 +147,8 @@ especificação de dutos flexíveis, e a seção é só desenho.
   **Idioma** e **Casas decimais**, Seção 9) · **Ferramentas** (*Tools*: **Nova análise de erosão…**, **Nova
   análise de abertura mínima de choke…**, **Nova análise de rota…**, **Nova análise de riser flexível…** e a
   **Janela de exemplo…**, a janela-modelo da forma das janelas do programa, para quem o desenvolve) · **Ajuda**
-  (*Help*: **Sobre**). A barra de ferramentas repete Novo, Abrir, Salvar e Salvar como, com ícones (passe o mouse
+  (*Help*: **Manual do usuário** e **Manual técnico** abrem o PDF do manual na língua da tela, no leitor de PDF do
+  sistema — a tela em espanhol abre o manual em inglês; **Sobre**). A barra de ferramentas repete Novo, Abrir, Salvar e Salvar como, com ícones (passe o mouse
   para ver o nome). O título da janela mostra o nome do projeto; um **\*** depois do nome quer dizer que há
   alterações não salvas.
 - **Painel Projeto** (*Project*, à esquerda): o projeto e as suas **análises**, uma por linha, com o nome e o

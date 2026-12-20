@@ -17,6 +17,8 @@ TEXTOS: dict[str, str] = {
     "ui.acao.salvar_como": "Save &As…",
     "ui.acao.sair": "E&xit",
     "ui.acao.sobre": "&About",
+    "ui.acao.manual_usuario": "&User manual",
+    "ui.acao.manual_tecnico": "&Technical manual",
     "ui.acao.exemplo": "Example dialog…",
     "ui.acao.erosao": "New erosion analysis…",
     "ui.acao.choke": "New minimum choke opening analysis…",
@@ -62,6 +64,10 @@ TEXTOS: dict[str, str] = {
     "ui.log.apagar_recusado": "{nome} cannot be deleted because other analyses depend on it: {dependentes}. "
                               "Delete those first.",
     "ui.log.nao_guardado": "The inputs were not kept: {erro}",
+    "ui.log.manual_aberto": "Manual opened: {caminho}.",
+    "ui.log.manual_ausente": "The manual file {caminho} was not found. The manuals come with the program, in "
+                             "docs/manual/.",
+    "ui.log.manual_nao_abriu": "The system could not open {caminho}: is a PDF reader installed?",
     "ui.dlg.renomear_titulo": "Rename analysis",
     "ui.dlg.renomear_texto": "Name (leave empty for the automatic name):",
     "ui.dlg.apagar_titulo": "Delete analysis",

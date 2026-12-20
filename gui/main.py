@@ -32,8 +32,8 @@ import json
 import sys
 from pathlib import Path
 
-from PyQt6.QtCore import QByteArray, QPoint, QSettings, QSize, Qt
-from PyQt6.QtGui import QAction, QActionGroup, QCloseEvent, QGuiApplication, QKeySequence
+from PyQt6.QtCore import QByteArray, QPoint, QSettings, QSize, Qt, QUrl
+from PyQt6.QtGui import QAction, QActionGroup, QCloseEvent, QDesktopServices, QGuiApplication, QKeySequence
 from PyQt6.QtWidgets import (
     QApplication,
     QComboBox,
@@ -67,6 +67,7 @@ from core.geometria import rota as rota_geo
 from core.projeto import EXTENSAO, FORMATO, ErroProjeto, Projeto, carregar, salvar
 from core.projeto import texto as texto_projeto
 from core.versao_modelo import MODEL_VERSION
+from gui import ajuda
 from gui.desenhos.vista_modelo import VistaModelo
 from gui.dialogs.choke import JanelaChoke
 from gui.dialogs.erosao import JanelaErosao
@@ -196,6 +197,9 @@ class MainWindow(QMainWindow):
         self._chave_vistas: tuple | None = None  # o que o Model e o Charts mostram (para não refazer à toa)
         self.itens: dict[str, QTreeWidgetItem] = {}
         self._salvo = texto_projeto(self.projeto)  # o texto da última gravação: alterado = diferente dele
+        # o menu Help: a pasta dos manuais e quem abre o PDF (o leitor do sistema); as réguas trocam os dois
+        self.pasta_manuais = ajuda.PASTA_MANUAIS
+        self.abrir_url = QDesktopServices.openUrl
         self.setMinimumSize(MINIMO_PRINCIPAL)
         self.setDockOptions(
             QMainWindow.DockOption.AnimatedDocks
@@ -334,7 +338,12 @@ class MainWindow(QMainWindow):
         self.menu_ferramentas.addAction(self.acao_riser)
         self.menu_ferramentas.addAction(self.acao_exemplo)
         self.menu_ajuda = barra.addMenu("")
+        self.acao_manual_usuario = self._acao(lambda: self.abrir_manual(ajuda.USUARIO))
+        self.acao_manual_tecnico = self._acao(lambda: self.abrir_manual(ajuda.TECNICO))
         self.acao_sobre = self._acao(self.sobre)
+        self.menu_ajuda.addAction(self.acao_manual_usuario)
+        self.menu_ajuda.addAction(self.acao_manual_tecnico)
+        self.menu_ajuda.addSeparator()
         self.menu_ajuda.addAction(self.acao_sobre)
         ferramentas_barra = self.addToolBar("Main")
         ferramentas_barra.setObjectName("toolbar_main")
@@ -360,6 +369,8 @@ class MainWindow(QMainWindow):
                             (self.acao_choke, "ui.acao.choke"), (self.acao_rota, "ui.acao.rota"),
                             (self.acao_riser, "ui.acao.riser"),
                             (self.acao_exemplo, "ui.acao.exemplo"), (self.acao_sobre, "ui.acao.sobre"),
+                            (self.acao_manual_usuario, "ui.acao.manual_usuario"),
+                            (self.acao_manual_tecnico, "ui.acao.manual_tecnico"),
                             (self.acao_editar, "ui.acao.editar"), (self.acao_recalcular, "ui.acao.recalcular"),
                             (self.acao_duplicar, "ui.acao.duplicar"), (self.acao_renomear, "ui.acao.renomear"),
                             (self.acao_apagar, "ui.acao.apagar")):
@@ -1318,6 +1329,19 @@ class MainWindow(QMainWindow):
     def abrir_exemplo(self) -> None:
         self.dialogo_aberto = JanelaExemplo(self)
         self.dialogo_aberto.open()  # modal sem bloquear o laço de eventos (as réguas usam o mesmo caminho)
+
+    def abrir_manual(self, qual: str) -> bool:
+        """Help → User manual / Technical manual: o PDF do manual na língua da tela (o espanhol abre o inglês), no
+        leitor de PDF do sistema. Sem o arquivo, ou sem um leitor que o abra, o erro vai ao Messages."""
+        caminho = ajuda.caminho_manual(qual, self.t.lingua, self.pasta_manuais)
+        if not caminho.is_file():
+            self.mensagens.erro(tx.chave("ui.log.manual_ausente", caminho=caminho))
+            return False
+        if not self.abrir_url(QUrl.fromLocalFile(str(caminho))):
+            self.mensagens.erro(tx.chave("ui.log.manual_nao_abriu", caminho=caminho))
+            return False
+        self.mensagens.registrar(tx.chave("ui.log.manual_aberto", caminho=caminho))
+        return True
 
     def sobre(self) -> None:
         QMessageBox.about(self, self.t("ui.sobre.titulo"), self.t("ui.sobre.texto", nome=TITULO,

@@ -17,6 +17,8 @@ TEXTOS: dict[str, str] = {
     "ui.acao.salvar_como": "Guardar &como…",
     "ui.acao.sair": "&Salir",
     "ui.acao.sobre": "A&cerca de",
+    "ui.acao.manual_usuario": "Manual de &usuario",
+    "ui.acao.manual_tecnico": "Manual &técnico",
     "ui.acao.exemplo": "Ventana de ejemplo…",
     "ui.acao.erosao": "Nuevo análisis de erosión…",
     "ui.acao.choke": "Nuevo análisis de apertura mínima del estrangulador…",
@@ -63,6 +65,10 @@ TEXTOS: dict[str, str] = {
     "ui.log.apagar_recusado": "{nome} no se puede eliminar porque otros análisis dependen de él: {dependentes}. "
                               "Elimine esos primero.",
     "ui.log.nao_guardado": "Las entradas no se guardaron: {erro}",
+    "ui.log.manual_aberto": "Manual abierto: {caminho}.",
+    "ui.log.manual_ausente": "No se encontró el archivo del manual {caminho}. Los manuales vienen con el programa, "
+                             "en docs/manual/.",
+    "ui.log.manual_nao_abriu": "El sistema no pudo abrir {caminho}: ¿hay un lector de PDF instalado?",
     "ui.dlg.renomear_titulo": "Renombrar análisis",
     "ui.dlg.renomear_texto": "Nombre (vacío = el nombre automático):",
     "ui.dlg.apagar_titulo": "Eliminar análisis",
