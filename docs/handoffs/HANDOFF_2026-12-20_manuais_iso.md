@@ -10,12 +10,13 @@
 - O dono recebe `erosion-rate-2026-12-20-manuais-iso.bundle` (NOME NOVO, de `84ee49d`) com o roteiro
   `docs/sessions/ROTEIRO_VALIDACAO_UI_2026-12-20_manuais_iso.md` (o SVG exportado no Word, o Word e o PDF na
   organização ISO, 8 leituras W5).
-- A W5 das D-2026-12-20-1 (2) e -2 (6) espera a confirmação.
+- A W5 das D-2026-12-20-1 (2) e -2 (6) CONFIRMADA pelo dono (o RESULTADO do roteiro, todo OK, 21:08 UTC; Windows
+  567 passed + 2 skipped). A pedido dele («MANDA O PUSH, MELHOR», 21:09 UTC) o push saiu da nuvem, depois dos mesmos
+  portões do `scripts/push_gate.ps1` rodados no Linux; o PC dele traz o `main` do GitHub com `git pull --ff-only`.
 
 ## Próximo
 
-1. Ler o RESULTADO do dono (as linhas `SUITE:` copiadas por extenso) e as correções de conteúdo que ele pedir nos
-   manuais; aplicar no Markdown e refazer o Word e o PDF.
+1. As correções de conteúdo que o dono pedir nos manuais: aplicar no Markdown e refazer o Word e o PDF.
 2. A etapa 2 (`MANUAIS-EN`): os dois manuais em inglês na mesma organização (`docs/manual/en/`, as figuras e as
    capturas em inglês pelo script, `_FRENTE`/`_TRES_PRIMEIRAS`/`_BIBLIOGRAFIA` da régua já têm o inglês; o gerador
    precisa das legendas «Figure/Table» e «Edition», que ele já reconhece) e o menu Help com o PDF local.

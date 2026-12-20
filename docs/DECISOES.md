@@ -713,7 +713,9 @@
   Parte 2: as secções numeradas; cada figura, tabela e equação numerada e com legenda, e citada no texto pelo número
   (a remissão); o cabeçalho com o título e a revisão. Entra junto com a etapa 2 (`MANUAIS-EN`), antes da tradução; o
   débito `MANUAIS-ORGANIZACAO` até lá. O push dos manuais como estão vai antes, a pedido do dono.
-- **As leituras do programa — W5, a confirmar pelo dono**:
+- **As leituras do programa — CONFIRMADAS pelo dono** (as duas marcadas «[ok ]» na Parte F do roteiro,
+  `docs/sessions/ROTEIRO_VALIDACAO_UI_2026-12-20_manuais_iso_RESULTADO.md`, 2026-12-20 21:08 UTC; a 1 na forma da
+  leitura 4 da D-2026-12-20-2):
   1. «cabeça» lido como o cabeçalho de página (o título do manual e a revisão).
   2. «as imagens eu ajusto»: as figuras e as capturas saem do programa por `scripts/manual_figuras.py`; um ajuste
      feito à mão no arquivo se perde na próxima geração. As imagens com erro que o dono apontar são corrigidas no
@@ -730,7 +732,10 @@
 - **A decisão**: os dois manuais em português saem na organização ISO agora, com as imagens corrigidas, para o dono
   revisar antes do inglês (`MANUAIS-EN`, que nasce já nessa organização). As linhas que sumiam eram do programa: o SVG
   exportado (BUGS.md §27), corrigido no programa e não só nas figuras.
-- **As leituras do programa — W5, a confirmar pelo dono**:
+- **As leituras do programa — CONFIRMADAS pelo dono** (as seis marcadas «[ok ]» ou «[ok]» na Parte F do roteiro,
+  `docs/sessions/ROTEIRO_VALIDACAO_UI_2026-12-20_manuais_iso_RESULTADO.md`, 2026-12-20 21:08 UTC; as Partes A e D, o
+  SVG no Word e os manuais no Word e no PDF do PC dele, todas OK; a suíte do Windows
+  `SUITE: PASS passed=567 failed=0 errors=0 skipped=2` no `def77c3`, mandada às 21:09 UTC):
   1. «sem o azul da %, essa era a intenção mesmo?» lido como «não»: a captura da abertura mínima de choke (Figura 9
      do manual do usuário) é feita DEPOIS do Calcular, com a célula da faixa de operação destacada em azul na tabela
      de orientação; o script clica Calcular em toda janela de entrada antes da captura e recusa a janela sem
