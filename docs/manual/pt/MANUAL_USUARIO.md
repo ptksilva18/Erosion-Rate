@@ -1,32 +1,100 @@
-# Erosion Rate — manual do usuário
+# Erosion Rate — Manual do usuário
 
-> Este manual descreve o que a TELA mostra, com os nomes da tela em português (**Exibir → Idioma → Português**); na
-> primeira abertura a tela está em inglês, e o nome em inglês vem entre parênteses na primeira vez que aparece. As
-> equações, os métodos e de onde vem cada número estão no [manual técnico](MANUAL_TECNICO.md). Os desenhos e os
-> gráficos deste manual são SVG (texto editável) e as capturas de tela são PNG; todos saem do próprio programa pelo
-> `scripts/manual_figuras.py`, com o projeto de exemplo [`projeto_exemplo.json`](../exemplos/projeto_exemplo.json).
-> Cada frente que muda a tela atualiza o capítulo dela no mesmo commit de documentação. Este manual também sai em
-> Word (`MANUAL_USUARIO.docx`) e em PDF (`MANUAL_USUARIO.pdf`), gerados deste texto por `scripts/manual_word.py`.
+Edição 2 — 2026-12-20
 
 ## Sumário
 
-1. [Instalar e abrir o programa](#1-instalar-e-abrir-o-programa)
-2. [O projeto de exemplo, passo a passo](#2-o-projeto-de-exemplo-passo-a-passo)
-3. [A janela principal](#3-a-janela-principal)
-4. [As janelas de diálogo](#4-as-janelas-de-diálogo)
-5. [O arquivo do projeto](#5-o-arquivo-do-projeto)
-6. [A língua e as casas decimais](#6-a-língua-e-as-casas-decimais)
-7. [A análise de erosão](#7-a-análise-de-erosão-ferramentas--nova-análise-de-erosão)
-8. [A aba Modelo: o desenho do componente](#8-a-aba-modelo-o-desenho-do-componente)
-9. [A aba Gráficos](#9-a-aba-gráficos)
-10. [A abertura mínima de choke](#10-a-abertura-mínima-de-choke-ferramentas--nova-análise-de-abertura-mínima-de-choke)
-11. [A rota](#11-a-rota-ferramentas--nova-análise-de-rota)
-12. [O riser flexível](#12-o-riser-flexível-ferramentas--nova-análise-de-riser-flexível)
-13. [Os arquivos CSV](#13-os-arquivos-csv)
-14. [Exportar desenhos, gráficos e mensagens](#14-exportar-desenhos-gráficos-e-mensagens)
-- [Apêndice A — os avisos e os erros](#apêndice-a--os-avisos-e-os-erros)
+- [Prefácio](#prefácio)
+- [Introdução](#introdução)
+- [1 Escopo](#1-escopo)
+- [2 Referências normativas](#2-referências-normativas)
+- [3 Termos e definições](#3-termos-e-definições)
+- [4 Instalação e abertura](#4-instalação-e-abertura)
+- [5 Projeto de exemplo](#5-projeto-de-exemplo)
+- [6 Janela principal](#6-janela-principal)
+- [7 Janelas de diálogo](#7-janelas-de-diálogo)
+- [8 Arquivo do projeto](#8-arquivo-do-projeto)
+- [9 Língua e casas decimais](#9-língua-e-casas-decimais)
+- [10 Análise de erosão](#10-análise-de-erosão)
+- [11 Aba Modelo: desenho do componente](#11-aba-modelo-desenho-do-componente)
+- [12 Aba Gráficos](#12-aba-gráficos)
+- [13 Abertura mínima de choke](#13-abertura-mínima-de-choke)
+- [14 Rota](#14-rota)
+- [15 Riser flexível](#15-riser-flexível)
+- [16 Arquivos CSV](#16-arquivos-csv)
+- [17 Exportação de desenhos, gráficos e mensagens](#17-exportação-de-desenhos-gráficos-e-mensagens)
+- [Anexo A (informativo) Avisos e erros](#anexo-a-informativo-avisos-e-erros)
 
-## 1. Instalar e abrir o programa
+## Prefácio
+
+Este documento é o manual do usuário do Erosion Rate, o programa que calcula a taxa de erosão por partículas de areia
+em componentes de tubulação. Ele é mantido no mesmo repositório do código, e cada mudança da tela atualiza a seção
+dela no mesmo commit de documentação.
+
+Esta 2.ª edição cancela e substitui a 1.ª edição (2026-12-19), reorganizada no estilo das Diretivas ISO/IEC, Parte 2
+(D-2026-12-20-1). As mudanças em relação à edição anterior são:
+
+- as seções numeradas, com o escopo, as referências e os termos na frente, e os avisos e os erros num anexo;
+- cada figura e cada tabela numerada, com legenda, e citada no texto pelo número;
+- a janela da rota numa figura geral e em duas figuras de detalhe, a tabela dos nós e a dos resultados;
+- o cabeçalho de página com o título e a edição, no Word e no PDF.
+
+O Erosion Rate é um projeto independente; não é afiliado à DNV nem à API, nem endossado por elas.
+
+## Introdução
+
+### 0.1 Como ler este manual
+
+Este manual descreve o que a TELA mostra, com os nomes da tela em português (**Exibir → Idioma → Português**); na
+primeira abertura a tela está em inglês, e o nome em inglês vem entre parênteses na primeira vez que aparece. As
+equações, os métodos e de onde vem cada número estão no [manual técnico](MANUAL_TECNICO.md). Os desenhos e os
+gráficos deste manual são SVG (texto editável) e as capturas de tela são PNG; todos saem do próprio programa pelo
+`scripts/manual_figuras.py`, com o projeto de exemplo [`projeto_exemplo.json`](../exemplos/projeto_exemplo.json).
+Este manual também sai em Word (`MANUAL_USUARIO.docx`) e em PDF (`MANUAL_USUARIO.pdf`), gerados deste texto por
+`scripts/manual_word.py`.
+
+### 0.2 Numeração e remissões
+
+As seções deste manual são citadas pelo número: «Seção 12» é a seção 12 deste manual. As figuras e as tabelas são
+numeradas em sequência (Figura 1, Tabela 1) e, no anexo, com a letra dele (Tabela A.1); a legenda da figura vai
+embaixo dela, a da tabela em cima. Uma seção do manual técnico é citada com o nome dele, como em
+[manual técnico, Seção 20](MANUAL_TECNICO.md#20-validação).
+
+## 1 Escopo
+
+Este manual descreve o uso do Erosion Rate pela tela: a instalação, a janela principal, as janelas de cada tipo de
+análise (a erosão de um componente, a abertura mínima de choke, a rota e o riser flexível), as abas Modelo,
+Resultados e Gráficos, o arquivo do projeto, os arquivos CSV, a exportação e cada aviso e cada erro que a tela pode
+escrever (Anexo A). Ele segue o projeto de exemplo, que tem uma análise de cada tipo (Seção 5).
+
+O manual não descreve as equações nem os métodos de cálculo, que estão no manual técnico.
+
+## 2 Referências normativas
+
+O documento a seguir é citado no texto de forma que parte ou todo o seu conteúdo constitui requisito deste manual.
+
+- Erosion Rate — Manual técnico, 2.ª edição, 2026-12-20 ([`MANUAL_TECNICO.md`](MANUAL_TECNICO.md)).
+
+## 3 Termos e definições
+
+Para os fins deste manual, aplicam-se os termos e as definições a seguir.
+
+**3.1 análise**: um cálculo guardado no projeto, com o tipo, o nome, as entradas e as dependências; aparece como uma
+linha na árvore do painel Projeto.
+
+**3.2 base**: a análise de erosão de que uma rota ou um riser dependem; a rota e o riser aparecem na árvore debaixo
+dela.
+
+**3.3 caso**: as entradas de uma análise de erosão (o componente, o escoamento, a areia, o material).
+
+**3.4 aviso**: a mensagem de um valor fora da faixa de aplicação; o cálculo segue.
+
+**3.5 erro**: a mensagem de um dado que impede o cálculo, ou de um arquivo que não abre; o cálculo para.
+
+**3.6 referência de cálculo**: a recomendação prática de erosão por areia citada no README, de que vêm as contas; a
+tela diz «a referência de cálculo».
+
+## 4 Instalação e abertura
 
 O programa é Python (3.13 ou mais novo) com a interface em PyQt6. No Windows, na pasta do programa (o exemplo usa
 `E:\Erosion Rate`; a pasta tem espaço, por isso as aspas), no PowerShell:
@@ -41,16 +109,19 @@ python -m venv .venv
 No Linux e no macOS, `.venv/bin/python` no lugar de `.venv\Scripts\python.exe`. Um projeto passado na linha de
 comando abre direto: `.venv\Scripts\python.exe -m gui.main docs\manual\exemplos\projeto_exemplo.json`.
 
-A vista 3D (capítulos 10 a 12) precisa de OpenGL; num computador sem ele, a vista diz isso no lugar da imagem e o
-resto do programa funciona igual.
+A vista 3D (Seções 13 a 15) precisa de OpenGL; num computador sem ele, a vista diz isso no lugar da imagem e o resto
+do programa funciona igual.
 
-## 2. O projeto de exemplo, passo a passo
+## 5 Projeto de exemplo
 
 O arquivo [`docs/manual/exemplos/projeto_exemplo.json`](../exemplos/projeto_exemplo.json) tem uma análise de cada
 tipo. Abra-o em **Arquivo → Abrir…** (*File → Open…*); as análises chegam **Não calculadas**: selecione cada uma na
-árvore e aperte **Recalcular** (F5) — ou selecione a rota e o riser, que calculam antes a base deles.
+árvore e aperte **Recalcular** (F5) — ou selecione a rota e o riser, que calculam antes a base deles. A Figura 1
+mostra a janela principal com o exemplo aberto, e a Tabela 1 dá as análises e os resultados.
 
-![A janela principal com o projeto de exemplo](../capturas/pt/janela_principal.png)
+![Figura 1 — A janela principal com o projeto de exemplo](../capturas/pt/janela_principal.png)
+
+Tabela 1 — As análises do projeto de exemplo
 
 | Análise na árvore | O que é | O resultado (3 casas na tela; o exato entre parênteses) |
 |---|---|---|
@@ -63,21 +134,22 @@ tipo. Abra-o em **Arquivo → Abrir…** (*File → Open…*); as análises cheg
 O exemplo da curva bate com o que a referência de cálculo imprime (0.014 mm/ton e 0.0014 mm/ano): com 3 casas a perda
 anual aparece como 0.001; em **Exibir → Casas decimais → 4** ela aparece como 0.0014. A tabela completa dos
 intermediários (α, A, β, γ, G, F(α), U_p…) e a conferência estão no
-[manual técnico, secção 17](MANUAL_TECNICO.md#17-a-validação--o-exemplo-da-secção-47-e-o-apêndice-e).
+[manual técnico, Seção 20](MANUAL_TECNICO.md#20-validação).
 
 As espessuras da seção do riser (carcaça 7.0 mm, barreira de pressão interna 8.0 mm, cada armadura de tração 5.0 mm,
 capa externa 10.0 mm) são números de exemplo, digitados como o usuário digitaria: nenhuma espessura vem da
 especificação de dutos flexíveis, e a seção é só desenho.
 
-## 3. A janela principal
+## 6 Janela principal
 
 - **Menus**: **Arquivo** (*File*: **Novo**, **Abrir…**, **Salvar**, **Salvar como…**, **Sair**) · **Editar**
   (*Edit*: as ações sobre a análise selecionada — abaixo) · **Exibir** (*View*: mostra e esconde os painéis;
-  **Idioma** e **Casas decimais**, capítulo 6) · **Ferramentas** (*Tools*: **Nova análise de erosão…**, **Nova
+  **Idioma** e **Casas decimais**, Seção 9) · **Ferramentas** (*Tools*: **Nova análise de erosão…**, **Nova
   análise de abertura mínima de choke…**, **Nova análise de rota…**, **Nova análise de riser flexível…** e a
-  **Janela de exemplo…**, a janela-modelo da forma das janelas do programa, para quem o desenvolve) · **Ajuda** (*Help*: **Sobre**). A barra de
-  ferramentas repete Novo, Abrir, Salvar e Salvar como, com ícones (passe o mouse para ver o nome). O título da
-  janela mostra o nome do projeto; um **\*** depois do nome quer dizer que há alterações não salvas.
+  **Janela de exemplo…**, a janela-modelo da forma das janelas do programa, para quem o desenvolve) · **Ajuda**
+  (*Help*: **Sobre**). A barra de ferramentas repete Novo, Abrir, Salvar e Salvar como, com ícones (passe o mouse
+  para ver o nome). O título da janela mostra o nome do projeto; um **\*** depois do nome quer dizer que há
+  alterações não salvas.
 - **Painel Projeto** (*Project*, à esquerda): o projeto e as suas **análises**, uma por linha, com o nome e o
   estado. Cada cálculo que você faz vira uma análise guardada no projeto; uma análise que depende de outra aparece
   debaixo dela. O nome automático é o tipo e a ordem (ex.: «Erosão 1 — Curva»); **Renomear…** dá outro. Os estados:
@@ -92,15 +164,15 @@ especificação de dutos flexíveis, e a seção é só desenho.
   (Del, com confirmação; recusado enquanto outra análise depender dela). F2 e Del valem com o cursor na árvore.
 - **Painel Propriedades** (*Properties*, à direita): o resumo da análise selecionada — o tipo, o nome, o estado e o
   motivo; as entradas, com os nomes e as unidades da janela dela; os resultados e os avisos do último cálculo; a
-  cadeia (de quais ela depende e quais dependem dela) —, os números com as casas decimais escolhidas (capítulo 6), e
+  cadeia (de quais ela depende e quais dependem dela) —, os números com as casas decimais escolhidas (Seção 9), e
   os botões **Editar entradas…** e **Recalcular**. Selecionada a raiz, mostra o projeto (nome, arquivo, unidades,
   número de análises). Numa configuração nova o painel abre estreito: arraste a borda dele para ver os valores
   inteiros (a largura que você deixar volta na próxima abertura).
-- **Centro**, sempre da análise selecionada: a aba **Modelo** (*Model*: o desenho — capítulos 8, 10, 11 e 12), a aba
+- **Centro**, sempre da análise selecionada: a aba **Modelo** (*Model*: o desenho — Seções 11, 13, 14 e 15), a aba
   **Resultados** (*Results*: escolha a variável em **Variável**; a tabela mostra os valores, selecionáveis para
-  copiar) e a aba **Gráficos** (*Charts*: capítulo 9).
+  copiar; Figura 2) e a aba **Gráficos** (*Charts*: Seção 12).
 
-![A aba Resultados com a análise Erosão 1 selecionada](../capturas/pt/janela_principal_resultados.png)
+![Figura 2 — A aba Resultados com a análise Erosão 1 selecionada](../capturas/pt/janela_principal_resultados.png)
 
 - **Painel Mensagens** (*Messages*, embaixo): uma lista só com tudo o que o programa diz — o registro (aberto,
   salvo, calculado…), os avisos de cada cálculo (cada um uma vez) e os erros (de entrada, de cálculo, de arquivo) —,
@@ -111,11 +183,11 @@ especificação de dutos flexíveis, e a seção é só desenho.
   arraste a divisa no cabeçalho para mudar a largura de uma delas (ela fica como você deixou), e dê duplo clique na
   divisa para voltar à largura do texto. Ao trocar a língua, as linhas já escritas também mudam de língua (só a
   mensagem de erro que vem do sistema operacional fica como veio). Cada aviso e cada erro possível está no
-  [apêndice A](#apêndice-a--os-avisos-e-os-erros).
+  [Anexo A](#anexo-a-informativo-avisos-e-erros).
 - **Barra de estado**: o projeto aberto e o sistema de unidades.
 - A janela, os painéis e a posição deles voltam como ficaram na última vez.
 
-## 4. As janelas de diálogo
+## 7 Janelas de diálogo
 
 Toda janela de diálogo abre inteira na tela, com **OK** e **Cancel** fixos no pé (os botões do sistema; eles
 aparecem em inglês em todas as línguas); se a tela for pequena, o conteúdo rola por dentro. Cada aba rola sozinha.
@@ -125,7 +197,7 @@ proporção 1459 : 1091 (largura : altura): numa área de tela muito larga — d
 uma tela só — ela não nasce esticada. As caixas de escolha mostram sempre o item mais longo da lista inteiro, em
 qualquer língua.
 
-## 5. O arquivo do projeto
+## 8 Arquivo do projeto
 
 O projeto salva-se em JSON (UTF-8), com a extensão `.json` (digitado só o nome no **Salvar como…**, a extensão entra
 sozinha). A gravação é segura: o programa escreve primeiro numa cópia temporária na mesma pasta e só então troca o
@@ -148,7 +220,7 @@ O projeto de exemplo mostra o formato: cada análise tem `id` (16 caracteres no 
 legíveis, até 64 caracteres), `tipo` (`erosao`, `rota`, `riser`, `choke_abertura`), `nome` (vazio = o automático),
 `entradas` e `depende_de`.
 
-## 6. A língua e as casas decimais
+## 9 Língua e casas decimais
 
 **Exibir → Idioma** (*View → Language*): English, Português ou Español. A tela inteira troca na hora (menus,
 painéis, a janela aberta depois) e a escolha volta na próxima abertura. Na primeira abertura, a tela está em inglês.
@@ -164,13 +236,14 @@ projeto guardam o número inteiro; as caixas onde você digita as entradas ficam
 o ponto, nas três línguas (50.000 é cinquenta, com três casas; nunca cinquenta mil). Uma janela já aberta fica com
 as casas de quando abriu. A escolha volta na próxima abertura.
 
-## 7. A análise de erosão (Ferramentas → Nova análise de erosão…)
+## 10 Análise de erosão
 
-As contas seguem a referência de cálculo citada no README (a recomendação prática de erosão por areia, edição de
-2015 emendada em 2021); o método de cada componente está no [manual técnico, secção 9](MANUAL_TECNICO.md#9-os-componentes--secções-45-a-412). A
-janela **Cálculo de erosão** tem quatro abas:
+Abre-se em **Ferramentas → Nova análise de erosão…**. As contas seguem a referência de cálculo citada no README (a
+recomendação prática de erosão por areia, edição de 2015 emendada em 2021); o método de cada componente está no
+[manual técnico, Seção 12](MANUAL_TECNICO.md#12-componentes). A janela **Cálculo de erosão** (Figura 3) tem quatro
+abas:
 
-![A janela Cálculo de erosão com a análise Erosão 1](../capturas/pt/janela_erosao.png)
+![Figura 3 — A janela Cálculo de erosão com a análise Erosão 1](../capturas/pt/janela_erosao.png)
 
 - **Componente**: o componente (**Tubo reto e liso**, **Junta soldada — face para o escoamento**, **Junta soldada —
   lado a jusante**, **Curva**, **Tê cego**, **Redução**, **Sonda intrusiva de erosão**, **Duto flexível (carcaça
@@ -183,7 +256,7 @@ janela **Cálculo de erosão** tem quatro abas:
   ton/ano, ppmW ou ppmV); a massa total de areia, se marcada, dá a perda acumulada.
 - **Resultados**: o botão **Calcular**. A tabela mostra a perda por tonelada de areia E_L,m [mm/ton], a perda anual
   E_L,y [mm/ano] e a acumulada E [mm], e depois todos os valores intermediários com a unidade — cada número com as
-  casas decimais escolhidas (capítulo 6) e o valor exato do cálculo na dica e no Copiar. Os avisos (parâmetro fora da
+  casas decimais escolhidas (Seção 9) e o valor exato do cálculo na dica e no Copiar. Os avisos (parâmetro fora da
   faixa de aplicação do modelo, ângulo fora da faixa de validade, precisão do modelo da galeria de choke) aparecem no
   painel Mensagens como **Aviso**; a janela diz quantos são. Um dado que impede a conta (ex.: diâmetro de saída da
   redução maior que o de entrada) aparece na própria janela e no Mensagens como **Erro**, e a tabela fica vazia.
@@ -193,12 +266,12 @@ janela **Cálculo de erosão** tem quatro abas:
   Guardar com OK um caso diferente do calculado deixa a análise **Desatualizada** e limpa os resultados e os
   gráficos: eles só valem para o caso que os calculou.
 
-**No exemplo**: a análise Erosão 1 é o exemplo da referência (a tabela do capítulo 2). Mude a carga de areia para
-0.2 ton/ano e aperte Calcular: a perda anual E_L,y dobra exatamente (0.0028791934621093572 mm/ano) e a perda por
-tonelada E_L,m não muda (ela é por tonelada de areia; o
-[manual técnico, secção 9.1](MANUAL_TECNICO.md#9-os-componentes--secções-45-a-412), mostra as duas saídas); a análise Rota 1, que depende dela, fica **Desatualizada** até o Recalcular.
+**No exemplo**: a análise Erosão 1 é o exemplo da referência (Tabela 1). Mude a carga de areia para 0.2 ton/ano e
+aperte Calcular: a perda anual E_L,y dobra exatamente (0.0028791934621093572 mm/ano) e a perda por tonelada E_L,m não
+muda (ela é por tonelada de areia; o [manual técnico, 12.1](MANUAL_TECNICO.md#121-saídas-comuns-e-o-c_unit), mostra
+as duas saídas); a análise Rota 1, que depende dela, fica **Desatualizada** até o Recalcular.
 
-## 8. A aba Modelo: o desenho do componente
+## 11 Aba Modelo: desenho do componente
 
 - Mostra o componente da análise de erosão selecionada, cotado com as entradas do caso (diâmetros, raio da curva,
   ângulos, altura do cordão de solda, dimensões da galeria de choke), sem precisar calcular. Sem caso, a aba diz
@@ -215,61 +288,64 @@ tonelada E_L,m não muda (ela é por tonelada de areia; o
   tamanho; depois da roda, do arraste do fundo ou de uma tecla que rola a vista, o seu zoom e o ponto do meio da
   vista ficam até o Ajustar à vista (ou até trocar de análise ou de desenho). Arrastar um texto ou uma linha de cota
   não conta. O zoom não vai ao arquivo.
-- **Exportar…** grava o desenho (capítulo 14).
+- **Exportar…** grava o desenho (Seção 17).
 
-Os nove desenhos, com os casos de exemplo do acervo de validação do programa:
+A Tabela 2 traz os nove desenhos, com os casos de exemplo do acervo de validação do programa.
+
+Tabela 2 — Os desenhos dos nove componentes
 
 | | |
 |---|---|
-| ![Tubo reto e liso](../figuras/pt/componente_tubo_reto.svg) Tubo reto e liso | ![Junta soldada — face](../figuras/pt/componente_solda_face.svg) Junta soldada — face para o escoamento |
-| ![Junta soldada — jusante](../figuras/pt/componente_solda_jusante.svg) Junta soldada — lado a jusante | ![Curva](../figuras/pt/componente_curva.svg) Curva (a Erosão 1) |
-| ![Tê cego](../figuras/pt/componente_te_cego.svg) Tê cego | ![Redução](../figuras/pt/componente_reducao.svg) Redução |
-| ![Sonda intrusiva](../figuras/pt/componente_sonda.svg) Sonda intrusiva de erosão | ![Duto flexível](../figuras/pt/componente_flexivel.svg) Duto flexível (a Erosão 2) |
-| ![Galeria de choke](../figuras/pt/componente_choke_galeria.svg) Galeria de choke | |
+| ![Tubo reto e liso](../figuras/pt/componente_tubo_reto.svg) a) Tubo reto e liso | ![Junta soldada — face](../figuras/pt/componente_solda_face.svg) b) Junta soldada — face para o escoamento |
+| ![Junta soldada — jusante](../figuras/pt/componente_solda_jusante.svg) c) Junta soldada — lado a jusante | ![Curva](../figuras/pt/componente_curva.svg) d) Curva (a Erosão 1) |
+| ![Tê cego](../figuras/pt/componente_te_cego.svg) e) Tê cego | ![Redução](../figuras/pt/componente_reducao.svg) f) Redução |
+| ![Sonda intrusiva](../figuras/pt/componente_sonda.svg) g) Sonda intrusiva de erosão | ![Duto flexível](../figuras/pt/componente_flexivel.svg) h) Duto flexível (a Erosão 2) |
+| ![Galeria de choke](../figuras/pt/componente_choke_galeria.svg) i) Galeria de choke | |
 
-## 9. A aba Gráficos
+## 12 Aba Gráficos
 
-Escolha o gráfico em **Gráfico** e aperte **Desenhar**: o programa calcula o caso da análise e desenha. Cada ponto
-de uma curva é o mesmo cálculo da janela de erosão, com todos os algarismos — nada é interpolado. A caixa Gráfico
-lista só os gráficos que funcionam com a análise selecionada na árvore: com uma análise de erosão (ou nenhuma), os
-quatro abaixo; com uma rota, as barras por componente e os ensaios de validação (capítulo 11); com um riser, os seus
-dois, os três de caso e os ensaios de validação (capítulo 12); com uma abertura de choke, os seus dois e os ensaios
-de validação (capítulo 10).
+Escolha o gráfico em **Gráfico** e aperte **Desenhar** (Figura 4): o programa calcula o caso da análise e desenha.
+Cada ponto de uma curva é o mesmo cálculo da janela de erosão, com todos os algarismos — nada é interpolado. A caixa
+Gráfico lista só os gráficos que funcionam com a análise selecionada na árvore: com uma análise de erosão (ou
+nenhuma), os quatro abaixo; com uma rota, as barras por componente e os ensaios de validação (Seção 14); com um
+riser, os seus dois, os três de caso e os ensaios de validação (Seção 15); com uma abertura de choke, os seus dois e
+os ensaios de validação (Seção 13).
 
-![A aba Gráficos com a sensibilidade da Erosão 1](../capturas/pt/janela_principal_graficos.png)
+![Figura 4 — A aba Gráficos com a sensibilidade da Erosão 1](../capturas/pt/janela_principal_graficos.png)
 
-- **Sensibilidade a uma entrada**: escolha a entrada em **Entrada variada** (as do escoamento no modo escolhido —
-  velocidades superficiais, vazões mássicas ou as do black oil —, o tamanho da partícula, a carga de areia e a
-  geometria do componente; só as que o caso usa), a saída em **Resultado no gráfico** (perda por tonelada, anual ou
-  acumulada), a faixa em **De** e **Até** (de início, de 0.25× a 2× o valor do caso) e o **Número de pontos**. O
-  ponto de operação (o valor do caso) aparece marcado. Um valor que o cálculo recusa fica como lacuna na curva, e o
-  gráfico diz quantos foram recusados e por quê.
+- **Sensibilidade a uma entrada** (Figura 5): escolha a entrada em **Entrada variada** (as do escoamento no modo
+  escolhido — velocidades superficiais, vazões mássicas ou as do black oil —, o tamanho da partícula, a carga de
+  areia e a geometria do componente; só as que o caso usa), a saída em **Resultado no gráfico** (perda por tonelada,
+  anual ou acumulada), a faixa em **De** e **Até** (de início, de 0.25× a 2× o valor do caso) e o **Número de
+  pontos**. O ponto de operação (o valor do caso) aparece marcado. Um valor que o cálculo recusa fica como lacuna na
+  curva, e o gráfico diz quantos foram recusados e por quê.
 
-  ![Sensibilidade da Erosão 1 à velocidade superficial do líquido](../figuras/pt/grafico_sensibilidade.svg)
+  ![Figura 5 — Sensibilidade da Erosão 1 à velocidade superficial do líquido](../figuras/pt/grafico_sensibilidade.svg)
 
-- **Perda acumulada e vida**: a perda acumulada E(t) = E_L,y·t até o **Período**, a linha da **Sobre-espessura de
-  erosão** e o tempo de vida até consumi-la (vida = espessura admissível / E_L,y). A espessura admissível e o
-  período são dados do seu projeto (de início, 3.0 mm e 25 anos). Se a vida passa do período, o gráfico diz.
+- **Perda acumulada e vida** (Figura 6): a perda acumulada E(t) = E_L,y·t até o **Período**, a linha da
+  **Sobre-espessura de erosão** e o tempo de vida até consumi-la (vida = espessura admissível / E_L,y). A espessura
+  admissível e o período são dados do seu projeto (de início, 3.0 mm e 25 anos). Se a vida passa do período, o
+  gráfico diz.
 
-  ![Perda acumulada e vida da Erosão 1](../figuras/pt/grafico_vida.svg)
+  ![Figura 6 — Perda acumulada e vida da Erosão 1](../figuras/pt/grafico_vida.svg)
 
-- **Função do ângulo de impacto F(α)**: a função do ângulo de impacto do material do alvo (dúctil ou frágil), de 0°
-  a 90°, com o α do caso marcado. Os componentes cujo modelo não usa F(α) (tubo reto, tê cego, solda a jusante)
-  dizem isso no lugar do gráfico.
+- **Função do ângulo de impacto F(α)** (Figura 7): a função do ângulo de impacto do material do alvo (dúctil ou
+  frágil), de 0° a 90°, com o α do caso marcado. Os componentes cujo modelo não usa F(α) (tubo reto, tê cego, solda
+  a jusante) dizem isso no lugar do gráfico.
 
-  ![F(α) do aço carbono, com o α = 30° da Erosão 1](../figuras/pt/grafico_f_alfa.svg)
+  ![Figura 7 — F(α) do aço carbono, com o α = 30° da Erosão 1](../figuras/pt/grafico_f_alfa.svg)
 
-- **Ensaios de validação**: o programa contra os ensaios medidos que validam a referência de cálculo (17 ensaios:
-  curvas com gás, com ar e com gás e líquido, e a sonda intrusiva). Não usa o caso do projeto: desenha mesmo sem
-  caso. Eixo horizontal: a taxa medida (a profundidade de erosão dividida pela massa de areia do ensaio, exata); eixo
-  vertical: a taxa calculada pelo programa (círculos) e o cálculo que a referência imprime (quadrados vazados), em
-  mm/ton, escala log-log, com a reta da igualdade e as do fator 2. O texto embaixo diz quantos ensaios ficam dentro
-  do fator 2 e, para cada um, o programa, o medido e a razão (o exato na dica); os ensaios fora do fator 2 vêm
-  marcados. Hoje: 13 dos 17 dentro do fator 2 ([manual técnico, secção 17.2](MANUAL_TECNICO.md#17-a-validação--o-exemplo-da-secção-47-e-o-apêndice-e)).
+- **Ensaios de validação** (Figura 8): o programa contra os ensaios medidos que validam a referência de cálculo (17
+  ensaios: curvas com gás, com ar e com gás e líquido, e a sonda intrusiva). Não usa o caso do projeto: desenha mesmo
+  sem caso. Eixo horizontal: a taxa medida (a profundidade de erosão dividida pela massa de areia do ensaio, exata);
+  eixo vertical: a taxa calculada pelo programa (círculos) e o cálculo que a referência imprime (quadrados vazados),
+  em mm/ton, escala log-log, com a reta da igualdade e as do fator 2. O texto embaixo diz quantos ensaios ficam
+  dentro do fator 2 e, para cada um, o programa, o medido e a razão (o exato na dica); os ensaios fora do fator 2 vêm
+  marcados. Hoje: 13 dos 17 dentro do fator 2 ([manual técnico, 20.2](MANUAL_TECNICO.md#202-ensaios-do-apêndice-e)).
 
-  ![Os ensaios de validação](../figuras/pt/grafico_validacao.svg)
+  ![Figura 8 — Os ensaios de validação](../figuras/pt/grafico_validacao.svg)
 
-- A barra do gráfico volta a vista, aproxima, move e **exporta** (capítulo 14).
+- A barra do gráfico volta a vista, aproxima, move e **exporta** (Seção 17).
 - Os controles que você muda (a entrada variada, a saída, a faixa, o número de pontos, a espessura admissível e o
   período) ficam guardados com a análise selecionada e vão ao arquivo do projeto (o \* do título mostra que há o que
   salvar): voltam ao selecionar a análise, depois de recalcular e ao abrir o projeto. Cada análise tem os seus; uma
@@ -277,13 +353,15 @@ de validação (capítulo 10).
   que o componente não tem, a faixa fora da caixa) volta ao inicial. O gráfico escolhido em Gráfico não se guarda:
   ele segue a seleção.
 
-## 10. A abertura mínima de choke (Ferramentas → Nova análise de abertura mínima de choke…)
+## 13 Abertura mínima de choke
 
-Uma orientação de exemplo para chokes de gaiola: a abertura mínima recomendada, em % do Cv máximo da gaiola, pela
-carga de areia e pela velocidade de estrangulamento. Cada cálculo é uma análise do projeto, como a de erosão. O
-método está no [manual técnico, secção 10](MANUAL_TECNICO.md#10-a-abertura-mínima-de-choke--secção-4123-figura-4-8).
+Abre-se em **Ferramentas → Nova análise de abertura mínima de choke…**. Uma orientação de exemplo para chokes de
+gaiola: a abertura mínima recomendada, em % do Cv máximo da gaiola, pela carga de areia e pela velocidade de
+estrangulamento. Cada cálculo é uma análise do projeto, como a de erosão. O método está no
+[manual técnico, Seção 13](MANUAL_TECNICO.md#13-abertura-mínima-de-choke). A Figura 9 mostra a janela com o exemplo,
+depois do Calcular.
 
-![A janela Abertura mínima de choke com o exemplo](../capturas/pt/janela_choke.png)
+![Figura 9 — A janela Abertura mínima de choke com o exemplo, depois do Calcular](../capturas/pt/janela_choke.png)
 
 - **Pressões e densidades da mistura**: a **Pressão a montante P1** e a **Pressão a jusante P2** [bara] e as
   densidades da mistura a montante **ρ1,m** e a jusante **ρ2,m** [kg/m³]. P1 menor que P2 é recusado na própria
@@ -292,9 +370,9 @@ método está no [manual técnico, secção 10](MANUAL_TECNICO.md#10-a-abertura-
   outra unidade é convertida exatamente (0.1 g/s = 3.1536 ton/ano).
 - **Calcular** mostra a velocidade de estrangulamento V_c = (4·(P1 − P2)/(ρ1,m + ρ2,m))^0.5 [m/s], com as pressões
   em Pa, a carga em g/s e a abertura mínima (o exato na dica e no Copiar), e a faixa de operação recomendada («de
-  X % a 100 % do Cv máximo da gaiola»). A **Tabela de orientação**, embaixo, destaca a célula usada. Cada faixa da
-  tabela inclui o limite inferior e exclui o superior; um valor sobre o limite recebe a abertura maior. Acima de
-  400 m/s a tabela não dá abertura.
+  X % a 100 % do Cv máximo da gaiola»). A **Tabela de orientação**, embaixo, destaca em azul a célula usada. Cada
+  faixa da tabela inclui o limite inferior e exclui o superior; um valor sobre o limite recebe a abertura maior.
+  Acima de 400 m/s a tabela não dá abertura.
 - O aviso de que a orientação é um exemplo (ajuste-a às recomendações do fabricante do choke) vai ao painel
   Mensagens. **Calcular** e **OK** guardam as entradas na análise (e no arquivo, ao salvar); **Editar entradas…**
   reabre a janela com elas; **Cancel** fecha sem guardar o que não foi calculado. O resultado aparece também na aba
@@ -302,74 +380,83 @@ método está no [manual técnico, secção 10](MANUAL_TECNICO.md#10-a-abertura-
 - **No exemplo**: V_c = (4·(100 − 40)·10⁵ / (300 + 200))^0.5 = 219.089 m/s; a carga de 0.05 g/s cai na linha
   «0.01 ≤ areia < 0.1 g/s» da tabela e a V_c na coluna «200 ≤ V_c ≤ 400 m/s»: abertura mínima de 20 %, faixa
   recomendada de 20 % a 100 %.
-- A aba **Modelo**, com a análise selecionada: na caixa ao lado do título, **Corte esquemático** ou **Vista 3D** (o
-  mesmo choke, com o corpo e a gaiola cortados). É um ESQUEMA, sem escala e sem cota: a análise não tem as dimensões
-  do choke; a posição do obturador é ilustrativa e não mostra a abertura. A legenda traz as entradas e, depois do
-  Calcular, a V_c, a carga em g/s e a abertura mínima.
+- A aba **Modelo**, com a análise selecionada: na caixa ao lado do título, **Corte esquemático** (Figura 10) ou
+  **Vista 3D** (Figura 11; o mesmo choke, com o corpo e a gaiola cortados). É um ESQUEMA, sem escala e sem cota: a
+  análise não tem as dimensões do choke; a posição do obturador é ilustrativa e não mostra a abertura. A legenda
+  traz as entradas e, depois do Calcular, a V_c, a carga em g/s e a abertura mínima.
 
-  ![O corte esquemático do choke de gaiola](../figuras/pt/choke_corte.svg)
+  ![Figura 10 — O corte esquemático do choke de gaiola](../figuras/pt/choke_corte.svg)
 
-  ![A vista 3D do choke de gaiola](../capturas/pt/choke_3d.png)
+  ![Figura 11 — A vista 3D do choke de gaiola](../capturas/pt/choke_3d.png)
 
-- A aba **Gráficos**: **Choke: abertura mínima contra a V_c** (os degraus da linha da tabela que vale para a carga
-  do caso, a faixa recomendada e o ponto de operação; o círculo cheio diz que a ponta pertence à faixa, o vazado que
-  não; acima de 400 m/s, a V_c do caso tracejada) e **Choke: V_c contra a queda de pressão** (a equação com ρ1,m,
-  ρ2,m e P1 do caso fixos e P2 de P1 a zero; o texto diz a queda em que a V_c chega a 50, 100, 200 e 400 m/s). Numa
-  linha real ρ2,m muda com P2: a curva é a equação com os números do caso, não um modelo do escoamento. Os ensaios de
-  validação também aparecem na lista.
+- A aba **Gráficos**: **Choke: abertura mínima contra a V_c** (Figura 12: os degraus da linha da tabela que vale para
+  a carga do caso, a faixa recomendada e o ponto de operação; o círculo cheio diz que a ponta pertence à faixa, o
+  vazado que não; acima de 400 m/s, a V_c do caso tracejada) e **Choke: V_c contra a queda de pressão** (Figura 13: a
+  equação com ρ1,m, ρ2,m e P1 do caso fixos e P2 de P1 a zero; o texto diz a queda em que a V_c chega a 50, 100, 200
+  e 400 m/s). Numa linha real ρ2,m muda com P2: a curva é a equação com os números do caso, não um modelo do
+  escoamento. Os ensaios de validação também aparecem na lista.
 
-  ![Abertura mínima contra a V_c](../figuras/pt/grafico_choke_abertura.svg)
+  ![Figura 12 — Abertura mínima contra a V_c](../figuras/pt/grafico_choke_abertura.svg)
 
-  ![V_c contra a queda de pressão](../figuras/pt/grafico_choke_vc.svg)
+  ![Figura 13 — V_c contra a queda de pressão](../figuras/pt/grafico_choke_vc.svg)
 
-## 11. A rota (Ferramentas → Nova análise de rota…)
+## 14 Rota
 
-A linha de produção ou a anular, nó a nó, com a perda anual de cada componente no caminho. Cada rota é uma análise
-do projeto e depende de UMA análise de erosão (a **base**): a rota aparece na árvore debaixo dela.
+Abre-se em **Ferramentas → Nova análise de rota…**. A linha de produção ou a anular, nó a nó, com a perda anual de
+cada componente no caminho. Cada rota é uma análise do projeto e depende de UMA análise de erosão (a **base**): a rota
+aparece na árvore debaixo dela. A Figura 14 mostra a janela inteira com a Rota 1 calculada; a Figura 15 e a Figura 16
+mostram de perto a tabela dos nós e a dos resultados.
 
-![A janela da rota com a Rota 1](../capturas/pt/janela_rota.png)
+![Figura 14 — A janela da rota com a Rota 1 (vista geral)](../capturas/pt/janela_rota.png)
+
+![Figura 15 — Detalhe: a tabela dos nós da Rota 1](../capturas/pt/janela_rota_nos.png)
+
+![Figura 16 — Detalhe: a tabela dos resultados da Rota 1, um item por linha](../capturas/pt/janela_rota_resultados.png)
 
 - **Linha**: a linha de produção ou a anular (o nome da análise diz qual). **Análise de erosão base**: a análise de
   erosão de onde vêm, iguais para todo componente da linha, o diâmetro interno, o escoamento, a areia, o material, o
   arranjo do impacto e a geometria da solda, da sonda e da redução. O componente da própria base não entra. A
   carcaça flexível e a galeria de choke não servem de base. Sem análise de erosão no projeto, a janela diz como criar
   uma.
-- **Nós (escoamento do primeiro ao último)**: x para o leste, y para o norte, z para cima, em metros; o escoamento vai
-  do primeiro nó ao último. Entre dois nós há um tubo reto. Em cada nó, o **Componente no nó**: curva ou tê cego num
-  nó interno onde a direção muda (a curva pede o **R** em diâmetros do tubo); solda (face ou jusante) ou sonda num nó
-  onde a direção não muda; redução só no último nó; ou nenhum. Uma mudança de direção sem curva nem tê é recusada,
-  com o ângulo na mensagem (mesmo um quase reto: corrija a coordenada). Os números só com ponto decimal, sem
-  separador de milhar. **Adicionar nó**, **Inserir nó** (acima do selecionado), **Remover nó**. **Inverter o
+- **Nós (escoamento do primeiro ao último)** (Figura 15): x para o leste, y para o norte, z para cima, em metros; o
+  escoamento vai do primeiro nó ao último. Entre dois nós há um tubo reto. Em cada nó, o **Componente no nó**: curva
+  ou tê cego num nó interno onde a direção muda (a curva pede o **R** em diâmetros do tubo); solda (face ou jusante)
+  ou sonda num nó onde a direção não muda; redução só no último nó; ou nenhum. Uma mudança de direção sem curva nem tê
+  é recusada, com o ângulo na mensagem (mesmo um quase reto: corrija a coordenada). Os números só com ponto decimal,
+  sem separador de milhar. **Adicionar nó**, **Inserir nó** (acima do selecionado), **Remover nó**. **Inverter o
   sentido** inverte a ordem dos nós: a entrada vira a saída; as coordenadas, o componente e o R de cada nó vão
   juntos, como digitados.
-- **Importar CSV…**: capítulo 13.
+- **Importar CSV…**: Seção 16.
 - **Calcular** calcula cada componente pelo mesmo cálculo da janela de erosão, com todos os algarismos: o tubo reto
-  de cada trecho e o componente de cada nó. A tabela mostra a perda por tonelada e a anual de cada item; o texto
-  embaixo diz o item de maior perda anual (ou que tudo é zero, se a base não tem areia). Os avisos vão ao Mensagens.
-  **OK** guarda; **Editar entradas…** reabre; **Recalcular** calcula antes a base, se ela não estiver calculada.
+  de cada trecho e o componente de cada nó. A tabela (Figura 16) mostra a perda por tonelada e a anual de cada item;
+  o texto embaixo diz o item de maior perda anual (ou que tudo é zero, se a base não tem areia). Os avisos vão ao
+  Mensagens. **OK** guarda; **Editar entradas…** reabre; **Recalcular** calcula antes a base, se ela não estiver
+  calculada.
 - O modelo da curva usa só o raio R: a deflexão de cada nó aparece (em graus), mas não entra no cálculo. Uma linha
   usa um estado de escoamento só (o da base): sem hidráulica ao longo da rota; para pressão e velocidade que mudam,
   divida a linha em rotas, cada uma com a sua base.
-- **No exemplo** (perda anual de cada item, mm/ano, o exato):
+- **No exemplo**: a perda anual de cada item, com todos os algarismos, está na Tabela 3. A solda do nó 4 usa o
+  ângulo padrão de 60° do cordão (a base não deu outro), e o Mensagens avisa.
 
-  | Item | E_L,y [mm/ano] |
-  |---|---|
-  | cada um dos cinco tubos retos | 9.056714454886218e-06 |
-  | nó 2 — Curva (R = 1.5 D, igual à base) | 0.0014395967310546786 |
-  | nó 3 — Tê cego | 0.00044014883179668547 |
-  | nó 4 — Junta soldada — face para o escoamento | 0.0012168279540126972 |
-  | nó 5 — Sonda intrusiva de erosão | 0.0011586376529026281 |
-  | nó 6 — Redução (D2 = 0.05 m, cone de 30°, os padrões da base) | 0.03094309860424217 |
+Tabela 3 — A perda anual de cada item da Rota 1 (o valor exato)
 
-  A solda do nó 4 usa o ângulo padrão de 60° do cordão (a base não deu outro), e o Mensagens avisa.
-- **Modelo**: na caixa ao lado do título, **Isométrico** ou **Vista 3D**. O isométrico (os eixos horizontais a
-  30°: o tamanho no papel não é o verdadeiro; cada cota L é o comprimento 3D verdadeiro do tubo) traz os nós
-  numerados (o primeiro como «1 (entrada)», o último como «N (saída)»), uma seta do escoamento no começo do primeiro
-  tubo e outra no fim do último, os eixos de referência e cada componente na cor da sua perda anual, do azul (a
-  menor) ao vermelho (a maior) desta rota. A legenda traz o comprimento total, a deflexão de cada nó interno e a
-  perda anual de cada item (com mais de 8 linhas, ela rola).
+| Item | E_L,y [mm/ano] |
+|---|---|
+| cada um dos cinco tubos retos | 9.056714454886218e-06 |
+| nó 2 — Curva (R = 1.5 D, igual à base) | 0.0014395967310546786 |
+| nó 3 — Tê cego | 0.00044014883179668547 |
+| nó 4 — Junta soldada — face para o escoamento | 0.0012168279540126972 |
+| nó 5 — Sonda intrusiva de erosão | 0.0011586376529026281 |
+| nó 6 — Redução (D2 = 0.05 m, cone de 30°, os padrões da base) | 0.03094309860424217 |
 
-  ![O isométrico da Rota 1](../figuras/pt/rota_isometrico.svg)
+- **Modelo**: na caixa ao lado do título, **Isométrico** (Figura 17) ou **Vista 3D** (Figura 18). O isométrico (os
+  eixos horizontais a 30°: o tamanho no papel não é o verdadeiro; cada cota L é o comprimento 3D verdadeiro do tubo)
+  traz os nós numerados (o primeiro como «1 (entrada)», o último como «N (saída)»), uma seta do escoamento no começo
+  do primeiro tubo e outra no fim do último, os eixos de referência e cada componente na cor da sua perda anual, do
+  azul (a menor) ao vermelho (a maior) desta rota. A legenda traz o comprimento total, a deflexão de cada nó interno
+  e a perda anual de cada item (com mais de 8 linhas, ela rola).
+
+  ![Figura 17 — O isométrico da Rota 1](../figuras/pt/rota_isometrico.svg)
 
 - **A vista 3D da rota**: a rota em escala verdadeira, com o tubo no diâmetro interno D da base, cada componente na
   cor da sua perda (as mesmas cores do isométrico). Arraste com o botão esquerdo para girar; Ctrl + arrastar, ou
@@ -382,7 +469,7 @@ do projeto e depende de UMA análise de erosão (a **base**): a rota aparece na 
   se ver de longe: a linha de centro, na mesma cor, fica sempre à vista. A escolha (isométrico ou 3D) fica para as
   próximas rotas que você selecionar.
 
-  ![A vista 3D da Rota 1](../capturas/pt/rota_3d.png)
+  ![Figura 18 — A vista 3D da Rota 1](../capturas/pt/rota_3d.png)
 
 - O arranjo do desenho da rota: arraste com o mouse o número de um nó, o nome de um eixo ou o texto de uma cota; ele
   fica preso ao seu ponto por uma linha tracejada. A linha de uma cota arrasta-se só na perpendicular ao tubo, e as
@@ -390,28 +477,30 @@ do projeto e depende de UMA análise de erosão (a **base**): a rota aparece na 
   clique sem arrastar não muda nada. O arranjo vai com o projeto ao salvar (o título ganha o `*`), sem mudar entrada
   nem cálculo: a análise segue **Calculada**. Ele fica igual ao trocar de língua. **Restaurar arranjo** volta ao
   desenho automático. Arrastar o fundo move a vista.
-- **Resultados**: uma linha por item, na ordem do escoamento. **Gráficos**: **Rota: perda por componente**, as
-  barras da perda anual com as mesmas cores, o item de maior perda com a borda grossa e os números exatos embaixo.
+- **Resultados**: uma linha por item, na ordem do escoamento. **Gráficos**: **Rota: perda por componente**
+  (Figura 19), as barras da perda anual com as mesmas cores, o item de maior perda com a borda grossa e os números
+  exatos embaixo.
 
-  ![A perda por componente da Rota 1](../figuras/pt/grafico_rota.svg)
+  ![Figura 19 — A perda por componente da Rota 1](../figuras/pt/grafico_rota.svg)
 
 - **Propriedades**: a linha, a base, o número de nós e cada nó (as coordenadas, o componente, o R); o resumo e a
   perda anual de cada nó e de cada tubo.
 
-## 12. O riser flexível (Ferramentas → Nova análise de riser flexível…)
+## 15 Riser flexível
 
-O riser de duto flexível ao longo do comprimento: o perfil, o raio de curvatura de cada ponto e, por escolha, a
-perda anual de cada ponto. Cada riser é uma análise do projeto e depende de UMA análise de erosão de **duto
-flexível** (a **base**), debaixo da qual aparece na árvore. Da base vêm o menor diâmetro interno da carcaça D, o
-menor raio de curvatura em operação de projeto (MBR), o escoamento, a areia, o fator da carcaça e a espessura da
-fita. Uma análise de erosão de outro componente não serve de base; sem nenhuma de flexível, a janela diz como criar.
+Abre-se em **Ferramentas → Nova análise de riser flexível…**. O riser de duto flexível ao longo do comprimento: o
+perfil, o raio de curvatura de cada ponto e, por escolha, a perda anual de cada ponto. Cada riser é uma análise do
+projeto e depende de UMA análise de erosão de **duto flexível** (a **base**), debaixo da qual aparece na árvore. Da
+base vêm o menor diâmetro interno da carcaça D, o menor raio de curvatura em operação de projeto (MBR), o escoamento,
+a areia, o fator da carcaça e a espessura da fita. Uma análise de erosão de outro componente não serve de base; sem
+nenhuma de flexível, a janela diz como criar. A Figura 20 mostra a janela com o exemplo.
 
-![A janela do riser com o Riser flexível 1](../capturas/pt/janela_riser.png)
+![Figura 20 — A janela do riser com o Riser flexível 1](../capturas/pt/janela_riser.png)
 
 - **Origem do perfil**: **Pontos (tabela ou arquivo CSV)** ou **Catenária estática**.
   - **Pontos**: x e y horizontais, z para cima, em metros, do topo para o fundo, pelo menos 3, dois seguidos nunca
     iguais. O raio em cada ponto interno é o do círculo que passa por ele e pelos dois vizinhos; o primeiro e o
-    último não têm raio; num trecho reto o raio é infinito (∞). **Importar CSV…**: capítulo 13.
+    último não têm raio; num trecho reto o raio é infinito (∞). **Importar CSV…**: Seção 16.
   - **Catenária estática**: a **Altura do topo acima do fundo h**, o **Ângulo do topo com a vertical θ** (entre 0° e
     90°) e o **Espaçamento dos pontos ao longo do riser Δs**. O riser chega ao fundo plano tangente a ele no ponto de
     toque (TDP); o parâmetro a = h·sen θ/(1 − sen θ) é o menor raio, no TDP, e o raio em cada ponto é o exato da
@@ -446,38 +535,39 @@ fita. Uma análise de erosão de outro componente não serve de base; sem nenhum
   comprimento do topo ao TDP e alcance horizontal X = 645.152 m; com Δs = 50 m são 36 pontos, e o raio no topo é
   12520.455 m. Com a caixa do raio local desmarcada, a perda que vale é a da base com o MBR de 2.0 m: 4.134e-04
   mm/ano. Como o menor raio do perfil (242.511 m) é maior que o MBR, nenhum aviso de raio abaixo do MBR aparece.
-- **Modelo**: a caixa ao lado do título escolhe **Perfil**, **Seção transversal** ou **Vista 3D**. O perfil é a vista
-  desenvolvida (a distância horizontal acumulada desde o topo × a altura z, na mesma escala), com o topo, o TDP (ou o
-  fundo) e o menor raio marcados; na catenária, o fundo e as cotas h e X. Com o raio local, cada trecho na cor da
-  perda do seu ponto de baixo. A seção desenha o furo D e as camadas em escala, com os nomes fora do círculo ligados
-  à camada. Os textos e as linhas de cota arrastam-se como na rota; **Restaurar arranjo** volta ao automático. A
-  Vista 3D mostra os pontos do perfil no espaço (x, y, z), em escala verdadeira, com o tubo no diâmetro externo das
-  camadas (ou no D da base, sem camadas), as cores da perda como no perfil, o topo, o TDP e o menor raio; na
-  catenária, a grade do fundo no plano do TDP. Girar, mover, aproximar, Ajustar à vista e Exportar… como na rota.
+- **Modelo**: a caixa ao lado do título escolhe **Perfil** (Figura 21), **Seção transversal** (Figura 22) ou **Vista
+  3D** (Figura 23). O perfil é a vista desenvolvida (a distância horizontal acumulada desde o topo × a altura z, na
+  mesma escala), com o topo, o TDP (ou o fundo) e o menor raio marcados; na catenária, o fundo e as cotas h e X. Com o
+  raio local, cada trecho na cor da perda do seu ponto de baixo. A seção desenha o furo D e as camadas em escala, com
+  os nomes fora do círculo ligados à camada. Os textos e as linhas de cota arrastam-se como na rota; **Restaurar
+  arranjo** volta ao automático. A Vista 3D mostra os pontos do perfil no espaço (x, y, z), em escala verdadeira, com
+  o tubo no diâmetro externo das camadas (ou no D da base, sem camadas), as cores da perda como no perfil, o topo, o
+  TDP e o menor raio; na catenária, a grade do fundo no plano do TDP. Girar, mover, aproximar, Ajustar à vista e
+  Exportar… como na rota.
 
-  ![O perfil do Riser flexível 1](../figuras/pt/riser_perfil.svg)
+  ![Figura 21 — O perfil do Riser flexível 1](../figuras/pt/riser_perfil.svg)
 
-  ![A seção transversal do Riser flexível 1 (espessuras de exemplo)](../figuras/pt/riser_secao.svg)
+  ![Figura 22 — A seção transversal do Riser flexível 1 (espessuras de exemplo)](../figuras/pt/riser_secao.svg)
 
-  ![A vista 3D do Riser flexível 1](../capturas/pt/riser_3d.png)
+  ![Figura 23 — A vista 3D do Riser flexível 1](../capturas/pt/riser_3d.png)
 
-- **Gráficos**: **Riser: raio de curvatura ao longo do riser** (R em escala logarítmica, a linha do MBR de projeto e
-  o menor raio marcado) e **Riser: perda anual ao longo do riser** (com o MBR, uma perda só; com o raio local, a de
-  cada ponto e o que governa marcado). Troque o gráfico e aperte Desenhar. Com o riser calculado selecionado, a
-  sensibilidade, a vida e o F(α) também funcionam: usam o caso que governa — o da base com o MBR de projeto, ou o do
-  ponto que governa com o raio local dele no lugar do MBR —, dito na primeira linha do texto abaixo do gráfico. A
-  sensibilidade ao MBR mostra então a perda contra o raio de curvatura. Com o raio local, os outros pontos não entram
-  nesses três gráficos.
+- **Gráficos**: **Riser: raio de curvatura ao longo do riser** (Figura 24: R em escala logarítmica, a linha do MBR de
+  projeto e o menor raio marcado) e **Riser: perda anual ao longo do riser** (Figura 25: com o MBR, uma perda só; com
+  o raio local, a de cada ponto e o que governa marcado). Troque o gráfico e aperte Desenhar. Com o riser calculado
+  selecionado, a sensibilidade, a vida e o F(α) também funcionam: usam o caso que governa — o da base com o MBR de
+  projeto, ou o do ponto que governa com o raio local dele no lugar do MBR —, dito na primeira linha do texto abaixo
+  do gráfico. A sensibilidade ao MBR mostra então a perda contra o raio de curvatura. Com o raio local, os outros
+  pontos não entram nesses três gráficos.
 
-  ![O raio de curvatura ao longo do Riser flexível 1](../figuras/pt/grafico_riser_raio.svg)
+  ![Figura 24 — O raio de curvatura ao longo do Riser flexível 1](../figuras/pt/grafico_riser_raio.svg)
 
-  ![A perda anual ao longo do Riser flexível 1](../figuras/pt/grafico_riser_perda.svg)
+  ![Figura 25 — A perda anual ao longo do Riser flexível 1](../figuras/pt/grafico_riser_perda.svg)
 
 - **Resultados**: as saídas e os intermediários da conta que vale (a da base, ou a do ponto que governa) e, com o
   raio local, a perda anual de cada ponto. **Propriedades**: a base, a origem do perfil e os números dela, o raio da
   conta, as camadas, o resumo, o menor raio do perfil e as saídas.
 
-## 13. Os arquivos CSV
+## 16 Arquivos CSV
 
 Dois lugares leem CSV; nos dois, o separador é `;`, tabulação ou `,`, o ponto é o decimal, sem separador de milhar, e
 a linha errada é dita pelo número dela no arquivo.
@@ -499,24 +589,28 @@ a linha errada é dita pelo número dela no arquivo.
 - **Riser por pontos** (**Importar CSV…** na janela do riser): o cabeçalho `x, y, z` em qualquer ordem; outra
   coluna recusa o arquivo. Os pontos vão do topo para o fundo, em metros, z para cima.
 
-## 14. Exportar desenhos, gráficos e mensagens
+## 17 Exportação de desenhos, gráficos e mensagens
 
 - **Desenho 2D** (aba Modelo, **Exportar…**): PNG (2400 px no lado maior), SVG ou PDF (A4 paisagem). Os textos e as
   setas das cotas saem no tamanho que têm na tela, em proporção ao desenho, e nenhum texto fica cortado na borda; no
-  SVG os textos continuam texto (editáveis num editor de SVG).
+  SVG os textos continuam texto (editáveis num editor de SVG), e as linhas têm a espessura da tela em qualquer leitor
+  de SVG, no Word também.
 - **Vista 3D** (aba Modelo, **Exportar…** com a Vista 3D escolhida): PNG, a imagem da vista como está.
 - **Gráfico** (a barra do gráfico, o ícone de gravar): PNG, SVG ou PDF.
 - **Mensagens** (**Exportar…** do painel): um arquivo de texto com as linhas mostradas (o filtro Mostrar vale), com
   os valores exatos.
 
-## Apêndice A — os avisos e os erros
+## Anexo A (informativo) Avisos e erros
 
 Todo aviso (**Aviso**: a conta segue) e todo erro (**Erro**: a conta para, ou o arquivo não abre) que o programa pode
-escrever, pela chave interna, na ordem das chaves. Os campos entre chaves (`{valor}`, `{nome}`…) são trocados pelos
-números e nomes do caso. A tabela é gerada do próprio programa (`scripts/manual_figuras.py mensagens --lingua pt`) e
-a régua `tests/unit/test_manuais.py` confere que ela é a dos textos da tela.
+escrever, pela chave interna, na ordem das chaves, estão na Tabela A.1. Os campos entre chaves (`{valor}`, `{nome}`…)
+são trocados pelos números e nomes do caso. A tabela é gerada do próprio programa
+(`scripts/manual_figuras.py mensagens --lingua pt`) e a régua `tests/unit/test_manuais.py` confere que ela é a dos
+textos da tela.
 
 *Tabela gerada por `python scripts/manual_figuras.py mensagens --lingua pt`: não editar à mão.*
+
+Tabela A.1 — Os avisos e os erros da tela, pela chave
 
 | Chave | Texto na tela |
 |---|---|

@@ -26,7 +26,7 @@ font-family="Sans Serif" font-size="9" font-weight="400" font-style="normal"
 <g fill="none" stroke="#1f2933" stroke-opacity="1" stroke-width="2" stroke-linecap="square" stroke-linejoin="bevel" transform="matrix(2.90495,0,0,2.90495,666.655,811.902)"
 font-family="Sans Serif" font-size="9" font-weight="400" font-style="normal" 
 >
-<polyline fill="none" vector-effect="non-scaling-stroke" points="-200,50 150,50 " />
+<polyline fill="none" stroke-width="0.6884800082617601" points="-200,50 150,50 " />
 </g>
 
 <g fill="none" stroke="#000000" stroke-opacity="1" stroke-width="1" stroke-linecap="square" stroke-linejoin="bevel" transform="matrix(2.90495,0,0,2.90495,666.655,811.902)"
@@ -42,7 +42,7 @@ font-family="Sans Serif" font-size="9" font-weight="400" font-style="normal"
 <g fill="none" stroke="#d92d20" stroke-opacity="1" stroke-width="3" stroke-linecap="square" stroke-linejoin="bevel" transform="matrix(2.90495,0,0,2.90495,666.655,811.902)"
 font-family="Sans Serif" font-size="9" font-weight="400" font-style="normal" 
 >
-<polyline fill="none" vector-effect="non-scaling-stroke" points="150,50 150,-50 " />
+<polyline fill="none" stroke-width="1.03272001239264" points="150,50 150,-50 " />
 </g>
 
 <g fill="none" stroke="#000000" stroke-opacity="1" stroke-width="1" stroke-linecap="square" stroke-linejoin="bevel" transform="matrix(2.90495,0,0,2.90495,666.655,811.902)"
@@ -58,7 +58,7 @@ font-family="Sans Serif" font-size="9" font-weight="400" font-style="normal"
 <g fill="none" stroke="#1f2933" stroke-opacity="1" stroke-width="2" stroke-linecap="square" stroke-linejoin="bevel" transform="matrix(2.90495,0,0,2.90495,666.655,811.902)"
 font-family="Sans Serif" font-size="9" font-weight="400" font-style="normal" 
 >
-<polyline fill="none" vector-effect="non-scaling-stroke" points="-200,-50 -50,-50 " />
+<polyline fill="none" stroke-width="0.6884800082617601" points="-200,-50 -50,-50 " />
 </g>
 
 <g fill="none" stroke="#000000" stroke-opacity="1" stroke-width="1" stroke-linecap="square" stroke-linejoin="bevel" transform="matrix(2.90495,0,0,2.90495,666.655,811.902)"
@@ -74,7 +74,7 @@ font-family="Sans Serif" font-size="9" font-weight="400" font-style="normal"
 <g fill="none" stroke="#1f2933" stroke-opacity="1" stroke-width="2" stroke-linecap="square" stroke-linejoin="bevel" transform="matrix(2.90495,0,0,2.90495,666.655,811.902)"
 font-family="Sans Serif" font-size="9" font-weight="400" font-style="normal" 
 >
-<polyline fill="none" vector-effect="non-scaling-stroke" points="50,-50 150,-50 " />
+<polyline fill="none" stroke-width="0.6884800082617601" points="50,-50 150,-50 " />
 </g>
 
 <g fill="none" stroke="#000000" stroke-opacity="1" stroke-width="1" stroke-linecap="square" stroke-linejoin="bevel" transform="matrix(2.90495,0,0,2.90495,666.655,811.902)"
@@ -90,7 +90,7 @@ font-family="Sans Serif" font-size="9" font-weight="400" font-style="normal"
 <g fill="none" stroke="#1f2933" stroke-opacity="1" stroke-width="2" stroke-linecap="square" stroke-linejoin="bevel" transform="matrix(2.90495,0,0,2.90495,666.655,811.902)"
 font-family="Sans Serif" font-size="9" font-weight="400" font-style="normal" 
 >
-<polyline fill="none" vector-effect="non-scaling-stroke" points="-50,-50 -50,-250 " />
+<polyline fill="none" stroke-width="0.6884800082617601" points="-50,-50 -50,-250 " />
 </g>
 
 <g fill="none" stroke="#000000" stroke-opacity="1" stroke-width="1" stroke-linecap="square" stroke-linejoin="bevel" transform="matrix(2.90495,0,0,2.90495,666.655,811.902)"
@@ -106,7 +106,7 @@ font-family="Sans Serif" font-size="9" font-weight="400" font-style="normal"
 <g fill="none" stroke="#1f2933" stroke-opacity="1" stroke-width="2" stroke-linecap="square" stroke-linejoin="bevel" transform="matrix(2.90495,0,0,2.90495,666.655,811.902)"
 font-family="Sans Serif" font-size="9" font-weight="400" font-style="normal" 
 >
-<polyline fill="none" vector-effect="non-scaling-stroke" points="50,-50 50,-250 " />
+<polyline fill="none" stroke-width="0.6884800082617601" points="50,-50 50,-250 " />
 </g>
 
 <g fill="none" stroke="#000000" stroke-opacity="1" stroke-width="1" stroke-linecap="square" stroke-linejoin="bevel" transform="matrix(2.90495,0,0,2.90495,666.655,811.902)"
@@ -122,7 +122,7 @@ font-family="Sans Serif" font-size="9" font-weight="400" font-style="normal"
 <g fill="none" stroke="#7b8794" stroke-opacity="1" stroke-dasharray="4,2,1,2" stroke-dashoffset="0" stroke-width="1" stroke-linecap="square" stroke-linejoin="bevel" transform="matrix(2.90495,0,0,2.90495,666.655,811.902)"
 font-family="Sans Serif" font-size="9" font-weight="400" font-style="normal" 
 >
-<polyline fill="none" vector-effect="non-scaling-stroke" points="-200,0 150,0 " />
+<polyline fill="none" stroke-width="0.3442400041308801" stroke-dasharray="1.3769600165235203,0.6884800082617601,0.3442400041308801,0.6884800082617601" stroke-dashoffset="0.0" points="-200,0 150,0 " />
 </g>
 
 <g fill="none" stroke="#000000" stroke-opacity="1" stroke-width="1" stroke-linecap="square" stroke-linejoin="bevel" transform="matrix(2.90495,0,0,2.90495,666.655,811.902)"
@@ -138,7 +138,7 @@ font-family="Sans Serif" font-size="9" font-weight="400" font-style="normal"
 <g fill="none" stroke="#7b8794" stroke-opacity="1" stroke-dasharray="4,2,1,2" stroke-dashoffset="0" stroke-width="1" stroke-linecap="square" stroke-linejoin="bevel" transform="matrix(2.90495,0,0,2.90495,666.655,811.902)"
 font-family="Sans Serif" font-size="9" font-weight="400" font-style="normal" 
 >
-<polyline fill="none" vector-effect="non-scaling-stroke" points="0,0 0,-250 " />
+<polyline fill="none" stroke-width="0.3442400041308801" stroke-dasharray="1.3769600165235203,0.6884800082617601,0.3442400041308801,0.6884800082617601" stroke-dashoffset="0.0" points="0,0 0,-250 " />
 </g>
 
 <g fill="none" stroke="#000000" stroke-opacity="1" stroke-width="1" stroke-linecap="square" stroke-linejoin="bevel" transform="matrix(2.90495,0,0,2.90495,666.655,811.902)"
@@ -154,7 +154,7 @@ font-family="Sans Serif" font-size="9" font-weight="400" font-style="normal"
 <g fill="none" stroke="#2563eb" stroke-opacity="1" stroke-dasharray="6,3" stroke-dashoffset="0" stroke-width="1.5" stroke-linecap="square" stroke-linejoin="bevel" transform="matrix(2.90495,0,0,2.90495,666.655,811.902)"
 font-family="Sans Serif" font-size="9" font-weight="400" font-style="normal" 
 >
-<polyline fill="none" vector-effect="non-scaling-stroke" points="-200,0 150,0 " />
+<polyline fill="none" stroke-width="0.51636000619632" stroke-dasharray="2.06544002478528,1.03272001239264" stroke-dashoffset="0.0" points="-200,0 150,0 " />
 </g>
 
 <g fill="none" stroke="#000000" stroke-opacity="1" stroke-width="1" stroke-linecap="square" stroke-linejoin="bevel" transform="matrix(2.90495,0,0,2.90495,666.655,811.902)"
@@ -170,7 +170,7 @@ font-family="Sans Serif" font-size="9" font-weight="400" font-style="normal"
 <g fill="#d92d20" fill-opacity="1" stroke="#d92d20" stroke-opacity="1" stroke-width="1" stroke-linecap="square" stroke-linejoin="bevel" transform="matrix(2.90495,0,0,2.90495,666.655,811.902)"
 font-family="Sans Serif" font-size="9" font-weight="400" font-style="normal" 
 >
-<circle vector-effect="non-scaling-stroke" cx="150" cy="0" r="4.60977"/>
+<circle stroke-width="0.3442400041308801" cx="150" cy="0" r="4.60977"/>
 </g>
 
 <g fill="none" stroke="#000000" stroke-opacity="1" stroke-width="1" stroke-linecap="square" stroke-linejoin="bevel" transform="matrix(2.90495,0,0,2.90495,666.655,811.902)"
@@ -186,7 +186,7 @@ font-family="Sans Serif" font-size="9" font-weight="400" font-style="normal"
 <g fill="none" stroke="#2563eb" stroke-opacity="1" stroke-width="2" stroke-linecap="square" stroke-linejoin="bevel" transform="matrix(2.90495,0,0,2.90495,666.655,811.902)"
 font-family="Sans Serif" font-size="9" font-weight="400" font-style="normal" 
 >
-<polyline fill="none" vector-effect="non-scaling-stroke" points="-200,0 -120,0 " />
+<polyline fill="none" stroke-width="0.6884800082617601" points="-200,0 -120,0 " />
 </g>
 
 <g fill="none" stroke="#000000" stroke-opacity="1" stroke-width="1" stroke-linecap="square" stroke-linejoin="bevel" transform="matrix(2.90495,0,0,2.90495,666.655,811.902)"
@@ -202,7 +202,7 @@ font-family="Sans Serif" font-size="9" font-weight="400" font-style="normal"
 <g fill="#2563eb" fill-opacity="1" stroke="#2563eb" stroke-opacity="1" stroke-width="1" stroke-linecap="square" stroke-linejoin="bevel" transform="matrix(2.90495,0,0,2.90495,666.655,811.902)"
 font-family="Sans Serif" font-size="9" font-weight="400" font-style="normal" 
 >
-<polygon fill-rule="evenodd" vector-effect="non-scaling-stroke" points="-120,0 -128.356,3.89635 -128.356,-3.89635 " />
+<polygon fill-rule="evenodd" stroke-width="0.3442400041308801" points="-120,0 -128.356,3.89635 -128.356,-3.89635 " />
 </g>
 
 <g fill="none" stroke="#000000" stroke-opacity="1" stroke-width="1" stroke-linecap="square" stroke-linejoin="bevel" transform="matrix(2.90495,0,0,2.90495,666.655,811.902)"
@@ -218,7 +218,7 @@ font-family="Sans Serif" font-size="9" font-weight="400" font-style="normal"
 <g fill="none" stroke="#2563eb" stroke-opacity="1" stroke-width="2" stroke-linecap="square" stroke-linejoin="bevel" transform="matrix(2.90495,0,0,2.90495,666.655,811.902)"
 font-family="Sans Serif" font-size="9" font-weight="400" font-style="normal" 
 >
-<polyline fill="none" vector-effect="non-scaling-stroke" points="0,-170 0,-250 " />
+<polyline fill="none" stroke-width="0.6884800082617601" points="0,-170 0,-250 " />
 </g>
 
 <g fill="none" stroke="#000000" stroke-opacity="1" stroke-width="1" stroke-linecap="square" stroke-linejoin="bevel" transform="matrix(2.90495,0,0,2.90495,666.655,811.902)"
@@ -234,7 +234,7 @@ font-family="Sans Serif" font-size="9" font-weight="400" font-style="normal"
 <g fill="#2563eb" fill-opacity="1" stroke="#2563eb" stroke-opacity="1" stroke-width="1" stroke-linecap="square" stroke-linejoin="bevel" transform="matrix(2.90495,0,0,2.90495,666.655,811.902)"
 font-family="Sans Serif" font-size="9" font-weight="400" font-style="normal" 
 >
-<polygon fill-rule="evenodd" vector-effect="non-scaling-stroke" points="0,-250 3.89635,-241.644 -3.89635,-241.644 " />
+<polygon fill-rule="evenodd" stroke-width="0.3442400041308801" points="0,-250 3.89635,-241.644 -3.89635,-241.644 " />
 </g>
 
 <g fill="none" stroke="#000000" stroke-opacity="1" stroke-width="1" stroke-linecap="square" stroke-linejoin="bevel" transform="matrix(2.90495,0,0,2.90495,666.655,811.902)"
@@ -250,7 +250,7 @@ font-family="Sans Serif" font-size="9" font-weight="400" font-style="normal"
 <g fill="none" stroke="#0f766e" stroke-opacity="1" stroke-width="1" stroke-linecap="square" stroke-linejoin="bevel" transform="matrix(2.90495,0,0,2.90495,666.655,811.902)"
 font-family="Sans Serif" font-size="9" font-weight="400" font-style="normal" 
 >
-<polyline fill="none" vector-effect="non-scaling-stroke" points="-100,50 -100,-50 " />
+<polyline fill="none" stroke-width="0.3442400041308801" points="-100,50 -100,-50 " />
 </g>
 
 <g fill="none" stroke="#000000" stroke-opacity="1" stroke-width="1" stroke-linecap="square" stroke-linejoin="bevel" transform="matrix(2.90495,0,0,2.90495,666.655,811.902)"
@@ -266,7 +266,7 @@ font-family="Sans Serif" font-size="9" font-weight="400" font-style="normal"
 <g fill="#0f766e" fill-opacity="1" stroke="#0f766e" stroke-opacity="1" stroke-width="1" stroke-linecap="square" stroke-linejoin="bevel" transform="matrix(2.90495,0,0,2.90495,666.655,811.902)"
 font-family="Sans Serif" font-size="9" font-weight="400" font-style="normal" 
 >
-<polygon fill-rule="evenodd" vector-effect="non-scaling-stroke" points="-100,50 -103.896,41.6443 -96.1037,41.6443 " />
+<polygon fill-rule="evenodd" stroke-width="0.3442400041308801" points="-100,50 -103.896,41.6443 -96.1037,41.6443 " />
 </g>
 
 <g fill="none" stroke="#000000" stroke-opacity="1" stroke-width="1" stroke-linecap="square" stroke-linejoin="bevel" transform="matrix(2.90495,0,0,2.90495,666.655,811.902)"
@@ -282,7 +282,7 @@ font-family="Sans Serif" font-size="9" font-weight="400" font-style="normal"
 <g fill="#0f766e" fill-opacity="1" stroke="#0f766e" stroke-opacity="1" stroke-width="1" stroke-linecap="square" stroke-linejoin="bevel" transform="matrix(2.90495,0,0,2.90495,666.655,811.902)"
 font-family="Sans Serif" font-size="9" font-weight="400" font-style="normal" 
 >
-<polygon fill-rule="evenodd" vector-effect="non-scaling-stroke" points="-100,-50 -96.1037,-41.6443 -103.896,-41.6443 " />
+<polygon fill-rule="evenodd" stroke-width="0.3442400041308801" points="-100,-50 -96.1037,-41.6443 -103.896,-41.6443 " />
 </g>
 
 <g fill="none" stroke="#000000" stroke-opacity="1" stroke-width="1" stroke-linecap="square" stroke-linejoin="bevel" transform="matrix(2.90495,0,0,2.90495,666.655,811.902)"

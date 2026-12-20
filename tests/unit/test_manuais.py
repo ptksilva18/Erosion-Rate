@@ -13,6 +13,13 @@
   uma equação nativa do Word, e cada figura e cada diagrama vão dentro do .docx (D-2026-12-19-11).
 - Toda imagem dos manuais é um arquivo que existe (os desenhos e os gráficos em SVG em figuras/, as capturas em PNG em
   capturas/: nenhuma equação em imagem), e todo link interno aponta para um arquivo e uma secção que existem.
+- A organização no estilo das Diretivas ISO/IEC, Parte 2 (D-2026-12-20-1): a edição sob o título; o Sumário, o
+  Prefácio e a Introdução, as seções numeradas em sequência a partir de 1 Escopo, 2 Referências normativas e 3 Termos,
+  os anexos por letra e a Bibliografia no fim; as subseções numeradas sob a sua seção; o Sumário com cada seção; cada
+  figura e cada tabela com a legenda «Figura N —»/«Tabela N —» numerada em sequência (A.n no anexo A) e citada no
+  texto; cada fórmula em bloco com um número (N.n) da sua seção, em sequência; e toda remissão («Seção N», «ver N.n»,
+  «Anexo X», «Figura N», «Tabela N», «Eq. (N.n)») aponta para o que existe. No Word, o cabeçalho com o título e a
+  edição e o número de cada fórmula.
 """
 from __future__ import annotations
 
@@ -44,8 +51,9 @@ def _manual_tecnico(lingua: str = "pt") -> str:
     return (PASTA / lingua / "MANUAL_TECNICO.md").read_text(encoding="utf-8")
 
 
-MATRIZES = {"equacoes": "### 19.1 ", "tabelas": "### 19.2 ", "metodos": "### 19.3 "}   # o título de cada matriz
-CAPITULO_MATRIZ = "## 19. "
+# o título de cada matriz: as subseções do anexo A (o mesmo número nas duas línguas — D-2026-12-20-1)
+MATRIZES = {"equacoes": "### A.1 ", "tabelas": "### A.2 ", "metodos": "### A.3 "}
+CAPITULO_MATRIZ = "## Anex"   # «## Anexo A (informativo) …» / «## Annex A (informative) …»: o corpo acaba nele
 
 
 def _matriz(texto: str, nome: str) -> list[list[str]]:
@@ -301,6 +309,195 @@ def test_exemplo_de_rota_do_manual_le_como_csv():
     assert ler_csv(bloco.group(1)) == rota["entradas"]["nos"]
 
 
+# ---- a organização no estilo das Diretivas ISO/IEC, Parte 2 (D-2026-12-20-1) ------------------------------------
+_EDICAO = re.compile(r"^(?:Edição|Edition) \d+ — \d{4}-\d{2}-\d{2}$")
+_FRENTE = {"pt": ["Sumário", "Prefácio", "Introdução"], "en": ["Contents", "Foreword", "Introduction"]}
+_TRES_PRIMEIRAS = {"pt": ("Escopo", "Referências normativas", "Termos"),
+                   "en": ("Scope", "Normative references", "Terms")}
+_BIBLIOGRAFIA = {"pt": "Bibliografia", "en": "Bibliography"}
+_SECAO = re.compile(r"^(\d+) (\S.*)$")
+_ANEXO = re.compile(r"^(?:Anexo|Annex) ([A-Z]) \((?:informativo|normativo|informative|normative)\) (\S.*)$")
+_CERCA = re.compile(r"^\s*```")
+_LEGENDA = re.compile(r"^(Figura|Figure|Tabela|Table) ((?:[A-Z]\.)?\d+) — \S")
+_IMAGEM_SO = re.compile(r"^\s*!\[([^\]]*)\]\([^)\s]+\)\s*$")
+_TAG = re.compile(r"\\tag\{([^{}]*)\}")
+_ROTULO = r"(?:[A-Z]\.)?\d+(?![\d-]|\.\d)"   # «Tabela 3-2» (com hífen) é da norma, não deste manual
+_CITA_ROTULO = re.compile(rf"\b(Figuras?|Figures?|Tabelas?|Tables?) ({_ROTULO}(?:(?:, | e | and | a | to ){_ROTULO})*)")
+_CITA_FORMULA = re.compile(r"\bEqs?\. ((?:\((?:[A-Z]|\d+)\.\d+\)(?:,? (?:e|a|ou|and|or|to) |, )?)+)")
+_CITA_SECAO = re.compile(r"\b(?:Seç(?:ão|ões)|Clauses?) (\d+(?:(?:, | e | a | and | to )\d+)*)(?![.\d])")
+_CITA_VER = re.compile(r"\b(?:ver|see) (\d+(?:\.\d+)*)(?![.\d])")
+_CITA_ANEXO = re.compile(r"\b(?:Anexo|Annex) ([A-Z])\b")
+_OUTRO_DOCUMENTO = ("API RP 17B, ", "DNV-RP-O501, ")   # «API RP 17B, Tabela 1» é a tabela de lá
+_LINK_OUTRO_ARQUIVO = re.compile(r"\[[^\]]*\]\((?!#)[^)\s]+\)")   # «[manual técnico, Seção 20](…)»: a de lá
+
+
+def _chave_secao(titulo: str) -> str | None:
+    """A chave de numeração de uma seção («12», a letra do anexo) ou None (Sumário, Prefácio, Bibliografia)."""
+    secao, anexo = _SECAO.match(titulo), _ANEXO.match(titulo)
+    return secao.group(1) if secao else anexo.group(1) if anexo else None
+
+
+def _organizacao(texto: str) -> dict:
+    """O que a régua confere, lido do Markdown: as seções e as subseções, as figuras, as tabelas e as fórmulas com a
+    seção de cada uma, as linhas das legendas e o texto corrido (sem código, sem fórmulas, sem legendas e sem os links
+    para outro arquivo), onde se procuram as remissões."""
+    linhas = texto.splitlines()
+    figuras: list[tuple[str, str | None]] = []
+    tabelas: list[tuple[str, str | None]] = []
+    legendas: set[int] = set()
+    numeros: set[str] = set()
+    chave: str | None = None
+    cerca: str | None = None
+    corrido: list[str] = []
+    for i, linha in enumerate(linhas):
+        if _CERCA.match(linha):
+            if cerca is None:
+                cerca = "mermaid" if linha.strip().startswith("```mermaid") else "outro"
+            else:
+                if cerca == "mermaid":   # a legenda: o parágrafo logo depois do bloco
+                    assert i + 2 < len(linhas) and not linhas[i + 1].strip(), f"linha {i + 1}"
+                    legenda = _LEGENDA.match(linhas[i + 2].strip())
+                    assert legenda and legenda.group(1) in ("Figura", "Figure"), (
+                        f"o bloco Mermaid que fecha na linha {i + 1} sem a legenda «Figura N — …» logo depois")
+                    figuras.append((legenda.group(2), chave))
+                    legendas.add(i + 2)
+                cerca = None
+            corrido.append("")
+            continue
+        if cerca is not None:
+            corrido.append("")
+            continue
+        if linha.startswith("## "):
+            chave = _chave_secao(linha[3:])
+            if chave is not None:
+                numeros.add(chave)
+        elif re.match(r"#{3,4} ", linha):
+            numeros.add(linha.split()[1])
+        imagem = _IMAGEM_SO.match(linha)
+        if imagem:
+            legenda = _LEGENDA.match(imagem.group(1))
+            assert legenda and legenda.group(1) in ("Figura", "Figure"), (
+                f"a figura da linha {i + 1} sem a legenda «Figura N — …»: {imagem.group(1)!r}")
+            figuras.append((legenda.group(2), chave))
+            legendas.add(i)
+        elif linha.lstrip().startswith("|") and not linhas[i - 1].lstrip().startswith("|"):
+            assert i >= 2 and not linhas[i - 1].strip(), f"a tabela da linha {i + 1} sem a legenda logo antes"
+            legenda = _LEGENDA.match(linhas[i - 2].strip())
+            assert legenda and legenda.group(1) in ("Tabela", "Table"), (
+                f"a tabela da linha {i + 1} sem a legenda «Tabela N — …» logo antes: {linhas[i - 2]!r}")
+            tabelas.append((legenda.group(2), chave))
+            legendas.add(i - 2)
+        corrido.append(linha)
+    for i in legendas:
+        corrido[i] = ""
+    # o código na linha sai antes das fórmulas: «`$$…$$`» no texto fala da notação, não é uma fórmula
+    sem_codigo = re.sub(r"(`+)(?!`).*?(?<!`)\1(?!`)", "", "\n".join(corrido), flags=re.S)
+    formulas: list[tuple[list[str], str | None]] = []
+    titulos = [(m.start(), _chave_secao(m.group(1))) for m in re.finditer(r"^## (.+)$", sem_codigo, re.M)]
+    for bloco in re.finditer(r"\$\$.+?\$\$", sem_codigo, re.S):
+        dono = [c for pos, c in titulos if pos < bloco.start()]
+        formulas.append((_TAG.findall(bloco.group(0)), dono[-1] if dono else None))
+    corrido_txt = re.sub(r"\$\$.+?\$\$", "", sem_codigo, flags=re.S)
+    corrido_txt = re.sub(r"\$[^$]+\$", "", corrido_txt)
+    corrido_txt = _LINK_OUTRO_ARQUIVO.sub("", corrido_txt)
+    return {"linhas": linhas, "figuras": figuras, "tabelas": tabelas, "formulas": formulas, "numeros": numeros,
+            "corrido": corrido_txt}
+
+
+def _em_sequencia(rotulos: list[tuple[str, str | None]], nome: str) -> None:
+    """No corpo, 1, 2, 3… pelo manual inteiro; num anexo X, X.1, X.2… — e o rótulo de anexo só no anexo dele."""
+    corpo = [r for r, c in rotulos if c is None or c.isdigit()]
+    assert corpo == [str(k) for k in range(1, len(corpo) + 1)], (nome, corpo)
+    for letra in sorted({c for _, c in rotulos if c is not None and c.isalpha()}):
+        do_anexo = [r for r, c in rotulos if c == letra]
+        assert do_anexo == [f"{letra}.{k}" for k in range(1, len(do_anexo) + 1)], (nome, letra, do_anexo)
+
+
+_MANUAIS_ISO = [*TECNICOS, *USUARIOS]
+
+
+@pytest.mark.parametrize("arquivo", _MANUAIS_ISO, ids=lambda p: f"{p.parent.name}-{p.stem}")
+def test_estrutura_iso(arquivo: Path):
+    lingua = arquivo.parent.name
+    org = _organizacao(arquivo.read_text(encoding="utf-8"))
+    linhas = [ln if not _CERCA.match(ln) else "" for ln in org["linhas"]]
+    assert linhas[0].startswith("# ")
+    assert _EDICAO.match(next(ln for ln in linhas[1:] if ln.strip())), "a linha depois do título não é a edição"
+    titulos = [(i, ln[3:]) for i, ln in enumerate(linhas) if ln.startswith("## ")]
+    nomes = [t for _, t in titulos]
+    assert nomes[:3] == _FRENTE[lingua], nomes[:3]
+    corpo = nomes[3:-1] if nomes[-1] == _BIBLIOGRAFIA[lingua] else nomes[3:]
+    secoes, anexos = [], []
+    for titulo in corpo:
+        secao, anexo = _SECAO.match(titulo), _ANEXO.match(titulo)
+        assert secao or anexo, f"título fora do padrão: {titulo!r}"
+        if secao:
+            assert not anexos, f"uma seção depois de um anexo: {titulo!r}"
+            secoes.append((int(secao.group(1)), secao.group(2)))
+        else:
+            anexos.append(anexo.group(1))
+    assert [n for n, _ in secoes] == list(range(1, len(secoes) + 1)), [n for n, _ in secoes]
+    primeiras = _TRES_PRIMEIRAS[lingua]
+    assert secoes[0][1] == primeiras[0] and secoes[1][1] == primeiras[1] and secoes[2][1].startswith(primeiras[2])
+    assert anexos == [chr(ord("A") + k) for k in range(len(anexos))], anexos
+    # as subseções: N.1, N.2… sob a seção N (0.n na Introdução, X.n no anexo X), N.n.1… sob a subseção N.n
+    chave, sub, proxima, proxima_4 = None, None, 1, 1
+    for linha in linhas:
+        if linha.startswith("## "):
+            titulo = linha[3:]
+            chave = "0" if titulo == _FRENTE[lingua][2] else _chave_secao(titulo)
+            proxima = 1
+        elif linha.startswith("### "):
+            assert chave is not None and linha[4:].startswith(f"{chave}.{proxima} "), (linha, chave, proxima)
+            sub, proxima, proxima_4 = f"{chave}.{proxima}", proxima + 1, 1
+        elif linha.startswith("#### "):
+            assert sub is not None and linha[5:].startswith(f"{sub}.{proxima_4} "), (linha, sub, proxima_4)
+            proxima_4 += 1
+    # o Sumário: um item por seção, na ordem, com o link para a âncora dela
+    inicio, fim = titulos[0][0], titulos[1][0]
+    itens = re.findall(r"^- \[([^\]]+)\]\(#([^)]+)\)$", "\n".join(linhas[inicio + 1:fim]), re.M)
+    assert itens == [(t, _ancora(t)) for t in nomes[1:]], itens
+
+
+@pytest.mark.parametrize("arquivo", _MANUAIS_ISO, ids=lambda p: f"{p.parent.name}-{p.stem}")
+def test_figuras_tabelas_e_formulas_numeradas_e_citadas(arquivo: Path):
+    org = _organizacao(arquivo.read_text(encoding="utf-8"))
+    _em_sequencia(org["figuras"], "figuras")
+    _em_sequencia(org["tabelas"], "tabelas")
+    tags: set[str] = set()
+    por_secao: dict[str, list[str]] = {}
+    for numeros, chave in org["formulas"]:
+        assert len(numeros) == 1, f"uma fórmula em bloco sem número, ou com mais de um: {numeros}"
+        assert chave is not None and numeros[0].startswith(f"{chave}."), (numeros[0], chave)
+        por_secao.setdefault(chave, []).append(numeros[0])
+        tags.add(numeros[0])
+    for chave, numeros in por_secao.items():
+        assert numeros == [f"{chave}.{k}" for k in range(1, len(numeros) + 1)], (chave, numeros)
+    texto = org["corrido"]
+    rotulos = {"F": {r for r, _ in org["figuras"]}, "T": {r for r, _ in org["tabelas"]}}
+    citados: dict[str, set[str]] = {"F": set(), "T": set()}
+    for m in _CITA_ROTULO.finditer(texto):
+        if texto[:m.start()].endswith(_OUTRO_DOCUMENTO):
+            continue
+        tipo = "F" if m.group(1).startswith("Fig") else "T"
+        for rotulo in re.findall(_ROTULO, m.group(2)):
+            assert rotulo in rotulos[tipo], f"«{m.group(0)}» cita o que não existe"
+            citados[tipo].add(rotulo)
+    assert citados["F"] == rotulos["F"], f"figuras sem citação no texto: {sorted(rotulos['F'] - citados['F'])}"
+    assert citados["T"] == rotulos["T"], f"tabelas sem citação no texto: {sorted(rotulos['T'] - citados['T'])}"
+    for m in _CITA_FORMULA.finditer(texto):
+        for numero in re.findall(r"\(([^()]+)\)", m.group(1)):
+            assert numero in tags, f"«{m.group(0)}» cita uma fórmula que não existe"
+    secoes = {n for n in org["numeros"] if n.isdigit()}
+    for m in _CITA_SECAO.finditer(texto):
+        for numero in re.findall(r"\d+", m.group(1)):
+            assert numero in secoes, f"«{m.group(0)}» cita uma seção que não existe"
+    for m in _CITA_VER.finditer(texto):
+        assert m.group(1) in org["numeros"], f"«{m.group(0)}» cita o que não existe"
+    for m in _CITA_ANEXO.finditer(texto):
+        assert m.group(1) in org["numeros"], f"«{m.group(0)}» cita um anexo que não existe"
+
+
 # ---- o Word e o PDF (D-2026-12-19-11) ----------------------------------------------------------------------------
 # Gerados por scripts/manual_word.py (na nuvem ou no Linux: pandoc, XeLaTeX); estas réguas não precisam de nenhum dos
 # dois: leem o .docx (um zip de XML) e o PDF (os fluxos comprimidos) com a biblioteca padrão.
@@ -360,6 +557,30 @@ def test_word_tem_cada_equacao_como_equacao_do_word(arquivo: Path):
             continue   # o código na linha (o manual cita «$$…$$» como código ao explicar a notação)
         restos += [t for t in re.findall(r"<w:t(?: [^>]*)?>([^<]*)</w:t>", corrida) if _TEX_RESTANTE.search(t)]
     assert not restos, restos[:5]
+
+
+@pytest.mark.parametrize("arquivo", _MANUAIS_MD, ids=lambda p: f"{p.parent.name}-{p.stem}")
+def test_word_com_cabecalho_legendas_e_numero_de_cada_formula(arquivo: Path):
+    """O estilo ISO no Word (D-2026-12-20-1): o cabeçalho de cada página com o título e a edição do Markdown; cada
+    tabela com a legenda dela no estilo de legenda do Word; e cada fórmula em bloco com o número dela, na ordem do
+    Markdown, dentro da própria equação (o pandoc perde o \\tag no Word: o gerador escreve o número)."""
+    texto = arquivo.read_text(encoding="utf-8")
+    linhas = [ln for ln in texto.splitlines() if ln.strip()]
+    titulo, edicao = linhas[0][2:], linhas[1]
+    partes = _partes_docx(arquivo.with_suffix(".docx"))
+    documento = partes["word/document.xml"]
+    referencias = re.findall(r'<w:headerReference r:id="([^"]+)" w:type="default" ?/>', documento)
+    assert len(referencias) == 1, referencias
+    alvo = re.search(rf'<Relationship Id="{referencias[0]}" Target="([^"]+)"',
+                     partes["word/_rels/document.xml.rels"])
+    assert alvo is not None
+    cabecalho = "".join(re.findall(r"<w:t(?: [^>]*)?>([^<]*)</w:t>", partes[f"word/{alvo.group(1)}"]))
+    assert cabecalho == titulo + edicao, cabecalho
+    assert documento.count('<w:pStyle w:val="TableCaption" />') == documento.count("<w:tbl>")
+    org = _organizacao(texto)
+    numeros = re.findall(r"<m:t>\(((?:[A-Z]|\d+)\.\d+)\)</m:t>", documento)
+    assert numeros == [n[0] for n, _ in org["formulas"]], numeros[:5]
+    assert "\\tag" not in documento
 
 
 @pytest.mark.parametrize("arquivo", _MANUAIS_MD, ids=lambda p: f"{p.parent.name}-{p.stem}")

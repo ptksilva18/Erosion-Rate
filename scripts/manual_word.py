@@ -15,6 +15,13 @@ XeLaTeX com as fontes DejaVu e, para os diagramas, do node com o playwright e o 
 Markdown; qualquer aviso do pandoc é erro. A impressão digital do Markdown e de cada imagem que ele usa vai nas
 palavras-chave do .docx e do PDF: a régua tests/unit/test_manuais.py confere que o Word e o PDF são os do Markdown
 atual, que o número de equações do Word é o do Markdown e que nenhuma equação ficou como texto TeX.
+
+A organização no estilo das Diretivas ISO/IEC, Parte 2 (D-2026-12-20-1), escrita no Markdown e levada ao Word e ao
+PDF: a linha da edição logo abaixo do título («Edição N — AAAA-MM-DD») vai ao cabeçalho de cada página, ao lado do
+título; a legenda «Tabela N — …», o parágrafo logo antes da tabela, vira a legenda da tabela (em cima dela); a
+legenda «Figura N — …», o parágrafo logo depois de um bloco Mermaid, vira a legenda do diagrama (embaixo dele, como a
+de toda figura, que é o texto da imagem); o número de cada fórmula (`\\tag{N.n}`) fica à direita dela no PDF e, no
+Word (o pandoc 3.1.3 descarta o `\\tag` no OMML sem aviso), vai depois da fórmula, dentro da equação.
 """
 from __future__ import annotations
 
@@ -62,7 +69,19 @@ VARIAVEIS_PDF = ("papersize=a4", "geometry=margin=2cm", "fontsize=11pt", "mainfo
                  "sansfont=DejaVu Sans", "monofont=DejaVu Sans Mono", "colorlinks=true", "linkcolor=blue",
                  "urlcolor=blue",
                  # a figura fica onde o texto a pôs (o LaTeX a levava para outra página, longe do parágrafo)
-                 r"header-includes=\usepackage{float}\floatplacement{figure}{H}")
+                 r"header-includes=\usepackage{float}\floatplacement{figure}{H}",
+                 # a legenda é a do Markdown, que já diz «Figura N —» ou «Tabela N —» (sem o «Figura 1:» do LaTeX)
+                 r"header-includes=\usepackage{caption}\captionsetup{labelformat=empty}")
+# o cabeçalho do PDF: o título à esquerda e a edição à direita, o número da página no pé ({titulo} e {edicao} já
+# escapados para o LaTeX)
+CABECALHO_PDF = (r"header-includes=\usepackage{fancyhdr}\setlength{\headheight}{14pt}\pagestyle{fancy}\fancyhf{}"
+                 r"\fancyhead[L]{\small {titulo}}\fancyhead[R]{\small {edicao}}\fancyfoot[C]{\thepage}"
+                 r"\renewcommand{\headrulewidth}{0.4pt}")
+CABECALHO_MEIOS_PONTOS = 18     # o texto do cabeçalho do Word, 9 pt
+EDICAO = re.compile(r"^(?:Edição|Edition) \d+ — \d{4}-\d{2}-\d{2}$")
+LEGENDA_TABELA = re.compile(r"^(?:Tabela|Table) (?:[A-Z]\.)?\d+ — \S")
+LEGENDA_FIGURA = re.compile(r"^(?:Figura|Figure) (?:[A-Z]\.)?\d+ — \S")
+_TAG = re.compile(r"\\tag\{([^{}]*)\}")
 FRACAO_IMAGEM_CELULA = 0.92     # a imagem numa célula do Word: esta fração da largura da coluna (a margem da célula)
 PASSADAS_LATEX = 2
 TRANSBORDO_MAX_PT = 1.0         # [pt] o quanto uma linha do PDF pode passar da margem (o arredondamento do TeX)
@@ -74,6 +93,9 @@ ESCALA_DIAGRAMA = 2             # o PNG do diagrama a 2 px por px CSS
 PPP_DIAGRAMA = 192              # 96 ppp × ESCALA_DIAGRAMA: o Word mostra o diagrama no tamanho do navegador
 
 _MERMAID = re.compile(r"^```mermaid[ \t]*\n(.*?)^```[ \t]*$", re.S | re.M)
+# o bloco Mermaid com a legenda «Figura N — …» no parágrafo logo depois dele (uma linha em branco entre os dois)
+_MERMAID_LEGENDA = re.compile(r"^```mermaid[ \t]*\n(.*?)^```[ \t]*\n[ \t]*\n((?:Figura|Figure) [^\n]+)\n",
+                              re.S | re.M)
 _IMAGEM = re.compile(r"!\[[^\]]*\]\(([^)\s]+)\)")
 _FENCE = re.compile(r"^```.*?^```[ \t]*$", re.S | re.M)
 _CODIGO_LINHA = re.compile(r"(`+)(?!`).*?(?<!`)\1(?!`)", re.S)
@@ -153,8 +175,16 @@ const fs = require('fs');
   await pagina.setContent('<html><body style="margin:0;background:#ffffff"><div id="alvo"></div></body></html>');
   await pagina.addScriptTag({ path: mermaidJs });
   await pagina.evaluate(async (codigo) => {
-    mermaid.initialize({ startOnLoad: false, theme: 'neutral', htmlLabels: false,
-                         flowchart: { htmlLabels: false }, fontFamily: 'Arial, sans-serif' });
+    // os diagramas são mapas mentais (D-2026-12-20-2): o tema base com uma cor suave por ramo e o texto escuro;
+    // os rótulos em HTML (o PNG é a foto do navegador, e o rótulo em SVG puro sai fora da caixa no mapa mental)
+    const ramos = ['#dbe7f5', '#e3efe0', '#f6ead9', '#ece3f3', '#f3e0e0', '#dff0ee', '#efefd9', '#e6e6e6'];
+    const cores = {};
+    for (let i = 0; i < 12; i++) {
+      cores['cScale' + i] = ramos[i % ramos.length];
+      cores['cScaleLabel' + i] = '#1f2933';
+    }
+    mermaid.initialize({ startOnLoad: false, theme: 'base', htmlLabels: true, themeVariables: cores,
+                         fontFamily: 'Arial, sans-serif' });
     const { svg } = await mermaid.render('diagrama', codigo);
     const alvo = document.getElementById('alvo');
     alvo.innerHTML = svg;
@@ -220,8 +250,13 @@ def gerar_diagramas(lingua: str, mermaid_js: Path) -> list[Path]:
 
 
 # ---- o Word ----------------------------------------------------------------------------------------------------
-def _referencia(destino: Path) -> None:
-    """O documento de referência do pandoc com a página A4, o rodapé numerado, o corpo a 11 pt e as tabelas com grade."""
+def _xml(texto: str) -> str:
+    return texto.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace('"', "&quot;")
+
+
+def _referencia(destino: Path, titulo: str, edicao: str) -> None:
+    """O documento de referência do pandoc com a página A4, o cabeçalho com o título e a edição, o rodapé numerado,
+    o corpo a 11 pt e as tabelas com grade."""
     padrao = subprocess.run(["pandoc", "--print-default-data-file", "reference.docx"], check=True,
                             capture_output=True).stdout
     origem = destino.with_suffix(".origem.docx")
@@ -233,7 +268,19 @@ def _referencia(destino: Path) -> None:
               '<w:r><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:instrText xml:space="preserve"> PAGE </w:instrText>'
               '</w:r><w:r><w:fldChar w:fldCharType="separate"/></w:r><w:r><w:t>1</w:t></w:r>'
               '<w:r><w:fldChar w:fldCharType="end"/></w:r></w:p></w:ftr>')
-    secao = (f'<w:sectPr><w:footerReference w:type="default" r:id="rIdRodapeManual"/>'
+    # o cabeçalho: o título à esquerda, a edição na tabulação à direita (na margem direita: a largura do texto), um
+    # filete embaixo, 9 pt
+    largura_texto = A4_TWIPS[0] - 2 * MARGEM_TWIPS
+    corrida = f'<w:rPr><w:sz w:val="{CABECALHO_MEIOS_PONTOS}"/><w:szCs w:val="{CABECALHO_MEIOS_PONTOS}"/></w:rPr>'
+    cabecalho = (f'<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+                 f'<w:hdr xmlns:w="{w}" xmlns:r="{r}"><w:p><w:pPr>'
+                 '<w:pBdr><w:bottom w:val="single" w:sz="4" w:space="1" w:color="A0A0A0"/></w:pBdr>'
+                 f'<w:tabs><w:tab w:val="right" w:pos="{largura_texto}"/></w:tabs></w:pPr>'
+                 f'<w:r>{corrida}<w:t xml:space="preserve">{_xml(titulo)}</w:t></w:r>'
+                 f'<w:r>{corrida}<w:tab/></w:r>'
+                 f'<w:r>{corrida}<w:t xml:space="preserve">{_xml(edicao)}</w:t></w:r></w:p></w:hdr>')
+    secao = (f'<w:sectPr><w:headerReference w:type="default" r:id="rIdCabecalhoManual"/>'
+             f'<w:footerReference w:type="default" r:id="rIdRodapeManual"/>'
              f'<w:pgSz w:w="{A4_TWIPS[0]}" w:h="{A4_TWIPS[1]}"/>'
              f'<w:pgMar w:top="{MARGEM_TWIPS}" w:right="{MARGEM_TWIPS}" w:bottom="{MARGEM_TWIPS}" '
              f'w:left="{MARGEM_TWIPS}" w:header="{CABECALHO_RODAPE_TWIPS}" w:footer="{CABECALHO_RODAPE_TWIPS}" '
@@ -255,13 +302,17 @@ def _referencia(destino: Path) -> None:
                 dados = texto_xml.replace(
                     "</Relationships>",
                     '<Relationship Id="rIdRodapeManual" Type="http://schemas.openxmlformats.org/officeDocument/'
-                    '2006/relationships/footer" Target="footer1.xml"/></Relationships>').encode("utf-8")
+                    '2006/relationships/footer" Target="footer1.xml"/>'
+                    '<Relationship Id="rIdCabecalhoManual" Type="http://schemas.openxmlformats.org/officeDocument/'
+                    '2006/relationships/header" Target="header1.xml"/></Relationships>').encode("utf-8")
             elif item.filename == "[Content_Types].xml":
                 texto_xml = dados.decode("utf-8")
                 dados = texto_xml.replace(
                     "</Types>",
                     '<Override PartName="/word/footer1.xml" ContentType="application/vnd.openxmlformats-'
-                    'officedocument.wordprocessingml.footer+xml"/></Types>').encode("utf-8")
+                    'officedocument.wordprocessingml.footer+xml"/>'
+                    '<Override PartName="/word/header1.xml" ContentType="application/vnd.openxmlformats-'
+                    'officedocument.wordprocessingml.header+xml"/></Types>').encode("utf-8")
             elif item.filename == "word/styles.xml":
                 texto_xml = dados.decode("utf-8")
                 antes = texto_xml
@@ -275,6 +326,7 @@ def _referencia(destino: Path) -> None:
                 dados = texto_xml.encode("utf-8")
             zout.writestr(item, dados)
         zout.writestr("word/footer1.xml", rodape)
+        zout.writestr("word/header1.xml", cabecalho)
     origem.unlink()
 
 
@@ -322,6 +374,45 @@ def _filtrar(no, identificadores: set[str], ancoras: list[str]):
         if no.get("t") == "Header":
             identificadores.add(no["c"][1][0])
         return {k: _filtrar(v, identificadores, ancoras) for k, v in no.items()}
+    return no
+
+
+def _legendas_tabelas(no, sem_legenda: list[str]):
+    """Em cada lista de blocos, o parágrafo «Tabela N — …» logo antes de uma tabela vira a legenda dela (e sai do
+    texto); uma tabela sem esse parágrafo vai para `sem_legenda` (o texto da 1.ª célula, para o erro dizer qual)."""
+    if isinstance(no, list):
+        saida = []
+        for x in no:
+            x = _legendas_tabelas(x, sem_legenda)
+            if isinstance(x, dict) and x.get("t") == "Table":
+                anterior = saida[-1] if saida else None
+                if (isinstance(anterior, dict) and anterior.get("t") == "Para"
+                        and LEGENDA_TABELA.match(_texto_inlines(anterior["c"]))):
+                    saida.pop()
+                    x["c"][1] = [None, [{"t": "Plain", "c": anterior["c"]}]]
+                else:
+                    sem_legenda.append(_texto_blocos(x["c"][3])[:60])
+            saida.append(x)
+        return saida
+    if isinstance(no, dict):
+        return {k: _legendas_tabelas(v, sem_legenda) for k, v in no.items()}
+    return no
+
+
+def _numeros_formulas_docx(no):
+    """Só no Word: `\\tag{N.n}` vira `\\qquad\\text{(N.n)}` no fim da fórmula (o pandoc 3.1.3 descarta o `\\tag` no
+    OMML sem aviso: o número sumia do Word). No PDF o `\\tag` fica e o LaTeX põe o número na margem direita."""
+    if isinstance(no, list):
+        return [_numeros_formulas_docx(x) for x in no]
+    if isinstance(no, dict):
+        if no.get("t") == "Math" and no["c"][0]["t"] == "DisplayMath":
+            formula = no["c"][1]
+            numeros = _TAG.findall(formula)
+            if len(numeros) != 1:
+                raise RuntimeError(f"uma fórmula em bloco sem número, ou com mais de um: {formula[:80]}")
+            formula = _TAG.sub("", formula).rstrip() + r" \qquad\text{(" + numeros[0] + ")}"
+            return {"t": "Math", "c": [no["c"][0], formula]}
+        return {k: _numeros_formulas_docx(v) for k, v in no.items()}
     return no
 
 
@@ -493,8 +584,6 @@ def gerar_word(lingua: str) -> list[Path]:
     pasta = PASTA_MANUAL / lingua
     feitos: list[Path] = []
     with tempfile.TemporaryDirectory() as tmp:
-        referencia = Path(tmp) / "referencia.docx"
-        _referencia(referencia)
         for manual in MANUAIS:
             caminho_md = pasta / f"{manual}.md"
             if not caminho_md.exists():
@@ -505,21 +594,36 @@ def gerar_word(lingua: str) -> list[Path]:
                 png = arquivo_diagrama(lingua, manual, numero)
                 if texto_png(png).get("Comment") != PREFIXO_DIAGRAMA + sha_texto(codigo):
                     raise RuntimeError(f"{png.name} não é o do bloco Mermaid {numero}: rode `diagramas` antes")
+            legendas = _MERMAID_LEGENDA.findall(texto)
+            if len(legendas) != len(blocos):
+                raise RuntimeError(f"{caminho_md.name}: {len(blocos)} blocos Mermaid e {len(legendas)} com a legenda "
+                                   "«Figura N — …» no parágrafo logo depois do bloco")
             contador = iter(range(1, len(blocos) + 1))
-            fonte = _MERMAID.sub(
-                # sem legenda (o texto em volta diz o que é); o nome vai como título: o texto alternativo no Word
-                lambda _m: (lambda n: "![]"
-                            f"({os.path.relpath(arquivo_diagrama(lingua, manual, n), pasta).replace(os.sep, '/')}"
-                            f' "{NOME_DIAGRAMA[lingua]} {n}")')
+            fonte = _MERMAID_LEGENDA.sub(
+                # o bloco e a legenda viram uma figura: a imagem do diagrama com a legenda no texto da imagem (como as
+                # outras figuras); o nome do diagrama vai como título: o texto alternativo no Word
+                lambda m: (lambda n: f"![{m.group(2)}]"
+                           f"({os.path.relpath(arquivo_diagrama(lingua, manual, n), pasta).replace(os.sep, '/')}"
+                           f' "{NOME_DIAGRAMA[lingua]} {n}")\n')
                 (next(contador)), texto)
             arvore = json.loads(_pandoc(["-f", LEITOR, "-t", "json"], fonte.encode("utf-8"), ambiente))
             blocos_ast = arvore["blocks"]
             if not blocos_ast or blocos_ast[0]["t"] != "Header" or blocos_ast[0]["c"][0] != 1:
                 raise RuntimeError(f"{caminho_md.name}: a primeira linha tem de ser o título (# …)")
             titulo = _texto_inlines(blocos_ast[0]["c"][2])
+            if len(blocos_ast) < 2 or blocos_ast[1]["t"] != "Para" \
+                    or not EDICAO.match(_texto_inlines(blocos_ast[1]["c"])):
+                raise RuntimeError(f"{caminho_md.name}: a linha depois do título tem de ser a edição "
+                                   "(«Edição N — AAAA-MM-DD»)")
+            edicao = _texto_inlines(blocos_ast[1]["c"])
+            referencia = Path(tmp) / f"referencia_{manual}.docx"
+            _referencia(referencia, titulo, edicao)
             identificadores: set[str] = set()
             ancoras: list[str] = []
-            arvore["blocks"] = _filtrar(blocos_ast[1:], identificadores, ancoras)
+            sem_legenda: list[str] = []
+            arvore["blocks"] = _legendas_tabelas(_filtrar(blocos_ast[2:], identificadores, ancoras), sem_legenda)
+            if sem_legenda:
+                raise RuntimeError(f"{caminho_md.name}: tabelas sem a legenda «Tabela N — …» logo antes: {sem_legenda}")
             faltam = sorted(set(ancoras) - identificadores)
             if faltam:
                 raise RuntimeError(f"{caminho_md.name}: âncoras sem título: {faltam}")
@@ -531,13 +635,16 @@ def gerar_word(lingua: str) -> list[Path]:
             sha = impressao(caminho_md)
             arvore["meta"] = {
                 "title": {"t": "MetaInlines", "c": [{"t": "Str", "c": titulo}]},
+                # a edição sob o título (a primeira página) e no cabeçalho das páginas
+                "date": {"t": "MetaInlines", "c": [{"t": "Str", "c": edicao}]},
                 "lang": {"t": "MetaInlines", "c": [{"t": "Str", "c": IDIOMA_DOCUMENTO[lingua]}]},
                 "keywords": {"t": "MetaList", "c": [
                     {"t": "MetaInlines", "c": [{"t": "Str", "c": PREFIXO_IMPRESSAO + sha}]},
                     {"t": "MetaInlines", "c": [{"t": "Str", "c": f"pandoc-{versao}"}]}]},
             }
             _larguras_tabelas(arvore["blocks"])
-            entrada = json.dumps(dict(arvore, blocks=_imagens_em_tabela_docx(arvore["blocks"]))).encode("utf-8")
+            entrada = json.dumps(dict(arvore, blocks=_numeros_formulas_docx(
+                _imagens_em_tabela_docx(arvore["blocks"])))).encode("utf-8")
             destino = pasta / f"{manual}.docx"
             _pandoc(["-f", "json", "-t", "docx", "--reference-doc", str(referencia),
                      "--resource-path", str(pasta), "-o", str(destino)], entrada, ambiente)
@@ -545,7 +652,9 @@ def gerar_word(lingua: str) -> list[Path]:
             feitos.append(destino)
             pdf = destino.with_suffix(".pdf")
             arvore["blocks"] = _codigo_quebravel(arvore["blocks"])
-            _gerar_pdf(arvore, pasta, pdf, Path(tmp) / f"latex_{manual}", ambiente)
+            cabecalho_pdf = CABECALHO_PDF.replace("{titulo}", _latex_texto(titulo)).replace(
+                "{edicao}", _latex_texto(edicao))
+            _gerar_pdf(arvore, pasta, pdf, Path(tmp) / f"latex_{manual}", ambiente, cabecalho_pdf)
             feitos.append(pdf)
     return feitos
 
@@ -581,13 +690,19 @@ def _imagens_pdf(no, pasta: Path, trabalho: Path, convertidas: dict[str, str]):
 _TRANSBORDO = re.compile(r"^Overfull \\hbox \(([\d.]+)pt too wide\) (.*)$", re.M)
 
 
-def _gerar_pdf(arvore: dict, pasta: Path, pdf: Path, trabalho: Path, ambiente: dict[str, str]) -> None:
+def _latex_texto(texto: str) -> str:
+    return "".join(_ESCAPE_LATEX.get(caractere, caractere) for caractere in texto)
+
+
+def _gerar_pdf(arvore: dict, pasta: Path, pdf: Path, trabalho: Path, ambiente: dict[str, str],
+               cabecalho: str) -> None:
     """O PDF pelo XeLaTeX, com o registro lido: um caractere que a fonte não tem ou uma linha que passa da margem
     mais de TRANSBORDO_MAX_PT é erro (a linha sai cortada ou some no papel)."""
     trabalho.mkdir()
     arvore = dict(arvore, blocks=_imagens_pdf(arvore["blocks"], pasta, trabalho, {}))
     fonte_tex = trabalho / "manual.tex"
-    _pandoc(["-f", "json", "-t", "latex", "--standalone", *[f"--variable={v}" for v in VARIAVEIS_PDF],
+    _pandoc(["-f", "json", "-t", "latex", "--standalone",
+             *[f"--variable={v}" for v in (*VARIAVEIS_PDF, cabecalho)],
              "-o", str(fonte_tex)], json.dumps(arvore).encode("utf-8"), ambiente)
     registro = ""
     for _passada in range(PASSADAS_LATEX):   # o sumário dos marcadores e as referências assentam na 2.ª passada

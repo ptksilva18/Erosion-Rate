@@ -11,19 +11,28 @@ continua em três línguas.
 - **Para ler**: o Word (`.docx`) ou o PDF. No Word cada equação é uma equação nativa do Word (OMML), editável no
   editor de equações; as figuras vão dentro do arquivo. O PDF é o mesmo texto, composto pelo XeLaTeX
   (D-2026-12-19-11, o dono: «sim, word né...»).
+- **A organização** segue as Diretivas ISO/IEC, Parte 2 (D-2026-12-20-1 e -2): o título com a edição e a data, o
+  Sumário, o Prefácio, a Introdução, as seções numeradas (1 Escopo, 2 Referências normativas, 3 Termos…), os anexos
+  informativos e, no técnico, a Bibliografia; cada figura, tabela e fórmula com número próprio (Figura N, Tabela N,
+  Eq. (N.n) pela seção; no anexo, A.n) e citada no texto pelo número; o cabeçalho de cada página do Word e do PDF com
+  o título e a edição. A fórmula traz também o número da equação na norma, entre colchetes.
 - **A fonte** é o Markdown (`pt/*.md`): as equações em LaTeX e os diagramas em Mermaid, editáveis como texto. O Word
   e o PDF são gerados dele por `python scripts/manual_word.py word --lingua pt` (os diagramas Mermaid viram PNG por
   `python scripts/manual_word.py diagramas --lingua pt --mermaid <mermaid.min.js>`); uma correção feita no Word volta
   para o Markdown, e o Word e o PDF são refeitos. Os dois comandos rodam só na nuvem ou no Linux (pandoc 3.1.3,
   rsvg-convert, XeLaTeX com as fontes DejaVu, node com o playwright).
 - Os desenhos e os gráficos (`figuras/<língua>/*.svg`) e as capturas de tela (`capturas/<língua>/*.png`) saem do
-  próprio programa: `python scripts/manual_figuras.py figuras --lingua pt`. Os SVG têm o texto como texto.
+  próprio programa: `python scripts/manual_figuras.py figuras --lingua pt`. Os SVG têm o texto como texto e
+  a espessura de cada linha escrita na escala do desenho, a mesma em qualquer leitor (BUGS.md §27).
 - O projeto de exemplo dos dois manuais é [`exemplos/projeto_exemplo.json`](exemplos/projeto_exemplo.json)
   (`python scripts/manual_figuras.py exemplo`); abra-o no programa para refazer cada número do manual do usuário.
-- O apêndice dos avisos e dos erros do manual do usuário é gerado dos textos da tela
+- O Anexo A (os avisos e os erros) do manual do usuário é gerado dos textos da tela
   (`python scripts/manual_figuras.py mensagens --lingua pt`).
 - A régua `tests/unit/test_manuais.py` confere: toda equação citada no código está na matriz de rastreio do manual
-  técnico, e cada função e régua que a matriz cita existe; o apêndice das mensagens e o projeto de exemplo são os que
-  o script gera; nenhuma constante de tabela da norma foi copiada para os manuais; toda imagem e todo link interno
-  dos manuais apontam para um arquivo e uma secção que existem; e o Word e o PDF são os do Markdown atual, com cada
-  equação como equação do Word e cada figura dentro do arquivo.
+  técnico (o Anexo A dele), e cada função e régua que a matriz cita existe; o anexo das mensagens e o projeto de
+  exemplo são os que o script gera; nenhuma constante de tabela da norma foi copiada para os manuais; toda imagem e
+  todo link interno dos manuais apontam para um arquivo e uma seção que existem; a organização ISO (a ordem das
+  seções e das subseções, o Sumário, a numeração das figuras, das tabelas e das fórmulas, e cada remissão do texto
+  apontando para o que existe, com cada figura e cada tabela citada); e o Word e o PDF são os do Markdown atual, com
+  cada equação como equação do Word com o número dela, o cabeçalho, a legenda de cada tabela e cada figura dentro do
+  arquivo.
