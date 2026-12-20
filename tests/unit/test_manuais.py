@@ -53,7 +53,8 @@ def _manual_tecnico(lingua: str = "pt") -> str:
 
 # o título de cada matriz: as subseções do anexo A (o mesmo número nas duas línguas — D-2026-12-20-1)
 MATRIZES = {"equacoes": "### A.1 ", "tabelas": "### A.2 ", "metodos": "### A.3 "}
-CAPITULO_MATRIZ = "## Anex"   # «## Anexo A (informativo) …» / «## Annex A (informative) …»: o corpo acaba nele
+# «## Anexo A (informativo) …» / «## Annex A (informative) …»: o corpo acaba no primeiro anexo
+CAPITULO_MATRIZ = re.compile(r"^## (?:Anexo|Annex) [A-Z] ", re.M)
 
 
 def _matriz(texto: str, nome: str) -> list[list[str]]:
@@ -155,8 +156,9 @@ def test_cada_equacao_escrita_no_corpo(arquivo: Path):
     """Toda equação da referência aparece no corpo do manual técnico como «(Eq. x.y)» ao lado da fórmula, ou citada
     num texto «Eq. x.y» — nenhuma fica só na matriz."""
     texto = arquivo.read_text(encoding="utf-8")
-    assert texto.count("\n" + CAPITULO_MATRIZ) == 1
-    corpo = texto[:texto.index("\n" + CAPITULO_MATRIZ)]
+    anexos = list(CAPITULO_MATRIZ.finditer(texto))
+    assert len(anexos) == 1, [m.group(0) for m in anexos]
+    corpo = texto[:anexos[0].start()]
     citadas: set[str] = set()
     for citacao in _CITACAO.finditer(corpo):
         trecho = citacao.group(1)
@@ -496,6 +498,41 @@ def test_figuras_tabelas_e_formulas_numeradas_e_citadas(arquivo: Path):
         assert m.group(1) in org["numeros"], f"«{m.group(0)}» cita o que não existe"
     for m in _CITA_ANEXO.finditer(texto):
         assert m.group(1) in org["numeros"], f"«{m.group(0)}» cita um anexo que não existe"
+
+
+def _esqueleto(arquivo: Path) -> dict:
+    """O que não muda com a língua: os números das seções e das subseções, das figuras, das tabelas e das fórmulas, na
+    ordem, e o nome do arquivo de cada imagem."""
+    texto = arquivo.read_text(encoding="utf-8")
+    org = _organizacao(texto)
+    secoes = [_chave_secao(ln[3:]) if ln.startswith("## ") else ln.split()[1]
+              for ln in org["linhas"] if re.match(r"#{2,4} ", ln)]
+    imagens = [Path(alvo) for imagem, alvo in _LINK.findall(texto) if imagem]
+    return {"secoes": secoes, "figuras": [r for r, _ in org["figuras"]], "tabelas": [r for r, _ in org["tabelas"]],
+            "formulas": [n for n, _ in org["formulas"]], "imagens": [i.name for i in imagens],
+            "pastas_das_imagens": {i.parent.name for i in imagens}}
+
+
+_PARES = [(pt, PASTA / "en" / pt.name) for pt in sorted((PASTA / "pt").glob("MANUAL_*.md"))]
+
+
+@pytest.mark.parametrize(("pt", "en"), _PARES, ids=[pt.stem for pt, _ in _PARES])
+def test_manual_em_ingles_acompanha_o_portugues(pt: Path, en: Path):
+    """O manual em inglês é a tradução do português (D-2026-12-20-3): as mesmas seções e subseções, as mesmas figuras,
+    tabelas e fórmulas com os mesmos números e na mesma ordem, as mesmas imagens, cada uma da pasta da sua língua, e,
+    no técnico, as mesmas funções e réguas nas três matrizes. Um manual mudado numa língua só cai aqui."""
+    assert en.is_file(), f"falta {en.relative_to(RAIZ).as_posix()}"
+    esqueleto_pt, esqueleto_en = _esqueleto(pt), _esqueleto(en)
+    assert esqueleto_pt.pop("pastas_das_imagens") <= {"pt"}
+    assert esqueleto_en.pop("pastas_das_imagens") <= {"en"}
+    for chave, valor in esqueleto_pt.items():
+        assert esqueleto_en[chave] == valor, chave
+    if pt.name == "MANUAL_TECNICO.md":
+        texto_pt, texto_en = pt.read_text(encoding="utf-8"), en.read_text(encoding="utf-8")
+        for nome in MATRIZES:   # a 1.ª coluna das tabelas e dos métodos é texto da língua; a das equações, o número
+            inicio = 0 if nome == "equacoes" else 1
+            assert ([ln[inicio:] for ln in _matriz(texto_en, nome)]
+                    == [ln[inicio:] for ln in _matriz(texto_pt, nome)]), nome
 
 
 # ---- o Word e o PDF (D-2026-12-19-11) ----------------------------------------------------------------------------

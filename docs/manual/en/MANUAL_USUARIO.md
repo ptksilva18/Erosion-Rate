@@ -1,0 +1,752 @@
+# Erosion Rate — User manual
+
+Edition 1 — 2026-12-20
+
+## Contents
+
+- [Foreword](#foreword)
+- [Introduction](#introduction)
+- [1 Scope](#1-scope)
+- [2 Normative references](#2-normative-references)
+- [3 Terms and definitions](#3-terms-and-definitions)
+- [4 Installation and start-up](#4-installation-and-start-up)
+- [5 Example project](#5-example-project)
+- [6 Main window](#6-main-window)
+- [7 Dialog windows](#7-dialog-windows)
+- [8 Project file](#8-project-file)
+- [9 Language and decimal places](#9-language-and-decimal-places)
+- [10 Erosion analysis](#10-erosion-analysis)
+- [11 Model tab: component drawing](#11-model-tab-component-drawing)
+- [12 Charts tab](#12-charts-tab)
+- [13 Minimum choke opening](#13-minimum-choke-opening)
+- [14 Route](#14-route)
+- [15 Flexible riser](#15-flexible-riser)
+- [16 CSV files](#16-csv-files)
+- [17 Export of drawings, charts and messages](#17-export-of-drawings-charts-and-messages)
+- [Annex A (informative) Warnings and errors](#annex-a-informative-warnings-and-errors)
+
+## Foreword
+
+This document is the user manual of Erosion Rate, the program that calculates the sand particle erosion rate in
+piping components. It is kept in the same repository as the code, and every change to the screen updates its clause
+in the same documentation commit.
+
+This first edition is the English version of the second edition of the Portuguese user manual (2026-12-20), with the
+same organization (ISO/IEC Directives, Part 2; D-2026-12-20-1 and D-2026-12-20-2), the same clauses, the same
+figures and tables, and the screen names in English.
+
+Erosion Rate is an independent project; it is not affiliated with, nor endorsed by, DNV or API.
+
+## Introduction
+
+### 0.1 How to read this manual
+
+This manual describes what the SCREEN shows, with the screen names in English (**View → Language → English**; the
+screen opens in English the first time). The equations, the methods and where each number comes from are in the
+[technical manual](MANUAL_TECNICO.md). The drawings and charts of this manual are SVG (editable text) and the screen
+captures are PNG; all of them come from the program itself through `scripts/manual_figuras.py`, with the example
+project [`projeto_exemplo.json`](../exemplos/projeto_exemplo.json). This manual also comes in Word
+(`MANUAL_USUARIO.docx`) and in PDF (`MANUAL_USUARIO.pdf`), generated from this text by `scripts/manual_word.py`;
+**Help → User manual** opens the PDF.
+
+### 0.2 Numbering and cross-references
+
+The clauses of this manual are cited by number: «Clause 12» is clause 12 of this manual. Figures and tables are
+numbered in sequence (Figure 1, Table 1) and, in the annex, with its letter (Table A.1); the caption of a figure is
+below it, that of a table above it. A clause of the technical manual is cited with its name, as in
+[technical manual, Clause 20](MANUAL_TECNICO.md#20-validation).
+
+## 1 Scope
+
+This manual describes the use of Erosion Rate through the screen: the installation, the main window, the window of
+each analysis type (the erosion of a component, the minimum choke opening, the route and the flexible riser), the
+Model, Results and Charts tabs, the project file, the CSV files, the export, and every warning and every error the
+screen can write (Annex A). It follows the example project, which has one analysis of each type (Clause 5).
+
+The manual does not describe the equations nor the calculation methods, which are in the technical manual.
+
+## 2 Normative references
+
+The following document is referred to in the text in such a way that some or all of its content constitutes
+requirements of this manual.
+
+- Erosion Rate — Technical manual, 1st edition, 2026-12-20 ([`MANUAL_TECNICO.md`](MANUAL_TECNICO.md)).
+
+## 3 Terms and definitions
+
+For the purposes of this manual, the following terms and definitions apply.
+
+**3.1 analysis**: a calculation kept in the project, with its type, name, inputs and dependencies; it appears as one
+row in the tree of the Project panel.
+
+**3.2 base**: the erosion analysis a route or a riser depends on; the route and the riser appear in the tree under
+it.
+
+**3.3 case**: the inputs of an erosion analysis (the component, the flow, the sand, the material).
+
+**3.4 warning**: the message of a value outside the range of application; the calculation goes on.
+
+**3.5 error**: the message of an input that prevents the calculation, or of a file that does not open; the
+calculation stops.
+
+**3.6 calculation reference**: the recommended practice for sand erosion cited in the README, from which the
+calculations come; the screen says «the calculation reference».
+
+## 4 Installation and start-up
+
+The program is Python (3.13 or newer) with the interface in PyQt6. On Windows, in the program folder (the example
+uses `E:\Erosion Rate`; the folder name has a space, hence the quotes), in PowerShell:
+
+```powershell
+Set-Location 'E:\Erosion Rate'
+python -m venv .venv
+.venv\Scripts\python.exe -m pip install -r requirements.txt
+.venv\Scripts\python.exe -m gui.main
+```
+
+On Linux and macOS, `.venv/bin/python` instead of `.venv\Scripts\python.exe`. A project given on the command line
+opens directly: `.venv\Scripts\python.exe -m gui.main docs\manual\exemplos\projeto_exemplo.json`.
+
+The 3D view (Clauses 13 to 15) needs OpenGL; on a computer without it, the view says so in place of the image and the
+rest of the program works the same.
+
+## 5 Example project
+
+The file [`docs/manual/exemplos/projeto_exemplo.json`](../exemplos/projeto_exemplo.json) has one analysis of each
+type. Open it with **File → Open…**; the analyses arrive **Not calculated**: select each one in the tree and press
+**Recalculate** (F5) — or select the route and the riser, which calculate their base first. Figure 1 shows the main
+window with the example open, and Table 1 gives the analyses and the results.
+
+![Figure 1 — The main window with the example project](../capturas/en/janela_principal.png)
+
+Table 1 — The analyses of the example project
+
+| Analysis in the tree | What it is | The result (3 decimal places on screen; the exact value in parentheses) |
+|---|---|---|
+| **Erosion 1 — Pipe bend** | the calculation example of the reference: a 1.5 D bend in a 0.1 m pipe, v_ls = 5 m/s, v_gs = 10 m/s, 250 μm sand, 0.1 ton/year | E_L,m = 0.014 mm/ton (0.014395967310546785); E_L,y = 0.001 mm/year (0.0014395967310546786) |
+| **Route 1 — Production line** | six nodes on the base Erosion 1: bend at node 2, blinded tee at 3, weld (flow-facing) at 4, probe at 5, reducer at 6 | the item with the highest loss is the reducer at node 6: 0.031 mm/year (0.03094309860424217) |
+| **Erosion 2 — Flexible pipe (interlock carcass)** | D = 0.15 m, MBR = 2.0 m, 1.0 mm strip, the rest as the window default | E_L,m = 0.004 mm/ton (0.004133653121347108); E_L,y = 4.134e-04 mm/year (0.00041336531213471083) |
+| **Flexible riser 1** | static catenary with h = 1500 m, θ = 8°, Δs = 50 m, on Erosion 2, family II section | the calculation radius is the design MBR (the default): E_L,y = 4.134e-04 mm/year, equal to the base; smallest radius of the profile 242.511 m at the TDP |
+| **Minimum choke opening 1** | P1 = 100 bara, P2 = 40 bara, ρ1,m = 300 kg/m³, ρ2,m = 200 kg/m³, 0.05 g/s | V_c = 219.089 m/s (219.08902300206645); minimum opening of 20 % of the maximum trim Cv |
+
+The bend example matches what the calculation reference prints (0.014 mm/ton and 0.0014 mm/year): with 3 decimal
+places the annual loss shows as 0.001; with **View → Decimal places → 4** it shows as 0.0014. The full table of the
+intermediate values (α, A, β, γ, G, F(α), U_p…) and the check are in the
+[technical manual, Clause 20](MANUAL_TECNICO.md#20-validation).
+
+The thicknesses of the riser section (carcass 7.0 mm, internal pressure sheath 8.0 mm, each tensile armour 5.0 mm,
+outer sheath 10.0 mm) are example numbers, typed as a user would type them: no thickness comes from the flexible pipe
+specification, and the section is a drawing only.
+
+## 6 Main window
+
+- **Menus**: **File** (**New**, **Open…**, **Save**, **Save As…**, **Exit**) · **Edit** (the actions on the
+  selected analysis — below) · **View** (shows and hides the panels; **Language** and **Decimal places**, Clause 9)
+  · **Tools** (**New erosion analysis…**, **New minimum choke opening analysis…**, **New route analysis…**, **New
+  flexible riser analysis…** and the **Example dialog…**, the model of the form of the program's windows, for its
+  developers) · **Help** (**User manual** and **Technical manual** open the PDF of the manual in the screen language,
+  in the system PDF reader — the screen in Spanish opens the English manual; **About**). The toolbar repeats New,
+  Open, Save and Save As, with icons (hover the mouse to see the name). The window title shows the project name; a
+  **\*** after the name means there are unsaved changes.
+- **Project panel** (left): the project and its **analyses**, one per row, with the name and the state. Every
+  calculation you make becomes an analysis kept in the project; an analysis that depends on another appears under
+  it. The automatic name is the type and the order (e.g. «Erosion 1 — Pipe bend»); **Rename…** gives another. The
+  states: **Not calculated** (never calculated in this session — opening a project does not recalculate),
+  **Calculated**, **Out of date** (the inputs, or an analysis above, changed after the calculation), **Input error**
+  (the saved inputs could not be read), **Calculation error** (the calculation refused the inputs) and **Unknown type**
+  (an analysis type this version does not know; it stays intact in the file). Hover the mouse over the state to see
+  the reason.
+- **Edit** (also with the right button on the analysis): **Edit inputs…** (opens the window of the analysis with
+  its inputs; also with a double click), **Recalculate** (F5: redoes its calculation and that of the analyses that
+  depend on it), **Duplicate** (a copy right below, without calculation), **Rename…** (F2; empty goes back to the
+  automatic name) and **Delete** (Del, with confirmation; refused while another analysis depends on it). F2 and Del
+  work with the cursor in the tree.
+- **Properties panel** (right): the summary of the selected analysis — the type, the name, the state and the
+  reason; the inputs, with the names and units of its window; the results and the warnings of the last calculation;
+  the chain (which analyses it depends on and which depend on it) —, the numbers with the chosen decimal places
+  (Clause 9), and the buttons **Edit inputs…** and **Recalculate**. With the root selected, it shows the project
+  (name, file, units, number of analyses). In a new configuration the panel opens narrow: drag its edge to see the
+  whole values (the width you leave comes back at the next start).
+- **Centre**, always for the selected analysis: the **Model** tab (the drawing — Clauses 11, 13, 14 and 15), the
+  **Results** tab (choose the variable in **Variable**; the table shows the values, selectable for copying; Figure 2)
+  and the **Charts** tab (Clause 12).
+
+![Figure 2 — The Results tab with the analysis Erosion 1 selected](../capturas/en/janela_principal_resultados.png)
+
+- **Messages panel** (bottom): one single list with everything the program says — the log (opened, saved,
+  calculated…), the warnings of each calculation (each one once) and the errors (of input, of calculation, of file)
+  —, each row with the **Time**, the **Severity** (**Info**, **Warning**, **Error**), the **Source** analysis and the
+  **Message**. **Show** filters by severity; **Copy** copies the rows shown; **Export…** writes them to a text file;
+  **Clear** clears. Clicking a row that has a source selects the analysis in the tree. The messages belong to the
+  session (they do not go to the project). The Time, Severity and Source columns take the width of their widest
+  text; drag the divider in the header to change the width of one of them (it stays as you left it), and double-click
+  the divider to go back to the width of the text. When the language changes, the rows already written change
+  language too (only an error message that comes from the operating system stays as it came). Every possible warning
+  and error is in [Annex A](#annex-a-informative-warnings-and-errors).
+- **Status bar**: the open project and the unit system.
+- The window, the panels and their position come back as they were the last time.
+
+## 7 Dialog windows
+
+Every dialog window opens whole on the screen, with **OK** and **Cancel** fixed at the bottom (the system buttons;
+they appear in English in every language); if the screen is small, the content scrolls inside. Each tab scrolls on its
+own. The window does not change size by itself: only you enlarge, shrink or maximize it. The **Erosion calculation**
+window opens large, with about 57 % of the width and 78 % of the height of the screen (or larger, if the content
+needs it), without going beyond the ratio 1459 : 1091 (width : height): on a very wide screen area — two monitors
+that the system delivers as a single screen — it is not born stretched. The combo boxes always show the longest item
+of the list whole, in any language.
+
+## 8 Project file
+
+The project is saved in JSON (UTF-8), with the extension `.json` (if only the name is typed in **Save As…**, the
+extension is added). Saving is safe: the program first writes a temporary copy in the same folder and only then
+replaces the file; if something fails (full disk, folder without permission), the error message appears and the
+previous file stays as it was. **New**, **Open…** and closing the program ask before losing unsaved changes: **Save**
+(saves and goes on; if you give up the Save As, nothing changes), **Discard** (goes on without saving) or **Cancel**
+(goes back) — the system buttons.
+
+On opening, a file that is not a project this version reads is refused with the reason (a newer format, invalid JSON
+with line and column, a repeated key, NaN or infinity, text that is not UTF-8) — nothing is read halfway and the open
+project stays the same; the error also appears in the Messages panel. The analyses go to the file with the inputs,
+the name, the dependencies, the drawing layout and the controls of the Charts tab — the results do not: on opening,
+every analysis comes back **Not calculated** and **Recalculate** redoes the calculation. An analysis whose inputs
+cannot be read, or of a type this version does not know, appears in the tree with the reason, the Messages panel
+warns, and it stays intact in the file. The file of an earlier version (format 1, with a single erosion case) opens
+normally: the case becomes the first analysis, the Messages panel warns, and the file on disk only changes (to format
+2) when you save — and then it no longer opens in the earlier versions. **Open…** and **Save As…** start in the
+folder of the last project.
+
+The example project shows the format: each analysis has `id` (16 characters in the program; the example uses
+readable names, up to 64 characters), `tipo` (`erosao`, `rota`, `riser`, `choke_abertura`), `nome` (empty = the
+automatic one), `entradas` and `depende_de`.
+
+## 9 Language and decimal places
+
+**View → Language**: English, Português or Español. The whole screen changes at once (menus, panels, the window
+opened afterwards) and the choice comes back at the next start. The first time, the screen is in English. The
+manuals exist in English and in Portuguese.
+
+**View → Decimal places**: from 0 to 10 places (3 the first time) or **All digits (exact value)**. It applies to
+every number the screen writes — the tables of the windows and of the Results tab, the Properties panel, the Messages
+panel, the legend and the dimensions of the drawings, the texts under the tables and the charts. A number smaller
+than the last place (with 3 places, below 0.001) is written in scientific notation, for example 4.134e-04. The EXACT
+value is not lost: hover the mouse over the number (the tooltip), or select and copy it (Ctrl+C, or the right button
+→ **Copy exact value**); the **Copy** and **Export…** of the Messages panel also carry the exact value. The
+calculations and the project file keep the whole number; the boxes where you type the inputs stay as they are. The
+decimal point is always the point, in the three languages (50.000 is fifty, with three places; never fifty thousand).
+A window already open keeps the places it opened with. The choice comes back at the next start.
+
+## 10 Erosion analysis
+
+It opens with **Tools → New erosion analysis…**. The calculations follow the calculation reference cited in the
+README (the recommended practice for sand erosion, 2015 edition amended in 2021); the method of each component is in
+the [technical manual, Clause 12](MANUAL_TECNICO.md#12-components). The **Erosion calculation** window (Figure 3)
+has four tabs:
+
+![Figure 3 — The Erosion calculation window with the analysis Erosion 1](../capturas/en/janela_erosao.png)
+
+- **Component**: the component (**Smooth straight pipe**, **Welded joint — flow-facing side**, **Welded joint —
+  downstream side**, **Pipe bend**, **Blinded tee**, **Reducer**, **Intrusive erosion probe**, **Flexible pipe
+  (interlock carcass)**, **Choke gallery**), the **Target material**, the **Erosive agent**, the **Piping layout** (the
+  geometry factor) and the geometry of the chosen component — only the fields it uses appear.
+- **Fluid**: the mode — **Superficial velocities**, **Mass flow rates** or **Black oil model** — and the
+  properties. The properties of an absent phase can stay unticked (the **given** mark); when one of a present phase
+  is missing, the calculation says which is missing.
+- **Sand**: the size and the density of the particle (unticked, the agent's value applies) and the sand load (kg/s,
+  g/s, ton/year, ppmW or ppmV); the total sand mass, if ticked, gives the accumulated loss.
+- **Results**: the **Calculate** button. The table shows the loss per ton of sand E_L,m [mm/ton], the annual loss
+  E_L,y [mm/year] and the accumulated loss E [mm], and then all the intermediate values with their unit — each
+  number with the chosen decimal places (Clause 9) and the exact value of the calculation in the tooltip and in Copy.
+  The warnings (a parameter outside the range of application of the model, an angle outside the range of validity,
+  the accuracy of the choke gallery model) appear in the Messages panel as **Warning**; the window says how many
+  there are. An input that prevents the calculation (e.g. a reducer outlet diameter larger than the inlet one)
+  appears in the window itself and in the Messages panel as **Error**, and the table stays empty.
+- **Calculate** keeps the inputs in the analysis (for a new analysis, this is when it enters the project); **OK**
+  keeps the case without calculating; **Cancel** closes without keeping what was not calculated.
+- The results also stay in the Results tab and in the Properties panel while the analysis is **Calculated**.
+  Keeping with OK a case different from the calculated one leaves the analysis **Out of date** and clears the
+  results and the charts: they only apply to the case that calculated them.
+
+**In the example**: the analysis Erosion 1 is the example of the reference (Table 1). Change the sand load to 0.2
+ton/year and press Calculate: the annual loss E_L,y exactly doubles (0.0028791934621093572 mm/year) and the loss per
+ton E_L,m does not change (it is per ton of sand; the
+[technical manual, 12.1](MANUAL_TECNICO.md#121-common-outputs-and-c_unit), shows the two outputs); the analysis
+Route 1, which depends on it, is **Out of date** until Recalculate.
+
+## 11 Model tab: component drawing
+
+- It shows the component of the selected erosion analysis, dimensioned with the inputs of the case (diameters, bend
+  radius, angles, weld bead height, choke gallery dimensions), without the need to calculate. Without a case, the tab
+  says how to create one.
+- The dimensioned items are to scale; those without a dimension (straight lengths, for example) are schematic — the
+  note at the bottom of the tab says so and what each drawing assumes (e.g. the bend is drawn with a 90° deflection,
+  which the bend model does not use; the choke gallery is seen from above).
+- The red dot and the red lines mark where the erosion is calculated (the impact point on the outer wall of the bend
+  and of the flexible pipe, the blind end of the tee, the walls of the reducer cone, the flank of the weld bead or the
+  zone downstream of it, the face of the probe, the body wall around the gallery).
+- The table under the drawing lists each quantity of the case with its value and unit.
+- **Fit view** fits the drawing to the tab; the mouse wheel zooms in and out, and dragging the background moves the
+  drawing. While you neither zoom nor move, the drawing refits itself when the window or the panels change size;
+  after the wheel, a drag of the background or a key that scrolls the view, your zoom and the centre point of the
+  view stay until Fit view (or until another analysis or drawing is chosen). Dragging a text or a dimension line
+  does not count. The zoom does not go to the file.
+- **Export…** saves the drawing (Clause 17).
+
+Table 2 gives the nine drawings, with the example cases of the program's validation archive.
+
+Table 2 — The drawings of the nine components
+
+| | |
+|---|---|
+| ![Smooth straight pipe](../figuras/en/componente_tubo_reto.svg) a) Smooth straight pipe | ![Welded joint — flow-facing](../figuras/en/componente_solda_face.svg) b) Welded joint — flow-facing side |
+| ![Welded joint — downstream](../figuras/en/componente_solda_jusante.svg) c) Welded joint — downstream side | ![Pipe bend](../figuras/en/componente_curva.svg) d) Pipe bend (Erosion 1) |
+| ![Blinded tee](../figuras/en/componente_te_cego.svg) e) Blinded tee | ![Reducer](../figuras/en/componente_reducao.svg) f) Reducer |
+| ![Intrusive probe](../figuras/en/componente_sonda.svg) g) Intrusive erosion probe | ![Flexible pipe](../figuras/en/componente_flexivel.svg) h) Flexible pipe (Erosion 2) |
+| ![Choke gallery](../figuras/en/componente_choke_galeria.svg) i) Choke gallery | |
+
+## 12 Charts tab
+
+Choose the chart in **Chart** and press **Draw** (Figure 4): the program calculates the case of the analysis and
+draws. Each point of a curve is the same calculation as the erosion window, with all the digits — nothing is
+interpolated. The Chart box lists only the charts that work with the analysis selected in the tree: with an erosion
+analysis (or none), the four below; with a route, the bars per component and the validation tests (Clause 14); with
+a riser, its two, the three case charts and the validation tests (Clause 15); with a choke opening, its two and the
+validation tests (Clause 13).
+
+![Figure 4 — The Charts tab with the sensitivity of Erosion 1](../capturas/en/janela_principal_graficos.png)
+
+- **Sensitivity to one input** (Figure 5): choose the input in **Input varied** (those of the flow in the chosen
+  mode — superficial velocities, mass flow rates or the black oil ones —, the particle size, the sand load and the
+  geometry of the component; only those the case uses), the output in **Result plotted** (loss per ton, annual or
+  accumulated), the range in **From** and **To** (at first, from 0.25× to 2× the value of the case) and the **Number of
+  points**. The operating point (the value of the case) is marked. A value the calculation refuses is left as a gap in
+  the curve, and the chart says how many were refused and why.
+
+  ![Figure 5 — Sensitivity of Erosion 1 to the superficial liquid velocity](../figuras/en/grafico_sensibilidade.svg)
+
+- **Accumulated loss and life** (Figure 6): the accumulated loss E(t) = E_L,y·t up to the **Time span**, the line of
+  the **Erosion allowance** and the life until it is consumed (life = allowable thickness / E_L,y). The allowable
+  thickness and the time span are data of your project (at first, 3.0 mm and 25 years). If the life is beyond the
+  time span, the chart says so.
+
+  ![Figure 6 — Accumulated loss and life of Erosion 1](../figuras/en/grafico_vida.svg)
+
+- **Impact angle function F(α)** (Figure 7): the impact angle function of the target material (ductile or brittle),
+  from 0° to 90°, with the α of the case marked. The components whose model does not use F(α) (straight pipe, blinded
+  tee, downstream weld) say so in place of the chart.
+
+  ![Figure 7 — F(α) of carbon steel, with the α = 30° of Erosion 1](../figuras/en/grafico_f_alfa.svg)
+
+- **Validation tests** (Figure 8): the program against the measured tests that validate the calculation reference
+  (17 tests: bends with gas, with air and with gas and liquid, and the intrusive probe). It does not use the project
+  case: it draws even without a case. Horizontal axis: the measured rate (the erosion depth divided by the sand mass
+  of the test, exactly); vertical axis: the rate calculated by the program (circles) and the calculation the reference
+  prints (hollow squares), in mm/ton, log-log scale, with the line of equality and those of the factor of 2. The text
+  below says how many tests are within the factor of 2 and, for each one, the program, the measured value and the
+  ratio (the exact value in the tooltip); the tests outside the factor of 2 are marked. Today: 13 of the 17 within the
+  factor of 2 ([technical manual, 20.2](MANUAL_TECNICO.md#202-appendix-e-tests)).
+
+  ![Figure 8 — The validation tests](../figuras/en/grafico_validacao.svg)
+
+- The chart toolbar resets the view, zooms, moves and **exports** (Clause 17).
+- The controls you change (the input varied, the output, the range, the number of points, the allowable thickness and
+  the time span) are kept with the selected analysis and go to the project file (the \* of the title shows there is
+  something to save): they come back when the analysis is selected, after recalculating and when the project is
+  opened. Each analysis has its own; an analysis with nothing kept opens with the initial values. A kept value that no
+  longer applies to the case (the input the component does not have, the range outside the box) goes back to the
+  initial one. The chart chosen in Chart is not kept: it follows the selection.
+
+## 13 Minimum choke opening
+
+It opens with **Tools → New minimum choke opening analysis…**. An example guidance for cage chokes: the recommended
+minimum opening, in % of the maximum trim Cv, by the sand load and the throttling velocity. Each calculation is an
+analysis of the project, like the erosion one. The method is in the
+[technical manual, Clause 13](MANUAL_TECNICO.md#13-minimum-choke-opening). Figure 9 shows the window with the
+example, after Calculate.
+
+![Figure 9 — The Minimum choke opening window with the example, after Calculate](../capturas/en/janela_choke.png)
+
+- **Pressures and mixture densities**: the **Upstream pressure P1** and the **Downstream pressure P2** [bara] and the
+  upstream **ρ1,m** and downstream **ρ2,m** mixture densities [kg/m³]. P1 smaller than P2 is refused in the window
+  itself.
+- **Sand load**: the **Load unit** (g/s, kg/s or ton/year) and the load. The table is read in g/s: a load in another
+  unit is converted exactly (0.1 g/s = 3.1536 ton/year).
+- **Calculate** shows the throttling velocity V_c = (4·(P1 − P2)/(ρ1,m + ρ2,m))^0.5 [m/s], with the pressures in Pa,
+  the load in g/s and the minimum opening (the exact value in the tooltip and in Copy), and the recommended operating
+  range («X % to 100 % of the maximum trim Cv»). The **Guidance table**, below, highlights in blue the cell used.
+  Each range of the table includes its lower limit and excludes its upper one; a value on a limit gets the larger
+  opening. Above 400 m/s the table gives no opening.
+- The warning that the guidance is an example (adjust it to the choke vendor's recommendations) goes to the Messages
+  panel. **Calculate** and **OK** keep the inputs in the analysis (and in the file, on saving); **Edit inputs…**
+  reopens the window with them; **Cancel** closes without keeping what was not calculated. The result also appears in
+  the Results tab and in the Properties panel.
+- **In the example**: V_c = (4·(100 − 40)·10⁵ / (300 + 200))^0.5 = 219.089 m/s; the load of 0.05 g/s falls in the
+  row «0.01 ≤ sand < 0.1 g/s» of the table and V_c in the column «200 ≤ V_c ≤ 400 m/s»: minimum opening of 20 %,
+  recommended range from 20 % to 100 %.
+- The **Model** tab, with the analysis selected: in the box next to the title, **Schematic cut** (Figure 10) or **3D
+  view** (Figure 11; the same choke, with the body and the cage cut away). It is a SCHEMATIC, not to scale and
+  without dimensions: the analysis does not have the choke dimensions; the position of the plug is illustrative and
+  does not show the opening. The legend gives the inputs and, after Calculate, V_c, the load in g/s and the minimum
+  opening.
+
+  ![Figure 10 — The schematic cut of the cage choke](../figuras/en/choke_corte.svg)
+
+  ![Figure 11 — The 3D view of the cage choke](../capturas/en/choke_3d.png)
+
+- The **Charts** tab: **Choke: minimum opening against V_c** (Figure 12: the steps of the row of the table that
+  applies to the load of the case, the recommended range and the operating point; a filled circle says the end belongs
+  to the range, a hollow one that it does not; above 400 m/s, the V_c of the case dashed) and **Choke: V_c against
+  the pressure drop** (Figure 13: the equation with ρ1,m, ρ2,m and P1 of the case fixed and P2 from P1 to zero; the
+  text gives the drop at which V_c reaches 50, 100, 200 and 400 m/s). In a real line ρ2,m changes with P2: the curve
+  is the equation with the numbers of the case, not a flow model. The validation tests also appear in the list.
+
+  ![Figure 12 — Minimum opening against V_c](../figuras/en/grafico_choke_abertura.svg)
+
+  ![Figure 13 — V_c against the pressure drop](../figuras/en/grafico_choke_vc.svg)
+
+## 14 Route
+
+It opens with **Tools → New route analysis…**. The production line or the annulus line, node by node, with the
+annual loss of each component along the way. Each route is an analysis of the project and depends on ONE erosion
+analysis (the **base**): the route appears in the tree under it. Figure 14 shows the whole window with Route 1
+calculated; Figure 15 and Figure 16 show the table of the nodes and that of the results up close.
+
+![Figure 14 — The route window with Route 1 (overview)](../capturas/en/janela_rota.png)
+
+![Figure 15 — Detail: the table of the nodes of Route 1](../capturas/en/janela_rota_nos.png)
+
+![Figure 16 — Detail: the table of the results of Route 1, one item per row](../capturas/en/janela_rota_resultados.png)
+
+- **Line**: the production line or the annulus line (the name of the analysis says which). **Base erosion
+  analysis**: the erosion analysis from which come, the same for every component of the line, the inner diameter,
+  the flow, the sand, the material, the impact layout and the geometry of the weld, of the probe and of the reducer.
+  The component of the base itself is not used. The flexible carcass and the choke gallery cannot be a base. Without
+  an erosion analysis in the project, the window says how to create one.
+- **Nodes (flow from the first to the last)** (Figure 15): x to the east, y to the north, z up, in metres; the flow
+  goes from the first node to the last. Between two nodes there is a straight pipe. At each node, the **Component on
+  the node**: a bend or a blinded tee at an inner node where the direction changes (the bend asks for **R** in pipe
+  diameters); a weld (flow-facing or downstream) or a probe at a node where the direction does not change; a reducer
+  only at the last node; or none. A change of direction without a bend or a tee is refused, with the angle in the
+  message (even an almost straight one: correct the coordinate). Numbers only with a decimal point, without a
+  thousands separator. **Add node**, **Insert node** (above the selected one), **Remove node**. **Reverse flow**
+  reverses the order of the nodes: the inlet becomes the outlet; the coordinates, the component and the R of each node
+  go together, as typed.
+- **Import CSV…**: Clause 16.
+- **Calculate** calculates each component with the same calculation as the erosion window, with all the digits: the
+  straight pipe of each stretch and the component of each node. The table (Figure 16) shows the loss per ton and the
+  annual loss of each item; the text below gives the item with the highest annual loss (or that everything is zero,
+  if the base has no sand). The warnings go to the Messages panel. **OK** keeps; **Edit inputs…** reopens;
+  **Recalculate** first calculates the base, if it is not calculated.
+- The bend model uses only the radius R: the deflection of each node is shown (in degrees), but it does not enter the
+  calculation. A line uses a single flow state (that of the base): no hydraulics along the route; for pressure and
+  velocity that change, split the line into routes, each with its own base.
+- **In the example**: the annual loss of each item, with all the digits, is in Table 3. The weld at node 4 uses the
+  default bead angle of 60° (the base gave no other), and the Messages panel warns.
+
+Table 3 — The annual loss of each item of Route 1 (the exact value)
+
+| Item | E_L,y [mm/year] |
+|---|---|
+| each of the five straight pipes | 9.056714454886218e-06 |
+| node 2 — Pipe bend (R = 1.5 D, equal to the base) | 0.0014395967310546786 |
+| node 3 — Blinded tee | 0.00044014883179668547 |
+| node 4 — Welded joint — flow-facing side | 0.0012168279540126972 |
+| node 5 — Intrusive erosion probe | 0.0011586376529026281 |
+| node 6 — Reducer (D2 = 0.05 m, 30° cone, the defaults of the base) | 0.03094309860424217 |
+
+- **Model**: in the box next to the title, **Isometric** (Figure 17) or **3D view** (Figure 18). The isometric (the
+  horizontal axes at 30°: the size on paper is not the true one; each dimension L is the true 3D length of the pipe)
+  has the numbered nodes (the first as «1 (inlet)», the last as «N (outlet)»), a flow arrow at the start of the first
+  pipe and another at the end of the last one, the reference axes and each component in the colour of its annual
+  loss, from blue (the smallest) to red (the largest) of this route. The legend gives the total length, the
+  deflection of each inner node and the annual loss of each item (with more than 8 rows, it scrolls).
+
+  ![Figure 17 — The isometric of Route 1](../figuras/en/rota_isometrico.svg)
+
+- **The 3D view of the route**: the route at true scale, with the pipe at the inner diameter D of the base, each
+  component in the colour of its loss (the same colours as the isometric). Drag with the left button to rotate; Ctrl +
+  drag, or drag with the middle button, to move; the wheel zooms in and out. **Fit view** brings back the whole route,
+  seen from the same direction as the isometric; while you neither rotate, move nor zoom, the view refits itself when
+  the window or the panels change size. Each bend is the arc of radius R·D tangent to the two pipes (the node is where
+  their centrelines cross); a bend that does not fit with its R between its neighbours is drawn as a corner and the
+  note gives the nodes (the calculation uses R as given). The weld and the probe are a collar around the pipe, the
+  blinded tee gets its closed side and the reducer is a cone down to D2, all of schematic size. In a long route the
+  pipe is too thin to be seen from far away: the centreline, in the same colour, always stays visible. The choice
+  (isometric or 3D) stays for the next routes you select.
+
+  ![Figure 18 — The 3D view of Route 1](../capturas/en/rota_3d.png)
+
+- The layout of the route drawing: drag with the mouse the number of a node, the name of an axis or the text of a
+  dimension; it stays tied to its point by a dashed line. The line of a dimension is dragged only perpendicular to the
+  pipe, and the extension lines stay tied to the ends of the pipe. The nodes are not dragged (the coordinates are
+  changed in the table). A click without dragging changes nothing. The layout goes with the project on saving (the
+  title gets the `*`), without changing any input or calculation: the analysis stays **Calculated**. It stays the
+  same when the language changes. **Reset layout** goes back to the automatic drawing. Dragging the background moves
+  the view.
+- **Results**: one row per item, in the order of the flow. **Charts**: **Route: loss per component** (Figure 19), the
+  bars of the annual loss with the same colours, the item with the highest loss with a thick border and the exact
+  numbers below.
+
+  ![Figure 19 — The loss per component of Route 1](../figuras/en/grafico_rota.svg)
+
+- **Properties**: the line, the base, the number of nodes and each node (the coordinates, the component, the R); the
+  summary and the annual loss of each node and of each pipe.
+
+## 15 Flexible riser
+
+It opens with **Tools → New flexible riser analysis…**. The flexible pipe riser along its length: the profile, the
+radius of curvature at each point and, by choice, the annual loss at each point. Each riser is an analysis of the
+project and depends on ONE erosion analysis of a **flexible pipe** (the **base**), under which it appears in the
+tree. From the base come the minimum inner diameter of the carcass D, the design minimum bend radius in operation
+(MBR), the flow, the sand, the carcass factor and the strip thickness. An erosion analysis of another component
+cannot be a base; without any flexible one, the window says how to create it. Figure 20 shows the window with the
+example.
+
+![Figure 20 — The riser window with Flexible riser 1](../capturas/en/janela_riser.png)
+
+- **Profile source**: **Points (table or CSV file)** or **Static catenary**.
+  - **Points**: x and y horizontal, z up, in metres, from the top to the bottom, at least 3, two in a row never
+    equal. The radius at each inner point is that of the circle through it and its two neighbours; the first and the
+    last have no radius; in a straight stretch the radius is infinite (∞). **Import CSV…**: Clause 16.
+  - **Static catenary**: the **Height of the top above the seabed h**, the **Top angle from the vertical θ** (between
+    0° and 90°) and the **Point spacing along the riser Δs**. The riser reaches the flat seabed tangent to it at the
+    touchdown point (TDP); the parameter a = h·sin θ/(1 − sin θ) is the smallest radius, at the TDP, and the radius at
+    each point is the exact one of the catenary. It has no bending stiffness, current, vessel motion nor dynamics: it
+    is a reference profile.
+  - Numbers only with a decimal point, without a thousands separator.
+- **Use the local radius of the profile in the calculation (instead of the design MBR)**: unticked (the default), the
+  calculation uses the **Design MBR of the base**, the conservative value, the same along the whole riser — the result
+  is that of the base, and a warning says if the profile has a radius smaller than the MBR (and where). Ticked, each
+  point of finite radius is calculated with its radius, and the point of highest annual loss governs; the warnings
+  say that the local radius was chosen (the reference asks for the radius in operation, with the dynamics), that the
+  catenary is static, whether the smallest radius of the profile is above the MBR (less conservative) and how many
+  points are above 50 diameters (outside the range of the model; they are calculated and warned). Points without a
+  finite radius have no loss.
+- **Cross-section (drawing only)**: the layers from the inside out, each with the thickness in mm you type (**Add
+  layer**, **Insert layer**, **Remove layer**). The types are those of the unbonded flexible pipe specification:
+  **Carcass**, **Internal pressure sheath**, **Pressure armour**, **Anticollapse sheath**, **Intermediate sheath**,
+  **Antiwear layer**, **Tensile armour**, **Antibuckling layer**, **Insulation**, **Outer sheath** and **Outer
+  protective layer**. Drawing only: they do not enter the calculation and no thickness is assumed. The carcass can
+  only be the first.
+  - **Product family**: **Not given** (the default), **II — Rough bore pipe** or **III — Rough bore reinforced pipe**
+    (the two rough bore families, those with a carcass). With the layer table EMPTY, **Fill typical layers** puts the
+    typical stack of the family, without thickness (you type it): II has carcass, internal pressure sheath, two
+    tensile armours and outer sheath; III, the same with the pressure armour after the sheath. The optional and
+    non-structural ones (insulation, antibuckling, antiwear, outer protective layer) you add.
+  - On **Calculate**, the stack is checked and the warnings go to the Messages panel (they never stop the
+    calculation): with the family, a type of the typical stack that is missing and the pressure armour in family II;
+    with or without the family, an odd number of tensile armours and a layer out of the usual order (e.g. the sheath
+    outside an armour). Each warning gives the numbers of the layers. The family appears in the Properties panel and,
+    when given, in the legend of the section.
+- **Calculate**: the table gives each point (s along from the top, R, and E_L,y when the local radius is the one of
+  the calculation); the text below gives the loss that governs and where. The warnings go to the Messages panel.
+- **In the example**: with h = 1500 m and θ = 8°, the catenary has a = 242.511 m (the smallest radius, at the TDP),
+  1725.553 m of length from the top to the TDP and a horizontal reach X = 645.152 m; with Δs = 50 m there are 36
+  points, and the radius at the top is 12520.455 m. With the local radius box unticked, the loss that governs is that
+  of the base with the MBR of 2.0 m: 4.134e-04 mm/year. As the smallest radius of the profile (242.511 m) is larger
+  than the MBR, no warning of a radius below the MBR appears.
+- **Model**: the box next to the title chooses **Profile** (Figure 21), **Cross-section** (Figure 22) or **3D view**
+  (Figure 23). The profile is the developed view (the accumulated horizontal distance from the top × the height z, at
+  the same scale), with the top, the TDP (or the bottom) and the smallest radius marked; on the catenary, the seabed
+  and the dimensions h and X. With the local radius, each stretch in the colour of the loss of its lower point. The
+  section draws the bore D and the layers to scale, with the names outside the circle tied to the layer. The texts
+  and the dimension lines are dragged as in the route; **Reset layout** goes back to the automatic one. The 3D view
+  shows the points of the profile in space (x, y, z), at true scale, with the pipe at the outer diameter of the layers
+  (or at the D of the base, without layers), the colours of the loss as in the profile, the top, the TDP and the
+  smallest radius; on the catenary, the seabed grid in the plane of the TDP. Rotate, move, zoom, Fit view and
+  Export… as in the route.
+
+  ![Figure 21 — The profile of Flexible riser 1](../figuras/en/riser_perfil.svg)
+
+  ![Figure 22 — The cross-section of Flexible riser 1 (example thicknesses)](../figuras/en/riser_secao.svg)
+
+  ![Figure 23 — The 3D view of Flexible riser 1](../capturas/en/riser_3d.png)
+
+- **Charts**: **Riser: radius of curvature along the riser** (Figure 24: R on a logarithmic scale, the line of the
+  design MBR and the smallest radius marked) and **Riser: annual loss along the riser** (Figure 25: with the MBR, a
+  single loss; with the local radius, that of each point and the governing one marked). Change the chart and press
+  Draw. With the calculated riser selected, the sensitivity, the life and F(α) also work: they use the governing case
+  — that of the base with the design MBR, or that of the governing point with its local radius in place of the MBR
+  —, given in the first line of the text below the chart. The sensitivity to the MBR then shows the loss against the
+  radius of curvature. With the local radius, the other points do not enter these three charts.
+
+  ![Figure 24 — The radius of curvature along Flexible riser 1](../figuras/en/grafico_riser_raio.svg)
+
+  ![Figure 25 — The annual loss along Flexible riser 1](../figuras/en/grafico_riser_perda.svg)
+
+- **Results**: the outputs and the intermediate values of the calculation that governs (that of the base, or that
+  of the governing point) and, with the local radius, the annual loss of each point. **Properties**: the base, the
+  profile source and its numbers, the calculation radius, the layers, the summary, the smallest radius of the profile
+  and the outputs.
+
+## 16 CSV files
+
+Two places read CSV; in both, the separator is `;`, tab or `,`, the point is the decimal mark, without a thousands
+separator, and a wrong line is given by its number in the file.
+
+- **Route** (**Import CSV…** in the route window): the header `x, y, z, component, r` in any order (`component` or
+  `componente`), and the component by its key: `curva`, `te_cego`, `solda_face`, `solda_jusante`, `sonda`, `reducao`
+  (empty = none). The `r` only for the bend, in diameters. The nodes of Route 1 of the example:
+
+  ```csv
+  x;y;z;component;r
+  0;0;0;;
+  10;0;0;curva;1.5
+  10;0;6;te_cego;
+  10;8;6;solda_face;
+  10;15;6;sonda;
+  10;20;6;reducao;
+  ```
+
+- **Riser from points** (**Import CSV…** in the riser window): the header `x, y, z` in any order; another column
+  refuses the file. The points go from the top to the bottom, in metres, z up.
+
+## 17 Export of drawings, charts and messages
+
+- **2D drawing** (Model tab, **Export…**): PNG (2400 px on the longer side), SVG or PDF (A4 landscape). The texts and
+  the arrows of the dimensions come out at the size they have on screen, in proportion to the drawing, and no text is
+  cut at the edge; in the SVG the texts remain text (editable in an SVG editor), and the lines have the screen width in
+  any SVG reader, Word included.
+- **3D view** (Model tab, **Export…** with the 3D view chosen): PNG, the image of the view as it is.
+- **Chart** (the chart toolbar, the save icon): PNG, SVG or PDF.
+- **Messages** (**Export…** of the panel): a text file with the rows shown (the Show filter applies), with the exact
+  values.
+
+## Annex A (informative) Warnings and errors
+
+Every warning (**Warning**: the calculation goes on) and every error (**Error**: the calculation stops, or the file
+does not open) the program can write, by internal key, in the order of the keys, is in Table A.1. The fields in
+braces (`{valor}`, `{nome}`…) are replaced by the numbers and names of the case. The table is generated from the
+program itself (`scripts/manual_figuras.py mensagens --lingua en`) and the test `tests/unit/test_manuais.py` checks
+that it is the one of the screen texts.
+
+*Table generated by `python scripts/manual_figuras.py mensagens --lingua en`: do not edit by hand.*
+
+Table A.1 — The warnings and errors on screen, by key
+
+| Key | Text on screen |
+|---|---|
+| `aviso.choke_exemplo` | Choke opening guidance is an example; adjust it to the choke vendor's recommendations. |
+| `aviso.choke_incerteza` | The choke gallery model is not more accurate than a factor of ±{fator!r} on the predicted erosion rate. |
+| `aviso.choke_vc_fora` | Throttling velocity {valor!r} m/s is above the guidance table ({maximo!r} m/s). |
+| `aviso.flexivel_r_maximo` | Radius of curvature of {valor!r} diameters is above {maximo!r}: the elbow model is not applicable to the flexible pipe. |
+| `aviso.fora_tabela_4_1` | The {param} ({valor!r} {unidade}) is outside the model application range [{minimo!r}, {maximo!r}] {unidade}. |
+| `aviso.modelo_so_aco` | This model was established for steel; the material «{material}» is outside its basis. |
+| `aviso.reducao_angulo` | The reducer angle {valor!r}° is outside the model validity range [{minimo!r}, {maximo!r}]°. |
+| `aviso.riser.catenaria_estatica` | Static catenary: no bending stiffness, no current, no vessel motion, no dynamics, flat seabed. It is a reference profile, not a global analysis. |
+| `aviso.riser.r_abaixo_mbr` | The profile has a radius of curvature of {r!r} m at point {ponto} (s = {s!r} m), smaller than the design MBR of {mbr!r} m used in the calculation. |
+| `aviso.riser.r_acima_50d` | {n} points have a radius of curvature above {maximo!r} diameters (up to {maior!r}): the elbow model is not applicable to the flexible pipe there. |
+| `aviso.riser.r_acima_mbr` | The smallest radius of the profile ({r!r} m) is larger than the design MBR ({mbr!r} m): the loss is smaller than with the design MBR (less conservative). |
+| `aviso.riser.r_do_perfil` | The local radius of the profile was chosen for the calculation. The calculation reference asks for the minimum bending radius in operation, also considering dynamic behaviour; the design MBR is the conservative value. |
+| `aviso.secao.falta.armadura_pressao` | Cross-section: family {familia} has a pressure armour, and the layers have none. |
+| `aviso.secao.falta.armadura_tracao` | Cross-section: family {familia} has tensile armours, and the layers have none. |
+| `aviso.secao.falta.barreira_pressao` | Cross-section: family {familia} has an internal pressure sheath, and the layers have none. |
+| `aviso.secao.falta.capa_externa` | Cross-section: family {familia} has an outer sheath, and the layers have none. |
+| `aviso.secao.falta.carcaca` | Cross-section: family {familia} has a carcass, and the layers have none. |
+| `aviso.secao.ordem.anticolapso_capa_externa` | Cross-section: layer {dentro} (anticollapse sheath) is outside the outermost outer sheath (layer {fora}); the anticollapse sheath goes under the outer sheath. |
+| `aviso.secao.ordem.antiflambagem_capa_externa` | Cross-section: layer {dentro} (antibuckling layer) is outside the outermost outer sheath (layer {fora}); the antibuckling layer goes under the outer sheath. |
+| `aviso.secao.ordem.barreira_anticolapso` | Cross-section: layer {dentro} (internal pressure sheath) is outside layer {fora} (anticollapse sheath); the anticollapse sheath keeps the sea pressure off the internal pressure sheath from outside. |
+| `aviso.secao.ordem.barreira_armadura_pressao` | Cross-section: layer {dentro} (internal pressure sheath) is outside layer {fora} (pressure armour); the pressure armour supports the internal pressure sheath from outside. |
+| `aviso.secao.ordem.barreira_intermediaria` | Cross-section: layer {dentro} (internal pressure sheath) is outside layer {fora} (intermediate sheath); the intermediate sheath goes between the internal pressure sheath and the outer sheath. |
+| `aviso.secao.ordem.barreira_tracao` | Cross-section: layer {dentro} (internal pressure sheath) is outside layer {fora} (tensile armour); the armours go outside the internal pressure sheath. |
+| `aviso.secao.ordem.capa_externa_camada_externa` | Cross-section: layer {dentro} (outer sheath) is outside layer {fora} (outer protective layer); the protective layer goes over the outer sheath. |
+| `aviso.secao.ordem.intermediaria_capa_externa` | Cross-section: layer {dentro} (intermediate sheath) is outside the outermost outer sheath (layer {fora}); the intermediate sheath goes between the internal pressure sheath and the outer sheath. |
+| `aviso.secao.ordem.isolamento_capa_externa` | Cross-section: layer {dentro} (insulation) is outside the outermost outer sheath (layer {fora}); the insulation goes between the tensile armours and the outer sheath. |
+| `aviso.secao.ordem.pressao_tracao` | Cross-section: layer {dentro} (pressure armour) is outside layer {fora} (tensile armour); the pressure armour goes inside the tensile armours. |
+| `aviso.secao.ordem.tracao_antiflambagem` | Cross-section: layer {dentro} (tensile armour) is outside layer {fora} (antibuckling layer); the antibuckling layer holds the tensile armours from outside. |
+| `aviso.secao.ordem.tracao_capa_externa` | Cross-section: layer {dentro} (tensile armour) is outside layer {fora} (outer sheath); the outer sheath goes over the tensile armours. |
+| `aviso.secao.ordem.tracao_isolamento` | Cross-section: layer {dentro} (tensile armour) is outside layer {fora} (insulation); the insulation goes between the tensile armours and the outer sheath. |
+| `aviso.secao.pressao_na_ii` | Cross-section: layer {camada} is a pressure armour, and family II has none (its tensile armours carry the hoop load). |
+| `aviso.secao.tracao_impar` | Cross-section: odd number of tensile armour layers ({n}); tensile armours are cross wound in pairs (usually two or four). |
+| `aviso.solda_angulo_padrao` | Weld impact angle unknown: the conservative value {valor!r}° was used. |
+| `aviso.sonda_angulo` | The probe angle {valor!r}° is outside the model range [{minimo!r}, {maximo!r}]°. |
+| `aviso.sonda_inversa_v_baixa` | Bulk velocity {valor!r} m/s is below {minimo!r} m/s: sand rate from the probe reading should not be used. |
+| `erro.agente_desconhecido` | Unknown erosive agent: {chave}. |
+| `erro.agente_sem_dado_para_material` | There is no guidance for {agente} on {material}: the recommended practice gives it for steel only. |
+| `erro.analise.campo_faltando` | The input "{campo}" is missing. |
+| `erro.analise.entradas` | The saved inputs have the wrong type ({tipo}). |
+| `erro.base.nao_calculada` | The base erosion analysis is not calculated: recalculate it (or fix its inputs). |
+| `erro.base.sem_base` | Choose the base erosion analysis. |
+| `erro.base.tipo` | The base must be an erosion analysis of the project. |
+| `erro.base.uma_so` | The analysis must depend on exactly one base analysis (it depends on {n}). |
+| `erro.black_oil_sem_oleo` | The black oil model needs oil (water cut below 1). |
+| `erro.caso_chave_desconhecida` | Unknown field(s) in the case: {chaves}. |
+| `erro.catenaria.altura` | The height of the top above the seabed must be greater than zero (got {valor!r} m). |
+| `erro.catenaria.angulo` | The top angle from the vertical must be between 0° and 90°, both excluded (got {valor!r}°). |
+| `erro.catenaria.passo` | The point spacing must be greater than zero (got {valor!r} m). |
+| `erro.catenaria.pontos_demais` | This spacing gives {n} points, more than {maximo}: use a larger spacing. |
+| `erro.choke_unidade_desconhecida` | Unknown sand load unit: {chave}. |
+| `erro.componente_desconhecido` | Unknown component: {chave}. |
+| `erro.csv.cabecalho` | Line {linha}: the header must have the columns {esperado}. |
+| `erro.csv.colunas` | Line {linha}: {n} columns instead of {esperado}. |
+| `erro.csv.componente` | Line {linha}: unknown component "{texto}". |
+| `erro.csv.numero` | Line {linha}: {coluna} "{texto}" is not a number (use a decimal point, no thousands separator). |
+| `erro.csv.vazio` | The file is empty. |
+| `erro.ensaio_poucos` | Test data: at least 2 velocities are needed (got {n}). |
+| `erro.ensaio_tamanhos` | Test data: {n_u} velocities for {n_e} losses. |
+| `erro.ensaio_velocidades_repetidas` | Test data: the velocities must be distinct. |
+| `erro.falta_propriedade` | The property {nome} is required for a phase that flows. |
+| `erro.fora_do_dominio` | {nome} = {valor} is outside [{minimo}, {maximo}]. |
+| `erro.gf_carcaca_minimo` | The carcass factor must be at least {minimo!r} (got {valor}). |
+| `erro.gf_menor_que_um` | The geometry factor must be at least 1 (got {valor}). |
+| `erro.gf_sem_valor` | The custom geometry factor needs a value. |
+| `erro.material_desconhecido` | Unknown material: {chave}. |
+| `erro.modo_fluido_desconhecido` | Unknown flow input: {chave}. |
+| `erro.nao_finito` | {nome} must be a finite number (got {valor}). |
+| `erro.nao_positivo` | {nome} must be greater than zero (got {valor}). |
+| `erro.negativo` | {nome} must not be negative (got {valor}). |
+| `erro.projeto.analise` | an analysis in the file has an invalid field "{detalhe}" |
+| `erro.projeto.campo` | the project field "{campo}" has the wrong type |
+| `erro.projeto.chave_repetida` | the key "{chave}" appears twice in the same object, so the file is ambiguous |
+| `erro.projeto.ciclo` | the analyses depend on each other in a cycle (at "{detalhe}") |
+| `erro.projeto.codificacao` | the file is not UTF-8 text (invalid byte at position {posicao}) |
+| `erro.projeto.dependencia` | the analysis "{detalhe}" depends on itself or on an analysis that is not in the file |
+| `erro.projeto.formato` | project format {formato} is not supported (this version reads format {esperado}) |
+| `erro.projeto.id_repetido` | two analyses in the file have the same identifier "{detalhe}" |
+| `erro.projeto.json` | the file is not valid JSON (line {linha}, column {coluna}) |
+| `erro.projeto.nao_finito` | the file contains {valor}, which is not a valid JSON number |
+| `erro.projeto.raiz` | the content is not a project (the file must hold one JSON object) |
+| `erro.reducao_d2_maior` | The downstream diameter D2 ({d2}) must be smaller than D1 ({d1}). |
+| `erro.reynolds_baixo` | Reynolds number {re!r} is too low for the model (turbulent flow required). |
+| `erro.rho_p_obrigatoria` | The particle density must be given for {agente}. |
+| `erro.riser.base_componente` | The base analysis is a {componente}: the riser needs a flexible pipe erosion analysis as its base. |
+| `erro.riser.camada_campos` | Layer {camada}: wrong fields ({chaves}). |
+| `erro.riser.camada_espessura` | Layer {camada}: the thickness must be greater than zero (got {valor!r} mm). |
+| `erro.riser.camada_tipo` | Layer {camada}: unknown layer type "{chave}". |
+| `erro.riser.camadas_lista` | The layers must be a list (got {tipo}). |
+| `erro.riser.campo_texto` | {campo} "{texto}" is not a number (use a decimal point, no thousands separator). |
+| `erro.riser.carcaca_dentro` | Layer {camada}: the carcass can only be the innermost layer. |
+| `erro.riser.catenaria_campo` | The catenary needs {campo}. |
+| `erro.riser.celula_camada` | Layer {camada}: the thickness "{texto}" is not a number (use a decimal point, no thousands separator). |
+| `erro.riser.celula_ponto` | Point {ponto}: {campo} "{texto}" is not a number (use a decimal point, no thousands separator). |
+| `erro.riser.familia` | Unknown product family "{chave}" (II or III). |
+| `erro.riser.fonte` | Unknown profile source "{chave}". |
+| `erro.riser.numero` | {campo} must be a finite number (got {valor!r}). |
+| `erro.riser.ponto` | Point {ponto}: {erro} |
+| `erro.riser.ponto_campos` | Point {ponto}: wrong fields ({chaves}). |
+| `erro.riser.pontos_iguais` | Points {de} and {ate} are at the same position. |
+| `erro.riser.pontos_lista` | The points must be a list (got {tipo}). |
+| `erro.riser.poucos_pontos` | The profile needs at least {minimo} points to have a radius of curvature (got {n}). |
+| `erro.riser.sem_raio` | No point of the profile has a finite radius of curvature (the profile is straight): the local radius cannot be used. |
+| `erro.rota.base_componente` | The base analysis is a {componente}: its diameter is not the pipe inner diameter. Choose a base with a pipe component. |
+| `erro.rota.celula` | Node {no}: {campo} "{texto}" is not a number (use a decimal point, no thousands separator). |
+| `erro.rota.componente` | Node {no}: unknown component "{chave}". |
+| `erro.rota.componente_na_ponta` | Node {no}: a bend or a blinded tee needs a pipe on both sides (not the first or the last node). |
+| `erro.rota.deflexao_sem_componente` | Node {no}: the direction changes by {delta}° without a bend or a blinded tee (check the coordinates if the line should be straight). |
+| `erro.rota.item_no` | Node {no}: {erro} |
+| `erro.rota.item_trecho` | Straight pipe {de}–{ate}: {erro} |
+| `erro.rota.linha` | Unknown line type "{chave}". |
+| `erro.rota.no_campos` | Node {no}: wrong fields ({chaves}). |
+| `erro.rota.nos_iguais` | Nodes {de} and {ate} are at the same point. |
+| `erro.rota.numero` | Node {no}: {campo} must be a finite number (got {valor}). |
+| `erro.rota.poucos_nos` | A route needs at least 2 nodes (got {n}). |
+| `erro.rota.r_obrigatorio` | Node {no}: the bend needs the radius R in pipe diameters. |
+| `erro.rota.r_positivo` | Node {no}: the bend radius R must be greater than zero (got {valor}). |
+| `erro.rota.r_sem_curva` | Node {no}: R is only for a bend. |
+| `erro.rota.reducao_no_fim` | Node {no}: a reducer only fits on the last node (downstream of it the diameter is another: start a new route). |
+| `erro.rota.sem_deflexao` | Node {no}: the direction does not change here, so a bend or a blinded tee does not fit. |
+| `erro.sem_escoamento` | There is no flow: liquid and gas are both zero. |
+| `erro.sensibilidade_campo` | The input {campo} cannot be varied for this component. |
+| `erro.sensibilidade_campo_vazio` | The input {campo} has no value in this case. |
+| `erro.sensibilidade_faixa` | The range start ({inicio}) must be below its end ({fim}). |
+| `erro.sensibilidade_pontos` | The number of points must be between {minimo} and {maximo} (received {n}). |
