@@ -785,8 +785,10 @@
      manual na língua da tela, aberto pelo leitor de PDF do sistema; o separador e o **About** embaixo.
   3. A régua nova `test_manual_em_ingles_acompanha_o_portugues` (BUGS.md §28) e a régua do menu
      (`tests/unit/test_menu_ajuda.py`).
-- **As leituras do programa — W5, a confirmar** (na Parte F do roteiro
-  `docs/sessions/ROTEIRO_VALIDACAO_UI_2026-12-20_manuais_en.md`):
+- **As leituras do programa — CONFIRMADAS pelo dono** (as cinco marcadas «[ok ]» na Parte F do roteiro,
+  `docs/sessions/ROTEIRO_VALIDACAO_UI_2026-12-20_manuais_en_RESULTADO.md`, 2026-12-20 22:25 UTC; as Partes 0, 1, A e
+  D todas OK; a suíte do Windows `SUITE: PASS passed=600 failed=0 errors=0 skipped=2` no `d4914a2`, o `status.json`
+  mandado às 22:26 UTC):
   1. Cada manual em inglês é a **Edição 1** («Edition 1 — 2026-12-20»), dita no Prefácio a versão em inglês da edição
      2 do português: as mesmas seções, subseções, figuras, tabelas e fórmulas, com os mesmos números. As 74 fórmulas
      em bloco e as 376 na linha do técnico são as do português, na mesma ordem, a menos das palavras traduzidas dentro

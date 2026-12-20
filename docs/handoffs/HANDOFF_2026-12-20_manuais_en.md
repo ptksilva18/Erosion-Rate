@@ -12,12 +12,14 @@
 - O dono recebe `erosion-rate-2026-12-20-manuais-en.bundle` (NOME NOVO, de `e1a48d6`) com o roteiro
   `docs/sessions/ROTEIRO_VALIDACAO_UI_2026-12-20_manuais_en.md` (o menu Help nas três línguas, o manual que falta,
   o Word e o PDF em inglês, 5 leituras W5).
+- O RESULTADO do dono (2026-12-20 22:25 UTC) todo OK, as 5 leituras da D-2026-12-20-3 CONFIRMADAS; a suíte do
+  Windows `SUITE: PASS passed=600 failed=0 errors=0 skipped=2` no `d4914a2`. O RESULTADO entrou byte a byte
+  (`docs: record the owner's English manuals UI run`), e a confirmação no commit seguinte.
 
 ## Próximo
 
-1. O RESULTADO do roteiro: o commit dele, byte a byte, primeiro (`docs: record the owner's English manuals UI run`),
-   depois a confirmação das leituras na D-2026-12-20-3; o push pelo `scripts/push_gate.ps1` ou, se o dono pedir, da
-   nuvem.
+1. O push pelo `scripts/push_gate.ps1` ou, se o dono pedir, da nuvem (o PC dele traz depois o `main` com
+   `git pull --ff-only`).
 2. As correções de conteúdo que o dono pedir nos manuais: aplicar nas DUAS línguas (a régua cai com uma só) e
    refazer o Word e o PDF das duas.
 3. `REGUA-FONTE-WINDOWS`: medir com o dono o `QT_QPA_FONTDIR` nas réguas de texto do Windows.
