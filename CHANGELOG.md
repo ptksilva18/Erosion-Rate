@@ -4,6 +4,14 @@
 > números ficam nas sessões (`docs/sessions/`).
 
 ## 2026-12-20
+- O desenho exportado em SVG pela aba Model (BUGS.md §27): a espessura de cada linha escrita na escala do desenho;
+  antes o Word e o PDF dos manuais (e todo leitor que ignora o `non-scaling-stroke`) sumiam com as linhas do perfil
+  do riser, do isométrico e do choke e engrossavam as dos componentes. Nenhum número mudou (MODEL_VERSION 2).
+- Os manuais em português na organização das Diretivas ISO/IEC, Parte 2 (D-2026-12-20-2): edição 2, com Sumário,
+  Prefácio, Introdução, Escopo, Referências normativas, Termos, anexos e Bibliografia; cada figura, tabela e fórmula
+  numerada e citada no texto (a fórmula também com o número da norma); o cabeçalho de página com o título e a edição
+  no Word e no PDF; as capturas da choke depois do Calcular e a da rota em vista geral e dois detalhes; os dois
+  diagramas do manual técnico como mapas mentais. A régua confere a organização e cada remissão.
 - A régua do desenho exportado em PDF no Windows (BUGS.md §26): o processo das réguas lá não tem fonte nenhuma, e o
   PDF dele saía sem texto; a régua passa a exportar o mesmo desenho na plataforma nativa num processo à parte e a
   medi-lo. O programa não muda (o PDF exportado no Windows sempre teve o texto). As leituras das D-2026-12-19-10 e

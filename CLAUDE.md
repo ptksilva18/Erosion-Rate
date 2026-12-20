@@ -124,4 +124,9 @@ leituras das D-2026-12-19-10 e -11 confirmadas); 2026-12-20 — o ensaio do push
 exportado: lá o processo das réguas não tem fonte (BUGS.md §26); a régua exporta o PDF na plataforma nativa num
 processo à parte; e o pedido do dono de organizar os manuais no estilo das Diretivas ISO/IEC, Parte 2
 (D-2026-12-20-1, `MANUAIS-ORGANIZACAO`), junto com o inglês e o menu Help na etapa 2 (`MANUAIS-EN`)
-(`docs/handoffs/HANDOFF_2026-12-20_fonte_windows.md`, o mais recente).
+(`docs/handoffs/HANDOFF_2026-12-20_fonte_windows.md`; publicada pelo dono, GitHub `84ee49d`); por cima, os manuais
+em português na organização ISO (D-2026-12-20-2, fecha `MANUAIS-ORGANIZACAO`): a edição 2, as seções do padrão, cada
+figura, tabela e fórmula numerada e citada, o cabeçalho de página no Word e no PDF, a régua da organização; as
+capturas corrigidas pelo print do dono e os diagramas do técnico como mapas mentais; e as linhas do SVG exportado
+na escala do desenho, que sumiam no Word e no PDF (`gui/desenhos/svg_traco.py`, BUGS.md §27)
+(`docs/handoffs/HANDOFF_2026-12-20_manuais_iso.md`, o mais recente).

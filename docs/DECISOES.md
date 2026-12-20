@@ -718,3 +718,49 @@
   2. «as imagens eu ajusto»: as figuras e as capturas saem do programa por `scripts/manual_figuras.py`; um ajuste
      feito à mão no arquivo se perde na próxima geração. As imagens com erro que o dono apontar são corrigidas no
      gerador (ou no programa, se o erro for dele).
+
+## D-2026-12-20-2 — os manuais em português na organização ISO, com as imagens corrigidas e os mapas mentais
+
+- **O contexto**: a D-2026-12-20-1 pôs a organização ISO na etapa 2. Antes da tradução, o dono leu o Word e o PDF da
+  etapa 1 e apontou as imagens com erro (2026-12-20 17:48 UTC, com 5 imagens e o `log.txt` da corrida do roteiro).
+- **A palavra do dono** (na letra): «a do choke saiu sem o azul da %, essa era a intenção mesmo? A da linha está com
+  tudo trepado em cima do outro as informações, pode fazer um geral e ter imagens detalhadas menores, ok? As imagens
+  das linhas nem aparecem, ex, pg 24 / manual técnico: podemos fazer estilo mapa mental, mandei a imag, ficou um pouco
+  bagunçado».
+- **A decisão**: os dois manuais em português saem na organização ISO agora, com as imagens corrigidas, para o dono
+  revisar antes do inglês (`MANUAIS-EN`, que nasce já nessa organização). As linhas que sumiam eram do programa: o SVG
+  exportado (BUGS.md §27), corrigido no programa e não só nas figuras.
+- **As leituras do programa — W5, a confirmar pelo dono**:
+  1. «sem o azul da %, essa era a intenção mesmo?» lido como «não»: a captura da abertura mínima de choke (Figura 9
+     do manual do usuário) é feita DEPOIS do Calcular, com a célula da faixa de operação destacada em azul na tabela
+     de orientação; o script clica Calcular em toda janela de entrada antes da captura e recusa a janela sem
+     resultado.
+  2. «fazer um geral e ter imagens detalhadas menores»: a janela da rota sai inteira numa captura (a Figura 14, a
+     janela em 1100 × 880 px, onde as colunas cabem sem rolagem) e mais duas de detalhe, recortadas das tabelas no
+     tamanho de todo o conteúdo: a tabela dos nós (Figura 15) e a dos resultados (Figura 16); o texto cita cada uma
+     onde fala dela. A janela do riser sai em 1100 × 1300 px, inteira, pela mesma razão.
+  3. «estilo mapa mental»: os dois diagramas do manual técnico (a Figura 1, o caminho de uma conta de erosão; a
+     Figura 2, a cadeia das análises do projeto) são mapas mentais do Mermaid: o assunto no centro, um ramo por etapa
+     com o título, a referência, o módulo do código e as grandezas em linhas separadas, uma cor suave por ramo. O
+     arranjo dos ramos do Mermaid não segue a ordem do texto; por isso cada ramo leva o número da etapa («1 ·» …).
+  4. A organização ISO, nos dois manuais: o título e, na linha de baixo, a edição e a data («Edição 2 —
+     2026-12-20»; a edição 1 é a da etapa 1), que vão também ao cabeçalho de cada página do Word e do PDF (o título à
+     esquerda, a edição à direita); depois o Sumário (com link para cada seção), o Prefácio e a Introdução (0.1,
+     0.2…); as seções numeradas 1 Escopo, 2 Referências normativas, 3 Termos e definições (no técnico, também os
+     símbolos), e as do assunto; os anexos informativos (o técnico: o Anexo A, a matriz de rastreio; o do usuário: o
+     Anexo A, os avisos e os erros); no técnico, a Bibliografia por último. A numeração das seções do manual técnico
+     andou 3 (a antiga 1 é a 4) e a matriz de rastreio virou o Anexo A.
+  5. Os números: Figura N e Tabela N pelo manual inteiro, A.n no anexo; a legenda da figura embaixo dela e a da
+     tabela em cima. Cada fórmula em bloco com o número (N.n) pela seção, à direita; quando ela é uma equação da
+     norma, o número da norma vai também, entre colchetes, dentro da fórmula («[Eq. 4.28]»). As remissões do texto:
+     «Seção N», «ver N.M», «Anexo A», «Figura N», «Tabela N», «Eq. (N.n)»; a norma é citada com o nome na frente
+     («DNV-RP-O501, 4.7», «API RP 17B, Tabela 1»), e o outro manual por link. Toda figura e toda tabela são citadas
+     no texto.
+  6. No Word o número da fórmula vai dentro da própria equação, à direita, depois de um espaço largo: o pandoc
+     3.1.3 perde o `\tag` ao escrever a equação do Word (medido); no PDF o número é o do `\tag`, alinhado à margem.
+     Nenhuma equação mudou: a ida e volta do Word confere as 450 equações contra o LaTeX
+     (`arquivos/261220_ida_volta_omml.txt`), e as 74 fórmulas em bloco do técnico são as mesmas da edição 1 a menos
+     do número e do rótulo, e as da linha as mesmas (`arquivos/261220_compara_formulas.txt`).
+- **Muda**: a leitura 1 da D-2026-12-20-1 fica na forma da leitura 4 acima (a «revisão» do cabeçalho é a edição com
+  a data). O débito `MANUAIS-ORGANIZACAO` fecha com os manuais em português; o `MANUAIS-EN` leva a organização ao
+  inglês (a régua da organização já conhece os títulos em inglês).

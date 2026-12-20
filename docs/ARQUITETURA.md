@@ -170,6 +170,11 @@
   revolução fechado entre dois ângulos, as faces para fora). A tela: `VistaModelo.mostrar_choke` (a caixa
   Schematic cut/3D view, `DESENHOS_CHOKE`), `PainelGraficos.definir_choke` e `gui/graficos/choke.py` (a legenda
   fora dos eixos, em uma coluna).
+- **O desenho exportado** (`VistaModelo.exportar`; BUGS.md §25 e §27): o SVG e o PDF com a área de
+  `VistaModelo.area_exportada` (os textos na escala da folha); o SVG do `QSvgGenerator` passa por
+  `gui/desenhos/svg_traco.py` (`fixar_tracos`), que escreve em cada linha a espessura na escala do grupo, no lugar do
+  `vector-effect="non-scaling-stroke"` que o Word e o rsvg ignoram. Uma matriz de grupo com giro ou escala desigual
+  é recusada, não aproximada.
 
 ## As janelas (`gui/widgets/accessible_window.py` — a peça ÚNICA)
 

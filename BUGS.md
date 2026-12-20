@@ -1146,7 +1146,10 @@ deu PROVA (63 vigiados: 2 mudados — `core/analises.py`, `core/geometria/primit
   certo (o PDF de verdade tem o texto); a régua media, no Windows, um processo sem fonte. A régua nasceu na §25 e o
   Windows a rodou pela primeira vez nesse pacote. O RESULTADO do roteiro marcou «ok» a linha esperada
   `SUITE: PASS passed=557` da corrida `arquivos\vigia\roteiro_manuais`; a última linha dela, no PC do dono, está a
-  conferir (o ensaio do push, no mesmo PC e no mesmo commit, deu as 2 quedas).
+  conferir (o ensaio do push, no mesmo PC e no mesmo commit, deu as 2 quedas). Conferida depois (2026-12-20 17:48
+  UTC, o `log.txt` dessa corrida mandado pelo dono): ela também deu «2 failed, 555 passed, 2 skipped», as mesmas duas réguas; o
+  «ok» do RESULTADO foi marcado sem a linha bater com a esperada. O roteiro seguinte pede a linha `SUITE:` copiada,
+  não só a marca.
 - **O conserto** (o commit das réguas): `test_pdf_com_texto_legivel` confere se o processo tem fonte
   (`_sem_fonte`: a família real do texto da cena vazia); sem fonte, exporta o MESMO desenho num processo à parte na
   plataforma nativa (`exportar_pdf_nativo`, a variável `QT_QPA_PLATFORM` das réguas tirada do ambiente) e mede o PDF
@@ -1165,3 +1168,33 @@ deu PROVA (63 vigiados: 2 mudados — `core/analises.py`, `core/geometria/primit
   Windows à mão.
 - **Os números**: `SUITE: PASS passed=559` no Linux; a catraca OK (70 vigiados, nenhum mudado). No Windows, 557 + 2
   pulados esperados.
+
+## §27 — 2026-12-20 — as linhas dos desenhos somem (ou engrossam) no Word e no PDF dos manuais: o traço cosmético do SVG
+
+- **O que se viu** (o dono, 2026-12-20 17:48 UTC, no PDF dos manuais): «As imagens das linhas nem aparecem, ex, pg
+  24» — o perfil do riser, o isométrico da rota e o corte do choke sem as linhas; só os textos e as setas cheias.
+- **O que se mediu** (M2, `arquivos/261220_mede_traco_svg.py` e `.txt`, os 13 SVG da etapa 1): cada linha é uma
+  caneta cosmética do Qt (a espessura W em px do dispositivo: 1, 1.5, 2, 3 ou 5). O `QSvgGenerator` a grava com
+  `vector-effect="non-scaling-stroke"` dentro de um grupo com a escala da cena, `transform="matrix(s,0,0,s,e,f)"`.
+  O navegador respeita o atributo; o Word e o `rsvg-convert` (o PDF) o ignoram e desenham W × s: no perfil do riser
+  s = 0.000634 (a linha de 1 px sai com 0.000634 unidade: some), no isométrico da rota 0.0344, no corte do choke
+  0.0955, na seção do flexível 0.431; nos componentes s de 2.39 a 2.90 (a linha sai 2.4 a 2.9 vezes mais grossa).
+- **A causa**: o atributo `vector-effect` é do SVG 1.2 Tiny e do SVG 2; o leitor do Word e o rsvg não o aplicam. O
+  programa exportava o SVG como o Qt o escreve (`VistaModelo.exportar`, `gui/desenhos/vista_modelo.py`). O mesmo
+  defeito atingia o SVG que o usuário exporta pela aba Model e abre num desses leitores.
+- **O conserto** (o commit da tela): `gui/desenhos/svg_traco.py`, `fixar_tracos`: em cada grupo do Qt que tem um
+  traço cosmético, a espessura escrita no elemento é W / s (o tracejado e o deslocamento dele também, que o Qt grava
+  em px do dispositivo), e o atributo sai. O traço fica o MESMO em qualquer leitor. A conta só aceita a escala igual
+  em x e em y, sem giro (a que o Qt escreve para a cena da aba Model); outra matriz é recusada (ValueError) em vez
+  de virar um traço aproximado. `VistaModelo.exportar` passa o SVG por ela logo depois do `QSvgGenerator`.
+- **As réguas** (`tests/unit/test_exportar_desenho.py`): `test_svg_traco_na_escala_do_desenho[curva, rota,
+  choke]` exporta pela aba Model e confere que não sobra `vector-effect` e que a espessura de cada traço vezes a
+  escala do grupo dá uma largura de caneta dos desenhos (`ESTILOS`, `LARGURA_TUBO`, 1 e 2 px), em 1e-9 relativo
+  (a curva com s > 1, a rota e o choke com s < 1); `test_fixar_tracos_conta_exata_e_recusa_giro` confere a conta
+  num SVG no formato do Qt (W/s no traço, no tracejado e no deslocamento, o texto intocado) e a recusa da matriz com
+  giro. Depois do conserto, os 13 SVG medidos dão de novo, na folha, as larguras que o Qt quis.
+- **A isca**, UMA vez e desfeita por cópia (sha256 conferido): `VistaModelo.exportar` sem a chamada de
+  `fixar_tracos` → as 3 da primeira régua CAEM («'vector-effect' is contained here»,
+  `arquivos/vigia/isca_traco/log.txt`); `gui/desenhos/vista_modelo.py` 090e7d9c…8cc8.
+- **Nos manuais**: as figuras refeitas por `scripts/manual_figuras.py`; o PDF conferido página a página (o perfil do
+  riser, o isométrico, os componentes e o corte do choke com as linhas).
