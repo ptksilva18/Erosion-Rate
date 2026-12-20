@@ -60,7 +60,7 @@ from core.geometria.primitivas import Desenho
 from core.geometria.riser import EntradasRiser
 from core.geometria.rota import Rota, deflexoes, itens
 from gui.desenhos import cena as cena_qt
-from gui.desenhos import escala
+from gui.desenhos import escala, svg_traco
 from gui.vista3d.vista3d import Vista3D
 from gui.widgets import celulas
 from gui.widgets.formatacao import nome_item_rota, texto_motivo, unidade
@@ -687,6 +687,8 @@ class VistaModelo(QWidget):
             pintor = QPainter(gerador)
             self.cena.render(pintor, QRectF(0, 0, largura, altura), fonte)
             pintor.end()
+            # o traço cosmético na escala do desenho: o Word e o rsvg ignoram o non-scaling-stroke (BUGS.md §27)
+            caminho.write_bytes(svg_traco.fixar_tracos(caminho.read_bytes().decode("utf-8")).encode("utf-8"))
         elif sufixo == ".pdf":
             escritor = QPdfWriter(str(caminho))
             escritor.setResolution(RESOLUCAO_PDF)

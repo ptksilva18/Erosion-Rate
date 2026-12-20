@@ -187,3 +187,64 @@ def test_texto_inteiro_dentro_da_folha(qapp, tmp_path: Path, qual: str, sufixo: 
     assert not imagem.isNull()
     sujos = _borda_branca(imagem.convertToFormat(QImage.Format.Format_RGB32))
     assert not sujos, f"{len(sujos)} pixels de tinta na borda, o primeiro em {sujos[0]}"
+
+
+# ---- o traço do SVG na escala do desenho (BUGS.md §27) ------------------------------------------------------------
+def _larguras_caneta() -> set[float]:
+    """As larguras cosméticas das canetas dos desenhos (gui/desenhos/cena.py): as dos estilos, a do trecho da rota e
+    as das canetas de cor (1 px, o padrão de `_caneta_cor`, e 2 px, a seta)."""
+    from gui.desenhos.cena import ESTILOS, LARGURA_TUBO
+
+    return {largura for _cor, largura, _padrao in ESTILOS.values()} | {1.0, 2.0, LARGURA_TUBO}
+
+
+@pytest.mark.parametrize("qual", ["curva", "rota", "choke"])
+def test_svg_traco_na_escala_do_desenho(qapp, tmp_path: Path, qual: str):
+    """Nenhum `vector-effect` no SVG exportado (o Word e o rsvg o ignoram); cada traço tem a espessura escrita no
+    elemento e, vezes a escala do grupo, dá a largura da caneta em unidades da folha (a rota e o choke têm escala
+    < 1, onde a linha sumia; a curva > 1, onde engrossava)."""
+    import re
+
+    from gui.desenhos.svg_traco import _GRUPO, _escala
+
+    vista = _vista(qapp, qual)
+    destino = tmp_path / "d.svg"
+    vista.exportar(destino)
+    texto = destino.read_text(encoding="utf-8")
+    assert "vector-effect" not in texto
+    escalas, efetivas = set(), set()
+    for grupo in _GRUPO.finditer(texto):
+        s = _escala(grupo.group(1))
+        for tag in re.findall(r"<(?:polyline|polygon|path|circle|line|rect|ellipse)\b[^>]*>", grupo.group(2)):
+            largura = re.search(r'\sstroke-width="([^"]*)"', tag)
+            if s != 1.0:
+                assert largura, tag[:80]
+                escalas.add(s)
+            efetiva = float(largura.group(1)) * s if largura else float(
+                re.search(r'\sstroke-width="([^"]*)"', grupo.group(1)).group(1))
+            efetivas.add(efetiva)
+    print(f"{qual}: escalas {sorted(escalas)!r}, larguras na folha {sorted(efetivas)!r}")
+    assert escalas, "nenhum grupo com escala: a régua não provaria nada"
+    larguras = _larguras_caneta()
+    for efetiva in efetivas:
+        assert any(abs(efetiva - w) <= 1e-9 * w for w in larguras), (efetiva, sorted(larguras))
+
+
+def test_fixar_tracos_conta_exata_e_recusa_giro():
+    """A conta num SVG no formato do Qt: W/s na espessura, no tracejado e no deslocamento; o texto fora; a matriz com
+    giro recusada."""
+    from gui.desenhos.svg_traco import fixar_tracos
+
+    s = 0.25
+    qt = ('<g fill="none" stroke="black" stroke-width="1">\n'
+          f'<g stroke="#000" stroke-dasharray="4,2,1,2" stroke-dashoffset="1" stroke-width="2" '
+          f'transform="matrix({s!r},0,0,{s!r},10,20)"\n>\n'
+          '<polyline fill="none" vector-effect="non-scaling-stroke" points="0,0 100,0 " />\n</g>\n'
+          '<g stroke="#000" stroke-width="1" transform="matrix(1,0,0,1,0,0)"\n>\n<text x="0" y="0">a</text>\n</g>\n</g>')
+    saida = fixar_tracos(qt)
+    assert "vector-effect" not in saida
+    assert (f'<polyline fill="none" stroke-width="{2.0 / s!r}" stroke-dasharray="{4.0 / s!r},{2.0 / s!r},'
+            f'{1.0 / s!r},{2.0 / s!r}" stroke-dashoffset="{1.0 / s!r}" points="0,0 100,0 " />') in saida
+    assert '<text x="0" y="0">a</text>' in saida
+    with pytest.raises(ValueError):
+        fixar_tracos(qt.replace(f"matrix({s!r},0,0,{s!r}", f"matrix({s!r},0.1,0,{s!r}"))
