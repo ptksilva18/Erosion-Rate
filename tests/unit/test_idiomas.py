@@ -104,6 +104,15 @@ def test_chave_repetida_entre_modulos_e_recusada():
         idiomas.juntar_tabelas({"ui.x": "1", "ui.y": "2"}, {"ui.x": "3"})
 
 
+def test_toda_chave_das_analises_e_usada():
+    """Nenhum texto sobrando em idiomas/<língua>_analises.py: toda chave deles está no código ou nas tabelas do
+    domínio (uma chave sem uso é um texto que ninguém confere)."""
+    usadas = set(_literais()) | _dinamicas()
+    sobrando = sorted(set(idiomas.pt_analises.TEXTOS) - usadas)
+    print(f"{len(idiomas.pt_analises.TEXTOS)} chaves das análises")
+    assert sobrando == []
+
+
 def test_toda_chave_usada_tem_texto():
     literais = _literais()
     usadas = set(literais) | _dinamicas()

@@ -64,7 +64,7 @@ class JanelaExemplo(JanelaAcessivel):
             form = formulario()
             moldura.setLayout(form)
             for nome, valor, unidade, decimais in campos:
-                linha, caixa = campo_numerico(valor, unidade, decimais=decimais)
+                linha, caixa = campo_numerico(valor, unidade, decimais=decimais, rotulo=f"{nome}:")
                 form.addRow(f"{nome}:", linha)
                 self.campos[nome] = caixa
             if titulo == "Numerics":

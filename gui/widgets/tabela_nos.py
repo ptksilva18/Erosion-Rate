@@ -200,6 +200,7 @@ class TabelaNos(QWidget):
                 texto = self.tabela.item(linha, coluna).text()
                 valor = ler_numero(texto)
                 if valor is None:
+                    self.tabela.setCurrentCell(linha, coluna)   # a célula recusada fica marcada
                     raise ErroEntrada("erro.rota.celula", no=linha + 1, campo=eixo, texto=texto)
                 no[eixo] = valor
             no["componente"] = self.caixa(linha).currentData()
@@ -207,6 +208,7 @@ class TabelaNos(QWidget):
             if texto_r.strip():
                 r = ler_numero(texto_r)
                 if r is None:
+                    self.tabela.setCurrentCell(linha, COL_R)
                     raise ErroEntrada("erro.rota.celula", no=linha + 1, campo="R", texto=texto_r)
                 no["r"] = r
             else:

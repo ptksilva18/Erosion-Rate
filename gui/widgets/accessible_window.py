@@ -18,6 +18,9 @@ F. Formulários alinhados: `formulario()` + `campo_numerico()` / `campo_escolha(
    molduras numa página alinham-se com `alinhar_formularios()` (a mesma coluna de campos em todas).
 G. Texto longo com `rotulo_longo()`: quebra a linha em vez de alargar a janela.
 H. Gráfico e tabela com um mínimo FUNCIONAL de altura, dentro da rolagem da página.
+I. O OK não fecha a janela com um número recusado numa caixa em uso (gui/widgets/caixa_numerica.py): ele leva o
+   usuário à caixa e diz o motivo. Nem com outra entrada que a análise não lê, como uma célula de tabela que não é
+   número (`recusa`): o motivo aparece acima dos botões. Nada do que foi digitado se perde. O Cancel fecha sempre.
 """
 from __future__ import annotations
 
@@ -29,7 +32,6 @@ from PyQt6.QtWidgets import (
     QComboBox,
     QDialog,
     QDialogButtonBox,
-    QDoubleSpinBox,
     QFormLayout,
     QFrame,
     QHBoxLayout,
@@ -38,9 +40,14 @@ from PyQt6.QtWidgets import (
     QStyle,
     QStyleOptionComboBox,
     QTabWidget,
+    QToolTip,
     QVBoxLayout,
     QWidget,
 )
+
+from gui.widgets.caixa_numerica import CaixaNumerica
+from gui.widgets.roda import RodaSoComFoco
+from idiomas import Tradutor
 
 # Cabe na menor área útil prevista: 1366 × 728 a 125 % = 1093 × 582 px lógicos.
 MINIMO_JANELA = QSize(360, 240)
@@ -130,12 +137,15 @@ def campo_numerico(
     decimais: int = 4,
     minimo: float = -1.0e12,
     maximo: float = 1.0e12,
-) -> tuple[QWidget, QDoubleSpinBox]:
-    """Um campo numérico na largura padrão, com a unidade à direita; devolve (a linha, a caixa)."""
-    caixa = QDoubleSpinBox()
-    caixa.setDecimals(decimais)
-    caixa.setRange(minimo, maximo)
-    caixa.setValue(valor)
+    rotulo: str = "",
+    t: Tradutor | None = None,
+) -> tuple[QWidget, CaixaNumerica]:
+    """Um campo numérico na largura padrão, com a unidade à direita; devolve (a linha, a caixa).
+
+    `decimais` são as casas MOSTRADAS: a caixa guarda o número inteiro que o usuário digita e recusa, sem trocar por
+    outro, o texto que não é um número da faixa (gui/widgets/caixa_numerica.py). `rotulo` (a chave do nome do campo)
+    e `t` são os da mensagem da recusa."""
+    caixa = CaixaNumerica(decimais, minimo, maximo, valor, rotulo, t)
     caixa.setFixedWidth(LARGURA_NUMERICA)
     linha = QWidget()
     layout = QHBoxLayout(linha)
@@ -147,7 +157,7 @@ def campo_numerico(
     return linha, caixa
 
 
-class CaixaEscolha(QComboBox):
+class CaixaEscolha(RodaSoComFoco, QComboBox):
     """Um combobox que nunca fica mais estreito que o item mais longo da lista nem que os campos numéricos.
 
     Três defeitos do padrão do Qt cortavam o texto (débito GRAF-ESCOLHA-CORTADA, BUGS.md §8):
@@ -162,10 +172,12 @@ class CaixaEscolha(QComboBox):
        Qt não foi refeita (não reproduzido no Linux; BUGS.md §9). Por isso a largura é medida AQUI, a cada
        pedido, sobre os itens atuais, como o próprio Qt mede (o texto mais largo, e o estilo soma a seta e as
        margens), e toda mudança da lista pede um novo layout.
+    A roda do mouse só troca a escolha da caixa com o foco (gui/widgets/roda.py).
     """
 
     def __init__(self) -> None:
         super().__init__()
+        self.sem_foco_pela_roda()
         self.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToContents)
         modelo = self.model()
         for sinal in (modelo.rowsInserted, modelo.rowsRemoved, modelo.dataChanged, modelo.modelReset,
@@ -253,6 +265,9 @@ class JanelaAcessivel(QDialog):
         self._abas: QTabWidget | None = None
         self._unica: QScrollArea | None = None
         self._nasceu = False
+        self.motivo_recusa = rotulo_longo("")   # por que o OK não fechou (`accept`): fora da rolagem, sempre à vista
+        self.motivo_recusa.setVisible(False)
+        self._layout.addWidget(self.motivo_recusa)
         self.barra = QDialogButtonBox(botoes)
         self.barra.accepted.connect(self.accept)
         self.barra.rejected.connect(self.reject)
@@ -288,6 +303,61 @@ class JanelaAcessivel(QDialog):
             return pagina if isinstance(pagina, QScrollArea) else None
         return self._unica
 
+    # ---- os números recusados (a regra I) -------------------------------------------------------
+    def _paginas(self) -> list[QWidget]:
+        """O conteúdo de cada página, na ordem das abas."""
+        if self._abas is not None:
+            areas = [self._abas.widget(i) for i in range(self._abas.count())]
+            return [a.widget() for a in areas if isinstance(a, QScrollArea)]
+        return [self._unica.widget()] if self._unica is not None else []
+
+    def em_uso(self, caixa: QWidget) -> bool:
+        """Se a caixa vale para a escolha de agora: habilitada e numa linha que a página mostra (a aba escondida
+        conta; a linha de outro componente ou de outro modo, não)."""
+        return any(p.isAncestorOf(caixa) and caixa.isVisibleTo(p) and caixa.isEnabledTo(p) for p in self._paginas())
+
+    def valor(self, caixa: CaixaNumerica) -> float:
+        """O número de uma caixa em uso (ErroEntrada se ela tem um texto recusado). O de uma caixa fora de uso é o
+        último que valeu: a conta não o usa, e a janela não pede a correção do que o usuário não vê."""
+        return caixa.ler() if self.em_uso(caixa) else caixa.value()
+
+    def _recusada(self) -> CaixaNumerica | None:
+        """A primeira caixa em uso com um texto recusado, na ordem das páginas."""
+        for pagina in self._paginas():
+            for caixa in pagina.findChildren(CaixaNumerica):
+                if self.em_uso(caixa) and caixa.recusado is not None:
+                    return caixa
+        return None
+
+    def apontar(self, caixa: CaixaNumerica) -> None:
+        """Leva o usuário à caixa: a aba dela, a página rolada até ela, o foco e o motivo ao lado."""
+        for indice, pagina in enumerate(self._paginas()):
+            if pagina.isAncestorOf(caixa):
+                if self._abas is not None:
+                    self._abas.setCurrentIndex(indice)
+                self.pagina_atual().ensureWidgetVisible(caixa)
+        caixa.setFocus(Qt.FocusReason.OtherFocusReason)
+        caixa.selectAll()
+        QToolTip.showText(caixa.mapToGlobal(QPoint(0, caixa.height())), caixa.toolTip(), caixa)
+
+    def recusa(self) -> str:
+        """Por que o OK não guarda o que está na janela, além das caixas numéricas: vazio = guarda. As janelas com
+        tabela digitada (a rota, o riser, as de gui/dialogs/analise.py) dizem aqui o que a análise delas não lê."""
+        return ""
+
+    def accept(self) -> None:
+        """O OK: com um número recusado, a janela fica aberta e aponta a caixa; com outra entrada que a análise não
+        lê, fica aberta com o motivo escrito acima dos botões (a regra I)."""
+        recusada = self._recusada()
+        motivo = "" if recusada is not None else self.recusa()
+        self.motivo_recusa.setText(motivo)
+        self.motivo_recusa.setVisible(bool(motivo))
+        if recusada is not None:
+            self.apontar(recusada)
+            return
+        if not motivo:
+            super().accept()
+
     # ---- o nascimento (a regra C) -------------------------------------------------------------
     def showEvent(self, evento: QShowEvent) -> None:  # noqa: N802 (nome do Qt)
         if not self._nasceu:
@@ -320,7 +390,10 @@ class JanelaAcessivel(QDialog):
         if pagina is not None:
             resto = QSize(self.width() - pagina.width(), self.height() - pagina.height())
             natural = tamanho_natural(pagina)
-            desejado = QSize(natural.width() + resto.width(), natural.height() + resto.height())
+            # a largura já conta a barra vertical: ela aparece quando a página não cabe na altura (uma tela pequena, um
+            # campo que se mostra depois, o motivo da recusa) e, sem este lugar, trazia junto a horizontal (BUGS.md §29)
+            barra = pagina.verticalScrollBar().sizeHint().width()
+            desejado = QSize(natural.width() + barra + resto.width(), natural.height() + resto.height())
         else:
             desejado = self.sizeHint()
         if self._fracao_inicial is not None:  # a regra C′: nunca menor que o natural, nunca maior que a área útil

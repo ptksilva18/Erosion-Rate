@@ -13,6 +13,7 @@ Os números exatos ficam no texto abaixo do gráfico (com as casas da tela e o e
 from __future__ import annotations
 
 from core.dnv.choke_graficos import Degrau
+from gui.graficos import legenda
 
 COR_LINHA = "#2c7bb6"
 COR_FAIXA = "#abd9e9"
@@ -41,14 +42,7 @@ def plotar_abertura(eixos, degraus: tuple[Degrau, ...], v_c: float, abertura: fl
     eixos.set_xlabel(rotulo_x, loc="right")
     eixos.set_ylabel(rotulo_y)
     eixos.grid(True, alpha=0.3)
-    _legenda_embaixo(eixos)
-
-
-def _legenda_embaixo(eixos) -> None:
-    """A legenda FORA dos eixos, embaixo da figura (como na validação): dentro, ela cobria os degraus e a faixa. Numa
-    coluna só: os textos do choke são longos, e em duas colunas a legenda (medida a 100 dpi, o padrão do matplotlib)
-    ocupava 494 a 510 px — no limite da figura de 505 a 517 px da janela de 1280 × 800 (BUGS.md §24)."""
-    eixos.figure.legend(*eixos.get_legend_handles_labels(), loc="outside lower center", ncol=1)
+    legenda.embaixo(eixos)
 
 
 def plotar_vc(eixos, curva: list[tuple[float, float]], fronteiras: tuple[tuple[float, float], ...], dp: float,
@@ -68,4 +62,4 @@ def plotar_vc(eixos, curva: list[tuple[float, float]], fronteiras: tuple[tuple[f
     eixos.set_xlabel(rotulo_x, loc="right")
     eixos.set_ylabel(rotulo_y)
     eixos.grid(True, alpha=0.3)
-    _legenda_embaixo(eixos)
+    legenda.embaixo(eixos)

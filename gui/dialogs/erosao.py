@@ -1,7 +1,7 @@
 """A janela do cálculo de erosão (Tools → Erosion calculation…): as entradas de um Caso em quatro abas
 (Componente · Fluido · Areia · Resultados) e o botão Calcular.
 
-Herda JanelaAcessivel (as regras A–H de docs/ARQUITETURA.md): cada aba rola sozinha, OK/Cancel fixos no pé,
+Herda JanelaAcessivel (as regras A–I de docs/ARQUITETURA.md): cada aba rola sozinha, OK/Cancel fixos no pé,
 formulários em molduras alinhados entre si (alinhar_formularios), textos longos com rotulo_longo. A conta é do
 domínio (core.dnv.executor); aqui só se lê a tela, chama-se o domínio e mostra-se o resultado. Os avisos do
 cálculo vão ao painel Messages da janela principal (um lugar só), pelo `ao_calcular`; esta janela diz quantos são.
@@ -17,7 +17,6 @@ from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import (
     QCheckBox,
     QComboBox,
-    QDoubleSpinBox,
     QFormLayout,
     QGroupBox,
     QLabel,
@@ -41,6 +40,7 @@ from gui.widgets.accessible_window import (
     formulario,
     rotulo_longo,
 )
+from gui.widgets.caixa_numerica import CaixaNumerica
 from gui.widgets.colunas import largura_coluna, sem_quebra
 from gui.widgets.formatacao import linhas_intermediarios, linhas_saidas, texto_erro
 from idiomas import Tradutor
@@ -62,7 +62,7 @@ class JanelaErosao(JanelaAcessivel):
                          proporcao_maxima=PROPORCAO_MAXIMA)
         self.t = t
         self.ao_calcular = ao_calcular
-        self.caixas: dict[str, QDoubleSpinBox] = {}
+        self.caixas: dict[str, CaixaNumerica] = {}
         self.marcas: dict[str, QCheckBox] = {}
         self.linhas: dict[str, QWidget] = {}
         self.formularios: list[QFormLayout] = []
@@ -100,7 +100,7 @@ class JanelaErosao(JanelaAcessivel):
     def _numerico(self, form: QFormLayout, nome: str) -> None:
         spec = ce.CAMPOS[nome]
         linha, caixa = campo_numerico(0.0, spec.unidade or " ", decimais=spec.decimais, minimo=spec.minimo,
-                                      maximo=spec.maximo)
+                                      maximo=spec.maximo, rotulo=spec.rotulo, t=self.t)
         if spec.opcional:
             marca = QCheckBox(self.t("ui.ero.informado"))
             marca.toggled.connect(caixa.setEnabled)
@@ -206,6 +206,7 @@ class JanelaErosao(JanelaAcessivel):
         self._atualizar_visibilidade()
 
     def ler_caso(self) -> Caso:
+        """O caso da tela; ErroEntrada se uma caixa em uso tem um texto recusado (a regra I da JanelaAcessivel)."""
         valores: dict[str, object] = {
             "componente": self.componente.currentData(), "material": self.material.currentData(),
             "agente": self.agente.currentData(), "arranjo": self.arranjo.currentData(),
@@ -216,7 +217,7 @@ class JanelaErosao(JanelaAcessivel):
             if nome in self.marcas and not self.marcas[nome].isChecked():
                 valores[nome] = None
             else:
-                valores[nome] = caixa.value()
+                valores[nome] = self.valor(caixa)
         if valores["arranjo"] not in ce.GF_COM_VALOR:
             valores["gf_valor"] = None
         return Caso.de_dict(valores)
@@ -231,7 +232,9 @@ class JanelaErosao(JanelaAcessivel):
         self.form_geometria.setRowVisible(self.f_conservador, "f_conservador" in usados)
         rotulo_d = self.form_geometria.labelForField(self.linhas["d"])
         if isinstance(rotulo_d, QLabel):
-            rotulo_d.setText(self.t(ce.ROTULO_D.get(comp, "ui.campo.d")))
+            chave_d = ce.ROTULO_D.get(comp, "ui.campo.d")
+            rotulo_d.setText(self.t(chave_d))
+            self.caixas["d"].rotulo = chave_d   # a mensagem de um D recusado diz o nome que a tela mostra
         self.form_componente.setRowVisible(self.material.parentWidget(), comp in ce.USA_MATERIAL)
         self.form_componente.setRowVisible(self.arranjo.parentWidget(), comp in ce.USA_GF)
         self.form_componente.setRowVisible(self.linhas["gf_valor"], comp in ce.USA_GF

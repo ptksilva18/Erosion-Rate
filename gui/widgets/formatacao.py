@@ -70,6 +70,11 @@ def erro_guardado(erro: ErroEntrada) -> tx.Chave:
     return tx.chave("ui.ero.erro", erro=motivo_guardado(erro))
 
 
+def texto_nao_guardado(erro: ErroEntrada, t: Tradutor) -> str:
+    """Por que o OK de uma janela não guardou as entradas (a regra I de gui/widgets/accessible_window.py)."""
+    return t("ui.log.nao_guardado", erro=texto_motivo(erro, t))
+
+
 def texto_aviso(aviso: Aviso, t: Tradutor) -> str:
     return aviso_guardado(aviso).em(t)
 

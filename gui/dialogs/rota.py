@@ -2,7 +2,7 @@
 anular), a análise de erosão que dá o caso da linha (a «base»), a tabela dos nós com o componente de cada nó, o botão
 Calcular e a perda de cada componente da rota.
 
-Herda JanelaAcessivel (as regras A–H de docs/ARQUITETURA.md): uma página só, que rola; OK/Cancel fixos no pé; os
+Herda JanelaAcessivel (as regras A–I de docs/ARQUITETURA.md): uma página só, que rola; OK/Cancel fixos no pé; os
 campos da linha num formulário em moldura; a tabela dos nós e a do resultado com o mínimo funcional (regra H); os
 textos longos com rotulo_longo. A conta é do domínio (core/dnv/rota.py, pelo registro core/analises.py): a janela lê
 a tela e entrega as entradas à janela principal (`calcular_fn`), que guarda a análise no projeto, calcula (a base
@@ -30,7 +30,7 @@ from PyQt6.QtWidgets import (
 
 from core.analises import Calculo
 from core.dnv.avisos import ErroEntrada
-from core.geometria.rota import LINHAS
+from core.geometria.rota import LINHAS, validar
 from core.geometria.rota_csv import ler_csv
 from gui.widgets.accessible_window import (
     JanelaAcessivel,
@@ -41,7 +41,7 @@ from gui.widgets.accessible_window import (
 )
 from gui.widgets import celulas
 from gui.widgets.colunas import largura_coluna, sem_quebra
-from gui.widgets.formatacao import SAIDAS, nome_item_rota, texto_erro, unidade
+from gui.widgets.formatacao import SAIDAS, nome_item_rota, texto_erro, texto_nao_guardado, unidade
 from gui.widgets.tabela_nos import TabelaNos
 from idiomas import Tradutor
 
@@ -130,6 +130,14 @@ class JanelaRota(JanelaAcessivel):
     def ler(self) -> dict:
         """As entradas como a análise as guarda; ErroEntrada se uma célula da tabela não é um número."""
         return {"linha": self.linha.currentData(), "nos": self.nos.ler()}
+
+    def recusa(self) -> str:
+        """O OK com uma rota que a análise não lê (uma célula que não é número, um componente fora do lugar)."""
+        try:
+            validar(self.ler())
+        except ErroEntrada as erro:
+            return texto_nao_guardado(erro, self.t)
+        return ""
 
     def base_id(self) -> str | None:
         ident = self.base.currentData()

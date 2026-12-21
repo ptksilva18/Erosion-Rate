@@ -2,7 +2,7 @@
 mistura a montante e a jusante, a carga de areia com a unidade, o botão Calcular, o resultado (V_c, a carga em
 g/s, a abertura mínima e a faixa de operação) e a tabela de orientação com a célula usada marcada.
 
-Herda JanelaAcessivel (as regras A–H de docs/ARQUITETURA.md): uma página só, que rola; OK/Cancel fixos no pé;
+Herda JanelaAcessivel (as regras A–I de docs/ARQUITETURA.md): uma página só, que rola; OK/Cancel fixos no pé;
 formulários em molduras alinhados entre si; textos longos com rotulo_longo. A conta é do domínio
 (core.dnv.choke_abertura.calcular); aqui só se lê a tela, chama-se o domínio e mostra-se o resultado em repr. Os
 avisos vão ao painel Messages da janela principal pelo `ao_calcular`; esta janela diz quantos são.
@@ -20,7 +20,6 @@ from PyQt6.QtGui import QFont
 from PyQt6.QtWidgets import (
     QAbstractItemView,
     QComboBox,
-    QDoubleSpinBox,
     QFormLayout,
     QGroupBox,
     QPushButton,
@@ -40,6 +39,7 @@ from gui.widgets.accessible_window import (
     rotulo_longo,
 )
 from gui.widgets import celulas
+from gui.widgets.caixa_numerica import CaixaNumerica
 from gui.widgets.formatacao import texto_erro
 from idiomas import Tradutor
 
@@ -65,13 +65,14 @@ class JanelaChoke(JanelaAcessivel):
         self.resultado: ca.Abertura | None = None
         self.erro: ErroEntrada | None = None  # o motivo da última entrada recusada (vai ao painel Messages)
         self.id_analise: str | None = None  # a análise do projeto que esta janela edita (None = ainda nenhuma)
-        self.caixas: dict[str, QDoubleSpinBox] = {}
+        self.caixas: dict[str, CaixaNumerica] = {}
         self.formularios: list[QFormLayout] = []
         pagina = QWidget()
         coluna = QVBoxLayout(pagina)
         form = self._nova_moldura("ui.chk.grupo.escoamento", coluna)
         for nome, rotulo, unidade, decimais, minimo, maximo, valor in CAMPOS:
-            linha, caixa = campo_numerico(valor, unidade, decimais=decimais, minimo=minimo, maximo=maximo)
+            linha, caixa = campo_numerico(valor, unidade, decimais=decimais, minimo=minimo, maximo=maximo,
+                                          rotulo=rotulo, t=t)
             form.addRow(t(rotulo), linha)
             self.caixas[nome] = caixa
         areia = self._nova_moldura("ui.chk.grupo.areia", coluna)
@@ -80,7 +81,7 @@ class JanelaChoke(JanelaAcessivel):
             self.unidade.addItem(t("unidade." + chave), chave)
         areia.addRow(t("ui.chk.unidade"), linha)
         nome, rotulo, decimais, minimo, maximo, valor = CARGA
-        linha, caixa = campo_numerico(valor, " ", decimais=decimais, minimo=minimo, maximo=maximo)
+        linha, caixa = campo_numerico(valor, " ", decimais=decimais, minimo=minimo, maximo=maximo, rotulo=rotulo, t=t)
         self.rotulo_unidade_carga = linha.layout().itemAt(1).widget()
         areia.addRow(t(rotulo), linha)
         self.caixas[nome] = caixa
@@ -191,10 +192,11 @@ class JanelaChoke(JanelaAcessivel):
         self._escolher(self.unidade, unidade)
 
     def ler(self) -> dict[str, float | str]:
-        """As entradas como o domínio as recebe (os nomes dos argumentos de choke_abertura.calcular)."""
-        return {"p1_bara": self.caixas["p1"].value(), "p2_bara": self.caixas["p2"].value(),
-                "rho1_m": self.caixas["rho1"].value(), "rho2_m": self.caixas["rho2"].value(),
-                "carga": self.caixas["carga"].value(), "unidade": self.unidade.currentData()}
+        """As entradas como o domínio as recebe (os nomes dos argumentos de choke_abertura.calcular); ErroEntrada se
+        uma caixa tem um texto recusado (a regra I da JanelaAcessivel)."""
+        return {"p1_bara": self.valor(self.caixas["p1"]), "p2_bara": self.valor(self.caixas["p2"]),
+                "rho1_m": self.valor(self.caixas["rho1"]), "rho2_m": self.valor(self.caixas["rho2"]),
+                "carga": self.valor(self.caixas["carga"]), "unidade": self.unidade.currentData()}
 
     # ---- a marca na tabela de orientação ---------------------------------------------------------
     def _marcar(self, celula: tuple[int, int] | None) -> None:

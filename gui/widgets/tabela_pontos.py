@@ -32,13 +32,14 @@ from idiomas import Tradutor
 LINHAS_MINIMAS = 6  # o mínimo FUNCIONAL de cada tabela (regra H): o cabeçalho e seis linhas à vista
 
 
-def _altura_minima(tabela: QTableWidget) -> int:
+def altura_minima(tabela: QTableWidget) -> int:
     return (tabela.horizontalHeader().sizeHint().height() + LINHAS_MINIMAS * tabela.verticalHeader().defaultSectionSize()
             + 2 * tabela.frameWidth())
 
 
-class _TabelaComBotoes(QWidget):
-    """A tabela e a fileira de botões; as filhas dizem as colunas e as linhas."""
+class TabelaComBotoes(QWidget):
+    """A tabela e a fileira de botões; as filhas dizem as colunas e as linhas (também a do ensaio de material:
+    gui/widgets/tabela_ensaio.py)."""
 
     def __init__(self, colunas: int, com_importar: bool, parent: QWidget | None = None) -> None:
         super().__init__(parent)
@@ -100,7 +101,7 @@ class _TabelaComBotoes(QWidget):
         raise NotImplementedError
 
 
-class TabelaPontos(_TabelaComBotoes):
+class TabelaPontos(TabelaComBotoes):
     def __init__(self, t: Tradutor, parent: QWidget | None = None) -> None:
         super().__init__(len(CHAVES_PONTO), True, parent)
         sem_quebra(self.tabela, range(len(CHAVES_PONTO)))
@@ -123,7 +124,7 @@ class TabelaPontos(_TabelaComBotoes):
     def _medir(self) -> None:
         for coluna in range(len(CHAVES_PONTO)):
             self.tabela.setColumnWidth(coluna, largura_coluna(self.tabela, coluna))
-        self.tabela.setMinimumHeight(_altura_minima(self.tabela))
+        self.tabela.setMinimumHeight(altura_minima(self.tabela))
 
     def ler(self) -> list[dict]:
         """Os pontos como o riser os guarda (core.geometria.riser.CHAVES_PONTO); uma célula que não é um número
@@ -135,6 +136,7 @@ class TabelaPontos(_TabelaComBotoes):
                 texto = self.tabela.item(linha, coluna).text()
                 valor = ler_numero(texto)
                 if valor is None:
+                    self.tabela.setCurrentCell(linha, coluna)   # a célula recusada fica marcada
                     raise ErroEntrada("erro.riser.celula_ponto", ponto=linha + 1, campo=eixo, texto=texto)
                 ponto[eixo] = valor
             pontos.append(ponto)
@@ -144,7 +146,7 @@ class TabelaPontos(_TabelaComBotoes):
 COL_TIPO, COL_ESPESSURA = 0, 1
 
 
-class TabelaCamadas(_TabelaComBotoes):
+class TabelaCamadas(TabelaComBotoes):
     def __init__(self, t: Tradutor, parent: QWidget | None = None) -> None:
         super().__init__(2, False, parent)
         self.t = t
@@ -201,7 +203,7 @@ class TabelaCamadas(_TabelaComBotoes):
         cabecalho = self.tabela.horizontalHeader().sectionSizeHint(COL_TIPO)
         self.tabela.setColumnWidth(COL_TIPO, max([cabecalho] + caixas))
         self.tabela.setColumnWidth(COL_ESPESSURA, largura_coluna(self.tabela, COL_ESPESSURA))
-        self.tabela.setMinimumHeight(_altura_minima(self.tabela))
+        self.tabela.setMinimumHeight(altura_minima(self.tabela))
 
     def ler(self) -> list[dict]:
         """As camadas como o riser as guarda (core.geometria.riser.CHAVES_CAMADA), de dentro para fora."""
@@ -210,6 +212,7 @@ class TabelaCamadas(_TabelaComBotoes):
             texto = self.tabela.item(linha, COL_ESPESSURA).text()
             valor = ler_numero(texto)
             if valor is None:
+                self.tabela.setCurrentCell(linha, COL_ESPESSURA)
                 raise ErroEntrada("erro.riser.celula_camada", camada=linha + 1, texto=texto)
             camadas.append({"tipo": self.caixa(linha).currentData(), "espessura_mm": valor})
         return camadas

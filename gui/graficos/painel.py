@@ -15,10 +15,14 @@
                 recebem as entradas e o resultado da análise de abertura de choke pela janela principal
                 (definir_choke). Um tipo de análise sem gráfico próprio fica só com a validação e o texto diz qual é
                 (definir_sem_grafico; BUGS.md §24)
+  Test, Probe, Sand management — o ensaio de material, a areia pela sonda e a gestão de areia (GRAFICOS_ANALISE: um
+                módulo por gráfico, com a mesma função `desenhar`); recebem o resultado da análise pela janela
+                principal (definir_analise)
 
 A caixa Chart lista só os gráficos que funcionam com o que a árvore selecionou (POR_SELECAO, D-2026-12-19-3): com
 uma análise de erosão, os quatro de caso; com uma rota, as barras e a validação; com um riser, os seus dois, os três
-de caso e a validação; com uma abertura de choke, os seus dois e a validação.
+de caso e a validação; com uma abertura de choke, os seus dois e a validação; com uma análise de GRAFICOS_ANALISE, o
+gráfico dela e a validação.
 
 Toda conta é do domínio; aqui se lê a tela, pede-se o domínio e desenha-se. O texto abaixo do gráfico traz os
 números exatos (repr): o ponto de operação, a vida, quantos pontos a conta recusou. O gráfico se refaz depois de
@@ -41,17 +45,16 @@ import matplotlib
 from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import (
     QComboBox,
-    QDoubleSpinBox,
     QFormLayout,
     QGroupBox,
     QLabel,
     QPushButton,
-    QSpinBox,
     QSplitter,
     QVBoxLayout,
     QWidget,
 )
 
+from core import analises as an
 from core.dnv import choke_graficos, executor, materiais, sensibilidade, validacao, vida
 from core.dnv.choke_abertura import Abertura
 from core.dnv.avisos import ErroEntrada
@@ -63,8 +66,11 @@ from gui.desenhos import escala
 from gui.graficos import barras_rota as grafico_barras_rota
 from gui.graficos import f_alfa as grafico_f_alfa
 from gui.graficos import choke as grafico_choke
+from gui.graficos import ensaio_material as grafico_ensaio
+from gui.graficos import gestao_areia as grafico_gestao
 from gui.graficos import riser as grafico_riser
 from gui.graficos import sensibilidade as grafico_sensibilidade
+from gui.graficos import sonda_inversa as grafico_sonda
 from gui.graficos import validacao as grafico_validacao
 from gui.graficos import vida as grafico_vida
 from gui.graficos.tela import ESTILO, TelaGrafico
@@ -78,14 +84,24 @@ from gui.widgets.accessible_window import (
     formulario,
     rotulo_longo,
 )
+from gui.widgets.caixa_numerica import CaixaNumerica
 from gui.widgets.celulas import TradutorDuplo, dica_exata, juntar
-from gui.widgets.formatacao import SAIDAS, nome_item_rota, unidade
+from gui.widgets.formatacao import SAIDAS, motivo_guardado, nome_item_rota, unidade
+from gui.widgets.roda import CaixaInteira
 from idiomas import Tradutor
 
+# as análises com um gráfico só, tirado do resultado delas: o tipo da análise → (o gráfico, a função que o desenha e
+# devolve o texto de baixo). Uma análise nova desta família entra aqui.
+GRAFICOS_ANALISE: dict[str, tuple[str, Callable[..., str]]] = {
+    an.TIPO_ENSAIO: ("ensaio_curva", grafico_ensaio.desenhar),
+    an.TIPO_SONDA_INVERSA: ("sonda_curva", grafico_sonda.desenhar),
+    an.TIPO_GESTAO: ("gestao_curva", grafico_gestao.desenhar),
+}
 TIPOS = ("sensibilidade", "vida", "f_alfa", "validacao", "rota", "riser_raio", "riser_perda", "choke_abertura",
-         "choke_vc")
+         "choke_vc", *(grafico for grafico, _ in GRAFICOS_ANALISE.values()))
 # os que não dependem do caso de erosão selecionado
-SEM_CASO = {"validacao", "rota", "riser_raio", "riser_perda", "choke_abertura", "choke_vc"}
+SEM_CASO = {"validacao", "rota", "riser_raio", "riser_perda", "choke_abertura", "choke_vc",
+            *(grafico for grafico, _ in GRAFICOS_ANALISE.values())}
 # a caixa Chart lista só os gráficos que funcionam com o que a árvore selecionou (D-2026-12-19-3): uma análise de
 # erosão (ou nada), uma rota, um riser; a validação não depende do caso e vale sempre
 POR_SELECAO: dict[str, tuple[str, ...]] = {
@@ -93,7 +109,8 @@ POR_SELECAO: dict[str, tuple[str, ...]] = {
     "rota": ("rota", "validacao"),
     "riser": ("riser_raio", "riser_perda", "sensibilidade", "vida", "f_alfa", "validacao"),
     "choke": ("choke_abertura", "choke_vc", "validacao"),
-    "sem_grafico": ("validacao",),   # um tipo de análise sem gráfico próprio (o que esta versão não lê)
+    "sem_grafico": ("validacao",),   # um tipo de análise sem gráfico próprio
+    **{tipo: (grafico, "validacao") for tipo, (grafico, _) in GRAFICOS_ANALISE.items()},
 }
 PONTOS_PADRAO = 101
 FAIXA_PADRAO = (0.25, 2.0)          # a faixa inicial da sensibilidade: 0.25× e 2× o valor do caso
@@ -107,6 +124,7 @@ class PainelGraficos(QWidget):
         super().__init__(parent)
         self.t = t
         self.caso: Caso | None = None
+        self.erro_entrada: ErroEntrada | None = None    # a análise de erosão selecionada que o programa não lê
         self.resultado: Resultado | None = None
         self.pontos: list[sensibilidade.Ponto] = []
         self.validacao: list[validacao.PontoValidacao] = []
@@ -115,8 +133,9 @@ class PainelGraficos(QWidget):
         self.riser: ResultadoRiser | None = None        # o riser calculado selecionado (o raio e a perda ao longo)
         # a abertura de choke selecionada: (as entradas guardadas, ou None se a análise as recusa; o resultado)
         self.choke: tuple[dict | None, Abertura | None] | None = None
-        self.sem_grafico_tipo = ""                       # o nome do tipo selecionado que não tem gráfico próprio
-        self.selecao = "caso"                            # o que a árvore selecionou: "caso", "rota" ou "riser"
+        self.analise: Any = None                         # o resultado da análise de GRAFICOS_ANALISE selecionada
+        self.nome_tipo = ""                              # o nome, na tela, do tipo sem gráfico próprio ou sem conta
+        self.selecao = "caso"                            # o que a árvore selecionou: uma chave de POR_SELECAO
         # os parâmetros que o USUÁRIO muda vão à análise selecionada (core/parametros_graficos.py); o que o programa
         # põe nos controles (o caso novo, a tradução, os guardados) não avisa: _enchendo > 0
         self.ao_mudar_parametros: Callable[[dict[str, Any]], None] | None = None
@@ -133,7 +152,7 @@ class PainelGraficos(QWidget):
         self.saida = self._escolha(form_sens, "ui.graf.saida")
         self.inicio = self._numero(form_sens, "ui.graf.inicio")
         self.fim = self._numero(form_sens, "ui.graf.fim")
-        self.n = QSpinBox()
+        self.n = CaixaInteira()
         self.n.setRange(sensibilidade.N_MINIMO, sensibilidade.N_MAXIMO)
         self.n.setValue(PONTOS_PADRAO)
         self.n.setFixedWidth(LARGURA_NUMERICA)
@@ -192,8 +211,9 @@ class PainelGraficos(QWidget):
         return caixa
 
     def _numero(self, form: QFormLayout, chave: str, unid: str = " ", decimais: int = 4, minimo: float = -1.0e12,
-                maximo: float = 1.0e12) -> QDoubleSpinBox:
-        linha, caixa = campo_numerico(0.0, unid or " ", decimais=decimais, minimo=minimo, maximo=maximo)
+                maximo: float = 1.0e12) -> CaixaNumerica:
+        linha, caixa = campo_numerico(0.0, unid or " ", decimais=decimais, minimo=minimo, maximo=maximo, rotulo=chave,
+                                      t=self.t)
         self._linha(form, chave, linha)
         return caixa
 
@@ -225,16 +245,12 @@ class PainelGraficos(QWidget):
         self.ao_mudar_parametros(self.parametros())
 
     @staticmethod
-    def _valor_exato(caixa: QDoubleSpinBox | QSpinBox, valor: float | int) -> bool:
-        """Põe o valor guardado na caixa só se ela o aceita SEM mudar (dentro da faixa, nas casas dela); senão a caixa
-        fica como estava e devolve False."""
-        antes = caixa.value()
+    def _valor_exato(caixa: CaixaNumerica | CaixaInteira, valor: float | int) -> bool:
+        """Põe o valor guardado na caixa só se ele está dentro da faixa dela (a caixa guarda o número inteiro,
+        gui/widgets/caixa_numerica.py); senão a caixa fica como estava e devolve False."""
         if not caixa.minimum() <= valor <= caixa.maximum():
             return False
         caixa.setValue(valor)
-        if caixa.value() != valor:
-            caixa.setValue(antes)
-            return False
         return True
 
     def _valores_iniciais(self) -> None:
@@ -253,7 +269,7 @@ class PainelGraficos(QWidget):
 
     def _aplicar(self, parametros: dict[str, Any]) -> None:
         """Os parâmetros guardados da análise nos controles, cada um só se VALE para o caso de agora (o campo existe
-        para o componente; a faixa e os números cabem nas caixas sem arredondar); o que não vale fica no valor
+        para o componente; a faixa e os números estão dentro da faixa das caixas); o que não vale fica no valor
         inicial. A faixa só com o campo guardado, e os dois extremos juntos, com o início abaixo do fim."""
         with self._programa():
             campo = parametros.get("campo")
@@ -279,6 +295,8 @@ class PainelGraficos(QWidget):
 
     def _traduzir(self, t: Tradutor) -> None:
         self.t = t
+        for caixa in (self.inicio, self.fim, self.espessura, self.horizonte):
+            caixa.traduzir(t)
         for moldura, chave in self._molduras:
             moldura.setTitle(t(chave))
         for rotulo, chave in self._rotulos:
@@ -300,10 +318,10 @@ class PainelGraficos(QWidget):
         alinhar_formularios(*self._formularios)
         self._visibilidade()
         if self.resultado is not None or self.pontos or self.validacao or self.barras or self.riser is not None \
-                or self._choke_calculado():
+                or self._choke_calculado() or self.analise is not None:
             self.desenhar()
         elif self.caso is None:
-            dica_exata(self.situacao, t(self._sem_caso(), tipo=self.sem_grafico_tipo))
+            dica_exata(self.situacao, self._texto_sem_caso())
 
     def _preencher_tipos(self) -> None:
         """A caixa Chart só com os gráficos que valem para o que a árvore selecionou (POR_SELECAO; o dono, no
@@ -319,10 +337,21 @@ class PainelGraficos(QWidget):
 
     def _sem_caso(self) -> str:
         """A chave do texto quando não há caso: com um riser selecionado e ainda não calculado, o do riser; com uma
-        abertura de choke sem conta, o do choke; com um tipo sem gráfico, o que diz o tipo (o campo «tipo»). Nunca
-        «nenhuma análise de erosão selecionada» com outra análise selecionada (BUGS.md §24)."""
+        abertura de choke sem conta, o do choke; com um tipo sem gráfico ou com uma análise de GRAFICOS_ANALISE sem
+        conta, o que diz o tipo (o campo «tipo»). Nunca «nenhuma análise de erosão selecionada» com outra análise
+        selecionada (BUGS.md §24)."""
+        if self.selecao in GRAFICOS_ANALISE:
+            return "ui.graf.sem_conta"
         return {"riser": "ui.graf.sem_riser", "choke": "ui.graf.sem_choke",
                 "sem_grafico": "ui.graf.sem_grafico_tipo"}.get(self.selecao, "ui.graf.sem_caso")
+
+    def _texto_sem_caso(self) -> str:
+        """O texto quando não há caso: o motivo, se a análise de erosão selecionada tem entradas que o programa não lê
+        (BUGS.md §30); senão, o de `_sem_caso`."""
+        t = TradutorDuplo(self.t)
+        if self.erro_entrada is not None:
+            return t("ui.graf.erro", erro=motivo_guardado(self.erro_entrada).em(t))
+        return t(self._sem_caso(), tipo=self.nome_tipo)
 
     def _choke_calculado(self) -> bool:
         return self.choke is not None and self.choke[0] is not None and self.choke[1] is not None
@@ -375,10 +404,14 @@ class PainelGraficos(QWidget):
         self.fim.setValue(min(fim, spec.maximo))
 
     # ---- o caso ---------------------------------------------------------------------------------
-    def definir_caso(self, caso: Caso | None, desenhar: bool, parametros: dict[str, Any] | None = None) -> None:
+    def definir_caso(self, caso: Caso | ErroEntrada | None, desenhar: bool,
+                     parametros: dict[str, Any] | None = None) -> None:
         """O caso do projeto entra nos controles, com os parâmetros guardados na análise por cima dos iniciais
-        (`_aplicar`); `desenhar` refaz o gráfico (depois de um cálculo)."""
+        (`_aplicar`); `desenhar` refaz o gráfico (depois de um cálculo). `caso` pode ser o erro das entradas guardadas
+        (a análise de erosão que o programa não lê): sem caso, e o texto diz o motivo."""
         with self._programa():
+            self.erro_entrada = caso if isinstance(caso, ErroEntrada) else None
+            caso = None if isinstance(caso, ErroEntrada) else caso
             self.caso = caso
             self.resultado = None
             self.pontos = []
@@ -387,6 +420,7 @@ class PainelGraficos(QWidget):
             self.barras = []
             self.riser = None
             self.choke = None
+            self.analise = None
             self._selecionar("caso")
             self._preencher_campos()
             self._valores_iniciais()
@@ -395,7 +429,7 @@ class PainelGraficos(QWidget):
         self.tela.eixos_novos()
         self.tela.redesenhar()
         if caso is None:
-            dica_exata(self.situacao, self.t("ui.graf.sem_caso"))
+            dica_exata(self.situacao, self._texto_sem_caso())
         elif desenhar:
             self.desenhar()
         else:
@@ -410,7 +444,7 @@ class PainelGraficos(QWidget):
         self.barras = []
         tipo = self.tipo.currentData()
         if self.caso is None and tipo not in SEM_CASO:
-            dica_exata(self.situacao, t(self._sem_caso()))
+            dica_exata(self.situacao, self._texto_sem_caso())
             self.tela.redesenhar()
             return
         try:
@@ -432,11 +466,13 @@ class PainelGraficos(QWidget):
                     texto = self._sensibilidade(eixos)
                 elif tipo == "vida":
                     texto = self._vida(eixos)
-                else:
+                elif tipo == "f_alfa":
                     texto = self._f_alfa(eixos)
+                else:
+                    texto = self._analise(eixos)
         except ErroEntrada as erro:
             self.resultado = None
-            texto = t("ui.graf.erro", erro=t(erro.chave, **erro.params))
+            texto = t("ui.graf.erro", erro=motivo_guardado(erro).em(t))
         if self.riser is not None and tipo not in SEM_CASO:
             texto = juntar([self._caso_do_riser(), texto])
         dica_exata(self.situacao, texto)
@@ -445,7 +481,7 @@ class PainelGraficos(QWidget):
     def _sensibilidade(self, eixos) -> str:
         t = TradutorDuplo(self.t)   # os textos com as casas da tela e, junto, o exato (a dica)
         campo, saida = self.campo.currentData(), self.saida.currentData()
-        grade = sensibilidade.grade(self.inicio.value(), self.fim.value(), self.n.value())
+        grade = sensibilidade.grade(self.inicio.ler(), self.fim.ler(), self.n.value())
         self.pontos = sensibilidade.variar(self.caso, campo, grade)
         x_atual = sensibilidade.valor_atual(self.caso, campo)
         y_atual = getattr(self.resultado, saida)
@@ -469,9 +505,9 @@ class PainelGraficos(QWidget):
         taxa = self.resultado.e_ly_mm_ano
         if taxa is None:
             return t("ui.graf.sem_taxa")
-        e_adm = self.espessura.value()
+        e_adm = self.espessura.ler()
         anos = vida.vida_anos(e_adm, taxa)
-        curva = vida.curva_perda(taxa, self.horizonte.value())
+        curva = vida.curva_perda(taxa, self.horizonte.ler())
         grafico_vida.plotar(eixos, curva, e_adm, anos, f"{t('ui.graf.tempo')} [{t('unidade.ano')}]",
                             f"{t('res.e_mm')} [mm]", t("ui.graf.perda"), t("ui.graf.limite"),
                             None if anos is None else t("ui.graf.vida"))
@@ -623,9 +659,32 @@ class PainelGraficos(QWidget):
         """Uma análise de um tipo sem gráfico próprio (`tipo`: o nome dela na tela): a lista fica só com a validação,
         que não depende da análise, e o texto diz que este tipo não tem gráfico."""
         self.definir_caso(None, False)
-        self.sem_grafico_tipo = tipo
+        self.nome_tipo = tipo
         self._selecionar("sem_grafico")
         dica_exata(self.situacao, self.t("ui.graf.sem_grafico_tipo", tipo=tipo))
+
+    # ---- as análises de um gráfico só (GRAFICOS_ANALISE) ----------------------------------------
+    def definir_analise(self, tipo: str, nome_tipo: str, resultado: Any) -> None:
+        """Uma análise de GRAFICOS_ANALISE selecionada: `tipo` o dela, `nome_tipo` o nome dele na tela, `resultado` o
+        do cálculo (None sem conta). A lista passa ao gráfico dela e à validação; vindo de outra do mesmo tipo, o
+        gráfico escolhido fica; senão, abre no dela. Com a conta, desenha; sem ela, o texto pede o cálculo."""
+        vinha_do_tipo = self.selecao == tipo
+        tipo_antes = self.tipo.currentData()   # antes de definir_caso trocar a lista da caixa
+        self.definir_caso(None, False)
+        self.analise = resultado
+        self.nome_tipo = nome_tipo
+        self._selecionar(tipo)
+        escolhido = tipo_antes if vinha_do_tipo and tipo_antes in POR_SELECAO[tipo] else GRAFICOS_ANALISE[tipo][0]
+        self.tipo.setCurrentIndex(self.tipo.findData(escolhido))
+        if resultado is not None:
+            self.desenhar()
+        else:
+            dica_exata(self.situacao, self._texto_sem_caso())
+
+    def _analise(self, eixos) -> str:
+        if self.analise is None:
+            return self._texto_sem_caso()
+        return GRAFICOS_ANALISE[self.selecao][1](eixos, self.analise, TradutorDuplo(self.t))
 
     def _choke_abertura(self, eixos) -> str:
         t = TradutorDuplo(self.t)   # os textos com as casas da tela e, junto, o exato (a dica)

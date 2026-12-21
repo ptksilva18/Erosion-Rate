@@ -1,9 +1,10 @@
 """A aba Model: o desenho cotado do componente do caso (core/geometria/), a legenda com os valores exatos e as
 notas. A rota, o riser e a abertura de choke têm os seus desenhos (a caixa ao lado do título escolhe entre o 2D e a
 vista 3D); a abertura de choke, um corte ESQUEMÁTICO do choke de gaiola, sem medidas (a análise não tem nenhuma);
-um tipo de análise sem desenho diz qual é (BUGS.md §24). O desenho nasce do Caso — não precisa da conta — e se refaz ao abrir o projeto, ao calcular e ao trocar a
-língua. Uma entrada que o domínio recusa (ErroEntrada) mostra o erro no lugar do desenho, nunca um desenho
-inventado.
+uma análise com base e sem desenho próprio (a vazão de areia pela sonda, a gestão de areia) mostra o componente da
+base, com uma nota que o diz; um tipo de análise sem desenho diz qual é (BUGS.md §24). O desenho nasce do Caso — não
+precisa da conta — e se refaz ao abrir o projeto, ao calcular e ao trocar a língua. Uma entrada que o domínio recusa
+(ErroEntrada) mostra o erro no lugar do desenho, nunca um desenho inventado.
 
 A legenda é uma tabela (a grandeza, o valor, a unidade): o valor com as casas decimais da tela e o exato (repr) na
 dica e no Copy (D-2026-12-19-4); as cotas do mesmo jeito, com o exato na dica do texto. A origem
@@ -66,6 +67,7 @@ from gui.widgets import celulas
 from gui.widgets.formatacao import nome_item_rota, texto_motivo, unidade
 from gui.widgets.accessible_window import CaixaEscolha, rotulo_longo
 from gui.widgets.colunas import largura_coluna, sem_quebra
+from gui.widgets.textos import Chave
 from idiomas import Tradutor
 
 MINIMO_VISTA = QSize(240, 160)    # o mínimo FUNCIONAL do desenho (regra H)
@@ -201,7 +203,7 @@ class VistaModelo(QWidget):
     def __init__(self, t: Tradutor, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self.t = t
-        self.caso: Caso | None = None
+        self.caso: Caso | ErroEntrada | None = None         # o caso mostrado, ou o erro das entradas guardadas
         self.rota: Rota | ErroEntrada | None = None       # a rota mostrada (None = o componente de um caso)
         self.resultado_rota: ResultadoRota | None = None
         self.cores: dict[int, str] = {}                     # a cor de cada componente da rota, pela E_L,y
@@ -218,6 +220,7 @@ class VistaModelo(QWidget):
         # a abertura de choke mostrada: (as entradas guardadas ou o erro delas, o resultado); None = não é um choke
         self.choke: tuple[dict | ErroEntrada, Abertura | None] | None = None
         self.sem_desenho_tipo: str | None = None            # o tipo de análise mostrado que não tem desenho
+        self.nota_extra: Chave | None = None                # a nota do componente que é o da base de outra análise
         self.cena = QGraphicsScene(self)
         self.vista = VistaDesenho(self.cena)
         self.vista3d = Vista3D(t)
@@ -282,7 +285,7 @@ class VistaModelo(QWidget):
         elif self.rota is not None:
             self.mostrar_rota(self.rota, self.resultado_rota, self.arranjo, self.ao_mudar_arranjo, self.base_rota)
         else:
-            self.mostrar(self.caso)
+            self.mostrar(self.caso, self.nota_extra)
 
     def _popular_escolha(self, tipo: str | None) -> None:
         """A caixa de escolha com os desenhos do tipo («rota», «riser», «choke»), na escolha lembrada dele; None a
@@ -340,10 +343,15 @@ class VistaModelo(QWidget):
         return [t(chave, **dict(campos)) for chave, campos in cena.notas] + [t(ajuda)]
 
     # ---- o desenho ------------------------------------------------------------------------------
-    def mostrar(self, caso: Caso | None) -> None:
-        """Desenha o componente do caso; sem caso, a vista fica vazia com o convite; com erro, o erro."""
+    def mostrar(self, caso: Caso | ErroEntrada | None, nota: Chave | None = None) -> None:
+        """Desenha o componente do caso; sem caso, a vista fica vazia com o convite; com erro, o erro. `caso` pode ser
+        o erro das entradas guardadas (a análise de erosão que o programa não lê): o título diz o motivo, nunca
+        «nenhuma análise de erosão selecionada», com ela selecionada (BUGS.md §30). `nota`: uma nota a mais embaixo do
+        desenho (a de uma análise que mostra o componente da sua base: gui/tipos/principal.py), guardada como chave
+        para se escrever de novo na língua da tela."""
         t = self.t
         self.caso = caso
+        self.nota_extra = nota
         self.rota, self.resultado_rota, self.cores = None, None, {}
         self.riser = None
         self.choke, self.sem_desenho_tipo = None, None
@@ -363,17 +371,20 @@ class VistaModelo(QWidget):
             self.botao_exportar.setEnabled(False)
             return
         try:
+            if isinstance(caso, ErroEntrada):
+                raise caso
             desenho = desenhar_caso(caso)
         except ErroEntrada as erro:
-            self.titulo.setText(t("ui.des.erro", erro=t(erro.chave, **erro.params)))
-            self.notas.setText("")
-            self.botao_exportar.setEnabled(False)
+            self._sem_desenho(t("ui.des.erro", erro=texto_motivo(erro, t)))
             return
         self.desenho = desenho
         self.titulo.setText(t("ui.des.titulo", componente=t("componente." + desenho.componente)))
         self.textos_cotas = cena_qt.desenhar(self.cena, desenho, t)
         self._preencher_legenda([(t(item.chave), item.valor, item.unidade, None) for item in desenho.legenda])
-        self.notas.setText("\n".join(t(chave) for chave in desenho.notas))
+        notas = [t(chave) for chave in desenho.notas]
+        if nota is not None:
+            notas.append(nota.em(t))
+        self.notas.setText("\n".join(notas))
         self.botao_exportar.setEnabled(True)
         self.vista.ajustar()
 

@@ -2,7 +2,7 @@
 análise de erosão do flexível que dá o caso (a «base»), o perfil — os pontos importados ou a catenária estática —, a
 escolha do raio que entra na conta, as camadas da seção, o botão Calcular e o raio e a perda de cada ponto.
 
-Herda JanelaAcessivel (as regras A–H de docs/ARQUITETURA.md): uma página só, que rola; OK/Cancel fixos no pé; os
+Herda JanelaAcessivel (as regras A–I de docs/ARQUITETURA.md): uma página só, que rola; OK/Cancel fixos no pé; os
 campos em formulários com moldura; as tabelas com o mínimo funcional (regra H); os textos longos com rotulo_longo. A
 conta é do domínio (core/dnv/riser.py, pelo registro core/analises.py): a janela lê a tela e entrega as entradas à
 janela principal (`calcular_fn`), que guarda a análise, calcula (a base primeiro, se preciso) e devolve o cálculo.
@@ -38,7 +38,7 @@ from PyQt6.QtWidgets import (
 from core.analises import Calculo
 from core.dnv.avisos import ErroEntrada
 from core.geometria.pontos_csv import ler_csv
-from core.geometria.riser import FONTES
+from core.geometria.riser import FONTES, validar
 from core.geometria.rota_csv import ler_numero
 from core.geometria.secao_flexivel import FAMILIAS, pilha_tipica
 from gui.widgets.accessible_window import (
@@ -51,7 +51,7 @@ from gui.widgets.accessible_window import (
 )
 from gui.widgets import celulas
 from gui.widgets.colunas import largura_coluna, sem_quebra
-from gui.widgets.formatacao import texto_erro, unidade
+from gui.widgets.formatacao import texto_erro, texto_nao_guardado, unidade
 from gui.widgets.tabela_pontos import TabelaCamadas, TabelaPontos
 from idiomas import Tradutor
 
@@ -246,6 +246,14 @@ class JanelaRiser(JanelaAcessivel):
         if familia is not None:  # sem família, a chave nem vai (o arquivo de antes dela igual: core/geometria/riser.py)
             entradas["familia"] = familia
         return entradas
+
+    def recusa(self) -> str:
+        """O OK com um riser que a análise não lê (uma célula ou um campo que não é número, um perfil sem pontos)."""
+        try:
+            validar(self.ler())
+        except ErroEntrada as erro:
+            return texto_nao_guardado(erro, self.t)
+        return ""
 
     def base_id(self) -> str | None:
         ident = self.base.currentData()

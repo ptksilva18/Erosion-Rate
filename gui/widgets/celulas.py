@@ -37,6 +37,16 @@ def celula_numero(valor: float, t: Tradutor) -> QTableWidgetItem:
     return celula(t.numero(valor), repr(valor))
 
 
+def celula_valor(valor: float | str | tuple[str, str], t: Tradutor) -> QTableWidgetItem:
+    """A célula de um valor de qualquer tipo: um número (`celula_numero`); um par (o texto da tela, o exato); um texto,
+    com o exato dele quando é um TextoDuplo."""
+    if isinstance(valor, tuple):
+        return celula(*valor)
+    if isinstance(valor, str):
+        return celula(valor, exato_de(valor))
+    return celula_numero(valor, t)
+
+
 def exato(item: QTableWidgetItem | None) -> str:
     """O texto exato de uma célula (o mostrado, se a célula não guardou outro)."""
     if item is None:
