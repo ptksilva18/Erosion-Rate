@@ -21,12 +21,13 @@ from core.dnv import (
     materiais,
     salvaguardas,
 )
-from core.dnv.caso import COMPONENTES, MODOS_FLUIDO, Caso
+from core.dnv.caso import COMPONENTES, DUCTILIDADES, MODOS_FLUIDO, Caso
 from core.dnv.executor import calcular
 from core.dnv.limites import TABELA_4_1
 from core.geometria import riser as riser_geo
 from core.geometria import secao_flexivel
 from gui.desenhos.vista_modelo import DESENHOS_RISER, DESENHOS_ROTA
+from gui.dialogs.erosao import DIGITADOS, DO_ENSAIO
 from gui.graficos.painel import TIPOS as TIPOS_GRAFICO
 from gui.widgets import campos_erosao
 from gui.widgets.formatacao import SAIDAS, UNIDADES_TRADUZIDAS
@@ -53,6 +54,7 @@ def _literais() -> dict[str, str]:
 def _resultados_de_todos():
     casos = [Caso(componente=c, modo_fluido=m, m_l=10.0, m_g=2.0, t_fita_mm=1.0)
              for c in COMPONENTES for m in MODOS_FLUIDO]
+    casos.append(Caso(material=materiais.USUARIO, mat_rho_t=7800.0, mat_k=2.0e-9, mat_n=2.6))
     dados = json.loads(ACERVO.read_text(encoding="utf-8"))
     casos += [Caso.de_dict(c["caso"]) for c in dados["validacao"] + dados["canonicos"]]
     return [calcular(c) for c in casos]
@@ -60,7 +62,9 @@ def _resultados_de_todos():
 
 def _dinamicas() -> set[str]:
     chaves = {f"componente.{c}" for c in COMPONENTES} | {f"modo.{m}" for m in MODOS_FLUIDO}
-    chaves |= {f"material.{m}" for m in materiais.CHAVES} | {f"agente.{a}" for a in agentes.CHAVES}
+    chaves |= {f"material.{m}" for m in (*materiais.CHAVES, materiais.USUARIO)}
+    chaves |= {f"agente.{a}" for a in agentes.CHAVES} | {f"ui.ero.ductilidade.{d}" for d in DUCTILIDADES}
+    chaves |= {f"ui.ero.mat_fonte.{f}" for f in (DIGITADOS, DO_ENSAIO)}
     chaves |= {f"arranjo.{a}" for a in fator_geometria.CHAVES} | {f"unidade.{u}" for u in areia.CHAVES}
     chaves |= {f"param.{p}" for p in TABELA_4_1} | {f"res.{s}" for s, _ in SAIDAS}
     chaves |= set(UNIDADES_TRADUZIDAS.values()) | {c.rotulo for c in campos_erosao.CAMPOS.values()}

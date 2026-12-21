@@ -8,6 +8,9 @@ níquel) varia ±25 % em torno destes valores.
 As chaves (`aco_carbono`, …) são estáveis: o arquivo do projeto grava a chave, não o rótulo. O rótulo de cada
 material é traduzido em idiomas/ (chave `material.<chave>`). Na linha das ligas de níquel a norma usa uma marca
 registrada como nome; a tela diz «liga de níquel» (remember.md, regra 8), com a mesma densidade 8440 kg/m³.
+
+Um material FORA da tabela é o do usuário (a chave USUARIO, D-2026-12-21-7): os números dele vão no Caso, e quem o
+monta é core/dnv/material_alvo.py. A tabela daqui não muda, e `material(chave)` continua só a biblioteca.
 """
 from __future__ import annotations
 
@@ -26,6 +29,7 @@ class Grupo(str, Enum):
     ACO = "aco"                    # «Steel grades»
     ALTERNATIVO = "alternativo"    # «Alternative materials»
     FRAGIL = "fragil"              # «Brittle materials»
+    USUARIO = "usuario"            # fora da Tabela 3-2: os números são do usuário (core/dnv/material_alvo.py)
 
 
 @dataclass(frozen=True)
@@ -69,6 +73,7 @@ TABELA_3_2: tuple[Material, ...] = (
 _POR_CHAVE = {m.chave: m for m in TABELA_3_2}
 CHAVES: tuple[str, ...] = tuple(m.chave for m in TABELA_3_2)
 PADRAO = "aco_carbono"
+USUARIO = "usuario"   # a chave do material do usuário num Caso: não é da biblioteca, e por isso não está em CHAVES
 
 
 def material(chave: str) -> Material:

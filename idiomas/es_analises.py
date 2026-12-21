@@ -31,8 +31,8 @@ TEXTOS: dict[str, str] = {
     "ui.ens.grupo.comparacao": "Comparación",
     "ui.ens.material": "Material de la biblioteca:",
     "ui.ens.nota": "El n es la media de las pendientes de ln E frente a ln U_p entre velocidades vecinas, y el K, la media "
-                   "de E / U_p^n. El ajuste no cambia la biblioteca de materiales ni los análisis de erosión del "
-                   "proyecto.",
+                   "de E / U_p^n. El ajuste no cambia la biblioteca de materiales. Un análisis de erosión usa este K y "
+                   "este n cuando su material es el Material del usuario y el K y el n vienen de este análisis de ensayo.",
     "ui.ens.sec.ajuste": "Ajuste",
     "ui.ens.sec.ajustada": "Pérdida ajustada K·U_p^n [kg/kg]",
     "ui.ens.sec.razao": "Pérdida medida / ajustada [-]",
@@ -54,6 +54,40 @@ TEXTOS: dict[str, str] = {
     "ui.ens.leg.ref": "Biblioteca: {material}",
     "ui.ens.graf.ajuste": "Ajuste: n = {n!r}, K = {k!r} (m/s)^−n, con ensayos de {inicio!r} a {fim!r} m/s.",
     "ui.ens.graf.ref": "Biblioteca, {material}: n = {n!r}, K = {k!r} (m/s)^−n. Las dos curvas valen para F(α) = 1.",
+    # ---- o material do usuário na análise de erosão ----
+    "material.usuario": "Material del usuario",
+    "ui.campo.mat_fonte": "K y n del material:",
+    "ui.campo.mat_ensaio": "Análisis de ensayo:",
+    "ui.campo.mat_k": "Constante de erosión K:",
+    "ui.campo.mat_n": "Exponente de velocidad n:",
+    "ui.campo.mat_rho_t": "Densidad del material:",
+    "ui.campo.mat_ductilidade": "Curva de ángulo F(α):",
+    "ui.ero.mat_fonte.digitados": "escritos aquí",
+    "ui.ero.mat_fonte.ensaio": "de un análisis de ensayo del proyecto",
+    "ui.ero.mat_sem_ensaio": "ninguno en el proyecto",
+    "ui.ero.ductilidade.ductil": "dúctil",
+    "ui.ero.ductilidade.fragil": "frágil",
+    "ui.ero.mat_nota": "El K es el del ángulo en que F(α) = 1: 90° en un material frágil, cerca de 35° en uno dúctil. En "
+                       "uno dúctil, un K medido a 90° da una erosión 40 % más baja que la correcta. El K y el n valen para "
+                       "la arena del ensayo.",
+    "inter.n": "Exponente de velocidad del material n",
+    "inter.rho_t": "Densidad del material ρ_t",
+    "aviso.material.angulo": "El K del material del usuario tiene que ser el del ángulo en que F(α) = 1 (cerca de 35° en un "
+                             "material dúctil). Un K medido a 90° da una erosión 40 % más baja que la correcta.",
+    "aviso.material.fora_do_ensaio": "La velocidad de impacto {u_p!r} m/s está fuera de las velocidades del ensayo del "
+                                     "material ({inicio!r} a {fim!r} m/s): la pérdida en ella es una extrapolación del "
+                                     "ajuste.",
+    "aviso.modelo_so_aco_usuario": "Este modelo se estableció para acero: compruebe si el material del usuario es un "
+                                   "acero.",
+    "erro.material.falta": "El material del usuario necesita {nome}.",
+    "erro.material.sem_ensaio": "Elija el análisis de ensayo de donde vienen el K y el n del material (cree uno en "
+                                "Herramientas → Nuevo análisis de ensayo de material (K y n)…).",
+    "erro.material.um_ensaio": "El K y el n del material tienen que venir de exactamente un análisis de ensayo (el "
+                               "análisis depende de {n}).",
+    "erro.material.ensaio_tipo": "El K y el n del material tienen que venir de un análisis de ensayo de material del "
+                                 "proyecto.",
+    "erro.material.ensaio_nao_calculado": "Faltan el K y el n del material: el análisis de ensayo de donde vienen no está "
+                                          "calculado (recalcúlelo o corrija sus entradas) o no se eligió.",
     # ---- a vazão de areia pela sonda ----
     "ui.sin.titulo": "Caudal de arena por la sonda de erosión",
     "ui.sin.sem_base": "El proyecto aún no tiene un análisis de erosión de sonda: cree uno en Herramientas → Nuevo "

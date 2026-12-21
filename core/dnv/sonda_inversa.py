@@ -22,7 +22,7 @@ import math
 from dataclasses import dataclass, field
 from typing import Any
 
-from core.dnv import agentes, areia, executor, materiais
+from core.dnv import agentes, areia, executor, material_alvo
 from core.dnv.angulo import f_material
 from core.dnv.avisos import Aviso, ErroEntrada, exigir_nao_negativo, exigir_positivo
 from core.dnv.caso import Caso
@@ -92,7 +92,7 @@ def _aviso_f_conservador(entradas: EntradasSondaInversa, base: Caso, m_p: float,
     """Com o F(α) = 1 da base e o F(α) da curva abaixo de 1, a areia deduzida sai menor que a da curva: quanto."""
     if not base.f_conservador or m_p == 0.0:
         return []
-    f = f_material(math.radians(base.alfa_sonda), materiais.material(base.material))
+    f = f_material(math.radians(base.alfa_sonda), material_alvo.do_caso(base))
     if f >= 1.0:   # um material frágil a 90°: a curva também dá 1
         return []
     pela_curva = executor.calcular(dataclasses.replace(base, f_conservador=False))

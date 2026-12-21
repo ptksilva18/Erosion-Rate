@@ -55,7 +55,7 @@ from PyQt6.QtWidgets import (
 )
 
 from core import analises as an
-from core.dnv import choke_graficos, executor, materiais, sensibilidade, validacao, vida
+from core.dnv import choke_graficos, executor, material_alvo, sensibilidade, validacao, vida
 from core.dnv.choke_abertura import Abertura
 from core.dnv.avisos import ErroEntrada
 from core.dnv.caso import Caso
@@ -522,7 +522,7 @@ class PainelGraficos(QWidget):
         c = self.caso.componente
         if c in SEM_F_ALFA:
             return t("ui.graf.f_nao_usa", componente=t("componente." + c))
-        material = materiais.material(self.caso.material)
+        material = material_alvo.do_caso(self.caso)
         curva = sensibilidade.curva_f_alfa(material.ductilidade)
         alfa = sensibilidade.alfa_do_caso_graus(self.caso, self.resultado)
         f = self.resultado.intermediarios["F_alpha"].valor

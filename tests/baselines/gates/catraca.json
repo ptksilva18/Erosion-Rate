@@ -6,13 +6,13 @@
  ],
  "vigiados": {
   "core/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-  "core/analises.py": "ac178cd939124b6630ef7b610bde37ec791f3aa00f94c45a509405209f8730a6",
+  "core/analises.py": "f0386f58ec3436c55f4c847bcc832e121b1da64237c14a4d769763a7049902ac",
   "core/dnv/__init__.py": "1824811f18e02d01720844ba7511b0ece50f1b01d983a2a9fd351cbd248ab4a9",
   "core/dnv/agentes.py": "7154fd2c77e9607141f015b18ef05286c75b69d8601182164232da630a30ad6e",
   "core/dnv/angulo.py": "7c23a70e8613c7ce4dba05504fc5bd6e32b591bdf77113957c6e339ee448b603",
   "core/dnv/areia.py": "128c6739adcc24ecfc4e982f33745e7e49a91a09fb98b99d8d7137c7348d01f7",
   "core/dnv/avisos.py": "f0711d7a9692f7adc417a5a49940ff3abcd69ff8924f047459596746d603051a",
-  "core/dnv/caso.py": "acc528a402858d32634af8af11f9133b0675f34d3eca267b85a424404caabefa",
+  "core/dnv/caso.py": "f2017ede0910a55a883ef87108fb8e2ffa904e10093bd94f025704bc002acc5b",
   "core/dnv/choke_abertura.py": "25537ee62d7c52ef7b4c45c25837c39c51ddd454d88c5e369db6a78a1267fed4",
   "core/dnv/choke_diagnostico.py": "205ec41a97ffcf3d0608051fb8c97000c9da15a8b9dddf93eee606eb47e9178a",
   "core/dnv/choke_graficos.py": "7a888b58448cc0b3804e0c4b1b8725961939928f7b65b97cafd6095fb8eedb70",
@@ -22,13 +22,13 @@
   "core/dnv/componentes/flexivel.py": "3e1768aef50f45df553105b67e225e7e9b5e9f58f225bf6ba93313258886f053",
   "core/dnv/componentes/reducao.py": "a1bb471e4d41f38077946e76ec14198b95a14e1a0dc44ef04780d9638fca8206",
   "core/dnv/componentes/saidas.py": "3cec202c0add0863021a5b1796ca1858fbff7daba68ec8a6ba93eb173efa480f",
-  "core/dnv/componentes/solda.py": "d41052cf70719fd2154e1645057e5f4f2abeceb9df82e24e6d62e251b5349560",
+  "core/dnv/componentes/solda.py": "01db1a00d57fab24901b923635a5f89104a78b082bfd846d13f3a2bfff0fcbb2",
   "core/dnv/componentes/sonda.py": "178c25ece9c65447c36b56ef554a74fbb8aae5d385e7e4ab557e5c22176de4de",
   "core/dnv/componentes/te_cego.py": "ec635037d6fb7a7b9129208444a6e620cc8fe83c4f7ea81b0954fa761a5cd664",
   "core/dnv/componentes/tubo_reto.py": "ab7e023b64a829dccd15fe8c03d1d55ebf8ecedb99f930dda9bc169a934ce5dd",
   "core/dnv/constantes.py": "392d61a8727d5f870fa0ddfe12f5bc7160ab4e22323eefc5e4e4eab2ea502a8f",
   "core/dnv/correcao_c2.py": "a4b1ee0a5651fe2c99d7dc5877f5562dd9c377a6817d3fd5e82453818b051944",
-  "core/dnv/ensaio_ajuste.py": "20d4caa3005a7fa4b65131bca777d42745129cdd2d690c15f4e7ce29642956de",
+  "core/dnv/ensaio_ajuste.py": "62281f5554d5d6dac4037ba32e268c9983334719ad3e4b3677a25254fd36c2cd",
   "core/dnv/ensaio_material.py": "1307aefc25a2f2dd11f6b2f495f502ed90d04933b7535354e89bb21405b88cdf",
   "core/dnv/entradas.py": "88f8e3a104215e8641872472baf81cdc50ac7430af4f70dc5d035edceea92768",
   "core/dnv/escala_escoamento.py": "32fc9bd063d2ca2c26a1590b446c81d5a2eedd0760d25e2b69bd26a9ae13c950",
@@ -37,18 +37,19 @@
   "core/dnv/escoamento/estado.py": "e66538fbcdb25ffb47863fa608dd9f629c867d8d0228447e7a120a7c9843f4c3",
   "core/dnv/escoamento/mistura.py": "d6be8ec918326b259a7ad2bf6133459197850b34b6b487b76b2537f9dfff52be",
   "core/dnv/escoamento/superficial.py": "b7db3dbd8e8146edbc818399167eae9dc14f2dc116dffb2ca55ed5bb1a5f5814",
-  "core/dnv/executor.py": "420952328752d21f144a37bc6c0dceacd01f24f1ccc01ef08383b66f5346f3fd",
+  "core/dnv/executor.py": "474e84d91d76b7782f914e5706edc108df018b576df4eea1e0d6758a3160bf51",
   "core/dnv/fator_geometria.py": "79031a049f240e8ae2b64e29ee3fc901c8be894ecaa6e182618c35a6c38d8acc",
-  "core/dnv/gestao_areia.py": "7bed81f2cc517a474b9a1d11d0cbc01b3bc18cb508a7045a3b59a82e36c4311f",
+  "core/dnv/gestao_areia.py": "d2384ceb098bb1d6b0df184bd46207f7aa5b78d60a4eb6a62ced21bc4804f2cb",
   "core/dnv/limites.py": "54062cf797861d1917991a25ace5f8dbf7cbe04607bee63265959306e737626c",
-  "core/dnv/materiais.py": "0abcfd2eb85f1eaabd30d5e371dfd570c3d11bd15fe70140f0686424329b6d46",
+  "core/dnv/materiais.py": "5614fc2ec33306d2f5c706f59a7d14ce2752bb7caeee36cd36016e403f6763a7",
+  "core/dnv/material_alvo.py": "b6501efa636606c861ee8c0481f29acd6c71d8bf0f3639cfac72f59534dd5134",
   "core/dnv/resposta.py": "f74a7fc8e95ba071b6409ec41132bc626953863c1bf92f331fbc338fe7a238ea",
   "core/dnv/resultado.py": "19f5d83375a0cfb54f443f753edfa782ea67ec6f9e1884e1ee6019d516172a8a",
   "core/dnv/riser.py": "73fa538a8c6b27ad3237d8566133717d9b51143d7120398d6dac77dfbd877269",
   "core/dnv/rota.py": "1e7b59f71deada2f76473af5b0e148f02fe393eefb3590f8d628ee1516018ed7",
   "core/dnv/salvaguardas.py": "d4c947b1efff6a7d5c3d9a8168990ffd56aed403cc8e84b04060d490b324c5e2",
   "core/dnv/sensibilidade.py": "137ef15c2e5d4c5b5819e3b2dc4cf398b101624e3f5ed000cc83b6624abaa191",
-  "core/dnv/sonda_inversa.py": "805601f47a93082b6d4612f82986df8cee2c547b66c5b60a99822b0c20d14dfe",
+  "core/dnv/sonda_inversa.py": "e4506ed06aa1fde9ab5d963681ca1843b0a5575c27e29293c2f132ee62aebab6",
   "core/dnv/validacao.py": "f4620b9c50a1f55bdf69e79f1a3a086fe5a95f112d00fcf732059c61b2de99af",
   "core/dnv/vida.py": "919e5101e63007530b60809f6c6853d8250dff918e07ad3e72fd803de05ac4a1",
   "core/geometria/__init__.py": "59a06704d87618c51014a9d5e19ebe412c54e1debbd048d56fbdb12011f637e9",
@@ -563,15 +564,33 @@
    "numeros_diferentes": 8,
    "pior_relativa": 3.017767348568591e-16,
    "pior_ulps": 2
+  },
+  {
+   "data": "2026-12-21",
+   "tipo": "PROVA",
+   "head_antes": "c99ff5f",
+   "versao": 2,
+   "plataforma": "linux",
+   "mudados": [
+    "core/analises.py",
+    "core/dnv/caso.py",
+    "core/dnv/componentes/solda.py",
+    "core/dnv/ensaio_ajuste.py",
+    "core/dnv/executor.py",
+    "core/dnv/gestao_areia.py",
+    "core/dnv/materiais.py",
+    "core/dnv/sonda_inversa.py"
+   ],
+   "novos": [
+    "core/dnv/material_alvo.py"
+   ],
+   "retirados": [],
+   "referencia_igual": true
   }
  ],
  "plataformas": {
   "linux": {
-   "selo": "7548b8b2758fe04e7378c82918c222da9538e6e4be93b85f21b1963159a94624",
-   "model_version": 2
-  },
-  "win32": {
-   "selo": "7548b8b2758fe04e7378c82918c222da9538e6e4be93b85f21b1963159a94624",
+   "selo": "9bc17c768a7313ada3df7eac18e3d64d557d49ed2641732e71fce46b57c4c4d4",
    "model_version": 2
   }
  },

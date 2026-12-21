@@ -15,7 +15,8 @@ Lado a jusante (a turbulência do desprendimento de vórtices), h = altura da so
 A secção 4.6 dá só a forma anual. A forma por tonelada sai da mesma equação dividida pela carga anual
 (m_p · 3600·24·365/1000 ton/ano) — é a relação das Eq. 4.3/4.4 — e é anotada como derivada. A erosão na face da
 solda arredonda o cordão e normalmente não limita a integridade (a norma o diz); a de jusante é a que conta.
-A Eq. 4.26 fixa K = 2.0E-09 e n = 2.6 (aço); com outro material, aviso.
+A Eq. 4.26 fixa K = 2.0E-09 e n = 2.6 (aço); com outro material, aviso. Com o material do usuário, o aviso é outro: ele
+pode ser um aço ensaiado, e quem sabe é o usuário.
 """
 from __future__ import annotations
 
@@ -27,7 +28,7 @@ from core.dnv.componentes.saidas import mm_acumulado, mm_por_ano, mm_por_ton
 from core.dnv.constantes import KG_POR_TON, SEGUNDOS_POR_ANO
 from core.dnv.correcao_c2 import c2 as fator_c2
 from core.dnv.limites import conferir
-from core.dnv.materiais import Material, e_aco
+from core.dnv.materiais import Grupo, Material, e_aco
 from core.dnv.resultado import Resultado
 
 ALFA_PADRAO_GRAUS = 60.0
@@ -59,7 +60,9 @@ def face(*, d: float, u_p: float, rho_m: float, d_p: float, material: Material, 
     avisos: list[Aviso] = []
     if alfa_graus is None:
         avisos.append(Aviso("aviso.solda_angulo_padrao", {"valor": ALFA_PADRAO_GRAUS}))
-    if not e_aco(material):
+    if material.grupo is Grupo.USUARIO:   # o programa não sabe se o material do usuário é um aço
+        avisos.append(Aviso("aviso.modelo_so_aco_usuario", {}))
+    elif not e_aco(material):
         avisos.append(Aviso("aviso.modelo_so_aco", {"material": material.chave}))
     avisos += conferir("d", d) + conferir("d_p_mm", d_p * 1000.0) + conferir("rho_t", material.rho_t)
     res.avisos.extend(avisos)

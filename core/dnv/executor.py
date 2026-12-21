@@ -1,10 +1,11 @@
-"""O executor: do Caso ao Resultado — o fluido (secção 4.4.2), a areia (4.4.3), o GF (4.3), o K do agente
-(secção 5) e o modelo do componente (secção 4). Os avisos do fluido, da areia e do componente saem juntos e sem
-repetição; os valores do escoamento e da areia entram nos intermediários.
+"""O executor: do Caso ao Resultado — o fluido (secção 4.4.2), a areia (4.4.3), o GF (4.3), o material do alvo
+(core/dnv/material_alvo.py), o K do agente (secção 5) e o modelo do componente (secção 4). Os avisos do fluido, da
+areia, do material e do componente saem juntos e sem repetição; os valores do escoamento e da areia entram nos
+intermediários.
 """
 from __future__ import annotations
 
-from core.dnv import agentes, areia, materiais
+from core.dnv import agentes, areia, material_alvo
 from core.dnv.avisos import Aviso, ErroEntrada, exigir_positivo
 from core.dnv.caso import Caso
 from core.dnv.componentes import (
@@ -44,9 +45,9 @@ def densidade_particula(caso: Caso, ag: agentes.Agente) -> float:
 
 def calcular(caso: Caso) -> Resultado:
     esc = escoamento(caso)
-    mat = materiais.material(caso.material)
+    mat = material_alvo.do_caso(caso) if material_alvo.conta(caso) else None
     ag = agentes.agente(caso.agente)
-    k = agentes.k_efetivo(ag, mat)
+    k = agentes.k_efetivo(ag, mat) if mat is not None else None
     rho_p = densidade_particula(caso, ag)
     d_p = exigir_positivo("d_p", caso.d_p_um) * 1.0e-6
     m_p = areia.vazao_areia(caso.unidade_areia, caso.carga_areia, rho_p=rho_p, rho_m=esc.rho_m, q_m=esc.q_m)
@@ -85,6 +86,9 @@ def calcular(caso: Caso) -> Resultado:
         raise ErroEntrada("erro.componente_desconhecido", chave=c)
     _anotar_escoamento(res, esc, m_p, k)
     avisos: list[Aviso] = list(esc.avisos) + res.avisos
+    if mat is not None:
+        material_alvo.anotar(res, mat)
+        avisos += material_alvo.avisos(caso, mat, res)
     avisos += conferir("ppmv", areia.ppmv_equivalente(m_p, rho_p, esc.q_m))
     if c in ("tubo_reto", "solda_jusante"):
         avisos += conferir("d_p_mm", d_p * 1000.0) + conferir("rho_p", rho_p)
@@ -92,7 +96,7 @@ def calcular(caso: Caso) -> Resultado:
     return res
 
 
-def _anotar_escoamento(res: Resultado, esc: estado.EstadoEscoamento, m_p: float, k: float) -> None:
+def _anotar_escoamento(res: Resultado, esc: estado.EstadoEscoamento, m_p: float, k: float | None) -> None:
     res.anotar("V_ls", esc.v_ls, "m/s", "4.7/4.14")
     res.anotar("V_gs", esc.v_gs, "m/s", "4.8/4.14")
     res.anotar("V_m", esc.v_m, "m/s", "4.6/4.16")
@@ -100,7 +104,8 @@ def _anotar_escoamento(res: Resultado, esc: estado.EstadoEscoamento, m_p: float,
     res.anotar("mu_m", esc.mu_m, "kg/(m·s)", "4.10/4.18")
     res.anotar("Q_m", esc.q_m, "m³/s", "4.14/4.16")
     res.anotar("m_p", m_p, "kg/s", "4.19/4.20")
-    res.anotar("K", k, "(m/s)^-n", "Tab. 3-2/5-2")
+    if k is not None:
+        res.anotar("K", k, "(m/s)^-n", "Tab. 3-2/5-2")
 
 
 def sem_repeticao(avisos: list[Aviso]) -> list[Aviso]:

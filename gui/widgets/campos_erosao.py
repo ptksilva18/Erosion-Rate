@@ -67,7 +67,15 @@ CAMPOS: dict[str, Campo] = {
     "rho_p": Campo("ui.campo.rho_p", "kg/m³", 3, 1.0, 1.0e5, opcional=True),
     "carga_areia": Campo("ui.campo.carga", "", 9, 0.0, 1.0e9),
     "massa_total_ton": Campo("ui.campo.massa_total", "ton", 6, 0.0, 1.0e9, opcional=True),
+    # o material do usuário (D-2026-12-21-7): opcionais, porque o número que falta o domínio recusa com o nome dele
+    # (core/dnv/material_alvo.py) — um valor inicial da tela não pode passar por medido. O K aparece em notação
+    # científica: nenhuma casa fixa o diz
+    "mat_k": Campo("ui.campo.mat_k", "(m/s)^−n", 1, 1.0e-30, 1.0, opcional=True),
+    "mat_n": Campo("ui.campo.mat_n", "-", 3, 1.0e-3, 20.0, opcional=True),
+    "mat_rho_t": Campo("ui.campo.mat_rho_t", "kg/m³", 3, 1.0, 1.0e5, opcional=True),
 }
+MATERIAL_USUARIO = ("mat_k", "mat_n", "mat_rho_t")
+PASSOS = {"mat_k": 1.0e-10, "mat_n": 0.1}   # o passo das setas, onde 1 não serve
 
 # a geometria de cada componente (o «d» troca de rótulo em alguns)
 GEOMETRIA: dict[str, tuple[str, ...]] = {

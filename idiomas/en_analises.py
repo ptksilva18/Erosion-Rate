@@ -31,7 +31,8 @@ TEXTOS: dict[str, str] = {
     "ui.ens.grupo.comparacao": "Comparison",
     "ui.ens.material": "Library material:",
     "ui.ens.nota": "n is the mean of the slopes of ln E against ln U_p between neighbouring velocities, and K is the mean "
-                   "of E / U_p^n. The fit changes neither the material library nor the erosion analyses of the project.",
+                   "of E / U_p^n. The fit does not change the material library. An erosion analysis uses this K and this "
+                   "n when its material is the User-defined material and K and n come from this test analysis.",
     "ui.ens.sec.ajuste": "Fit",
     "ui.ens.sec.ajustada": "Fitted loss K·U_p^n [kg/kg]",
     "ui.ens.sec.razao": "Measured / fitted loss [-]",
@@ -53,6 +54,37 @@ TEXTOS: dict[str, str] = {
     "ui.ens.leg.ref": "Library: {material}",
     "ui.ens.graf.ajuste": "Fit: n = {n!r}, K = {k!r} (m/s)^−n, from tests between {inicio!r} and {fim!r} m/s.",
     "ui.ens.graf.ref": "Library, {material}: n = {n!r}, K = {k!r} (m/s)^−n. Both curves are for F(α) = 1.",
+    # ---- o material do usuário na análise de erosão ----
+    "material.usuario": "User-defined material",
+    "ui.campo.mat_fonte": "Material K and n:",
+    "ui.campo.mat_ensaio": "Material test:",
+    "ui.campo.mat_k": "Erosion constant K:",
+    "ui.campo.mat_n": "Velocity exponent n:",
+    "ui.campo.mat_rho_t": "Material density:",
+    "ui.campo.mat_ductilidade": "Angle curve F(α):",
+    "ui.ero.mat_fonte.digitados": "typed here",
+    "ui.ero.mat_fonte.ensaio": "from a material test analysis of the project",
+    "ui.ero.mat_sem_ensaio": "none in the project",
+    "ui.ero.ductilidade.ductil": "ductile",
+    "ui.ero.ductilidade.fragil": "brittle",
+    "ui.ero.mat_nota": "K is the one at the angle where F(α) = 1: 90° for a brittle material, close to 35° for a ductile "
+                       "one. For a ductile material, a K measured at 90° gives an erosion 40 % lower than the right one. "
+                       "K and n are valid for the sand of the test.",
+    "inter.n": "Material velocity exponent n",
+    "inter.rho_t": "Material density ρ_t",
+    "aviso.material.angulo": "The K of the user-defined material must be the one at the angle where F(α) = 1 (close to 35° "
+                             "for a ductile material). A K measured at 90° gives an erosion 40 % lower than the right one.",
+    "aviso.material.fora_do_ensaio": "The impact velocity of {u_p!r} m/s is outside the velocities of the material test "
+                                     "({inicio!r} to {fim!r} m/s): the loss there is an extrapolation of the fit.",
+    "aviso.modelo_so_aco_usuario": "This model was established for steel: check that the user-defined material is a steel.",
+    "erro.material.falta": "The user-defined material needs {nome}.",
+    "erro.material.sem_ensaio": "Choose the test analysis that the material K and n come from (create one in Tools → New "
+                                "material test analysis (K and n)…).",
+    "erro.material.um_ensaio": "The material K and n must come from exactly one test analysis (the analysis depends on "
+                               "{n}).",
+    "erro.material.ensaio_tipo": "The material K and n must come from a material test analysis of the project.",
+    "erro.material.ensaio_nao_calculado": "The material K and n are missing: the test analysis that they come from is not "
+                                          "calculated (recalculate it or correct its inputs) or was not chosen.",
     # ---- a vazão de areia pela sonda ----
     "ui.sin.titulo": "Sand rate from the erosion probe",
     "ui.sin.sem_base": "The project has no probe erosion analysis yet: create one in Tools → New erosion analysis… with "

@@ -3,11 +3,15 @@
 
 Herda JanelaAcessivel (as regras A–I de docs/ARQUITETURA.md): cada aba rola sozinha, OK/Cancel fixos no pé,
 formulários em molduras alinhados entre si (alinhar_formularios), textos longos com rotulo_longo. A conta é do
-domínio (core.dnv.executor); aqui só se lê a tela, chama-se o domínio e mostra-se o resultado. Os avisos do
-cálculo vão ao painel Messages da janela principal (um lugar só), pelo `ao_calcular`; esta janela diz quantos são.
+domínio (core.analises, core.dnv.executor); aqui só se lê a tela, chama-se o domínio e mostra-se o resultado.
 
-A janela edita UMA análise de erosão do projeto (D-2026-12-18-5): nasce com o caso guardado nela; o Calcular e o OK
-devolvem o caso à janela principal, que o guarda na análise. O motivo de uma entrada recusada fica em `erro`.
+A janela edita UMA análise de erosão do projeto (D-2026-12-18-5): nasce com o caso guardado nela. O Calcular entrega o
+caso à janela principal (`calcular_fn`), que faz a conta, guarda o caso na análise e manda os avisos ao painel Messages;
+esta janela diz quantos são. O OK só devolve o caso. O motivo de uma entrada recusada fica em `erro`, e `ao_erro` o leva
+ao painel.
+
+O material do usuário (D-2026-12-21-7) tem moldura própria, que só aparece com ele escolhido: a densidade, a curva F(α),
+e o K e o n digitados ou os de uma análise de ensaio do projeto (`ensaios`: o id e o nome de cada uma).
 """
 from __future__ import annotations
 
@@ -26,7 +30,8 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
-from core.dnv import agentes, areia, caso as modulo_caso, executor, fator_geometria, materiais
+from core import analises as an
+from core.dnv import agentes, areia, caso as modulo_caso, fator_geometria, materiais
 from core.dnv.avisos import ErroEntrada
 from core.dnv.caso import Caso
 from core.dnv.resultado import Resultado
@@ -45,7 +50,8 @@ from gui.widgets.colunas import largura_coluna, sem_quebra
 from gui.widgets.formatacao import linhas_intermediarios, linhas_saidas, texto_erro
 from idiomas import Tradutor
 
-AoCalcular = Callable[[Resultado | None, Caso | None], None]
+CalcularErosao = Callable[[Caso, str | None], an.Calculo]   # (o caso da tela, o id do ensaio) → o cálculo
+DIGITADOS, DO_ENSAIO = "digitados", "ensaio"                # de onde vêm o K e o n do material do usuário
 # O tamanho em que a janela nasce, como fração da área útil da tela (a regra C′, D-2026-12-18-1): o print do dono
 # (2026-12-18) mostra a janela com 1459 × 1091 px por fora numa área útil de 2560 × 1392 px (100 %).
 FRACAO_INICIAL = (0.57, 0.784)
@@ -55,13 +61,20 @@ FRACAO_INICIAL = (0.57, 0.784)
 PROPORCAO_MAXIMA = (1459, 1091)
 
 
+def calcular_solta(caso: Caso, _ensaio: str | None = None) -> an.Calculo:
+    """A conta de um caso fora de um projeto (a janela aberta sem a janela principal)."""
+    return an.calcular(an.nova(an.TIPO_EROSAO, caso.para_dict()), 1, {}, {})
+
+
 class JanelaErosao(JanelaAcessivel):
-    def __init__(self, t: Tradutor, caso: Caso | None = None, ao_calcular: AoCalcular | None = None,
-                 parent: QWidget | None = None) -> None:
+    def __init__(self, t: Tradutor, caso: Caso | None = None, ensaio_id: str | None = None,
+                 ensaios: list[tuple[str, str]] | None = None, parent: QWidget | None = None) -> None:
         super().__init__(t("ui.ero.titulo"), parent, fracao_inicial=FRACAO_INICIAL,
                          proporcao_maxima=PROPORCAO_MAXIMA)
         self.t = t
-        self.ao_calcular = ao_calcular
+        self.ensaios = list(ensaios or [])
+        self.calcular_fn: CalcularErosao = calcular_solta
+        self.ao_erro: Callable[[], None] | None = None
         self.caixas: dict[str, CaixaNumerica] = {}
         self.marcas: dict[str, QCheckBox] = {}
         self.linhas: dict[str, QWidget] = {}
@@ -75,8 +88,8 @@ class JanelaErosao(JanelaAcessivel):
         self._montar_areia()
         self._montar_resultados()
         alinhar_formularios(*self.formularios)
-        self.preencher(caso or Caso())
-        for combo in (self.componente, self.arranjo, self.modo, self.unidade_areia):
+        self.preencher(caso or Caso(), ensaio_id)
+        for combo in (self.componente, self.material, self.mat_fonte, self.arranjo, self.modo, self.unidade_areia):
             combo.currentIndexChanged.connect(self._atualizar_visibilidade)
 
     # ---- montagem -------------------------------------------------------------------------------
@@ -107,6 +120,8 @@ class JanelaErosao(JanelaAcessivel):
             linha.layout().insertWidget(linha.layout().count() - 1, marca)
             self.marcas[nome] = marca
         form.addRow(self.t(spec.rotulo), linha)
+        if nome in ce.PASSOS:
+            caixa.setSingleStep(ce.PASSOS[nome])
         self.caixas[nome] = caixa
         self.linhas[nome] = linha
         self._form_de[nome] = form
@@ -116,11 +131,12 @@ class JanelaErosao(JanelaAcessivel):
         coluna = QVBoxLayout(pagina)
         form = self._nova_moldura("ui.ero.grupo.componente", coluna)
         self.componente = self._escolha(form, "ui.campo.componente", "componente.", modulo_caso.COMPONENTES)
-        self.material = self._escolha(form, "ui.campo.material", "material.", materiais.CHAVES)
+        self.material = self._escolha(form, "ui.campo.material", "material.", (*materiais.CHAVES, materiais.USUARIO))
         self.agente = self._escolha(form, "ui.campo.agente", "agente.", agentes.CHAVES)
         self.arranjo = self._escolha(form, "ui.campo.arranjo", "arranjo.", fator_geometria.CHAVES)
         self._numerico(form, "gf_valor")
         self.form_componente = form
+        self._montar_material(coluna)
         geo = self._nova_moldura("ui.ero.grupo.geometria", coluna)
         for nome in ("d", "r", "d2", "alfa_reducao", "alfa_solda", "h_solda", "alfa_sonda", "mbr", "gf_carcaca",
                      "t_fita_mm", "fracao_toleravel", "r_galeria", "folga", "h_galeria"):
@@ -130,6 +146,27 @@ class JanelaErosao(JanelaAcessivel):
         self.form_geometria = geo
         coluna.addStretch(1)
         self.adicionar_aba(pagina, self.t("ui.ero.aba.componente"))
+
+    def _montar_material(self, coluna: QVBoxLayout) -> None:
+        """A moldura do material do usuário: o K e o n (digitados, ou os de uma análise de ensaio), a densidade e a
+        curva F(α). Sem análise de ensaio no projeto, a escolha dela fica apagada e o diz."""
+        form = self._nova_moldura("material.usuario", coluna)
+        self.mat_fonte = self._escolha(form, "ui.campo.mat_fonte", "ui.ero.mat_fonte.", (DIGITADOS, DO_ENSAIO))
+        linha, self.mat_ensaio = campo_escolha([])
+        for ident, nome in self.ensaios:
+            self.mat_ensaio.addItem(nome, ident)
+        if not self.ensaios:
+            self.mat_ensaio.addItem(self.t("ui.ero.mat_sem_ensaio"), None)
+            self.mat_ensaio.setEnabled(False)
+        form.addRow(self.t("ui.campo.mat_ensaio"), linha)
+        for nome in ce.MATERIAL_USUARIO:
+            self._numerico(form, nome)
+        self.mat_ductilidade = self._escolha(form, "ui.campo.mat_ductilidade", "ui.ero.ductilidade.",
+                                             modulo_caso.DUCTILIDADES)
+        self.form_material = form
+        self.moldura_material = form.parentWidget()
+        nota = rotulo_longo(self.t("ui.ero.mat_nota"))
+        form.addRow(nota)
 
     def _montar_fluido(self) -> None:
         pagina = QWidget()
@@ -186,9 +223,14 @@ class JanelaErosao(JanelaAcessivel):
         if indice >= 0:
             combo.setCurrentIndex(indice)
 
-    def preencher(self, caso: Caso) -> None:
+    def preencher(self, caso: Caso, ensaio_id: str | None = None) -> None:
+        """O caso na tela; `ensaio_id`: a análise de ensaio de que o material dele tira o K e o n."""
         self._escolher(self.componente, caso.componente)
         self._escolher(self.material, caso.material)
+        self._escolher(self.mat_fonte, DO_ENSAIO if caso.mat_do_ensaio else DIGITADOS)
+        self._escolher(self.mat_ductilidade, caso.mat_ductilidade)
+        if ensaio_id is not None:
+            self._escolher(self.mat_ensaio, ensaio_id)
         self._escolher(self.agente, caso.agente)
         self._escolher(self.arranjo, caso.arranjo)
         self._escolher(self.modo, caso.modo_fluido)
@@ -202,6 +244,12 @@ class JanelaErosao(JanelaAcessivel):
                 caixa.setValue(float(valor))
         if caso.gf_valor is None:
             self.caixas["gf_valor"].setValue(fator_geometria.FORA_DO_PLANO_PADRAO)
+        # o número do material que o caso não traz fica apagado, com o do aço como ponto de partida; ele só entra na conta
+        # com a marca «informado», que é do usuário
+        aco = materiais.material(materiais.PADRAO)
+        for nome, inicial in (("mat_k", aco.k), ("mat_n", aco.n), ("mat_rho_t", aco.rho_t)):
+            if getattr(caso, nome) is None:
+                self.caixas[nome].setValue(inicial)
         self.f_conservador.setChecked(caso.f_conservador)
         self._atualizar_visibilidade()
 
@@ -220,7 +268,20 @@ class JanelaErosao(JanelaAcessivel):
                 valores[nome] = self.valor(caixa)
         if valores["arranjo"] not in ce.GF_COM_VALOR:
             valores["gf_valor"] = None
+        if valores["material"] == materiais.USUARIO:
+            valores["mat_ductilidade"] = self.mat_ductilidade.currentData()
+            valores["mat_do_ensaio"] = self.mat_fonte.currentData() == DO_ENSAIO
+            if valores["mat_do_ensaio"]:   # o K e o n são os do ensaio, e a cadeia os põe no cálculo
+                valores["mat_k"] = valores["mat_n"] = None
+        else:
+            valores.update(dict.fromkeys(ce.MATERIAL_USUARIO))
         return Caso.de_dict(valores)
+
+    def ensaio_id(self) -> str | None:
+        """A análise de ensaio escolhida, se o K e o n do material vêm de uma; None nos outros casos."""
+        do_ensaio = (self.material.currentData() == materiais.USUARIO and self.mat_fonte.currentData() == DO_ENSAIO)
+        ident = self.mat_ensaio.currentData() if do_ensaio else None
+        return ident if isinstance(ident, str) else None
 
     # ---- visibilidade ---------------------------------------------------------------------------
     def _atualizar_visibilidade(self) -> None:
@@ -236,6 +297,11 @@ class JanelaErosao(JanelaAcessivel):
             rotulo_d.setText(self.t(chave_d))
             self.caixas["d"].rotulo = chave_d   # a mensagem de um D recusado diz o nome que a tela mostra
         self.form_componente.setRowVisible(self.material.parentWidget(), comp in ce.USA_MATERIAL)
+        self.moldura_material.setVisible(comp in ce.USA_MATERIAL and self.material.currentData() == materiais.USUARIO)
+        do_ensaio = self.mat_fonte.currentData() == DO_ENSAIO
+        self.form_material.setRowVisible(self.mat_ensaio.parentWidget(), do_ensaio)
+        for nome in ("mat_k", "mat_n"):
+            self.form_material.setRowVisible(self.linhas[nome], not do_ensaio)
         self.form_componente.setRowVisible(self.arranjo.parentWidget(), comp in ce.USA_GF)
         self.form_componente.setRowVisible(self.linhas["gf_valor"], comp in ce.USA_GF
                                            and self.arranjo.currentData() in ce.GF_COM_VALOR)
@@ -252,16 +318,17 @@ class JanelaErosao(JanelaAcessivel):
     def calcular(self) -> None:
         self.tabela.setRowCount(0)
         try:
-            caso = self.ler_caso()
-            res = executor.calcular(caso)
+            calculo = self.calcular_fn(self.ler_caso(), self.ensaio_id())
+            if calculo.erro is not None:
+                raise calculo.erro
         except ErroEntrada as erro:
             self.resultado = None
             self.erro = erro
             self.situacao.setText(texto_erro(erro, self.t))
-            if self.ao_calcular is not None:
-                self.ao_calcular(None, None)
+            if self.ao_erro is not None:
+                self.ao_erro()
             return
-        self.resultado = res
+        self.resultado = res = calculo.resultado
         self.erro = None
         linhas = linhas_saidas(res, self.t) + linhas_intermediarios(res, self.t)
         self.tabela.setRowCount(len(linhas))
@@ -271,5 +338,3 @@ class JanelaErosao(JanelaAcessivel):
         self.tabela.setColumnWidth(0, largura_coluna(self.tabela, 0))
         n = len(res.avisos)
         self.situacao.setText(self.t("ui.ero.n_avisos", n=n) if n else self.t("ui.ero.sem_avisos"))
-        if self.ao_calcular is not None:
-            self.ao_calcular(res, caso)

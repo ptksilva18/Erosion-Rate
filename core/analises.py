@@ -21,11 +21,20 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from core import parametros_graficos
-from core.dnv import choke_abertura, choke_diagnostico, ensaio_ajuste, executor, gestao_areia, sonda_inversa
+from core.dnv import (
+    choke_abertura,
+    choke_diagnostico,
+    ensaio_ajuste,
+    executor,
+    gestao_areia,
+    material_alvo,
+    sonda_inversa,
+)
 from core.dnv import riser as riser_dnv
 from core.dnv import rota as rota_dnv
 from core.dnv.avisos import Aviso, ErroEntrada
 from core.dnv.caso import Caso
+from core.dnv.resultado import Resultado
 from core.geometria import arranjo
 from core.geometria import riser as riser_geo
 from core.geometria import rota as rota_geo
@@ -60,7 +69,10 @@ class TipoAnalise:
     `base`: o tipo precisa de UMA análise de erosão de cima na cadeia (`depende_de`), CALCULADA, e `calcular`
     recebe também o Caso com que ela foi calculada — a rota (fase 3), o riser flexível (fase 4, com base num
     flexível), a vazão de areia pela sonda (com base numa sonda) e a gestão de areia (com base em qualquer componente
-    que não a sonda)."""
+    que não a sonda).
+
+    A análise de EROSÃO depende de outra num caso só: o material do usuário com o K e o n de uma análise de ensaio de
+    material do projeto (`Caso.usa_ensaio`, D-2026-12-21-7); `_erosao_com_ensaio` completa o caso com eles."""
 
     chave: str
     validar: Callable[[Any], Any]
@@ -232,13 +244,17 @@ def dependentes(analises: list[Analise], ident: str) -> list[str]:
 @dataclass
 class Calculo:
     """Um cálculo feito na sessão: as entradas usadas (cópia), o resultado (ou None no erro), o texto-chave do erro,
-    a VERSÃO (cresce a cada cálculo da sessão) e a versão de cada dependência quando ele foi feito."""
+    a VERSÃO (cresce a cada cálculo da sessão) e a versão de cada dependência quando ele foi feito.
+
+    `objeto`: o que entrou na conta, já completo — na erosão com o material de um ensaio, o Caso com o K e o n dele, que
+    as entradas guardadas não têm. Quem usa o caso calculado (as análises de baixo, os gráficos) o lê daqui."""
 
     entradas: Any
     resultado: Any
     erro: ErroEntrada | None
     versao: int
     versoes_dependencias: dict[str, int]
+    objeto: Any = None
 
     @property
     def avisos(self) -> list[Aviso]:
@@ -258,14 +274,65 @@ def caso_da_base(analise: Analise, calculos: dict[str, Calculo], por_id: dict[st
         raise ErroEntrada("erro.base.tipo")
     if estado(base, calculos, por_id) != CALCULADA:
         raise ErroEntrada("erro.base.nao_calculada")
-    return Caso.de_dict(copy.deepcopy(calculos[base.id].entradas))
+    return copy.deepcopy(calculos[base.id].objeto)
+
+
+def ensaio_do_material(analise: Analise, calculos: dict[str, Calculo],
+                       por_id: dict[str, Analise]) -> ensaio_ajuste.ResultadoEnsaio:
+    """O resultado da análise de ensaio de que a de erosão tira o K e o n. Recusa (ErroEntrada) a falta dela, mais de uma
+    dependência, a que não é de ensaio e a que não está calculada."""
+    if not analise.depende_de:
+        raise ErroEntrada("erro.material.sem_ensaio")
+    if len(analise.depende_de) != 1:
+        raise ErroEntrada("erro.material.um_ensaio", n=len(analise.depende_de))
+    ensaio = por_id.get(analise.depende_de[0])
+    if ensaio is None or ensaio.tipo != TIPO_ENSAIO:
+        raise ErroEntrada("erro.material.ensaio_tipo")
+    if estado(ensaio, calculos, por_id) != CALCULADA:
+        raise ErroEntrada("erro.material.ensaio_nao_calculado")
+    return calculos[ensaio.id].resultado
+
+
+def caso_para_ver(analise: Analise, calculos: dict[str, Calculo], por_id: dict[str, Analise]) -> Caso:
+    """O caso de uma análise de erosão que se lê, para o desenho e os gráficos: o que entrou na conta, se ela está
+    calculada; senão, o guardado, com o K e o n do ensaio quando ele já está calculado. Sem o ensaio, o caso volta
+    incompleto, e a conta que precisar do material diz por quê."""
+    if estado(analise, calculos, por_id) == CALCULADA:
+        return copy.deepcopy(calculos[analise.id].objeto)
+    caso = _validar_erosao(copy.deepcopy(analise.entradas))
+    if not caso.usa_ensaio:
+        return caso
+    try:
+        return material_alvo.com_ensaio(caso, ensaio_do_material(analise, calculos, por_id))
+    except ErroEntrada:
+        return caso
+
+
+def _erosao_com_ensaio(caso: Caso, analise: Analise, calculos: dict[str, Calculo],
+                       por_id: dict[str, Analise]) -> tuple[Caso, Resultado]:
+    """A conta de erosão com o K e o n do ensaio: o caso completo e o resultado, com os avisos do ensaio juntos (poucas
+    velocidades, uma perda implausível: o que põe em dúvida o K põe em dúvida a erosão). O modelo que não usa o material
+    calcula também sem o ensaio; com ele, o caso segue completo para as análises de baixo (a rota põe outros componentes
+    no mesmo material)."""
+    try:
+        ensaio = ensaio_do_material(analise, calculos, por_id)
+    except ErroEntrada:
+        if material_alvo.conta(caso):
+            raise
+        return caso, executor.calcular(caso)
+    completo = material_alvo.com_ensaio(caso, ensaio)
+    resultado = executor.calcular(completo)
+    if material_alvo.conta(completo):
+        resultado.avisos = executor.sem_repeticao(resultado.avisos + ensaio.avisos)
+    return completo, resultado
 
 
 def calcular(analise: Analise, versao: int, calculos: dict[str, Calculo],
              por_id: dict[str, Analise] | None = None) -> Calculo:
     """Faz a conta da análise com as entradas atuais. ErroEntrada (entrada recusada) vira um Calculo sem resultado;
     qualquer outro erro sobe (é defeito do programa, não do usuário). O tipo desconhecido levanta KeyError. Um tipo
-    com `base` precisa de `por_id` (as análises do projeto) para achar a base."""
+    com `base`, e a erosão com o material de um ensaio, precisam de `por_id` (as análises do projeto) para achar a
+    análise de cima."""
     tipo = TIPOS[analise.tipo]
     entradas = copy.deepcopy(analise.entradas)
     deps = {d: calculos[d].versao for d in analise.depende_de if d in calculos}
@@ -278,11 +345,13 @@ def calcular(analise: Analise, versao: int, calculos: dict[str, Calculo],
     try:
         if tipo.base:
             resultado = tipo.calcular(objeto, caso_da_base(analise, calculos, por_id or {}))
+        elif isinstance(objeto, Caso) and objeto.usa_ensaio:
+            objeto, resultado = _erosao_com_ensaio(objeto, analise, calculos, por_id or {})
         else:
             resultado = tipo.calcular(objeto)
     except ErroEntrada as erro:
         return Calculo(entradas, None, erro, versao, deps)
-    return Calculo(entradas, resultado, None, versao, deps)
+    return Calculo(entradas, resultado, None, versao, deps, objeto)
 
 
 def acima_para_calcular(analise: Analise, calculos: dict[str, Calculo], por_id: dict[str, Analise]) -> list[str]:

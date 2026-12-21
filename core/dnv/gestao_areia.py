@@ -39,6 +39,7 @@ from core.dnv.caso import Caso
 from core.dnv.constantes import KG_POR_TON
 from core.dnv.entradas import exatas, lista_de_opcoes, numero, opcao
 from core.dnv.escala_escoamento import escalar
+from core.dnv.materiais import Ductilidade, Grupo
 from core.dnv.resultado import Resultado
 
 CHAVES = ("e_adm_mm", "vida_anos", "capacidade", "volume_ano_m3", "volume_acumulo_m3", "intervalo_anos",
@@ -189,8 +190,7 @@ def _avisos(r: ResultadoGestao) -> list[Aviso]:
         avisos.append(Aviso("aviso.gestao.acima", {"atual": r.atual_ton_ano, "aceitavel": r.aceitavel_ton_ano}))
     if r.capacidade_ton_ano is None:
         avisos.append(Aviso("aviso.gestao.sem_capacidade", {}))
-    aco = materiais.material(base.material).grupo is materiais.Grupo.ACO
-    if base.componente in TUBULACAO and aco and e.e_adm_mm < E_ADM_MINIMA_MM:
+    if base.componente in TUBULACAO and _pode_ser_aco(base) and e.e_adm_mm < E_ADM_MINIMA_MM:
         avisos.append(Aviso("aviso.gestao.e_adm_pequena", {"valor": e.e_adm_mm, "minimo": E_ADM_MINIMA_MM}))
     if base.componente == "flexivel":
         avisos += _aviso_carcaca(e.e_adm_mm, r.base, base.fracao_toleravel)
@@ -202,6 +202,13 @@ def _avisos(r: ResultadoGestao) -> list[Aviso]:
         avisos.append(Aviso("aviso.gestao.acima_das_classes", {"valor": r.v_m, "maximo": TABELA_2_1[-1].fim}))
     classe = r.classe.numero if r.classe is not None else TABELA_2_1[-1].numero + 1
     return avisos + salvaguardas.conferir(e.risco_sem, e.risco_com, e.salvaguardas, classe, r.atual_ton_ano > 0.0)
+
+
+def _pode_ser_aco(base: Caso) -> bool:
+    """Um aço da biblioteca, ou um material dúctil do usuário (que pode ser um aço ensaiado: na dúvida, o aviso sai)."""
+    if base.material == materiais.USUARIO:   # sem os números dele: a base de tubo reto não os lê, e podem faltar
+        return base.mat_ductilidade == Ductilidade.DUCTIL.value
+    return materiais.material(base.material).grupo is Grupo.ACO
 
 
 def _aviso_carcaca(e_adm_mm: float, base: Resultado, fracao: float) -> list[Aviso]:

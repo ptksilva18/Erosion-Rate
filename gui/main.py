@@ -57,6 +57,7 @@ from PyQt6.QtWidgets import (
 
 from core import analises as an
 from core.analises import Analise, Calculo
+from core.dnv import materiais
 from core.dnv.avisos import ErroEntrada
 from core.dnv.caso import Caso
 from core.dnv.choke_abertura import Abertura
@@ -799,6 +800,7 @@ class MainWindow(AnalisesPorDefinicao, QMainWindow):
         linhas = [(t("ui.campo.componente"), t("componente." + comp))]
         if comp in ce.USA_MATERIAL:
             linhas.append((t("ui.campo.material"), t("material." + caso.material)))
+            linhas += self._linhas_material(analise, caso, t)
         linhas.append((t("ui.campo.agente"), t("agente." + caso.agente)))
         nomes: list[str] = []
         if comp in ce.USA_GF:
@@ -817,6 +819,25 @@ class MainWindow(AnalisesPorDefinicao, QMainWindow):
         linhas += self._linhas_numericas(caso, ["d_p_um", "rho_p"], t)
         linhas.append((t("ui.campo.unidade_areia"), t("unidade." + caso.unidade_areia)))
         linhas += self._linhas_numericas(caso, ["carga_areia", "massa_total_ton"], t)
+        return linhas
+
+    def _linhas_material(self, analise: Analise, caso: Caso, t: Tradutor) -> list[tuple[str, str]]:
+        """Os números do material do usuário (nenhuma linha com um da biblioteca). Com o K e o n de uma análise de
+        ensaio, o nome dela e, com a conta feita, os dois números que entraram nela."""
+        if caso.material != materiais.USUARIO:
+            return []
+        linhas, nomes = [], list(ce.MATERIAL_USUARIO)
+        if caso.usa_ensaio:
+            ensaio = self.analise(analise.depende_de[0]) if len(analise.depende_de) == 1 else None
+            linhas.append((t("ui.campo.mat_ensaio"),
+                           self.nome_guardado(ensaio).em(t) if ensaio is not None else t("ui.prop.nenhuma")))
+            calculo = self.calculo_valido(analise)
+            if calculo is None:
+                nomes = ["mat_rho_t"]
+            else:
+                caso = calculo.objeto
+        linhas += self._linhas_numericas(caso, nomes, t)
+        linhas.append((t("ui.campo.mat_ductilidade"), t("ui.ero.ductilidade." + caso.mat_ductilidade)))
         return linhas
 
     def _linhas_entradas_rota(self, analise: Analise, t: Tradutor) -> list[tuple[str, str]]:
@@ -931,9 +952,10 @@ class MainWindow(AnalisesPorDefinicao, QMainWindow):
         caso: Caso | ErroEntrada | None = None
         if analise is not None and analise.tipo == an.TIPO_EROSAO:   # as entradas que não valem: o erro no lugar
             erro = an.erro_das_entradas(analise)
-            caso = Caso.de_dict(analise.entradas) if erro is None else erro
+            caso = an.caso_para_ver(analise, self.calculos, self.projeto.por_id()) if erro is None else erro
         chave = (analise.id if analise else None, json.dumps(analise.entradas, sort_keys=True, default=repr)
-                 if analise else None, calculo.versao if calculo else None)
+                 if analise else None, calculo.versao if calculo else None,
+                 repr(caso) if isinstance(caso, Caso) and caso.usa_ensaio else None)   # o K e o n do ensaio de cima
         rota = analise is not None and analise.tipo == an.TIPO_ROTA
         riser = analise is not None and analise.tipo == an.TIPO_RISER
         definida = analise is not None and analise.tipo in DEFINICOES
@@ -1025,7 +1047,7 @@ class MainWindow(AnalisesPorDefinicao, QMainWindow):
 
     # ---- os cálculos -----------------------------------------------------------------------------
     def _novo_calculo(self, analise: Analise, resultado) -> Calculo:
-        """Guarda na sessão o cálculo que a janela da análise acabou de fazer com as entradas atuais."""
+        """Guarda na sessão o cálculo que a janela da análise (a de choke) acabou de fazer com as entradas atuais."""
         self._versao += 1
         deps = {d: self.calculos[d].versao for d in analise.depende_de if d in self.calculos}
         calculo = Calculo(copy.deepcopy(analise.entradas), resultado, None, self._versao, deps)
@@ -1056,14 +1078,15 @@ class MainWindow(AnalisesPorDefinicao, QMainWindow):
         ordem = (an.acima_para_calcular(analise, self.calculos, por_id) + [analise.id]
                  + an.dependentes(self.projeto.analises, analise.id))
         for ident in ordem:
-            alvo = por_id[ident]
-            if alvo.tipo not in an.TIPOS:
-                continue
-            self._versao += 1
-            calculo = an.calcular(alvo, self._versao, self.calculos, por_id)
-            self.calculos[ident] = calculo
-            self._registrar_calculo(alvo, calculo)
+            if por_id[ident].tipo in an.TIPOS:
+                self._calcular_uma(por_id[ident], por_id)
         return self.calculos[analise.id]
+
+    def _calcular_uma(self, analise: Analise, por_id: dict[str, Analise]) -> None:
+        """A conta de UMA análise com as entradas guardadas, na sessão e no painel Messages."""
+        self._versao += 1
+        self.calculos[analise.id] = an.calcular(analise, self._versao, self.calculos, por_id)
+        self._registrar_calculo(analise, self.calculos[analise.id])
 
     # ---- as janelas das análises -------------------------------------------------------------------
     def _guardar_entradas(self, janela: JanelaEntradas, tipo: str, entradas: dict,
@@ -1110,22 +1133,42 @@ class MainWindow(AnalisesPorDefinicao, QMainWindow):
         """A janela de erosão: de uma análise existente (Edit) ou de uma nova (Tools → New erosion analysis…)."""
         analise = analise if isinstance(analise, Analise) else None  # o triggered do QAction passa um bool
         caso = Caso.de_dict(analise.entradas) if self._avisar_padrao(analise) and analise is not None else None
-        janela = JanelaErosao(self.t, caso, None, self)
-        janela.ao_calcular = lambda res, caso_lido: self._ao_calcular_erosao(janela, res, caso_lido)
+        ensaio_id = analise.depende_de[0] if analise is not None and len(analise.depende_de) == 1 else None
+        janela = JanelaErosao(self.t, caso, ensaio_id, self._ensaios(ensaio_id), self)
+        janela.calcular_fn = lambda caso_lido, ensaio: self._calcular_erosao(janela, caso_lido, ensaio)
+        janela.ao_erro = lambda: self._erro_da_janela(janela)
         janela.accepted.connect(lambda: self._aceitar_erosao(janela))
         self._abrir_janela(janela, analise)
 
-    def _ao_calcular_erosao(self, janela: JanelaErosao, resultado: Resultado | None, caso: Caso | None) -> None:
-        if resultado is None or caso is None:
-            self._erro_da_janela(janela)
-            return
-        analise = self._guardar_entradas(janela, an.TIPO_EROSAO, caso.para_dict())
-        self._registrar_calculo(analise, self._novo_calculo(analise, resultado))
+    def _ensaios(self, atual: str | None) -> list[tuple[str, str]]:
+        """As análises de ensaio de material do projeto: (o id, o nome na tela). A `atual` da análise entra sempre: fora
+        da lista, outra tomaria o lugar dela em silêncio."""
+        return [(a.id, self.nome_analise(a)) for a in self.projeto.analises
+                if a.tipo == an.TIPO_ENSAIO or a.id == atual]
+
+    def _calcular_erosao(self, janela: JanelaErosao, caso: Caso, ensaio_id: str | None) -> Calculo:
+        """O Calcular da janela de erosão: a análise de ensaio de que o material tira o K e o n (se não está calculada) e
+        a conta. O caso só vai à análise do projeto se a conta sai: com uma entrada recusada, a análise fica como estava,
+        e o motivo é da janela."""
+        depende = [ensaio_id] if ensaio_id else []
+        tentativa = Analise(janela.id_analise or an.novo_id(), an.TIPO_EROSAO, entradas=caso.para_dict(),
+                            depende_de=depende)
+        por_id = {**self.projeto.por_id(), tentativa.id: tentativa}
+        for ident in an.acima_para_calcular(tentativa, self.calculos, por_id):
+            self._calcular_uma(por_id[ident], por_id)
+        self._versao += 1
+        calculo = an.calcular(tentativa, self._versao, self.calculos, por_id)
+        if calculo.erro is None:
+            analise = self._guardar_entradas(janela, an.TIPO_EROSAO, caso.para_dict(), depende)
+            self.calculos[analise.id] = calculo
+            self._registrar_calculo(analise, calculo)
         self._atualizar_arvore()
+        return calculo
 
     def _aceitar_erosao(self, janela: JanelaErosao) -> None:
         """O OK: a janela só fecha com as entradas lidas (a regra I de gui/widgets/accessible_window.py)."""
-        self._guardar_entradas(janela, an.TIPO_EROSAO, janela.ler_caso().para_dict())
+        caso, ensaio_id = janela.ler_caso(), janela.ensaio_id()
+        self._guardar_entradas(janela, an.TIPO_EROSAO, caso.para_dict(), [ensaio_id] if ensaio_id else [])
         self._atualizar_arvore()
 
     def abrir_choke(self, analise: Analise | None = None) -> None:

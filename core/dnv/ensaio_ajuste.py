@@ -11,8 +11,9 @@ O que a análise devolve além de K e n:
   - o n local entre cada par de velocidades vizinhas, ln(E_2/E_1)/ln(U_2/U_1), cuja média é o n;
   - a perda do material de comparação na mesma velocidade, K_ref·U_p^n_ref (Eq. 3.1 com F(α) = 1), e a razão.
 Avisos: menos de 3 velocidades (a B.6 pede no mínimo três); n ≤ 0 (a perda não cresce com a velocidade); perda acima de
-1 kg/kg (mais material que areia: a unidade do ensaio é outra). O K e o n ajustados NÃO entram sozinhos nas contas de
-erosão: a biblioteca de materiais continua a da Tabela 3-2.
+1 kg/kg (mais material que areia: a unidade do ensaio é outra). A biblioteca de materiais continua a da Tabela 3-2: o K e
+o n ajustados só entram na conta de erosão que os pede, a do material do usuário ligado a este ensaio
+(core/dnv/material_alvo.py, D-2026-12-21-7).
 """
 from __future__ import annotations
 
