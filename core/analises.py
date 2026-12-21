@@ -21,7 +21,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from core import parametros_graficos
-from core.dnv import choke_abertura, executor
+from core.dnv import choke_abertura, choke_diagnostico, ensaio_ajuste, executor, gestao_areia, sonda_inversa
 from core.dnv import riser as riser_dnv
 from core.dnv import rota as rota_dnv
 from core.dnv.avisos import Aviso, ErroEntrada
@@ -34,6 +34,10 @@ TIPO_EROSAO = "erosao"
 TIPO_CHOKE = "choke_abertura"
 TIPO_ROTA = "rota"
 TIPO_RISER = "riser"
+TIPO_ENSAIO = "ensaio_material"
+TIPO_SONDA_INVERSA = "sonda_inversa"
+TIPO_GESTAO = "gestao_areia"
+TIPO_DIAGNOSTICO = "choke_diagnostico"
 
 # os estados de uma análise na sessão (os textos: «ui.analise.estado.<estado>» em idiomas/, por gui/main.py)
 NAO_CALCULADA = "nao_calculada"
@@ -54,8 +58,9 @@ class TipoAnalise:
     ErroEntrada/TypeError; `calcular` faz a conta e devolve um resultado com `.avisos` (lista de Aviso).
 
     `base`: o tipo precisa de UMA análise de erosão de cima na cadeia (`depende_de`), CALCULADA, e `calcular`
-    recebe também o Caso com que ela foi calculada — a rota (fase 3) é o primeiro tipo assim; o riser flexível
-    (fase 4) é o segundo, com base num flexível."""
+    recebe também o Caso com que ela foi calculada — a rota (fase 3), o riser flexível (fase 4, com base num
+    flexível), a vazão de areia pela sonda (com base numa sonda) e a gestão de areia (com base em qualquer componente
+    que não a sonda)."""
 
     chave: str
     validar: Callable[[Any], Any]
@@ -94,6 +99,10 @@ TIPOS: dict[str, TipoAnalise] = {
     TIPO_CHOKE: TipoAnalise(TIPO_CHOKE, _validar_choke, lambda e: choke_abertura.calcular(**e)),
     TIPO_ROTA: TipoAnalise(TIPO_ROTA, rota_geo.validar, rota_dnv.calcular, base=True),
     TIPO_RISER: TipoAnalise(TIPO_RISER, riser_geo.validar, riser_dnv.calcular, base=True),
+    TIPO_ENSAIO: TipoAnalise(TIPO_ENSAIO, ensaio_ajuste.validar, ensaio_ajuste.calcular),
+    TIPO_SONDA_INVERSA: TipoAnalise(TIPO_SONDA_INVERSA, sonda_inversa.validar, sonda_inversa.calcular, base=True),
+    TIPO_GESTAO: TipoAnalise(TIPO_GESTAO, gestao_areia.validar, gestao_areia.calcular, base=True),
+    TIPO_DIAGNOSTICO: TipoAnalise(TIPO_DIAGNOSTICO, choke_diagnostico.validar, choke_diagnostico.calcular),
 }
 
 

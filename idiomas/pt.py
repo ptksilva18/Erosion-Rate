@@ -537,6 +537,8 @@ TEXTOS: dict[str, str] = {
     "erro.nao_positivo": "{nome} tem de ser maior que zero (recebido {valor}).",
     "erro.negativo": "{nome} não pode ser negativo (recebido {valor}).",
     "erro.fora_do_dominio": "{nome} = {valor} está fora de [{minimo}, {maximo}].",
+    "erro.caixa.numero": "{campo} \"{texto}\" não é um número (use ponto decimal, sem separador de milhar).",
+    "erro.caixa.faixa": "{campo} \"{texto}\" está fora da faixa que o campo aceita, de {minimo} a {maximo}.",
     "erro.material_desconhecido": "Material desconhecido: {chave}.",
     "erro.agente_desconhecido": "Agente erosivo desconhecido: {chave}.",
     "erro.agente_sem_dado_para_material": "Não há orientação para {agente} sobre {material}: a prática "

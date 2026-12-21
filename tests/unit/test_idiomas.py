@@ -9,8 +9,18 @@ import json
 import re
 from pathlib import Path
 
+import pytest
+
 import idiomas
-from core.dnv import agentes, areia, fator_geometria, materiais
+from core.dnv import (
+    agentes,
+    areia,
+    choke_diagnostico,
+    fator_geometria,
+    gestao_areia,
+    materiais,
+    salvaguardas,
+)
 from core.dnv.caso import COMPONENTES, MODOS_FLUIDO, Caso
 from core.dnv.executor import calcular
 from core.dnv.limites import TABELA_4_1
@@ -60,6 +70,14 @@ def _dinamicas() -> set[str]:
     chaves |= {f"ui.riser.familia.{f.lower()}" for f in secao_flexivel.FAMILIAS}
     chaves |= {f"ui.des.riser.{d}" for d in DESENHOS_RISER} | {f"ui.des.rota.{d}" for d in DESENHOS_ROTA}
     chaves |= {f"ui.graf.tipo.{g}" for g in TIPOS_GRAFICO}
+    # a gestão de areia e o diagnóstico de choke: as opções, as salvaguardas, as causas e as origens
+    chaves |= {f"ui.ges.capacidade.{c}" for c in gestao_areia.CAPACIDADES}
+    chaves |= {f"ui.ges.limite.{x}" for x in (gestao_areia.EROSAO, gestao_areia.CAPACIDADE, "nenhum")}
+    chaves |= {f"ui.ges.risco.{r}" for r in salvaguardas.OPCOES_RISCO}
+    chaves |= {f"ui.ges.salvaguarda.{s}" for s in salvaguardas.SALVAGUARDAS}
+    chaves |= {f"ui.dgc.sintoma.{s}" for s in choke_diagnostico.SINTOMAS}
+    chaves |= {f"ui.dgc.causa.{c.chave}" for c in choke_diagnostico.CAUSAS}
+    chaves |= {f"ui.dgc.origem.{o}" for c in choke_diagnostico.CAUSAS for o in c.origens}
     for res in _resultados_de_todos():
         chaves |= {f"inter.{nome}" for nome in res.intermediarios}
     return chaves
@@ -76,6 +94,14 @@ def test_mesmas_chaves_e_mesmos_campos():
         assert diferentes == [], (lingua, diferentes)
         vazios = [k for k, v in tabela.items() if not v.strip()]
         assert vazios == [], (lingua, vazios)
+
+
+def test_chave_repetida_entre_modulos_e_recusada():
+    """Os textos de cada língua moram em mais de um módulo (idiomas/pt.py, idiomas/pt_analises.py): a mesma chave em
+    dois deles não passa em silêncio, com um texto por cima do outro."""
+    assert idiomas.juntar_tabelas({"a": "1"}, {"b": "2"}) == {"a": "1", "b": "2"}
+    with pytest.raises(ValueError, match="ui.x"):
+        idiomas.juntar_tabelas({"ui.x": "1", "ui.y": "2"}, {"ui.x": "3"})
 
 
 def test_toda_chave_usada_tem_texto():

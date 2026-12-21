@@ -531,6 +531,8 @@ TEXTOS: dict[str, str] = {
     "erro.nao_positivo": "{nome} must be greater than zero (got {valor}).",
     "erro.negativo": "{nome} must not be negative (got {valor}).",
     "erro.fora_do_dominio": "{nome} = {valor} is outside [{minimo}, {maximo}].",
+    "erro.caixa.numero": "{campo} \"{texto}\" is not a number (use a decimal point, no thousands separator).",
+    "erro.caixa.faixa": "{campo} \"{texto}\" is outside the range the field accepts, from {minimo} to {maximo}.",
     "erro.material_desconhecido": "Unknown material: {chave}.",
     "erro.agente_desconhecido": "Unknown erosive agent: {chave}.",
     "erro.agente_sem_dado_para_material": "There is no guidance for {agente} on {material}: the recommended "

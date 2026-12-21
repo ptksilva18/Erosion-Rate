@@ -16,13 +16,31 @@ from __future__ import annotations
 import string
 from typing import Any
 
-from idiomas import en, es, pt
+from idiomas import en, en_analises, es, es_analises, pt, pt_analises
 from idiomas.numeros import NumeroTela, formatar
 
 LINGUAS: tuple[str, ...] = ("pt", "en", "es")
 PADRAO = "en"
 NOMES = {"pt": "Português", "en": "English", "es": "Español"}  # cada língua no seu próprio nome
-TEXTOS: dict[str, dict[str, str]] = {"pt": pt.TEXTOS, "en": en.TEXTOS, "es": es.TEXTOS}
+
+
+def juntar_tabelas(*tabelas: dict[str, str]) -> dict[str, str]:
+    """Os módulos de textos de uma língua numa tabela só. Uma chave em dois módulos é recusada: um dos textos
+    sumiria sem aviso."""
+    junta: dict[str, str] = {}
+    for tabela in tabelas:
+        repetidas = sorted(junta.keys() & tabela.keys())
+        if repetidas:
+            raise ValueError(f"chave de texto em dois módulos: {', '.join(repetidas)}")
+        junta.update(tabela)
+    return junta
+
+
+TEXTOS: dict[str, dict[str, str]] = {
+    "pt": juntar_tabelas(pt.TEXTOS, pt_analises.TEXTOS),
+    "en": juntar_tabelas(en.TEXTOS, en_analises.TEXTOS),
+    "es": juntar_tabelas(es.TEXTOS, es_analises.TEXTOS),
+}
 _TRADUZ_PARAMETRO = {"param": "param.", "material": "material.", "agente": "agente.", "componente": "componente."}
 
 
