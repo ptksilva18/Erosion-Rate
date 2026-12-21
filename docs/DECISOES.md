@@ -820,8 +820,10 @@
 - **A decisão**: `gui/widgets/caixa_numerica.py` (`CaixaNumerica`) é a caixa de TODO campo numérico, por
   `campo_numerico`; `gui/widgets/roda.py` cuida da roda do mouse; a regra I entra nas janelas
   (`gui/widgets/accessible_window.py`).
-- **As leituras do programa — W5, a confirmar pelo dono** (Parte F do roteiro
-  `docs/sessions/ROTEIRO_VALIDACAO_UI_2026-12-21_debitos.md`):
+- **As leituras do programa — CONFIRMADAS pelo dono** (as cinco marcadas na Parte F do roteiro,
+  `docs/sessions/ROTEIRO_VALIDACAO_UI_2026-12-21_debitos_RESULTADO.md`, 2026-12-21 22:05 UTC, com as Partes 0, 1 e A a
+  D todas OK; ⚠️ a linha da suíte do Windows ficou em branco) e reconferidas a pedido dele: as cinco se sustentam
+  (D-2026-12-21-6):
   1. O ponto é sempre o separador decimal, com expoente opcional (`2.545e-1`), sem separador de milhar. A vírgula só
      vale num sistema de vírgula decimal, uma só e sem ponto (`0,2545`); num sistema de ponto decimal ela é recusada.
      Nas tabelas (a rota, o riser, o ensaio) vale só o ponto, como já era; a vírgula ali é recusada com o motivo.
@@ -846,7 +848,8 @@
 - **A palavra do dono**: a da D-2026-12-21-1.
 - **A decisão**: dois tipos novos em `core/analises.py`: `sonda_inversa` (com base) e `ensaio_material` (sem base),
   com janela, Properties, Results e gráfico próprios (`gui/tipos/registro.py`).
-- **As leituras do programa — W5, a confirmar pelo dono**:
+- **As leituras do programa — CONFIRMADAS pelo dono** (o mesmo RESULTADO) e reconferidas a pedido dele: a 1 e a 4
+  AJUSTADAS pela D-2026-12-21-6; as outras se sustentam:
   1. **A sonda**: a base é uma análise de erosão da sonda; a entrada é a perda medida, em mm/ano. A areia digitada na
      base não entra na conta: só se compara com a deduzida (a razão deduzida / base).
   2. O programa põe a areia deduzida de volta no caso e refaz a conta inteira: o E_L,y tem de voltar à perda medida (o
@@ -872,7 +875,8 @@
   erosivo (2.7.1, Tabela 2-1).
 - **A palavra do dono**: a da D-2026-12-21-1.
 - **A decisão**: o tipo `gestao_areia` (com base), `core/dnv/gestao_areia.py` e `core/dnv/salvaguardas.py`.
-- **As leituras do programa — W5, a confirmar pelo dono**:
+- **As leituras do programa — CONFIRMADAS pelo dono** (o mesmo RESULTADO) e reconferidas a pedido dele: a 1, a 4 e a 6
+  AJUSTADAS pela D-2026-12-21-6; as outras se sustentam:
   1. A areia aceitável é a MENOR de duas: a que gasta a sobre-espessura de erosão só no fim da vida restante, e a que a
      instalação consegue tratar. Sem capacidade informada (o valor inicial), só a erosão limita, e um aviso o diz.
   2. A capacidade é dada em volume de areia assentada, saturada de água, e a erosão usa a massa de areia SECA: o
@@ -898,7 +902,8 @@
 - **O contexto**: `NORMA-TAB-4-4`, aberto como «qualitativa»: uma matriz de modos de falha, sintomas e origens.
 - **A palavra do dono**: a da D-2026-12-21-1.
 - **A decisão**: o tipo `choke_diagnostico` (sem base e sem gráfico), `core/dnv/choke_diagnostico.py`.
-- **As leituras do programa — W5, a confirmar pelo dono**:
+- **As leituras do programa — CONFIRMADAS pelo dono** (o mesmo RESULTADO) e reconferidas a pedido dele: a 4 AJUSTADA
+  pela D-2026-12-21-6; as outras se sustentam:
   1. O usuário marca o que observou (6 sintomas); o programa lista as causas que explicam pelo menos um deles, na
      ordem: mais sintomas observados explicados; no empate, mais marcas certas da tabela; no empate, a ordem da tabela.
   2. A ordem NÃO é uma probabilidade: a tabela não dá frequências, e nenhuma foi inventada; a tela o diz.
@@ -915,7 +920,8 @@
 - **A palavra do dono**: a da D-2026-12-21-1.
 - **A decisão**: `tests/imagem_3d.py` com `tests/unit/test_imagem_3d.py`; as fontes do sistema em
   `tests/harness_janelas.py`; o erro das entradas nas abas Model e Charts; a base guardada sempre na lista da janela.
-- **As leituras do programa — W5, a confirmar pelo dono**:
+- **As leituras do programa — CONFIRMADAS pelo dono** (o mesmo RESULTADO) e reconferidas a pedido dele: as quatro se
+  sustentam; ⚠️ a 1 e a 2, no Windows, só com a linha da suíte de lá, que ainda falta (D-2026-12-21-6):
   1. A régua da imagem 3D abre a aba Model numa janela DE VERDADE (no Windows, ela aparece por um instante durante a
      suíte); no Linux da nuvem, num X virtual com OpenGL por software. Sem OpenGL ela CAI, não pula.
   2. No Windows as réguas de texto medem com a Segoe UI 9, a fonte das janelas; sem fonte, com caixas ou com outra
@@ -925,3 +931,36 @@
      diz por que ela não serve; o programa não escolhe outra sozinho.
 - **O que PROÍBE**: pular a régua da imagem por falta de OpenGL sem decisão; trocar a base de uma análise sem o usuário.
 - **Muda**: fecha `REGUA-IMAGEM-3D`, `REGUA-FONTE-WINDOWS` e `DES-EROSAO-ENTRADA-INVALIDA`.
+
+## D-2026-12-21-6 — a reconferência das 27 leituras: 21 se sustentam, 6 ajustadas
+
+- **O contexto**: o dono confirmou as 27 leituras das D-2026-12-21-1 a -5 e pediu a conferência de novo. Cada uma foi
+  relida contra a página renderizada da norma, o código e os números do roteiro (BUGS.md §35).
+- **A palavra do dono** (na letra): «dá uma verificada nas decisões, double check por favor» (2026-12-21 22:05 UTC, com o
+  RESULTADO anexo).
+- **A decisão**: nenhuma conta muda (a referência da catraca é idêntica). As seis que não se sustentavam sozinhas ganham
+  um aviso, uma nota na janela ou o nome certo. O programa avisa e mostra os dois números; ele não troca sozinho uma
+  entrada do usuário.
+- **As leituras do programa — W5, a confirmar pelo dono** (Parte F do roteiro
+  `docs/sessions/ROTEIRO_VALIDACAO_UI_2026-12-21_reconferencia.md`):
+  1. **A sonda com F(α) = 1 na base** (ajusta a leitura 1 da D-2026-12-21-2). O valor é conservador para a erosão (4.10,
+     passo 2), e na inversa troca de lado: a mesma perda medida se explica com MENOS areia (0.6 vez, num aço com a
+     sonda a 90°). A conta segue a base; o aviso dá a areia com o F(α) da curva e manda desmarcar. A janela também diz
+     que a areia se supõe distribuída por igual na seção.
+  2. **O ângulo do ensaio** (ajusta a leitura 4 da D-2026-12-21-2). O Apêndice B.10 escreve o n com a perda a 90° e o K
+     com a perda a F(α) = 1; o programa usa UMA perda por velocidade, a de F(α) = 1. Num dúctil ensaiado a 90°, o n não
+     muda e o K sai 40 % mais baixo, o lado inseguro: a janela o diz (o ângulo não é uma entrada, e não há aviso).
+  3. **O que resta e a parte desta linha** (ajusta a leitura 1 da D-2026-12-21-3). A sobre-espessura e a vida são as que
+     RESTAM hoje; a capacidade é só a parte desta linha, se o vaso recebe outros poços. A janela diz as duas.
+  4. **O potencial da classe** (ajusta a leitura 4 da D-2026-12-21-3) é uma ordem de grandeza na velocidade média de cada
+     intervalo, e o rótulo o diz; a tabela é da tubulação (numa galeria de choke, a classe é a do tubo).
+  5. **O aviso por componente** (ajusta a leitura 6 da D-2026-12-21-3). Na carcaça, a sobre-espessura compara-se com a
+     erosão tolerável da base (4.11 d): a espessura da fita × a fração dela): acima, o aviso dá as duas; sem a fita, diz
+     que nada foi conferido. Na face da solda, que a erosão dela em geral não limita a linha (4.6). Na galeria de
+     choke, o do fabricante, como estava.
+  6. **Os nomes da Tabela 4-4** (ajusta a leitura 4 da D-2026-12-21-4): entram o bocal (o colapso e o entupimento), a
+     vedação de equilíbrio (o dano da areia) e a limpeza malfeita do poço como origem do objeto preso, que a tabela põe
+     no título do modo de falha.
+- **O que PROÍBE**: trocar sozinho o F(α) ou a sobre-espessura do usuário; calar um caso em que o número cai do lado
+  inseguro.
+- **Muda**: as seis leituras citadas; nenhum débito nasce nem fecha.

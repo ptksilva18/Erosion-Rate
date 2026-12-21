@@ -4,6 +4,10 @@
 > números ficam nas sessões (`docs/sessions/`).
 
 ## 2026-12-21
+- As decisões das quatro análises conferidas de novo (D-2026-12-21-6, BUGS.md §35): 21 das 27 leituras se sustentam, e 6
+  ganham um aviso, uma nota na janela ou o nome certo. A sonda avisa quando a base usa F(α) = 1, que ali dá menos areia; a
+  gestão compara a sobre-espessura da carcaça do flexível com a erosão tolerável dela; o ensaio diz o que a perda a 90°
+  faz com o K de um material dúctil. Nenhum número calculado mudou (MODEL_VERSION 2).
 - Quatro análises novas no menu Tools (D-2026-12-21-2 a -4), cada uma com janela, Properties, Results e, nas três
   primeiras, gráfico: a vazão de areia que explica a perda medida pela sonda; o K e o n de um material pelo ensaio
   dele; a gestão de areia (a areia que a linha aceita por ano, a classe de serviço erosivo e as salvaguardas); e o

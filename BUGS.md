@@ -1346,3 +1346,36 @@ O débito `GUI-CASAS-DECIMAIS` dizia só «as casas fixas». Medido antes de mex
 - **O que isso vale**: é uma hipótese forte, NÃO uma prova. ⚠️ Os coeficientes de 2007 foram escritos de memória, só no
   script fora do git; a edição não está em `arquivos/fontes/`. Com a edição de 2007 na mão, a hipótese confirma-se ou
   cai numa medição, e o `E4-DESVIO` pode fechar como «a tabela é da edição anterior». A E-3 e a E-5 não mudam.
+
+## §35 — 2026-12-21 — a reconferência das 27 leituras: seis caíam do lado inseguro, ou diziam menos que a norma, sem aviso
+
+O dono: «dá uma verificada nas decisões, double check por favor». A decisão: D-2026-12-21-6.
+
+- **Como se conferiu**: cada leitura contra a página RENDERIZADA da norma (as secções 2.4 a 2.8, 4.6, 4.10, 4.11, 4.12.4,
+  as Tabelas 2-1, 2-2 e 4-4 célula a célula, o Apêndice B.10), contra o código e contra o roteiro. As 12 contas do
+  exemplo refeitas por um caminho independente, sem importar o programa
+  (`arquivos/261221_reconferencia_independente.py`, `.txt`): iguais bit a bit. Os casos na beira de cada leitura, antes e
+  depois (`arquivos/261221_reconferencia_casos.py`, `…_antes.txt`, `…_depois.txt`).
+- **O que se sustenta**: 21 das 27. Nenhuma CONTA estava errada: o que faltava era dizer.
+- **a) A sonda com F(α) = 1 na base** (`core/dnv/sonda_inversa.py`): na erosão ele dá mais perda; na inversa, menos
+  areia. No exemplo (0.01 mm/ano), a 45°, 0.8307 no lugar de 0.8631 ton/ano; a 90°, 0.5874 no lugar de 0.9790, 60 %.
+  Nenhum aviso. Agora `aviso.sonda_inversa.f_conservador` dá as duas; não aparece com a perda zero nem com um frágil a
+  90°, em que a curva também dá 1.
+- **b) A carcaça com a sobre-espessura inicial da janela** (`core/dnv/gestao_areia.py`): 0.5 mm, o mínimo de uma tubulação
+  de aço, contra os 0.1 mm toleráveis de uma fita de 1 mm (4.11 d)): a areia aceitável saía 4.838 no lugar de 0.968
+  ton/ano, 5 vezes, com um aviso genérico. Agora `carcaca_acima` dá as duas e `carcaca_sem_fita` diz que não se
+  conferiu, com a fração da base (a primeira versão do conserto dizia sempre 0.1: achado na releitura do diff). A
+  comparação aceita a igualdade em ponto flutuante (0.7 · 0.1). A face da solda ganha `solda_face` (4.6).
+- **c) O ensaio** (`core/dnv/ensaio_material.py`): o docstring dizia que a E_90 é a perda a F(α) = 1, o que só vale num
+  frágil. A leitura entrou no docstring, e a nota da janela diz o que acontece com um dúctil a 90° (o K 40 % mais baixo).
+- **d) As notas**: a sobre-espessura e a vida que restam, a parte desta linha na capacidade, o potencial como ordem de
+  grandeza e a areia distribuída por igual.
+- **e) Os nomes da Tabela 4-4**: faltavam o bocal, a vedação de equilíbrio e a limpeza malfeita do poço (esta, uma
+  origem que a tabela põe no título do modo de falha, e não na coluna das origens). As marcas da matriz estavam certas.
+- **As réguas**: `test_sonda_inversa.py` (as duas areias refeitas; os casos sem aviso), `test_gestao_areia.py` (os
+  avisos por componente; a carcaça em 5 casos; a fração da base sem a fita), `test_ensaio_ajuste.py` (a perda a 90° num
+  dúctil: n igual, K 0.6 vez), `test_choke_diagnostico.py` (as origens) e, pela tela, `test_janela_analises.py` (os
+  avisos no Messages nas três línguas e as notas visíveis).
+- **As iscas**, UMA vez cada, desfeitas por cópia com o `sha256` conferido: o aviso da sonda calado → 3 CAEM, e a
+  igualdade exata na carcaça → 1 (as duas em `isca_35a`); a carcaça de volta ao aviso genérico do fabricante → 3
+  (`isca_35b`); a fração fixa em 0.1 → 1 (`isca_35c`).

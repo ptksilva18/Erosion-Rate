@@ -8,7 +8,11 @@
 
 ## O placar
 
-2026-12-21 (oito débitos numa sessão, BUGS.md §29 a §34, D-2026-12-21-1 a -5) ·
+2026-12-21 (a reconferência das 27 leituras, BUGS.md §35, D-2026-12-21-6) ·
+`abertos = 6 (A:0 B:0 C:0 D:0 E:3 F:3) | fechados = 22 | sem data de medição = 0` — 6 + 0 nascidos − 0 fechados = 6 (os
+seis ajustes nasceram e fecharam na sessão).
+
+Antes: 2026-12-21 (oito débitos numa sessão, BUGS.md §29 a §34, D-2026-12-21-1 a -5) ·
 `abertos = 6 (A:0 B:0 C:0 D:0 E:3 F:3) | fechados = 22 | sem data de medição = 0` — 13 + 1 nascido
 (`MATERIAL-ENSAIO-NA-CONTA`) − 8 fechados (`GUI-CASAS-DECIMAIS`, `DES-EROSAO-ENTRADA-INVALIDA`, `REGUA-IMAGEM-3D`,
 `REGUA-FONTE-WINDOWS`, `GUI-SONDA-INVERSA`, `GUI-ENSAIO-B10`, `NORMA-SECAO-2`, `NORMA-TAB-4-4`) = 6. Dos seis, dois
