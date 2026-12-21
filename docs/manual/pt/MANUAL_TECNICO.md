@@ -399,7 +399,7 @@ total $M_p$, quando dada (em toneladas), dá a perda acumulada $E$.
 
 ### 10.2 Areia aceitável e gestão de areia
 
-Referência: DNV-RP-O501, 2.4, 2.6, 2.7 e 2.8; D-2026-12-21-3.
+Referência: DNV-RP-O501, 2.4, 2.6, 2.7 e 2.8; D-2026-12-21-3 e D-2026-12-21-6.
 
 A análise «gestão de areia» (`core/dnv/gestao_areia.py`) parte de uma análise de erosão, a base, e dá a areia que a
 linha aceita por ano, a **menor** de duas.
@@ -409,8 +409,14 @@ restante $t$ [ano]. Com a $E_{L,m}$ do componente da base,
 
 $$E_{adm} = \frac{e_{adm}}{t}\ \text{[mm/ano]},\qquad m_{ero} = \frac{E_{adm}}{E_{L,m}}\ \text{[ton/ano]}. \tag{10.3}$$
 
-Com $E_{L,m} = 0$ a erosão não limita. Uma $e_{adm}$ menor que o mínimo da DNV-RP-O501, 2.6.1, para tubulação de aço
-(`E_ADM_MINIMA_MM`) dá o aviso `aviso.gestao.e_adm_pequena`.
+Com $E_{L,m} = 0$ a erosão não limita. A $e_{adm}$ e o $t$ são os que **restam** hoje: usar a sobre-espessura original com
+a vida restante daria areia demais. Uma $e_{adm}$ menor que o mínimo da DNV-RP-O501, 2.6.1, para tubulação de aço
+(`E_ADM_MINIMA_MM`) dá o aviso `aviso.gestao.e_adm_pequena`. Os outros avisos dependem do componente da base:
+
+- a carcaça do flexível: $e_{adm}$ maior que a erosão tolerável dela (DNV-RP-O501, 4.11 d); ver 12.8) dá
+  `aviso.gestao.carcaca_acima`; sem a espessura da fita na base, `aviso.gestao.carcaca_sem_fita`;
+- a galeria de choke, um item especial da DNV-RP-O501, 2.6.1: o valor é do fabricante (`aviso.gestao.fabricante`);
+- a face da solda: a DNV-RP-O501, 4.6, diz que a erosão dela normalmente não limita a linha (`aviso.gestao.solda_face`).
 
 **Pela capacidade de tratar a areia** (DNV-RP-O501, 2.6.2), dada em volume $V$ de areia assentada, saturada de água, por
 ano: o volume anual, ou o volume aceito entre duas remoções dividido pelo intervalo entre elas. A massa que entra na
@@ -424,6 +430,10 @@ com $\rho_a$ a massa específica da água e $\rho_a < \rho_{sat} < \rho_p$ (sen�
 tela é o que a DNV-RP-O501, 2.6.2, dá para a areia saturada (`RHO_SATURADA_PADRAO`). A norma não faz esse balanço: usar a
 massa saturada no lugar da seca daria uma areia aceitável maior que a que a capacidade permite.
 
+Duas hipóteses: toda a areia da linha assenta no vaso, o que fica do lado seguro; e o $V$ é a parte da capacidade que cabe
+a **esta** linha. A norma fala da capacidade da instalação, e um vaso pode receber vários poços: o programa conhece uma
+linha só, e a tela pede a parte dela.
+
 A areia aceitável e o uso dela pela areia da base, $m_{base}$ [ton/ano]:
 
 $$m_{aceit} = \min(m_{ero},\, m_{cap}),\qquad u = \frac{m_{base}}{m_{aceit}}. \tag{10.5}$$
@@ -434,7 +444,9 @@ Sem capacidade informada, só a erosão limita, e o aviso `aviso.gestao.sem_capa
 **A classe de serviço erosivo** (DNV-RP-O501, 2.7.1, Tabela 2-1, `TABELA_2_1`) sai da velocidade da mistura no tubo. As
 leituras: os intervalos da tabela tocam-se nas pontas, e uma velocidade sobre a fronteira é da classe de **cima**, a mais
 severa; acima da última classe o programa o diz, sem extrapolar o potencial; na redução, a velocidade é a de jusante,
-$V_{m,2} = U_p$ (Eq. 4.52), a maior das duas.
+$V_{m,2} = U_p$ (Eq. 4.52), a maior das duas. A tabela é da tubulação: com a base numa galeria de choke, a classe é a do
+tubo, não a da galeria. O potencial relativo é uma ordem de grandeza, dada pela norma para a velocidade média de cada
+intervalo; ele só aparece na tela, e nenhuma conta o usa.
 
 **O risco e as salvaguardas** (DNV-RP-O501, 2.7.2, Tabela 2-2, e 2.8; `core/dnv/salvaguardas.py`): o programa **não
 calcula** o risco, que depende das consequências e dos critérios da operação. Ele guarda o nível que o usuário dá, sem e
@@ -643,6 +655,10 @@ $m_p$ deduzida volta pelo executor, e a $E_{L,y}$ dele tem de ser a perda medida
 (a concentração conferida é a da areia deduzida, não a da base). O gráfico contra a velocidade guarda a perda medida e
 refaz a conta com todas as vazões da base escaladas (ver 10.2), de 5 m/s para cima: abaixo, a inversa não se usa.
 
+O lado seguro **troca** na inversa: $F(\alpha) = 1$ dá mais erosão por tonelada e, com a mesma perda medida, menos areia.
+Com ele marcado na base, a $m_p$ sai $F(\alpha)$ vezes a da curva do material (0.6 vez num dúctil a 90°), e o aviso
+`aviso.sonda_inversa.f_conservador` dá as duas (D-2026-12-21-6). A conta segue com a escolha da base.
+
 ### 12.8 Duto flexível com carcaça intertravada
 
 Referência: DNV-RP-O501, 4.11.
@@ -730,7 +746,8 @@ $S \cap C_j \neq \varnothing$. A ordem: o maior número de sintomas explicados, 
 maior número de marcas certas entre eles; no empate, a ordem da tabela. Para cada causa o programa diz também o que ela
 não explica, $S \setminus C_j$, e o que ainda se pode conferir, $C_j \setminus S$. A norma não dá frequências: a ordem
 **não é** uma probabilidade, e o programa não inventa nenhuma. Uma célula que a tabela da norma deixa vazia nas origens
-aparece como não dada.
+aparece como não dada. Uma origem pode vir também do título do modo de falha: a limpeza malfeita do poço, no objeto preso
+(D-2026-12-21-6).
 
 ## 14 Parâmetros de erosão por ensaio
 
@@ -742,6 +759,12 @@ $$n = \frac{1}{N - 1}\sum_{i=1}^{N-1}\frac{\ln\big[E_{90}(u_{p,i+1})/E_{90}(u_{p
 \qquad K = \frac{1}{N}\sum_{i=1}^{N}\frac{E(u_{p,i})}{u_{p,i}^{\,n}}. \tag{14.1}$$
 
 Exige $N \ge 2$, velocidades distintas e perdas positivas. Código: `core/dnv/ensaio_material.py` (`ajustar`).
+
+A norma escreve o $n$ com a perda a 90°, $E_{90}$, e o $K$ com a perda $E$ a $F(\alpha) = 1$. O programa recebe **uma**
+perda por velocidade e usa a mesma nas duas somas (D-2026-12-21-6). As duas são uma só num frágil, em que
+$F(90°) = 1$. Num dúctil, $F(\alpha) = 1$ perto de 35°, e $F(90°) = 0.6$: se a perda digitada for a de 90°, o $n$ não muda,
+porque o fator é o mesmo em todas as velocidades e sai da razão, mas o $K$ sai 0.6 vez o certo, do lado **inseguro**. O
+ângulo não é uma entrada: a tela pede a perda medida a $F(\alpha) = 1$ e diz o que acontece a 90°.
 
 A análise «ensaio de material» (`core/dnv/ensaio_ajuste.py`, D-2026-12-21-2) põe as velocidades digitadas em ordem
 crescente, porque o $n$ é a média das inclinações entre velocidades **vizinhas**, e dá, além de $K$ e $n$:
@@ -1128,7 +1151,8 @@ Tabela 4 — As leituras da norma
 | 11 | Tabela 5-2 | agente que não é quartzo com alvo que não é aço: recusado |
 
 As leituras da seção 2 da norma (as fronteiras da Tabela 2-1, a areia seca e a velocidade na redução) estão em 10.2 e as
-da Tabela 4-4, em 13.2.
+da Tabela 4-4, em 13.2. A do lado seguro do $F(\alpha)$ na inversa da sonda está em 12.7 e a da perda do ensaio (Apêndice
+B.10), na Seção 14.
 
 ## 22 Limitações
 

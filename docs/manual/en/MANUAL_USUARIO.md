@@ -634,6 +634,11 @@ be the base; without any probe one, the window says how to create it. The method
   of the base). The deduced sand is the one that gives exactly the measured loss in the base analysis.
 - With a flow velocity below 5 m/s, a warning says that the result should not be used: the sand distribution over the
   pipe section is uncertain. The warnings of the calculation with the deduced sand also appear in the Messages panel.
+- The calculation assumes sand evenly distributed over the pipe section. The pipe orientation and the piping upstream of
+  the probe can change this: in a horizontal pipe, for example, the sand tends to go to the bottom.
+- With the **F(α) = 1** box ticked in the base, a warning: that value is conservative for the erosion, but not here,
+  because the same measured loss is explained with less sand. The warning also gives the sand with the F(α) of the curve;
+  clear the box in the base analysis. For a steel, with the probe at 90°, the sand comes out 0.6 times that of the curve.
 - **Model**: the drawing of the probe of the base, with the note that says which analysis it belongs to. **Results**:
   **Deduced sand** (the four units, the sand typed in the base and the ratio between the two) and **Check: the base with
   the deduced sand** (the whole calculation of the base with that sand: the annual loss must be the measured one).
@@ -659,18 +664,28 @@ line. The probe cannot be the base. The method is in the
 
 The window has two tabs. In **Acceptable sand** (Figure 28):
 
-![Figure 28 — The Acceptable sand tab of the Sand management window with the example](../capturas/en/janela_gestao_areia.png)
-
 - **Base**: from it come the component's loss per ton of sand, the flow velocity and the sand produced today.
-- **Acceptable erosion**: the **Erosion allowance** [mm] and the **Remaining life** [years]. An allowance smaller than
-  0.5 mm in a steel piping component gives a warning. For a flexible pipe carcass or a choke gallery, a warning says that
-  the allowance must come from the manufacturer or from a specific integrity criterion.
+- **Acceptable erosion**: the **Erosion allowance** [mm] and the **Remaining life** [years]. Both are those of today: the
+  allowance that is still left, without the part that erosion has already consumed, and the life that still remains. An
+  allowance smaller than 0.5 mm in a steel piping component gives a warning. The other warnings depend on the component of
+  the base:
+  - flexible pipe carcass: an allowance larger than the tolerable erosion of the carcass, the strip thickness times the
+    tolerable fraction of the base analysis, gives a warning with both. Without the strip thickness in the base there is
+    nothing to check against, and the warning says so. The initial value of the window, 0.5 mm, is that of steel piping:
+    with the fraction of 10 %, it exceeds the tolerable one for every strip thinner than 5 mm;
+  - choke gallery: the allowance must come from the manufacturer or from a specific integrity criterion;
+  - flow-facing side of the weld: the erosion rounds the weld and usually does not limit the line; also check the
+    downstream side of the weld and the most critical component.
 - **Sand handling capacity**: **Not given** (only erosion is the limit, and a warning says so), **Volume per year**
   [m³/year] or **Volume accumulated between removals** (the volume accepted before removal [m³] and the interval between
   removals [years]). The volume is that of the sand settled in the vessel, saturated with water; the densities of the
-  saturated sand and of the water convert the volume into a mass of dry sand.
+  saturated sand and of the water convert the volume into a mass of dry sand. The capacity is the one that belongs to THIS
+  line: for a vessel that receives other wells or lines, enter only its share. With the capacity of the whole vessel, the
+  acceptable sand of each line would come out too high.
 - **Calculate** shows the acceptable sand [ton/year], what limits it (erosion or the capacity), the sand of the base
   analysis and the ratio between the two; above 1, a warning says that the sand is above the acceptable one.
+
+![Figure 28 — The Acceptable sand tab of the Sand management window with the example](../capturas/en/janela_gestao_areia.png)
 
 In **Risk and safeguards** (Figure 29), the **Risk level** without and with the safeguards (**Not assessed**, **Low**,
 **Medium**, **High**) and the **Safeguards in use**, one tick for each:
@@ -688,9 +703,11 @@ The other tabs of the main window:
 
 - **Model**: the drawing of the component of the base, with the note that says which analysis it belongs to.
 - **Results**: **Acceptable sand** (also the sand each limit accepts, the acceptable annual loss, the life with the sand
-  of the base, the velocity, the erosive service class and its erosion potential relative to class 1), **Capacity** (the
-  volume per year and the dry sand per settled volume) and **Risk and safeguards**. In the reducer, the velocity of the
-  class is the downstream one, the higher of the two.
+  of the base, the velocity, the erosive service class and the erosion potential of the class, relative to class 1),
+  **Capacity** (the volume per year and the dry sand per settled volume) and **Risk and safeguards**. The potential is an
+  order of magnitude, at the mean velocity of the class, and it does not enter the calculation of the sand. In the reducer,
+  the velocity of the class is the downstream one, the higher of the two; in a choke gallery, that of the pipe, not that of
+  the gallery.
 - **Charts**: **Acceptable sand against velocity** (Figure 30): the sand that erosion accepts, from one quarter to twice
   the velocity of the base, with all flow rates in the same proportion; the sand that the capacity accepts, a straight
   line; the service class limits; and the sand of the base at the operating point. The sand scale is logarithmic.
@@ -728,6 +745,9 @@ the window with the example.
   numbers only with a decimal point, no thousands separator. **Add velocity**, **Insert velocity** (above the selected
   one) and **Remove velocity**. The order of the rows does not change the calculation: the program puts them in ascending
   order. At least two distinct velocities are needed; with fewer than three, a warning.
+- **The angle of the test**: for a brittle material, F(α) = 1 at 90°; for a ductile one, close to 35°. For a ductile
+  material tested at 90°, n comes out right, but K comes out 40 % lower than the right one, because there F(α) = 0.6: such
+  a K would give too little erosion. The program does not know the angle of the test, and cannot warn about it.
 - **Comparison**: a material of the program's library, only for comparison.
 - **Calculate** shows the fitted n and K and those of the library. The fit **does not change** the material library nor
   the erosion analyses of the project.
@@ -772,9 +792,10 @@ shows the window with the example.
   checked (**Also check**: its symptoms that you did not select) and the **Typical origins**. When no cause explains all
   the symptoms by itself, a warning says that there may be more than one failure.
 - **Model** and **Charts**: this analysis has no drawing and no chart of its own, and the tabs say so.
-- **In the example**, with flow with the choke closed and more flow than calculated: the cage collapse, the erosion of the
-  plug tip or of the seat and the brittle fracture explain both symptoms; so does the erosion of the cage holes, one of
-  them only as possible; the damage to the moving seals explains one. What separates the first four is what can still be
+- **In the example**, with flow with the choke closed and more flow than calculated: the collapse of the cage or of the
+  nozzle, the erosion of the plug tip or of the seat and the brittle fracture explain both symptoms; so does the erosion of
+  the cage holes, one of them only as possible; the damage to the balance seal or to the moving seal surfaces explains one.
+  What separates the first four is what can still be
   checked: with a leak to the outside, the erosion of the seat; if the choke does not open or does not close either, the
   collapse or the fracture.
 
@@ -838,6 +859,8 @@ Table A.1 — The warnings and errors on screen, by key
 | `aviso.gestao.acima` | The sand of the base analysis, {atual!r} ton/year, exceeds the acceptable sand, {aceitavel!r} ton/year. |
 | `aviso.gestao.acima_das_classes` | The velocity of {valor!r} m/s is above the last erosive service class ({maximo!r} m/s). |
 | `aviso.gestao.areia_sem_monitoramento` | The acceptable sand only holds if the produced sand is measured continuously, and that safeguard is not selected. |
+| `aviso.gestao.carcaca_acima` | The erosion allowance of {valor!r} mm exceeds the tolerable erosion of the carcass, {toleravel!r} mm from the strip thickness of the base analysis: the acceptable sand comes out too high. Use the tolerable one, unless the manufacturer gives another. |
+| `aviso.gestao.carcaca_sem_fita` | The base analysis does not give the carcass strip thickness, and the allowance was not checked. Without a value from the manufacturer, it should not exceed {fracao!r} times the strip thickness. |
 | `aviso.gestao.classe_sem_monitoramento` | In this erosive service class the erosion has to be measured continuously, and that safeguard is not selected. |
 | `aviso.gestao.e_adm_pequena` | The erosion allowance of {valor!r} mm is smaller than {minimo!r} mm, the smallest recommended for steel piping (wall thickness measurement is not more accurate than that). |
 | `aviso.gestao.fabricante` | The erosion allowance of the component {componente} has to come from the manufacturer or from its own integrity criterion. |
@@ -846,6 +869,7 @@ Table A.1 — The warnings and errors on screen, by key
 | `aviso.gestao.risco_incoerente` | The risk level with the safeguards is higher than without them: check the answers. |
 | `aviso.gestao.risco_medio` | Medium risk: consider more measurement or more safeguards, as far as reasonable. |
 | `aviso.gestao.sem_capacidade` | The sand handling capacity was not given: only erosion limits the acceptable sand. |
+| `aviso.gestao.solda_face` | Erosion of the flow-facing side of the weld rounds the weld and usually does not limit the line: also check the downstream side of the weld and the most critical component. |
 | `aviso.modelo_so_aco` | This model was established for steel; the material «{material}» is outside its basis. |
 | `aviso.reducao_angulo` | The reducer angle {valor!r}° is outside the model validity range [{minimo!r}, {maximo!r}]°. |
 | `aviso.riser.catenaria_estatica` | Static catenary: no bending stiffness, no current, no vessel motion, no dynamics, flat seabed. It is a reference profile, not a global analysis. |
@@ -875,6 +899,7 @@ Table A.1 — The warnings and errors on screen, by key
 | `aviso.secao.tracao_impar` | Cross-section: odd number of tensile armour layers ({n}); tensile armours are cross wound in pairs (usually two or four). |
 | `aviso.solda_angulo_padrao` | Weld impact angle unknown: the conservative value {valor!r}° was used. |
 | `aviso.sonda_angulo` | The probe angle {valor!r}° is outside the model range [{minimo!r}, {maximo!r}]°. |
+| `aviso.sonda_inversa.f_conservador` | The base analysis uses F(α) = 1, conservative for the erosion but not for the deduced sand, which comes out as {deduzida!r} ton/year. With the F(α) of the curve, {f!r}, the same measured loss gives {da_curva!r} ton/year. Clear F(α) = 1 in the base analysis. |
 | `aviso.sonda_inversa_v_baixa` | Bulk velocity {valor!r} m/s is below {minimo!r} m/s: sand rate from the probe reading should not be used. |
 | `erro.agente_desconhecido` | Unknown erosive agent: {chave}. |
 | `erro.agente_sem_dado_para_material` | There is no guidance for {agente} on {material}: the recommended practice gives it for steel only. |

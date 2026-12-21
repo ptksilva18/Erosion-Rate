@@ -621,6 +621,11 @@ componente não serve; sem nenhuma de sonda, a janela diz como criar. O método 
   A areia deduzida é a que, na análise base, dá exatamente a perda medida.
 - Com o escoamento abaixo de 5 m/s, um aviso diz que o resultado não deve ser usado: a distribuição da areia na seção do
   tubo fica incerta. Os avisos da conta com a areia deduzida também aparecem no Mensagens.
+- A conta supõe a areia distribuída por igual na seção do tubo. A orientação do tubo e o trecho antes da sonda podem mudar
+  isso: num tubo horizontal, por exemplo, a areia tende a ir para o fundo.
+- Numa base com a caixa **F(α) = 1** marcada, um aviso: esse valor é conservador para a erosão, mas não aqui, porque a
+  mesma perda medida se explica com menos areia. O aviso dá também a areia com o F(α) da curva; desmarque a caixa na
+  análise base. Num aço, com a sonda a 90°, a areia sai 0.6 vez a da curva.
 - **Modelo**: o desenho da sonda da base, com a nota que diz de qual análise ele é. **Resultados**: **Areia deduzida** (as
   quatro unidades, a areia digitada na base e a razão entre as duas) e **Conferência: a base com a areia deduzida** (a
   conta inteira da base com essa areia: a perda anual tem de ser a medida).
@@ -645,18 +650,26 @@ O método está no [manual técnico, 10.2](MANUAL_TECNICO.md#102-areia-aceitáve
 
 A janela tem duas abas. Em **Areia aceitável** (Figura 28):
 
-![Figura 28 — A aba Areia aceitável da janela Gestão de areia com o exemplo](../capturas/pt/janela_gestao_areia.png)
-
 - **Base**: dela vêm a perda por tonelada de areia do componente, a velocidade do escoamento e a areia produzida hoje.
-- **Erosão aceitável**: a **Sobre-espessura de erosão** [mm] e a **Vida restante** [anos]. Uma sobre-espessura menor que
-  0.5 mm num componente de tubulação de aço dá um aviso. Numa carcaça de duto flexível ou numa galeria de choke, um
-  aviso diz que a sobre-espessura tem de vir do fabricante ou de um critério de integridade próprio.
+- **Erosão aceitável**: a **Sobre-espessura de erosão** [mm] e a **Vida restante** [anos]. As duas são as de hoje: a
+  sobre-espessura que ainda resta, sem a parte que a erosão já gastou, e a vida que ainda falta. Uma sobre-espessura menor
+  que 0.5 mm num componente de tubulação de aço dá um aviso. Os outros avisos dependem do componente da base:
+  - carcaça de duto flexível: a sobre-espessura maior que a erosão tolerável da carcaça, a espessura da fita vezes a
+    fração tolerável da análise base, dá um aviso com as duas. Sem a espessura da fita na base não há o que conferir, e o
+    aviso diz isso. O valor inicial da janela, 0.5 mm, é o de uma tubulação de aço: com a fração de 10 %, passa da
+    tolerável em toda fita de menos de 5 mm;
+  - galeria de choke: a sobre-espessura tem de vir do fabricante ou de um critério de integridade próprio;
+  - face da solda: a erosão arredonda a solda e em geral não limita a linha; confira também o lado a jusante da solda e o
+    componente mais crítico.
 - **Capacidade de tratar a areia**: **Não informada** (só a erosão limita, e um aviso diz isso), **Volume por ano**
   [m³/ano] ou **Volume acumulado entre remoções** (o volume aceito antes de remover [m³] e o intervalo entre remoções
   [anos]). O volume é o da areia assentada no vaso, saturada de água; as densidades da areia saturada e da água
-  convertem o volume em massa de areia seca.
+  convertem o volume em massa de areia seca. A capacidade é a que cabe a ESTA linha: num vaso que recebe outros poços ou
+  linhas, informe só a parte dela. Com a capacidade do vaso inteiro, a areia aceitável de cada linha sairia alta demais.
 - **Calcular** mostra a areia aceitável [ton/ano], o que limita (a erosão ou a capacidade), a areia da análise base e a
   razão entre as duas; acima de 1, um aviso diz que a areia passa da aceitável.
+
+![Figura 28 — A aba Areia aceitável da janela Gestão de areia com o exemplo](../capturas/pt/janela_gestao_areia.png)
 
 Em **Risco e salvaguardas** (Figura 29), o **Nível de risco** sem e com as salvaguardas (**Não avaliado**, **Baixo**,
 **Médio**, **Alto**) e as **Salvaguardas em uso**, uma marca para cada uma:
@@ -673,9 +686,10 @@ As outras abas da janela principal:
 
 - **Modelo**: o desenho do componente da base, com a nota que diz de qual análise ele é.
 - **Resultados**: **Areia aceitável** (também a areia que cada limite aceita, a perda anual aceitável, a vida com a areia
-  da base, a velocidade, a classe de serviço erosivo e o potencial de erosão dela relativo à classe 1), **Capacidade** (o
-  volume por ano e a areia seca por volume assentado) e **Risco e salvaguardas**. Na redução, a velocidade da classe é a
-  de jusante, a maior das duas.
+  da base, a velocidade, a classe de serviço erosivo e o potencial de erosão da classe, em relação à classe 1),
+  **Capacidade** (o volume por ano e a areia seca por volume assentado) e **Risco e salvaguardas**. O potencial é uma ordem
+  de grandeza, na velocidade média da classe, e não entra na conta da areia. Na redução, a velocidade da classe é a de
+  jusante, a maior das duas; numa galeria de choke, a do tubo, não a da galeria.
 - **Gráficos**: **Areia aceitável contra a velocidade** (Figura 30): a areia que a erosão aceita, de um quarto ao dobro
   da velocidade da base, com todas as vazões na mesma proporção; a que a capacidade aceita, uma reta; os limites das
   classes de serviço; e a areia da base no ponto de operação. A escala da areia é logarítmica.
@@ -714,6 +728,9 @@ exemplo.
   que F(α) = 1. Os números só com ponto decimal, sem separador de milhar. **Adicionar velocidade**, **Inserir
   velocidade** (acima da selecionada) e **Remover velocidade**. A ordem das linhas não muda a conta: o programa as põe
   em ordem crescente. São precisas pelo menos duas velocidades distintas; com menos de três, um aviso.
+- **O ângulo do ensaio**: num material frágil, F(α) = 1 a 90°; num dúctil, perto de 35°. Num dúctil ensaiado a 90°, o n
+  sai certo, mas o K sai 40 % mais baixo que o certo, porque ali F(α) = 0.6: um K assim daria erosão de menos. O programa
+  não conhece o ângulo do ensaio, e não tem como avisar.
 - **Comparação**: um material da biblioteca do programa, só para comparar.
 - **Calcular** mostra o n e o K ajustados e os da biblioteca. O ajuste **não muda** a biblioteca de materiais nem as
   análises de erosão do projeto.
@@ -757,9 +774,9 @@ depende de outra análise. O método está no
   conferir (**Confira também**: os sintomas dela que você não marcou) e as **Origens típicas**. Quando nenhuma causa
   explica sozinha todos os sintomas, um aviso diz que pode haver mais de uma falha.
 - **Modelo** e **Gráficos**: esta análise não tem desenho nem gráfico próprio, e as abas dizem isso.
-- **No exemplo**, com vazão com o choke fechado e vazão maior que a calculada: o colapso da gaiola, a erosão da ponta do
-  obturador ou da sede e a fratura frágil explicam os dois sintomas; a erosão dos furos da gaiola também, um deles só
-  como possível; o dano nas vedações móveis explica um. O que separa as quatro primeiras é o que ainda se pode conferir:
+- **No exemplo**, com vazão com o choke fechado e vazão maior que a calculada: o colapso da gaiola ou do bocal, a erosão da
+  ponta do obturador ou da sede e a fratura frágil explicam os dois sintomas; a erosão dos furos da gaiola também, um
+  deles só como possível; o dano na vedação de equilíbrio ou nas superfícies de vedação móveis explica um. O que separa as quatro primeiras é o que ainda se pode conferir:
   com vazamento para fora, a erosão da sede; se o choke também não abre ou não fecha, o colapso ou a fratura.
 
 ## 20 Arquivos CSV
@@ -822,6 +839,8 @@ Tabela A.1 — Os avisos e os erros da tela, pela chave
 | `aviso.gestao.acima` | A areia da análise base, {atual!r} ton/ano, passa da aceitável, {aceitavel!r} ton/ano. |
 | `aviso.gestao.acima_das_classes` | A velocidade de {valor!r} m/s passa da última classe de serviço erosivo ({maximo!r} m/s). |
 | `aviso.gestao.areia_sem_monitoramento` | A areia aceitável só vale se a areia produzida for medida de forma contínua, e esta salvaguarda não está marcada. |
+| `aviso.gestao.carcaca_acima` | A sobre-espessura de erosão de {valor!r} mm passa da erosão tolerável da carcaça, {toleravel!r} mm pela espessura da fita da análise base: a areia aceitável sai alta demais. Use a tolerável, a não ser que o fabricante dê outra. |
+| `aviso.gestao.carcaca_sem_fita` | A análise base não traz a espessura da fita da carcaça, e a sobre-espessura não foi conferida. Sem um valor do fabricante, ela não deve passar de {fracao!r} vez a espessura da fita. |
 | `aviso.gestao.classe_sem_monitoramento` | Nesta classe de serviço erosivo a erosão tem de ser medida de forma contínua, e esta salvaguarda não está marcada. |
 | `aviso.gestao.e_adm_pequena` | A sobre-espessura de erosão de {valor!r} mm é menor que {minimo!r} mm, a menor recomendada para tubulação de aço (a medida de espessura não é mais precisa que isso). |
 | `aviso.gestao.fabricante` | A sobre-espessura de erosão do componente {componente} tem de vir do fabricante ou de um critério de integridade próprio. |
@@ -830,6 +849,7 @@ Tabela A.1 — Os avisos e os erros da tela, pela chave
 | `aviso.gestao.risco_incoerente` | O nível de risco com as salvaguardas está maior que o sem elas: confira as respostas. |
 | `aviso.gestao.risco_medio` | Risco médio: avalie mais medição ou mais salvaguardas, até onde for razoável. |
 | `aviso.gestao.sem_capacidade` | A capacidade de tratar a areia não foi informada: só a erosão limita a areia aceitável. |
+| `aviso.gestao.solda_face` | A erosão na face da solda arredonda a solda e em geral não limita a linha: confira também o lado a jusante da solda e o componente mais crítico. |
 | `aviso.modelo_so_aco` | Este modelo foi estabelecido para aço; o material «{material}» está fora da base dele. |
 | `aviso.reducao_angulo` | O ângulo da redução {valor!r}° está fora da faixa de validade do modelo [{minimo!r}, {maximo!r}]°. |
 | `aviso.riser.catenaria_estatica` | Catenária estática: sem rigidez à flexão, sem corrente, sem movimento da unidade, sem dinâmica, fundo plano. É um perfil de referência, não uma análise global. |
@@ -859,6 +879,7 @@ Tabela A.1 — Os avisos e os erros da tela, pela chave
 | `aviso.secao.tracao_impar` | Seção transversal: número ímpar de camadas de armadura de tração ({n}); as armaduras de tração são enroladas cruzadas, aos pares (em geral duas ou quatro). |
 | `aviso.solda_angulo_padrao` | Ângulo de impacto na solda desconhecido: usado o valor conservador {valor!r}°. |
 | `aviso.sonda_angulo` | O ângulo da sonda {valor!r}° está fora da faixa do modelo [{minimo!r}, {maximo!r}]°. |
+| `aviso.sonda_inversa.f_conservador` | A análise base usa F(α) = 1, conservador para a erosão, mas não para a areia deduzida: ela sai {deduzida!r} ton/ano. Com o F(α) da curva, {f!r}, a mesma perda medida dá {da_curva!r} ton/ano. Desmarque o F(α) = 1 na análise base. |
 | `aviso.sonda_inversa_v_baixa` | Velocidade de escoamento {valor!r} m/s abaixo de {minimo!r} m/s: a vazão de areia pela leitura da sonda não deve ser usada. |
 | `erro.agente_desconhecido` | Agente erosivo desconhecido: {chave}. |
 | `erro.agente_sem_dado_para_material` | Não há orientação para {agente} sobre {material}: a prática recomendada só a dá para aço. |

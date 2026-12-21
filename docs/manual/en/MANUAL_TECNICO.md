@@ -418,7 +418,7 @@ accumulated loss $E$.
 
 ### 10.2 Acceptable sand and sand management
 
-Reference: DNV-RP-O501, 2.4, 2.6, 2.7 and 2.8; D-2026-12-21-3.
+Reference: DNV-RP-O501, 2.4, 2.6, 2.7 and 2.8; D-2026-12-21-3 and D-2026-12-21-6.
 
 The «sand management» analysis (`core/dnv/gestao_areia.py`) starts from an erosion analysis, the base, and gives the sand
 that the line accepts per year, the **smaller** of two.
@@ -428,8 +428,16 @@ remaining life $t$ [year]. With the $E_{L,m}$ of the component of the base,
 
 $$E_{allow} = \frac{e_{allow}}{t}\ \text{[mm/year]},\qquad m_{ero} = \frac{E_{allow}}{E_{L,m}}\ \text{[ton/year]}. \tag{10.3}$$
 
-With $E_{L,m} = 0$ erosion is not a limit. An $e_{allow}$ smaller than the minimum of DNV-RP-O501, 2.6.1, for steel piping
-(`E_ADM_MINIMA_MM`) gives the warning `aviso.gestao.e_adm_pequena`.
+With $E_{L,m} = 0$ erosion is not a limit. The $e_{allow}$ and the $t$ are those that **remain** today: using the original
+allowance with the remaining life would give too much sand. An $e_{allow}$ smaller than the minimum of DNV-RP-O501, 2.6.1,
+for steel piping (`E_ADM_MINIMA_MM`) gives the warning `aviso.gestao.e_adm_pequena`. The other warnings depend on the
+component of the base:
+
+- the carcass of the flexible pipe: an $e_{allow}$ larger than its tolerable erosion (DNV-RP-O501, 4.11 d); see 12.8) gives
+  `aviso.gestao.carcaca_acima`; without the strip thickness in the base, `aviso.gestao.carcaca_sem_fita`;
+- the choke gallery, a special item of DNV-RP-O501, 2.6.1: the value is the manufacturer's (`aviso.gestao.fabricante`);
+- the flow-facing side of the weld: DNV-RP-O501, 4.6, says that its erosion normally does not limit the line
+  (`aviso.gestao.solda_face`).
 
 **By the sand handling capacity** (DNV-RP-O501, 2.6.2), given as the volume $V$ of settled sand, saturated with water, per
 year: the annual volume, or the volume accepted between two removals divided by the interval between them. The mass that
@@ -444,6 +452,10 @@ on the screen is the one that DNV-RP-O501, 2.6.2, gives for saturated sand (`RHO
 make this balance: using the saturated mass in place of the dry one would give an acceptable sand larger than the capacity
 allows.
 
+Two assumptions: all the sand of the line settles in the vessel, which is on the safe side; and $V$ is the share of the
+capacity that belongs to **this** line. The standard speaks of the capacity of the installation, and a vessel can receive
+several wells: the program knows a single line, and the screen asks for its share.
+
 The acceptable sand and its use by the sand of the base, $m_{base}$ [ton/year]:
 
 $$m_{acc} = \min(m_{ero},\, m_{cap}),\qquad u = \frac{m_{base}}{m_{acc}}. \tag{10.5}$$
@@ -454,7 +466,10 @@ warning `aviso.gestao.acima`.
 **The erosive service class** (DNV-RP-O501, 2.7.1, Table 2-1, `TABELA_2_1`) comes from the velocity of the mixture in the
 pipe. The readings: the bands of the table touch at their ends, and a velocity on the boundary belongs to the class
 **above**, the more severe one; above the last class the program says so, without extrapolating the potential; in the
-reducer, the velocity is the downstream one, $V_{m,2} = U_p$ (Eq. 4.52), the higher of the two.
+reducer, the velocity is the downstream one, $V_{m,2} = U_p$ (Eq. 4.52), the higher of the two. The table is for pipework:
+with the base in a choke gallery, the class is that of the pipe, not that of the gallery. The relative potential is an
+order of magnitude, given by the standard for the mean velocity of each band; it only appears on the screen, and no
+calculation uses it.
 
 **The risk and the safeguards** (DNV-RP-O501, 2.7.2, Table 2-2, and 2.8; `core/dnv/salvaguardas.py`): the program **does
 not calculate** the risk, which depends on the consequences and on the operator's criteria. It keeps the level the user
@@ -668,6 +683,11 @@ warnings shown are those of that calculation (the concentration checked is that 
 base). The chart against the velocity keeps the measured loss and redoes the calculation with all the flow rates of the
 base scaled (see 10.2), from 5 m/s upwards: below it, the inverse is not used.
 
+The safe side **changes** in the inverse: $F(\alpha) = 1$ gives more erosion per tonne and, with the same measured loss,
+less sand. With it ticked in the base, $m_p$ comes out $F(\alpha)$ times that of the curve of the material (0.6 times for a
+ductile one at 90°), and the warning `aviso.sonda_inversa.f_conservador` gives both (D-2026-12-21-6). The calculation
+follows the choice of the base.
+
 ### 12.8 Flexible pipe with interlock carcass
 
 Reference: DNV-RP-O501, 4.11.
@@ -757,7 +777,8 @@ $S \cap C_j \neq \varnothing$. The order: the largest number of explained sympto
 the largest number of certain marks among them; on a tie, the order of the table. For each cause the program also says what
 it does not explain, $S \setminus C_j$, and what can still be checked, $C_j \setminus S$. The standard gives no
 frequencies: the order **is not** a probability, and the program does not make one up. A cell that the table of the
-standard leaves empty in the origins appears as not given.
+standard leaves empty in the origins appears as not given. An origin can also come from the title of the failure mode: the
+poorly done well clean-up, for the stuck object (D-2026-12-21-6).
 
 ## 14 Erosion parameters from tests
 
@@ -769,6 +790,13 @@ $$n = \frac{1}{N - 1}\sum_{i=1}^{N-1}\frac{\ln\big[E_{90}(u_{p,i+1})/E_{90}(u_{p
 \qquad K = \frac{1}{N}\sum_{i=1}^{N}\frac{E(u_{p,i})}{u_{p,i}^{\,n}}. \tag{14.1}$$
 
 It requires $N \ge 2$, distinct velocities and positive losses. Code: `core/dnv/ensaio_material.py` (`ajustar`).
+
+The standard writes $n$ with the loss at 90°, $E_{90}$, and $K$ with the loss $E$ at $F(\alpha) = 1$. The program receives
+**one** loss per velocity and uses the same one in both sums (D-2026-12-21-6). The two are the same for a brittle material,
+in which $F(90°) = 1$. For a ductile one, $F(\alpha) = 1$ close to 35°, and $F(90°) = 0.6$: if the typed loss is that at
+90°, $n$ does not change, because the factor is the same at every velocity and cancels in the ratio, but $K$ comes out 0.6
+times the right one, on the **unsafe** side. The angle is not an input: the screen asks for the loss measured at
+$F(\alpha) = 1$ and says what happens at 90°.
 
 The «material test» analysis (`core/dnv/ensaio_ajuste.py`, D-2026-12-21-2) puts the typed velocities in ascending order,
 because $n$ is the mean of the slopes between **neighbouring** velocities, and gives, besides $K$ and $n$:
@@ -1167,7 +1195,8 @@ Table 4 — The readings of the standard
 | 11 | Table 5-2 | an agent that is not quartz with a target that is not steel: refused |
 
 The readings of section 2 of the standard (the boundaries of Table 2-1, the dry sand and the velocity in the reducer) are in
-10.2 and those of Table 4-4, in 13.2.
+10.2 and those of Table 4-4, in 13.2. That of the safe side of $F(\alpha)$ in the inverse of the probe is in 12.7 and that of
+the loss of the test (Appendix B.10), in Clause 14.
 
 ## 22 Limitations
 
