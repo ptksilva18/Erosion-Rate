@@ -1,6 +1,6 @@
 # Erosion Rate — Manual técnico
 
-Edição 2 — 2026-12-20
+Edição 3 — 2026-12-21
 
 ## Sumário
 
@@ -18,7 +18,7 @@ Edição 2 — 2026-12-20
 - [10 Areia](#10-areia)
 - [11 Faixa de aplicação](#11-faixa-de-aplicação)
 - [12 Componentes](#12-componentes)
-- [13 Abertura mínima de choke](#13-abertura-mínima-de-choke)
+- [13 Choke: abertura mínima e diagnóstico de falha](#13-choke-abertura-mínima-e-diagnóstico-de-falha)
 - [14 Parâmetros de erosão por ensaio](#14-parâmetros-de-erosão-por-ensaio)
 - [15 Rota](#15-rota)
 - [16 Riser flexível](#16-riser-flexível)
@@ -38,14 +38,15 @@ em componentes de tubulação segundo a DNV-RP-O501. Ele é mantido no mesmo rep
 commit de documentação que muda uma conta ou um método. O manual do usuário diz o que a tela mostra; este diz como
 cada número é calculado.
 
-Esta 2.ª edição cancela e substitui a 1.ª edição (2026-12-19), reorganizada no estilo das Diretivas ISO/IEC, Parte 2
-(D-2026-12-20-1). As mudanças em relação à edição anterior são:
+Esta 3.ª edição cancela e substitui a 2.ª edição (2026-12-20). A organização é a mesma, no estilo das Diretivas
+ISO/IEC, Parte 2 (D-2026-12-20-1). As mudanças em relação à edição anterior são:
 
-- as seções numeradas, com o escopo, as referências normativas, os termos e os símbolos na frente, as limitações numa
-  seção própria e a matriz de rastreio num anexo;
-- cada figura, tabela e fórmula numerada, com legenda, e citada no texto pelo número;
-- os dois diagramas como mapas mentais;
-- o cabeçalho de página com o título e a edição, no Word e no PDF.
+- a areia aceitável e a gestão de areia (ver 10.2), da seção 2 da norma;
+- o diagnóstico de falha de choke (ver 13.2), da Tabela 4-4 da norma;
+- a análise da vazão de areia pela sonda (ver 12.7) e a do ensaio de material (Seção 14), que antes só existiam no
+  código;
+- a leitura dos números que o usuário digita (ver 19.6);
+- a cadeia das análises com os oito tipos (Seção 17).
 
 O Erosion Rate é um projeto independente; não é afiliado à DNV nem à API, nem endossado por elas.
 
@@ -93,7 +94,8 @@ A DNV-RP-O501 e a API RP 17B são documentos licenciados; as cópias do dono mor
 Este manual especifica as equações e os métodos matemáticos que o Erosion Rate usa, na ordem da DNV-RP-O501, cada um
 com a seção e o número da equação na norma, o módulo do código que o calcula e a régua que o refaz à mão: a resposta
 à erosão, os materiais e os agentes, o fator de geometria, o escoamento, a areia, a faixa de aplicação, os modelos dos
-componentes (DNV-RP-O501, 4.5 a 4.12), a abertura mínima de choke e os parâmetros de erosão por ensaio; e os métodos
+componentes (DNV-RP-O501, 4.5 a 4.12), a areia aceitável e a gestão de areia, a abertura mínima de choke e o
+diagnóstico de falha dele e os parâmetros de erosão por ensaio; e os métodos
 que não vêm da norma: a rota, o riser flexível, a cadeia das análises, os gráficos de caso, os desenhos e a vista 3D.
 A Seção 20 compara o programa com os casos de validação da norma, e a Seção 22 diz o que o programa não faz.
 
@@ -106,7 +108,7 @@ Os documentos a seguir são citados no texto de forma que parte ou todo o seu co
 manual. Para as referências datadas, vale só a edição citada.
 
 - DNV-RP-O501, *Managing sand production and erosion*. DNV, edição de agosto de 2015, emendada em setembro de 2021.
-  Seções 3, 4 e 5, Apêndices B.10 e E. (Documento licenciado; não distribuído aqui.)
+  Seções 2, 3, 4 e 5, Apêndices B.10 e E. (Documento licenciado; não distribuído aqui.)
 - API RP 17B, *Recommended Practice for Flexible Pipe*. American Petroleum Institute, 5.ª edição, maio de 2014.
   Citadas: API RP 17B, 4.3.4; API RP 17B, Tabelas 1 e 2; API RP 17B, Figura 6. (Documento licenciado; não
   distribuído aqui.)
@@ -124,7 +126,8 @@ Para os fins deste manual, aplicam-se os termos e as definições a seguir.
 
 **3.1.3 análise**: um cálculo guardado no projeto, com o tipo, o nome, as entradas e as dependências (Seção 17).
 
-**3.1.4 base**: a análise de erosão de que uma rota ou um riser dependem.
+**3.1.4 base**: a análise de erosão de que uma rota, um riser, uma vazão de areia pela sonda ou uma gestão de areia
+dependem.
 
 **3.1.5 aviso**: a mensagem de um valor fora da faixa de aplicação da norma; a conta segue.
 
@@ -378,6 +381,8 @@ A régua confere que essas fases, levadas à Eq. (9.3), devolvem o $\rho_m$ e o 
 
 ## 10 Areia
 
+### 10.1 Carga de areia
+
 Referência: DNV-RP-O501, 4.4.3.
 
 $$m_p = m_m\cdot ppmW\cdot10^{-6} \qquad \text{[Eq. 4.19]} \qquad\qquad
@@ -391,6 +396,54 @@ Código: `core/dnv/areia.py`. O ppmV muda com a pressão e a temperatura (a norm
 vazão real foi calculada. A concentração que $m_p$ representa, $ppmV = \frac{m_p}{\rho_p\,Q_m}\cdot10^{6}$ (a Eq. 4.20
 invertida, `ppmv_equivalente`), é conferida contra o limite de concentração da Tabela 4-1 em toda conta. A massa
 total $M_p$, quando dada (em toneladas), dá a perda acumulada $E$.
+
+### 10.2 Areia aceitável e gestão de areia
+
+Referência: DNV-RP-O501, 2.4, 2.6, 2.7 e 2.8; D-2026-12-21-3.
+
+A análise «gestão de areia» (`core/dnv/gestao_areia.py`) parte de uma análise de erosão, a base, e dá a areia que a
+linha aceita por ano, a **menor** de duas.
+
+**Pela erosão** (DNV-RP-O501, 2.6.1): a taxa que gasta a sobre-espessura de erosão $e_{adm}$ [mm] só no fim da vida
+restante $t$ [ano]. Com a $E_{L,m}$ do componente da base,
+
+$$E_{adm} = \frac{e_{adm}}{t}\ \text{[mm/ano]},\qquad m_{ero} = \frac{E_{adm}}{E_{L,m}}\ \text{[ton/ano]}. \tag{10.3}$$
+
+Com $E_{L,m} = 0$ a erosão não limita. Uma $e_{adm}$ menor que o mínimo da DNV-RP-O501, 2.6.1, para tubulação de aço
+(`E_ADM_MINIMA_MM`) dá o aviso `aviso.gestao.e_adm_pequena`.
+
+**Pela capacidade de tratar a areia** (DNV-RP-O501, 2.6.2), dada em volume $V$ de areia assentada, saturada de água, por
+ano: o volume anual, ou o volume aceito entre duas remoções dividido pelo intervalo entre elas. A massa que entra na
+$E_{L,m}$ é a da areia **seca**. Com $\varphi$ a fração sólida do leito, $\rho_{sat} = \varphi\,\rho_p + (1 - \varphi)\,\rho_a$,
+logo
+
+$$\rho_{seca} = \varphi\,\rho_p = \rho_p\,\frac{\rho_{sat} - \rho_a}{\rho_p - \rho_a}\ \text{[kg/m³]},\qquad
+m_{cap} = \frac{V\,\rho_{seca}}{1000}\ \text{[ton/ano]}, \tag{10.4}$$
+
+com $\rho_a$ a massa específica da água e $\rho_a < \rho_{sat} < \rho_p$ (senão, recusado). O padrão de $\rho_{sat}$ na
+tela é o que a DNV-RP-O501, 2.6.2, dá para a areia saturada (`RHO_SATURADA_PADRAO`). A norma não faz esse balanço: usar a
+massa saturada no lugar da seca daria uma areia aceitável maior que a que a capacidade permite.
+
+A areia aceitável e o uso dela pela areia da base, $m_{base}$ [ton/ano]:
+
+$$m_{aceit} = \min(m_{ero},\, m_{cap}),\qquad u = \frac{m_{base}}{m_{aceit}}. \tag{10.5}$$
+
+Sem capacidade informada, só a erosão limita, e o aviso `aviso.gestao.sem_capacidade` o diz; $u > 1$ dá o aviso
+`aviso.gestao.acima`.
+
+**A classe de serviço erosivo** (DNV-RP-O501, 2.7.1, Tabela 2-1, `TABELA_2_1`) sai da velocidade da mistura no tubo. As
+leituras: os intervalos da tabela tocam-se nas pontas, e uma velocidade sobre a fronteira é da classe de **cima**, a mais
+severa; acima da última classe o programa o diz, sem extrapolar o potencial; na redução, a velocidade é a de jusante,
+$V_{m,2} = U_p$ (Eq. 4.52), a maior das duas.
+
+**O risco e as salvaguardas** (DNV-RP-O501, 2.7.2, Tabela 2-2, e 2.8; `core/dnv/salvaguardas.py`): o programa **não
+calcula** o risco, que depende das consequências e dos critérios da operação. Ele guarda o nível que o usuário dá, sem e
+com as salvaguardas marcadas, e confere se as respostas combinam entre si e com a classe de serviço. A medição contínua
+da areia é a premissa da areia aceitável (DNV-RP-O501, 2.4): sem ela marcada, e com areia na base, há um aviso.
+
+**O gráfico contra a velocidade**, como o da sonda (ver 12.7), refaz a conta inteira do executor com **todas** as vazões
+da base multiplicadas pelo mesmo fator (`core/dnv/escala_escoamento.py`): a mistura fica a mesma ($\rho_m$ e $\mu_m$ não
+mudam, porque o fator cancela nas Eq. 4.9 e 4.10), e $V_m$ é proporcional ao fator.
 
 ## 11 Faixa de aplicação
 
@@ -582,8 +635,13 @@ $$m_p = \frac{E_{L,measured}}{E_{L,m}\,C'_{unit}},\qquad C'_{unit} = \frac{3600\
 
 com $E_{L,measured}$ em mm/ano e $E_{L,m}$ em mm/ton (o «$3.15\cdot10^4$» impresso é o produto arredondado,
 D-2026-12-17-2, leitura 4). A norma avisa que a inversa não deve ser usada com $V_m < 5$ m/s; o programa dá o aviso
-`aviso.sonda_inversa_v_baixa`. A inversa está no código (`core.dnv.componentes.sonda.vazao_areia_medida`, com a
-régua), **ainda sem janela**. Código: `core/dnv/componentes/sonda.py`.
+`aviso.sonda_inversa_v_baixa`. Código: `core/dnv/componentes/sonda.py` (`vazao_areia_medida`).
+
+A análise «vazão de areia pela sonda» (`core/dnv/sonda_inversa.py`, D-2026-12-21-2) toma de uma análise de erosão da
+sonda, a base, tudo menos a areia: dela sai a $E_{L,m}$, e a Eq. (12.36) dá $m_p$. **O fechamento**: o caso da base com a
+$m_p$ deduzida volta pelo executor, e a $E_{L,y}$ dele tem de ser a perda medida; os avisos mostrados são os dessa conta
+(a concentração conferida é a da areia deduzida, não a da base). O gráfico contra a velocidade guarda a perda medida e
+refaz a conta com todas as vazões da base escaladas (ver 10.2), de 5 m/s para cima: abaixo, a inversa não se usa.
 
 ### 12.8 Duto flexível com carcaça intertravada
 
@@ -627,7 +685,9 @@ de curva ($A_t$ pela Eq. 4.32 com $D$ = a folga, $\gamma = d_p/D$, o $GF$) segue
 o modelo contra CFD e poucos ensaios em escala real e diz que ele não é mais preciso que um fator $\pm3$: o resultado
 leva sempre o aviso `aviso.choke_incerteza`.
 
-## 13 Abertura mínima de choke
+## 13 Choke: abertura mínima e diagnóstico de falha
+
+### 13.1 Abertura mínima recomendada
 
 Referência: DNV-RP-O501, 4.12.3 e Figura 4-8.
 
@@ -657,6 +717,21 @@ exemplo a ajustar às recomendações do fabricante do choke: o resultado leva s
   $$P_1 - P_2 = \frac{V_c^2\,(\rho_{1,m} + \rho_{2,m})}{4}. \tag{13.2}$$
   Numa linha real $\rho_{2,m}$ muda com $P_2$: a curva é a equação com os números do caso, não um modelo do escoamento.
 
+### 13.2 Diagnóstico de falha
+
+Referência: DNV-RP-O501, 4.12.4 e Tabela 4-4; D-2026-12-21-4.
+
+A Tabela 4-4 é uma matriz de modos de falha e de sintomas, com uma marca certa ou entre parênteses, e as origens típicas
+de cada modo. O programa (`core/dnv/choke_diagnostico.py`) guarda só a matriz, em chaves; os textos da tela são do
+programa.
+
+Com o conjunto $S$ dos sintomas marcados e o conjunto $C_j$ dos que a causa $j$ dá, a causa aparece quando
+$S \cap C_j \neq \varnothing$. A ordem: o maior número de sintomas explicados, $\lvert S \cap C_j\rvert$; no empate, o
+maior número de marcas certas entre eles; no empate, a ordem da tabela. Para cada causa o programa diz também o que ela
+não explica, $S \setminus C_j$, e o que ainda se pode conferir, $C_j \setminus S$. A norma não dá frequências: a ordem
+**não é** uma probabilidade, e o programa não inventa nenhuma. Uma célula que a tabela da norma deixa vazia nas origens
+aparece como não dada.
+
 ## 14 Parâmetros de erosão por ensaio
 
 Referência: DNV-RP-O501, Apêndice B.10.
@@ -666,8 +741,18 @@ Com $N$ velocidades de ensaio $u_{p,i}$ (em ordem) e a perda medida a $F(\alpha)
 $$n = \frac{1}{N - 1}\sum_{i=1}^{N-1}\frac{\ln\big[E_{90}(u_{p,i+1})/E_{90}(u_{p,i})\big]}{\ln\big[u_{p,i+1}/u_{p,i}\big]},
 \qquad K = \frac{1}{N}\sum_{i=1}^{N}\frac{E(u_{p,i})}{u_{p,i}^{\,n}}. \tag{14.1}$$
 
-Exige $N \ge 2$, velocidades distintas e perdas positivas. Código: `core/dnv/ensaio_material.py` (`ajustar`), com a
-régua; **ainda sem janela**.
+Exige $N \ge 2$, velocidades distintas e perdas positivas. Código: `core/dnv/ensaio_material.py` (`ajustar`).
+
+A análise «ensaio de material» (`core/dnv/ensaio_ajuste.py`, D-2026-12-21-2) põe as velocidades digitadas em ordem
+crescente, porque o $n$ é a média das inclinações entre velocidades **vizinhas**, e dá, além de $K$ e $n$:
+
+- em cada velocidade, a perda ajustada $K\,u_{p,i}^{\,n}$ e a razão medida / ajustada, a dispersão do ensaio em volta da
+  lei de potência (a norma não dá um critério de aceitação, e o programa não inventa um);
+- o expoente local entre cada par de velocidades vizinhas, os termos da soma da Eq. (14.1);
+- a razão medida / $K_{ref}\,u_{p,i}^{\,n_{ref}}$, com um material da biblioteca (Tabela 3-2) escolhido só para comparar.
+
+Há aviso com menos de três velocidades (a DNV-RP-O501, B.6, pede no mínimo três), com $n \le 0$ e com uma perda acima de
+1 kg/kg. O $K$ e o $n$ ajustados não entram sozinhos nas contas de erosão: a biblioteca continua a da Tabela 3-2.
 
 ## 15 Rota
 
@@ -798,20 +883,31 @@ mindmap
     tipo erosao`"]
       rota["`**Rota**
       tipo rota`"]
+      gestao["`**Gestão de areia**
+      tipo gestao_areia`"]
     flexivel["`**Erosão de duto flexível** (base)
     tipo erosao`"]
       riser["`**Riser flexível**
       tipo riser`"]
+    sonda["`**Erosão de sonda** (base)
+    tipo erosao`"]
+      inversa["`**Vazão de areia pela sonda**
+      tipo sonda_inversa`"]
     choke["`**Abertura mínima de choke**
     tipo choke_abertura`"]
+    diagnostico["`**Diagnóstico de falha de choke**
+    tipo choke_diagnostico`"]
+    ensaio["`**Ensaio de material**
+    tipo ensaio_material`"]
 ```
 
 Figura 2 — Cadeia das análises do projeto
 
 Cada cálculo é uma análise (`core/analises.py`): o identificador, o tipo, o nome, as entradas como o usuário as deixou
 e as dependências. Um registro de tipos diz como validar as entradas e como calcular. O resultado não vai ao arquivo:
-abrir um projeto não recalcula. Um tipo com base (a rota, o riser) só calcula com a base **calculada**; «Recalcular»
-calcula antes as de cima que faltam. O estado de cada análise: não calculada, calculada, desatualizada, erro de
+abrir um projeto não recalcula. Um tipo com base (a rota, o riser, a vazão de areia pela sonda, a gestão de areia) só
+calcula com a base **calculada**; «Recalcular» calcula antes as de cima que faltam. A gestão de areia aceita como base
+uma análise de erosão de qualquer componente menos a sonda. O estado de cada análise: não calculada, calculada, desatualizada, erro de
 entrada, erro de cálculo, tipo desconhecido. O arquivo (`core/projeto.py`, formato 2) é JSON UTF-8 gravado de forma
 atômica; a leitura é estrita (recusa chave repetida, NaN, infinito, formato desconhecido).
 
@@ -924,6 +1020,12 @@ binário exato); um valor diferente de zero com $\lvert x\rvert < 10^{-N}$ vai e
 na mantissa, `f"{x:.Ne}"`; infinito e NaN como o `repr`; o separador decimal é sempre o ponto. «Todos os dígitos» volta ao
 `repr`. Nada disso muda um número do domínio.
 
+**Os números que o usuário digita** (`gui/widgets/caixa_numerica.py`, D-2026-12-21-1): o texto da caixa vira o float mais
+próximo do decimal escrito, e a caixa guarda esse float inteiro. Ela o mostra com as casas do campo quando elas o dizem
+inteiro (o texto, relido, é o mesmo float) e com o `repr` quando não; por isso o texto da caixa, relido, é sempre o valor
+guardado. Um texto que não é um número, ou um número fora da faixa do campo, é recusado: a conta recebe um erro com o
+nome do campo, nunca o valor de antes.
+
 ## 20 Validação
 
 Referência: DNV-RP-O501, 4.7 (o exemplo de cálculo) e Apêndice E.
@@ -1025,6 +1127,9 @@ Tabela 4 — As leituras da norma
 | 10 | Eq. 4.22 | como impressa; a diferença de 0.9 % para a Eq. 4.21 × carga anual fica à vista |
 | 11 | Tabela 5-2 | agente que não é quartzo com alvo que não é aço: recusado |
 
+As leituras da seção 2 da norma (as fronteiras da Tabela 2-1, a areia seca e a velocidade na redução) estão em 10.2 e as
+da Tabela 4-4, em 13.2.
+
 ## 22 Limitações
 
 - Não faz hidráulica ao longo de uma linha: uma rota usa um estado de escoamento só (Seção 15).
@@ -1034,8 +1139,9 @@ Tabela 4 — As leituras da norma
   trata só a erosão pura, DNV-RP-O501, 4.2).
 - Não muda a geometria com a erosão: a vida usa a geometria inicial o tempo todo.
 - Não calcula a erosão em detalhe (CFD, DNV-RP-O501, Apêndice C): esse capítulo vem com a fase CFD.
-- Ainda sem janela: o ajuste de $K$ e $n$ por ensaio (Seção 14) e a vazão de areia pela sonda (Eq. 4.63); os dois
-  estão no código e nas réguas.
+- Não usa numa conta de erosão o $K$ e o $n$ ajustados por um ensaio (Seção 14): as contas usam os da biblioteca.
+- Não calcula o nível de risco (ver 10.2) nem a probabilidade de uma causa de falha de choke (ver 13.2): os dois dependem
+  de dados que a norma não dá.
 
 ## Anexo A (informativo) Matriz de rastreio
 
@@ -1125,10 +1231,15 @@ Tabela A.2 — As tabelas, as figuras e os apêndices da DNV-RP-O501 que o progr
 
 | referência | onde está no código | régua |
 |---|---|---|
+| DNV-RP-O501, 2.6.1 | `core.dnv.gestao_areia.calcular` | `tests/unit/test_gestao_areia.py::test_a_areia_que_a_erosao_aceita` |
+| DNV-RP-O501, 2.6.2 | `core.dnv.gestao_areia.calcular` | `tests/unit/test_gestao_areia.py::test_a_capacidade_em_volume` |
+| Tabela 2-1 | `core.dnv.gestao_areia.TABELA_2_1` | `tests/unit/test_gestao_areia.py::test_a_tabela_das_classes` |
+| Tabela 2-2 | `core.dnv.salvaguardas.conferir` | `tests/unit/test_gestao_areia.py::test_as_respostas_do_risco` |
 | Tabela 3-2 | `core.dnv.materiais.TABELA_3_2` | `tests/unit/test_dnv_equacoes.py::test_tabelas_3_2_5_1_5_2` |
 | Tabela 4-1 | `core.dnv.limites.TABELA_4_1` | `tests/unit/test_dnv_equacoes.py::test_tabela_4_1` |
 | Tabela 4-2 | `core.dnv.fator_geometria.fator_geometria` | `tests/unit/test_dnv_equacoes.py::test_fator_geometria_tabela_4_2` |
 | Tabela 4-3 | `core.dnv.constantes.BLACK_OIL_PADRAO` | `tests/unit/test_dnv_equacoes.py::test_black_oil_4_12_a_4_18` |
+| Tabela 4-4 | `core.dnv.choke_diagnostico.CAUSAS` | `tests/unit/test_choke_diagnostico.py::test_a_matriz_e_a_da_tabela` |
 | Tabela 4-5 | `core.dnv.componentes.choke_galeria.calcular` | `tests/unit/test_dnv_componentes.py::test_choke_galeria_tabela_4_5` |
 | Tabela 5-1 | `core.dnv.agentes.TABELA_5` | `tests/unit/test_dnv_equacoes.py::test_tabelas_3_2_5_1_5_2` |
 | Tabela 5-2 | `core.dnv.agentes.k_efetivo` | `tests/unit/test_dnv_equacoes.py::test_tabelas_3_2_5_1_5_2` |
@@ -1161,6 +1272,11 @@ Tabela A.3 — Os métodos que não vêm da norma: a função e a régua
 | diâmetro externo do riser | `core.geometria.cena3d.diametro_riser` | `tests/unit/test_geometria_3d.py::test_diametro_riser_a_mao` |
 | conferência da pilha | `core.geometria.secao_flexivel.conferir` | `tests/unit/test_secao_flexivel.py::test_cada_regra_de_ordem_invertida` |
 | casas decimais da tela | `idiomas.numeros.formatar` | `tests/unit/test_casas_decimais.py::test_formatar_a_mao` |
+| fechamento da areia pela sonda | `core.dnv.sonda_inversa.calcular` | `tests/unit/test_sonda_inversa.py::test_o_fechamento_volta_a_perda_medida` |
+| escoamento escalado | `core.dnv.escala_escoamento.escalar` | `tests/unit/test_sonda_inversa.py::test_escalar_so_muda_a_velocidade` |
+| massa específica da areia seca | `core.dnv.gestao_areia.densidade_seca` | `tests/unit/test_gestao_areia.py::test_a_densidade_seca_pelo_balanco_de_volumes` |
+| dispersão e expoentes do ensaio | `core.dnv.ensaio_ajuste.calcular` | `tests/unit/test_ensaio_ajuste.py::test_ajuste_refeito_a_mao` |
+| ordem das causas de falha | `core.dnv.choke_diagnostico.calcular` | `tests/unit/test_choke_diagnostico.py::test_a_ordem_pela_quantidade_de_sintomas` |
 
 ## Bibliografia
 

@@ -67,6 +67,11 @@ ID_ROTA = "exemplo-2-rota"
 ID_FLEXIVEL = "exemplo-3-flexivel"
 ID_RISER = "exemplo-4-riser"
 ID_CHOKE = "exemplo-5-choke"
+ID_SONDA = "exemplo-6-sonda"
+ID_SONDA_INVERSA = "exemplo-7-areia-pela-sonda"
+ID_GESTAO = "exemplo-8-gestao-de-areia"
+ID_ENSAIO = "exemplo-9-ensaio-de-material"
+ID_DIAGNOSTICO = "exemplo-10-diagnostico-de-choke"
 
 # A análise 1 é o exemplo de cálculo da secção 4.7 da norma, as entradas do acervo
 # (tests/baselines/fixture/casos_dnv.json, «secao_4_7_exemplo»).
@@ -97,10 +102,27 @@ ENTRADAS_RISER = {"fonte": "catenaria", "pontos": [], "h": 1500.0, "theta": 8.0,
 # A abertura mínima de choke (a Figura 4-8): 100 bara → 40 bara, 300 → 200 kg/m³, 0.05 g/s.
 ENTRADAS_CHOKE = {"p1_bara": 100.0, "p2_bara": 40.0, "rho1_m": 300.0, "rho2_m": 200.0, "carga": 0.05,
                   "unidade": "g_s"}
+# A sonda a 45° na mesma linha da Erosão 1 (o tubo, o escoamento, a areia e o material dela) e a perda que ela mediu
+# [mm/ano]: um NÚMERO DE EXEMPLO, como a leitura que o usuário digitaria.
+ENTRADAS_SONDA = {**{k: v for k, v in ENTRADAS_CURVA.items() if k not in ("componente", "r")},
+                  "componente": "sonda", "alfa_sonda": 45.0}
+ENTRADAS_SONDA_INVERSA = {"e_medida_mm_ano": 0.01}
+# A gestão de areia sobre a Erosão 1: 3 mm em 25 anos (os padrões da vida na aba Charts) e 2 m³ aceitos a cada meio
+# ano. O nível de risco e as salvaguardas são NÚMEROS E RESPOSTAS DE EXEMPLO.
+ENTRADAS_GESTAO = {"e_adm_mm": 3.0, "vida_anos": 25.0, "capacidade": "por_acumulo", "volume_ano_m3": 1.0,
+                   "volume_acumulo_m3": 2.0, "intervalo_anos": 0.5, "rho_saturada": 2000.0, "rho_agua": 1000.0,
+                   "risco_sem": "alto", "risco_com": "baixo",
+                   "salvaguardas": ["monitor_areia", "modelo_erosao", "controle_velocidade", "inspecao"]}
+# O ensaio de material: três velocidades com perdas de EXEMPLO (de nenhum material real), contra o aço carbono.
+ENTRADAS_ENSAIO = {"pontos": [{"u_p": 20.0, "e": 3.1e-06}, {"u_p": 50.0, "e": 2.9e-05}, {"u_p": 200.0, "e": 0.00094}],
+                   "material": "aco_carbono"}
+# O diagnóstico de choke: dois sintomas que várias causas explicam.
+ENTRADAS_DIAGNOSTICO = {"sintomas": ["vazao_fechado", "vazao_maior"]}
 
 
 def projeto_exemplo() -> Projeto:
-    """O projeto de exemplo dos manuais: as cinco análises, na ordem da árvore, as de baixo depois da base."""
+    """O projeto de exemplo dos manuais: uma análise de cada tipo e as bases delas, na ordem da árvore, as de baixo
+    depois da base."""
     lista = [
         an.Analise(id=ID_CURVA, tipo=an.TIPO_EROSAO, entradas=Caso.de_dict(ENTRADAS_CURVA).para_dict()),
         an.Analise(id=ID_ROTA, tipo=an.TIPO_ROTA, entradas={"linha": "producao", "nos": NOS_ROTA},
@@ -108,6 +130,12 @@ def projeto_exemplo() -> Projeto:
         an.Analise(id=ID_FLEXIVEL, tipo=an.TIPO_EROSAO, entradas=Caso.de_dict(ENTRADAS_FLEXIVEL).para_dict()),
         an.Analise(id=ID_RISER, tipo=an.TIPO_RISER, entradas=ENTRADAS_RISER, depende_de=[ID_FLEXIVEL]),
         an.Analise(id=ID_CHOKE, tipo=an.TIPO_CHOKE, entradas=ENTRADAS_CHOKE),
+        an.Analise(id=ID_SONDA, tipo=an.TIPO_EROSAO, entradas=Caso.de_dict(ENTRADAS_SONDA).para_dict()),
+        an.Analise(id=ID_SONDA_INVERSA, tipo=an.TIPO_SONDA_INVERSA, entradas=ENTRADAS_SONDA_INVERSA,
+                   depende_de=[ID_SONDA]),
+        an.Analise(id=ID_GESTAO, tipo=an.TIPO_GESTAO, entradas=ENTRADAS_GESTAO, depende_de=[ID_CURVA]),
+        an.Analise(id=ID_ENSAIO, tipo=an.TIPO_ENSAIO, entradas=ENTRADAS_ENSAIO),
+        an.Analise(id=ID_DIAGNOSTICO, tipo=an.TIPO_DIAGNOSTICO, entradas=ENTRADAS_DIAGNOSTICO),
     ]
     for analise in lista:   # cada uma tem de ser lida pelo programa como está (nada de exemplo quebrado)
         an.TIPOS[analise.tipo].validar(analise.entradas)
@@ -135,9 +163,9 @@ def _celula(valor: str) -> str:
 def bloco_mensagens(lingua: str) -> str:
     """A tabela de todos os avisos e erros da língua, na ordem das chaves, desde a marca visível até o fim do
     arquivo (o apêndice é o último capítulo do manual do usuário)."""
-    import importlib
+    from idiomas import TEXTOS
 
-    textos: dict[str, str] = importlib.import_module(f"idiomas.{lingua}").TEXTOS
+    textos = TEXTOS[lingua]
     cabecalho = {"pt": ("Chave", "Texto na tela"), "en": ("Key", "Text on screen")}[lingua]
     linhas = [MARCA_MENSAGENS[lingua], "", LEGENDA_MENSAGENS[lingua], "",
               f"| {cabecalho[0]} | {cabecalho[1]} |", "|---|---|"]
@@ -188,6 +216,9 @@ GRAFICOS = {   # a análise → os gráficos dela na caixa Chart (gui/graficos/p
     ID_ROTA: ("rota",),
     ID_RISER: ("riser_raio", "riser_perda"),
     ID_CHOKE: ("choke_abertura", "choke_vc"),
+    ID_SONDA_INVERSA: ("sonda_curva",),
+    ID_GESTAO: ("gestao_curva",),
+    ID_ENSAIO: ("ensaio_curva",),
 }
 DESENHOS_ANALISE = {   # a análise → (o prefixo do arquivo, os desenhos da caixa ao lado do título)
     ID_ROTA: ("rota", ("isometrico", "vista3d")),
@@ -199,6 +230,8 @@ DESENHOS_ANALISE = {   # a análise → (o prefixo do arquivo, os desenhos da ca
 DETALHES_JANELA = {
     ID_ROTA: lambda d: ((d.nos.tabela, "janela_rota_nos.png"), (d.tabela, "janela_rota_resultados.png")),
 }
+# a análise → as outras abas da janela dela que também se capturam (o índice da aba e o arquivo)
+ABAS_JANELA = {ID_GESTAO: ((1, "janela_gestao_risco.png"),)}
 # as janelas de entrada da rota e do riser nas capturas [px]: a largura em que as colunas das tabelas cabem sem
 # rolagem; as outras no tamanho em que abrem
 TAMANHO_DIALOGO = {ID_ROTA: (1100, 880), ID_RISER: (1100, 1300)}
@@ -341,7 +374,9 @@ def gerar_figuras(lingua: str) -> list[Path]:
     # 5) as janelas de entrada de cada tipo, com as entradas do exemplo, DEPOIS do Calculate (a tabela de resultados
     # cheia e, no choke, a célula da abertura destacada), as tabelas no topo; e os detalhes da rota em recortes
     for ident, nome in ((ID_CURVA, "janela_erosao.png"), (ID_ROTA, "janela_rota.png"),
-                        (ID_RISER, "janela_riser.png"), (ID_CHOKE, "janela_choke.png")):
+                        (ID_RISER, "janela_riser.png"), (ID_CHOKE, "janela_choke.png"),
+                        (ID_SONDA_INVERSA, "janela_sonda_inversa.png"), (ID_GESTAO, "janela_gestao_areia.png"),
+                        (ID_ENSAIO, "janela_ensaio_material.png"), (ID_DIAGNOSTICO, "janela_choke_diagnostico.png")):
         janela.selecionar(ident)
         janela.editar_analise()
         app.processEvents()
@@ -363,6 +398,9 @@ def gerar_figuras(lingua: str) -> list[Path]:
             _tabela_inteira(widget)
             app.processEvents()
             capturar(widget, detalhe)
+        for indice, outra_aba in ABAS_JANELA.get(ident, ()):
+            dialogo.abas.setCurrentIndex(indice)
+            capturar(dialogo, outra_aba)
         dialogo.close()
         app.processEvents()
     return gravados

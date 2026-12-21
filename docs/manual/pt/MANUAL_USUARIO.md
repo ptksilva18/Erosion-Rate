@@ -1,6 +1,6 @@
 # Erosion Rate — Manual do usuário
 
-Edição 2 — 2026-12-20
+Edição 3 — 2026-12-21
 
 ## Sumário
 
@@ -21,8 +21,12 @@ Edição 2 — 2026-12-20
 - [13 Abertura mínima de choke](#13-abertura-mínima-de-choke)
 - [14 Rota](#14-rota)
 - [15 Riser flexível](#15-riser-flexível)
-- [16 Arquivos CSV](#16-arquivos-csv)
-- [17 Exportação de desenhos, gráficos e mensagens](#17-exportação-de-desenhos-gráficos-e-mensagens)
+- [16 Vazão de areia pela sonda](#16-vazão-de-areia-pela-sonda)
+- [17 Gestão de areia](#17-gestão-de-areia)
+- [18 Ensaio de material](#18-ensaio-de-material)
+- [19 Diagnóstico de falha de choke](#19-diagnóstico-de-falha-de-choke)
+- [20 Arquivos CSV](#20-arquivos-csv)
+- [21 Exportação de desenhos, gráficos e mensagens](#21-exportação-de-desenhos-gráficos-e-mensagens)
 - [Anexo A (informativo) Avisos e erros](#anexo-a-informativo-avisos-e-erros)
 
 ## Prefácio
@@ -31,13 +35,15 @@ Este documento é o manual do usuário do Erosion Rate, o programa que calcula a
 em componentes de tubulação. Ele é mantido no mesmo repositório do código, e cada mudança da tela atualiza a seção
 dela no mesmo commit de documentação.
 
-Esta 2.ª edição cancela e substitui a 1.ª edição (2026-12-19), reorganizada no estilo das Diretivas ISO/IEC, Parte 2
-(D-2026-12-20-1). As mudanças em relação à edição anterior são:
+Esta 3.ª edição cancela e substitui a 2.ª edição (2026-12-20). A organização é a mesma, no estilo das Diretivas
+ISO/IEC, Parte 2 (D-2026-12-20-1). As mudanças em relação à edição anterior são:
 
-- as seções numeradas, com o escopo, as referências e os termos na frente, e os avisos e os erros num anexo;
-- cada figura e cada tabela numerada, com legenda, e citada no texto pelo número;
-- a janela da rota numa figura geral e em duas figuras de detalhe, a tabela dos nós e a dos resultados;
-- o cabeçalho de página com o título e a edição, no Word e no PDF.
+- quatro tipos novos de análise, cada um com a sua seção: a vazão de areia pela sonda (Seção 16), a gestão de areia
+  (Seção 17), o ensaio de material (Seção 18) e o diagnóstico de falha de choke (Seção 19); os arquivos CSV e a
+  exportação passam às Seções 20 e 21;
+- as caixas numéricas, que guardam o número inteiro digitado e recusam o texto que não é número, e o **OK**, que não
+  fecha a janela com uma entrada que o programa não lê (Seção 7);
+- o projeto de exemplo com uma análise de cada um dos oito tipos (Seção 5).
 
 O Erosion Rate é um projeto independente; não é afiliado à DNV nem à API, nem endossado por elas.
 
@@ -63,9 +69,10 @@ embaixo dela, a da tabela em cima. Uma seção do manual técnico é citada com 
 ## 1 Escopo
 
 Este manual descreve o uso do Erosion Rate pela tela: a instalação, a janela principal, as janelas de cada tipo de
-análise (a erosão de um componente, a abertura mínima de choke, a rota e o riser flexível), as abas Modelo,
-Resultados e Gráficos, o arquivo do projeto, os arquivos CSV, a exportação e cada aviso e cada erro que a tela pode
-escrever (Anexo A). Ele segue o projeto de exemplo, que tem uma análise de cada tipo (Seção 5).
+análise (a erosão de um componente, a abertura mínima de choke, a rota, o riser flexível, a vazão de areia pela
+sonda, a gestão de areia, o ensaio de material e o diagnóstico de falha de choke), as abas Modelo, Resultados e
+Gráficos, o arquivo do projeto, os arquivos CSV, a exportação e cada aviso e cada erro que a tela pode escrever
+(Anexo A). Ele segue o projeto de exemplo, que tem uma análise de cada tipo (Seção 5).
 
 O manual não descreve as equações nem os métodos de cálculo, que estão no manual técnico.
 
@@ -73,7 +80,7 @@ O manual não descreve as equações nem os métodos de cálculo, que estão no 
 
 O documento a seguir é citado no texto de forma que parte ou todo o seu conteúdo constitui requisito deste manual.
 
-- Erosion Rate — Manual técnico, 2.ª edição, 2026-12-20 ([`MANUAL_TECNICO.md`](MANUAL_TECNICO.md)).
+- Erosion Rate — Manual técnico, 3.ª edição, 2026-12-21 ([`MANUAL_TECNICO.md`](MANUAL_TECNICO.md)).
 
 ## 3 Termos e definições
 
@@ -82,8 +89,8 @@ Para os fins deste manual, aplicam-se os termos e as definições a seguir.
 **3.1 análise**: um cálculo guardado no projeto, com o tipo, o nome, as entradas e as dependências; aparece como uma
 linha na árvore do painel Projeto.
 
-**3.2 base**: a análise de erosão de que uma rota ou um riser dependem; a rota e o riser aparecem na árvore debaixo
-dela.
+**3.2 base**: a análise de erosão de que uma rota, um riser, uma vazão de areia pela sonda ou uma gestão de areia
+dependem; a análise que depende aparece na árvore debaixo da base.
 
 **3.3 caso**: as entradas de uma análise de erosão (o componente, o escoamento, a areia, o material).
 
@@ -115,8 +122,8 @@ do programa funciona igual.
 ## 5 Projeto de exemplo
 
 O arquivo [`docs/manual/exemplos/projeto_exemplo.json`](../exemplos/projeto_exemplo.json) tem uma análise de cada
-tipo. Abra-o em **Arquivo → Abrir…** (*File → Open…*); as análises chegam **Não calculadas**: selecione cada uma na
-árvore e aperte **Recalcular** (F5) — ou selecione a rota e o riser, que calculam antes a base deles. A Figura 1
+tipo e as bases delas. Abra-o em **Arquivo → Abrir…** (*File → Open…*); as análises chegam **Não calculadas**:
+selecione cada uma na árvore e aperte **Recalcular** (F5) — uma análise com base calcula antes a base dela. A Figura 1
 mostra a janela principal com o exemplo aberto, e a Tabela 1 dá as análises e os resultados.
 
 ![Figura 1 — A janela principal com o projeto de exemplo](../capturas/pt/janela_principal.png)
@@ -130,6 +137,11 @@ Tabela 1 — As análises do projeto de exemplo
 | **Erosão 2 — Duto flexível (carcaça intertravada)** | D = 0.15 m, MBR = 2.0 m, fita de 1.0 mm, o resto como o padrão da janela | E_L,m = 0.004 mm/ton (0.004133653121347108); E_L,y = 4.134e-04 mm/ano (0.00041336531213471083) |
 | **Riser flexível 1** | catenária estática com h = 1500 m, θ = 8°, Δs = 50 m, sobre a Erosão 2, seção da família II | o raio da conta é o MBR de projeto (o padrão): E_L,y = 4.134e-04 mm/ano, igual à base; menor raio do perfil 242.511 m no TDP |
 | **Abertura mínima de choke 1** | P1 = 100 bara, P2 = 40 bara, ρ1,m = 300 kg/m³, ρ2,m = 200 kg/m³, 0.05 g/s | V_c = 219.089 m/s (219.08902300206645); abertura mínima de 20 % do Cv máximo da gaiola |
+| **Erosão 3 — Sonda intrusiva de erosão** | uma sonda a 45° na mesma linha da Erosão 1 (o tubo, o escoamento, a areia e o material dela) | E_L,m = 0.012 mm/ton (0.01158637652902628) |
+| **Areia pela sonda 1** | a perda medida de 0.01 mm/ano na sonda da Erosão 3 | areia deduzida de 0.863 ton/ano (0.8630826017908121) |
+| **Gestão de areia 1** | sobre a Erosão 1: 3 mm de sobre-espessura em 25 anos; 2 m³ de areia aceitos a cada 0.5 ano | areia aceitável de 6.424 ton/ano (6.424242424242424): quem limita é a capacidade de tratar a areia |
+| **Ensaio de material 1** | três velocidades de ensaio, 20, 50 e 200 m/s, com perdas de exemplo | n = 2.475 (2.4747127470988723); K = 1.860e-09 (1.8601132440706026e-09) |
+| **Diagnóstico de choke 1** | dois sintomas: passa vazão com o choke fechado e a vazão é maior que a calculada | quatro causas explicam os dois sintomas; uma explica um só |
 
 O exemplo da curva bate com o que a referência de cálculo imprime (0.014 mm/ton e 0.0014 mm/ano): com 3 casas a perda
 anual aparece como 0.001; em **Exibir → Casas decimais → 4** ela aparece como 0.0014. A tabela completa dos
@@ -138,15 +150,19 @@ intermediários (α, A, β, γ, G, F(α), U_p…) e a conferência estão no
 
 As espessuras da seção do riser (carcaça 7.0 mm, barreira de pressão interna 8.0 mm, cada armadura de tração 5.0 mm,
 capa externa 10.0 mm) são números de exemplo, digitados como o usuário digitaria: nenhuma espessura vem da
-especificação de dutos flexíveis, e a seção é só desenho.
+especificação de dutos flexíveis, e a seção é só desenho. Também são números de exemplo a perda medida pela sonda, a
+sobre-espessura, a vida, o volume de areia e o nível de risco da gestão, e as perdas do ensaio de material (de nenhum
+material real).
 
 ## 6 Janela principal
 
 - **Menus**: **Arquivo** (*File*: **Novo**, **Abrir…**, **Salvar**, **Salvar como…**, **Sair**) · **Editar**
   (*Edit*: as ações sobre a análise selecionada — abaixo) · **Exibir** (*View*: mostra e esconde os painéis;
   **Idioma** e **Casas decimais**, Seção 9) · **Ferramentas** (*Tools*: **Nova análise de erosão…**, **Nova
-  análise de abertura mínima de choke…**, **Nova análise de rota…**, **Nova análise de riser flexível…** e a
-  **Janela de exemplo…**, a janela-modelo da forma das janelas do programa, para quem o desenvolve) · **Ajuda**
+  análise de abertura mínima de choke…**, **Nova análise de rota…**, **Nova análise de riser flexível…**, **Nova
+  análise de ensaio de material (K e n)…**, **Nova análise de vazão de areia pela sonda…**, **Nova análise de gestão
+  de areia…**, **Nova análise de diagnóstico de falha de choke…** e a **Janela de exemplo…**, a janela-modelo da
+  forma das janelas do programa, para quem o desenvolve) · **Ajuda**
   (*Help*: **Manual do usuário** e **Manual técnico** abrem o PDF do manual na língua da tela, no leitor de PDF do
   sistema — a tela em espanhol abre o manual em inglês; **Sobre**). A barra de ferramentas repete Novo, Abrir, Salvar e Salvar como, com ícones (passe o mouse
   para ver o nome). O título da janela mostra o nome do projeto; um **\*** depois do nome quer dizer que há
@@ -169,7 +185,9 @@ especificação de dutos flexíveis, e a seção é só desenho.
   os botões **Editar entradas…** e **Recalcular**. Selecionada a raiz, mostra o projeto (nome, arquivo, unidades,
   número de análises). Numa configuração nova o painel abre estreito: arraste a borda dele para ver os valores
   inteiros (a largura que você deixar volta na próxima abertura).
-- **Centro**, sempre da análise selecionada: a aba **Modelo** (*Model*: o desenho — Seções 11, 13, 14 e 15), a aba
+- **Centro**, sempre da análise selecionada: a aba **Modelo** (*Model*: o desenho — Seções 11, 13, 14 e 15; a vazão
+  de areia pela sonda e a gestão de areia mostram o componente da base, e o ensaio de material e o diagnóstico de
+  choke não têm desenho, o que a aba diz), a aba
   **Resultados** (*Results*: escolha a variável em **Variável**; a tabela mostra os valores, selecionáveis para
   copiar; Figura 2) e a aba **Gráficos** (*Charts*: Seção 12).
 
@@ -198,6 +216,19 @@ proporção 1459 : 1091 (largura : altura): numa área de tela muito larga — d
 uma tela só — ela não nasce esticada. As caixas de escolha mostram sempre o item mais longo da lista inteiro, em
 qualquer língua.
 
+**As caixas numéricas** guardam o número INTEIRO que você digita: 0.25451234 entra com todos os algarismos, e a caixa
+passa a mostrar os que o campo não mostraria de costume. O decimal é o ponto, sem separador de milhar; a notação
+científica vale (2.545e-1). Só num sistema configurado com vírgula decimal, um número com uma vírgula e nenhum ponto
+também vale (0,2545). Um texto que não é um número, ou um número fora da faixa do campo, é **recusado**: ele fica na
+caixa, em vermelho, com o motivo na dica (passe o mouse), e nada entra na conta no lugar dele. As setas somam ou tiram o
+passo do campo. A roda do mouse só muda a caixa (ou a caixa de escolha) em que você clicou; por cima das outras, ela
+rola a página.
+
+**O OK** guarda as entradas e fecha a janela. Se uma caixa tem um número recusado, a janela fica aberta e leva você à
+caixa; se outra entrada não pode ser lida — uma célula de tabela que não é um número, ou uma velocidade do ensaio sem a
+perda —, a janela fica aberta e escreve o motivo acima dos botões. Nada do que você digitou se perde. O **Cancel**
+fecha sempre.
+
 ## 8 Arquivo do projeto
 
 O projeto salva-se em JSON (UTF-8), com a extensão `.json` (digitado só o nome no **Salvar como…**, a extensão entra
@@ -218,8 +249,10 @@ caso vira a primeira análise, o Mensagens avisa, e o arquivo no disco só muda 
 — e então não abre mais nas versões anteriores. **Abrir…** e **Salvar como…** começam na pasta do último projeto.
 
 O projeto de exemplo mostra o formato: cada análise tem `id` (16 caracteres no programa; o exemplo usa nomes
-legíveis, até 64 caracteres), `tipo` (`erosao`, `rota`, `riser`, `choke_abertura`), `nome` (vazio = o automático),
-`entradas` e `depende_de`.
+legíveis, até 64 caracteres), `tipo` (`erosao`, `rota`, `riser`, `choke_abertura`, `sonda_inversa`, `gestao_areia`,
+`ensaio_material`, `choke_diagnostico`), `nome` (vazio = o automático), `entradas` e `depende_de`. Uma versão
+anterior do programa, que não conhece os quatro últimos tipos, abre o arquivo e mostra essas análises como **Tipo
+desconhecido**, intactas.
 
 ## 9 Língua e casas decimais
 
@@ -233,8 +266,9 @@ Propriedades, o Mensagens, a legenda e as cotas dos desenhos, os textos abaixo d
 menor que a última casa (com 3 casas, abaixo de 0.001) sai em notação científica, por exemplo 4.134e-04. O valor
 EXATO não se perde: passe o mouse sobre o número (a dica), ou selecione e copie (Ctrl+C, ou o botão direito →
 **Copiar o valor exato**); o **Copiar** e o **Exportar…** do Mensagens também levam o exato. As contas e o arquivo do
-projeto guardam o número inteiro; as caixas onde você digita as entradas ficam como estão. O ponto decimal é sempre
-o ponto, nas três línguas (50.000 é cinquenta, com três casas; nunca cinquenta mil). Uma janela já aberta fica com
+projeto guardam o número inteiro; as caixas onde você digita as entradas não seguem esta escolha: mostram as casas do
+campo, ou todos os algarismos quando o número tem mais (Seção 7). O separador decimal que a tela escreve é sempre o
+ponto, nas três línguas (50.000 é cinquenta, com três casas; nunca cinquenta mil). Uma janela já aberta fica com
 as casas de quando abriu. A escolha volta na próxima abertura.
 
 ## 10 Análise de erosão
@@ -270,13 +304,14 @@ abas:
 **No exemplo**: a análise Erosão 1 é o exemplo da referência (Tabela 1). Mude a carga de areia para 0.2 ton/ano e
 aperte Calcular: a perda anual E_L,y dobra exatamente (0.0028791934621093572 mm/ano) e a perda por tonelada E_L,m não
 muda (ela é por tonelada de areia; o [manual técnico, 12.1](MANUAL_TECNICO.md#121-saídas-comuns-e-o-c_unit), mostra
-as duas saídas); a análise Rota 1, que depende dela, fica **Desatualizada** até o Recalcular.
+as duas saídas); a Rota 1 e a Gestão de areia 1, que dependem dela, ficam **Desatualizadas** até o Recalcular.
 
 ## 11 Aba Modelo: desenho do componente
 
 - Mostra o componente da análise de erosão selecionada, cotado com as entradas do caso (diâmetros, raio da curva,
   ângulos, altura do cordão de solda, dimensões da galeria de choke), sem precisar calcular. Sem caso, a aba diz
-  como criar um.
+  como criar um. Se as entradas guardadas da análise não podem ser lidas (um arquivo editado à mão, por exemplo), a
+  aba Modelo e a aba Gráficos dizem o motivo.
 - Os itens cotados estão em escala; os sem cota (comprimentos retos, por exemplo) são esquemáticos — a nota no pé da
   aba diz isso e o que cada desenho supõe (ex.: a curva é desenhada com 90° de deflexão, que o modelo da curva não
   usa; a galeria de choke é vista de cima).
@@ -289,7 +324,7 @@ as duas saídas); a análise Rota 1, que depende dela, fica **Desatualizada** at
   tamanho; depois da roda, do arraste do fundo ou de uma tecla que rola a vista, o seu zoom e o ponto do meio da
   vista ficam até o Ajustar à vista (ou até trocar de análise ou de desenho). Arrastar um texto ou uma linha de cota
   não conta. O zoom não vai ao arquivo.
-- **Exportar…** grava o desenho (Seção 17).
+- **Exportar…** grava o desenho (Seção 21).
 
 A Tabela 2 traz os nove desenhos, com os casos de exemplo do acervo de validação do programa.
 
@@ -310,7 +345,8 @@ Cada ponto de uma curva é o mesmo cálculo da janela de erosão, com todos os a
 Gráfico lista só os gráficos que funcionam com a análise selecionada na árvore: com uma análise de erosão (ou
 nenhuma), os quatro abaixo; com uma rota, as barras por componente e os ensaios de validação (Seção 14); com um
 riser, os seus dois, os três de caso e os ensaios de validação (Seção 15); com uma abertura de choke, os seus dois e
-os ensaios de validação (Seção 13).
+os ensaios de validação (Seção 13); com uma vazão de areia pela sonda, uma gestão de areia ou um ensaio de material, o
+seu e os ensaios de validação (Seções 16 a 18); com um diagnóstico de choke, só os ensaios de validação.
 
 ![Figura 4 — A aba Gráficos com a sensibilidade da Erosão 1](../capturas/pt/janela_principal_graficos.png)
 
@@ -346,7 +382,7 @@ os ensaios de validação (Seção 13).
 
   ![Figura 8 — Os ensaios de validação](../figuras/pt/grafico_validacao.svg)
 
-- A barra do gráfico volta a vista, aproxima, move e **exporta** (Seção 17).
+- A barra do gráfico volta a vista, aproxima, move e **exporta** (Seção 21).
 - Os controles que você muda (a entrada variada, a saída, a faixa, o número de pontos, a espessura admissível e o
   período) ficam guardados com a análise selecionada e vão ao arquivo do projeto (o \* do título mostra que há o que
   salvar): voltam ao selecionar a análise, depois de recalcular e ao abrir o projeto. Cada análise tem os seus; uma
@@ -359,7 +395,7 @@ os ensaios de validação (Seção 13).
 Abre-se em **Ferramentas → Nova análise de abertura mínima de choke…**. Uma orientação de exemplo para chokes de
 gaiola: a abertura mínima recomendada, em % do Cv máximo da gaiola, pela carga de areia e pela velocidade de
 estrangulamento. Cada cálculo é uma análise do projeto, como a de erosão. O método está no
-[manual técnico, Seção 13](MANUAL_TECNICO.md#13-abertura-mínima-de-choke). A Figura 9 mostra a janela com o exemplo,
+[manual técnico, 13.1](MANUAL_TECNICO.md#131-abertura-mínima-recomendada). A Figura 9 mostra a janela com o exemplo,
 depois do Calcular.
 
 ![Figura 9 — A janela Abertura mínima de choke com o exemplo, depois do Calcular](../capturas/pt/janela_choke.png)
@@ -427,7 +463,7 @@ mostram de perto a tabela dos nós e a dos resultados.
   sem separador de milhar. **Adicionar nó**, **Inserir nó** (acima do selecionado), **Remover nó**. **Inverter o
   sentido** inverte a ordem dos nós: a entrada vira a saída; as coordenadas, o componente e o R de cada nó vão
   juntos, como digitados.
-- **Importar CSV…**: Seção 16.
+- **Importar CSV…**: Seção 20.
 - **Calcular** calcula cada componente pelo mesmo cálculo da janela de erosão, com todos os algarismos: o tubo reto
   de cada trecho e o componente de cada nó. A tabela (Figura 16) mostra a perda por tonelada e a anual de cada item;
   o texto embaixo diz o item de maior perda anual (ou que tudo é zero, se a base não tem areia). Os avisos vão ao
@@ -501,7 +537,7 @@ nenhuma de flexível, a janela diz como criar. A Figura 20 mostra a janela com o
 - **Origem do perfil**: **Pontos (tabela ou arquivo CSV)** ou **Catenária estática**.
   - **Pontos**: x e y horizontais, z para cima, em metros, do topo para o fundo, pelo menos 3, dois seguidos nunca
     iguais. O raio em cada ponto interno é o do círculo que passa por ele e pelos dois vizinhos; o primeiro e o
-    último não têm raio; num trecho reto o raio é infinito (∞). **Importar CSV…**: Seção 16.
+    último não têm raio; num trecho reto o raio é infinito (∞). **Importar CSV…**: Seção 20.
   - **Catenária estática**: a **Altura do topo acima do fundo h**, o **Ângulo do topo com a vertical θ** (entre 0° e
     90°) e o **Espaçamento dos pontos ao longo do riser Δs**. O riser chega ao fundo plano tangente a ele no ponto de
     toque (TDP); o parâmetro a = h·sen θ/(1 − sen θ) é o menor raio, no TDP, e o raio em cada ponto é o exato da
@@ -568,7 +604,165 @@ nenhuma de flexível, a janela diz como criar. A Figura 20 mostra a janela com o
   raio local, a perda anual de cada ponto. **Propriedades**: a base, a origem do perfil e os números dela, o raio da
   conta, as camadas, o resumo, o menor raio do perfil e as saídas.
 
-## 16 Arquivos CSV
+## 16 Vazão de areia pela sonda
+
+Abre-se em **Ferramentas → Nova análise de vazão de areia pela sonda…**. A partir da perda de espessura que uma sonda
+intrusiva de erosão mediu, a análise deduz quanta areia passa na linha. Ela depende de UMA análise de erosão com o
+componente **Sonda intrusiva de erosão** (a **base**), debaixo da qual aparece na árvore. Uma análise de outro
+componente não serve; sem nenhuma de sonda, a janela diz como criar. O método está no
+[manual técnico, 12.7](MANUAL_TECNICO.md#127-sonda-intrusiva). A Figura 26 mostra a janela com o exemplo.
+
+![Figura 26 — A janela Vazão de areia pela sonda de erosão com o exemplo](../capturas/pt/janela_sonda_inversa.png)
+
+- **Base**: a análise de erosão da sonda. Dela vêm o tubo, o escoamento, a partícula, o material e o ângulo da sonda. A
+  carga de areia digitada na base não entra na conta: ela só se compara com a deduzida.
+- **Perda de espessura medida**: a leitura da sonda, em mm/ano. Zero dá areia zero.
+- **Calcular** mostra a areia deduzida em kg/s, g/s, ton/ano e ppmV (a concentração em volume, na vazão real da base).
+  A areia deduzida é a que, na análise base, dá exatamente a perda medida.
+- Com o escoamento abaixo de 5 m/s, um aviso diz que o resultado não deve ser usado: a distribuição da areia na seção do
+  tubo fica incerta. Os avisos da conta com a areia deduzida também aparecem no Mensagens.
+- **Modelo**: o desenho da sonda da base, com a nota que diz de qual análise ele é. **Resultados**: **Areia deduzida** (as
+  quatro unidades, a areia digitada na base e a razão entre as duas) e **Conferência: a base com a areia deduzida** (a
+  conta inteira da base com essa areia: a perda anual tem de ser a medida).
+- **Gráficos**: **Sonda: areia deduzida contra a velocidade** (Figura 27): a areia que daria a mesma perda medida em
+  outras velocidades, de 5 m/s ao dobro da velocidade da base (ou a 10 m/s, se a da base for menor que 5 m/s), com
+  todas as vazões da base na mesma proporção; o ponto de operação marcado e a menor velocidade para usar a sonda
+  tracejada. Cada ponto é a conta inteira, não uma lei aproximada.
+
+  ![Figura 27 — A areia deduzida contra a velocidade, da Areia pela sonda 1](../figuras/pt/grafico_sonda_curva.svg)
+
+- **No exemplo**: a sonda da Erosão 3 perde 0.01158637652902628 mm por tonelada de areia; a perda medida de
+  0.01 mm/ano dá 0.8630826017908121 ton/ano (0.027368169767592977 g/s), 8.631 vezes a areia digitada na base
+  (0.1 ton/ano).
+
+## 17 Gestão de areia
+
+Abre-se em **Ferramentas → Nova análise de gestão de areia…**. A análise diz quanta areia por ano a linha aceita, a
+**menor** de duas: a que gasta a sobre-espessura de erosão só no fim da vida restante e a que a instalação consegue
+tratar. Ela também dá a classe de serviço erosivo do escoamento e confere as respostas sobre o risco e as salvaguardas.
+Ela depende de UMA análise de erosão (a **base**): use a do componente mais crítico da linha. A sonda não serve de base.
+O método está no [manual técnico, 10.2](MANUAL_TECNICO.md#102-areia-aceitável-e-gestão-de-areia).
+
+A janela tem duas abas. Em **Areia aceitável** (Figura 28):
+
+![Figura 28 — A aba Areia aceitável da janela Gestão de areia com o exemplo](../capturas/pt/janela_gestao_areia.png)
+
+- **Base**: dela vêm a perda por tonelada de areia do componente, a velocidade do escoamento e a areia produzida hoje.
+- **Erosão aceitável**: a **Sobre-espessura de erosão** [mm] e a **Vida restante** [anos]. Uma sobre-espessura menor que
+  0.5 mm num componente de tubulação de aço dá um aviso. Numa carcaça de duto flexível ou numa galeria de choke, um
+  aviso diz que a sobre-espessura tem de vir do fabricante ou de um critério de integridade próprio.
+- **Capacidade de tratar a areia**: **Não informada** (só a erosão limita, e um aviso diz isso), **Volume por ano**
+  [m³/ano] ou **Volume acumulado entre remoções** (o volume aceito antes de remover [m³] e o intervalo entre remoções
+  [anos]). O volume é o da areia assentada no vaso, saturada de água; as densidades da areia saturada e da água
+  convertem o volume em massa de areia seca.
+- **Calcular** mostra a areia aceitável [ton/ano], o que limita (a erosão ou a capacidade), a areia da análise base e a
+  razão entre as duas; acima de 1, um aviso diz que a areia passa da aceitável.
+
+Em **Risco e salvaguardas** (Figura 29), o **Nível de risco** sem e com as salvaguardas (**Não avaliado**, **Baixo**,
+**Médio**, **Alto**) e as **Salvaguardas em uso**, uma marca para cada uma:
+
+![Figura 29 — A aba Risco e salvaguardas da janela Gestão de areia com o exemplo](../capturas/pt/janela_gestao_risco.png)
+
+- O nível de risco é a SUA avaliação: ele depende das consequências de uma falha e dos critérios da operação, que o
+  programa não conhece. O programa não calcula o risco.
+- Os avisos conferem se as respostas combinam: o risco com as salvaguardas maior que sem elas; o risco que baixa sem
+  nenhuma salvaguarda marcada; um risco médio ou alto (o que fazer); a classe de serviço mais severa sem a medição
+  contínua da erosão; e a areia produzida sem a medição contínua dela, que é a premissa da areia aceitável.
+
+As outras abas da janela principal:
+
+- **Modelo**: o desenho do componente da base, com a nota que diz de qual análise ele é.
+- **Resultados**: **Areia aceitável** (também a areia que cada limite aceita, a perda anual aceitável, a vida com a areia
+  da base, a velocidade, a classe de serviço erosivo e o potencial de erosão dela relativo à classe 1), **Capacidade** (o
+  volume por ano e a areia seca por volume assentado) e **Risco e salvaguardas**. Na redução, a velocidade da classe é a
+  de jusante, a maior das duas.
+- **Gráficos**: **Areia aceitável contra a velocidade** (Figura 30): a areia que a erosão aceita, de um quarto ao dobro
+  da velocidade da base, com todas as vazões na mesma proporção; a que a capacidade aceita, uma reta; os limites das
+  classes de serviço; e a areia da base no ponto de operação. A escala da areia é logarítmica.
+
+  ![Figura 30 — A areia aceitável contra a velocidade, da Gestão de areia 1](../figuras/pt/grafico_gestao_curva.svg)
+
+- **No exemplo**: os números, com todos os algarismos, estão na Tabela 4. A erosão aceitaria mais que a capacidade: quem
+  limita é a capacidade de tratar a areia, e a areia da base usa 1.6 % da aceitável. Nenhum aviso aparece: a areia
+  produzida tem a medição contínua marcada, e o risco com as salvaguardas é baixo.
+
+Tabela 4 — A Gestão de areia 1 (o valor exato)
+
+| Grandeza | Valor |
+|---|---|
+| perda anual aceitável: 3 mm em 25 anos | 0.12 mm/ano |
+| areia aceita pela erosão | 8.33566771939566 ton/ano |
+| volume de areia assentada: 2 m³ a cada 0.5 ano | 4.0 m³/ano |
+| areia seca por volume assentado | 1606.060606060606 kg/m³ |
+| areia aceita pela capacidade | 6.424242424242424 ton/ano |
+| areia aceitável | 6.424242424242424 ton/ano |
+| areia da base / aceitável | 0.015566037735849058 |
+| vida com a areia da base | 2083.916929848915 anos |
+
+## 18 Ensaio de material
+
+Abre-se em **Ferramentas → Nova análise de ensaio de material (K e n)…**. A análise ajusta a constante de erosão K e o
+expoente de velocidade n de um material a partir de um ensaio de erosão dele em várias velocidades de impacto. Ela não
+depende de outra análise. O método está no
+[manual técnico, Seção 14](MANUAL_TECNICO.md#14-parâmetros-de-erosão-por-ensaio). A Figura 31 mostra a janela com o
+exemplo.
+
+![Figura 31 — A janela Ensaio de material com o exemplo](../capturas/pt/janela_ensaio_material.png)
+
+- **Pontos do ensaio**: uma linha por velocidade, com a velocidade de impacto **U_p** [m/s] e a perda **E** [kg/kg], a
+  massa que o material perdeu dividida pela massa de areia que o atingiu (1 mg/g = 0.001 kg/kg), medida no ângulo em
+  que F(α) = 1. Os números só com ponto decimal, sem separador de milhar. **Adicionar velocidade**, **Inserir
+  velocidade** (acima da selecionada) e **Remover velocidade**. A ordem das linhas não muda a conta: o programa as põe
+  em ordem crescente. São precisas pelo menos duas velocidades distintas; com menos de três, um aviso.
+- **Comparação**: um material da biblioteca do programa, só para comparar.
+- **Calcular** mostra o n e o K ajustados e os da biblioteca. O ajuste **não muda** a biblioteca de materiais nem as
+  análises de erosão do projeto.
+- Os avisos: menos de três velocidades; um n zero ou negativo (a perda não cresce com a velocidade); e uma perda acima
+  de 1 kg/kg (a unidade dos dados é provavelmente outra).
+- **Resultados**: **Ajuste**, **Perda ajustada K·U_p^n**, **Perda medida / ajustada** (a dispersão do ensaio em volta da
+  curva), **Perda medida / material da biblioteca** e **Expoente entre velocidades vizinhas** (a média deles é o n).
+  **Modelo**: esta análise não tem desenho, e a aba diz isso.
+- **Gráficos**: **Ensaio: perda contra a velocidade de impacto** (Figura 32), em escala log-log: os pontos do ensaio, a
+  curva ajustada e a do material da biblioteca, entre a menor e a maior velocidade do ensaio.
+
+  ![Figura 32 — A perda contra a velocidade de impacto, do Ensaio de material 1](../figuras/pt/grafico_ensaio_curva.svg)
+
+- **No exemplo**: n = 2.4747127470988723 e K = 1.8601132440706026e-09 (m/s)^−n; os três pontos estão na Tabela 5. O
+  expoente entre 20 e 50 m/s é 2.440157518479031 e, entre 50 e 200 m/s, 2.5092679757187137: a média dos dois é o n.
+
+Tabela 5 — Os pontos do Ensaio de material 1 (o valor exato)
+
+| U_p [m/s] | E medida [kg/kg] | E ajustada [kg/kg] | medida / ajustada |
+|---|---|---|---|
+| 20 | 3.1e-06 | 3.0847139649679174e-06 | 1.004955414085611 |
+| 50 | 2.9e-05 | 2.9785309116141284e-05 | 0.9736343472857998 |
+| 200 | 0.00094 | 0.0009202962379367803 | 1.0214102386285895 |
+
+## 19 Diagnóstico de falha de choke
+
+Abre-se em **Ferramentas → Nova análise de diagnóstico de falha de choke…**. Você marca o que observou no choke, e a
+análise lista as causas que explicam pelo menos um dos sintomas marcados, com as origens típicas de cada uma. Ela não
+depende de outra análise. O método está no
+[manual técnico, 13.2](MANUAL_TECNICO.md#132-diagnóstico-de-falha). A Figura 33 mostra a janela com o exemplo.
+
+![Figura 33 — A janela Diagnóstico de falha de choke com o exemplo](../capturas/pt/janela_choke_diagnostico.png)
+
+- **O que foi observado**: seis sintomas — o choke não chega a abrir por completo; não chega a fechar; passa vazão com o
+  choke fechado; a vazão é menor, ou maior, que a calculada para a queda de pressão; há vazamento para fora. Marque pelo
+  menos um. Vazão menor e maior marcadas juntas dão um aviso: são sintomas opostos.
+- **Calcular** lista as causas, a que explica mais sintomas primeiro. «Só como possível» quer dizer que a tabela de
+  orientação dá aquele sintoma como possível, não como certo, para aquela causa. É uma leitura de uma tabela de
+  orientação, **não uma probabilidade**: confirme a causa com a inspeção do choke.
+- **Resultados**: **Causas** e, para cada causa, o que ela **Explica**, o que **Não explica**, o que ainda se pode
+  conferir (**Confira também**: os sintomas dela que você não marcou) e as **Origens típicas**. Quando nenhuma causa
+  explica sozinha todos os sintomas, um aviso diz que pode haver mais de uma falha.
+- **Modelo** e **Gráficos**: esta análise não tem desenho nem gráfico próprio, e as abas dizem isso.
+- **No exemplo**, com vazão com o choke fechado e vazão maior que a calculada: o colapso da gaiola, a erosão da ponta do
+  obturador ou da sede e a fratura frágil explicam os dois sintomas; a erosão dos furos da gaiola também, um deles só
+  como possível; o dano nas vedações móveis explica um. O que separa as quatro primeiras é o que ainda se pode conferir:
+  com vazamento para fora, a erosão da sede; se o choke também não abre ou não fecha, o colapso ou a fratura.
+
+## 20 Arquivos CSV
 
 Dois lugares leem CSV; nos dois, o separador é `;`, tabulação ou `,`, o ponto é o decimal, sem separador de milhar, e
 a linha errada é dita pelo número dela no arquivo.
@@ -590,7 +784,7 @@ a linha errada é dita pelo número dela no arquivo.
 - **Riser por pontos** (**Importar CSV…** na janela do riser): o cabeçalho `x, y, z` em qualquer ordem; outra
   coluna recusa o arquivo. Os pontos vão do topo para o fundo, em metros, z para cima.
 
-## 17 Exportação de desenhos, gráficos e mensagens
+## 21 Exportação de desenhos, gráficos e mensagens
 
 - **Desenho 2D** (aba Modelo, **Exportar…**): PNG (2400 px no lado maior), SVG ou PDF (A4 paisagem). Os textos e as
   setas das cotas saem no tamanho que têm na tela, em proporção ao desenho, e nenhum texto fica cortado na borda; no
@@ -618,8 +812,24 @@ Tabela A.1 — Os avisos e os erros da tela, pela chave
 | `aviso.choke_exemplo` | A orientação de abertura do choke é um exemplo; ajuste-a às recomendações do fabricante do choke. |
 | `aviso.choke_incerteza` | O modelo da galeria de choke não é mais preciso que um fator ±{fator!r} na taxa de erosão prevista. |
 | `aviso.choke_vc_fora` | Velocidade de estrangulamento {valor!r} m/s acima da tabela de orientação ({maximo!r} m/s). |
+| `aviso.diagnostico.nenhuma_explica_todos` | Nenhuma causa explica sozinha todos os sintomas marcados: pode haver mais de uma falha. |
+| `aviso.diagnostico.vazoes_opostas` | Vazão menor e vazão maior que a calculada estão marcadas juntas: são sintomas opostos. Confira se são da mesma abertura e da mesma época. |
+| `aviso.ensaio.n_nao_positivo` | O expoente ajustado é n = {n!r}: a perda não cresce com a velocidade. Confira os dados do ensaio. |
+| `aviso.ensaio.perda_alta` | A maior perda é {valor!r} kg/kg, acima de {maximo!r} kg/kg: o material perdeu mais massa que a areia que o atingiu. Confira a unidade dos dados (1 mg/g = 0.001 kg/kg). |
+| `aviso.ensaio.poucas_velocidades` | O ajuste usa {n} velocidades de impacto; o recomendado é pelo menos {minimo}. |
 | `aviso.flexivel_r_maximo` | Raio de curvatura de {valor!r} diâmetros acima de {maximo!r}: o modelo de curva não se aplica ao duto flexível. |
 | `aviso.fora_tabela_4_1` | O parâmetro {param} ({valor!r} {unidade}) está fora da faixa de aplicação do modelo [{minimo!r}, {maximo!r}] {unidade}. |
+| `aviso.gestao.acima` | A areia da análise base, {atual!r} ton/ano, passa da aceitável, {aceitavel!r} ton/ano. |
+| `aviso.gestao.acima_das_classes` | A velocidade de {valor!r} m/s passa da última classe de serviço erosivo ({maximo!r} m/s). |
+| `aviso.gestao.areia_sem_monitoramento` | A areia aceitável só vale se a areia produzida for medida de forma contínua, e esta salvaguarda não está marcada. |
+| `aviso.gestao.classe_sem_monitoramento` | Nesta classe de serviço erosivo a erosão tem de ser medida de forma contínua, e esta salvaguarda não está marcada. |
+| `aviso.gestao.e_adm_pequena` | A sobre-espessura de erosão de {valor!r} mm é menor que {minimo!r} mm, a menor recomendada para tubulação de aço (a medida de espessura não é mais precisa que isso). |
+| `aviso.gestao.fabricante` | A sobre-espessura de erosão do componente {componente} tem de vir do fabricante ou de um critério de integridade próprio. |
+| `aviso.gestao.reducao_sem_salvaguarda` | O nível de risco baixa com as salvaguardas, mas nenhuma está marcada. |
+| `aviso.gestao.risco_alto` | Risco alto: o sistema não deve operar assim sem mudar o projeto ou os procedimentos, ou sem mais salvaguardas. |
+| `aviso.gestao.risco_incoerente` | O nível de risco com as salvaguardas está maior que o sem elas: confira as respostas. |
+| `aviso.gestao.risco_medio` | Risco médio: avalie mais medição ou mais salvaguardas, até onde for razoável. |
+| `aviso.gestao.sem_capacidade` | A capacidade de tratar a areia não foi informada: só a erosão limita a areia aceitável. |
 | `aviso.modelo_so_aco` | Este modelo foi estabelecido para aço; o material «{material}» está fora da base dele. |
 | `aviso.reducao_angulo` | O ângulo da redução {valor!r}° está fora da faixa de validade do modelo [{minimo!r}, {maximo!r}]°. |
 | `aviso.riser.catenaria_estatica` | Catenária estática: sem rigidez à flexão, sem corrente, sem movimento da unidade, sem dinâmica, fundo plano. É um perfil de referência, não uma análise global. |
@@ -654,11 +864,15 @@ Tabela A.1 — Os avisos e os erros da tela, pela chave
 | `erro.agente_sem_dado_para_material` | Não há orientação para {agente} sobre {material}: a prática recomendada só a dá para aço. |
 | `erro.analise.campo_faltando` | Falta a entrada "{campo}". |
 | `erro.analise.entradas` | As entradas guardadas têm o tipo errado ({tipo}). |
+| `erro.analise.opcao` | A entrada "{campo}" tem um valor desconhecido ("{valor}"). |
+| `erro.analise.opcao_repetida` | A entrada "{campo}" tem um valor repetido. |
 | `erro.base.nao_calculada` | A análise de erosão base não está calculada: recalcule-a (ou corrija as entradas dela). |
 | `erro.base.sem_base` | Escolha a análise de erosão base. |
 | `erro.base.tipo` | A base tem de ser uma análise de erosão do projeto. |
 | `erro.base.uma_so` | A análise tem de depender de exatamente uma análise base (depende de {n}). |
 | `erro.black_oil_sem_oleo` | O modelo black oil precisa de óleo (corte de água abaixo de 1). |
+| `erro.caixa.faixa` | {campo} "{texto}" está fora da faixa que o campo aceita, de {minimo} a {maximo}. |
+| `erro.caixa.numero` | {campo} "{texto}" não é um número (use ponto decimal, sem separador de milhar). |
 | `erro.caso_chave_desconhecida` | Campo(s) desconhecido(s) no caso: {chaves}. |
 | `erro.catenaria.altura` | A altura do topo acima do fundo tem de ser maior que zero (veio {valor!r} m). |
 | `erro.catenaria.angulo` | O ângulo do topo com a vertical tem de estar entre 0° e 90°, sem os dois (veio {valor!r}°). |
@@ -671,11 +885,16 @@ Tabela A.1 — Os avisos e os erros da tela, pela chave
 | `erro.csv.componente` | Linha {linha}: componente desconhecido "{texto}". |
 | `erro.csv.numero` | Linha {linha}: {coluna} "{texto}" não é um número (use ponto decimal, sem separador de milhar). |
 | `erro.csv.vazio` | O arquivo está vazio. |
+| `erro.diagnostico.sem_sintoma` | Marque pelo menos um sintoma. |
+| `erro.ensaio.celula` | Linha {linha}: {campo} "{texto}" não é um número (use ponto decimal, sem separador de milhar). |
+| `erro.ensaio_expoente` | As velocidades do ensaio estão próximas demais para a diferença entre as perdas: o expoente n sai fora do que se pode calcular. Use velocidades mais espaçadas. |
 | `erro.ensaio_poucos` | Dados de ensaio: são precisas pelo menos 2 velocidades (recebidas {n}). |
 | `erro.ensaio_tamanhos` | Dados de ensaio: {n_u} velocidades para {n_e} perdas. |
 | `erro.ensaio_velocidades_repetidas` | Dados de ensaio: as velocidades têm de ser distintas. |
 | `erro.falta_propriedade` | A propriedade {nome} é obrigatória para uma fase que escoa. |
 | `erro.fora_do_dominio` | {nome} = {valor} está fora de [{minimo}, {maximo}]. |
+| `erro.gestao.base_componente` | A análise base é do componente {componente}, que não serve de base à gestão de areia: escolha um componente da linha. |
+| `erro.gestao.densidades` | A densidade da areia saturada ({saturada!r} kg/m³) tem de ficar entre a da água ({agua!r} kg/m³) e a do grão ({areia!r} kg/m³). |
 | `erro.gf_carcaca_minimo` | O fator da carcaça tem de ser pelo menos {minimo!r} (recebido {valor}). |
 | `erro.gf_menor_que_um` | O fator de geometria tem de ser pelo menos 1 (recebido {valor}). |
 | `erro.gf_sem_valor` | O fator de geometria informado precisa de um valor. |
@@ -739,3 +958,4 @@ Tabela A.1 — Os avisos e os erros da tela, pela chave
 | `erro.sensibilidade_campo_vazio` | A entrada {campo} não tem valor neste caso. |
 | `erro.sensibilidade_faixa` | O início da faixa ({inicio}) tem de ser menor que o fim ({fim}). |
 | `erro.sensibilidade_pontos` | O número de pontos tem de estar entre {minimo} e {maximo} (recebido {n}). |
+| `erro.sonda_inversa.base_componente` | A análise base é do componente {componente}: esta análise precisa de uma análise de erosão de sonda intrusiva. |

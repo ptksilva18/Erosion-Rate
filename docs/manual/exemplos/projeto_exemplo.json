@@ -215,6 +215,132 @@
       "id": "exemplo-5-choke",
       "nome": "",
       "tipo": "choke_abertura"
+    },
+    {
+      "depende_de": [],
+      "entradas": {
+        "agente": "quartzo",
+        "alfa_reducao": 30.0,
+        "alfa_solda": null,
+        "alfa_sonda": 45.0,
+        "arranjo": "isolado",
+        "carga_areia": 0.1,
+        "componente": "sonda",
+        "d": 0.1,
+        "d2": 0.05,
+        "d_p_um": 250.0,
+        "f_conservador": false,
+        "folga": 0.02,
+        "fracao_toleravel": 0.1,
+        "gf_carcaca": 2.0,
+        "gf_valor": null,
+        "gor": 100.0,
+        "h_galeria": 0.1,
+        "h_solda": 0.002,
+        "m_g": 0.0,
+        "m_l": 0.0,
+        "massa_total_ton": null,
+        "material": "aco_carbono",
+        "mbr": 1.0,
+        "modo_fluido": "velocidades",
+        "mu_g": 1.5e-05,
+        "mu_g_bo": 1.5e-05,
+        "mu_l": 0.001,
+        "mu_o": 0.001,
+        "mu_w": 0.001,
+        "mw": 20.0,
+        "p_bara": 50.0,
+        "q_o": 1000.0,
+        "r": 1.5,
+        "r_galeria": 0.1,
+        "rho_g": 100.0,
+        "rho_l": 800.0,
+        "rho_o": 800.0,
+        "rho_p": null,
+        "rho_w": 1000.0,
+        "t_c": 60.0,
+        "t_fita_mm": null,
+        "unidade_areia": "ton_ano",
+        "v_gs": 10.0,
+        "v_ls": 5.0,
+        "wc": 0.0,
+        "z": 0.9
+      },
+      "id": "exemplo-6-sonda",
+      "nome": "",
+      "tipo": "erosao"
+    },
+    {
+      "depende_de": [
+        "exemplo-6-sonda"
+      ],
+      "entradas": {
+        "e_medida_mm_ano": 0.01
+      },
+      "id": "exemplo-7-areia-pela-sonda",
+      "nome": "",
+      "tipo": "sonda_inversa"
+    },
+    {
+      "depende_de": [
+        "exemplo-1-curva"
+      ],
+      "entradas": {
+        "capacidade": "por_acumulo",
+        "e_adm_mm": 3.0,
+        "intervalo_anos": 0.5,
+        "rho_agua": 1000.0,
+        "rho_saturada": 2000.0,
+        "risco_com": "baixo",
+        "risco_sem": "alto",
+        "salvaguardas": [
+          "monitor_areia",
+          "modelo_erosao",
+          "controle_velocidade",
+          "inspecao"
+        ],
+        "vida_anos": 25.0,
+        "volume_acumulo_m3": 2.0,
+        "volume_ano_m3": 1.0
+      },
+      "id": "exemplo-8-gestao-de-areia",
+      "nome": "",
+      "tipo": "gestao_areia"
+    },
+    {
+      "depende_de": [],
+      "entradas": {
+        "material": "aco_carbono",
+        "pontos": [
+          {
+            "e": 3.1e-06,
+            "u_p": 20.0
+          },
+          {
+            "e": 2.9e-05,
+            "u_p": 50.0
+          },
+          {
+            "e": 0.00094,
+            "u_p": 200.0
+          }
+        ]
+      },
+      "id": "exemplo-9-ensaio-de-material",
+      "nome": "",
+      "tipo": "ensaio_material"
+    },
+    {
+      "depende_de": [],
+      "entradas": {
+        "sintomas": [
+          "vazao_fechado",
+          "vazao_maior"
+        ]
+      },
+      "id": "exemplo-10-diagnostico-de-choke",
+      "nome": "",
+      "tipo": "choke_diagnostico"
     }
   ],
   "dados": {},

@@ -182,7 +182,7 @@ def test_apendice_das_mensagens_e_o_gerado(arquivo: Path):
     assert atual == script.bloco_mensagens(arquivo.parent.name), (
         "o apêndice das mensagens não é o dos textos da tela: rode "
         f"`python scripts/manual_figuras.py mensagens --lingua {arquivo.parent.name}`")
-    textos = importlib.import_module(f"idiomas.{arquivo.parent.name}").TEXTOS
+    textos = importlib.import_module("idiomas").TEXTOS[arquivo.parent.name]
     chaves = [c for c in textos if c.startswith(script.PREFIXOS_MENSAGEM)]
     assert len(chaves) > 50 and all(f"`{c}`" in atual for c in chaves)
 

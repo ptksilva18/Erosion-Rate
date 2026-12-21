@@ -1,6 +1,6 @@
 # Erosion Rate — Technical manual
 
-Edition 1 — 2026-12-20
+Edition 2 — 2026-12-21
 
 ## Contents
 
@@ -18,7 +18,7 @@ Edition 1 — 2026-12-20
 - [10 Sand](#10-sand)
 - [11 Range of application](#11-range-of-application)
 - [12 Components](#12-components)
-- [13 Minimum choke opening](#13-minimum-choke-opening)
+- [13 Choke: minimum opening and failure diagnosis](#13-choke-minimum-opening-and-failure-diagnosis)
 - [14 Erosion parameters from tests](#14-erosion-parameters-from-tests)
 - [15 Route](#15-route)
 - [16 Flexible riser](#16-flexible-riser)
@@ -38,9 +38,17 @@ piping components according to DNV-RP-O501. It is kept in the same repository as
 documentation commit that changes a calculation or a method. The user manual says what the screen shows; this one
 says how each number is calculated.
 
-This first edition is the English version of the second edition of the Portuguese technical manual (2026-12-20), with
-the same organization (ISO/IEC Directives, Part 2; D-2026-12-20-1 and D-2026-12-20-2): the same clauses, the same
-figures, tables and formulas with the same numbers, and the screen names in English.
+This second edition cancels and replaces the first edition (2026-12-20). It is the English version of the third edition
+of the Portuguese technical manual (2026-12-21), with the same organization (ISO/IEC Directives, Part 2;
+D-2026-12-20-1 and D-2026-12-20-2): the same clauses, the same figures, tables and formulas with the same numbers, and
+the screen names in English. The changes from the previous edition are:
+
+- the acceptable sand and the sand management (see 10.2), from section 2 of the standard;
+- the choke failure diagnosis (see 13.2), from Table 4-4 of the standard;
+- the analysis of the sand rate from the probe (see 12.7) and that of the material test (Clause 14), which existed only
+  in the code before;
+- the reading of the numbers the user types (see 19.6);
+- the analysis chain with the eight types (Clause 17).
 
 Erosion Rate is an independent project; it is not affiliated with, nor endorsed by, DNV or API.
 
@@ -93,10 +101,11 @@ code», 2026-12-19):
 This manual specifies the equations and the mathematical methods that Erosion Rate uses, in the order of DNV-RP-O501,
 each with the section and the equation number in the standard, the code module that calculates it and the test that
 redoes it by hand: the erosion response, the materials and the agents, the geometry factor, the flow, the sand, the
-range of application, the component models (DNV-RP-O501, 4.5 to 4.12), the minimum choke opening and the erosion
-parameters from tests; and the methods that do not come from the standard: the route, the flexible riser, the
-analysis chain, the case charts, the drawings and the 3D view. Clause 20 compares the program with the validation
-cases of the standard, and Clause 22 says what the program does not do.
+range of application, the component models (DNV-RP-O501, 4.5 to 4.12), the acceptable sand and the sand management, the
+minimum choke opening and the choke failure diagnosis, and the erosion parameters from tests; and the methods that do
+not come from the standard: the route, the flexible riser, the analysis chain, the case charts, the drawings and the 3D
+view. Clause 20 compares the program with the validation cases of the standard, and Clause 22 says what the program does
+not do.
 
 The manual does not describe the use of the screen (that is the user manual) nor the erosion by CFD (DNV-RP-O501,
 Appendix C), which comes with the CFD phase.
@@ -107,7 +116,7 @@ The following documents are referred to in the text in such a way that some or a
 requirements of this manual. For dated references, only the edition cited applies.
 
 - DNV-RP-O501, *Managing sand production and erosion*. DNV, edition August 2015, amended September 2021.
-  Sections 3, 4 and 5, Appendices B.10 and E. (Licensed document; not distributed here.)
+  Sections 2, 3, 4 and 5, Appendices B.10 and E. (Licensed document; not distributed here.)
 - API RP 17B, *Recommended Practice for Flexible Pipe*. American Petroleum Institute, 5th edition, May 2014.
   Cited: API RP 17B, 4.3.4; API RP 17B, Tables 1 and 2; API RP 17B, Figure 6. (Licensed document; not distributed
   here.)
@@ -126,7 +135,8 @@ of the standard (D-2026-12-18-2).
 **3.1.3 analysis**: a calculation kept in the project, with the type, the name, the inputs and the dependencies
 (Clause 17).
 
-**3.1.4 base**: the erosion analysis on which a route or a riser depends.
+**3.1.4 base**: the erosion analysis on which a route, a riser, a sand rate from the probe or a sand management
+depends.
 
 **3.1.5 warning**: the message of a value outside the range of application of the standard; the calculation goes
 on.
@@ -389,6 +399,8 @@ The test checks that these phases, taken to Eq. (9.3), give back the $\rho_m$ an
 
 ## 10 Sand
 
+### 10.1 Sand load
+
 Reference: DNV-RP-O501, 4.4.3.
 
 $$m_p = m_m\cdot ppmW\cdot10^{-6} \qquad \text{[Eq. 4.19]} \qquad\qquad
@@ -403,6 +415,57 @@ at the condition at which the actual flow rate was calculated. The concentration
 $ppmV = \frac{m_p}{\rho_p\,Q_m}\cdot10^{6}$ (Eq. 4.20 inverted, `ppmv_equivalente`), is checked against the
 concentration limit of Table 4-1 in every calculation. The total mass $M_p$, when given (in tonnes), gives the
 accumulated loss $E$.
+
+### 10.2 Acceptable sand and sand management
+
+Reference: DNV-RP-O501, 2.4, 2.6, 2.7 and 2.8; D-2026-12-21-3.
+
+The «sand management» analysis (`core/dnv/gestao_areia.py`) starts from an erosion analysis, the base, and gives the sand
+that the line accepts per year, the **smaller** of two.
+
+**By erosion** (DNV-RP-O501, 2.6.1): the rate that uses up the erosion allowance $e_{allow}$ [mm] only at the end of the
+remaining life $t$ [year]. With the $E_{L,m}$ of the component of the base,
+
+$$E_{allow} = \frac{e_{allow}}{t}\ \text{[mm/year]},\qquad m_{ero} = \frac{E_{allow}}{E_{L,m}}\ \text{[ton/year]}. \tag{10.3}$$
+
+With $E_{L,m} = 0$ erosion is not a limit. An $e_{allow}$ smaller than the minimum of DNV-RP-O501, 2.6.1, for steel piping
+(`E_ADM_MINIMA_MM`) gives the warning `aviso.gestao.e_adm_pequena`.
+
+**By the sand handling capacity** (DNV-RP-O501, 2.6.2), given as the volume $V$ of settled sand, saturated with water, per
+year: the annual volume, or the volume accepted between two removals divided by the interval between them. The mass that
+enters $E_{L,m}$ is that of the **dry** sand. With $\varphi$ the solid fraction of the bed,
+$\rho_{sat} = \varphi\,\rho_p + (1 - \varphi)\,\rho_w$, so
+
+$$\rho_{dry} = \varphi\,\rho_p = \rho_p\,\frac{\rho_{sat} - \rho_w}{\rho_p - \rho_w}\ \text{[kg/m³]},\qquad
+m_{cap} = \frac{V\,\rho_{dry}}{1000}\ \text{[ton/year]}, \tag{10.4}$$
+
+with $\rho_w$ the density of the water and $\rho_w < \rho_{sat} < \rho_p$ (otherwise, refused). The default of $\rho_{sat}$
+on the screen is the one that DNV-RP-O501, 2.6.2, gives for saturated sand (`RHO_SATURADA_PADRAO`). The standard does not
+make this balance: using the saturated mass in place of the dry one would give an acceptable sand larger than the capacity
+allows.
+
+The acceptable sand and its use by the sand of the base, $m_{base}$ [ton/year]:
+
+$$m_{acc} = \min(m_{ero},\, m_{cap}),\qquad u = \frac{m_{base}}{m_{acc}}. \tag{10.5}$$
+
+With no capacity given, only erosion is the limit, and the warning `aviso.gestao.sem_capacidade` says so; $u > 1$ gives the
+warning `aviso.gestao.acima`.
+
+**The erosive service class** (DNV-RP-O501, 2.7.1, Table 2-1, `TABELA_2_1`) comes from the velocity of the mixture in the
+pipe. The readings: the bands of the table touch at their ends, and a velocity on the boundary belongs to the class
+**above**, the more severe one; above the last class the program says so, without extrapolating the potential; in the
+reducer, the velocity is the downstream one, $V_{m,2} = U_p$ (Eq. 4.52), the higher of the two.
+
+**The risk and the safeguards** (DNV-RP-O501, 2.7.2, Table 2-2, and 2.8; `core/dnv/salvaguardas.py`): the program **does
+not calculate** the risk, which depends on the consequences and on the operator's criteria. It keeps the level the user
+gives, without and with the selected safeguards, and checks whether the answers agree with each other and with the service
+class. The continuous measurement of the sand is the premise of the acceptable sand (DNV-RP-O501, 2.4): without it
+selected, and with sand in the base, there is a warning.
+
+**The chart against the velocity**, like that of the probe (see 12.7), redoes the whole calculation of the executor with
+**all** the flow rates of the base multiplied by the same factor (`core/dnv/escala_escoamento.py`): the mixture stays the
+same ($\rho_m$ and $\mu_m$ do not change, because the factor cancels in Eq. 4.9 and 4.10), and $V_m$ is proportional to
+the factor.
 
 ## 11 Range of application
 
@@ -596,9 +659,14 @@ $$m_p = \frac{E_{L,measured}}{E_{L,m}\,C'_{unit}},\qquad C'_{unit} = \frac{3600\
 
 with $E_{L,measured}$ in mm/year and $E_{L,m}$ in mm/ton (the printed «$3.15\cdot10^4$» is the rounded product,
 D-2026-12-17-2, reading 4). The standard warns that the inverse should not be used with $V_m < 5$ m/s; the program
-gives the warning `aviso.sonda_inversa_v_baixa`. The inverse is in the code
-(`core.dnv.componentes.sonda.vazao_areia_medida`, with its test), **still without a window**. Code:
-`core/dnv/componentes/sonda.py`.
+gives the warning `aviso.sonda_inversa_v_baixa`. Code: `core/dnv/componentes/sonda.py` (`vazao_areia_medida`).
+
+The «sand rate from the probe» analysis (`core/dnv/sonda_inversa.py`, D-2026-12-21-2) takes from an erosion analysis of
+the probe, the base, everything but the sand: from it comes $E_{L,m}$, and Eq. (12.36) gives $m_p$. **The closure**: the
+case of the base with the deduced $m_p$ goes back through the executor, and its $E_{L,y}$ has to be the measured loss; the
+warnings shown are those of that calculation (the concentration checked is that of the deduced sand, not that of the
+base). The chart against the velocity keeps the measured loss and redoes the calculation with all the flow rates of the
+base scaled (see 10.2), from 5 m/s upwards: below it, the inverse is not used.
 
 ### 12.8 Flexible pipe with interlock carcass
 
@@ -642,7 +710,9 @@ parameters of the bend model ($A_t$ by Eq. 4.32 with $D$ = the gap, $\gamma = d_
 4.7. The standard validates the model against CFD and a few full-scale tests and says it is not more accurate than a
 factor of $\pm3$: the result always carries the warning `aviso.choke_incerteza`.
 
-## 13 Minimum choke opening
+## 13 Choke: minimum opening and failure diagnosis
+
+### 13.1 Recommended minimum opening
 
 Reference: DNV-RP-O501, 4.12.3 and Figure 4-8.
 
@@ -674,6 +744,21 @@ is an example to be adjusted to the recommendations of the choke manufacturer: t
   In a real line $\rho_{2,m}$ changes with $P_2$: the curve is the equation with the numbers of the case, not a flow
   model.
 
+### 13.2 Failure diagnosis
+
+Reference: DNV-RP-O501, 4.12.4 and Table 4-4; D-2026-12-21-4.
+
+Table 4-4 is a matrix of failure modes and symptoms, with a certain mark or one in brackets, and the typical origins of
+each mode. The program (`core/dnv/choke_diagnostico.py`) keeps only the matrix, in keys; the texts of the screen are the
+program's own.
+
+With the set $S$ of the selected symptoms and the set $C_j$ of those that cause $j$ gives, the cause appears when
+$S \cap C_j \neq \varnothing$. The order: the largest number of explained symptoms, $\lvert S \cap C_j\rvert$; on a tie,
+the largest number of certain marks among them; on a tie, the order of the table. For each cause the program also says what
+it does not explain, $S \setminus C_j$, and what can still be checked, $C_j \setminus S$. The standard gives no
+frequencies: the order **is not** a probability, and the program does not make one up. A cell that the table of the
+standard leaves empty in the origins appears as not given.
+
 ## 14 Erosion parameters from tests
 
 Reference: DNV-RP-O501, Appendix B.10.
@@ -683,8 +768,20 @@ With $N$ test velocities $u_{p,i}$ (in order) and the loss measured at $F(\alpha
 $$n = \frac{1}{N - 1}\sum_{i=1}^{N-1}\frac{\ln\big[E_{90}(u_{p,i+1})/E_{90}(u_{p,i})\big]}{\ln\big[u_{p,i+1}/u_{p,i}\big]},
 \qquad K = \frac{1}{N}\sum_{i=1}^{N}\frac{E(u_{p,i})}{u_{p,i}^{\,n}}. \tag{14.1}$$
 
-It requires $N \ge 2$, distinct velocities and positive losses. Code: `core/dnv/ensaio_material.py` (`ajustar`), with
-its test; **still without a window**.
+It requires $N \ge 2$, distinct velocities and positive losses. Code: `core/dnv/ensaio_material.py` (`ajustar`).
+
+The «material test» analysis (`core/dnv/ensaio_ajuste.py`, D-2026-12-21-2) puts the typed velocities in ascending order,
+because $n$ is the mean of the slopes between **neighbouring** velocities, and gives, besides $K$ and $n$:
+
+- at each velocity, the fitted loss $K\,u_{p,i}^{\,n}$ and the ratio measured / fitted, the scatter of the test around the
+  power law (the standard gives no acceptance criterion, and the program does not make one up);
+- the local exponent between each pair of neighbouring velocities, the terms of the sum of Eq. (14.1);
+- the ratio measured / $K_{ref}\,u_{p,i}^{\,n_{ref}}$, with a material of the library (Table 3-2) chosen only for
+  comparison.
+
+There is a warning with fewer than three velocities (DNV-RP-O501, B.6, asks for at least three), with $n \le 0$ and with a
+loss above 1 kg/kg. The fitted $K$ and $n$ do not enter the erosion calculations by themselves: the library stays that of
+Table 3-2.
 
 ## 15 Route
 
@@ -818,21 +915,32 @@ mindmap
     type erosao`"]
       rota["`**Route**
       type rota`"]
+      gestao["`**Sand management**
+      type gestao_areia`"]
     flexivel["`**Flexible pipe erosion** (base)
     type erosao`"]
       riser["`**Flexible riser**
       type riser`"]
+    sonda["`**Probe erosion** (base)
+    type erosao`"]
+      inversa["`**Sand rate from the probe**
+      type sonda_inversa`"]
     choke["`**Minimum choke opening**
     type choke_abertura`"]
+    diagnostico["`**Choke failure diagnosis**
+    type choke_diagnostico`"]
+    ensaio["`**Material test**
+    type ensaio_material`"]
 ```
 
 Figure 2 — Analysis chain of the project
 
 Each calculation is an analysis (`core/analises.py`): the identifier, the type, the name, the inputs as the user left
 them and the dependencies. A registry of types says how to validate the inputs and how to calculate. The result does
-not go to the file: opening a project does not recalculate. A type with a base (the route, the riser) only calculates
-with the base **calculated**; «Recalculate» first calculates the ones above that are missing. The state of each
-analysis: not calculated, calculated, out of date, input error, calculation error, unknown type. The file
+not go to the file: opening a project does not recalculate. A type with a base (the route, the riser, the sand rate from
+the probe, the sand management) only calculates with the base **calculated**; «Recalculate» first calculates the ones
+above that are missing. The sand management accepts as base an erosion analysis of any component but the probe. The state
+of each analysis: not calculated, calculated, out of date, input error, calculation error, unknown type. The file
 (`core/projeto.py`, format 2) is UTF-8 JSON written atomically; the reading is strict (it refuses a repeated key, NaN,
 infinity, an unknown format).
 
@@ -950,6 +1058,12 @@ binary value); a non-zero value with $\lvert x\rvert < 10^{-N}$ goes in scientif
 mantissa, `f"{x:.Ne}"`; infinity and NaN as the `repr`; the decimal separator is always the point. «All digits» goes
 back to the `repr`. None of this changes a number of the domain.
 
+**The numbers the user types** (`gui/widgets/caixa_numerica.py`, D-2026-12-21-1): the text of the box becomes the float
+nearest to the decimal written, and the box keeps that whole float. It shows it with the decimal places of the field when
+they say it in full (the text, read back, is the same float) and with the `repr` when they do not; so the text of the box,
+read back, is always the value kept. A text that is not a number, or a number outside the range of the field, is refused:
+the calculation gets an error with the name of the field, never the previous value.
+
 ## 20 Validation
 
 Reference: DNV-RP-O501, 4.7 (the calculation example) and Appendix E.
@@ -1052,6 +1166,9 @@ Table 4 — The readings of the standard
 | 10 | Eq. 4.22 | as printed; the 0.9 % difference to Eq. 4.21 × annual load is in plain sight |
 | 11 | Table 5-2 | an agent that is not quartz with a target that is not steel: refused |
 
+The readings of section 2 of the standard (the boundaries of Table 2-1, the dry sand and the velocity in the reducer) are in
+10.2 and those of Table 4-4, in 13.2.
+
 ## 22 Limitations
 
 - It does not do hydraulics along a line: a route uses a single flow state (Clause 15).
@@ -1061,8 +1178,10 @@ Table 4 — The readings of the standard
   covers only pure erosion, DNV-RP-O501, 4.2).
 - It does not change the geometry with erosion: the life uses the initial geometry the whole time.
 - It does not calculate erosion in detail (CFD, DNV-RP-O501, Appendix C): that chapter comes with the CFD phase.
-- Still without a window: the fitting of $K$ and $n$ from tests (Clause 14) and the sand rate from the probe
-  (Eq. 4.63); both are in the code and in the tests.
+- It does not use in an erosion calculation the $K$ and the $n$ fitted from a test (Clause 14): the calculations use those
+  of the library.
+- It does not calculate the risk level (see 10.2) nor the probability of a cause of choke failure (see 13.2): both depend
+  on data that the standard does not give.
 
 ## Annex A (informative) Traceability matrix
 
@@ -1152,10 +1271,15 @@ Table A.2 — The tables, figures and appendices of DNV-RP-O501 that the program
 
 | reference | where it is in the code | test |
 |---|---|---|
+| DNV-RP-O501, 2.6.1 | `core.dnv.gestao_areia.calcular` | `tests/unit/test_gestao_areia.py::test_a_areia_que_a_erosao_aceita` |
+| DNV-RP-O501, 2.6.2 | `core.dnv.gestao_areia.calcular` | `tests/unit/test_gestao_areia.py::test_a_capacidade_em_volume` |
+| Table 2-1 | `core.dnv.gestao_areia.TABELA_2_1` | `tests/unit/test_gestao_areia.py::test_a_tabela_das_classes` |
+| Table 2-2 | `core.dnv.salvaguardas.conferir` | `tests/unit/test_gestao_areia.py::test_as_respostas_do_risco` |
 | Table 3-2 | `core.dnv.materiais.TABELA_3_2` | `tests/unit/test_dnv_equacoes.py::test_tabelas_3_2_5_1_5_2` |
 | Table 4-1 | `core.dnv.limites.TABELA_4_1` | `tests/unit/test_dnv_equacoes.py::test_tabela_4_1` |
 | Table 4-2 | `core.dnv.fator_geometria.fator_geometria` | `tests/unit/test_dnv_equacoes.py::test_fator_geometria_tabela_4_2` |
 | Table 4-3 | `core.dnv.constantes.BLACK_OIL_PADRAO` | `tests/unit/test_dnv_equacoes.py::test_black_oil_4_12_a_4_18` |
+| Table 4-4 | `core.dnv.choke_diagnostico.CAUSAS` | `tests/unit/test_choke_diagnostico.py::test_a_matriz_e_a_da_tabela` |
 | Table 4-5 | `core.dnv.componentes.choke_galeria.calcular` | `tests/unit/test_dnv_componentes.py::test_choke_galeria_tabela_4_5` |
 | Table 5-1 | `core.dnv.agentes.TABELA_5` | `tests/unit/test_dnv_equacoes.py::test_tabelas_3_2_5_1_5_2` |
 | Table 5-2 | `core.dnv.agentes.k_efetivo` | `tests/unit/test_dnv_equacoes.py::test_tabelas_3_2_5_1_5_2` |
@@ -1188,6 +1312,11 @@ Table A.3 — The methods that do not come from the standard: the function and t
 | riser outer diameter | `core.geometria.cena3d.diametro_riser` | `tests/unit/test_geometria_3d.py::test_diametro_riser_a_mao` |
 | stack check | `core.geometria.secao_flexivel.conferir` | `tests/unit/test_secao_flexivel.py::test_cada_regra_de_ordem_invertida` |
 | decimal places of the screen | `idiomas.numeros.formatar` | `tests/unit/test_casas_decimais.py::test_formatar_a_mao` |
+| closure of the sand from the probe | `core.dnv.sonda_inversa.calcular` | `tests/unit/test_sonda_inversa.py::test_o_fechamento_volta_a_perda_medida` |
+| scaled flow | `core.dnv.escala_escoamento.escalar` | `tests/unit/test_sonda_inversa.py::test_escalar_so_muda_a_velocidade` |
+| density of the dry sand | `core.dnv.gestao_areia.densidade_seca` | `tests/unit/test_gestao_areia.py::test_a_densidade_seca_pelo_balanco_de_volumes` |
+| scatter and exponents of the test | `core.dnv.ensaio_ajuste.calcular` | `tests/unit/test_ensaio_ajuste.py::test_ajuste_refeito_a_mao` |
+| order of the failure causes | `core.dnv.choke_diagnostico.calcular` | `tests/unit/test_choke_diagnostico.py::test_a_ordem_pela_quantidade_de_sintomas` |
 
 ## Bibliography
 

@@ -1,6 +1,6 @@
 # Erosion Rate — User manual
 
-Edition 1 — 2026-12-20
+Edition 2 — 2026-12-21
 
 ## Contents
 
@@ -21,8 +21,12 @@ Edition 1 — 2026-12-20
 - [13 Minimum choke opening](#13-minimum-choke-opening)
 - [14 Route](#14-route)
 - [15 Flexible riser](#15-flexible-riser)
-- [16 CSV files](#16-csv-files)
-- [17 Export of drawings, charts and messages](#17-export-of-drawings-charts-and-messages)
+- [16 Sand rate from the probe](#16-sand-rate-from-the-probe)
+- [17 Sand management](#17-sand-management)
+- [18 Material test](#18-material-test)
+- [19 Choke failure diagnosis](#19-choke-failure-diagnosis)
+- [20 CSV files](#20-csv-files)
+- [21 Export of drawings, charts and messages](#21-export-of-drawings-charts-and-messages)
 - [Annex A (informative) Warnings and errors](#annex-a-informative-warnings-and-errors)
 
 ## Foreword
@@ -31,9 +35,17 @@ This document is the user manual of Erosion Rate, the program that calculates th
 piping components. It is kept in the same repository as the code, and every change to the screen updates its clause
 in the same documentation commit.
 
-This first edition is the English version of the second edition of the Portuguese user manual (2026-12-20), with the
-same organization (ISO/IEC Directives, Part 2; D-2026-12-20-1 and D-2026-12-20-2), the same clauses, the same
-figures and tables, and the screen names in English.
+This second edition cancels and replaces the first edition (2026-12-20). It is the English version of the third edition
+of the Portuguese user manual (2026-12-21), with the same organization (ISO/IEC Directives, Part 2; D-2026-12-20-1 and
+D-2026-12-20-2), the same clauses, the same figures and tables, and the screen names in English. The changes from the
+previous edition are:
+
+- four new analysis types, each with its own clause: the sand rate from the probe (Clause 16), sand management
+  (Clause 17), the material test (Clause 18) and the choke failure diagnosis (Clause 19); the CSV files and the export
+  move to Clauses 20 and 21;
+- the numeric boxes, which keep the whole number typed and refuse a text that is not a number, and **OK**, which does
+  not close the window with an input the program does not read (Clause 7);
+- the example project with one analysis of each of the eight types (Clause 5).
 
 Erosion Rate is an independent project; it is not affiliated with, nor endorsed by, DNV or API.
 
@@ -59,8 +71,8 @@ below it, that of a table above it. A clause of the technical manual is cited wi
 ## 1 Scope
 
 This manual describes the use of Erosion Rate through the screen: the installation, the main window, the window of
-each analysis type (the erosion of a component, the minimum choke opening, the route and the flexible riser), the
-Model, Results and Charts tabs, the project file, the CSV files, the export, and every warning and every error the
+each analysis type (the erosion of a component, the minimum choke opening, the route, the flexible riser, the sand rate
+from the probe, sand management, the material test and the choke failure diagnosis), the Model, Results and Charts tabs, the project file, the CSV files, the export, and every warning and every error the
 screen can write (Annex A). It follows the example project, which has one analysis of each type (Clause 5).
 
 The manual does not describe the equations nor the calculation methods, which are in the technical manual.
@@ -70,7 +82,7 @@ The manual does not describe the equations nor the calculation methods, which ar
 The following document is referred to in the text in such a way that some or all of its content constitutes
 requirements of this manual.
 
-- Erosion Rate — Technical manual, 1st edition, 2026-12-20 ([`MANUAL_TECNICO.md`](MANUAL_TECNICO.md)).
+- Erosion Rate — Technical manual, 2nd edition, 2026-12-21 ([`MANUAL_TECNICO.md`](MANUAL_TECNICO.md)).
 
 ## 3 Terms and definitions
 
@@ -79,8 +91,8 @@ For the purposes of this manual, the following terms and definitions apply.
 **3.1 analysis**: a calculation kept in the project, with its type, name, inputs and dependencies; it appears as one
 row in the tree of the Project panel.
 
-**3.2 base**: the erosion analysis a route or a riser depends on; the route and the riser appear in the tree under
-it.
+**3.2 base**: the erosion analysis that a route, a riser, a sand rate from the probe or a sand management analysis
+depends on; the analysis that depends on it appears in the tree under the base.
 
 **3.3 case**: the inputs of an erosion analysis (the component, the flow, the sand, the material).
 
@@ -113,8 +125,8 @@ rest of the program works the same.
 ## 5 Example project
 
 The file [`docs/manual/exemplos/projeto_exemplo.json`](../exemplos/projeto_exemplo.json) has one analysis of each
-type. Open it with **File → Open…**; the analyses arrive **Not calculated**: select each one in the tree and press
-**Recalculate** (F5) — or select the route and the riser, which calculate their base first. Figure 1 shows the main
+type and their bases. Open it with **File → Open…**; the analyses arrive **Not calculated**: select each one in the
+tree and press **Recalculate** (F5) — an analysis with a base calculates its base first. Figure 1 shows the main
 window with the example open, and Table 1 gives the analyses and the results.
 
 ![Figure 1 — The main window with the example project](../capturas/en/janela_principal.png)
@@ -128,6 +140,11 @@ Table 1 — The analyses of the example project
 | **Erosion 2 — Flexible pipe (interlock carcass)** | D = 0.15 m, MBR = 2.0 m, 1.0 mm strip, the rest as the window default | E_L,m = 0.004 mm/ton (0.004133653121347108); E_L,y = 4.134e-04 mm/year (0.00041336531213471083) |
 | **Flexible riser 1** | static catenary with h = 1500 m, θ = 8°, Δs = 50 m, on Erosion 2, family II section | the calculation radius is the design MBR (the default): E_L,y = 4.134e-04 mm/year, equal to the base; smallest radius of the profile 242.511 m at the TDP |
 | **Minimum choke opening 1** | P1 = 100 bara, P2 = 40 bara, ρ1,m = 300 kg/m³, ρ2,m = 200 kg/m³, 0.05 g/s | V_c = 219.089 m/s (219.08902300206645); minimum opening of 20 % of the maximum trim Cv |
+| **Erosion 3 — Intrusive erosion probe** | a probe at 45° in the same line as Erosion 1 (its pipe, flow, sand and material) | E_L,m = 0.012 mm/ton (0.01158637652902628) |
+| **Sand rate from probe 1** | the measured loss of 0.01 mm/year on the probe of Erosion 3 | deduced sand of 0.863 ton/year (0.8630826017908121) |
+| **Sand management 1** | on Erosion 1: a 3 mm allowance in 25 years; 2 m³ of sand accepted every 0.5 year | acceptable sand of 6.424 ton/year (6.424242424242424): the sand handling capacity is the limit |
+| **Material test 1** | three test velocities, 20, 50 and 200 m/s, with example losses | n = 2.475 (2.4747127470988723); K = 1.860e-09 (1.8601132440706026e-09) |
+| **Choke diagnosis 1** | two symptoms: flow passes with the choke closed and there is more flow than calculated | four causes explain both symptoms; one explains only one |
 
 The bend example matches what the calculation reference prints (0.014 mm/ton and 0.0014 mm/year): with 3 decimal
 places the annual loss shows as 0.001; with **View → Decimal places → 4** it shows as 0.0014. The full table of the
@@ -136,15 +153,18 @@ intermediate values (α, A, β, γ, G, F(α), U_p…) and the check are in the
 
 The thicknesses of the riser section (carcass 7.0 mm, internal pressure sheath 8.0 mm, each tensile armour 5.0 mm,
 outer sheath 10.0 mm) are example numbers, typed as a user would type them: no thickness comes from the flexible pipe
-specification, and the section is a drawing only.
+specification, and the section is a drawing only. The loss measured by the probe, the allowance, the life, the sand
+volume and the risk level of the sand management, and the losses of the material test (of no real material) are example
+numbers too.
 
 ## 6 Main window
 
 - **Menus**: **File** (**New**, **Open…**, **Save**, **Save As…**, **Exit**) · **Edit** (the actions on the
   selected analysis — below) · **View** (shows and hides the panels; **Language** and **Decimal places**, Clause 9)
   · **Tools** (**New erosion analysis…**, **New minimum choke opening analysis…**, **New route analysis…**, **New
-  flexible riser analysis…** and the **Example dialog…**, the model of the form of the program's windows, for its
-  developers) · **Help** (**User manual** and **Technical manual** open the PDF of the manual in the screen language,
+  flexible riser analysis…**, **New material test analysis (K and n)…**, **New sand rate from probe analysis…**, **New
+  sand management analysis…**, **New choke failure diagnosis…** and the **Example dialog…**, the model of the form of
+  the program's windows, for its developers) · **Help** (**User manual** and **Technical manual** open the PDF of the manual in the screen language,
   in the system PDF reader — the screen in Spanish opens the English manual; **About**). The toolbar repeats New,
   Open, Save and Save As, with icons (hover the mouse to see the name). The window title shows the project name; a
   **\*** after the name means there are unsaved changes.
@@ -167,8 +187,9 @@ specification, and the section is a drawing only.
   (Clause 9), and the buttons **Edit inputs…** and **Recalculate**. With the root selected, it shows the project
   (name, file, units, number of analyses). In a new configuration the panel opens narrow: drag its edge to see the
   whole values (the width you leave comes back at the next start).
-- **Centre**, always for the selected analysis: the **Model** tab (the drawing — Clauses 11, 13, 14 and 15), the
-  **Results** tab (choose the variable in **Variable**; the table shows the values, selectable for copying; Figure 2)
+- **Centre**, always for the selected analysis: the **Model** tab (the drawing — Clauses 11, 13, 14 and 15; the sand
+  rate from the probe and sand management show the component of the base, and the material test and the choke diagnosis
+  have no drawing, which the tab says), the **Results** tab (choose the variable in **Variable**; the table shows the values, selectable for copying; Figure 2)
   and the **Charts** tab (Clause 12).
 
 ![Figure 2 — The Results tab with the analysis Erosion 1 selected](../capturas/en/janela_principal_resultados.png)
@@ -196,6 +217,18 @@ needs it), without going beyond the ratio 1459 : 1091 (width : height): on a ver
 that the system delivers as a single screen — it is not born stretched. The combo boxes always show the longest item
 of the list whole, in any language.
 
+**The numeric boxes** keep the WHOLE number you type: 0.25451234 goes in with all its digits, and the box then shows the
+ones the field would not usually show. The decimal separator is the point, with no thousands separator; scientific
+notation is valid (2.545e-1). Only on a system set to the decimal comma, a number with one comma and no point is also
+valid (0,2545). A text that is not a number, or a number outside the range of the field, is **refused**: it stays in the
+box, in red, with the reason in the tooltip (hover the mouse), and nothing goes into the calculation in its place. The
+arrows add or subtract the step of the field. The mouse wheel only changes the box (or the combo box) you clicked; over
+the others, it scrolls the page.
+
+**OK** saves the inputs and closes the window. If a box has a refused number, the window stays open and takes you to the
+box; if another input cannot be read — a table cell that is not a number, or a test velocity without its loss —, the
+window stays open and writes the reason above the buttons. Nothing you typed is lost. **Cancel** always closes.
+
 ## 8 Project file
 
 The project is saved in JSON (UTF-8), with the extension `.json` (if only the name is typed in **Save As…**, the
@@ -217,8 +250,10 @@ normally: the case becomes the first analysis, the Messages panel warns, and the
 folder of the last project.
 
 The example project shows the format: each analysis has `id` (16 characters in the program; the example uses
-readable names, up to 64 characters), `tipo` (`erosao`, `rota`, `riser`, `choke_abertura`), `nome` (empty = the
-automatic one), `entradas` and `depende_de`.
+readable names, up to 64 characters), `tipo` (`erosao`, `rota`, `riser`, `choke_abertura`, `sonda_inversa`,
+`gestao_areia`, `ensaio_material`, `choke_diagnostico`), `nome` (empty = the automatic one), `entradas` and
+`depende_de`. An earlier version of the program, which does not know the last four types, opens the file and shows these
+analyses as **Unknown type**, intact.
 
 ## 9 Language and decimal places
 
@@ -232,8 +267,9 @@ panel, the legend and the dimensions of the drawings, the texts under the tables
 than the last place (with 3 places, below 0.001) is written in scientific notation, for example 4.134e-04. The EXACT
 value is not lost: hover the mouse over the number (the tooltip), or select and copy it (Ctrl+C, or the right button
 → **Copy exact value**); the **Copy** and **Export…** of the Messages panel also carry the exact value. The
-calculations and the project file keep the whole number; the boxes where you type the inputs stay as they are. The
-decimal point is always the point, in the three languages (50.000 is fifty, with three places; never fifty thousand).
+calculations and the project file keep the whole number; the boxes where you type the inputs do not follow this choice:
+they show the places of the field, or all the digits when the number has more (Clause 7). The decimal separator the
+screen writes is always the point, in the three languages (50.000 is fifty, with three places; never fifty thousand).
 A window already open keeps the places it opened with. The choice comes back at the next start.
 
 ## 10 Erosion analysis
@@ -270,14 +306,15 @@ has four tabs:
 **In the example**: the analysis Erosion 1 is the example of the reference (Table 1). Change the sand load to 0.2
 ton/year and press Calculate: the annual loss E_L,y exactly doubles (0.0028791934621093572 mm/year) and the loss per
 ton E_L,m does not change (it is per ton of sand; the
-[technical manual, 12.1](MANUAL_TECNICO.md#121-common-outputs-and-c_unit), shows the two outputs); the analysis
-Route 1, which depends on it, is **Out of date** until Recalculate.
+[technical manual, 12.1](MANUAL_TECNICO.md#121-common-outputs-and-c_unit), shows the two outputs); Route 1 and Sand
+management 1, which depend on it, are **Out of date** until Recalculate.
 
 ## 11 Model tab: component drawing
 
 - It shows the component of the selected erosion analysis, dimensioned with the inputs of the case (diameters, bend
   radius, angles, weld bead height, choke gallery dimensions), without the need to calculate. Without a case, the tab
-  says how to create one.
+  says how to create one. If the saved inputs of the analysis cannot be read (a file edited by hand, for example), the
+  Model and Charts tabs give the reason.
 - The dimensioned items are to scale; those without a dimension (straight lengths, for example) are schematic — the
   note at the bottom of the tab says so and what each drawing assumes (e.g. the bend is drawn with a 90° deflection,
   which the bend model does not use; the choke gallery is seen from above).
@@ -290,7 +327,7 @@ Route 1, which depends on it, is **Out of date** until Recalculate.
   after the wheel, a drag of the background or a key that scrolls the view, your zoom and the centre point of the
   view stay until Fit view (or until another analysis or drawing is chosen). Dragging a text or a dimension line
   does not count. The zoom does not go to the file.
-- **Export…** saves the drawing (Clause 17).
+- **Export…** saves the drawing (Clause 21).
 
 Table 2 gives the nine drawings, with the example cases of the program's validation archive.
 
@@ -311,7 +348,8 @@ draws. Each point of a curve is the same calculation as the erosion window, with
 interpolated. The Chart box lists only the charts that work with the analysis selected in the tree: with an erosion
 analysis (or none), the four below; with a route, the bars per component and the validation tests (Clause 14); with
 a riser, its two, the three case charts and the validation tests (Clause 15); with a choke opening, its two and the
-validation tests (Clause 13).
+validation tests (Clause 13); with a sand rate from the probe, a sand management analysis or a material test, its own and
+the validation tests (Clauses 16 to 18); with a choke diagnosis, only the validation tests.
 
 ![Figure 4 — The Charts tab with the sensitivity of Erosion 1](../capturas/en/janela_principal_graficos.png)
 
@@ -348,7 +386,7 @@ validation tests (Clause 13).
 
   ![Figure 8 — The validation tests](../figuras/en/grafico_validacao.svg)
 
-- The chart toolbar resets the view, zooms, moves and **exports** (Clause 17).
+- The chart toolbar resets the view, zooms, moves and **exports** (Clause 21).
 - The controls you change (the input varied, the output, the range, the number of points, the allowable thickness and
   the time span) are kept with the selected analysis and go to the project file (the \* of the title shows there is
   something to save): they come back when the analysis is selected, after recalculating and when the project is
@@ -361,7 +399,7 @@ validation tests (Clause 13).
 It opens with **Tools → New minimum choke opening analysis…**. An example guidance for cage chokes: the recommended
 minimum opening, in % of the maximum trim Cv, by the sand load and the throttling velocity. Each calculation is an
 analysis of the project, like the erosion one. The method is in the
-[technical manual, Clause 13](MANUAL_TECNICO.md#13-minimum-choke-opening). Figure 9 shows the window with the
+[technical manual, 13.1](MANUAL_TECNICO.md#131-recommended-minimum-opening). Figure 9 shows the window with the
 example, after Calculate.
 
 ![Figure 9 — The Minimum choke opening window with the example, after Calculate](../capturas/en/janela_choke.png)
@@ -431,7 +469,7 @@ calculated; Figure 15 and Figure 16 show the table of the nodes and that of the 
   thousands separator. **Add node**, **Insert node** (above the selected one), **Remove node**. **Reverse flow**
   reverses the order of the nodes: the inlet becomes the outlet; the coordinates, the component and the R of each node
   go together, as typed.
-- **Import CSV…**: Clause 16.
+- **Import CSV…**: Clause 20.
 - **Calculate** calculates each component with the same calculation as the erosion window, with all the digits: the
   straight pipe of each stretch and the component of each node. The table (Figure 16) shows the loss per ton and the
   annual loss of each item; the text below gives the item with the highest annual loss (or that everything is zero,
@@ -507,7 +545,7 @@ example.
 - **Profile source**: **Points (table or CSV file)** or **Static catenary**.
   - **Points**: x and y horizontal, z up, in metres, from the top to the bottom, at least 3, two in a row never
     equal. The radius at each inner point is that of the circle through it and its two neighbours; the first and the
-    last have no radius; in a straight stretch the radius is infinite (∞). **Import CSV…**: Clause 16.
+    last have no radius; in a straight stretch the radius is infinite (∞). **Import CSV…**: Clause 20.
   - **Static catenary**: the **Height of the top above the seabed h**, the **Top angle from the vertical θ** (between
     0° and 90°) and the **Point spacing along the riser Δs**. The riser reaches the flat seabed tangent to it at the
     touchdown point (TDP); the parameter a = h·sin θ/(1 − sin θ) is the smallest radius, at the TDP, and the radius at
@@ -579,7 +617,168 @@ example.
   profile source and its numbers, the calculation radius, the layers, the summary, the smallest radius of the profile
   and the outputs.
 
-## 16 CSV files
+## 16 Sand rate from the probe
+
+It opens with **Tools → New sand rate from probe analysis…**. From the thickness loss that an intrusive erosion probe
+measured, the analysis deduces how much sand flows in the line. It depends on ONE erosion analysis with the component
+**Intrusive erosion probe** (the **base**), under which it appears in the tree. An analysis of another component cannot
+be the base; without any probe one, the window says how to create it. The method is in the
+[technical manual, 12.7](MANUAL_TECNICO.md#127-intrusive-probe). Figure 26 shows the window with the example.
+
+![Figure 26 — The Sand rate from the erosion probe window with the example](../capturas/en/janela_sonda_inversa.png)
+
+- **Base**: the erosion analysis of the probe. From it come the pipe, the flow, the particle, the material and the probe
+  angle. The sand load typed in the base is not used in the calculation: it is only compared with the deduced one.
+- **Measured thickness loss**: the probe reading, in mm/year. Zero gives zero sand.
+- **Calculate** shows the deduced sand in kg/s, g/s, ton/year and ppmV (the volume concentration, in the actual flow rate
+  of the base). The deduced sand is the one that gives exactly the measured loss in the base analysis.
+- With a flow velocity below 5 m/s, a warning says that the result should not be used: the sand distribution over the
+  pipe section is uncertain. The warnings of the calculation with the deduced sand also appear in the Messages panel.
+- **Model**: the drawing of the probe of the base, with the note that says which analysis it belongs to. **Results**:
+  **Deduced sand** (the four units, the sand typed in the base and the ratio between the two) and **Check: the base with
+  the deduced sand** (the whole calculation of the base with that sand: the annual loss must be the measured one).
+- **Charts**: **Probe: deduced sand against velocity** (Figure 27): the sand that would give the same measured loss at
+  other velocities, from 5 m/s to twice the velocity of the base (or to 10 m/s, if that of the base is below 5 m/s), with
+  all flow rates of the base in the same proportion; the operating point marked and the lowest velocity for using the
+  probe dashed. Each point is the whole calculation, not an approximate law.
+
+  ![Figure 27 — The deduced sand against velocity, for Sand rate from probe 1](../figuras/en/grafico_sonda_curva.svg)
+
+- **In the example**: the probe of Erosion 3 loses 0.01158637652902628 mm per ton of sand; the measured loss of
+  0.01 mm/year gives 0.8630826017908121 ton/year (0.027368169767592977 g/s), 8.631 times the sand typed in the base
+  (0.1 ton/year).
+
+## 17 Sand management
+
+It opens with **Tools → New sand management analysis…**. The analysis says how much sand per year the line accepts, the
+**smaller** of two: the one that uses up the erosion allowance only at the end of the remaining life, and the one that
+the installation can handle. It also gives the erosive service class of the flow and checks the answers about the risk
+and the safeguards. It depends on ONE erosion analysis (the **base**): use that of the most critical component of the
+line. The probe cannot be the base. The method is in the
+[technical manual, 10.2](MANUAL_TECNICO.md#102-acceptable-sand-and-sand-management).
+
+The window has two tabs. In **Acceptable sand** (Figure 28):
+
+![Figure 28 — The Acceptable sand tab of the Sand management window with the example](../capturas/en/janela_gestao_areia.png)
+
+- **Base**: from it come the component's loss per ton of sand, the flow velocity and the sand produced today.
+- **Acceptable erosion**: the **Erosion allowance** [mm] and the **Remaining life** [years]. An allowance smaller than
+  0.5 mm in a steel piping component gives a warning. For a flexible pipe carcass or a choke gallery, a warning says that
+  the allowance must come from the manufacturer or from a specific integrity criterion.
+- **Sand handling capacity**: **Not given** (only erosion is the limit, and a warning says so), **Volume per year**
+  [m³/year] or **Volume accumulated between removals** (the volume accepted before removal [m³] and the interval between
+  removals [years]). The volume is that of the sand settled in the vessel, saturated with water; the densities of the
+  saturated sand and of the water convert the volume into a mass of dry sand.
+- **Calculate** shows the acceptable sand [ton/year], what limits it (erosion or the capacity), the sand of the base
+  analysis and the ratio between the two; above 1, a warning says that the sand is above the acceptable one.
+
+In **Risk and safeguards** (Figure 29), the **Risk level** without and with the safeguards (**Not assessed**, **Low**,
+**Medium**, **High**) and the **Safeguards in use**, one tick for each:
+
+![Figure 29 — The Risk and safeguards tab of the Sand management window with the example](../capturas/en/janela_gestao_risco.png)
+
+- The risk level is YOUR assessment: it depends on the consequences of a failure and on the operator's criteria, which
+  the program does not know. The program does not calculate the risk.
+- The warnings check whether the answers agree: a risk with the safeguards higher than without them; a risk that goes
+  down without any safeguard selected; a medium or high risk (what to do); the most severe service class without the
+  continuous measurement of the erosion; and the produced sand without its continuous measurement, which is the premise
+  of the acceptable sand.
+
+The other tabs of the main window:
+
+- **Model**: the drawing of the component of the base, with the note that says which analysis it belongs to.
+- **Results**: **Acceptable sand** (also the sand each limit accepts, the acceptable annual loss, the life with the sand
+  of the base, the velocity, the erosive service class and its erosion potential relative to class 1), **Capacity** (the
+  volume per year and the dry sand per settled volume) and **Risk and safeguards**. In the reducer, the velocity of the
+  class is the downstream one, the higher of the two.
+- **Charts**: **Acceptable sand against velocity** (Figure 30): the sand that erosion accepts, from one quarter to twice
+  the velocity of the base, with all flow rates in the same proportion; the sand that the capacity accepts, a straight
+  line; the service class limits; and the sand of the base at the operating point. The sand scale is logarithmic.
+
+  ![Figure 30 — The acceptable sand against velocity, for Sand management 1](../figuras/en/grafico_gestao_curva.svg)
+
+- **In the example**: the numbers, with all the digits, are in Table 4. Erosion would accept more than the capacity: the
+  limit is the sand handling capacity, and the sand of the base uses 1.6 % of the acceptable one. No warning appears: the
+  produced sand has its continuous measurement selected, and the risk with the safeguards is low.
+
+Table 4 — Sand management 1 (the exact value)
+
+| Quantity | Value |
+|---|---|
+| acceptable annual loss: 3 mm in 25 years | 0.12 mm/year |
+| sand accepted by erosion | 8.33566771939566 ton/year |
+| settled sand volume: 2 m³ every 0.5 year | 4.0 m³/year |
+| dry sand per settled volume | 1606.060606060606 kg/m³ |
+| sand accepted by the capacity | 6.424242424242424 ton/year |
+| acceptable sand | 6.424242424242424 ton/year |
+| sand of the base / acceptable | 0.015566037735849058 |
+| life with the sand of the base | 2083.916929848915 years |
+
+## 18 Material test
+
+It opens with **Tools → New material test analysis (K and n)…**. The analysis fits the erosion constant K and the velocity
+exponent n of a material from an erosion test of it at several impact velocities. It does not depend on another analysis.
+The method is in the [technical manual, Clause 14](MANUAL_TECNICO.md#14-erosion-parameters-from-tests). Figure 31 shows
+the window with the example.
+
+![Figure 31 — The Material test window with the example](../capturas/en/janela_ensaio_material.png)
+
+- **Test points**: one row per velocity, with the impact velocity **U_p** [m/s] and the loss **E** [kg/kg], the mass the
+  material lost divided by the mass of sand that hit it (1 mg/g = 0.001 kg/kg), measured at the angle where F(α) = 1. The
+  numbers only with a decimal point, no thousands separator. **Add velocity**, **Insert velocity** (above the selected
+  one) and **Remove velocity**. The order of the rows does not change the calculation: the program puts them in ascending
+  order. At least two distinct velocities are needed; with fewer than three, a warning.
+- **Comparison**: a material of the program's library, only for comparison.
+- **Calculate** shows the fitted n and K and those of the library. The fit **does not change** the material library nor
+  the erosion analyses of the project.
+- The warnings: fewer than three velocities; an n that is zero or negative (the loss does not grow with the velocity);
+  and a loss above 1 kg/kg (the unit of the data is probably another one).
+- **Results**: **Fit**, **Fitted loss K·U_p^n**, **Measured / fitted loss** (the scatter of the test around the curve),
+  **Measured loss / library material** and **Exponent between neighbouring velocities** (their mean is n). **Model**: this
+  analysis has no drawing, and the tab says so.
+- **Charts**: **Test: loss against impact velocity** (Figure 32), on a log-log scale: the test points, the fitted curve
+  and that of the library material, between the lowest and the highest velocity of the test.
+
+  ![Figure 32 — The loss against impact velocity, for Material test 1](../figuras/en/grafico_ensaio_curva.svg)
+
+- **In the example**: n = 2.4747127470988723 and K = 1.8601132440706026e-09 (m/s)^−n; the three points are in Table 5. The
+  exponent between 20 and 50 m/s is 2.440157518479031 and, between 50 and 200 m/s, 2.5092679757187137: the mean of the
+  two is n.
+
+Table 5 — The points of Material test 1 (the exact value)
+
+| U_p [m/s] | measured E [kg/kg] | fitted E [kg/kg] | measured / fitted |
+|---|---|---|---|
+| 20 | 3.1e-06 | 3.0847139649679174e-06 | 1.004955414085611 |
+| 50 | 2.9e-05 | 2.9785309116141284e-05 | 0.9736343472857998 |
+| 200 | 0.00094 | 0.0009202962379367803 | 1.0214102386285895 |
+
+## 19 Choke failure diagnosis
+
+It opens with **Tools → New choke failure diagnosis…**. You select what you observed in the choke, and the analysis lists
+the causes that explain at least one of the selected symptoms, with the typical origins of each one. It does not depend
+on another analysis. The method is in the [technical manual, 13.2](MANUAL_TECNICO.md#132-failure-diagnosis). Figure 33
+shows the window with the example.
+
+![Figure 33 — The Choke failure diagnosis window with the example](../capturas/en/janela_choke_diagnostico.png)
+
+- **What was observed**: six symptoms — the choke does not open fully; it does not close; flow passes with the choke
+  closed; there is less, or more, flow than calculated for the pressure drop; there is a leak to the outside. Select at
+  least one. Less and more flow selected together give a warning: they are opposite symptoms.
+- **Calculate** lists the causes, the one that explains more symptoms first. «Only as possible» means that the guidance
+  table gives that symptom as possible, not as certain, for that cause. This reads a guidance table, it is **not a
+  probability**: confirm the cause by inspecting the choke.
+- **Results**: **Causes** and, for each cause, what it **Explains**, what it **Does not explain**, what can still be
+  checked (**Also check**: its symptoms that you did not select) and the **Typical origins**. When no cause explains all
+  the symptoms by itself, a warning says that there may be more than one failure.
+- **Model** and **Charts**: this analysis has no drawing and no chart of its own, and the tabs say so.
+- **In the example**, with flow with the choke closed and more flow than calculated: the cage collapse, the erosion of the
+  plug tip or of the seat and the brittle fracture explain both symptoms; so does the erosion of the cage holes, one of
+  them only as possible; the damage to the moving seals explains one. What separates the first four is what can still be
+  checked: with a leak to the outside, the erosion of the seat; if the choke does not open or does not close either, the
+  collapse or the fracture.
+
+## 20 CSV files
 
 Two places read CSV; in both, the separator is `;`, tab or `,`, the point is the decimal mark, without a thousands
 separator, and a wrong line is given by its number in the file.
@@ -601,7 +800,7 @@ separator, and a wrong line is given by its number in the file.
 - **Riser from points** (**Import CSV…** in the riser window): the header `x, y, z` in any order; another column
   refuses the file. The points go from the top to the bottom, in metres, z up.
 
-## 17 Export of drawings, charts and messages
+## 21 Export of drawings, charts and messages
 
 - **2D drawing** (Model tab, **Export…**): PNG (2400 px on the longer side), SVG or PDF (A4 landscape). The texts and
   the arrows of the dimensions come out at the size they have on screen, in proportion to the drawing, and no text is
@@ -629,8 +828,24 @@ Table A.1 — The warnings and errors on screen, by key
 | `aviso.choke_exemplo` | Choke opening guidance is an example; adjust it to the choke vendor's recommendations. |
 | `aviso.choke_incerteza` | The choke gallery model is not more accurate than a factor of ±{fator!r} on the predicted erosion rate. |
 | `aviso.choke_vc_fora` | Throttling velocity {valor!r} m/s is above the guidance table ({maximo!r} m/s). |
+| `aviso.diagnostico.nenhuma_explica_todos` | No single cause explains all the selected symptoms: there may be more than one failure. |
+| `aviso.diagnostico.vazoes_opostas` | Less and more flow than calculated are both selected: they are opposite symptoms. Check whether they are from the same opening and the same period. |
+| `aviso.ensaio.n_nao_positivo` | The fitted exponent is n = {n!r}: the loss does not grow with the velocity. Check the test data. |
+| `aviso.ensaio.perda_alta` | The highest loss is {valor!r} kg/kg, above {maximo!r} kg/kg: the material lost more mass than the sand that hit it. Check the unit of the data (1 mg/g = 0.001 kg/kg). |
+| `aviso.ensaio.poucas_velocidades` | The fit uses {n} impact velocities; at least {minimo} are recommended. |
 | `aviso.flexivel_r_maximo` | Radius of curvature of {valor!r} diameters is above {maximo!r}: the elbow model is not applicable to the flexible pipe. |
 | `aviso.fora_tabela_4_1` | The {param} ({valor!r} {unidade}) is outside the model application range [{minimo!r}, {maximo!r}] {unidade}. |
+| `aviso.gestao.acima` | The sand of the base analysis, {atual!r} ton/year, exceeds the acceptable sand, {aceitavel!r} ton/year. |
+| `aviso.gestao.acima_das_classes` | The velocity of {valor!r} m/s is above the last erosive service class ({maximo!r} m/s). |
+| `aviso.gestao.areia_sem_monitoramento` | The acceptable sand only holds if the produced sand is measured continuously, and that safeguard is not selected. |
+| `aviso.gestao.classe_sem_monitoramento` | In this erosive service class the erosion has to be measured continuously, and that safeguard is not selected. |
+| `aviso.gestao.e_adm_pequena` | The erosion allowance of {valor!r} mm is smaller than {minimo!r} mm, the smallest recommended for steel piping (wall thickness measurement is not more accurate than that). |
+| `aviso.gestao.fabricante` | The erosion allowance of the component {componente} has to come from the manufacturer or from its own integrity criterion. |
+| `aviso.gestao.reducao_sem_salvaguarda` | The risk level drops with the safeguards, but none is selected. |
+| `aviso.gestao.risco_alto` | High risk: the system should not operate like this without changing the design or the procedures, or without more safeguards. |
+| `aviso.gestao.risco_incoerente` | The risk level with the safeguards is higher than without them: check the answers. |
+| `aviso.gestao.risco_medio` | Medium risk: consider more measurement or more safeguards, as far as reasonable. |
+| `aviso.gestao.sem_capacidade` | The sand handling capacity was not given: only erosion limits the acceptable sand. |
 | `aviso.modelo_so_aco` | This model was established for steel; the material «{material}» is outside its basis. |
 | `aviso.reducao_angulo` | The reducer angle {valor!r}° is outside the model validity range [{minimo!r}, {maximo!r}]°. |
 | `aviso.riser.catenaria_estatica` | Static catenary: no bending stiffness, no current, no vessel motion, no dynamics, flat seabed. It is a reference profile, not a global analysis. |
@@ -665,11 +880,15 @@ Table A.1 — The warnings and errors on screen, by key
 | `erro.agente_sem_dado_para_material` | There is no guidance for {agente} on {material}: the recommended practice gives it for steel only. |
 | `erro.analise.campo_faltando` | The input "{campo}" is missing. |
 | `erro.analise.entradas` | The saved inputs have the wrong type ({tipo}). |
+| `erro.analise.opcao` | The input "{campo}" has an unknown value ("{valor}"). |
+| `erro.analise.opcao_repetida` | The input "{campo}" has a repeated value. |
 | `erro.base.nao_calculada` | The base erosion analysis is not calculated: recalculate it (or fix its inputs). |
 | `erro.base.sem_base` | Choose the base erosion analysis. |
 | `erro.base.tipo` | The base must be an erosion analysis of the project. |
 | `erro.base.uma_so` | The analysis must depend on exactly one base analysis (it depends on {n}). |
 | `erro.black_oil_sem_oleo` | The black oil model needs oil (water cut below 1). |
+| `erro.caixa.faixa` | {campo} "{texto}" is outside the range the field accepts, from {minimo} to {maximo}. |
+| `erro.caixa.numero` | {campo} "{texto}" is not a number (use a decimal point, no thousands separator). |
 | `erro.caso_chave_desconhecida` | Unknown field(s) in the case: {chaves}. |
 | `erro.catenaria.altura` | The height of the top above the seabed must be greater than zero (got {valor!r} m). |
 | `erro.catenaria.angulo` | The top angle from the vertical must be between 0° and 90°, both excluded (got {valor!r}°). |
@@ -682,11 +901,16 @@ Table A.1 — The warnings and errors on screen, by key
 | `erro.csv.componente` | Line {linha}: unknown component "{texto}". |
 | `erro.csv.numero` | Line {linha}: {coluna} "{texto}" is not a number (use a decimal point, no thousands separator). |
 | `erro.csv.vazio` | The file is empty. |
+| `erro.diagnostico.sem_sintoma` | Select at least one symptom. |
+| `erro.ensaio.celula` | Row {linha}: {campo} "{texto}" is not a number (use a decimal point, no thousands separator). |
+| `erro.ensaio_expoente` | The test velocities are too close to each other for the difference between the losses: the exponent n falls outside what can be calculated. Use velocities further apart. |
 | `erro.ensaio_poucos` | Test data: at least 2 velocities are needed (got {n}). |
 | `erro.ensaio_tamanhos` | Test data: {n_u} velocities for {n_e} losses. |
 | `erro.ensaio_velocidades_repetidas` | Test data: the velocities must be distinct. |
 | `erro.falta_propriedade` | The property {nome} is required for a phase that flows. |
 | `erro.fora_do_dominio` | {nome} = {valor} is outside [{minimo}, {maximo}]. |
+| `erro.gestao.base_componente` | The base analysis is of the component {componente}, which cannot be the base of the sand management: choose a component of the line. |
+| `erro.gestao.densidades` | The density of the saturated sand ({saturada!r} kg/m³) has to be between that of the water ({agua!r} kg/m³) and that of the grain ({areia!r} kg/m³). |
 | `erro.gf_carcaca_minimo` | The carcass factor must be at least {minimo!r} (got {valor}). |
 | `erro.gf_menor_que_um` | The geometry factor must be at least 1 (got {valor}). |
 | `erro.gf_sem_valor` | The custom geometry factor needs a value. |
@@ -750,3 +974,4 @@ Table A.1 — The warnings and errors on screen, by key
 | `erro.sensibilidade_campo_vazio` | The input {campo} has no value in this case. |
 | `erro.sensibilidade_faixa` | The range start ({inicio}) must be below its end ({fim}). |
 | `erro.sensibilidade_pontos` | The number of points must be between {minimo} and {maximo} (received {n}). |
+| `erro.sonda_inversa.base_componente` | The base analysis is of the component {componente}: this analysis needs an intrusive probe erosion analysis. |
