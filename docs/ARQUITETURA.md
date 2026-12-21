@@ -196,6 +196,12 @@
   `gui/dialogs/<tipo>.py` (herda `JanelaAnalise`, de `gui/dialogs/analise.py`), `gui/graficos/<tipo>.py` quando há
   gráfico, os textos nas três línguas, a `Definicao`, o rótulo no arnês das janelas, o projeto de exemplo e os dois
   manuais. A base que deixou de servir continua na lista da janela, e a conta diz o motivo (`bases_do_tipo`).
+- **O material do usuário** (D-2026-12-21-7, BUGS.md §36): o material de um caso pede-se SEMPRE a
+  `material_alvo.do_caso`, nunca a `materiais.material(caso.material)`, que só conhece a biblioteca. A análise de erosão
+  depende de outra num caso só: o K e o n de uma análise de ensaio; o arquivo guarda a ligação, e
+  `analises._erosao_com_ensaio` completa o caso no cálculo. Quem usa o caso calculado (as análises de baixo, os gráficos,
+  o Properties) lê o `Calculo.objeto`, ou `analises.caso_para_ver` antes da conta, e não as entradas guardadas. O
+  Calcular da janela de erosão passa pela janela principal (`_calcular_erosao`), que grava o caso só se a conta sai.
 - **A erosão que o programa não lê** (BUGS.md §30): `MainWindow._mostrar_vistas` leva o erro das entradas
   (`analises.erro_das_entradas`) às abas Model e Charts, que o dizem; «nenhuma análise de erosão selecionada» é só
   para quando não há seleção.
@@ -245,6 +251,7 @@ Caso (caso.py: todas as entradas, unidades do usuário)
   └─ executor.py ── escoamento/ ── superficial.py (4.6–4.8) · mistura.py (4.9–4.11) · black_oil.py (4.12–4.18)
        │                          └ estado.py (U_p = V_m, Q_m; Tabela 4-1 do fluido como avisos)
        ├─ areia.py (4.19, 4.20, g/s, ton/ano, kg/s) · agentes.py (Tabelas 5-1, 5-2) · materiais.py (Tabela 3-2)
+       ├─ material_alvo.py (o material do caso: o da biblioteca ou o do usuário, com os avisos dele)
        ├─ fator_geometria.py (Tabela 4-2) · limites.py (Tabela 4-1)
        └─ componentes/ ── tubo_reto (4.5) · solda (4.6) · curva (4.7) · te_cego (4.8) · reducao (4.9)
                           sonda (4.10) · flexivel (4.11) · choke_galeria (Tabela 4-5) · saidas (mm/ton, mm/ano, mm)

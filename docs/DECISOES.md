@@ -966,3 +966,54 @@
 - **O que PROÍBE**: trocar sozinho o F(α) ou a sobre-espessura do usuário; calar um caso em que o número cai do lado
   inseguro.
 - **Muda**: as seis leituras citadas; nenhum débito nasce nem fecha.
+
+## D-2026-12-21-7 — o material do usuário na conta de erosão, com o K e o n digitados ou os de um ensaio
+
+- **O contexto**: `MATERIAL-ENSAIO-NA-CONTA`: o K e o n de uma análise de ensaio não podiam ser usados numa análise de
+  erosão, e a densidade e a curva F(α) de um material fora da biblioteca não tinham entrada (BUGS.md §36).
+- **A palavra do dono** (na letra): «add a norma de 2007, vamos avançar nos debitos o que conseguirmos de vez agora»
+  (2026-12-21 22:45 UTC, com os 6 débitos abertos na mesa). Vale também para a D-2026-12-21-8.
+- **A decisão**: «Material do usuário» é a última opção do material do alvo, com moldura própria: a densidade, a curva F(α)
+  (dúctil ou frágil), e o K e o n digitados ou os de uma análise de ensaio do projeto, de que a de erosão passa a
+  depender. `core/dnv/material_alvo.py` monta o material; a biblioteca (a Tabela 3-2) não muda.
+- **As leituras do programa — W5, a confirmar** (a Parte F do roteiro
+  `docs/sessions/ROTEIRO_VALIDACAO_UI_2026-12-21_material.md`):
+  1. **Nada é completado**: o K, o n e a densidade têm de ser informados e maiores que zero; o que falta para a conta com o
+     nome dele. Os valores apagados que a janela mostra são os do aço, só como ponto de partida, e só contam com a marca
+     «informado».
+  2. **O ângulo do K**: com todo material dúctil do usuário, um aviso em toda conta: o K tem de ser o do ângulo em que
+     F(α) = 1, e um K de 90° dá uma erosão 40 % mais baixa. O programa não sabe o ângulo e não corrige.
+  3. **As velocidades do ensaio**: com o K e o n de um ensaio, a velocidade de impacto fora da faixa ensaiada (as pontas
+     dentro) dá um aviso de extrapolação; cada componente de uma rota é conferido com a velocidade dele. Os avisos do
+     próprio ensaio vão também à erosão.
+  4. **Aço ou não**: o programa não sabe se o material do usuário é um aço. Na dúvida: um agente que não é quartzo nem
+     cavaco metálico é recusado (só há K para aço); na face da solda, um modelo de aço, um aviso pede a conferência; na
+     gestão de areia, o aviso da sobre-espessura pequena vale também para o material dúctil do usuário.
+  5. **O que não usa o material**: o tubo reto e o lado a jusante da solda não o leem: nenhum número dele é pedido nem
+     mostrado ali; a rota por cima pede.
+  6. **O arquivo**: uma análise com um material da biblioteca grava-se como antes, e uma versão anterior ainda a lê; a do
+     material do usuário aparece numa versão anterior com o motivo de não ser lida, intacta. O arquivo guarda a ligação ao
+     ensaio, e não os dois números; o ensaio em uso não se apaga.
+- **O que PROÍBE**: completar em silêncio um número do material; corrigir sozinho um K pelo ângulo; pôr o material do
+  usuário na biblioteca.
+- **Muda**: a leitura 6 da D-2026-12-21-2 (o K e o n do ensaio entram na erosão que os pede; a biblioteca continua a
+  mesma). Fecha `MATERIAL-ENSAIO-NA-CONTA`.
+
+## D-2026-12-21-8 — os desvios do Apêndice E vêm da edição de 2007: causa achada, nenhuma conta muda
+
+- **O contexto**: `E3-DESVIO`, `E4-DESVIO` e `E5-DESVIO` esperavam uma fonte. A edição de novembro de 2007 (revisão 4.2)
+  chegou, e os números do Apêndice E de hoje saem dela (BUGS.md §37).
+- **A palavra do dono**: a da D-2026-12-21-7.
+- **A decisão**: os três débitos fecham como «causa achada, sem conserto». O programa segue a edição de hoje (2015,
+  emendada em 2021); a edição de 2007 mora só na régua `tests/unit/test_edicao_2007.py`, que prova a causa. O PDF dela fica
+  em `arquivos/fontes/`, fora do git, como o da edição de hoje.
+- **As leituras do programa — W5, a confirmar** (a mesma Parte F):
+  1. A norma não diz com que edição o Apêndice E foi calculado: a causa é o que os números mostram, e os manuais o dizem
+     assim. O critério: o número impresso está ao alcance das entradas impressas, com o arredondamento delas.
+  2. O caso 10 da E-4 só sai com a velocidade superficial do gás no lugar da velocidade da mistura; a E-5, só com a
+     densidade única dos aços de 2007. São lidos como erros de entrada das tabelas, não do modelo.
+  3. A F(α) de 2007 NÃO é oferecida no programa, e os limites de desvio do acervo ficam como estavam.
+  4. A régua leva os números que a edição de 2007 imprime (entradas e resultados), como o acervo já leva os do Apêndice E;
+     nada do texto dela entra no repositório.
+- **O que PROÍBE**: um fator que leve o programa aos impressos do Apêndice E; misturar as duas edições numa conta.
+- **Muda**: fecha `E3-DESVIO`, `E4-DESVIO` e `E5-DESVIO`; dá uma prova independente à leitura 4 da D-2026-12-17-2.

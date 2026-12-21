@@ -16,8 +16,11 @@ erosion probe, flexible pipe carcass and choke gallery — following the recomme
   the observed symptoms.
 - Out-of-range inputs (the application limits of the recommended practice) give a warning, never silence. A typed
   number is kept exactly as typed; one the program cannot read is shown in red with the reason, never replaced.
+- The target material comes from the library of the recommended practice or is the user's own: density, K, n and angle
+  curve, with K and n typed or taken from a material test analysis of the project.
 - Validated against the calculation example and the validation cases of the recommended practice (Appendix E);
-  the measured agreement, including the known deviations, is in `BUGS.md` §2.4 and `docs/MAPA_DEBITOS.md`.
+  the measured agreement is in `BUGS.md` §2.4, and the cause of the known deviations (Appendix E reproduces the November
+  2007 edition, not today's) in `BUGS.md` §37.
 
 > **The recommended practice itself is not distributed here.** DNV-RP-O501 is a licensed document; obtain it
 > from DNV. This repository contains only the implementation, the section/equation references and numeric

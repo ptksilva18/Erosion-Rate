@@ -1379,3 +1379,64 @@ O dono: «dá uma verificada nas decisões, double check por favor». A decisão
 - **As iscas**, UMA vez cada, desfeitas por cópia com o `sha256` conferido: o aviso da sonda calado → 3 CAEM, e a
   igualdade exata na carcaça → 1 (as duas em `isca_35a`); a carcaça de volta ao aviso genérico do fabricante → 3
   (`isca_35b`); a fração fixa em 0.1 → 1 (`isca_35c`).
+
+## §36 — 2026-12-21 — o material do usuário na conta de erosão, e o campo escondido que parava o tubo reto
+
+`MATERIAL-ENSAIO-NA-CONTA`. A decisão e as leituras: D-2026-12-21-7.
+
+- **O que faltava**: o K e o n de um ensaio não entravam em conta nenhuma: o campo do material só oferecia os 20 da
+  biblioteca, e a densidade e a curva F(α) de outro material não tinham entrada.
+- **O que nasceu**: `core/dnv/material_alvo.py` (o material do caso: o da biblioteca ou o do usuário), os campos `mat_*`
+  do `Caso`, a ligação da erosão a uma análise de ensaio em `core/analises.py` (`ensaio_do_material`, `Calculo.objeto`,
+  o caso completo que as análises de baixo recebem) e a moldura própria na janela de erosão.
+- **As provas**: com os números de uma linha da biblioteca, a conta é a daquela linha AO BIT, nos nove componentes; uma
+  conta refeita à mão com um material que a biblioteca não tem (1e-12); a rota, o riser, a sonda inversa e a gestão com o
+  material do ensaio da base; a referência da catraca IDÊNTICA (684 linhas de número).
+- **O defeito achado na releitura do diff, antes de entregar**: o tubo reto e o lado a jusante da solda não leem o material,
+  e a janela o esconde. Com o material do usuário escolhido sem os números e o componente trocado depois para um deles, a
+  conta era recusada por um campo que a tela não mostra. Causa: `core/dnv/executor.py` montava o material em toda conta.
+  Conserto: `material_alvo.conta` diz se o modelo lê o material; o do usuário só se monta, se anota e avisa quando lê. O
+  material da biblioteca segue como antes. A rota, por cima de uma base assim, continua pedindo o número que falta,
+  porque ela tem curvas.
+- **As réguas**: `tests/unit/test_material_usuario.py` (o domínio e a cadeia) e
+  `tests/unit/test_janela_material_usuario.py` (a janela principal real: digitar, ligar ao ensaio, mudar o ensaio, reabrir,
+  gravar e abrir, trocar de língua, o gráfico F(α)); `tests/unit/test_manuais.py` refaz o número do exemplo dos manuais.
+- **As iscas**, UMA vez cada, desfeitas por cópia com o `sha256` conferido (`isca1`, `isca2`): `conta` sempre
+  verdadeira → caem as réguas do tubo reto, no domínio e na tela, e as dos avisos; os campos `mat_*` que ficam num
+  material da biblioteca → `test_a_janela_reabre_e_o_material_da_biblioteca_solta_o_ensaio`; o Properties com o cálculo
+  vencido → `test_o_ensaio_que_muda`; a base lida das entradas, sem o K e o n do ensaio →
+  `test_as_analises_de_baixo_usam_o_material_do_ensaio`; as pontas da faixa de velocidades de fora →
+  `test_a_velocidade_fora_do_ensaio`; a entrada recusada gravada na análise → `test_os_numeros_digitados` e
+  `test_o_projeto_sem_ensaio`; o gráfico sempre com a curva dúctil → `test_o_grafico_f_alfa_e_o_da_curva_do_usuario`.
+
+## §37 — 2026-12-21 — a causa dos desvios E-3, E-4 e E-5: o Apêndice E sai da edição de 2007
+
+O dono pôs a edição de novembro de 2007 (revisão 4.2) no projeto: «add a norma de 2007, vamos avançar nos debitos o que
+conseguirmos de vez agora». A decisão: D-2026-12-21-8. A hipótese da §34 tinha os coeficientes de memória; lidos agora na
+página renderizada, são os mesmos oito.
+
+- **A edição de 2007 está certa aqui?** (`tests/unit/test_edicao_2007.py`, refeita à mão, sem importar a conta do
+  projeto): ela imprime no Apêndice B resultados do programa dela, e as equações refeitas dão os 72, nos 4 dígitos: a
+  janela da versão 4.2 (9.405E-03 mm), a da 4.1 (8.622E-03 mm) e os 70 números do estudo de parâmetros (com C1 = 5, o da
+  revisão 4.1, que a secção 8.4 diz ter mudado para 2.5).
+- **O que mudou na curva?** Só a F(α): era um polinômio de oito termos (Eq. 7.2 e 7.3), e hoje é a Eq. 3.3. Trocada ela, a
+  conta do projeto é a de 2007 em 16 casos, a 1e-12. As duas quase coincidem a 30° (razão 1.0036) e afastam-se a 17.55°, o
+  ângulo da E-4 (1.0799).
+- **O critério**: um número impresso está «ao alcance» quando o arredondamento das entradas IMPRESSAS o cobre. Nenhuma
+  entrada foi ajustada (`arquivos/261221_edicao_2007.py`, `.txt`).
+
+| tabela | com a F(α) de hoje | com a edição de 2007 | a causa |
+|---|---|---|---|
+| E-3 | ao alcance (1.917 a 1.988, impresso 1.9) | ao alcance (1.924 a 1.996) | o D impresso, 55 mm, arredondado |
+| E-4 | 4 dos 12 (os casos 1 a 4) | 11 dos 12, todos com um mesmo D de 26.54 a 26.55 mm | a F(α) de 2007 |
+| E-4, caso 10 | fora com 45.5 m/s e com 44.0 m/s | só com 44.0 m/s, a velocidade superficial do gás | a F(α) de 2007 e a velocidade do gás no lugar da mistura |
+| E-5 | fora com ρ_t 8000, o que a tabela imprime, mesmo com F = 1 | sai com F = 1 e ρ_t 7800 | a densidade única dos aços de 2007 (a mesma que as E-1 e E-3 imprimem para o SS-316) e o F = 1 que a secção 8.8 dela manda usar entre 30° e 45° |
+
+- **O que isso vale**: a norma de hoje não diz com que edição o Apêndice E foi calculado; é o que os números mostram. Na
+  E-5, com 7800, a F(α) de 2007 a 45° também alcança o 0.16, na beira (até 0.15577); o F = 1 é o que o texto dela manda.
+- **O que NÃO mudou**: conta nenhuma. O programa segue a edição de hoje; os limites de desvio do acervo são os mesmos; a
+  F(α) de 2007 mora só na régua. ⛔ fator de ajuste.
+- **De brinde**: o C_unit arredondado (3.15·10^10) NÃO reproduz as janelas de 2007; o produto exato reproduz. É uma prova
+  independente da leitura 4 da D-2026-12-17-2.
+- **A isca**: a F(α) do programa com um termo trocado (`core/dnv/angulo.py`) → as 16 `test_na_curva_so_a_f_alfa_mudou` e
+  `test_o_numero_do_aviso_do_angulo` CAEM (`isca1`).

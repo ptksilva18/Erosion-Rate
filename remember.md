@@ -90,3 +90,10 @@
 - 2026-12-21 · as réguas do Windows mediam texto sem fonte nenhuma, e a 1.ª versão do conserto só valia fora da corrida
   paralela (BUGS.md §32): os processos filhos herdam as variáveis do principal. · Conserto de arnês confere-se na suíte
   INTEIRA em paralelo, no sistema onde o defeito mora.
+- 2026-12-21 · uma entrada nova obrigatória parava a conta do componente que não a usa, por um campo que a tela esconde
+  (BUGS.md §36): o domínio a exigia em toda conta. · Entrada nova confere-se nos NOVE componentes, também com o
+  componente trocado DEPOIS de ela ser escolhida; quem decide se ela conta é o domínio, e não a janela.
+- 2026-12-21 · três desvios contra o oráculo ficaram abertos quatro dias porque a tabela de validação não é da edição que a
+  contém (BUGS.md §37). · Um impresso que não sai das equações da própria edição confere-se contra a edição anterior, lida
+  na página, antes de procurar o defeito no programa; e o critério é o alcance das entradas impressas, não o do valor
+  central.

@@ -4,6 +4,14 @@
 > números ficam nas sessões (`docs/sessions/`).
 
 ## 2026-12-21
+- O material do usuário na análise de erosão (D-2026-12-21-7, BUGS.md §36): a densidade, a curva F(α), o K e o n de um
+  material que a biblioteca não tem, digitados ou vindos de uma análise de ensaio do projeto. O número que falta é
+  recusado com o nome dele, e avisos cobrem o ângulo do ensaio, as velocidades ensaiadas e o modelo só de aço. Os números
+  que já existiam não mudaram (MODEL_VERSION 2).
+- A causa dos desvios contra o Apêndice E da norma (D-2026-12-21-8, BUGS.md §37): as tabelas saem da edição de novembro de
+  2007, e uma régua nova o prova, com os 72 resultados que aquela edição imprime do programa dela. O programa segue a
+  edição de hoje, e nenhuma conta mudou.
+- Os manuais: o português na edição 4 e o inglês na edição 3, com o material do usuário e a causa dos desvios.
 - As decisões das quatro análises conferidas de novo (D-2026-12-21-6, BUGS.md §35): 21 das 27 leituras se sustentam, e 6
   ganham um aviso, uma nota na janela ou o nome certo. A sonda avisa quando a base usa F(α) = 1, que ali dá menos areia; a
   gestão compara a sobre-espessura da carcaça do flexível com a erosão tolerável dela; o ensaio diz o que a perda a 90°

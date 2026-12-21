@@ -144,5 +144,10 @@ do Windows nas réguas, a erosão que o programa não lê e a base que não some
 manuais na edição 3 (pt) e 2 (en); e os desvios do Apêndice E revistos, sem conserto (BUGS.md §34)
 (`docs/handoffs/HANDOFF_2026-12-21_debitos.md`; o roteiro todo OK e as 27 leituras confirmadas); por cima, a
 reconferência dessas decisões a pedido do dono (D-2026-12-21-6, BUGS.md §35): 21 leituras se sustentam e 6 ganham aviso, nota ou nome certo (a sonda com F(α) = 1 na base, a carcaça contra a erosão tolerável
-dela, a perda a 90° no ensaio), sem mudar conta nenhuma (`docs/handoffs/HANDOFF_2026-12-21_reconferencia.md`, o mais
-recente; o roteiro todo OK, as 6 leituras confirmadas e a suíte do Windows com 792 passed + 2 skipped).
+dela, a perda a 90° no ensaio), sem mudar conta nenhuma (`docs/handoffs/HANDOFF_2026-12-21_reconferencia.md`; o roteiro
+todo OK, as 6 leituras confirmadas e a suíte do Windows com 792 passed + 2 skipped; publicada pelo dono, GitHub
+`c99ff5f`); por cima, com a edição de 2007 da norma em `arquivos/fontes/`, mais quatro débitos fechados (ficam 2, os da
+fase CFD): o material do usuário na análise de erosão, com o K e o n digitados ou os de uma análise de ensaio do projeto
+(D-2026-12-21-7, `core/dnv/material_alvo.py`, BUGS.md §36), e a causa dos desvios E-3, E-4 e E-5 (D-2026-12-21-8,
+`tests/unit/test_edicao_2007.py`, BUGS.md §37: o Apêndice E sai da edição de 2007; nenhuma conta muda); os manuais na
+edição 4 (pt) e 3 (en) (`docs/handoffs/HANDOFF_2026-12-21_material.md`, o mais recente).

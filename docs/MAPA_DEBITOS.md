@@ -8,7 +8,12 @@
 
 ## O placar
 
-2026-12-21 (a reconferência das 27 leituras, BUGS.md §35, D-2026-12-21-6) ·
+2026-12-21 (a edição de 2007 e o material do usuário, BUGS.md §36 e §37, D-2026-12-21-7 e -8) ·
+`abertos = 2 (A:0 B:0 C:0 D:0 E:0 F:2) | fechados = 26 | sem data de medição = 0` — 6 + 0 nascidos − 4 fechados
+(`E3-DESVIO`, `E4-DESVIO`, `E5-DESVIO`, `MATERIAL-ENSAIO-NA-CONTA`) = 2. Os dois que ficam são da fase CFD, que só começa
+quando o dono a iniciar (o campo escondido que parava o tubo reto, §36, nasceu e fechou na sessão).
+
+Antes: 2026-12-21 (a reconferência das 27 leituras, BUGS.md §35, D-2026-12-21-6) ·
 `abertos = 6 (A:0 B:0 C:0 D:0 E:3 F:3) | fechados = 22 | sem data de medição = 0` — 6 + 0 nascidos − 0 fechados = 6 (os
 seis ajustes nasceram e fecharam na sessão).
 
@@ -97,9 +102,5 @@ o número da descrição (vazia ⇒ conta como «sem data»).
 
 | ID | classe | aberto em | medido em | o que é (com o número) | onde (arquivo:linha) | a evidência (BUGS.md §) |
 |---|---|---|---|---|---|---|
-| `E3-DESVIO` | E | 2026-12-17 | 2026-12-17 | Tabela E-3: 1.9524 mm/ton a 40 m/s contra 1.9 impresso (+2.75 %); a tabela dá V = 40–50 m/s e um único resultado; o 1.9 sai com V ≤ 39.5 m/s ou com ρ_t 8000 | `tests/baselines/fixture/casos_dnv.json` (E-3) | §2.4, §4.2 |
-| `E4-DESVIO` | E | 2026-12-17 | 2026-12-21 | Tabela E-4: os impressos dos casos 1–9, 11 e 12 seguem um fator comum 1.0722–1.0740 sobre o programa (causa não impressa: ρ_t, K, n e GF faltam na tabela); o caso 10 bate com U = 44.0 m/s no lugar de 45.5. Hipótese (não prova): a tabela impressa com a F(α) da edição anterior da norma (novembro de 2007) e ρ_t 7850, que dá 1.0730 e 11 dos 12 impressos; falta essa edição em `arquivos/fontes/` para confirmar | `tests/baselines/fixture/casos_dnv.json` (tabela_e4) | §2.4, §4.2, §34 |
-| `E5-DESVIO` | E | 2026-12-17 | 2026-12-17 | Tabela E-5 (sonda): 0.1475 com F(α) (−7.79 %) e 0.1533 com F = 1 (−4.19 %) contra 0.16; só F = 1 com ρ_t 7800 (o da E-1) dá 0.16 | `tests/baselines/fixture/casos_dnv.json` (E-5) | §2.4, §4.2 |
-| `MATERIAL-ENSAIO-NA-CONTA` | F | 2026-12-21 | 2026-12-21 | o K e o n ajustados na análise de ensaio de material não podem ser usados direto numa análise de erosão: o campo do material só oferece os da biblioteca (a tabela da norma), e a densidade e a curva F(α) de um material do usuário não têm entrada | `core/dnv/ensaio_ajuste.py`, `core/dnv/materiais.py` | §33 |
 | `CHOKE-GEOMETRIA` | F | 2026-12-19 | 2026-12-19 | o corte e a vista 3D do choke são um ESQUEMA de choke de gaiola, sem escala e sem cota (D-2026-12-19-9, leituras 1 a 3): a análise não pede o diâmetro da gaiola, as janelas, o curso do obturador nem o corpo; essas entradas entram com o CFD do choke (a F5 do plano da fase CFD) | `core/geometria/choke_corte.py`, `core/geometria/choke_3d.py` | §24 |
 | `NORMA-APENDICE-C` | F | 2026-12-17 | 2026-12-17 | o Apêndice C (CFD) fora do escopo desta frente | — | §2.1 |
