@@ -1,9 +1,9 @@
 """A especificação dos campos da janela de erosão: para cada campo do Caso (core/dnv/caso.py), o rótulo
 (chave de idiomas/), a unidade, as casas decimais e a faixa da caixa numérica.
 
-As casas decimais são escolhidas para que todo valor típico (e todo valor dos casos de validação da norma) caiba
-SEM arredondamento na caixa: a QDoubleSpinBox guarda o valor com as casas que mostra. A faixa da caixa é a do
-domínio físico (≥ 0 ou > 0); a faixa de aplicação da norma é conferida pelo domínio e vira aviso, não trava.
+As casas decimais são as que a caixa MOSTRA, escolhidas para um valor típico; um número com mais algarismos entra
+inteiro e aparece com todos eles (gui/widgets/caixa_numerica.py, D-2026-12-21-1). A faixa da caixa é a do domínio
+físico (≥ 0 ou > 0); a faixa de aplicação da norma é conferida pelo domínio e vira aviso, não trava.
 Também diz quais campos de geometria cada componente usa e quais campos são opcionais (com a marca «informado»).
 """
 from __future__ import annotations
