@@ -233,7 +233,7 @@
 - **Supersedida em parte** pela D-2026-12-19-4 (itens 5 e 6: os números na TELA saem com as casas escolhidas; o
   `repr` fica na dica, no Copy e no Export).
 
-## D-2026-12-18-6 — a rota (fase 3): as leituras de modelagem da análise de rota — W5, a confirmar
+## D-2026-12-18-6 — a rota (fase 3): as leituras de modelagem da análise de rota — CONFIRMADAS pelo dono
 
 - **O contexto**: a fase 3 do plano da janela principal (a rota de produção e anular, o isométrico colorido pela
   E_L,y, as barras por componente) entra como o primeiro tipo novo de análise do registro (D-2026-12-18-5). O plano
@@ -822,8 +822,8 @@
   (`gui/widgets/accessible_window.py`).
 - **As leituras do programa — CONFIRMADAS pelo dono** (as cinco marcadas na Parte F do roteiro,
   `docs/sessions/ROTEIRO_VALIDACAO_UI_2026-12-21_debitos_RESULTADO.md`, 2026-12-21 22:05 UTC, com as Partes 0, 1 e A a
-  D todas OK; ⚠️ a linha da suíte do Windows ficou em branco) e reconferidas a pedido dele: as cinco se sustentam
-  (D-2026-12-21-6):
+  D todas OK; a linha da suíte do Windows, em branco ali, veio com a D-2026-12-21-6) e reconferidas a pedido
+  dele: as cinco se sustentam (D-2026-12-21-6):
   1. O ponto é sempre o separador decimal, com expoente opcional (`2.545e-1`), sem separador de milhar. A vírgula só
      vale num sistema de vírgula decimal, uma só e sem ponto (`0,2545`); num sistema de ponto decimal ela é recusada.
      Nas tabelas (a rota, o riser, o ensaio) vale só o ponto, como já era; a vírgula ali é recusada com o motivo.
@@ -921,7 +921,7 @@
 - **A decisão**: `tests/imagem_3d.py` com `tests/unit/test_imagem_3d.py`; as fontes do sistema em
   `tests/harness_janelas.py`; o erro das entradas nas abas Model e Charts; a base guardada sempre na lista da janela.
 - **As leituras do programa — CONFIRMADAS pelo dono** (o mesmo RESULTADO) e reconferidas a pedido dele: as quatro se
-  sustentam; ⚠️ a 1 e a 2, no Windows, só com a linha da suíte de lá, que ainda falta (D-2026-12-21-6):
+  sustentam; a 1 e a 2, no Windows, com a prova da suíte de lá (D-2026-12-21-6):
   1. A régua da imagem 3D abre a aba Model numa janela DE VERDADE (no Windows, ela aparece por um instante durante a
      suíte); no Linux da nuvem, num X virtual com OpenGL por software. Sem OpenGL ela CAI, não pula.
   2. No Windows as réguas de texto medem com a Segoe UI 9, a fonte das janelas; sem fonte, com caixas ou com outra
@@ -941,8 +941,10 @@
 - **A decisão**: nenhuma conta muda (a referência da catraca é idêntica). As seis que não se sustentavam sozinhas ganham
   um aviso, uma nota na janela ou o nome certo. O programa avisa e mostra os dois números; ele não troca sozinho uma
   entrada do usuário.
-- **As leituras do programa — W5, a confirmar pelo dono** (Parte F do roteiro
-  `docs/sessions/ROTEIRO_VALIDACAO_UI_2026-12-21_reconferencia.md`):
+- **As leituras do programa — CONFIRMADAS pelo dono** (as seis marcadas «[ok ]» ou «[ ok]» na Parte F do roteiro,
+  `docs/sessions/ROTEIRO_VALIDACAO_UI_2026-12-21_reconferencia_RESULTADO.md`, 2026-12-21 22:36 UTC; as Partes 0, 1 e A a
+  D todas OK; a suíte do Windows `SUITE: PASS passed=792 failed=0 errors=0 skipped=2`, o `status.json` mandado às 22:37
+  UTC, que vale também pelas D-2026-12-21-1 a -5):
   1. **A sonda com F(α) = 1 na base** (ajusta a leitura 1 da D-2026-12-21-2). O valor é conservador para a erosão (4.10,
      passo 2), e na inversa troca de lado: a mesma perda medida se explica com MENOS areia (0.6 vez, num aço com a
      sonda a 90°). A conta segue a base; o aviso dá a areia com o F(α) da curva e manda desmarcar. A janela também diz

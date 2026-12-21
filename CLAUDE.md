@@ -142,8 +142,7 @@ definição em `gui/tipos/registro.py`: a vazão de areia pela sonda e o ensaio 
 areia (D-2026-12-21-3) e o diagnóstico de falha de choke (D-2026-12-21-4) (BUGS.md §33); a imagem da vista 3D e a fonte
 do Windows nas réguas, a erosão que o programa não lê e a base que não some (D-2026-12-21-5, BUGS.md §30 a §32); os
 manuais na edição 3 (pt) e 2 (en); e os desvios do Apêndice E revistos, sem conserto (BUGS.md §34)
-(`docs/handoffs/HANDOFF_2026-12-21_debitos.md`; o roteiro todo OK e as 27 leituras confirmadas, a linha da suíte do
-Windows em branco); por cima, a reconferência dessas decisões a pedido do dono (D-2026-12-21-6, BUGS.md §35): 21 leituras
-se sustentam e 6 ganham aviso, nota ou nome certo (a sonda com F(α) = 1 na base, a carcaça contra a erosão tolerável
+(`docs/handoffs/HANDOFF_2026-12-21_debitos.md`; o roteiro todo OK e as 27 leituras confirmadas); por cima, a
+reconferência dessas decisões a pedido do dono (D-2026-12-21-6, BUGS.md §35): 21 leituras se sustentam e 6 ganham aviso, nota ou nome certo (a sonda com F(α) = 1 na base, a carcaça contra a erosão tolerável
 dela, a perda a 90° no ensaio), sem mudar conta nenhuma (`docs/handoffs/HANDOFF_2026-12-21_reconferencia.md`, o mais
-recente).
+recente; o roteiro todo OK, as 6 leituras confirmadas e a suíte do Windows com 792 passed + 2 skipped).
