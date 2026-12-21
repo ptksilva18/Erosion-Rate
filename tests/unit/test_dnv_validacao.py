@@ -4,8 +4,9 @@ executor, o mesmo caminho da tela.
 
 Dois critérios, do próprio acervo:
   arredondado — o número do programa, arredondado às casas que a norma imprime, é o número impresso;
-  desvio      — |programa / impresso − 1| ≤ limite: o desvio MEDIDO de um caso em que a norma não dá todas as
-                entradas (docs/MAPA_DEBITOS.md). Não é fator de ajuste: nada no modelo depende dele.
+  desvio      — |programa / impresso − 1| ≤ limite: o desvio MEDIDO de um caso cujo impresso não sai da edição de
+                hoje. A causa está em tests/unit/test_edicao_2007.py (D-2026-12-21-8). Não é fator de ajuste: nada
+                no modelo depende dele.
 Cada caso imprime o valor do programa, o impresso e a razão (régua 6: o valor e o caminho da base)."""
 from __future__ import annotations
 
