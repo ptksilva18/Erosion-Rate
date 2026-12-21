@@ -3,6 +3,22 @@
 > O registro público: uma linha por frente que entrou, no commit de docs que acompanha o código. A narrativa e os
 > números ficam nas sessões (`docs/sessions/`).
 
+## 2026-12-21
+- Quatro análises novas no menu Tools (D-2026-12-21-2 a -4), cada uma com janela, Properties, Results e, nas três
+  primeiras, gráfico: a vazão de areia que explica a perda medida pela sonda; o K e o n de um material pelo ensaio
+  dele; a gestão de areia (a areia que a linha aceita por ano, a classe de serviço erosivo e as salvaguardas); e o
+  diagnóstico de falha de choke (dos sintomas às causas). Nenhum número que já existia mudou (MODEL_VERSION 2).
+- As caixas numéricas guardam o número digitado inteiro (D-2026-12-21-1, BUGS.md §29): o expoente vale, a vírgula só
+  num sistema de vírgula decimal, e o que não é um número da faixa fica em vermelho com o motivo, em vez de voltar em
+  silêncio ao valor de antes. A roda do mouse só muda a caixa com o foco. O OK não fecha a janela, nem perde uma tabela,
+  com uma entrada recusada.
+- Uma análise de erosão que o programa não lê diz o motivo nas abas Model e Charts (BUGS.md §30); a janela do riser não
+  troca mais em silêncio uma base que deixou de servir (BUGS.md §33).
+- As réguas conferem a imagem da vista 3D pelos pixels (BUGS.md §31) e, no Windows, medem os textos com a fonte das
+  janelas (BUGS.md §32).
+- Os manuais: o português na edição 3 e o inglês na edição 2, com as quatro análises (as Seções 16 a 19 do manual do
+  usuário), as figuras 26 a 33 e o projeto de exemplo com uma análise de cada tipo.
+
 ## 2026-12-20
 - Os manuais em inglês (D-2026-12-20-3): `docs/manual/en/MANUAL_USUARIO` e `MANUAL_TECNICO` em Markdown, Word e PDF,
   na mesma organização ISO dos de português, com as figuras e as capturas da tela em inglês; a régua confere que o

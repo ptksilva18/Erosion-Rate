@@ -10,7 +10,12 @@ erosion probe, flexible pipe carcass and choke gallery — following the recomme
   Decimal places (3 by default, or all digits), and the exact value is in each number's tooltip and in Copy.
 - Results: thickness loss per mass of sand [mm/ton], annual thickness loss [mm/year] (with a sand rate) and
   total thickness loss [mm] (with a total sand mass), plus every intermediate value with its equation.
-- Out-of-range inputs (the application limits of the recommended practice) give a warning, never silence.
+- Besides the erosion of a component: a pipe route, a flexible riser and the minimum choke opening; the sand rate
+  that explains the loss an erosion probe measured; the K and n of a material from its erosion test; the sand a line
+  accepts per year (sand management, with the erosive service class); and the likely causes of a choke failure from
+  the observed symptoms.
+- Out-of-range inputs (the application limits of the recommended practice) give a warning, never silence. A typed
+  number is kept exactly as typed; one the program cannot read is shown in red with the reason, never replaced.
 - Validated against the calculation example and the validation cases of the recommended practice (Appendix E);
   the measured agreement, including the known deviations, is in `BUGS.md` §2.4 and `docs/MAPA_DEBITOS.md`.
 
@@ -103,6 +108,7 @@ integridad); el programa se ofrece tal cual, sin garantía de ningún tipo.
 ├── gui/
 │   ├── main.py               the main window (python -m gui.main)
 │   ├── dialogs/              the dialogs (erosao.py: the erosion calculation)
+│   ├── tipos/                the analyses that enter the program by a definition (registro.py)
 │   └── widgets/              shared pieces: accessible_window.py, mensagens.py, campos_erosao.py, formatacao.py,
 │                             icones.py (the file-action icons and the program icon, drawn in code)
 ├── scripts/                  the watcher, push gate, ratchet, debt census, fixture archive, integrity scan

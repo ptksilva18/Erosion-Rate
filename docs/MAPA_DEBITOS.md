@@ -8,7 +8,15 @@
 
 ## O placar
 
-2026-12-20 (os manuais em inglês e o menu Help, BUGS.md §28, D-2026-12-20-3) ·
+2026-12-21 (oito débitos numa sessão, BUGS.md §29 a §34, D-2026-12-21-1 a -5) ·
+`abertos = 6 (A:0 B:0 C:0 D:0 E:3 F:3) | fechados = 22 | sem data de medição = 0` — 13 + 1 nascido
+(`MATERIAL-ENSAIO-NA-CONTA`) − 8 fechados (`GUI-CASAS-DECIMAIS`, `DES-EROSAO-ENTRADA-INVALIDA`, `REGUA-IMAGEM-3D`,
+`REGUA-FONTE-WINDOWS`, `GUI-SONDA-INVERSA`, `GUI-ENSAIO-B10`, `NORMA-SECAO-2`, `NORMA-TAB-4-4`) = 6. Dos seis, dois
+são da fase CFD (`CHOKE-GEOMETRIA`, `NORMA-APENDICE-C`), três esperam uma fonte (`E3-DESVIO`, `E4-DESVIO`,
+`E5-DESVIO`) e um é escolha do dono (`MATERIAL-ENSAIO-NA-CONTA`). O OK que perdia uma tabela (§29), a base trocada em
+silêncio no riser (§33) e os achados das réguas do Windows (§32) nasceram e fecharam na sessão.
+
+Antes: 2026-12-20 (os manuais em inglês e o menu Help, BUGS.md §28, D-2026-12-20-3) ·
 `abertos = 13 (A:0 B:0 C:2 D:2 E:3 F:6) | fechados = 14 | sem data de medição = 0` — 14 + 0 nascidos − 1 fechado
 (`MANUAIS-EN`) = 13 (a régua das equações que só achava o anexo em português, BUGS.md §28, nasceu e fechou na
 sessão).
@@ -86,15 +94,8 @@ o número da descrição (vazia ⇒ conta como «sem data»).
 | ID | classe | aberto em | medido em | o que é (com o número) | onde (arquivo:linha) | a evidência (BUGS.md §) |
 |---|---|---|---|---|---|---|
 | `E3-DESVIO` | E | 2026-12-17 | 2026-12-17 | Tabela E-3: 1.9524 mm/ton a 40 m/s contra 1.9 impresso (+2.75 %); a tabela dá V = 40–50 m/s e um único resultado; o 1.9 sai com V ≤ 39.5 m/s ou com ρ_t 8000 | `tests/baselines/fixture/casos_dnv.json` (E-3) | §2.4, §4.2 |
-| `E4-DESVIO` | E | 2026-12-17 | 2026-12-17 | Tabela E-4: os impressos dos casos 1–9, 11 e 12 seguem um fator comum 1.0722–1.0740 sobre o programa (causa não impressa: ρ_t, K, n e GF faltam na tabela); o caso 10 bate com U = 44.0 m/s no lugar de 45.5 | `tests/baselines/fixture/casos_dnv.json` (tabela_e4) | §2.4, §4.2 |
+| `E4-DESVIO` | E | 2026-12-17 | 2026-12-21 | Tabela E-4: os impressos dos casos 1–9, 11 e 12 seguem um fator comum 1.0722–1.0740 sobre o programa (causa não impressa: ρ_t, K, n e GF faltam na tabela); o caso 10 bate com U = 44.0 m/s no lugar de 45.5. Hipótese (não prova): a tabela impressa com a F(α) da edição anterior da norma (novembro de 2007) e ρ_t 7850, que dá 1.0730 e 11 dos 12 impressos; falta essa edição em `arquivos/fontes/` para confirmar | `tests/baselines/fixture/casos_dnv.json` (tabela_e4) | §2.4, §4.2, §34 |
 | `E5-DESVIO` | E | 2026-12-17 | 2026-12-17 | Tabela E-5 (sonda): 0.1475 com F(α) (−7.79 %) e 0.1533 com F = 1 (−4.19 %) contra 0.16; só F = 1 com ρ_t 7800 (o da E-1) dá 0.16 | `tests/baselines/fixture/casos_dnv.json` (E-5) | §2.4, §4.2 |
-| `GUI-ENSAIO-B10` | F | 2026-12-17 | 2026-12-17 | o ajuste de K e n por ensaio (Apêndice B.10) existe no domínio e não tem janela | `core/dnv/ensaio_material.py` | §2.1 |
-| `GUI-SONDA-INVERSA` | F | 2026-12-17 | 2026-12-17 | a vazão de areia pela erosão medida da sonda (Eq. 4.63) existe no domínio e não tem janela | `core/dnv/componentes/sonda.py` | §2.1 |
-| `REGUA-IMAGEM-3D` | D | 2026-12-19 | 2026-12-19 | a régua roda na plataforma «offscreen», que não cria contexto OpenGL: ela confere a cena 3D e os dados que iriam ao OpenGL (`gui/vista3d/vista3d.py`, `dados`), não a imagem; a imagem é conferida pelas capturas (Xvfb com OpenGL por software, 8 achados consertados na fase 5, BUGS.md §18 a–h) e pelo roteiro no Windows | `tests/unit/test_vista3d.py` | §18 |
-| `GUI-CASAS-DECIMAIS` | C | 2026-12-17 | 2026-12-17 | as caixas numéricas têm casas fixas (ex.: D 5 casas = 0.01 mm; μ 9 casas = 1E-09 Pa·s): um valor com mais algarismos não entra; os casos do acervo voltam ao bit | `gui/widgets/campos_erosao.py` | §2.3 |
+| `MATERIAL-ENSAIO-NA-CONTA` | F | 2026-12-21 | 2026-12-21 | o K e o n ajustados na análise de ensaio de material não podem ser usados direto numa análise de erosão: o campo do material só oferece os da biblioteca (a tabela da norma), e a densidade e a curva F(α) de um material do usuário não têm entrada | `core/dnv/ensaio_ajuste.py`, `core/dnv/materiais.py` | §33 |
 | `CHOKE-GEOMETRIA` | F | 2026-12-19 | 2026-12-19 | o corte e a vista 3D do choke são um ESQUEMA de choke de gaiola, sem escala e sem cota (D-2026-12-19-9, leituras 1 a 3): a análise não pede o diâmetro da gaiola, as janelas, o curso do obturador nem o corpo; essas entradas entram com o CFD do choke (a F5 do plano da fase CFD) | `core/geometria/choke_corte.py`, `core/geometria/choke_3d.py` | §24 |
-| `DES-EROSAO-ENTRADA-INVALIDA` | C | 2026-12-19 | 2026-12-19 | uma análise de EROSÃO com entradas que não valem (um arquivo editado à mão, `{"componente": "xyz"}`) faz as abas Model e Charts dizerem «No erosion analysis selected», com ela selecionada; o Messages e o Properties dizem o erro (`arquivos/261219_mede_erosao_entrada_invalida.py`) | `gui/main.py` (`_mostrar_vistas`, o ramo da erosão) | §24 |
-| `REGUA-FONTE-WINDOWS` | D | 2026-12-20 | 2026-12-20 | no Windows o processo das réguas (plataforma `offscreen`) não tem fonte nenhuma («Cannot find font directory …/Qt6/lib/fonts», a família real vazia): as réguas que medem texto (larguras das colunas, textos que não cortam, a borda do desenho exportado) provam o Windows só com a fonte de caixa; a do PDF exporta na plataforma nativa num processo à parte | `tests/conftest.py`, `tests/harness_janelas.py` | §26 |
-| `NORMA-TAB-4-4` | F | 2026-12-17 | 2026-12-17 | Tabela 4-4 (respostas anormais de choke e causas) não implementada — é qualitativa | — | §2.1 |
-| `NORMA-SECAO-2` | F | 2026-12-17 | 2026-12-17 | a secção 2 (gestão de areia) não implementada — é qualitativa | — | §2.1 |
 | `NORMA-APENDICE-C` | F | 2026-12-17 | 2026-12-17 | o Apêndice C (CFD) fora do escopo desta frente | — | §2.1 |

@@ -7,8 +7,8 @@
 | `core/` | o DOMÍNIO: os modelos, as contas, o arquivo do projeto (`core/projeto.py`), as análises e o registro de tipos (`core/analises.py`), a versão do modelo | ⛔ nenhum import de interface (a régua `tests/unit/test_camadas.py` varre pela AST); vigiado pela catraca |
 | `core/dnv/` | os modelos da DNV-RP-O501, UM assunto por módulo (ver «O domínio da erosão» abaixo) | cada equação com o número dela no docstring; avisos e erros como CHAVES (`core/dnv/avisos.py`), nunca texto |
 | `core/geometria/` | os DESENHOS do componente como dados: primitivas (linha, arco, círculo, polígono, seta, marca, cota, cota de ângulo), em metros e radianos, uma legenda de chaves e as notas; um módulo por componente em `core/geometria/componentes/`, o despacho em `desenho_componente.py` | ⛔ Qt aqui (a tela só pinta); toda coordenada vem do `Caso` e da mesma geometria da norma, refeita à mão na régua `tests/unit/test_geometria.py`; o que não é cotado é esquemático e a nota diz |
-| `idiomas/` | os textos da tela em pt, en e es (`idiomas/pt.py`, `en.py`, `es.py`), uma chave por texto; `Tradutor` | ⛔ texto de tela fora daqui; ⛔ import de interface (régua `test_camadas.py`); as três línguas com as mesmas chaves e campos (régua `test_idiomas.py`) |
-| `gui/` | a interface: `gui/main.py` (a janela principal), `gui/dialogs/` (as janelas), `gui/widgets/` (as peças partilhadas), `gui/desenhos/` (a cena do Qt que pinta um `Desenho` e a vista da aba Model), `gui/vista3d/` (a vista 3D da aba Model, sobre a cena de `core/geometria/cena3d.py`), `gui/graficos/` (a tela do matplotlib, um módulo por gráfico e o painel da aba Charts) | ⛔ conta de domínio aqui; uma peça partilhada existe UMA vez; os pontos de um gráfico vêm prontos do domínio (`core/dnv/sensibilidade.py`, `core/dnv/vida.py`) |
+| `idiomas/` | os textos da tela em pt, en e es (`idiomas/pt.py`, `en.py`, `es.py`; os das análises por definição em `pt_analises.py`, `en_analises.py`, `es_analises.py`, juntados por `juntar_tabelas`), uma chave por texto; `Tradutor` | ⛔ texto de tela fora daqui; ⛔ import de interface (régua `test_camadas.py`); as três línguas com as mesmas chaves e campos (régua `test_idiomas.py`); uma chave em dois módulos é recusada |
+| `gui/` | a interface: `gui/main.py` (a janela principal), `gui/dialogs/` (as janelas), `gui/widgets/` (as peças partilhadas), `gui/desenhos/` (a cena do Qt que pinta um `Desenho` e a vista da aba Model), `gui/vista3d/` (a vista 3D da aba Model, sobre a cena de `core/geometria/cena3d.py`), `gui/graficos/` (a tela do matplotlib, um módulo por gráfico e o painel da aba Charts), `gui/tipos/` (o registro das análises por definição: as linhas do Properties e da Results de cada tipo, a janela e o que a janela principal faz igual para todas) | ⛔ conta de domínio aqui; uma peça partilhada existe UMA vez; os pontos de um gráfico vêm prontos do domínio (`core/dnv/sensibilidade.py`, `core/dnv/vida.py`) |
 | `scripts/` | os portões e as ferramentas: o vigia, o push gate, a catraca, o censo, o alcance, o acervo, o pré-portão, a varredura | ⛔ produto aqui |
 | `scripts/gates/` | as réguas numéricas de portão (`gate_*.py`, uma linha `nome = valor` por número, repr) | determinísticas |
 | `tests/unit/` | as réguas (pytest) — as de tela abrem a janela principal real | ⛔ teste que sai da suíte; ⛔ `skip`/`xfail` sem decisão |
@@ -55,8 +55,9 @@
 - **As análises** (D-2026-12-18-5): cada cálculo é um objeto `Analise` (`core/analises.py`: id, tipo, nome,
   entradas, dependências) guardado no projeto (formato 2; o 1 migra ao abrir). O REGISTRO `TIPOS` diz, por tipo,
   como validar as entradas guardadas e como calcular — **um tipo novo de análise entra AQUI** (uma linha do
-  registro), mais a janela dele e as linhas do Properties em `gui/main.py`. O resultado não vai ao arquivo; os
-  cálculos valem na sessão (`MainWindow.calculos`) e o estado de cada análise (não calculada, calculada,
+  registro), mais a definição dele em `gui/tipos/registro.py` (ver «As análises por definição», abaixo; a erosão, a
+  rota, o riser e a abertura de choke, mais antigas, têm os ramos próprios em `gui/main.py`). O resultado não vai ao
+  arquivo; os cálculos valem na sessão (`MainWindow.calculos`) e o estado de cada análise (não calculada, calculada,
   desatualizada, erro de entrada, erro de cálculo, tipo desconhecido) sai de `analises.estado`.
 - **Project**: a raiz é o projeto; uma linha por análise (o nome e o estado), debaixo da 1.ª análise de que depende.
   Edit (e o menu de contexto, e o duplo clique): Edit inputs…, Recalculate (F5; ela e as de baixo), Duplicate,
@@ -73,14 +74,14 @@
   Export… (UTF-8, tabulação, LF) e Clear; clicar numa linha com origem seleciona a análise. Os avisos de UM
   cálculo saem cada um UMA vez. Os textos de aviso e de erro levam `{x!r}` (sem `:g`; régua `test_idiomas.py`) e o
   tradutor os escreve com as casas da tela; a linha guarda o texto exato (Copy, Export e a dica).
-- **Help** (D-2026-12-20-3): User manual e Technical manual abrem o PDF em `docs/manual/<língua>/` na língua da tela
-  (`gui/ajuda.py`: `caminho_manual`; o espanhol abre o inglês) pelo leitor de PDF do sistema
-  (`QDesktopServices.openUrl`, guardado em `MainWindow.abrir_url` para as réguas trocarem); sem o arquivo ou sem
-  leitor, o erro vai ao Messages; depois, About.
   Cada linha é guardada como chave e campos (`gui/widgets/textos.py`: `Chave`, `Lista`, `NomeAnalise`, o nome da
   hora da mensagem) e se escreve de novo quando a língua muda; só o texto de fora (o erro do sistema operacional)
   fica como veio. As colunas da hora, da gravidade e da origem nascem na largura do texto e se arrastam; o duplo
   clique na divisa volta ao texto.
+- **Help** (D-2026-12-20-3): User manual e Technical manual abrem o PDF em `docs/manual/<língua>/` na língua da tela
+  (`gui/ajuda.py`: `caminho_manual`; o espanhol abre o inglês) pelo leitor de PDF do sistema
+  (`QDesktopServices.openUrl`, guardado em `MainWindow.abrir_url` para as réguas trocarem); sem o arquivo ou sem
+  leitor, o erro vai ao Messages; depois, About.
 - **As larguras das colunas** (`gui/widgets/colunas.py`, BUGS.md §11): uma coluna de tabela que não pode cortar o
   texto (o Messages, a legenda da Model, a grandeza na Results e na janela de erosão) usa o `DelegadoSemQuebra` e a
   `largura_coluna`, medida pelo programa com o recuo que o estilo usa ao desenhar — nunca só a dica do Qt
@@ -90,7 +91,14 @@
   casas)` (`numero`, `exato`): todo float que a tela escreve sai com as casas; abaixo de 10^−N, em notação
   científica. `gui/widgets/celulas.py` é a peça ÚNICA da célula de número: o texto da tela e o exato (`PAPEL_EXATO`,
   a dica, o Copy por Ctrl+C e pelo menu de contexto); `TradutorDuplo` escreve o texto e o exato juntos para a dica
-  dos textos de situação. As caixas de entrada das janelas não mudam. O arquivo e as contas guardam o float inteiro.
+  dos textos de situação. O arquivo e as contas guardam o float inteiro. As casas da tela não valem nas caixas de
+  entrada, que têm a regra delas:
+- **As caixas numéricas** (D-2026-12-21-1, BUGS.md §29): todo campo numérico é uma `CaixaNumerica`
+  (`gui/widgets/caixa_numerica.py`), feita por `campo_numerico`: ela guarda o número digitado inteiro, mostra as casas
+  do campo quando elas o dizem e todos os dígitos quando não, e recusa à vista o que não é um número da faixa. Quem lê
+  a caixa usa `ler`, que devolve o número ou levanta o `ErroEntrada` com o nome do campo; nunca o valor de antes. A
+  roda do mouse só muda a caixa, a lista ou o contador com o foco (`gui/widgets/roda.py`: `RodaSoComFoco`,
+  `CaixaInteira`). ⛔ `QDoubleSpinBox` do Qt direto numa janela.
 - Os resultados ficam PRONTOS e SELECIONÁVEIS: escolhe-se a variável no combobox; a tabela (e, depois, o gráfico) mostra.
 - **Model** (`gui/desenhos/vista_modelo.py`): o desenho da análise de erosão SELECIONADA (não precisa calcular), a legenda
   (grandeza, o valor com as casas da tela e o exato na dica, unidade) e as notas; ajuste, zoom pela roda, arraste,
@@ -179,6 +187,18 @@
   `gui/desenhos/svg_traco.py` (`fixar_tracos`), que escreve em cada linha a espessura na escala do grupo, no lugar do
   `vector-effect="non-scaling-stroke"` que o Word e o rsvg ignoram. Uma matriz de grupo com giro ou escala desigual
   é recusada, não aproximada.
+- **As análises por definição** (D-2026-12-21-2 a -4, BUGS.md §33): a vazão de areia pela sonda, a gestão de areia, o
+  ensaio de material e o diagnóstico de falha de choke entram na tela por uma `Definicao` em `gui/tipos/registro.py`
+  (os textos do menu e da árvore, a janela, as linhas do Properties e da Results, quais bases servem, se há gráfico),
+  sem ramo próprio em `gui/main.py`: `gui/tipos/principal.py` (`AnalisesPorDefinicao`, uma base da `MainWindow`) faz por
+  todas o menu Tools, a janela com a lista das bases, o Calcular, o OK, o Properties e as três abas. **Um tipo NOVO
+  entra assim**: a conta em `core/dnv/`, a linha em `core/analises.py`, `gui/tipos/linhas_<tipo>.py`,
+  `gui/dialogs/<tipo>.py` (herda `JanelaAnalise`, de `gui/dialogs/analise.py`), `gui/graficos/<tipo>.py` quando há
+  gráfico, os textos nas três línguas, a `Definicao`, o rótulo no arnês das janelas, o projeto de exemplo e os dois
+  manuais. A base que deixou de servir continua na lista da janela, e a conta diz o motivo (`bases_do_tipo`).
+- **A erosão que o programa não lê** (BUGS.md §30): `MainWindow._mostrar_vistas` leva o erro das entradas
+  (`analises.erro_das_entradas`) às abas Model e Charts, que o dizem; «nenhuma análise de erosão selecionada» é só
+  para quando não há seleção.
 
 ## As janelas (`gui/widgets/accessible_window.py` — a peça ÚNICA)
 
@@ -188,7 +208,7 @@ Toda janela de diálogo herda `JanelaAcessivel`. As regras e o porquê:
 |---|---|---|
 | A | o conteúdo rola; os botões de diálogo (OK, Cancel, Close…) numa barra FIXA fora da rolagem | numa tela pequena o usuário sempre alcança confirmar e cancelar |
 | B | com abas, CADA página na sua própria rolagem | o Qt dá ao conjunto de abas o tamanho da aba mais alta: com uma rolagem só, a aba alta infla a janela e deixa sobra nas outras |
-| C | nasce no tamanho NATURAL da página que abre, preso na área útil | numa tela grande nasce inteira; numa pequena, rola |
+| C | nasce no tamanho NATURAL da página que abre, com a largura da barra vertical já contada, preso na área útil | numa tela grande nasce inteira; numa pequena, rola. Sem o lugar da barra vertical, a página que cresce depois (um motivo de recusa, um campo que se mostra) trazia também a horizontal (BUGS.md §29) |
 | C′ | uma janela pode declarar `fracao_inicial` (largura, altura) da área útil: nasce no MAIOR entre o natural e essa fração, medida por fora, presa na área útil (a de erosão: 0,57 × 0,784 — D-2026-12-18-1) | uma janela de trabalho com abas largas nasce no tamanho em que o usuário trabalha, em qualquer monitor |
 | C″ | junto da fração, `proporcao_maxima` (largura, altura) em inteiros: a largura da fração não passa de altura × largura // altura, nunca abaixo do natural (a de erosão: 1459 : 1091 — D-2026-12-18-4) | dois monitores entregues pelo sistema como uma tela só davam uma área útil de ~5120 px e uma janela esticada de ~2918 px |
 | D | depois de nascer, só o usuário muda o tamanho | o «dimensionamento automático» (um cálculo, uma aba, um aviso mexendo na janela) desorienta o usuário |
@@ -196,6 +216,7 @@ Toda janela de diálogo herda `JanelaAcessivel`. As regras e o porquê:
 | F | formulários com `formulario()`, `campo_numerico()` e `campo_escolha()` dentro de molduras (`QGroupBox`); várias molduras na mesma página alinham-se com `alinhar_formularios()`: rótulos numa coluna, campos noutra — a MESMA coluna em todas as molduras —, os numéricos na mesma largura, as escolhas (combobox) com pelo menos essa largura e NUNCA mais estreitas que o item mais longo (`CaixaEscolha`: o mínimo é a própria dica, que acompanha a lista traduzida ou trocada), a unidade à direita; uma coluna de controles que rola só na vertical usa `RolagemVertical` (o mínimo dela é a largura que o conteúdo pede) | sem o alinhamento entre molduras, cada uma acha a sua coluna e os campos ficam em escada; nenhum parâmetro solto fora de moldura; uma caixa espremida corta o texto (GRAF-ESCOLHA-CORTADA, BUGS.md §8) |
 | G | textos longos com `rotulo_longo()` (quebram a linha) | um aviso comprido não pode alargar a janela |
 | H | gráficos e tabelas com um MÍNIMO FUNCIONAL (a menor altura em que desenham), dentro da rolagem da página | um gráfico com 0 px de altura quebra o desenho (matriz singular) e some da vista |
+| I | o OK não fecha a janela com uma entrada recusada: num número recusado de uma caixa em uso, vai à aba e à caixa, com o motivo na dica ao lado dela; em outra entrada que a análise não lê (uma célula de tabela), marca a célula e escreve o motivo acima dos botões; o Cancel fecha sempre (D-2026-12-21-1) | o OK da rota e do riser fechava a janela e jogava fora a tabela digitada por causa de uma célula (BUGS.md §29) |
 
 **Os invariantes** que a régua `tests/unit/test_janelas_acessiveis.py` mede (pela janela principal, em processo filho,
 em 1366 × 728 e 1920 × 1040, a 100 % e a 125 %): (i) nasce inteira na área útil · (ii) os botões de diálogo visíveis,
@@ -209,6 +230,13 @@ tela declarada (`conferir_tela`): o caminho do arquivo da tela vai relativo, por
 plataforma por «:» e o «C:» do Windows os partiria. A régua `tests/unit/test_formularios.py` prova o alinhamento:
 todo campo numérico na mesma coordenada x e na mesma largura, entre as molduras. Toda janela nova entra no arnês
 (`tests/harness_janelas.py`) e na régua dos formulários.
+
+**A fonte e a imagem nas réguas** (D-2026-12-21-5, BUGS.md §31 e §32): `tests/harness_janelas.py` aponta o Qt para as
+fontes do sistema antes de a aplicação nascer e, no Windows, usa a Segoe UI 9 das janelas (`configurar_fontes`,
+`aplicar_fonte`); `problema_da_fonte` recusa a medida sem fonte. A plataforma «offscreen» das réguas não cria contexto
+OpenGL: a imagem da vista 3D confere-se à parte, na plataforma nativa (`tests/imagem_3d.py`,
+`tests/unit/test_imagem_3d.py`); no Linux ela precisa de `xvfb` e `libgl1-mesa-dri` e, sem eles, CAI e diz o que
+instalar; no Windows uma janela aparece por um instante.
 
 ## O domínio da erosão (`core/dnv/`) — DNV-RP-O501, edição 2015 emendada 2021
 
@@ -224,7 +252,12 @@ Caso (caso.py: todas as entradas, unidades do usuário)
                    constantes.py (cada constante com a origem) · resultado.py (Resultado, intermediários)
 ferramenta com janela própria: choke_abertura.py (Figura 4-8; gui/dialogs/choke.py)
                                choke_graficos.py (os degraus e a curva V_c × ΔP para a aba Charts, D-2026-12-19-9)
-ferramenta sem janela ainda: ensaio_material.py (Apêndice B.10)
+análises por definição (gui/tipos/): sonda_inversa.py (4.10, Eq. 4.63; base = a erosão da sonda)
+                               ensaio_ajuste.py sobre ensaio_material.py (Apêndice B.10)
+                               gestao_areia.py (2.4, 2.6, 2.7.1, Tabela 2-1) · salvaguardas.py (2.7.2, 2.8)
+                               choke_diagnostico.py (4.12.4, Tabela 4-4)
+                               escala_escoamento.py (todas as vazões × um fator, para os gráficos contra a velocidade)
+                               entradas.py (a leitura estrita das entradas guardadas)
 sobre o executor (sem física nova): sensibilidade.py (o executor com UM campo trocado; F(α) de 0° a 90°)
                                     vida.py (E(t) = E_L,y·t; t_vida = e_adm/E_L,y)
                                     validacao.py (o executor nos ensaios do acervo contra o medido, D-2026-12-18-3;

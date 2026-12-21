@@ -82,3 +82,11 @@
   escondiam uma legenda que no Windows ficava no limite. · Captura ou medida de gráfico na nuvem roda com
   `MATPLOTLIBRC=<venv>/…/matplotlib/mpl-data/matplotlibrc` no MESMO comando; a largura da legenda mede-se a 100 dpi
   na menor janela (1280 × 800) e nas três línguas.
+- 2026-12-21 · a caixa numérica do Qt come a tecla que não entende e segue (BUGS.md §29): num Windows em português,
+  `0.2545` virava 25, sem aviso. O débito dizia só «as casas fixas». · Antes de fechar um débito de entrada, medir as
+  TECLAS digitadas uma a uma, nos três sistemas (C, en_US, pt_BR), e não só o `setValue`.
+- 2026-12-21 · a isca da troca de língua passou pela janela principal, que refaz as abas por outro caminho (BUGS.md
+  §33). · Uma peça com o próprio `traduzir` tem régua sozinha, fora da janela principal.
+- 2026-12-21 · as réguas do Windows mediam texto sem fonte nenhuma, e a 1.ª versão do conserto só valia fora da corrida
+  paralela (BUGS.md §32): os processos filhos herdam as variáveis do principal. · Conserto de arnês confere-se na suíte
+  INTEIRA em paralelo, no sistema onde o defeito mora.

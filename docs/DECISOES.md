@@ -809,3 +809,119 @@
      recusa), «The system could not open {caminho}: is a PDF reader installed?»; aberto, a linha de log «Manual
      opened: {caminho}.». Nenhuma janela de aviso aparece.
 - **Muda**: fecha o débito `MANUAIS-EN`; a partir daqui, mudar um manual é mudar os dois (a régua nova cai com um só).
+
+## D-2026-12-21-1 — as caixas numéricas guardam o número digitado; o OK não perde uma entrada recusada
+
+- **O contexto**: o débito `GUI-CASAS-DECIMAIS` (as casas fixas) e o que a medição achou por baixo dele (BUGS.md §29):
+  a caixa do Qt trocava em silêncio o número digitado, e o OK da rota e do riser jogava fora uma tabela com uma
+  célula que não é número.
+- **A palavra do dono** (na letra): «ok, conseguimos fechar os debitos de uma vez?» (2026-12-21 20:03 UTC, sobre os 13
+  débitos abertos). Vale para as cinco decisões deste dia.
+- **A decisão**: `gui/widgets/caixa_numerica.py` (`CaixaNumerica`) é a caixa de TODO campo numérico, por
+  `campo_numerico`; `gui/widgets/roda.py` cuida da roda do mouse; a regra I entra nas janelas
+  (`gui/widgets/accessible_window.py`).
+- **As leituras do programa — W5, a confirmar pelo dono** (Parte F do roteiro
+  `docs/sessions/ROTEIRO_VALIDACAO_UI_2026-12-21_debitos.md`):
+  1. O ponto é sempre o separador decimal, com expoente opcional (`2.545e-1`), sem separador de milhar. A vírgula só
+     vale num sistema de vírgula decimal, uma só e sem ponto (`0,2545`); num sistema de ponto decimal ela é recusada.
+     Nas tabelas (a rota, o riser, o ensaio) vale só o ponto, como já era; a vírgula ali é recusada com o motivo.
+  2. O número digitado entra inteiro. A caixa mostra as casas do campo quando elas o dizem inteiro (`0.25450`) e todos
+     os dígitos quando não dizem (`0.25451234`).
+  3. O texto que não é um número, ou o número fora da faixa do campo, fica escrito, em vermelho, com o motivo na dica;
+     a conta recebe o erro com o nome do campo, nunca o valor de antes. Uma caixa recusada que a conta não usa não
+     impede o cálculo.
+  4. O OK não fecha a janela com uma entrada recusada, e nada do que foi digitado se perde: numa caixa, ele vai até ela
+     e o motivo aparece na dica ao lado; numa célula de tabela, o motivo aparece acima dos botões. O Cancel fecha
+     sempre.
+  5. A roda do mouse só muda a caixa, ou a lista, que está com o foco; sem ele, rola a página. As setas somam o passo
+     em decimal, sobre o número escrito.
+- **O que PROÍBE**: uma `QDoubleSpinBox` do Qt direto numa janela; trocar um texto recusado pelo valor anterior.
+- **Muda**: a leitura 1 da D-2026-12-19-4 e a leitura 6 da D-2026-12-19-7 no que diziam das casas das caixas (um valor
+  com mais casas que as do campo entra agora exato). Fecha `GUI-CASAS-DECIMAIS`.
+
+## D-2026-12-21-2 — a vazão de areia pela sonda e o ensaio de material viram análises do projeto
+
+- **O contexto**: `GUI-SONDA-INVERSA` (a Eq. 4.63) e `GUI-ENSAIO-B10` (o Apêndice B.10) existiam no domínio, sem
+  janela.
+- **A palavra do dono**: a da D-2026-12-21-1.
+- **A decisão**: dois tipos novos em `core/analises.py`: `sonda_inversa` (com base) e `ensaio_material` (sem base),
+  com janela, Properties, Results e gráfico próprios (`gui/tipos/registro.py`).
+- **As leituras do programa — W5, a confirmar pelo dono**:
+  1. **A sonda**: a base é uma análise de erosão da sonda; a entrada é a perda medida, em mm/ano. A areia digitada na
+     base não entra na conta: só se compara com a deduzida (a razão deduzida / base).
+  2. O programa põe a areia deduzida de volta no caso e refaz a conta inteira: o E_L,y tem de voltar à perda medida (o
+     fechamento, mostrado na tela). Os avisos são os dessa conta. Abaixo de 5 m/s a norma manda não usar a inversa, e o
+     aviso diz.
+  3. O gráfico da sonda: a areia que dá a mesma perda medida, de 5 m/s ao dobro da velocidade da base (no mínimo a 10
+     m/s), com TODAS as vazões escaladas juntas (`core/dnv/escala_escoamento.py`): a mesma mistura, produzindo mais ou
+     menos.
+  4. **O ensaio**: as velocidades vão à conta em ordem crescente, seja qual for a ordem digitada (o n é a média das
+     inclinações entre velocidades vizinhas). A tela mostra a razão medida / ajustada em cada ponto, o n local e o
+     material da biblioteca para comparar.
+  5. A norma não dá um critério de aceitação do ajuste, e nenhum foi inventado. Os avisos: menos de 3 velocidades, n
+     zero ou negativo, perda acima de 1 kg/kg.
+  6. O K e o n ajustados NÃO mudam a biblioteca de materiais nem entram sozinhos numa conta de erosão (o débito novo
+     `MATERIAL-ENSAIO-NA-CONTA`).
+- **O que PROÍBE**: um critério de aceitação do ajuste sem fonte; a areia da base na conta inversa.
+- **Muda**: fecha `GUI-SONDA-INVERSA` e `GUI-ENSAIO-B10`; abre `MATERIAL-ENSAIO-NA-CONTA`.
+
+## D-2026-12-21-3 — a gestão de areia: a areia que a linha aceita por ano
+
+- **O contexto**: `NORMA-SECAO-2`, aberto como «qualitativa». A secção 2 tem, no meio do texto, uma parte que se
+  calcula: a areia aceitável pela erosão (2.6.1) e pela capacidade de tratar a areia (2.6.2) e as classes de serviço
+  erosivo (2.7.1, Tabela 2-1).
+- **A palavra do dono**: a da D-2026-12-21-1.
+- **A decisão**: o tipo `gestao_areia` (com base), `core/dnv/gestao_areia.py` e `core/dnv/salvaguardas.py`.
+- **As leituras do programa — W5, a confirmar pelo dono**:
+  1. A areia aceitável é a MENOR de duas: a que gasta a sobre-espessura de erosão só no fim da vida restante, e a que a
+     instalação consegue tratar. Sem capacidade informada (o valor inicial), só a erosão limita, e um aviso o diz.
+  2. A capacidade é dada em volume de areia assentada, saturada de água, e a erosão usa a massa de areia SECA: o
+     programa converte pelo balanço de volumes, ρ_seca = ρ_p · (ρ_sat − ρ_a) / (ρ_p − ρ_a). Com os valores iniciais
+     (ρ_sat 2000 kg/m³, o da 2.6.2; água 1000 kg/m³) e areia de 2650 kg/m³, 1606.06 kg de areia seca por m³. Usar 2000
+     no lugar aceitaria 24.5 % a mais de areia, para o lado inseguro.
+  3. Os valores iniciais da janela: sobre-espessura 0.5 mm (a menor que a 2.6.1 dá para tubulação de aço; abaixo dela
+     há aviso) e vida de 25 anos (uma escolha do programa, para o usuário trocar).
+  4. Os intervalos da Tabela 2-1 tocam-se nas pontas: a fronteira é da classe de CIMA, a mais severa. A última fecha em
+     70 m/s; acima dela o programa diz «acima da última classe», sem extrapolar.
+  5. Na redução, a velocidade da classe é a de JUSANTE, a maior.
+  6. A sonda não serve de base (é um instrumento: não tem sobre-espessura da tubulação). Na carcaça do flexível e na
+     galeria de choke, um aviso manda usar a sobre-espessura do fabricante.
+  7. O programa NÃO calcula o risco: o usuário dá o nível com e sem as salvaguardas, e o programa só aponta o que as
+     respostas têm de incoerente entre si ou com a classe calculada. Os textos das 17 salvaguardas são palavras do
+     programa.
+  8. O gráfico: a areia aceita contra a velocidade, de 0.25× a 2× a da base, todas as vazões escaladas juntas.
+- **O que PROÍBE**: somar a areia saturada como se fosse seca; um número de risco; copiar o texto da secção 2.
+- **Muda**: fecha `NORMA-SECAO-2`.
+
+## D-2026-12-21-4 — o diagnóstico de falha de choke: dos sintomas às causas
+
+- **O contexto**: `NORMA-TAB-4-4`, aberto como «qualitativa»: uma matriz de modos de falha, sintomas e origens.
+- **A palavra do dono**: a da D-2026-12-21-1.
+- **A decisão**: o tipo `choke_diagnostico` (sem base e sem gráfico), `core/dnv/choke_diagnostico.py`.
+- **As leituras do programa — W5, a confirmar pelo dono**:
+  1. O usuário marca o que observou (6 sintomas); o programa lista as causas que explicam pelo menos um deles, na
+     ordem: mais sintomas observados explicados; no empate, mais marcas certas da tabela; no empate, a ordem da tabela.
+  2. A ordem NÃO é uma probabilidade: a tabela não dá frequências, e nenhuma foi inventada; a tela o diz.
+  3. Para cada causa, a tela mostra também o que ela não explica, o que ainda se pode conferir no campo e as origens
+     típicas; onde a tabela não dá origem, a tela diz que não há.
+  4. Os textos são palavras do programa nas três línguas; a tabela só é citada.
+- **O que PROÍBE**: uma probabilidade ou uma nota da causa; copiar o texto da Tabela 4-4.
+- **Muda**: fecha `NORMA-TAB-4-4`.
+
+## D-2026-12-21-5 — as réguas da imagem 3D e da fonte do Windows; a entrada que não vale e a base que não some
+
+- **O contexto**: `REGUA-IMAGEM-3D`, `REGUA-FONTE-WINDOWS`, `DES-EROSAO-ENTRADA-INVALIDA` e a base trocada em silêncio
+  na janela do riser (BUGS.md §30 a §33).
+- **A palavra do dono**: a da D-2026-12-21-1.
+- **A decisão**: `tests/imagem_3d.py` com `tests/unit/test_imagem_3d.py`; as fontes do sistema em
+  `tests/harness_janelas.py`; o erro das entradas nas abas Model e Charts; a base guardada sempre na lista da janela.
+- **As leituras do programa — W5, a confirmar pelo dono**:
+  1. A régua da imagem 3D abre a aba Model numa janela DE VERDADE (no Windows, ela aparece por um instante durante a
+     suíte); no Linux da nuvem, num X virtual com OpenGL por software. Sem OpenGL ela CAI, não pula.
+  2. No Windows as réguas de texto medem com a Segoe UI 9, a fonte das janelas; sem fonte, com caixas ou com outra
+     fonte, a régua recusa a medida.
+  3. Uma análise de erosão que o programa não lê (um arquivo editado à mão) diz o motivo nas abas Model e Charts.
+  4. Quando a base de uma análise muda de componente e deixa de servir, a janela continua mostrando essa base e a conta
+     diz por que ela não serve; o programa não escolhe outra sozinho.
+- **O que PROÍBE**: pular a régua da imagem por falta de OpenGL sem decisão; trocar a base de uma análise sem o usuário.
+- **Muda**: fecha `REGUA-IMAGEM-3D`, `REGUA-FONTE-WINDOWS` e `DES-EROSAO-ENTRADA-INVALIDA`.

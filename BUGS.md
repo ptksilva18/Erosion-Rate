@@ -14,6 +14,13 @@
 | §3 | 2026-12-17 | o roteiro da 1.ª frente no PC do dono | as seções 1–5 da tela OK; a catraca em DERIVA de último bit no Windows (o `sin` da plataforma) → uma referência por sistema (D-2026-12-17-5); a régua do registro por sistema, que só passava no Linux |
 | §4 | 2026-12-17 | as 11 leituras medidas e os desvios do Apêndice E | nenhuma leitura toca o oráculo; E-4 segue um fator comum 1.0722–1.0740 (menos o caso 10, que bate com U = 44.0); E-5 bate com F = 1 e ρ_t 7800; E-3 com V ≤ 39.5 ou ρ_t 8000 — nenhum conserto de código |
 | §5 | 2026-12-18 | a persistência, o tamanho da janela de erosão e o nome da norma fora da tela | 7 faltas da persistência fechadas (gravação atômica, leitura estrita, pergunta antes de descartar, ícones…); o tradutor que recusava o parâmetro «chave»; a janela de erosão no tamanho do print; «DNV» fora da tela |
+| §6 a §28 | 2026-12-18 a 2026-12-20 | as cinco fases da janela principal, a estrutura das análises, o choke na Model e na Charts, os manuais | o título de cada secção diz (o índice não as trouxe na hora) |
+| §29 | 2026-12-21 | os débitos fechados num pacote: as caixas numéricas | a caixa que trocava o número digitado (as casas, a vírgula, a roda, o valor recusado); o OK da rota e do riser que perdia a tabela |
+| §30 | 2026-12-21 | os débitos fechados num pacote: a entrada inválida | as abas Model e Charts dizem o motivo |
+| §31 | 2026-12-21 | os débitos fechados num pacote: a imagem 3D | a régua que confere os pixels da vista 3D |
+| §32 | 2026-12-21 | os débitos fechados num pacote: a fonte no Windows | as réguas de texto medem com a fonte do programa; dois defeitos das réguas que só o Windows mostrou |
+| §33 | 2026-12-21 | os débitos fechados num pacote: as quatro análises novas | a areia seca × a saturada na capacidade; o riser que trocava de base em silêncio |
+| §34 | 2026-12-21 | os desvios E-3, E-4 e E-5 revistos | uma hipótese para a E-4 (a F(α) da edição anterior), à espera da fonte; nenhum conserto de código |
 
 ## §1 — a fundação (2026-12-17)
 
@@ -1218,3 +1225,124 @@ deu PROVA (63 vigiados: 2 mudados — `core/analises.py`, `core/geometria/primit
   com `['4.37']` (`arquivos/vigia/en_isca/log.txt`); (2) a função da linha 4.29 da Tabela A.1 do inglês trocada por
   outra que existe (`curva.angulo_impacto`) → a régua nova CAI em `equacoes` e a das funções passa
   (`arquivos/vigia/en_par_isca/log.txt`): só a régua nova pegava a diferença.
+
+## §29 — 2026-12-21 — a caixa numérica trocava em silêncio o que o usuário digita; o OK que perdia uma tabela
+
+O débito `GUI-CASAS-DECIMAIS` dizia só «as casas fixas». Medido antes de mexer, o defeito é maior.
+
+- **O que se mediu** (M2, `arquivos/261221_mede_caixas_numericas.py`; antes em `…_antes.txt`, depois em
+  `…_depois.txt`): as teclas digitadas uma a uma na janela de erosão, em três sistemas (C, en_US e pt_BR).
+  1. **As casas**: D `0.25451234` entrava como 0.25451; a vazão de óleo `1234.5678`, como 1234.567.
+  2. **As teclas comidas**: a caixa do Qt ignora a tecla que não entende e segue. `2.545e-1` virava 2.5451;
+     `1.2345678901e-3` virava 1.23456789; `0,2545` virava 25 num sistema com ponto decimal. ⚠️ Num Windows em
+     português (vírgula decimal), `0.2545` virava **25** m, `250.1234` virava 25012 e `1234.5678` virava 12345678.
+  3. **O número recusado**: `abc`, vazio ou 0 voltavam ao valor anterior, sem dizer nada; a conta usava o de antes.
+  4. **A roda do mouse**: girar a roda por cima da caixa, só para rolar a página, mudava D de 0.1 para 1e-05 m e o
+     componente de «curva» para «te_cego».
+- **O conserto** (o commit da tela): `gui/widgets/caixa_numerica.py` (`CaixaNumerica`, a caixa de todos os campos,
+  por `campo_numerico`) e `gui/widgets/roda.py`. O número entra inteiro; o ponto é sempre o separador decimal, com
+  expoente opcional; a vírgula só vale num sistema de vírgula decimal, uma só e sem ponto; o que não é um número da
+  faixa fica escrito, em vermelho, com o motivo na dica, e a conta recebe o erro com o campo; a roda só muda a caixa
+  com o foco (também as listas e o número de pontos dos gráficos). As leituras: D-2026-12-21-1.
+- **O OK que perdia a tabela** (achado ao escrever a régua do OK): na rota e no riser, uma célula que não é número
+  fazia o OK fechar a janela, escrever o erro no Messages e jogar fora tudo o que foi digitado
+  (`MainWindow._aceitar_rota`, `_aceitar_riser`). Agora é a regra I de `gui/widgets/accessible_window.py`: a janela
+  fica aberta, a célula fica marcada e o motivo aparece acima dos botões; o Cancel fecha sempre.
+- **A barra horizontal** (achado pela mesma régua, nas três línguas): o motivo acima dos botões encolhe a página, a
+  barra vertical aparece, toma a largura dela e trazia a horizontal junto. `_nascer` passa a contar a largura da
+  barra vertical no tamanho inicial de toda janela.
+- **As réguas**: `tests/unit/test_caixa_numerica.py` (o valor volta ao bit de 1e-300 a 1e+300; as teclas nos três
+  sistemas; a recusa; as setas; a roda; o Calcular, o OK, o choke e os gráficos com um número recusado) e
+  `tests/unit/test_ok_recusado.py`. A suíte inteira também passa com o sistema em pt_BR
+  (`arquivos/vigia/completo_ptbr`).
+- **As iscas**, UMA vez cada, desfeitas por cópia (o sha256 de todos os arquivos conferido): a caixa guardando as
+  casas que mostra → 2 CAEM (`isca_caixa_casas`); a recusa da janela desligada → 6 (`isca_ok_tabela`); a barra
+  vertical fora da conta → 3 (`isca_barra_vertical`); a roda sem olhar o foco → 1 (`isca_roda`).
+
+## §30 — 2026-12-21 — a análise de erosão que o programa não lê dizia «nenhuma análise selecionada»
+
+- **O que se mediu**: o débito `DES-EROSAO-ENTRADA-INVALIDA` (§24): um arquivo editado à mão, com
+  `{"componente": "xyz"}`, faz as abas Model e Charts dizerem que não há análise de erosão selecionada, com ela
+  selecionada.
+- **A causa**: `gui/main.py`, `_mostrar_vistas`: as entradas que não valem viravam `caso = None`, o mesmo valor de
+  «sem seleção».
+- **O conserto** (o commit da tela): o erro das entradas (`analises.erro_das_entradas`) vai às duas abas no lugar do
+  caso (`VistaModelo.mostrar`, `PainelGraficos.definir_caso`), e cada uma diz o motivo na língua da tela.
+- **A régua**: `tests/unit/test_erosao_entrada_invalida.py` (um componente que não existe; um campo que não existe), por
+  um arquivo aberto na janela principal, nas três línguas. **A isca**: o `None` de volta → as 2 CAEM
+  (`isca_entrada_invalida`).
+
+## §31 — 2026-12-21 — a imagem da vista 3D passa a ter régua
+
+- **O que faltava** (`REGUA-IMAGEM-3D`): as réguas conferiam os dados que iriam ao OpenGL, nunca a imagem.
+- **O que nasceu**: `tests/imagem_3d.py` abre a aba Model num processo à parte, na plataforma nativa (no Linux, um X
+  virtual com OpenGL por software; no Windows, a tela de verdade), e grava o PNG que o programa exporta, da rota, do
+  riser e do choke; `tests/unit/test_imagem_3d.py` refaz a projeção À MÃO e confere os pixels: a linha de centro e
+  as marcas no lugar e na cor do item, as malhas na cor escurecida só pela luz, os textos ao lado dos pontos, o
+  desenho inteiro dentro da imagem. O controle: com as cores trocadas ou o desenho espelhado, a conferência não passa.
+- **O que se mediu** (`arquivos/261221_mede_luz_3d.py`, `.txt`): os pixels de cada cor por fração de luz. Na rota a
+  linha de centro tem a cor exata do item (luz 1): sozinha, ela satisfazia a conferência da malha. A régua passou a
+  exigir, para as malhas, pixels com luz ≤ 0.97.
+- **As iscas**: a malha escura demais → na 1.ª versão da régua só o choke caía (`isca_imagem3d_escura`); com a
+  exigência acima, a rota e o choke CAEM (`isca_imagem3d_escura2`); o teste de profundidade ligado na linha e nas
+  marcas → 2 (`isca_imagem3d_profundidade`). A mistura aditiva não muda a imagem destas cenas (isca nula, dita aqui
+  para ninguém contar com ela: `isca_imagem3d_aditiva`).
+- **A escala da tela**: a régua passa com a tela a 125 %, 150 % e 200 % (`arquivos/vigia/img3d_escala_*`). ⚠️ No Windows
+  ela ainda não rodou: o roteiro desta sessão é a primeira vez.
+
+## §32 — 2026-12-21 — as réguas de texto do Windows passam a medir com uma fonte de verdade
+
+- **O que faltava** (`REGUA-FONTE-WINDOWS`, §26): no Windows a plataforma das réguas não tem fonte nenhuma; as réguas
+  de largura e de corte de texto provavam o Windows só com caixas no lugar das letras.
+- **O conserto** (o commit das réguas): `tests/harness_janelas.py`: `configurar_fontes` aponta o Qt para a pasta de
+  fontes do sistema antes de a aplicação nascer, `aplicar_fonte` usa a fonte das janelas do Windows (Segoe UI 9), e
+  `problema_da_fonte` recusa a medida sem fonte, com caixas ou com outra fonte. `tests/unit/test_fonte_das_reguas.py`.
+- **O que só o Windows mostrou** (no PC do dono, pela sessão remota que ele autorizou em 2026-12-21 20:25 UTC):
+  1. a 1.ª versão não valia na corrida paralela: os processos filhos herdam `QT_QPA_PLATFORM` do principal e a régua os
+     tomava por uma plataforma exportada pelo usuário. A tela declarada leva agora uma marca (`VARIAVEL_TELA`,
+     `tela_e_das_reguas`);
+  2. com a letra de verdade, o «2» de um nó da rota tem 6 px de largura e o clique da régua do arraste caía fora
+     dele: a régua somava meia caixa à posição do item e esquecia o afastamento
+     (`tests/unit/test_janela_rota_arranjo.py`). Defeito da régua, não do programa.
+  Com os dois consertos, a suíte de então deu no Windows 614 passed e 2 skipped.
+- **As iscas**: a pasta de fontes vazia → 5 CAEM (`fonte_isca`); a marca da tela ignorada → 2 (`tela_isca`).
+
+## §33 — 2026-12-21 — as quatro análises novas: o que se conferiu e o que se achou
+
+`GUI-SONDA-INVERSA`, `GUI-ENSAIO-B10`, `NORMA-SECAO-2` e `NORMA-TAB-4-4`. As leituras: D-2026-12-21-2 a -4.
+
+- **A fonte**: a secção 2, a Tabela 2-1, a 4.10, a Tabela 4-4 e o Apêndice B lidos nas páginas RENDERIZADAS da cópia
+  licenciada; a Tabela 2-1 e a Tabela 4-4 conferidas célula a célula uma 2.ª vez no fim (páginas 15, 17 e 46). O
+  texto da norma não entra no repositório: o código tem a matriz em chaves, e a tela, palavras do programa.
+- **O que ficou de fora, com débito**: o K e o n ajustados não podem ser usados direto numa análise de erosão, porque o
+  campo do material só oferece os da biblioteca (`MATERIAL-ENSAIO-NA-CONTA`, novo no MAPA).
+- **As contas**: cada uma refeita à mão na régua, com as constantes literais (`test_sonda_inversa.py`,
+  `test_ensaio_ajuste.py`, `test_gestao_areia.py`, `test_choke_diagnostico.py`), e pela tela
+  (`test_janela_analises.py`). A referência da catraca saiu IDÊNTICA (684 linhas de número): nada do que já existia
+  mudou.
+- **O achado na conta da capacidade**: a norma dá a areia do separador em volume, saturada de água, e a erosão usa a massa
+  de areia seca. Somar as duas como se fossem a mesma coisa daria, no exemplo do manual (ρ_sat 2000, ρ_p 2650, água
+  1000 kg/m³), 2000 no lugar de 1606.06 kg por m³: 24.5 % a mais de areia aceitável, para o lado inseguro. O programa
+  faz o balanço de volumes e mostra a massa específica seca.
+- **O defeito achado no riser**: com a base mudada de duto flexível para outro componente, a janela do riser abria com a
+  PRIMEIRA outra base flexível da lista, e o OK trocava a base sem dizer. Agora a base guardada fica na lista, e a
+  conta diz por que ela não serve (`MainWindow._bases_riser`, `bases_do_tipo`).
+- **As iscas**, UMA vez cada, desfeitas por cópia: o E_L,m × 1.0001 na inversa → 2 CAEM (`isca_sonda`); a massa
+  saturada no lugar da seca → 3 (`isca_seca`); as velocidades do ensaio na ordem digitada → 1 (`isca_ensaio_ordem`);
+  uma marca da Tabela 4-4 trocada → 2 (`isca_causa`); só o gás escalado → 1 (`isca_escala`); a base trocada → 1
+  (`isca_base_trocada`). Duas iscas da troca de língua passaram pela janela principal, que refaz as abas por outro
+  caminho (`isca_nota_extra`, `isca_painel_traduzir`): nasceram as réguas da vista e do painel sozinhos, e as duas
+  CAEM nelas (`isca_nota_extra2`, `isca_painel_traduzir2`).
+
+## §34 — 2026-12-21 — os desvios E-3, E-4 e E-5 revistos: uma hipótese para a E-4, nenhum conserto
+
+- **Por que ficam abertos**: a §4.2 mostrou que eles vêm de entradas que o Apêndice E não imprime ou imprime trocadas.
+  ⛔ fator de ajuste e ⛔ calibrar contra o placar: não há conserto de código honesto sem uma fonte nova.
+- **O que se testou agora** (`arquivos/261221_apendice_e_edicao_anterior.py`, `.txt`): a Tabela E-4 ter sido impressa
+  com a F(α) dúctil da edição ANTERIOR da norma (novembro de 2007), um polinômio, em vez da de hoje. No ângulo da E-4
+  (17.55°, R = 5) a razão entre as duas dá 1.0799; com ρ_t 7850 no lugar de 7800, 1.0730, dentro da faixa medida
+  [1.0722, 1.0740]. Com ela, 11 dos 12 impressos saem no arredondamento (o que falta é o caso 10, já explicado na
+  §4.2); com ρ_t 7800, 9 de 12. A 30° (R = 1.5) a razão é 1.0036: a E-2 e o exemplo da secção 4.7 não mudariam.
+- **O que isso vale**: é uma hipótese forte, NÃO uma prova. ⚠️ Os coeficientes de 2007 foram escritos de memória, só no
+  script fora do git; a edição não está em `arquivos/fontes/`. Com a edição de 2007 na mão, a hipótese confirma-se ou
+  cai numa medição, e o `E4-DESVIO` pode fechar como «a tabela é da edição anterior». A E-3 e a E-5 não mudam.

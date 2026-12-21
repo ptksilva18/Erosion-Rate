@@ -133,4 +133,13 @@ na escala do desenho, que sumiam no Word e no PDF (`gui/desenhos/svg_traco.py`, 
 confirmadas; publicada, GitHub `e1a48d6`); por cima, os manuais em inglês (D-2026-12-20-3, fecha `MANUAIS-EN`):
 `docs/manual/en/` na mesma organização ISO, com as figuras e as capturas da tela em inglês e a régua que confere o
 inglês contra o português (BUGS.md §28); e o menu Help → User manual / Technical manual, que abre o PDF na língua da
-tela (`gui/ajuda.py`; o espanhol abre o inglês) (`docs/handoffs/HANDOFF_2026-12-20_manuais_en.md`, o mais recente).
+tela (`gui/ajuda.py`; o espanhol abre o inglês) (`docs/handoffs/HANDOFF_2026-12-20_manuais_en.md`; o roteiro todo OK,
+as 5 leituras da D-2026-12-20-3 confirmadas; publicada pelo dono, GitHub `91e8122`); 2026-12-21 — por cima, oito débitos
+fechados numa sessão («ok, conseguimos fechar os debitos de uma vez?»; ficam 6 abertos): as caixas numéricas que
+guardam o número digitado inteiro e recusam à vista o que não é número, e o OK que não perde uma entrada recusada, a
+regra I (D-2026-12-21-1, `gui/widgets/caixa_numerica.py`, BUGS.md §29); quatro análises novas, que entram por uma
+definição em `gui/tipos/registro.py`: a vazão de areia pela sonda e o ensaio de material (D-2026-12-21-2), a gestão de
+areia (D-2026-12-21-3) e o diagnóstico de falha de choke (D-2026-12-21-4) (BUGS.md §33); a imagem da vista 3D e a fonte
+do Windows nas réguas, a erosão que o programa não lê e a base que não some (D-2026-12-21-5, BUGS.md §30 a §32); os
+manuais na edição 3 (pt) e 2 (en); e os desvios do Apêndice E revistos, sem conserto (BUGS.md §34)
+(`docs/handoffs/HANDOFF_2026-12-21_debitos.md`, o mais recente).
