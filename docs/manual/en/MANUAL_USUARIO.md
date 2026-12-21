@@ -1,6 +1,6 @@
 # Erosion Rate — User manual
 
-Edition 2 — 2026-12-21
+Edition 3 — 2026-12-21
 
 ## Contents
 
@@ -35,17 +35,13 @@ This document is the user manual of Erosion Rate, the program that calculates th
 piping components. It is kept in the same repository as the code, and every change to the screen updates its clause
 in the same documentation commit.
 
-This second edition cancels and replaces the first edition (2026-12-20). It is the English version of the third edition
+This third edition cancels and replaces the second edition (2026-12-21). It is the English version of the fourth edition
 of the Portuguese user manual (2026-12-21), with the same organization (ISO/IEC Directives, Part 2; D-2026-12-20-1 and
 D-2026-12-20-2), the same clauses, the same figures and tables, and the screen names in English. The changes from the
 previous edition are:
 
-- four new analysis types, each with its own clause: the sand rate from the probe (Clause 16), sand management
-  (Clause 17), the material test (Clause 18) and the choke failure diagnosis (Clause 19); the CSV files and the export
-  move to Clauses 20 and 21;
-- the numeric boxes, which keep the whole number typed and refuse a text that is not a number, and **OK**, which does
-  not close the window with an input the program does not read (Clause 7);
-- the example project with one analysis of each of the eight types (Clause 5).
+- the user-defined material in the erosion analysis, with K and n typed or taken from a test of the project (Clauses 10
+  and 18).
 
 Erosion Rate is an independent project; it is not affiliated with, nor endorsed by, DNV or API.
 
@@ -82,7 +78,7 @@ The manual does not describe the equations nor the calculation methods, which ar
 The following document is referred to in the text in such a way that some or all of its content constitutes
 requirements of this manual.
 
-- Erosion Rate — Technical manual, 2nd edition, 2026-12-21 ([`MANUAL_TECNICO.md`](MANUAL_TECNICO.md)).
+- Erosion Rate — Technical manual, 3rd edition, 2026-12-21 ([`MANUAL_TECNICO.md`](MANUAL_TECNICO.md)).
 
 ## 3 Terms and definitions
 
@@ -92,7 +88,8 @@ For the purposes of this manual, the following terms and definitions apply.
 row in the tree of the Project panel.
 
 **3.2 base**: the erosion analysis that a route, a riser, a sand rate from the probe or a sand management analysis
-depends on; the analysis that depends on it appears in the tree under the base.
+depends on; the analysis that depends on it appears in the tree under the base. An erosion analysis that takes K and n
+from a material test (Clause 18) also appears this way, under the test.
 
 **3.3 case**: the inputs of an erosion analysis (the component, the flow, the sand, the material).
 
@@ -253,7 +250,8 @@ The example project shows the format: each analysis has `id` (16 characters in t
 readable names, up to 64 characters), `tipo` (`erosao`, `rota`, `riser`, `choke_abertura`, `sonda_inversa`,
 `gestao_areia`, `ensaio_material`, `choke_diagnostico`), `nome` (empty = the automatic one), `entradas` and
 `depende_de`. An earlier version of the program, which does not know the last four types, opens the file and shows these
-analyses as **Unknown type**, intact.
+analyses as **Unknown type**, intact. An erosion analysis with the user-defined material (Clause 10) appears in an earlier
+version with the reason why its inputs are not read, also intact; the other erosion analyses are saved as before.
 
 ## 9 Language and decimal places
 
@@ -285,6 +283,20 @@ has four tabs:
   downstream side**, **Pipe bend**, **Blinded tee**, **Reducer**, **Intrusive erosion probe**, **Flexible pipe
   (interlock carcass)**, **Choke gallery**), the **Target material**, the **Erosive agent**, the **Piping layout** (the
   geometry factor) and the geometry of the chosen component — only the fields it uses appear.
+- **User-defined material**, the last option of Target material: it opens a frame on the same tab with the numbers of a
+  material that is not in the list.
+  - **Material K and n**: **typed here**, or **from a material test analysis of the project** (Clause 18, with
+    Figure 33);
+  - **Erosion constant K**, **Velocity exponent n** and **Material density**: each one only enters the calculation with
+    the **given** mark. A missing number is not filled in: the calculation says which one is missing;
+  - **Angle curve F(α)**: **ductile** or **brittle**.
+
+  K is the one at the angle where F(α) = 1. For a ductile material, a K measured at 90° gives an erosion 40 % lower than
+  the right one, and the program has no way to know the angle: the warning appears in every calculation with a ductile
+  user-defined material. K and n are valid for the sand of the test; with an agent that is neither quartz sand nor metal
+  chips, the calculation is refused, as with every material that is not steel. On the flow-facing side of the weld, a
+  model for steel, a warning asks to check whether the material is a steel. The straight pipe and the downstream side of
+  the weld do not use the material, and the frame does not appear.
 - **Fluid**: the mode — **Superficial velocities**, **Mass flow rates** or **Black oil model** — and the
   properties. The properties of an absent phase can stay unticked (the **given** mark); when one of a present phase
   is missing, the calculation says which is missing.
@@ -667,7 +679,8 @@ The window has two tabs. In **Acceptable sand** (Figure 28):
 - **Base**: from it come the component's loss per ton of sand, the flow velocity and the sand produced today.
 - **Acceptable erosion**: the **Erosion allowance** [mm] and the **Remaining life** [years]. Both are those of today: the
   allowance that is still left, without the part that erosion has already consumed, and the life that still remains. An
-  allowance smaller than 0.5 mm in a steel piping component gives a warning. The other warnings depend on the component of
+  allowance smaller than 0.5 mm in a piping component of steel, or of a ductile user-defined material (which may be a
+  steel), gives a warning. The other warnings depend on the component of
   the base:
   - flexible pipe carcass: an allowance larger than the tolerable erosion of the carcass, the strip thickness times the
     tolerable fraction of the base analysis, gives a warning with both. Without the strip thickness in the base there is
@@ -747,10 +760,11 @@ the window with the example.
   order. At least two distinct velocities are needed; with fewer than three, a warning.
 - **The angle of the test**: for a brittle material, F(α) = 1 at 90°; for a ductile one, close to 35°. For a ductile
   material tested at 90°, n comes out right, but K comes out 40 % lower than the right one, because there F(α) = 0.6: such
-  a K would give too little erosion. The program does not know the angle of the test, and cannot warn about it.
+  a K would give too little erosion. The program does not know the angle of the test; the erosion analysis that uses this
+  K recalls it in a warning, with every ductile material.
 - **Comparison**: a material of the program's library, only for comparison.
-- **Calculate** shows the fitted n and K and those of the library. The fit **does not change** the material library nor
-  the erosion analyses of the project.
+- **Calculate** shows the fitted n and K and those of the library. The fit **does not change** the material library. Only
+  the erosion analyses linked to this test use its K and n.
 - The warnings: fewer than three velocities; an n that is zero or negative (the loss does not grow with the velocity);
   and a loss above 1 kg/kg (the unit of the data is probably another one).
 - **Results**: **Fit**, **Fitted loss K·U_p^n**, **Measured / fitted loss** (the scatter of the test around the curve),
@@ -761,9 +775,24 @@ the window with the example.
 
   ![Figure 32 — The loss against impact velocity, for Material test 1](../figuras/en/grafico_ensaio_curva.svg)
 
+- **K and n in an erosion analysis**: in the erosion window (Clause 10), choose **User-defined material** and, in
+  **Material K and n**, **from a material test analysis of the project**; **Material test** has the list of those of the
+  project (Figure 33). The density and the F(α) curve are typed there. The erosion analysis then depends on the test and
+  appears under it in the tree: keeping other points in the test with **OK** makes it **Out of date**; **Calculate** in the
+  test window, or **Recalculate**, redoes it with the new K and n. Its Properties show the name of the test and, once
+  calculated, the two numbers that entered the calculation. The route, the riser, the sand rate from the probe and the
+  sand management use the material of the base. While an erosion analysis uses the test, the test cannot be deleted.
+- **The warnings in the erosion analysis**: those of the test itself; and the impact velocity of the calculation outside
+  the tested velocities, because the loss there is an extrapolation of the fit (each component of the route is checked
+  with its own velocity).
+
+  ![Figure 33 — The Erosion calculation window with the user-defined material and the K and n of Material test 1](../capturas/en/janela_erosao_material.png)
+
 - **In the example**: n = 2.4747127470988723 and K = 1.8601132440706026e-09 (m/s)^−n; the three points are in Table 5. The
   exponent between 20 and 50 m/s is 2.440157518479031 and, between 50 and 200 m/s, 2.5092679757187137: the mean of the
-  two is n.
+  two is n. The pipe bend of Erosion 1 with the material of Figure 33 (a density of 7750 kg/m³, an example number, and the
+  ductile curve) gives E_L,m = 0.009598290681588703 mm/ton, with two warnings: the one of the K angle and the one of the
+  velocity, because the 15 m/s of the calculation are below the 20 m/s of the test.
 
 Table 5 — The points of Material test 1 (the exact value)
 
@@ -777,10 +806,10 @@ Table 5 — The points of Material test 1 (the exact value)
 
 It opens with **Tools → New choke failure diagnosis…**. You select what you observed in the choke, and the analysis lists
 the causes that explain at least one of the selected symptoms, with the typical origins of each one. It does not depend
-on another analysis. The method is in the [technical manual, 13.2](MANUAL_TECNICO.md#132-failure-diagnosis). Figure 33
+on another analysis. The method is in the [technical manual, 13.2](MANUAL_TECNICO.md#132-failure-diagnosis). Figure 34
 shows the window with the example.
 
-![Figure 33 — The Choke failure diagnosis window with the example](../capturas/en/janela_choke_diagnostico.png)
+![Figure 34 — The Choke failure diagnosis window with the example](../capturas/en/janela_choke_diagnostico.png)
 
 - **What was observed**: six symptoms — the choke does not open fully; it does not close; flow passes with the choke
   closed; there is less, or more, flow than calculated for the pressure drop; there is a leak to the outside. Select at
@@ -870,7 +899,10 @@ Table A.1 — The warnings and errors on screen, by key
 | `aviso.gestao.risco_medio` | Medium risk: consider more measurement or more safeguards, as far as reasonable. |
 | `aviso.gestao.sem_capacidade` | The sand handling capacity was not given: only erosion limits the acceptable sand. |
 | `aviso.gestao.solda_face` | Erosion of the flow-facing side of the weld rounds the weld and usually does not limit the line: also check the downstream side of the weld and the most critical component. |
+| `aviso.material.angulo` | The K of the user-defined material must be the one at the angle where F(α) = 1 (close to 35° for a ductile material). A K measured at 90° gives an erosion 40 % lower than the right one. |
+| `aviso.material.fora_do_ensaio` | The impact velocity of {u_p!r} m/s is outside the velocities of the material test ({inicio!r} to {fim!r} m/s): the loss there is an extrapolation of the fit. |
 | `aviso.modelo_so_aco` | This model was established for steel; the material «{material}» is outside its basis. |
+| `aviso.modelo_so_aco_usuario` | This model was established for steel: check that the user-defined material is a steel. |
 | `aviso.reducao_angulo` | The reducer angle {valor!r}° is outside the model validity range [{minimo!r}, {maximo!r}]°. |
 | `aviso.riser.catenaria_estatica` | Static catenary: no bending stiffness, no current, no vessel motion, no dynamics, flat seabed. It is a reference profile, not a global analysis. |
 | `aviso.riser.r_abaixo_mbr` | The profile has a radius of curvature of {r!r} m at point {ponto} (s = {s!r} m), smaller than the design MBR of {mbr!r} m used in the calculation. |
@@ -939,6 +971,11 @@ Table A.1 — The warnings and errors on screen, by key
 | `erro.gf_carcaca_minimo` | The carcass factor must be at least {minimo!r} (got {valor}). |
 | `erro.gf_menor_que_um` | The geometry factor must be at least 1 (got {valor}). |
 | `erro.gf_sem_valor` | The custom geometry factor needs a value. |
+| `erro.material.ensaio_nao_calculado` | The material K and n are missing: the test analysis that they come from is not calculated (recalculate it or correct its inputs) or was not chosen. |
+| `erro.material.ensaio_tipo` | The material K and n must come from a material test analysis of the project. |
+| `erro.material.falta` | The user-defined material needs {nome}. |
+| `erro.material.sem_ensaio` | Choose the test analysis that the material K and n come from (create one in Tools → New material test analysis (K and n)…). |
+| `erro.material.um_ensaio` | The material K and n must come from exactly one test analysis (the analysis depends on {n}). |
 | `erro.material_desconhecido` | Unknown material: {chave}. |
 | `erro.modo_fluido_desconhecido` | Unknown flow input: {chave}. |
 | `erro.nao_finito` | {nome} must be a finite number (got {valor}). |

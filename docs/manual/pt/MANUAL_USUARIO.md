@@ -1,6 +1,6 @@
 # Erosion Rate — Manual do usuário
 
-Edição 3 — 2026-12-21
+Edição 4 — 2026-12-21
 
 ## Sumário
 
@@ -35,15 +35,11 @@ Este documento é o manual do usuário do Erosion Rate, o programa que calcula a
 em componentes de tubulação. Ele é mantido no mesmo repositório do código, e cada mudança da tela atualiza a seção
 dela no mesmo commit de documentação.
 
-Esta 3.ª edição cancela e substitui a 2.ª edição (2026-12-20). A organização é a mesma, no estilo das Diretivas
+Esta 4.ª edição cancela e substitui a 3.ª edição (2026-12-21). A organização é a mesma, no estilo das Diretivas
 ISO/IEC, Parte 2 (D-2026-12-20-1). As mudanças em relação à edição anterior são:
 
-- quatro tipos novos de análise, cada um com a sua seção: a vazão de areia pela sonda (Seção 16), a gestão de areia
-  (Seção 17), o ensaio de material (Seção 18) e o diagnóstico de falha de choke (Seção 19); os arquivos CSV e a
-  exportação passam às Seções 20 e 21;
-- as caixas numéricas, que guardam o número inteiro digitado e recusam o texto que não é número, e o **OK**, que não
-  fecha a janela com uma entrada que o programa não lê (Seção 7);
-- o projeto de exemplo com uma análise de cada um dos oito tipos (Seção 5).
+- o material do usuário na análise de erosão, com o K e o n digitados ou vindos de um ensaio do projeto (Seções 10 e
+  18).
 
 O Erosion Rate é um projeto independente; não é afiliado à DNV nem à API, nem endossado por elas.
 
@@ -80,7 +76,7 @@ O manual não descreve as equações nem os métodos de cálculo, que estão no 
 
 O documento a seguir é citado no texto de forma que parte ou todo o seu conteúdo constitui requisito deste manual.
 
-- Erosion Rate — Manual técnico, 3.ª edição, 2026-12-21 ([`MANUAL_TECNICO.md`](MANUAL_TECNICO.md)).
+- Erosion Rate — Manual técnico, 4.ª edição, 2026-12-21 ([`MANUAL_TECNICO.md`](MANUAL_TECNICO.md)).
 
 ## 3 Termos e definições
 
@@ -90,7 +86,8 @@ Para os fins deste manual, aplicam-se os termos e as definições a seguir.
 linha na árvore do painel Projeto.
 
 **3.2 base**: a análise de erosão de que uma rota, um riser, uma vazão de areia pela sonda ou uma gestão de areia
-dependem; a análise que depende aparece na árvore debaixo da base.
+dependem; a análise que depende aparece na árvore debaixo da base. Também aparece assim a análise de erosão que tira o K
+e o n de um ensaio de material (Seção 18).
 
 **3.3 caso**: as entradas de uma análise de erosão (o componente, o escoamento, a areia, o material).
 
@@ -252,7 +249,8 @@ O projeto de exemplo mostra o formato: cada análise tem `id` (16 caracteres no 
 legíveis, até 64 caracteres), `tipo` (`erosao`, `rota`, `riser`, `choke_abertura`, `sonda_inversa`, `gestao_areia`,
 `ensaio_material`, `choke_diagnostico`), `nome` (vazio = o automático), `entradas` e `depende_de`. Uma versão
 anterior do programa, que não conhece os quatro últimos tipos, abre o arquivo e mostra essas análises como **Tipo
-desconhecido**, intactas.
+desconhecido**, intactas. Uma análise de erosão com o material do usuário (Seção 10) aparece numa versão anterior com
+o motivo de as entradas não serem lidas, também intacta; as outras análises de erosão gravam-se como antes.
 
 ## 9 Língua e casas decimais
 
@@ -284,6 +282,18 @@ abas:
   lado a jusante**, **Curva**, **Tê cego**, **Redução**, **Sonda intrusiva de erosão**, **Duto flexível (carcaça
   intertravada)**, **Galeria de choke**), o **Material do alvo**, o **Agente erosivo**, o **Arranjo da tubulação**
   (o fator de geometria) e a geometria do componente escolhido — só os campos que ele usa aparecem.
+- **Material do usuário**, a última opção do Material do alvo: abre uma moldura na mesma aba com os números de um
+  material que a lista não tem.
+  - **K e n do material**: **digitados aqui**, ou **de uma análise de ensaio do projeto** (Seção 18, com a Figura 33);
+  - **Constante de erosão K**, **Expoente de velocidade n** e **Densidade do material**: cada um só entra na conta com a
+    marca **informado**. Um número que falta não é completado: o cálculo diz qual falta;
+  - **Curva de ângulo F(α)**: **dúctil** ou **frágil**.
+
+  O K é o do ângulo em que F(α) = 1. Num material dúctil, um K medido a 90° dá uma erosão 40 % mais baixa que a certa,
+  e o programa não tem como saber o ângulo: o aviso aparece em toda conta com um material dúctil do usuário. O K e o n
+  valem para a areia do ensaio; com um agente que não é areia de quartzo nem cavaco metálico, a conta é recusada, como
+  com todo material que não é aço. Na face da solda, um modelo de aço, um aviso pede para conferir se o material é um aço.
+  O tubo reto e o lado a jusante da solda não usam o material, e a moldura não aparece.
 - **Fluido**: o modo — **Velocidades superficiais**, **Vazões mássicas** ou **Modelo black oil** — e as
   propriedades. As propriedades de uma fase ausente podem ficar desmarcadas (a marca **informado**); faltando a de
   uma fase presente, o cálculo diz qual falta.
@@ -653,7 +663,8 @@ A janela tem duas abas. Em **Areia aceitável** (Figura 28):
 - **Base**: dela vêm a perda por tonelada de areia do componente, a velocidade do escoamento e a areia produzida hoje.
 - **Erosão aceitável**: a **Sobre-espessura de erosão** [mm] e a **Vida restante** [anos]. As duas são as de hoje: a
   sobre-espessura que ainda resta, sem a parte que a erosão já gastou, e a vida que ainda falta. Uma sobre-espessura menor
-  que 0.5 mm num componente de tubulação de aço dá um aviso. Os outros avisos dependem do componente da base:
+  que 0.5 mm num componente de tubulação de aço, ou de um material dúctil do usuário (que pode ser um aço), dá um aviso.
+  Os outros avisos dependem do componente da base:
   - carcaça de duto flexível: a sobre-espessura maior que a erosão tolerável da carcaça, a espessura da fita vezes a
     fração tolerável da análise base, dá um aviso com as duas. Sem a espessura da fita na base não há o que conferir, e o
     aviso diz isso. O valor inicial da janela, 0.5 mm, é o de uma tubulação de aço: com a fração de 10 %, passa da
@@ -730,10 +741,10 @@ exemplo.
   em ordem crescente. São precisas pelo menos duas velocidades distintas; com menos de três, um aviso.
 - **O ângulo do ensaio**: num material frágil, F(α) = 1 a 90°; num dúctil, perto de 35°. Num dúctil ensaiado a 90°, o n
   sai certo, mas o K sai 40 % mais baixo que o certo, porque ali F(α) = 0.6: um K assim daria erosão de menos. O programa
-  não conhece o ângulo do ensaio, e não tem como avisar.
+  não conhece o ângulo do ensaio; a análise de erosão que usa o K o lembra num aviso, com todo material dúctil.
 - **Comparação**: um material da biblioteca do programa, só para comparar.
-- **Calcular** mostra o n e o K ajustados e os da biblioteca. O ajuste **não muda** a biblioteca de materiais nem as
-  análises de erosão do projeto.
+- **Calcular** mostra o n e o K ajustados e os da biblioteca. O ajuste **não muda** a biblioteca de materiais. Só as
+  análises de erosão ligadas a este ensaio usam o K e o n dele.
 - Os avisos: menos de três velocidades; um n zero ou negativo (a perda não cresce com a velocidade); e uma perda acima
   de 1 kg/kg (a unidade dos dados é provavelmente outra).
 - **Resultados**: **Ajuste**, **Perda ajustada K·U_p^n**, **Perda medida / ajustada** (a dispersão do ensaio em volta da
@@ -744,8 +755,23 @@ exemplo.
 
   ![Figura 32 — A perda contra a velocidade de impacto, do Ensaio de material 1](../figuras/pt/grafico_ensaio_curva.svg)
 
+- **O K e o n numa análise de erosão**: na janela de erosão (Seção 10), escolha o **Material do usuário** e, em **K e n do
+  material**, **de uma análise de ensaio do projeto**; em **Análise de ensaio** fica a lista das do projeto (Figura 33). A
+  densidade e a curva F(α) são digitadas ali. A análise de erosão passa a depender do ensaio e aparece debaixo dele na
+  árvore: guardar com **OK** outros pontos no ensaio a deixa **Desatualizada**; o **Calcular** da janela do ensaio, ou o
+  **Recalcular**, a refaz com o K e o n novos. O Propriedades dela mostra o nome do ensaio e, com a conta feita, os dois
+  números que entraram nela. A rota, o riser, a vazão de areia pela sonda e a gestão de areia usam o material da base.
+  Enquanto uma análise de erosão usa o ensaio, ele não se apaga.
+- **Os avisos na análise de erosão**: os do próprio ensaio; e a velocidade de impacto da conta fora das velocidades
+  ensaiadas, porque ali a perda é uma extrapolação do ajuste (cada componente da rota é conferido com a velocidade dele).
+
+  ![Figura 33 — A janela Cálculo de erosão com o material do usuário e o K e o n do Ensaio de material 1](../capturas/pt/janela_erosao_material.png)
+
 - **No exemplo**: n = 2.4747127470988723 e K = 1.8601132440706026e-09 (m/s)^−n; os três pontos estão na Tabela 5. O
-  expoente entre 20 e 50 m/s é 2.440157518479031 e, entre 50 e 200 m/s, 2.5092679757187137: a média dos dois é o n.
+  expoente entre 20 e 50 m/s é 2.440157518479031 e, entre 50 e 200 m/s, 2.5092679757187137: a média dos dois é o n. A curva
+  da Erosão 1 com o material da Figura 33 (densidade de 7750 kg/m³, um número de exemplo, e a curva dúctil) dá
+  E_L,m = 0.009598290681588703 mm/ton, com dois avisos: o do ângulo do K e o da velocidade, porque os 15 m/s da conta
+  estão abaixo dos 20 m/s do ensaio.
 
 Tabela 5 — Os pontos do Ensaio de material 1 (o valor exato)
 
@@ -760,9 +786,9 @@ Tabela 5 — Os pontos do Ensaio de material 1 (o valor exato)
 Abre-se em **Ferramentas → Nova análise de diagnóstico de falha de choke…**. Você marca o que observou no choke, e a
 análise lista as causas que explicam pelo menos um dos sintomas marcados, com as origens típicas de cada uma. Ela não
 depende de outra análise. O método está no
-[manual técnico, 13.2](MANUAL_TECNICO.md#132-diagnóstico-de-falha). A Figura 33 mostra a janela com o exemplo.
+[manual técnico, 13.2](MANUAL_TECNICO.md#132-diagnóstico-de-falha). A Figura 34 mostra a janela com o exemplo.
 
-![Figura 33 — A janela Diagnóstico de falha de choke com o exemplo](../capturas/pt/janela_choke_diagnostico.png)
+![Figura 34 — A janela Diagnóstico de falha de choke com o exemplo](../capturas/pt/janela_choke_diagnostico.png)
 
 - **O que foi observado**: seis sintomas — o choke não chega a abrir por completo; não chega a fechar; passa vazão com o
   choke fechado; a vazão é menor, ou maior, que a calculada para a queda de pressão; há vazamento para fora. Marque pelo
@@ -850,7 +876,10 @@ Tabela A.1 — Os avisos e os erros da tela, pela chave
 | `aviso.gestao.risco_medio` | Risco médio: avalie mais medição ou mais salvaguardas, até onde for razoável. |
 | `aviso.gestao.sem_capacidade` | A capacidade de tratar a areia não foi informada: só a erosão limita a areia aceitável. |
 | `aviso.gestao.solda_face` | A erosão na face da solda arredonda a solda e em geral não limita a linha: confira também o lado a jusante da solda e o componente mais crítico. |
+| `aviso.material.angulo` | O K do material do usuário tem de ser o do ângulo em que F(α) = 1 (perto de 35° num material dúctil). Um K medido a 90° dá uma erosão 40 % mais baixa que a certa. |
+| `aviso.material.fora_do_ensaio` | A velocidade de impacto {u_p!r} m/s está fora das velocidades do ensaio do material ({inicio!r} a {fim!r} m/s): a perda nela é uma extrapolação do ajuste. |
 | `aviso.modelo_so_aco` | Este modelo foi estabelecido para aço; o material «{material}» está fora da base dele. |
+| `aviso.modelo_so_aco_usuario` | Este modelo foi estabelecido para aço: confira se o material do usuário é um aço. |
 | `aviso.reducao_angulo` | O ângulo da redução {valor!r}° está fora da faixa de validade do modelo [{minimo!r}, {maximo!r}]°. |
 | `aviso.riser.catenaria_estatica` | Catenária estática: sem rigidez à flexão, sem corrente, sem movimento da unidade, sem dinâmica, fundo plano. É um perfil de referência, não uma análise global. |
 | `aviso.riser.r_abaixo_mbr` | O perfil tem raio de curvatura de {r!r} m no ponto {ponto} (s = {s!r} m), menor que o MBR de projeto de {mbr!r} m usado no cálculo. |
@@ -919,6 +948,11 @@ Tabela A.1 — Os avisos e os erros da tela, pela chave
 | `erro.gf_carcaca_minimo` | O fator da carcaça tem de ser pelo menos {minimo!r} (recebido {valor}). |
 | `erro.gf_menor_que_um` | O fator de geometria tem de ser pelo menos 1 (recebido {valor}). |
 | `erro.gf_sem_valor` | O fator de geometria informado precisa de um valor. |
+| `erro.material.ensaio_nao_calculado` | Faltam o K e o n do material: a análise de ensaio de onde eles vêm não está calculada (recalcule-a ou corrija as entradas dela) ou não foi escolhida. |
+| `erro.material.ensaio_tipo` | O K e o n do material têm de vir de uma análise de ensaio de material do projeto. |
+| `erro.material.falta` | O material do usuário precisa de {nome}. |
+| `erro.material.sem_ensaio` | Escolha a análise de ensaio de onde vêm o K e o n do material (crie uma em Ferramentas → Nova análise de ensaio de material (K e n)…). |
+| `erro.material.um_ensaio` | O K e o n do material têm de vir de exatamente uma análise de ensaio (a análise depende de {n}). |
 | `erro.material_desconhecido` | Material desconhecido: {chave}. |
 | `erro.modo_fluido_desconhecido` | Entrada de escoamento desconhecida: {chave}. |
 | `erro.nao_finito` | {nome} tem de ser um número finito (recebido {valor}). |

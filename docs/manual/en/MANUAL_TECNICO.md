@@ -1,6 +1,6 @@
 # Erosion Rate — Technical manual
 
-Edition 2 — 2026-12-21
+Edition 3 — 2026-12-21
 
 ## Contents
 
@@ -38,17 +38,14 @@ piping components according to DNV-RP-O501. It is kept in the same repository as
 documentation commit that changes a calculation or a method. The user manual says what the screen shows; this one
 says how each number is calculated.
 
-This second edition cancels and replaces the first edition (2026-12-20). It is the English version of the third edition
+This third edition cancels and replaces the second edition (2026-12-21). It is the English version of the fourth edition
 of the Portuguese technical manual (2026-12-21), with the same organization (ISO/IEC Directives, Part 2;
 D-2026-12-20-1 and D-2026-12-20-2): the same clauses, the same figures, tables and formulas with the same numbers, and
 the screen names in English. The changes from the previous edition are:
 
-- the acceptable sand and the sand management (see 10.2), from section 2 of the standard;
-- the choke failure diagnosis (see 13.2), from Table 4-4 of the standard;
-- the analysis of the sand rate from the probe (see 12.7) and that of the material test (Clause 14), which existed only
-  in the code before;
-- the reading of the numbers the user types (see 19.6);
-- the analysis chain with the eight types (Clause 17).
+- the user-defined material in the erosion calculation, with $K$ and $n$ typed or those of a test of the project (Clauses
+  7, 14 and 17);
+- the cause of the deviations from Appendix E of the standard, found with its 2007 edition (see 20.3).
 
 Erosion Rate is an independent project; it is not affiliated with, nor endorsed by, DNV or API.
 
@@ -225,7 +222,7 @@ mindmap
     V_ls, V_gs, V_m, ρ_m, μ_m, ν_m, Q_m`"]
     mat["`**3 · Material and agent**
     Tables 3-2, 5-1 and 5-2
-    core/dnv/materiais.py, agentes.py
+    core/dnv/materiais.py, material_alvo.py, agentes.py
     K, n, ρ_t, ρ_p`"]
     areia["`**4 · Sand**
     DNV-RP-O501, 4.4.3
@@ -252,7 +249,7 @@ Figure 1 — Path of an erosion calculation
 The dispatch is `core.dnv.executor.calcular`. The order is fixed: the flow, the material, the agent and the effective
 $K$, the particle density, $d_p$ in metres, $m_p$, the $GF$ and the component model. The range of application checks
 the flow and the component, and the result gathers the outputs of the component and all the warnings. The warnings of
-the flow, of the component and of the sand concentration come out together, each one once
+the flow, of the component, of the material and of the sand concentration come out together, each one once
 (`executor.sem_repeticao`: the same key with the same parameters in `repr` appears only once, in the order in which it
 appeared). The values of the flow and of the sand go into the intermediates of the result, with the equation they came
 from.
@@ -300,14 +297,27 @@ Reference: DNV-RP-O501, Tables 3-2, 5-1 and 5-2.
 - **The target material** (`core/dnv/materiais.py`, `TABELA_3_2`): for each row of Table 3-2, $\rho_t$, $K$, $n$ and
   the ductility. The row that in the standard carries the trade name of a nickel alloy is «nickel-based alloy» in the
   program, with the same numbers. The «steel» group is the first four rows (`materiais.e_aco`).
+- **The user-defined material** (`core/dnv/material_alvo.py`, D-2026-12-21-7): a material that Table 3-2 does not have
+  enters the same Eq. (6.1) with four data from the user: $\rho_t$, $K$, $n$ and the function $F(\alpha)$, the ductile one
+  (Eq. (6.6)) or the brittle one (Eq. (6.7)). $K$ and $n$ are typed or are those of a test of the project (Clause 14). The
+  three numbers must be greater than zero, and a missing one is refused with its name: nothing is filled in. With the
+  numbers of a row of Table 3-2, the calculation is that of the row, to the bit. The result also shows the $n$ and the
+  $\rho_t$ used. The program warns:
+  - with every ductile user-defined material, that $K$ is the one at the angle where $F(\alpha) = 1$ (Clause 14);
+  - with the $K$ and $n$ of a test, when $U_p$ is outside the tested velocities (both ends included): DNV-RP-O501, B.6,
+    says to choose the velocities of the test for the application;
+  - on the flow-facing side of the weld, whose model is for steel, to check whether the material is a steel.
+
+  The straight pipe (Eq. (12.3) and (12.4)) and the downstream side of the weld (Eq. (12.8)) do not read the material.
 - **The agent** (`core/dnv/agentes.py`, `TABELA_5`): quartz sand is the basis of the models; the other agents have
   the density of Table 5-1 and the $K$ for a steel target of Table 5-2. Metal chips have no density in the table: the
   user gives it (the calculation refuses without it, `erro.rho_p_obrigatoria`), and the $K$ is that of quartz, as
   DNV-RP-O501, section 5, conservatively allows.
 - **The effective $K$** (`agentes.k_efetivo`): with quartz or metal chips, the $K$ of the material (Table 3-2); with
   another agent, the $K$ of Table 5-2, **only with a steel target**. An agent that is not quartz with a target that
-  is not steel is refused: the standard has no data for it (D-2026-12-17-2, reading 11). The exponent $n$ and
-  $\rho_t$ are always those of the material.
+  is not steel is refused: the standard has no data for it (D-2026-12-17-2, reading 11). The user-defined material is
+  also refused with it: the program does not know whether it is a steel. The exponent $n$ and $\rho_t$ are always those of
+  the material.
 - **The particle density**: the one the user gives; without it, that of Table 5-1 for the agent.
 
 ## 8 Geometry factor
@@ -808,8 +818,8 @@ because $n$ is the mean of the slopes between **neighbouring** velocities, and g
   comparison.
 
 There is a warning with fewer than three velocities (DNV-RP-O501, B.6, asks for at least three), with $n \le 0$ and with a
-loss above 1 kg/kg. The fitted $K$ and $n$ do not enter the erosion calculations by themselves: the library stays that of
-Table 3-2.
+loss above 1 kg/kg. The library stays that of Table 3-2. The fitted $K$ and $n$ enter the erosion calculation that asks for
+them: that of the user-defined material (Clause 7) linked to this test, which also carries the warnings of the test.
 
 ## 15 Route
 
@@ -959,6 +969,9 @@ mindmap
     type choke_diagnostico`"]
     ensaio["`**Material test**
     type ensaio_material`"]
+      material["`**Erosion with the user-defined material**
+      type erosao
+      K and n of the test`"]
 ```
 
 Figure 2 — Analysis chain of the project
@@ -967,8 +980,11 @@ Each calculation is an analysis (`core/analises.py`): the identifier, the type, 
 them and the dependencies. A registry of types says how to validate the inputs and how to calculate. The result does
 not go to the file: opening a project does not recalculate. A type with a base (the route, the riser, the sand rate from
 the probe, the sand management) only calculates with the base **calculated**; «Recalculate» first calculates the ones
-above that are missing. The sand management accepts as base an erosion analysis of any component but the probe. The state
-of each analysis: not calculated, calculated, out of date, input error, calculation error, unknown type. The file
+above that are missing. The sand management accepts as base an erosion analysis of any component but the probe. An erosion
+analysis depends on another one in a single case: the user-defined material with the $K$ and $n$ of a material test
+analysis (`ensaio_do_material`). The file keeps the link, and not the two numbers; the calculation takes them from the
+**calculated** test, and the analyses that have this erosion as base receive the case already with them (`caso_da_base`).
+The state of each analysis: not calculated, calculated, out of date, input error, calculation error, unknown type. The file
 (`core/projeto.py`, format 2) is UTF-8 JSON written atomically; the reading is strict (it refuses a repeated key, NaN,
 infinity, an unknown format).
 
@@ -1169,8 +1185,29 @@ prints.
 The criteria of the case archive (D-2026-12-17-3): «rounded» (the program, rounded to the printed places, equals the
 printed value) in the example of DNV-RP-O501, 4.7, in E-1, E-2 and in cases 1 to 4 of E-4; measured «deviation», with
 a limit, in E-3 ($+2.75\,\%$), in cases 5 to 12 of E-4 (from $-7.3\,\%$ to $+2.4\,\%$) and in E-5 ($-7.79\,\%$ with
-$F(\alpha)$, $-4.19\,\%$ with $F = 1$). The cause of these deviations cannot be determined from Appendix E, which does
-not give all the inputs; they are in the debt map and are **not** «fixed» with an adjustment factor.
+$F(\alpha)$, $-4.19\,\%$ with $F = 1$).
+
+The cause of these deviations is in the previous edition of the standard [3], of November 2007 (D-2026-12-21-8). The test
+`tests/unit/test_edicao_2007.py` redoes the equations of that edition by hand, without the calculation of the program, and
+shows:
+
+- the redone equations give, in the 4 printed digits, the 72 results that the 2007 edition itself prints from its own
+  program (its Appendix B: two windows and the table of 70 numbers of the parameter study);
+- for the bend, only the function $F(\alpha)$ changed from then to now: in 2007 it was a polynomial of eight terms, and
+  today it is Eq. (6.6). With one replaced by the other, the calculation of the program is that of 2007, with a relative
+  difference smaller than $10^{-12}$;
+- **E-4**: with the 2007 $F(\alpha)$, 11 of the 12 printed numbers are within reach of the printed inputs, their rounding
+  included; with that of today, only the first 4. Case 10 does not come out with the mixture velocity in either of the
+  two; with the superficial gas velocity in its place, it comes out in that of 2007, and only in it;
+- **E-5**: the printed number does not come out with the density that the table itself gives for SS-316, not even with
+  $F = 1$, the largest possible value. With the single density that the 2007 edition gave to all steels, which is the one
+  that Tables E-1 and E-3 print for the same SS-316, it comes out with $F = 1$, which is what that edition says to use for
+  a probe between 30° and 45° to the flow (that of the table is at 45°);
+- **E-3**: the rounding of the printed diameter covers the deviation, in both editions.
+
+The standard does not say with which edition Appendix E was calculated: this is what the numbers show. The program follows
+the edition of today (Clause 2), and none of its calculations changes because of this; the limits of the deviations in the
+case archive stay the same, and nothing is «fixed» with an adjustment factor.
 
 ## 21 Readings of DNV-RP-O501
 
@@ -1198,6 +1235,9 @@ The readings of section 2 of the standard (the boundaries of Table 2-1, the dry 
 10.2 and those of Table 4-4, in 13.2. That of the safe side of $F(\alpha)$ in the inverse of the probe is in 12.7 and that of
 the loss of the test (Appendix B.10), in Clause 14.
 
+Reading 4 has an independent proof: the results that the 2007 edition prints from its own program come out, in the 4
+digits, with the exact product of $C_{unit}$, and not with the rounded one (see 20.3).
+
 ## 22 Limitations
 
 - It does not do hydraulics along a line: a route uses a single flow state (Clause 15).
@@ -1207,8 +1247,8 @@ the loss of the test (Appendix B.10), in Clause 14.
   covers only pure erosion, DNV-RP-O501, 4.2).
 - It does not change the geometry with erosion: the life uses the initial geometry the whole time.
 - It does not calculate erosion in detail (CFD, DNV-RP-O501, Appendix C): that chapter comes with the CFD phase.
-- It does not use in an erosion calculation the $K$ and the $n$ fitted from a test (Clause 14): the calculations use those
-  of the library.
+- It does not check the numbers of a user-defined material (Clause 7) against a measurement: it does not know the angle nor
+  the sand of the test they came from, and warns instead of correcting.
 - It does not calculate the risk level (see 10.2) nor the probability of a cause of choke failure (see 13.2): both depend
   on data that the standard does not give.
 
@@ -1346,6 +1386,9 @@ Table A.3 — The methods that do not come from the standard: the function and t
 | density of the dry sand | `core.dnv.gestao_areia.densidade_seca` | `tests/unit/test_gestao_areia.py::test_a_densidade_seca_pelo_balanco_de_volumes` |
 | scatter and exponents of the test | `core.dnv.ensaio_ajuste.calcular` | `tests/unit/test_ensaio_ajuste.py::test_ajuste_refeito_a_mao` |
 | order of the failure causes | `core.dnv.choke_diagnostico.calcular` | `tests/unit/test_choke_diagnostico.py::test_a_ordem_pela_quantidade_de_sintomas` |
+| user-defined material | `core.dnv.material_alvo.do_caso` | `tests/unit/test_material_usuario.py::test_a_conta_refeita_a_mao_com_um_material_que_a_biblioteca_nao_tem` |
+| user-defined material with the test | `core.analises.ensaio_do_material` | `tests/unit/test_material_usuario.py::test_as_analises_de_baixo_usam_o_material_do_ensaio` |
+| bend against the 2007 edition | `core.dnv.executor.calcular` | `tests/unit/test_edicao_2007.py::test_na_curva_so_a_f_alfa_mudou` |
 
 ## Bibliography
 
@@ -1353,3 +1396,6 @@ Table A.3 — The methods that do not come from the standard: the function and t
 
 [2] Neumaier, A. (1974). Rundungsfehleranalyse einiger Verfahren zur Summation endlicher Summen. *Zeitschrift für
 Angewandte Mathematik und Mechanik*, 54(1), 39–51.
+
+[3] DNV RP O501, *Erosive wear in piping systems*. Det Norske Veritas, revision 4.2, November 2007. (The edition before
+the one in Clause 2; licensed document; not distributed here.)

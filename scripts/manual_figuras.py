@@ -116,6 +116,9 @@ ENTRADAS_GESTAO = {"e_adm_mm": 3.0, "vida_anos": 25.0, "capacidade": "por_acumul
 # O ensaio de material: três velocidades com perdas de EXEMPLO (de nenhum material real), contra o aço carbono.
 ENTRADAS_ENSAIO = {"pontos": [{"u_p": 20.0, "e": 3.1e-06}, {"u_p": 50.0, "e": 2.9e-05}, {"u_p": 200.0, "e": 0.00094}],
                    "material": "aco_carbono"}
+# O material do usuário na Erosão 1, com o K e o n do ensaio (D-2026-12-21-7): a densidade é um NÚMERO DE EXEMPLO. Não é
+# uma análise do projeto de exemplo: a captura e os números do manual do usuário saem daqui.
+MATERIAL_EXEMPLO = {"material": "usuario", "mat_rho_t": 7750.0, "mat_ductilidade": "ductil", "mat_do_ensaio": True}
 # O diagnóstico de choke: dois sintomas que várias causas explicam.
 ENTRADAS_DIAGNOSTICO = {"sintomas": ["vazao_fechado", "vazao_maior"]}
 
@@ -403,6 +406,18 @@ def gerar_figuras(lingua: str) -> list[Path]:
             capturar(dialogo, outra_aba)
         dialogo.close()
         app.processEvents()
+
+    # 6) a janela de uma análise de erosão nova com o material do usuário, o K e o n da análise de ensaio do exemplo
+    janela.acao_erosao.trigger()
+    app.processEvents()
+    dialogo = janela.dialogo_aberto
+    dialogo.preencher(Caso.de_dict({**janela.analise(ID_CURVA).entradas, **MATERIAL_EXEMPLO}), ID_ENSAIO)
+    if dialogo.ensaio_id() != ID_ENSAIO:
+        raise SystemExit("a janela de erosão não ficou com a análise de ensaio do exemplo")
+    QTest.qWait(ESPERA_3D_MS)   # a moldura que acabou de aparecer toma a altura dela em mais de uma volta de eventos
+    capturar(dialogo, "janela_erosao_material.png")
+    dialogo.close()
+    app.processEvents()
     return gravados
 
 

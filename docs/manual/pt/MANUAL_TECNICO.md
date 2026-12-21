@@ -1,6 +1,6 @@
 # Erosion Rate — Manual técnico
 
-Edição 3 — 2026-12-21
+Edição 4 — 2026-12-21
 
 ## Sumário
 
@@ -38,15 +38,12 @@ em componentes de tubulação segundo a DNV-RP-O501. Ele é mantido no mesmo rep
 commit de documentação que muda uma conta ou um método. O manual do usuário diz o que a tela mostra; este diz como
 cada número é calculado.
 
-Esta 3.ª edição cancela e substitui a 2.ª edição (2026-12-20). A organização é a mesma, no estilo das Diretivas
+Esta 4.ª edição cancela e substitui a 3.ª edição (2026-12-21). A organização é a mesma, no estilo das Diretivas
 ISO/IEC, Parte 2 (D-2026-12-20-1). As mudanças em relação à edição anterior são:
 
-- a areia aceitável e a gestão de areia (ver 10.2), da seção 2 da norma;
-- o diagnóstico de falha de choke (ver 13.2), da Tabela 4-4 da norma;
-- a análise da vazão de areia pela sonda (ver 12.7) e a do ensaio de material (Seção 14), que antes só existiam no
-  código;
-- a leitura dos números que o usuário digita (ver 19.6);
-- a cadeia das análises com os oito tipos (Seção 17).
+- o material do usuário na conta de erosão, com o $K$ e o $n$ digitados ou os de um ensaio do projeto (Seções 7, 14 e
+  17);
+- a causa dos desvios contra o Apêndice E da norma, achada com a edição de 2007 dela (ver 20.3).
 
 O Erosion Rate é um projeto independente; não é afiliado à DNV nem à API, nem endossado por elas.
 
@@ -212,7 +209,7 @@ mindmap
     V_ls, V_gs, V_m, ρ_m, μ_m, ν_m, Q_m`"]
     mat["`**3 · Material e agente**
     Tabelas 3-2, 5-1 e 5-2
-    core/dnv/materiais.py, agentes.py
+    core/dnv/materiais.py, material_alvo.py, agentes.py
     K, n, ρ_t, ρ_p`"]
     areia["`**4 · Areia**
     DNV-RP-O501, 4.4.3
@@ -239,7 +236,7 @@ Figura 1 — Caminho de uma conta de erosão
 O despacho é `core.dnv.executor.calcular`. A ordem é fixa: o escoamento, o material, o agente e o $K$ efetivo, a
 massa específica da partícula, $d_p$ em metros, $m_p$, o $GF$ e o modelo do componente. A faixa de aplicação confere
 o escoamento e o componente, e o resultado reúne as saídas do componente e todos os avisos. Os avisos do escoamento,
-do componente e da concentração de areia saem juntos, cada um uma vez (`executor.sem_repeticao`: a mesma chave com
+do componente, do material e da concentração de areia saem juntos, cada um uma vez (`executor.sem_repeticao`: a mesma chave com
 os mesmos parâmetros em `repr` aparece uma só vez, na ordem em que apareceu). Os valores do escoamento e da areia
 entram nos intermediários do resultado, com a equação de onde vieram.
 
@@ -286,13 +283,25 @@ Referência: DNV-RP-O501, Tabelas 3-2, 5-1 e 5-2.
 - **O material do alvo** (`core/dnv/materiais.py`, `TABELA_3_2`): para cada linha da Tabela 3-2, $\rho_t$, $K$, $n$
   e a ductilidade. A linha que na norma leva o nome comercial de uma liga de níquel é «liga de níquel» no programa,
   com os mesmos números. O grupo «aço» são as quatro primeiras linhas (`materiais.e_aco`).
+- **O material do usuário** (`core/dnv/material_alvo.py`, D-2026-12-21-7): um material que a Tabela 3-2 não tem entra na
+  mesma Eq. (6.1) com quatro dados do usuário: $\rho_t$, $K$, $n$ e a função $F(\alpha)$, a dúctil (Eq. (6.6)) ou a
+  frágil (Eq. (6.7)). O $K$ e o $n$ são digitados ou os de um ensaio do projeto (Seção 14). Os três números têm de ser
+  maiores que zero, e o que falta é recusado com o nome dele: nada é completado. Com os números de uma linha da Tabela
+  3-2, a conta é a daquela linha, ao bit. O resultado mostra também o $n$ e o $\rho_t$ usados. O programa avisa:
+  - com todo material dúctil do usuário, que o $K$ é o do ângulo em que $F(\alpha) = 1$ (Seção 14);
+  - com o $K$ e o $n$ de um ensaio, quando $U_p$ está fora das velocidades ensaiadas (com as duas pontas dentro): a
+    DNV-RP-O501, B.6, manda escolher as velocidades do ensaio pela aplicação;
+  - na face da solda, cujo modelo é de aço, que se confira se o material é um aço.
+
+  O tubo reto (Eq. (12.3) e (12.4)) e a solda a jusante (Eq. (12.8)) não leem o material.
 - **O agente** (`core/dnv/agentes.py`, `TABELA_5`): a areia de quartzo é a base dos modelos; os outros agentes têm a
   massa específica da Tabela 5-1 e o $K$ para alvo de aço da Tabela 5-2. O cavaco metálico não tem massa específica
   na tabela: o usuário a informa (a conta recusa sem ela, `erro.rho_p_obrigatoria`), e o $K$ é o do quartzo, como a
   DNV-RP-O501, seção 5, admite de forma conservadora.
 - **O $K$ efetivo** (`agentes.k_efetivo`): com quartzo ou cavaco metálico, o $K$ do material (Tabela 3-2); com outro
   agente, o $K$ da Tabela 5-2, **só com alvo de aço**. Um agente que não é quartzo com um alvo que não é aço é
-  recusado: a norma não tem dado para isso (D-2026-12-17-2, leitura 11). O expoente $n$ e $\rho_t$ são sempre os do
+  recusado: a norma não tem dado para isso (D-2026-12-17-2, leitura 11). O material do usuário também é recusado com ele:
+  o programa não sabe se é um aço. O expoente $n$ e $\rho_t$ são sempre os do
   material.
 - **A massa específica da partícula**: a que o usuário der; sem ela, a da Tabela 5-1 do agente.
 
@@ -775,7 +784,8 @@ crescente, porque o $n$ é a média das inclinações entre velocidades **vizinh
 - a razão medida / $K_{ref}\,u_{p,i}^{\,n_{ref}}$, com um material da biblioteca (Tabela 3-2) escolhido só para comparar.
 
 Há aviso com menos de três velocidades (a DNV-RP-O501, B.6, pede no mínimo três), com $n \le 0$ e com uma perda acima de
-1 kg/kg. O $K$ e o $n$ ajustados não entram sozinhos nas contas de erosão: a biblioteca continua a da Tabela 3-2.
+1 kg/kg. A biblioteca continua a da Tabela 3-2. O $K$ e o $n$ ajustados entram na conta de erosão que os pede: a do
+material do usuário (Seção 7) ligado a este ensaio, que leva também os avisos do ensaio.
 
 ## 15 Rota
 
@@ -922,6 +932,9 @@ mindmap
     tipo choke_diagnostico`"]
     ensaio["`**Ensaio de material**
     tipo ensaio_material`"]
+      material["`**Erosão com o material do usuário**
+      tipo erosao
+      K e n do ensaio`"]
 ```
 
 Figura 2 — Cadeia das análises do projeto
@@ -930,7 +943,10 @@ Cada cálculo é uma análise (`core/analises.py`): o identificador, o tipo, o n
 e as dependências. Um registro de tipos diz como validar as entradas e como calcular. O resultado não vai ao arquivo:
 abrir um projeto não recalcula. Um tipo com base (a rota, o riser, a vazão de areia pela sonda, a gestão de areia) só
 calcula com a base **calculada**; «Recalcular» calcula antes as de cima que faltam. A gestão de areia aceita como base
-uma análise de erosão de qualquer componente menos a sonda. O estado de cada análise: não calculada, calculada, desatualizada, erro de
+uma análise de erosão de qualquer componente menos a sonda. Uma análise de erosão só depende de outra num caso: o material
+do usuário com o $K$ e o $n$ de uma análise de ensaio (`ensaio_do_material`). O arquivo guarda a ligação, e não os dois
+números; o cálculo os toma do ensaio **calculado**, e as análises que têm essa erosão como base recebem o caso já com
+eles (`caso_da_base`). O estado de cada análise: não calculada, calculada, desatualizada, erro de
 entrada, erro de cálculo, tipo desconhecido. O arquivo (`core/projeto.py`, formato 2) é JSON UTF-8 gravado de forma
 atômica; a leitura é estrita (recusa chave repetida, NaN, infinito, formato desconhecido).
 
@@ -1125,8 +1141,27 @@ próprio cálculo impresso da norma também sai do fator 2 contra o medido exato
 Os critérios do acervo (D-2026-12-17-3): «arredondado» (o programa, arredondado às casas impressas, é igual ao
 impresso) no exemplo da DNV-RP-O501, 4.7, em E-1, E-2 e nos casos 1 a 4 da E-4; «desvio» medido, com limite, em E-3
 ($+2.75\,\%$), nos casos 5 a 12 da E-4 (de $-7.3\,\%$ a $+2.4\,\%$) e em E-5 ($-7.79\,\%$ com $F(\alpha)$,
-$-4.19\,\%$ com $F = 1$). A causa desses desvios não é determinável pelo Apêndice E, que não dá todas as entradas; eles
-estão no mapa de débitos e **não** são «consertados» com fator de ajuste.
+$-4.19\,\%$ com $F = 1$).
+
+A causa desses desvios está na edição anterior da norma [3], de novembro de 2007 (D-2026-12-21-8). A régua
+`tests/unit/test_edicao_2007.py` refaz à mão as equações daquela edição, sem usar a conta do programa, e mostra:
+
+- as equações refeitas dão, nos 4 dígitos impressos, os 72 resultados que a própria edição de 2007 imprime do programa
+  dela (o Apêndice B dela: duas janelas e a tabela de 70 números do estudo de parâmetros);
+- na curva, só a função $F(\alpha)$ mudou de lá para cá: em 2007 ela era um polinômio de oito termos, e hoje é a Eq.
+  (6.6). Trocada uma pela outra, a conta do programa é a de 2007, com diferença relativa menor que $10^{-12}$;
+- **E-4**: com a $F(\alpha)$ de 2007, 11 dos 12 números impressos estão ao alcance das entradas impressas, contado o
+  arredondamento delas; com a de hoje, só os 4 primeiros. O caso 10 não sai com a velocidade da mistura em nenhuma das
+  duas; com a velocidade superficial do gás no lugar dela, sai na de 2007, e só nela;
+- **E-5**: o impresso não sai com a massa específica que a própria tabela dá ao SS-316, nem com $F = 1$, o maior valor
+  possível. Com a massa específica única que a edição de 2007 dava a todos os aços, que é a que as Tabelas E-1 e E-3
+  imprimem para o mesmo SS-316, sai com $F = 1$, que é o que aquela edição manda usar numa sonda entre 30° e 45° com o
+  escoamento (a da tabela está a 45°);
+- **E-3**: o arredondamento do diâmetro impresso cobre o desvio, nas duas edições.
+
+A norma não diz com que edição o Apêndice E foi calculado: isto é o que os números mostram. O programa segue a edição de
+hoje (Seção 2), e nenhuma conta dele muda por causa disso; os limites dos desvios no acervo continuam os mesmos, e nada é
+«consertado» com fator de ajuste.
 
 ## 21 Leituras da DNV-RP-O501
 
@@ -1154,6 +1189,9 @@ As leituras da seção 2 da norma (as fronteiras da Tabela 2-1, a areia seca e a
 da Tabela 4-4, em 13.2. A do lado seguro do $F(\alpha)$ na inversa da sonda está em 12.7 e a da perda do ensaio (Apêndice
 B.10), na Seção 14.
 
+A leitura 4 tem uma prova independente: os resultados que a edição de 2007 imprime do programa dela saem, nos 4 dígitos,
+com o produto exato do $C_{unit}$, e não com o arredondado (ver 20.3).
+
 ## 22 Limitações
 
 - Não faz hidráulica ao longo de uma linha: uma rota usa um estado de escoamento só (Seção 15).
@@ -1163,7 +1201,8 @@ B.10), na Seção 14.
   trata só a erosão pura, DNV-RP-O501, 4.2).
 - Não muda a geometria com a erosão: a vida usa a geometria inicial o tempo todo.
 - Não calcula a erosão em detalhe (CFD, DNV-RP-O501, Apêndice C): esse capítulo vem com a fase CFD.
-- Não usa numa conta de erosão o $K$ e o $n$ ajustados por um ensaio (Seção 14): as contas usam os da biblioteca.
+- Não confere os números de um material do usuário (Seção 7) contra uma medição: não sabe o ângulo nem a areia do ensaio de
+  onde vieram, e avisa em vez de corrigir.
 - Não calcula o nível de risco (ver 10.2) nem a probabilidade de uma causa de falha de choke (ver 13.2): os dois dependem
   de dados que a norma não dá.
 
@@ -1301,6 +1340,9 @@ Tabela A.3 — Os métodos que não vêm da norma: a função e a régua
 | massa específica da areia seca | `core.dnv.gestao_areia.densidade_seca` | `tests/unit/test_gestao_areia.py::test_a_densidade_seca_pelo_balanco_de_volumes` |
 | dispersão e expoentes do ensaio | `core.dnv.ensaio_ajuste.calcular` | `tests/unit/test_ensaio_ajuste.py::test_ajuste_refeito_a_mao` |
 | ordem das causas de falha | `core.dnv.choke_diagnostico.calcular` | `tests/unit/test_choke_diagnostico.py::test_a_ordem_pela_quantidade_de_sintomas` |
+| material do usuário | `core.dnv.material_alvo.do_caso` | `tests/unit/test_material_usuario.py::test_a_conta_refeita_a_mao_com_um_material_que_a_biblioteca_nao_tem` |
+| material do usuário com o ensaio | `core.analises.ensaio_do_material` | `tests/unit/test_material_usuario.py::test_as_analises_de_baixo_usam_o_material_do_ensaio` |
+| curva contra a edição de 2007 | `core.dnv.executor.calcular` | `tests/unit/test_edicao_2007.py::test_na_curva_so_a_f_alfa_mudou` |
 
 ## Bibliografia
 
@@ -1308,3 +1350,6 @@ Tabela A.3 — Os métodos que não vêm da norma: a função e a régua
 
 [2] Neumaier, A. (1974). Rundungsfehleranalyse einiger Verfahren zur Summation endlicher Summen. *Zeitschrift für
 Angewandte Mathematik und Mechanik*, 54(1), 39–51.
+
+[3] DNV RP O501, *Erosive wear in piping systems*. Det Norske Veritas, revisão 4.2, novembro de 2007. (Edição anterior à
+da Seção 2; documento licenciado; não distribuído aqui.)

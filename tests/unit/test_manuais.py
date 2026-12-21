@@ -204,6 +204,16 @@ def test_projeto_de_exemplo_e_o_gerado_e_calcula():
     curva = calculos[script.ID_CURVA].resultado   # a análise 1 é o exemplo da secção 4.7: o manual cita estes números
     assert repr(curva.e_lm_mm_ton) == "0.014395967310546785"
     assert repr(curva.e_ly_mm_ano) == "0.0014395967310546786"
+    # a mesma curva com o material do usuário ligado ao ensaio do exemplo: os números que a seção 18 cita (14 dígitos:
+    # o último bit de uma potência muda de um sistema para o outro)
+    com_ensaio = an.nova(an.TIPO_EROSAO, {**por_id[script.ID_CURVA].entradas, **script.MATERIAL_EXEMPLO})
+    com_ensaio.depende_de = [script.ID_ENSAIO]
+    calculo = an.calcular(com_ensaio, len(calculos) + 1, calculos, {**por_id, com_ensaio.id: com_ensaio})
+    print(f"material do usuário: {calculo.resultado.e_lm_mm_ton!r} mm/ton · {[a.chave for a in calculo.avisos]}")
+    assert [a.chave for a in calculo.avisos] == ["aviso.material.angulo", "aviso.material.fora_do_ensaio"]
+    for arquivo in USUARIOS:
+        citados = [float(x) for x in re.findall(r"E_L,m = (0\.00\d{10,}) mm/ton", arquivo.read_text(encoding="utf-8"))]
+        assert [f"{x:.13e}" for x in citados] == [f"{calculo.resultado.e_lm_mm_ton:.13e}"], arquivo
 
 
 # ---- as constantes de tabela -----------------------------------------------------------------------------------
