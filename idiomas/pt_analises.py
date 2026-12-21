@@ -24,9 +24,10 @@ TEXTOS: dict[str, str] = {
     "ui.ens.remover": "Remover velocidade",
     "ui.ens.nota_pontos": "Para cada velocidade de impacto U_p, a perda de massa do material dividida pela massa de "
                           "areia que o atingiu, E em kg/kg (1 mg/g = 0.001 kg/kg). Meça no ângulo em que F(α) = 1: 90° "
-                          "num material frágil, perto de 35° num dúctil. Use pelo menos três velocidades bem "
-                          "espaçadas (por exemplo 20, 50 e 200 m/s), com a mesma areia e o mesmo ângulo. Ponto "
-                          "decimal, sem separador de milhar.",
+                          "num material frágil, perto de 35° num dúctil. Num dúctil, a perda a 90° serve para o n, mas "
+                          "dá um K 40 % mais baixo que o certo. Use pelo menos três velocidades bem espaçadas (por "
+                          "exemplo 20, 50 e 200 m/s), com a mesma areia e o mesmo ângulo. Ponto decimal, sem separador "
+                          "de milhar.",
     "ui.ens.grupo.comparacao": "Comparação",
     "ui.ens.material": "Material da biblioteca:",
     "ui.ens.nota": "O n é a média das inclinações de ln E contra ln U_p entre velocidades vizinhas, e o K, a média de "
@@ -61,7 +62,9 @@ TEXTOS: dict[str, str] = {
     "ui.sin.grupo.medida": "Medida da sonda",
     "ui.sin.e_medida": "Perda de espessura medida:",
     "ui.sin.nota": "A areia deduzida é a que, na análise base, dá exatamente a perda medida. Não use o resultado com o "
-                   "escoamento abaixo de 5 m/s: a distribuição da areia na seção do tubo fica incerta.",
+                   "escoamento abaixo de 5 m/s: a distribuição da areia na seção do tubo fica incerta. A conta supõe a "
+                   "areia distribuída por igual na seção: confira se a orientação do tubo e o trecho antes da sonda "
+                   "permitem isso.",
     "ui.sin.sec.areia": "Areia deduzida",
     "ui.sin.sec.conferencia": "Conferência: a base com a areia deduzida",
     "ui.sin.res.areia": "Areia deduzida",
@@ -86,6 +89,8 @@ TEXTOS: dict[str, str] = {
     "ui.ges.grupo.erosao": "Erosão aceitável",
     "ui.ges.e_adm": "Sobre-espessura de erosão:",
     "ui.ges.vida": "Vida restante:",
+    "ui.ges.nota_erosao": "Use a sobre-espessura que ainda resta hoje, sem a parte que a erosão já gastou, com a vida que "
+                          "ainda falta.",
     "ui.ges.grupo.capacidade": "Capacidade de tratar a areia",
     "ui.ges.capacidade": "Capacidade:",
     "ui.ges.capacidade.nao_informada": "Não informada",
@@ -97,7 +102,8 @@ TEXTOS: dict[str, str] = {
     "ui.ges.rho_saturada": "Densidade da areia saturada de água:",
     "ui.ges.rho_agua": "Densidade da água:",
     "ui.ges.nota_capacidade": "O volume é o da areia assentada no vaso, saturada de água. A massa de areia seca sai do "
-                              "balanço de volumes entre os grãos e a água.",
+                              "balanço de volumes entre os grãos e a água. Se o vaso recebe outros poços ou linhas, "
+                              "informe só a parte da capacidade que cabe a esta linha.",
     "ui.ges.grupo.risco": "Nível de risco",
     "ui.ges.risco_sem": "Sem as salvaguardas:",
     "ui.ges.risco_com": "Com as salvaguardas:",
@@ -145,7 +151,7 @@ TEXTOS: dict[str, str] = {
     "ui.ges.res.classe": "Classe de serviço erosivo",
     "ui.ges.classe": "Classe {n} (de {inicio!r} a {fim!r} m/s)",
     "ui.ges.classe_acima": "Acima da última classe ({fim!r} m/s)",
-    "ui.ges.res.potencial": "Potencial de erosão relativo à classe 1 [-]",
+    "ui.ges.res.potencial": "Potencial de erosão da classe, em ordem de grandeza (classe 1 = 1) [-]",
     "ui.ges.res.volume": "Volume de areia assentada",
     "ui.ges.res.rho_seca": "Areia seca por volume assentado [kg/m³]",
     "ui.ges.res.salvaguardas": "Salvaguardas marcadas",
@@ -177,15 +183,15 @@ TEXTOS: dict[str, str] = {
     "ui.dgc.nota_abertura": "Se a causa for erosão dos internos, a análise de abertura mínima de choke dá a menor "
                             "abertura recomendada para a queda de pressão e a carga de areia.",
     "ui.dgc.causa.acionamento": "Falha mecânica do acionamento",
-    "ui.dgc.causa.colapso_gaiola": "Colapso da gaiola",
+    "ui.dgc.causa.colapso_gaiola": "Colapso da gaiola ou do bocal",
     "ui.dgc.causa.erosao_corpo": "Erosão do corpo ou do flange",
     "ui.dgc.causa.objeto_preso": "Objeto estranho preso na gaiola, travando a luva ou o obturador",
     "ui.dgc.causa.erosao_furos": "Erosão dos furos da gaiola",
     "ui.dgc.causa.erosao_sede": "Erosão da ponta do obturador ou da luva, ou da sede",
-    "ui.dgc.causa.entupimento_gaiola": "Entupimento da gaiola",
+    "ui.dgc.causa.entupimento_gaiola": "Entupimento da gaiola ou do bocal",
     "ui.dgc.causa.entupimento_equilibrio": "Entupimento da câmara de equilíbrio de pressão",
     "ui.dgc.causa.fratura_fragil": "Fratura frágil da ponta do obturador ou da gaiola",
-    "ui.dgc.causa.areia_vedacoes": "Dano da areia nas vedações móveis",
+    "ui.dgc.causa.areia_vedacoes": "Dano da areia na vedação de equilíbrio ou nas superfícies de vedação móveis",
     "ui.dgc.origem.material_fragil": "tenacidade baixa do material",
     "ui.dgc.origem.carga_acionamento": "carga alta do acionamento",
     "ui.dgc.origem.impacto": "impacto de um objeto pesado",
@@ -194,6 +200,7 @@ TEXTOS: dict[str, str] = {
     "ui.dgc.origem.p_montante_baixa": "pressão a montante baixa",
     "ui.dgc.origem.areia_alta": "carga de areia alta",
     "ui.dgc.origem.furos_pequenos": "furos da gaiola pequenos demais",
+    "ui.dgc.origem.limpeza_poco": "limpeza malfeita do poço",
     "ui.dgc.origem.abertura_baixa": "operação com pouca abertura",
     "ui.dgc.origem.queda_alta": "queda de pressão alta",
     "ui.dgc.origem.fluido_leve": "densidade baixa do fluido",
@@ -219,6 +226,9 @@ TEXTOS: dict[str, str] = {
                                    "dados do ensaio.",
     "aviso.ensaio.perda_alta": "A maior perda é {valor!r} kg/kg, acima de {maximo!r} kg/kg: o material perdeu mais massa "
                                "que a areia que o atingiu. Confira a unidade dos dados (1 mg/g = 0.001 kg/kg).",
+    "aviso.sonda_inversa.f_conservador": "A análise base usa F(α) = 1, conservador para a erosão, mas não para a areia "
+                                         "deduzida: ela sai {deduzida!r} ton/ano. Com o F(α) da curva, {f!r}, a mesma perda "
+                                         "medida dá {da_curva!r} ton/ano. Desmarque o F(α) = 1 na análise base.",
     "aviso.gestao.acima": "A areia da análise base, {atual!r} ton/ano, passa da aceitável, {aceitavel!r} ton/ano.",
     "aviso.gestao.sem_capacidade": "A capacidade de tratar a areia não foi informada: só a erosão limita a areia "
                                    "aceitável.",
@@ -226,6 +236,14 @@ TEXTOS: dict[str, str] = {
                                   "recomendada para tubulação de aço (a medida de espessura não é mais precisa que isso).",
     "aviso.gestao.fabricante": "A sobre-espessura de erosão do componente {componente} tem de vir do fabricante ou de um "
                                "critério de integridade próprio.",
+    "aviso.gestao.carcaca_acima": "A sobre-espessura de erosão de {valor!r} mm passa da erosão tolerável da carcaça, "
+                                  "{toleravel!r} mm pela espessura da fita da análise base: a areia aceitável sai alta "
+                                  "demais. Use a tolerável, a não ser que o fabricante dê outra.",
+    "aviso.gestao.carcaca_sem_fita": "A análise base não traz a espessura da fita da carcaça, e a sobre-espessura não foi "
+                                     "conferida. Sem um valor do fabricante, ela não deve passar de {fracao!r} vez a "
+                                     "espessura da fita.",
+    "aviso.gestao.solda_face": "A erosão na face da solda arredonda a solda e em geral não limita a linha: confira também "
+                               "o lado a jusante da solda e o componente mais crítico.",
     "aviso.gestao.acima_das_classes": "A velocidade de {valor!r} m/s passa da última classe de serviço erosivo "
                                       "({maximo!r} m/s).",
     "aviso.gestao.risco_incoerente": "O nível de risco com as salvaguardas está maior que o sem elas: confira as "

@@ -5,9 +5,14 @@ A areia aceitável (2.4, «acceptable sand rate») é a MENOR de duas:
 1. pela erosão (2.6.1): a taxa que gasta a sobre-espessura de erosão e_adm [mm] só no fim da vida restante t [ano],
        E_adm = e_adm / t            [mm/ano]
        m_erosao = E_adm / E_L,m     [ton/ano]        (E_L,m [mm/ton] do componente da base, executor)
-   Com E_L,m = 0 a erosão não limita.
+   Com E_L,m = 0 a erosão não limita. A e_adm e a t são as que RESTAM hoje: a sobre-espessura já gasta não volta.
+   O aviso de cada componente (D-2026-12-21-6): a carcaça do flexível confere-se com a erosão tolerável dela (4.11 d),
+   10 % da espessura da fita, salvo indicação do fabricante); a galeria de choke pede o valor do fabricante; a erosão
+   da face da solda só arredonda a solda, e em geral não limita a linha (4.6).
 2. pela capacidade de tratar a areia (2.6.2), dada em VOLUME de areia assentada, saturada de água:
        por ano: V [m³/ano]; ou o acúmulo aceito V_ac [m³] dividido pelo intervalo entre remoções [ano].
+   Toda a areia da linha conta como assentada no vaso (o lado seguro). Um vaso que recebe outras linhas divide a
+   capacidade entre elas: V é só a parte DESTA linha (a tela o diz).
    O volume vira massa de areia SECA (a massa do E_L,m) pelo balanço de volumes do leito saturado, com φ a fração
    sólida: ρ_sat = φ·ρ_p + (1 − φ)·ρ_a, logo
        ρ_seca = φ·ρ_p = ρ_p · (ρ_sat − ρ_a) / (ρ_p − ρ_a)     [kg de areia seca por m³ de leito]
@@ -16,12 +21,15 @@ A areia aceitável (2.4, «acceptable sand rate») é a MENOR de duas:
 
 A classe de serviço erosivo (2.7.1, Tabela 2-1) sai da velocidade da mistura no tubo; na redução, a de JUSANTE (a maior,
 Eq. 4.52). Os intervalos da tabela tocam-se nas pontas: a fronteira é da classe de CIMA (a mais severa), e a última
-fecha em 70 m/s; acima dela o programa diz «acima da última classe», sem extrapolar o potencial.
+fecha em 70 m/s; acima dela o programa diz «acima da última classe», sem extrapolar o potencial. O potencial relativo é
+uma ordem de grandeza, na velocidade média de cada intervalo (a nota da tabela), não na velocidade calculada. A tabela é
+da tubulação: com a base numa galeria de choke, a classe é a do tubo, não a da galeria.
 
 A areia atual é a carga da base. A utilização é atual / aceitável.
 """
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -43,6 +51,7 @@ RHO_AGUA_PADRAO = 1000.0       # [kg/m³]
 EROSAO, CAPACIDADE = "erosao", "capacidade"   # o que limita
 SEM_BASE = ("sonda",)          # a sonda é instrumento: não tem sobre-espessura de erosão da tubulação
 TUBULACAO = ("curva", "te_cego", "reducao", "tubo_reto", "solda_face", "solda_jusante")
+REL_IGUAL = 1.0e-12            # 0.07 mm digitado é igual a 10 % de uma fita de 0.7 mm (0.7 · 0.1 em ponto flutuante)
 
 
 @dataclass(frozen=True)
@@ -183,12 +192,26 @@ def _avisos(r: ResultadoGestao) -> list[Aviso]:
     aco = materiais.material(base.material).grupo is materiais.Grupo.ACO
     if base.componente in TUBULACAO and aco and e.e_adm_mm < E_ADM_MINIMA_MM:
         avisos.append(Aviso("aviso.gestao.e_adm_pequena", {"valor": e.e_adm_mm, "minimo": E_ADM_MINIMA_MM}))
-    if base.componente not in TUBULACAO:
+    if base.componente == "flexivel":
+        avisos += _aviso_carcaca(e.e_adm_mm, r.base, base.fracao_toleravel)
+    elif base.componente not in TUBULACAO:
         avisos.append(Aviso("aviso.gestao.fabricante", {"componente": base.componente}))
+    if base.componente == "solda_face":
+        avisos.append(Aviso("aviso.gestao.solda_face", {}))
     if r.classe is None:
         avisos.append(Aviso("aviso.gestao.acima_das_classes", {"valor": r.v_m, "maximo": TABELA_2_1[-1].fim}))
     classe = r.classe.numero if r.classe is not None else TABELA_2_1[-1].numero + 1
     return avisos + salvaguardas.conferir(e.risco_sem, e.risco_com, e.salvaguardas, classe, r.atual_ton_ano > 0.0)
+
+
+def _aviso_carcaca(e_adm_mm: float, base: Resultado, fracao: float) -> list[Aviso]:
+    """4.11 d): a sobre-espessura contra a erosão tolerável da carcaça da base (a espessura da fita × a fração dela)."""
+    toleravel = base.intermediarios.get("erosao_toleravel_mm")
+    if toleravel is None:
+        return [Aviso("aviso.gestao.carcaca_sem_fita", {"fracao": fracao})]
+    if e_adm_mm <= toleravel.valor or math.isclose(e_adm_mm, toleravel.valor, rel_tol=REL_IGUAL):
+        return []
+    return [Aviso("aviso.gestao.carcaca_acima", {"valor": e_adm_mm, "toleravel": toleravel.valor})]
 
 
 def curva_velocidade(resultado: ResultadoGestao, v_inicio: float, v_fim: float,

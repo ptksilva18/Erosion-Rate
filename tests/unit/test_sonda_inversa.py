@@ -74,6 +74,30 @@ def test_aviso_abaixo_de_5_m_s():
         a.chave for a in si.calcular(si.validar({"e_medida_mm_ano": 0.1}), limite).avisos]
 
 
+def _avisos_do_f(e_medida: float, **mudancas):
+    res = si.calcular(si.validar({"e_medida_mm_ano": e_medida}), dataclasses.replace(BASE, **mudancas))
+    return res, [a.params for a in res.avisos if a.chave == "aviso.sonda_inversa.f_conservador"]
+
+
+def test_o_f_conservador_da_base_da_menos_areia():
+    """F(α) = 1 na base (4.10, passo 2): a mesma perda medida se explica com F(α) vezes a areia da curva, o lado
+    inseguro; o aviso dá as duas. Sonda a 90° num aço (dúctil): F = 0.6 (Eq. 3.3 com sen α = 1)."""
+    f_90 = 0.6 * (1.0 - math.exp(-20.0 * math.pi / 2.0))
+    pela_curva, sem = _avisos_do_f(0.8, alfa_sonda=90.0)
+    res, (aviso,) = _avisos_do_f(0.8, alfa_sonda=90.0, f_conservador=True)
+    print(f"F(90°) {f_90!r} · com F = 1 {res.ton_ano!r} · pela curva {pela_curva.ton_ano!r} ton/ano")
+    assert sem == [] and math.isclose(res.ton_ano, f_90 * pela_curva.ton_ano, rel_tol=REL)
+    assert math.isclose(aviso["f"], f_90, rel_tol=REL)
+    assert (aviso["deduzida"], aviso["da_curva"]) == (res.ton_ano, pela_curva.ton_ano)
+
+
+def test_sem_aviso_onde_o_f_conservador_nao_muda_a_areia():
+    """Sem areia não há o que comparar; num frágil a 90° a curva também dá F(α) = 1 (Eq. 3.4)."""
+    fragil = {"material": "wc_dc05", "f_conservador": True}
+    assert _avisos_do_f(0.0, f_conservador=True)[1] == [] and _avisos_do_f(0.8, alfa_sonda=90.0, **fragil)[1] == []
+    assert math.isclose(_avisos_do_f(0.8, alfa_sonda=45.0, **fragil)[1][0]["f"], 0.5, rel_tol=REL)
+
+
 def test_perda_medida_zero_da_areia_zero():
     res = si.calcular(si.validar({"e_medida_mm_ano": 0}), BASE)
     assert res.m_p == 0.0 and res.ton_ano == 0.0 and res.ppmv == 0.0 and res.razao_base == 0.0

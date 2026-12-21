@@ -24,9 +24,10 @@ TEXTOS: dict[str, str] = {
     "ui.ens.remover": "Remove velocity",
     "ui.ens.nota_pontos": "For each impact velocity U_p, enter the mass lost by the material divided by the mass of sand "
                           "that hit it, E in kg/kg (1 mg/g = 0.001 kg/kg). Measure it at the angle where F(α) = 1: 90° "
-                          "for a brittle material, close to 35° for a ductile one. Use at least three well-spaced "
-                          "velocities (for example 20, 50 and 200 m/s), with the same sand and the same angle. Decimal "
-                          "point, no thousands separator.",
+                          "for a brittle material, close to 35° for a ductile one. For a ductile material, the loss at "
+                          "90° is good for n, but it gives a K 40 % lower than the right one. Use at least three "
+                          "well-spaced velocities (for example 20, 50 and 200 m/s), with the same sand and the same "
+                          "angle. Decimal point, no thousands separator.",
     "ui.ens.grupo.comparacao": "Comparison",
     "ui.ens.material": "Library material:",
     "ui.ens.nota": "n is the mean of the slopes of ln E against ln U_p between neighbouring velocities, and K is the mean "
@@ -62,7 +63,9 @@ TEXTOS: dict[str, str] = {
     "ui.sin.grupo.medida": "Probe reading",
     "ui.sin.e_medida": "Measured thickness loss:",
     "ui.sin.nota": "The deduced sand is the one that gives exactly the measured loss in the base analysis. Do not use the "
-                   "result with a flow velocity below 5 m/s: the sand distribution over the pipe section is uncertain.",
+                   "result with a flow velocity below 5 m/s: the sand distribution over the pipe section is uncertain. "
+                   "The calculation assumes sand evenly distributed over the section: check that the pipe orientation "
+                   "and the piping upstream of the probe allow this.",
     "ui.sin.sec.areia": "Deduced sand",
     "ui.sin.sec.conferencia": "Check: the base with the deduced sand",
     "ui.sin.res.areia": "Deduced sand",
@@ -87,6 +90,8 @@ TEXTOS: dict[str, str] = {
     "ui.ges.grupo.erosao": "Acceptable erosion",
     "ui.ges.e_adm": "Erosion allowance:",
     "ui.ges.vida": "Remaining life:",
+    "ui.ges.nota_erosao": "Use the allowance that is still left today, without the part that erosion has already consumed, "
+                          "with the life that still remains.",
     "ui.ges.grupo.capacidade": "Sand handling capacity",
     "ui.ges.capacidade": "Capacity:",
     "ui.ges.capacidade.nao_informada": "Not given",
@@ -98,7 +103,9 @@ TEXTOS: dict[str, str] = {
     "ui.ges.rho_saturada": "Density of water-saturated sand:",
     "ui.ges.rho_agua": "Water density:",
     "ui.ges.nota_capacidade": "The volume is that of the sand settled in the vessel, saturated with water. The mass of dry "
-                              "sand comes from the volume balance between the grains and the water.",
+                              "sand comes from the volume balance between the grains and the water. If the vessel "
+                              "receives other wells or lines, enter only the share of the capacity that belongs to this "
+                              "line.",
     "ui.ges.grupo.risco": "Risk level",
     "ui.ges.risco_sem": "Without the safeguards:",
     "ui.ges.risco_com": "With the safeguards:",
@@ -146,7 +153,7 @@ TEXTOS: dict[str, str] = {
     "ui.ges.res.classe": "Erosive service class",
     "ui.ges.classe": "Class {n} ({inicio!r} to {fim!r} m/s)",
     "ui.ges.classe_acima": "Above the last class ({fim!r} m/s)",
-    "ui.ges.res.potencial": "Erosion potential relative to class 1 [-]",
+    "ui.ges.res.potencial": "Erosion potential of the class, order of magnitude (class 1 = 1) [-]",
     "ui.ges.res.volume": "Settled sand volume",
     "ui.ges.res.rho_seca": "Dry sand per settled volume [kg/m³]",
     "ui.ges.res.salvaguardas": "Safeguards selected",
@@ -178,15 +185,15 @@ TEXTOS: dict[str, str] = {
     "ui.dgc.nota_abertura": "If the cause is erosion of the internals, the minimum choke opening analysis gives the "
                             "smallest recommended opening for the pressure drop and the sand load.",
     "ui.dgc.causa.acionamento": "Mechanical failure of the actuation",
-    "ui.dgc.causa.colapso_gaiola": "Cage collapse",
+    "ui.dgc.causa.colapso_gaiola": "Collapse of the cage or of the nozzle",
     "ui.dgc.causa.erosao_corpo": "Erosion of the body or of the flange",
     "ui.dgc.causa.objeto_preso": "Foreign object stuck in the cage, blocking the sleeve or the plug",
     "ui.dgc.causa.erosao_furos": "Erosion of the cage holes",
     "ui.dgc.causa.erosao_sede": "Erosion of the plug or sleeve tip, or of the seat",
-    "ui.dgc.causa.entupimento_gaiola": "Clogging of the cage",
+    "ui.dgc.causa.entupimento_gaiola": "Clogging of the cage or of the nozzle",
     "ui.dgc.causa.entupimento_equilibrio": "Clogging of the pressure balance chamber",
     "ui.dgc.causa.fratura_fragil": "Brittle fracture of the plug tip or of the cage",
-    "ui.dgc.causa.areia_vedacoes": "Sand damage to the moving seals",
+    "ui.dgc.causa.areia_vedacoes": "Sand damage to the balance seal or to the moving seal surfaces",
     "ui.dgc.origem.material_fragil": "low toughness of the material",
     "ui.dgc.origem.carga_acionamento": "high actuation load",
     "ui.dgc.origem.impacto": "impact of a heavy object",
@@ -195,6 +202,7 @@ TEXTOS: dict[str, str] = {
     "ui.dgc.origem.p_montante_baixa": "low upstream pressure",
     "ui.dgc.origem.areia_alta": "high sand load",
     "ui.dgc.origem.furos_pequenos": "cage holes too small",
+    "ui.dgc.origem.limpeza_poco": "poorly done well clean-up",
     "ui.dgc.origem.abertura_baixa": "operation at a small opening",
     "ui.dgc.origem.queda_alta": "high pressure drop",
     "ui.dgc.origem.fluido_leve": "low fluid density",
@@ -220,6 +228,10 @@ TEXTOS: dict[str, str] = {
                                    "test data.",
     "aviso.ensaio.perda_alta": "The highest loss is {valor!r} kg/kg, above {maximo!r} kg/kg: the material lost more mass "
                                "than the sand that hit it. Check the unit of the data (1 mg/g = 0.001 kg/kg).",
+    "aviso.sonda_inversa.f_conservador": "The base analysis uses F(α) = 1, conservative for the erosion but not for the "
+                                         "deduced sand, which comes out as {deduzida!r} ton/year. With the F(α) of the "
+                                         "curve, {f!r}, the same measured loss gives {da_curva!r} ton/year. Clear F(α) = 1 "
+                                         "in the base analysis.",
     "aviso.gestao.acima": "The sand of the base analysis, {atual!r} ton/year, exceeds the acceptable sand, {aceitavel!r} "
                           "ton/year.",
     "aviso.gestao.sem_capacidade": "The sand handling capacity was not given: only erosion limits the acceptable sand.",
@@ -228,6 +240,14 @@ TEXTOS: dict[str, str] = {
                                   "that).",
     "aviso.gestao.fabricante": "The erosion allowance of the component {componente} has to come from the manufacturer or "
                                "from its own integrity criterion.",
+    "aviso.gestao.carcaca_acima": "The erosion allowance of {valor!r} mm exceeds the tolerable erosion of the carcass, "
+                                  "{toleravel!r} mm from the strip thickness of the base analysis: the acceptable sand "
+                                  "comes out too high. Use the tolerable one, unless the manufacturer gives another.",
+    "aviso.gestao.carcaca_sem_fita": "The base analysis does not give the carcass strip thickness, and the allowance was not "
+                                     "checked. Without a value from the manufacturer, it should not exceed {fracao!r} times "
+                                     "the strip thickness.",
+    "aviso.gestao.solda_face": "Erosion of the flow-facing side of the weld rounds the weld and usually does not limit the "
+                               "line: also check the downstream side of the weld and the most critical component.",
     "aviso.gestao.acima_das_classes": "The velocity of {valor!r} m/s is above the last erosive service class "
                                       "({maximo!r} m/s).",
     "aviso.gestao.risco_incoerente": "The risk level with the safeguards is higher than without them: check the answers.",

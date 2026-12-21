@@ -9,6 +9,7 @@ from __future__ import annotations
 import dataclasses
 
 import pytest
+from PyQt6.QtWidgets import QLabel
 
 from core import analises as an
 from core.dnv import choke_diagnostico, ensaio_ajuste, gestao_areia, sonda_inversa
@@ -200,6 +201,35 @@ def test_gestao_de_areia(janela_principal, qapp):
     assert _curva(j, t("ui.ges.leg.capacidade"))[1] == [r.capacidade_ton_ano] * 2
     inicio, fim = (f * r.v_m for f in grafico_gestao.FAIXA)
     assert list(zip(*_curva(j, t("ui.ges.leg.erosao")))) == gestao_areia.curva_velocidade(r, inicio, fim)
+
+
+def test_avisos_do_lado_inseguro_na_tela(janela_principal, qapp):
+    """D-2026-12-21-6: a gestão com os valores iniciais da janela numa carcaça de fita de 1 mm (0.5 mm contra 0.1 mm
+    toleráveis) e a sonda com o F(α) = 1 na base avisam no Messages; as notas novas estão na janela, nas três línguas."""
+    j = janela_principal
+    flexivel = dataclasses.replace(CURVA, componente="flexivel", mbr=2.0, t_fita_mm=1.0)
+    _erosao(j, qapp, flexivel)
+    dialogo = _abrir(j, qapp, an.TIPO_GESTAO)
+    iniciais = dialogo.iniciais()
+    dialogo.reject()
+    gestao, _ = _calcular(j, qapp, an.TIPO_GESTAO, iniciais)
+    _erosao(j, qapp, dataclasses.replace(SONDA, f_conservador=True))
+    sonda, _ = _calcular(j, qapp, an.TIPO_SONDA_INVERSA, MEDIDA)
+    curva = sonda_inversa.calcular(sonda_inversa.validar(MEDIDA), SONDA).ton_ano
+    deduzida = sonda_inversa.calcular(sonda_inversa.validar(MEDIDA), dataclasses.replace(SONDA, f_conservador=True))
+    f = next(a.params["f"] for a in deduzida.avisos if a.chave == "aviso.sonda_inversa.f_conservador")
+    for lingua in LINGUAS:
+        j.definir_idioma(lingua)
+        t = j.t
+        assert t("aviso.gestao.carcaca_acima", valor=0.5, toleravel=0.1) in _avisos(j, gestao)
+        esperado = t("aviso.sonda_inversa.f_conservador", f=f, deduzida=deduzida.ton_ano, da_curva=curva)
+        assert esperado in _avisos(j, sonda)
+        dialogo = _abrir(j, qapp, an.TIPO_GESTAO)
+        dialogo.escolher(dialogo.capacidade, gestao_areia.POR_ANO)
+        qapp.processEvents()
+        visiveis = [r.text() for r in dialogo.findChildren(QLabel) if r.isVisible()]
+        dialogo.reject()
+        assert t("ui.ges.nota_erosao") in visiveis and t("ui.ges.nota_capacidade") in visiveis
 
 
 def test_diagnostico_de_choke(janela_principal, qapp):

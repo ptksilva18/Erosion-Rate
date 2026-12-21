@@ -9,6 +9,8 @@ O usuário marca os sintomas que viu. O programa lista as causas que explicam pe
 sintomas observados explicados; no empate, mais marcas CERTA; no empate, a ordem da tabela. Para cada causa ele diz
 também o que ela NÃO explica e os sintomas dela que o usuário não marcou (o que ainda se pode conferir no campo). É uma
 leitura da matriz, não uma probabilidade: a norma não dá frequências, e nenhuma é inventada aqui.
+
+A limpeza malfeita do poço, origem do objeto preso, está na tabela no título da causa, não na linha das origens.
 """
 from __future__ import annotations
 
@@ -38,7 +40,7 @@ CAUSAS = (
     Causa("colapso_gaiola", {"nao_abre": CERTA, "nao_fecha": CERTA, "vazao_fechado": CERTA, "vazao_maior": CERTA},
           ("material_fragil", "carga_acionamento", "impacto")),
     Causa("erosao_corpo", {"vazamento": CERTA}, ("corpo_pequeno", "vazao_alta", "p_montante_baixa", "areia_alta")),
-    Causa("objeto_preso", {"nao_fecha": CERTA}, ("furos_pequenos",)),
+    Causa("objeto_preso", {"nao_fecha": CERTA}, ("furos_pequenos", "limpeza_poco")),
     Causa("erosao_furos", {"vazao_fechado": POSSIVEL, "vazao_maior": CERTA},
           ("abertura_baixa", "queda_alta", "fluido_leve", "carboneto_ruim", "areia_alta")),
     Causa("erosao_sede", {"vazao_fechado": CERTA, "vazao_maior": CERTA, "vazamento": CERTA},

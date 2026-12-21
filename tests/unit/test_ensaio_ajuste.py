@@ -7,6 +7,7 @@ import math
 import pytest
 
 from core.dnv import ensaio_ajuste as ea
+from core.dnv.angulo import f_ductil
 from core.dnv.avisos import ErroEntrada
 
 REL = 1e-12
@@ -54,6 +55,17 @@ def test_ensaio_do_proprio_material_devolve_a_tabela():
     assert math.isclose(res.k, 2.0e-9, rel_tol=1e-11) and math.isclose(res.n, 2.6, rel_tol=REL)
     assert all(math.isclose(p.razao, 1.0, rel_tol=1e-11) and math.isclose(p.razao_referencia, 1.0, rel_tol=REL)
                for p in res.pontos)
+
+
+def test_a_perda_a_90_graus_num_ductil():
+    """O que a nota da janela diz: com as perdas a 90° (F = 0.6, Eq. 3.3 com sen α = 1) o n é o mesmo e o K, 40 % mais
+    baixo. O máximo do F(α) dúctil fica perto de 35°."""
+    certo = ea.calcular(ea.validar(_bruto()))
+    a_90 = ea.calcular(ea.validar(_bruto(es=[0.6 * e for e in E])))
+    assert math.isclose(a_90.n, certo.n, rel_tol=REL) and math.isclose(a_90.k, 0.6 * certo.k, rel_tol=1e-11)
+    assert math.isclose(f_ductil(math.pi / 2.0), 0.6, rel_tol=1e-12)
+    maior = max(range(1, 901), key=lambda i: f_ductil(math.radians(i / 10.0))) / 10.0
+    assert 34.0 < maior < 36.0 and f_ductil(math.radians(maior)) > 0.997
 
 
 def test_curvas_do_grafico():

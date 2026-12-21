@@ -1,10 +1,15 @@
 """Os parâmetros de resistência à erosão a partir de ensaio — DNV-RP-O501, Apêndice B.10.
 
-O expoente médio (N velocidades de ensaio u_p,i em ordem, E_90 = perda medida a F(α) = 1):
+O expoente médio (N velocidades de ensaio u_p,i em ordem, E_90 = a perda a 90°):
     n = 1/(N−1) · Σ_{i=1}^{N−1} ln[E_90(u_p,i+1) / E_90(u_p,i)] / ln[u_p,i+1 / u_p,i]
-A constante, com esse n:
+A constante, com esse n (E = a perda no ângulo em que F(α) = 1):
     K = 1/N · Σ_{i=1}^{N} E(u_p,i) / u_p,i^n
 E em kg/kg (perda de massa por massa de sólidos), u em m/s. Exige N ≥ 2 e velocidades distintas.
+
+A leitura (D-2026-12-21-6): UMA perda por velocidade serve às duas contas, a do ângulo em que F(α) = 1. O n é o mesmo em
+qualquer ângulo, desde que seja um só em todas as velocidades (o F(α) cancela na razão). Num frágil, F(90°) = 1 e as duas
+perdas são a mesma. Num dúctil, F(90°) = 0.6 (Eq. 3.3): a perda a 90° no lugar da certa dá o mesmo n, mas um K 40 % mais
+baixo, o lado inseguro.
 """
 from __future__ import annotations
 

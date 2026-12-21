@@ -111,7 +111,11 @@ def test_a_classe_da_reducao_e_a_de_jusante():
      ["aviso.gestao.sem_capacidade", "aviso.gestao.e_adm_pequena"]),
     ("curva", (2.0, 12.0), {"e_adm_mm": 0.5, "vida_anos": 0.1}, ["aviso.gestao.sem_capacidade"]),
     ("flexivel", (2.0, 12.0), {"e_adm_mm": 0.4, "vida_anos": 0.1},
+     ["aviso.gestao.sem_capacidade", "aviso.gestao.carcaca_sem_fita"]),
+    ("choke_galeria", (0.02, 0.12), {"e_adm_mm": 0.4, "vida_anos": 0.1},
      ["aviso.gestao.sem_capacidade", "aviso.gestao.fabricante"]),
+    ("solda_face", (2.0, 12.0), {"e_adm_mm": 0.5, "vida_anos": 0.1},
+     ["aviso.gestao.sem_capacidade", "aviso.gestao.solda_face"]),
     ("curva", (10.0, 65.0), {}, ["aviso.gestao.acima", "aviso.gestao.sem_capacidade",
                                  "aviso.gestao.acima_das_classes", "aviso.gestao.classe_sem_monitoramento"]),
     ("curva", (2.0, 12.0), {"salvaguardas": []}, ["aviso.gestao.sem_capacidade", "aviso.gestao.areia_sem_monitoramento"]),
@@ -119,6 +123,31 @@ def test_a_classe_da_reducao_e_a_de_jusante():
 def test_avisos(componente, velocidades, mudancas, esperado):
     base = Caso(**{**BASE.para_dict(), "componente": componente, "v_ls": velocidades[0], "v_gs": velocidades[1]})
     assert _chaves(_calcula(base, **mudancas)) == esperado
+
+
+@pytest.mark.parametrize("fita,fracao,e_adm,toleravel", [
+    (1.0, 0.1, 0.5, 0.1),     # o valor inicial da janela numa fita de 1 mm: 5 vezes a tolerável (4.11 d)
+    (1.0, 0.1, 0.1, None),    # a tolerável, exata
+    (0.7, 0.1, 0.07, None),   # 0.7 · 0.1 = 0.06999999999999999 em ponto flutuante: é a mesma, sem aviso
+    (0.7, 0.1, 0.0701, 0.07),
+    (1.0, 0.3, 0.3, None),    # a fração da base, de até 30 % quando o fabricante a dá
+])
+def test_a_carcaca_contra_a_erosao_toleravel(fita, fracao, e_adm, toleravel):
+    base = Caso(**{**BASE.para_dict(), "componente": "flexivel", "mbr": 2.0, "t_fita_mm": fita,
+                   "fracao_toleravel": fracao, "carga_areia": 0.0})
+    avisos = [a for a in _calcula(base, e_adm_mm=e_adm).avisos if a.chave.startswith("aviso.gestao.carcaca")]
+    if toleravel is None:
+        assert avisos == []
+    else:
+        assert [a.chave for a in avisos] == ["aviso.gestao.carcaca_acima"] and avisos[0].params["valor"] == e_adm
+        assert math.isclose(avisos[0].params["toleravel"], toleravel, rel_tol=REL)
+
+
+@pytest.mark.parametrize("fracao", [0.1, 0.3])
+def test_sem_a_fita_o_aviso_diz_a_fracao_da_base(fracao):
+    base = Caso(**{**BASE.para_dict(), "componente": "flexivel", "mbr": 2.0, "fracao_toleravel": fracao})
+    aviso = next(a for a in _calcula(base).avisos if a.chave == "aviso.gestao.carcaca_sem_fita")
+    assert aviso.params == {"fracao": fracao}
 
 
 @pytest.mark.parametrize("sem,com,marcadas,esperado", [

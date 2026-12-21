@@ -65,7 +65,8 @@ def test_as_origens_de_cada_causa():
     assert sem == ["acionamento", "areia_vedacoes"]                 # as duas linhas sem «root cause» na tabela
     por_chave = {c.chave: c.origens for c in cd.CAUSAS}
     assert por_chave["erosao_furos"] == por_chave["erosao_sede"] and len(por_chave["erosao_sede"]) == 5
-    assert por_chave["objeto_preso"] == por_chave["entupimento_gaiola"] == ("furos_pequenos",)
+    assert por_chave["entupimento_gaiola"] == ("furos_pequenos",)
+    assert por_chave["objeto_preso"] == ("furos_pequenos", "limpeza_poco")    # a limpeza está no título da causa
 
 
 @pytest.mark.parametrize("bruto,chave", [({}, "erro.analise.campo_faltando"),

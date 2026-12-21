@@ -10,14 +10,20 @@ perda de espessura medida, em mm/ano.
 O fechamento: o caso da base com a areia deduzida (kg/s) volta pelo executor e tem de dar a perda medida; os avisos da
 análise são os DESSA conta (o ppmV conferido é o da areia deduzida, não o da base), mais o da Eq. 4.63: a norma manda
 não usar a inversa com V_m < 5 m/s (a distribuição da areia na secção é incerta).
+
+O F(α) = 1 da base (4.10, passo 2) é conservador para a EROSÃO: dá mais perda por tonelada. Na inversa ele troca de
+lado: a mesma perda medida se explica com MENOS areia (num dúctil, 60 % da areia, com a sonda a 90°). A conta segue a
+base como ela está, e um aviso dá a areia com o F(α) da curva (D-2026-12-21-6).
 """
 from __future__ import annotations
 
 import dataclasses
+import math
 from dataclasses import dataclass, field
 from typing import Any
 
-from core.dnv import agentes, areia, executor
+from core.dnv import agentes, areia, executor, materiais
+from core.dnv.angulo import f_material
 from core.dnv.avisos import Aviso, ErroEntrada, exigir_nao_negativo, exigir_positivo
 from core.dnv.caso import Caso
 from core.dnv.choke_abertura import G_POR_KG
@@ -73,12 +79,26 @@ def calcular(entradas: EntradasSondaInversa, base: Caso) -> ResultadoSondaInvers
     direto = executor.calcular(base)
     v_m, q_m = direto.intermediarios["V_m"].valor, direto.intermediarios["Q_m"].valor
     m_p, avisos = vazao_areia_medida(entradas.e_medida_mm_ano, direto.e_lm_mm_ton, v_m)
+    avisos += _aviso_f_conservador(entradas, base, m_p, v_m)
     rho_p = executor.densidade_particula(base, agentes.agente(base.agente))
     caso = dataclasses.replace(base, unidade_areia=areia.UnidadeAreia.KG_S.value, carga_areia=m_p)
     fechado = executor.calcular(caso)
     return ResultadoSondaInversa(entradas, base, m_p, direto.intermediarios["m_p"].valor, direto.e_lm_mm_ton, v_m,
                                  areia.ppmv_equivalente(m_p, rho_p, q_m), caso, fechado,
                                  executor.sem_repeticao(avisos + fechado.avisos))
+
+
+def _aviso_f_conservador(entradas: EntradasSondaInversa, base: Caso, m_p: float, v_m: float) -> list[Aviso]:
+    """Com o F(α) = 1 da base e o F(α) da curva abaixo de 1, a areia deduzida sai menor que a da curva: quanto."""
+    if not base.f_conservador or m_p == 0.0:
+        return []
+    f = f_material(math.radians(base.alfa_sonda), materiais.material(base.material))
+    if f >= 1.0:   # um material frágil a 90°: a curva também dá 1
+        return []
+    pela_curva = executor.calcular(dataclasses.replace(base, f_conservador=False))
+    m_p_curva, _ = vazao_areia_medida(entradas.e_medida_mm_ano, pela_curva.e_lm_mm_ton, v_m)
+    return [Aviso("aviso.sonda_inversa.f_conservador", {"f": f, "deduzida": areia.para_ton_ano(m_p),
+                                                         "da_curva": areia.para_ton_ano(m_p_curva)})]
 
 
 def curva_velocidade(resultado: ResultadoSondaInversa, v_fim: float, pontos: int = 101) -> list[tuple[float, float]]:

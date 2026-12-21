@@ -48,6 +48,7 @@ class JanelaGestao(JanelaAnalise):
         self.montar_base(coluna)
         form = self.nova_moldura("ui.ges.grupo.erosao", coluna)
         self._campos(form, CAMPOS_EROSAO)
+        form.addRow(rotulo_longo(t("ui.ges.nota_erosao")))
         self.form_capacidade = self.nova_moldura("ui.ges.grupo.capacidade", coluna)
         self.capacidade = self.nova_escolha(self.form_capacidade, "ui.ges.capacidade",
                                             [(c, "ui.ges.capacidade." + c) for c in ga.CAPACIDADES])
