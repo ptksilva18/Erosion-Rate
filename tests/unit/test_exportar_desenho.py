@@ -8,11 +8,14 @@ próprio arquivo, o tamanho do texto contra o lado maior da folha (SVG) e o tama
 from __future__ import annotations
 
 import re
+import sys
 import xml.etree.ElementTree as ET
 import zlib
 from pathlib import Path
 
 import pytest
+
+from tests.harness_janelas import VARIAVEL_FONTES
 
 ROTA = {"linha": "producao", "nos": [
     {"x": 0.0, "y": 0.0, "z": 0.0, "componente": "", "r": None},
@@ -70,9 +73,8 @@ def test_svg_com_texto_legivel(qapp, tmp_path: Path, qual: str):
 
 
 def _sem_fonte(vista) -> bool:
-    """O processo não tem fonte nenhuma: o Qt offscreen no Windows procura as fontes em `Qt6/lib/fonts`, que o Qt não
-    traz mais («QFontDatabase: Cannot find font directory», medido no PC do dono, BUGS.md §26), e a família real do
-    texto sai vazia. Sem fonte o texto vira caixas desenhadas como caminho e o PDF não tem texto a medir."""
+    """O processo não tem fonte nenhuma: a família real do texto sai vazia, o texto vira caixas desenhadas como caminho
+    e o PDF não tem texto a medir (medido no PC do dono, BUGS.md §26)."""
     from PyQt6.QtGui import QFontInfo
     from PyQt6.QtWidgets import QGraphicsSimpleTextItem
 
@@ -97,13 +99,12 @@ def exportar_pdf_nativo(qual: str, destino: str) -> None:
 
 
 def _exportar_pdf_noutro_processo(qual: str, destino: Path) -> None:
-    """O PDF exportado na plataforma nativa, num processo à parte (a variável QT_QPA_PLATFORM das réguas tirada)."""
+    """O PDF exportado na plataforma nativa, num processo à parte (sem as variáveis do offscreen das réguas)."""
     import os
     import subprocess
-    import sys
 
     raiz = Path(__file__).resolve().parents[2]
-    ambiente = {k: v for k, v in os.environ.items() if k != "QT_QPA_PLATFORM"}
+    ambiente = {k: v for k, v in os.environ.items() if k not in ("QT_QPA_PLATFORM", VARIAVEL_FONTES)}
     feito = subprocess.run(
         [sys.executable, "-c",
          "import sys; from tests.unit.test_exportar_desenho import exportar_pdf_nativo as f; f(sys.argv[1], sys.argv[2])",
@@ -115,15 +116,14 @@ def _exportar_pdf_noutro_processo(qual: str, destino: Path) -> None:
 
 @pytest.mark.parametrize("qual", ["curva", "rota"])
 def test_pdf_com_texto_legivel(qapp, tmp_path: Path, qual: str):
-    """No PDF, o texto é texto (uma fonte embutida, `Tf`) e mede ≥ TEXTO_MINIMO_PDF_PT. Onde o processo das réguas não
-    tem fonte (o offscreen do Windows), o mesmo PDF é exportado na plataforma nativa num processo à parte e medido
-    aqui do mesmo jeito (BUGS.md §26): a régua não é pulada em nenhum sistema."""
-    vista = _vista(qapp, qual)
+    """No PDF, o texto é texto (uma fonte embutida, `Tf`) e mede ≥ TEXTO_MINIMO_PDF_PT. No Windows o offscreen das
+    réguas desenha as letras por outro caminho que o programa (BUGS.md §26 e §32): lá o PDF é exportado na plataforma
+    nativa num processo à parte e medido aqui do mesmo jeito; a régua não é pulada em nenhum sistema."""
     destino = tmp_path / "d.pdf"
-    if _sem_fonte(vista):
+    if sys.platform == "win32":
         _exportar_pdf_noutro_processo(qual, destino)
     else:
-        vista.exportar(destino)
+        _vista(qapp, qual).exportar(destino)
     escalas, fontes = [], []
     for bloco in re.finditer(rb"stream\r?\n(.*?)endstream", destino.read_bytes(), re.S):
         try:

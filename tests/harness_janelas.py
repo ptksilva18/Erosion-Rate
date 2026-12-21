@@ -16,10 +16,57 @@ from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parents[1]
 TELAS = RAIZ / "arquivos" / "telas"
+TELA_PADRAO = (1920, 1040, 1.0)   # a das réguas que rodam no próprio processo: 1920 × 1040 a 100 %
+VARIAVEL_PLATAFORMA = "QT_QPA_PLATFORM"
+VARIAVEL_FONTES = "QT_QPA_FONTDIR"
+# a marca de que a plataforma do ambiente é a tela declarada por `configurar_tela` (o valor é o da própria plataforma)
+VARIAVEL_TELA = "EROSION_RATE_TELA_DAS_REGUAS"
+FONTE_WINDOWS = ("Segoe UI", 9)   # a fonte das janelas do Windows, a que o programa usa lá [pt]
+
+
+def configurar_fontes() -> None:
+    """No Windows, diz ao offscreen onde estão as fontes do sistema, ANTES de criar a QApplication.
+
+    O offscreen do Windows não lê as fontes instaladas: procura arquivos em `Qt6/lib/fonts`, pasta que o Qt não traz
+    mais, e sem ela todo texto sai em caixas de uma largura só (BUGS.md §26 e §32). A variável `QT_QPA_FONTDIR` troca
+    a pasta. No Linux e no macOS o offscreen já lê as fontes do sistema. Quem já definiu a variável fica com a sua."""
+    if sys.platform == "win32":
+        os.environ.setdefault(VARIAVEL_FONTES, str(Path(os.environ["SystemRoot"]) / "Fonts"))
+
+
+def aplicar_fonte(app) -> None:
+    """No Windows, a fonte da aplicação é a das janelas do sistema (o offscreen pede «Sans Serif», que lá não existe)."""
+    if sys.platform == "win32":
+        from PyQt6.QtGui import QFont
+
+        app.setFont(QFont(*FONTE_WINDOWS))
+
+
+def medir_fonte(app) -> dict:
+    """A fonte com que as réguas medem: a família pedida, a REAL e a largura de textos de 4 letras. Sem fonte, a
+    família real sai vazia e «iiii» mede o mesmo que «WWWW»."""
+    from PyQt6.QtGui import QFontInfo, QFontMetricsF
+
+    metrica = QFontMetricsF(app.font())
+    return {"pedida": app.font().family(), "real": QFontInfo(app.font()).family(), "pt": app.font().pointSizeF(),
+            "iiii": metrica.horizontalAdvance("iiii"), "WWWW": metrica.horizontalAdvance("WWWW")}
+
+
+def problema_da_fonte(fonte: dict, sistema: str = sys.platform) -> str:
+    """O que está errado com a fonte medida por `medir_fonte`; vazio quando as réguas de texto provam alguma coisa."""
+    if not fonte["real"]:
+        return f"o processo das réguas não tem fonte: {fonte}"
+    # numa fonte proporcional o «W» é muito mais largo que o «i»; na caixa que substitui a fonte, os dois são iguais
+    if not fonte["WWWW"] > 2.0 * fonte["iiii"] > 0.0:
+        return f"a fonte das réguas não tem as letras: {fonte}"
+    if sistema == "win32" and (fonte["real"], fonte["pt"]) != FONTE_WINDOWS:
+        return f"a fonte das réguas não é a do programa no Windows, {FONTE_WINDOWS}: {fonte}"
+    return ""
 
 
 def configurar_tela(largura: int, altura: int, escala: float) -> Path:
-    """Declara a tela do offscreen ANTES de criar a QApplication: a área útil física ÷ a escala = px lógicos.
+    """Declara a tela do offscreen ANTES de criar a QApplication: a área útil física ÷ a escala = px lógicos. As fontes
+    do offscreen vão junto (`configurar_fontes`).
 
     O caminho do arquivo vai RELATIVO à pasta corrente: o Qt separa os argumentos da plataforma por «:», e o
     «C:» de um caminho absoluto do Windows partiria o argumento — a tela declarada seria ignorada EM SILÊNCIO
@@ -43,8 +90,15 @@ def configurar_tela(largura: int, altura: int, escala: float) -> Path:
         raise RuntimeError(f"rode da raiz do repositório ({RAIZ}): {erro}") from erro
     if ":" in relativo:
         raise RuntimeError(f"o caminho da tela declarada tem «:» ({relativo}); rode da raiz do repositório ({RAIZ})")
-    os.environ["QT_QPA_PLATFORM"] = f"offscreen:configfile={relativo}"
+    os.environ[VARIAVEL_PLATAFORMA] = os.environ[VARIAVEL_TELA] = f"offscreen:configfile={relativo}"
+    configurar_fontes()
     return arquivo
+
+
+def tela_e_das_reguas() -> bool:
+    """A plataforma do ambiente é a tela declarada aqui, e não uma que alguém exportou. Vale também no processo filho que
+    a herdou: na corrida paralela quem a declara é o processo principal, e quem mede são os «workers» (BUGS.md §32)."""
+    return VARIAVEL_TELA in os.environ and os.environ.get(VARIAVEL_PLATAFORMA) == os.environ[VARIAVEL_TELA]
 
 
 def conferir_tela(app, largura: int, altura: int, escala: float) -> None:
@@ -73,6 +127,7 @@ def medir(largura: int, altura: int, escala: float) -> dict:
     app = QApplication([])
     conferir_tela(app, largura, altura, escala)
     arquivo_tela.unlink(missing_ok=True)
+    aplicar_fonte(app)
     ini = tempfile.NamedTemporaryFile(suffix=".ini", delete=False)
     ini.close()
     from gui.main import MainWindow
@@ -88,6 +143,9 @@ def medir(largura: int, altura: int, escala: float) -> dict:
     util = principal.screen().availableGeometry()
     medidas: list[dict] = []
     falhas: list[str] = []
+    fonte = medir_fonte(app)
+    if problema_da_fonte(fonte):
+        falhas.append(problema_da_fonte(fonte))
 
     def dentro(r: QRect, de: QRect) -> bool:
         return de.contains(r.topLeft()) and de.contains(r.bottomRight())
@@ -201,6 +259,7 @@ def medir(largura: int, altura: int, escala: float) -> dict:
     except OSError:
         pass
     return {"tela": {"largura": largura, "altura": altura, "escala": escala, "area_util_logica": _ret(util)},
+            "fonte": fonte,
             "principal": {"moldura": _ret(principal.frameGeometry()), "minimo": [minimo.width(), minimo.height()],
                           "centro": [centro.width(), centro.height()]},
             "medidas": medidas, "falhas": falhas}

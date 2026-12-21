@@ -1,0 +1,98 @@
+"""O arnês da IMAGEM da vista 3D: monta a aba Model na plataforma NATIVA do sistema, com o OpenGL de verdade, e grava a
+imagem da vista de cada cena com o que ela tem de mostrar. Roda num processo FILHO (a suíte roda no «offscreen», que não
+cria contexto OpenGL); a régua tests/unit/test_imagem_3d.py lê os PNG e confere os pixels.
+
+Uso: python tests/imagem_3d.py <pasta de saída>
+Saída: <cena>.png (a exportação do programa, VistaModelo.exportar) e cenas.json — por cena, o tamanho da vista, a câmera
+e, em coordenadas do mundo, a linha de centro, as marcas e os textos com as cores que foram ao OpenGL. A projeção dos
+pontos é conta da régua, não daqui.
+
+No Windows a plataforma é «windows», com a placa de vídeo (ou o OpenGL por software que vem com o Qt); no Linux, um X
+virtual (Xvfb), que a régua abre. A janela aparece por um instante, sem tomar o foco.
+"""
+from __future__ import annotations
+
+import json
+import os
+import sys
+from pathlib import Path
+
+RAIZ = Path(__file__).resolve().parents[1]
+LARGURA, ALTURA = 1100, 900   # o tamanho da aba Model (a vista 3D fica com a sobra da legenda e das notas)
+
+BASE_ROTA = {"componente": "tubo_reto", "d": 0.5, "d2": 0.3, "v_ls": 3.0, "v_gs": 8.0, "carga_areia": 2.0,
+             "h_solda": 0.003, "alfa_sonda": 30.0}
+ROTA = {"linha": "producao", "nos": [
+    {"x": 0.0, "y": 0.0, "z": 0.0, "componente": "sonda", "r": None},
+    {"x": 12.5, "y": 0.0, "z": 0.0, "componente": "curva", "r": 1.5},
+    {"x": 12.5, "y": 0.0, "z": -7.25, "componente": "te_cego", "r": None},
+    {"x": 12.5, "y": 6.0, "z": -7.25, "componente": "", "r": None}]}
+BASE_RISER = {"componente": "flexivel", "d": 0.15, "mbr": 3.0, "v_ls": 3.0, "v_gs": 8.0, "carga_areia": 2.0,
+              "t_fita_mm": 1.0}
+RISER = {"fonte": "catenaria", "pontos": [], "h": 120.0, "theta": 12.0, "passo": 5.0, "r_do_perfil": True,
+         "camadas": [{"tipo": "carcaca", "espessura_mm": 7.0}, {"tipo": "capa_externa", "espessura_mm": 10.0}]}
+CHOKE = {"p1_bara": 100.0, "p2_bara": 40.0, "rho1_m": 300.0, "rho2_m": 200.0, "carga": 0.05, "unidade": "g_s"}
+
+
+def _mostrar(vista, cena: str) -> None:
+    from core.dnv import choke_abertura
+    from core.dnv import riser as riser_dnv
+    from core.dnv import rota as rota_dnv
+    from core.dnv.caso import Caso
+    from core.geometria import riser as riser_geo
+    from core.geometria import rota as rota_geo
+
+    if cena == "rota":
+        base = Caso.de_dict(BASE_ROTA)
+        rota = rota_geo.validar(ROTA)
+        vista.mostrar_rota(rota, rota_dnv.calcular(rota, base), {}, None, base)
+    elif cena == "riser":
+        base = Caso.de_dict(BASE_RISER)
+        entradas = riser_geo.validar(RISER)
+        vista.mostrar_riser(entradas, riser_dnv.calcular(entradas, base), base)
+    else:
+        vista.mostrar_choke(CHOKE, choke_abertura.calcular(**CHOKE))
+
+
+def gravar(pasta: Path) -> None:
+    from PyQt6.QtCore import Qt
+    from PyQt6.QtWidgets import QApplication
+
+    app = QApplication([])
+    from gui.desenhos.vista_modelo import VistaModelo
+    from gui.vista3d.vista3d import gl_disponivel
+    from idiomas import Tradutor
+
+    if not gl_disponivel():
+        raise RuntimeError(f"a plataforma {app.platformName()!r} não cria contexto OpenGL")
+    saida: dict[str, object] = {"plataforma": app.platformName(), "cenas": {}}
+    vista = VistaModelo(Tradutor("en", 3))
+    vista.setAttribute(Qt.WidgetAttribute.WA_ShowWithoutActivating)
+    vista.resize(LARGURA, ALTURA)
+    for tipo in ("rota", "riser", "choke"):
+        vista.escolhas[tipo] = "vista3d"
+        _mostrar(vista, tipo)
+        vista.show()
+        for _ in range(5):
+            app.processEvents()
+        gl, dados = vista.vista3d.gl, vista.vista3d.dados
+        vista.exportar(pasta / f"{tipo}.png")
+        camera = gl.opts
+        saida["cenas"][tipo] = {
+            "largura": gl.width(), "altura": gl.height(),
+            "centro": [camera["center"].x(), camera["center"].y(), camera["center"].z()],
+            "distancia": camera["distance"], "elevacao": camera["elevation"], "azimute": camera["azimuth"],
+            "fov": camera["fov"],
+            "linhas": dados.linhas.tolist(), "cores_linhas": dados.cores_linhas.tolist(),
+            "marcas": dados.marcas.tolist(), "cores_marcas": dados.cores_marcas.tolist(),
+            "textos": [[list(ponto), texto] for ponto, texto in dados.textos],
+            "vertices": dados.vertices.tolist(), "cores_vertices": dados.cores_vertices.tolist(),
+        }
+    (pasta / "cenas.json").write_text(json.dumps(saida), encoding="utf-8")
+    print(f"plataforma {app.platformName()} · {len(saida['cenas'])} cenas", flush=True)
+    os._exit(0)   # sem fechar a janela: o encerramento do Qt com o OpenGL não interessa aqui
+
+
+if __name__ == "__main__":
+    sys.path.insert(0, str(RAIZ))
+    gravar(Path(sys.argv[1]))

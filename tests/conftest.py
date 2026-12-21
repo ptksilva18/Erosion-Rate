@@ -12,16 +12,22 @@ RAIZ = Path(__file__).resolve().parents[1]
 if str(RAIZ) not in sys.path:
     sys.path.insert(0, str(RAIZ))
 
-# A tela das réguas que rodam no próprio processo: 1920 × 1040 a 100 %, nunca a padrão do offscreen (800 × 600).
-# Quem já definiu QT_QPA_PLATFORM (um depurador, outra plataforma) fica com a sua.
-TELA_PADRAO = (1920, 1040, 1.0)
-_ARQUIVO_TELA: Path | None = None
-if "QT_QPA_PLATFORM" not in os.environ:
-    from tests.harness_janelas import configurar_tela
+from tests.harness_janelas import (  # noqa: E402 (depois do sys.path)
+    TELA_PADRAO,
+    VARIAVEL_PLATAFORMA,
+    aplicar_fonte,
+    conferir_tela,
+    configurar_tela,
+    tela_e_das_reguas,
+)
 
-    _ARQUIVO_TELA = configurar_tela(*TELA_PADRAO)
-    # o processo que não chega a criar a QApplication (um worker só de réguas sem tela) também apaga o seu
-    atexit.register(_ARQUIVO_TELA.unlink, missing_ok=True)
+# A tela das réguas que rodam no próprio processo: 1920 × 1040 a 100 %, nunca a padrão do offscreen (800 × 600).
+# As fontes do offscreen vão junto (no Windows ele não as acha sozinho: BUGS.md §32).
+# Quem já definiu QT_QPA_PLATFORM (um depurador, outra plataforma) fica com a sua.
+# Na corrida paralela o processo principal lê este arquivo primeiro: ele declara a tela, e os «workers» herdam a
+# variável e o arquivo dela, que só o principal apaga, ao sair (os workers já acabaram).
+if VARIAVEL_PLATAFORMA not in os.environ:
+    atexit.register(configurar_tela(*TELA_PADRAO).unlink, missing_ok=True)
 
 
 @pytest.fixture(scope="session")
@@ -29,11 +35,9 @@ def qapp():
     from PyQt6.QtWidgets import QApplication
 
     app = QApplication.instance() or QApplication([])
-    if _ARQUIVO_TELA is not None:
-        from tests.harness_janelas import conferir_tela
-
+    if tela_e_das_reguas():
         conferir_tela(app, *TELA_PADRAO)  # a tela declarada foi aplicada — senão, nenhuma régua de tela prova nada
-        _ARQUIVO_TELA.unlink(missing_ok=True)
+        aplicar_fonte(app)                # no Windows, a fonte do programa (a prova: test_fonte_das_reguas.py)
     yield app
     app.processEvents()
 
