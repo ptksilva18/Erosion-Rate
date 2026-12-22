@@ -6,9 +6,13 @@ entram na conta da mistura (Eq. 4.9/4.10) e por isso não são conferidas.
 
 A secção 4.2 também diz que acima de ~500 ppmV os modelos podem ser conservadores (interação partícula-
 partícula); isso é o limite «Particle concentration» abaixo.
+
+`fora_de_faixa` diz se os avisos de uma conta trazem um valor fora de uma faixa: os gráficos que varrem uma entrada contam
+com ela os pontos que a curva mostra e o modelo não cobre (D-2026-12-22-1 e D-2026-12-22-2).
 """
 from __future__ import annotations
 
+from collections.abc import Iterable
 from dataclasses import dataclass
 
 from core.dnv.avisos import Aviso
@@ -36,6 +40,16 @@ TABELA_4_1: dict[str, Faixa] = {f.chave: f for f in (
     Faixa("mu_g", "kg/ms", 1.0e-06, 1.0e-04),
     Faixa("ppmv", "ppmV", 0.0, 500.0),
 )}
+
+
+# os avisos de um valor fora de uma faixa: a Tabela 4-1, a de um componente (4.9, 4.10 e 4.11) ou a do ensaio do material
+FORA_DE_FAIXA = frozenset(("aviso.fora_tabela_4_1", "aviso.reducao_angulo", "aviso.sonda_angulo", "aviso.flexivel_r_maximo",
+                           "aviso.material.fora_do_ensaio"))
+
+
+def fora_de_faixa(avisos: Iterable[Aviso]) -> bool:
+    """Se algum dos avisos é o de um valor fora de uma faixa."""
+    return any(a.chave in FORA_DE_FAIXA for a in avisos)
 
 
 def conferir(chave: str, valor: float | None) -> list[Aviso]:

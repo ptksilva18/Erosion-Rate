@@ -127,9 +127,23 @@ def test_curva_contra_a_velocidade():
     res = si.calcular(si.validar({"e_medida_mm_ano": 0.8}), BASE)
     curva = si.curva_velocidade(res, 28.0, 24)
     assert curva[0][0] == 5.0 and curva[-1][0] == 28.0 and len(curva) == 24
-    for v, ton in curva:
+    for v, ton, _ in curva:
         assert math.isclose(ton, 0.8 / _e_lm_a_mao(v), rel_tol=1e-11), (v, ton)
     assert si.curva_velocidade(res, 5.0) == []
+
+
+def test_os_pontos_da_curva_fora_de_uma_faixa():
+    """A concentração conferida é a da areia que o PONTO deduz, e não a da base (D-2026-12-22-2): os pontos de velocidade
+    baixa pedem mais de 500 ppmV, com a base sem areia nenhuma."""
+    base = dataclasses.replace(BASE, unidade_areia="kg_s", carga_areia=0.0)
+    res = si.calcular(si.validar({"e_medida_mm_ano": 8.0}), base)
+    curva = si.curva_velocidade(res, 28.0, 24)
+    esperado = []
+    for v, ton, _ in curva:
+        q_m = v * math.pi * base.d ** 2 / 4.0
+        esperado.append(ton * 1000.0 / 31536000.0 / (2650.0 * q_m) * 1.0e6 > 500.0)
+    print([(round(v, 1), fora) for v, _, fora in curva])
+    assert [p.fora_de_faixa for p in curva] == esperado and 0 < sum(esperado) < len(curva)
 
 
 @pytest.mark.parametrize("caso", [BASE, VAZOES, BLACK_OIL], ids=lambda c: c.modo_fluido)

@@ -17,7 +17,7 @@ import dataclasses
 import math
 from dataclasses import dataclass
 
-from core.dnv import executor, materiais
+from core.dnv import executor, limites, materiais
 from core.dnv.angulo import f_alfa
 from core.dnv.avisos import ErroEntrada, exigir_finito
 from core.dnv.caso import Caso
@@ -26,9 +26,6 @@ from core.dnv.resultado import Resultado
 N_MINIMO = 2
 N_MAXIMO = 2001
 SAIDAS = ("e_lm_mm_ton", "e_ly_mm_ano", "e_mm")
-# os avisos de um valor fora de uma faixa: a Tabela 4-1, a de um componente (4.9, 4.10 e 4.11) ou a do ensaio do material
-FORA_DE_FAIXA = frozenset(("aviso.fora_tabela_4_1", "aviso.reducao_angulo", "aviso.sonda_angulo", "aviso.flexivel_r_maximo",
-                           "aviso.material.fora_do_ensaio"))
 
 # as entradas que se podem variar: as do escoamento (pelo modo), as da areia e as da geometria do componente
 POR_MODO: dict[str, tuple[str, ...]] = {
@@ -66,7 +63,7 @@ class Ponto:
     @property
     def fora_de_faixa(self) -> bool:
         """Se a conta do ponto deu um aviso de faixa (um ponto recusado não tem conta)."""
-        return self.resultado is not None and any(a.chave in FORA_DE_FAIXA for a in self.resultado.avisos)
+        return self.resultado is not None and limites.fora_de_faixa(self.resultado.avisos)
 
 
 def campos_variaveis(caso: Caso) -> tuple[str, ...]:

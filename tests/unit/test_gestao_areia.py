@@ -171,12 +171,24 @@ def test_sem_areia_e_a_perda_que_nao_avanca():
 def test_curva_contra_a_velocidade():
     res = _calcula()
     curva = ga.curva_velocidade(res, 7.0, 28.0, 4)
-    assert [v for v, _ in curva] == [7.0, 14.0, 21.0, 28.0]
+    assert [v for v, _, _ in curva] == [7.0, 14.0, 21.0, 28.0] and not any(p.fora_de_faixa for p in curva)
     assert math.isclose(curva[1][1], res.erosao_ton_ano, rel_tol=REL)      # o ponto de operação está na curva
     dobro = executor.calcular(Caso(**{**BASE.para_dict(), "v_ls": 4.0, "v_gs": 24.0})).e_lm_mm_ton
     assert math.isclose(curva[3][1], 1.5 / 20.0 / dobro, rel_tol=REL)
     with pytest.raises(ErroEntrada):
         ga.curva_velocidade(res, 14.0, 14.0)
+
+
+def test_os_pontos_da_curva_fora_de_uma_faixa():
+    """O gás passa dos 200 m/s da Tabela 4-1 no fim da curva; e a areia da BASE, mesmo acima de 500 ppmV, não conta: a curva
+    mostra a areia aceitável, e é a concentração dela que se confere (D-2026-12-22-2)."""
+    gas = Caso(**{**BASE.para_dict(), "v_ls": 0.0, "v_gs": 120.0})
+    curva = ga.curva_velocidade(_calcula(gas), 30.0, 240.0, 22)
+    assert [p.v for p in curva if p.fora_de_faixa] == [210.0, 220.0, 230.0, 240.0]
+    cheia = Caso(**{**BASE.para_dict(), "unidade_areia": "ppmv", "carga_areia": 900.0})
+    res = _calcula(cheia)
+    assert [a.params["param"] for a in res.avisos if a.chave == "aviso.fora_tabela_4_1"] == ["ppmv"]
+    assert not any(p.fora_de_faixa for p in ga.curva_velocidade(res, 7.0, 28.0, 4))
 
 
 @pytest.mark.parametrize("mudancas,chave", [

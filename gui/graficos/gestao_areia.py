@@ -16,9 +16,9 @@ FAIXA = (0.25, 2.0)   # a faixa da velocidade, em frações da velocidade da bas
 
 def desenhar(eixos, r: ga.ResultadoGestao, t: TradutorDuplo) -> str:
     inicio, fim = FAIXA[0] * r.v_m, FAIXA[1] * r.v_m
-    curva = [(v, m) for v, m in ga.curva_velocidade(r, inicio, fim) if m is not None]
+    curva = [p for p in ga.curva_velocidade(r, inicio, fim) if p.ton_ano is not None]
     if curva:
-        eixos.plot([v for v, _ in curva], [m for _, m in curva], color=COR_EROSAO, linewidth=1.5,
+        eixos.plot([p.v for p in curva], [p.ton_ano for p in curva], color=COR_EROSAO, linewidth=1.5,
                    label=t("ui.ges.leg.erosao"))
     if r.capacidade_ton_ano is not None:
         eixos.axhline(r.capacidade_ton_ano, color=COR_CAPACIDADE, linewidth=1.5, linestyle="-.",
@@ -41,4 +41,7 @@ def desenhar(eixos, r: ga.ResultadoGestao, t: TradutorDuplo) -> str:
         linhas = [t("ui.ges.graf.ponto", v=r.v_m, atual=r.atual_ton_ano, aceitavel=r.aceitavel_ton_ano)]
     if not r.atual_ton_ano > 0.0:
         linhas.append(t("ui.ges.graf.sem_areia"))
+    fora = sum(p.fora_de_faixa for p in curva)
+    if fora:
+        linhas.append(t("ui.graf.fora_de_faixa", n=fora, total=len(curva)))
     return juntar([*linhas, t("ui.ges.graf.nota")])

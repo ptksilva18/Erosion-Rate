@@ -165,7 +165,7 @@ def test_areia_pela_sonda(janela_principal, qapp):
     assert j.vista_modelo.notas.text().splitlines()[-1] == t("ui.des.nota_base", nome=j.nome_analise(base))
     assert _curva(j, t("ui.graf.ponto_operacao")) == ([r.v_m], [r.ton_ano])
     x, y = _curva(j, t("ui.sin.leg.curva"))
-    assert list(zip(x, y)) == sonda_inversa.curva_velocidade(r, grafico_sonda.ALCANCE * r.v_m)
+    assert list(zip(x, y)) == [p[:2] for p in sonda_inversa.curva_velocidade(r, grafico_sonda.ALCANCE * r.v_m)]
     assert t("ui.sin.graf.ponto", v=r.v_m, e=0.8, ton=r.ton_ano) in j.graficos.situacao.text()
 
 
@@ -200,7 +200,25 @@ def test_gestao_de_areia(janela_principal, qapp):
     assert _curva(j, t("ui.ges.leg.atual")) == ([r.v_m], [r.atual_ton_ano])
     assert _curva(j, t("ui.ges.leg.capacidade"))[1] == [r.capacidade_ton_ano] * 2
     inicio, fim = (f * r.v_m for f in grafico_gestao.FAIXA)
-    assert list(zip(*_curva(j, t("ui.ges.leg.erosao")))) == gestao_areia.curva_velocidade(r, inicio, fim)
+    assert list(zip(*_curva(j, t("ui.ges.leg.erosao")))) == [p[:2] for p in gestao_areia.curva_velocidade(r, inicio, fim)]
+    assert "outside a range" not in j.graficos.situacao.text()
+
+
+@pytest.mark.parametrize("tipo,entradas,componente", [(an.TIPO_GESTAO, GESTAO, CURVA), (an.TIPO_SONDA_INVERSA, None, SONDA)],
+                         ids=["gestao", "sonda"])
+def test_o_grafico_diz_os_pontos_fora_de_uma_faixa(janela_principal, qapp, tipo, entradas, componente):
+    """As curvas contra a velocidade vão até o dobro da base: com gás a 120 m/s, passam dos 200 m/s da Tabela 4-1, e a nota
+    diz quantos pontos são (D-2026-12-22-2: a curva seguia sem dizer). A perda medida é pequena: a areia deduzida nos pontos
+    de velocidade baixa fica abaixo de 500 ppmV."""
+    j, t = janela_principal, janela_principal.t
+    _erosao(j, qapp, dataclasses.replace(componente, v_ls=0.0, v_gs=120.0))
+    _calcular(j, qapp, tipo, entradas or {"e_medida_mm_ano": 0.1})
+    x, _ = _curva(j, t("ui.ges.leg.erosao" if tipo == an.TIPO_GESTAO else "ui.sin.leg.curva"))
+    fora = sum(v > 200.0 for v in x)
+    aviso = t("ui.graf.fora_de_faixa", n=fora, total=len(x))
+    print(j.graficos.situacao.text())
+    assert len(x) == 101 and 0 < fora < 101 and aviso in j.graficos.situacao.text()
+    assert f"{fora} of 101" in aviso and "outside a range" in aviso
 
 
 def test_avisos_do_lado_inseguro_na_tela(janela_principal, qapp):

@@ -29,7 +29,7 @@ from core.dnv.caso import Caso
 from core.dnv.choke_abertura import G_POR_KG
 from core.dnv.componentes.sonda import V_MIN_INVERSA, vazao_areia_medida
 from core.dnv.entradas import exatas, numero
-from core.dnv.escala_escoamento import escalar
+from core.dnv.escala_escoamento import PontoVelocidade, escalar, ponto
 from core.dnv.resultado import Resultado
 
 CHAVES = ("e_medida_mm_ano",)
@@ -101,16 +101,16 @@ def _aviso_f_conservador(entradas: EntradasSondaInversa, base: Caso, m_p: float,
                                                          "da_curva": areia.para_ton_ano(m_p_curva)})]
 
 
-def curva_velocidade(resultado: ResultadoSondaInversa, v_fim: float, pontos: int = 101) -> list[tuple[float, float]]:
-    """(V_m [m/s], a areia deduzida [ton/ano]) para a MESMA perda medida, com todas as vazões da base escaladas
-    (core/dnv/escala_escoamento.py), de V_m = V_LIMITE a `v_fim`: abaixo de V_LIMITE a inversa não se usa."""
+def curva_velocidade(resultado: ResultadoSondaInversa, v_fim: float, pontos: int = 101) -> list[PontoVelocidade]:
+    """(V_m [m/s], a areia deduzida [ton/ano], fora de uma faixa ou não) para a MESMA perda medida, com todas as vazões da
+    base escaladas (core/dnv/escala_escoamento.py), de V_m = V_LIMITE a `v_fim`: abaixo de V_LIMITE a inversa não se usa."""
     fim = exigir_positivo("V_m", v_fim)
     if fim <= V_LIMITE:
         return []
     saida = []
     for i in range(pontos):
         v = V_LIMITE + (fim - V_LIMITE) * i / (pontos - 1)
-        res = executor.calcular(escalar(resultado.caso_base, v / resultado.v_m))
-        m_p, _ = vazao_areia_medida(resultado.entradas.e_medida_mm_ano, res.e_lm_mm_ton, v)
-        saida.append((v, areia.para_ton_ano(m_p)))
+        caso = escalar(resultado.caso_base, v / resultado.v_m)
+        m_p, _ = vazao_areia_medida(resultado.entradas.e_medida_mm_ano, executor.calcular(caso).e_lm_mm_ton, v)
+        saida.append(ponto(caso, v, areia.para_ton_ano(m_p)))
     return saida

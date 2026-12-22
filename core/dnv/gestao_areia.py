@@ -38,7 +38,7 @@ from core.dnv.avisos import Aviso, ErroEntrada, exigir_positivo
 from core.dnv.caso import Caso
 from core.dnv.constantes import KG_POR_TON
 from core.dnv.entradas import exatas, lista_de_opcoes, numero, opcao
-from core.dnv.escala_escoamento import escalar
+from core.dnv.escala_escoamento import PontoVelocidade, escalar, ponto
 from core.dnv.materiais import Ductilidade, Grupo
 from core.dnv.resultado import Resultado
 
@@ -222,16 +222,16 @@ def _aviso_carcaca(e_adm_mm: float, base: Resultado, fracao: float) -> list[Avis
 
 
 def curva_velocidade(resultado: ResultadoGestao, v_inicio: float, v_fim: float,
-                     pontos: int = 101) -> list[tuple[float, float | None]]:
-    """(V [m/s], a areia que a erosão aceita [ton/ano]) com todas as vazões da base escaladas
+                     pontos: int = 101) -> list[PontoVelocidade]:
+    """(V [m/s], a areia que a erosão aceita [ton/ano], fora de uma faixa ou não) com todas as vazões da base escaladas
     (core/dnv/escala_escoamento.py), de `v_inicio` a `v_fim`; V é a velocidade da classe (a de jusante na redução).
-    None onde a erosão não limita."""
+    A areia é None onde a erosão não limita."""
     a, b = exigir_positivo("V_m", v_inicio), exigir_positivo("V_m", v_fim)
     if not a < b:
         raise ErroEntrada("erro.sensibilidade_faixa", inicio=a, fim=b)
-    saida: list[tuple[float, float | None]] = []
+    saida: list[PontoVelocidade] = []
     for i in range(pontos):
         v = a + (b - a) * i / (pontos - 1)
-        res = executor.calcular(escalar(resultado.caso_base, v / resultado.v_m))
-        saida.append((v, _erosao_ton_ano(resultado.entradas, res)))
+        caso = escalar(resultado.caso_base, v / resultado.v_m)
+        saida.append(ponto(caso, v, _erosao_ton_ano(resultado.entradas, executor.calcular(caso))))
     return saida

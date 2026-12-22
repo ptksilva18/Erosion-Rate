@@ -32,7 +32,7 @@
   "core/dnv/ensaio_ajuste.py": "62281f5554d5d6dac4037ba32e268c9983334719ad3e4b3677a25254fd36c2cd",
   "core/dnv/ensaio_material.py": "1307aefc25a2f2dd11f6b2f495f502ed90d04933b7535354e89bb21405b88cdf",
   "core/dnv/entradas.py": "88f8e3a104215e8641872472baf81cdc50ac7430af4f70dc5d035edceea92768",
-  "core/dnv/escala_escoamento.py": "32fc9bd063d2ca2c26a1590b446c81d5a2eedd0760d25e2b69bd26a9ae13c950",
+  "core/dnv/escala_escoamento.py": "76571c3ff36f0746a515a77777394657fbd54e681f09a49e703e7263129f15a2",
   "core/dnv/escoamento/__init__.py": "be298a76f1f21c43bc589ee177e8509ff7e734a20c398b02867c344ba9e542a0",
   "core/dnv/escoamento/black_oil.py": "7b2277a25b6c9cac5619733786231b22f2d5872689bad1f7c23eada8deb47ae2",
   "core/dnv/escoamento/estado.py": "e66538fbcdb25ffb47863fa608dd9f629c867d8d0228447e7a120a7c9843f4c3",
@@ -40,8 +40,8 @@
   "core/dnv/escoamento/superficial.py": "b7db3dbd8e8146edbc818399167eae9dc14f2dc116dffb2ca55ed5bb1a5f5814",
   "core/dnv/executor.py": "fbbed0d3a129bf4dbb04f49aedce75e6afc34dc85b1c5e3e62c12afbab74416b",
   "core/dnv/fator_geometria.py": "79031a049f240e8ae2b64e29ee3fc901c8be894ecaa6e182618c35a6c38d8acc",
-  "core/dnv/gestao_areia.py": "d2384ceb098bb1d6b0df184bd46207f7aa5b78d60a4eb6a62ced21bc4804f2cb",
-  "core/dnv/limites.py": "54062cf797861d1917991a25ace5f8dbf7cbe04607bee63265959306e737626c",
+  "core/dnv/gestao_areia.py": "f1009dace34fd6d3a44113fdedfe3d0b7abdaece957530261a4d1376d731a525",
+  "core/dnv/limites.py": "429d3448f085134c1caed475fe2fb90c3aaa1df41157072610e5bb6d578c07b4",
   "core/dnv/materiais.py": "5614fc2ec33306d2f5c706f59a7d14ce2752bb7caeee36cd36016e403f6763a7",
   "core/dnv/material_alvo.py": "07057865d35c50e036af79f4fb38395f41b6592d056de98e147bb6280dfefa5c",
   "core/dnv/resposta.py": "f74a7fc8e95ba071b6409ec41132bc626953863c1bf92f331fbc338fe7a238ea",
@@ -49,8 +49,8 @@
   "core/dnv/riser.py": "73fa538a8c6b27ad3237d8566133717d9b51143d7120398d6dac77dfbd877269",
   "core/dnv/rota.py": "1e7b59f71deada2f76473af5b0e148f02fe393eefb3590f8d628ee1516018ed7",
   "core/dnv/salvaguardas.py": "d4c947b1efff6a7d5c3d9a8168990ffd56aed403cc8e84b04060d490b324c5e2",
-  "core/dnv/sensibilidade.py": "f742f70c91fb0f97d2510775db6d6ac32f71fb0de857e6b98c966d53bc1eba22",
-  "core/dnv/sonda_inversa.py": "e4506ed06aa1fde9ab5d963681ca1843b0a5575c27e29293c2f132ee62aebab6",
+  "core/dnv/sensibilidade.py": "ac9a72ce112fe5b48e7ed24e292a5bee2c00fa47db899f1da401776e525927ee",
+  "core/dnv/sonda_inversa.py": "710f4aa9ff995b4b1038bbaf53ffe76a5856cdcbc5c8304701468fd7a672ce19",
   "core/dnv/validacao.py": "f4620b9c50a1f55bdf69e79f1a3a086fe5a95f112d00fcf732059c61b2de99af",
   "core/dnv/vida.py": "919e5101e63007530b60809f6c6853d8250dff918e07ad3e72fd803de05ac4a1",
   "core/geometria/__init__.py": "59a06704d87618c51014a9d5e19ebe412c54e1debbd048d56fbdb12011f637e9",
@@ -632,11 +632,28 @@
    "novos": [],
    "retirados": [],
    "referencia_igual": true
+  },
+  {
+   "data": "2026-12-22",
+   "tipo": "PROVA",
+   "head_antes": "d0ba1c2",
+   "versao": 2,
+   "plataforma": "linux",
+   "mudados": [
+    "core/dnv/escala_escoamento.py",
+    "core/dnv/gestao_areia.py",
+    "core/dnv/limites.py",
+    "core/dnv/sensibilidade.py",
+    "core/dnv/sonda_inversa.py"
+   ],
+   "novos": [],
+   "retirados": [],
+   "referencia_igual": true
   }
  ],
  "plataformas": {
   "linux": {
-   "selo": "0727e68aa46a4ba7f46c30c37f1bab6b27762778d9714e42b010bac15732e8fa",
+   "selo": "bb1083a470a4ab7336d9cb4f457cf5f8808bd32194b762c22ba1ef60046a1418",
    "model_version": 2
   }
  },
