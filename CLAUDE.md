@@ -160,4 +160,5 @@ de 2007, com o caso 10 sem causa determinada; a E-5 é um indício); os manuais 
 nenhuma: o aviso do tubo reto diz para que lado o número do aço erra com um material dúctil da biblioteca (K·U_p^n/ρ_t
 contra os quatro aços) e diz que não o sabe com um frágil ou o do usuário; as curvas contra a velocidade da gestão de areia
 e da sonda contam os pontos fora de uma faixa (`limites.fora_de_faixa`, `escala_escoamento.ponto`); e a F(α) de 2007 é a
-causa mais provável da E-4, não a provada (`docs/handoffs/HANDOFF_2026-12-22_segunda.md`, o mais recente).
+causa mais provável da E-4, não a provada (`docs/handoffs/HANDOFF_2026-12-22_segunda.md`, o mais recente; o roteiro todo
+OK, as 3 leituras confirmadas e a suíte do Windows com 938 passed + 2 skipped; publicada pelo dono, GitHub `ef1a165`).

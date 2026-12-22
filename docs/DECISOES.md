@@ -1063,8 +1063,8 @@
 - **A palavra do dono** (na letra): «FEITO, VERIFICAR RESPOSTAS NOVAMNETE» (2026-12-22 01:44 UTC, com o RESULTADO anexo).
 - **A decisão**: nenhuma conta muda (a referência da catraca é idêntica). O programa passa a cumprir o que a leitura 1 dizia,
   e a causa da E-4 deixa de ser dita como provada.
-- **As leituras do programa — W5, a confirmar** (a Parte F do roteiro
-  `docs/sessions/ROTEIRO_VALIDACAO_UI_2026-12-22_segunda.md`):
+- **As leituras do programa — CONFIRMADAS pelo dono** (2026-12-22, a Parte F de
+  `docs/sessions/ROTEIRO_VALIDACAO_UI_2026-12-22_segunda_RESULTADO.md`):
   1. **O lado do erro** (ajusta a leitura 1 da D-2026-12-22-1). Ela dizia que o aviso conta para que lado o número erra, e com
      outro MATERIAL ele não contava. Com um material dúctil da biblioteca o lado se sabe: com o mesmo impacto, a perda de
      espessura é proporcional a K·U_p^n/ρ_t (Eq. 3.1), comparada com a dos quatro aços na velocidade da conta. Um PRFV/epóxi a
