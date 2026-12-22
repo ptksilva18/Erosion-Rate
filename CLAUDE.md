@@ -176,4 +176,5 @@ solda, tê cego, flexível e riser, com cada ponto calculado pelo programa na su
 verificada pelo solver instalado no computador, sem terminal e em segundo plano (`execucao/`, uma camada nova sem interface), com os
 desenhos dela na Model e a janela Tools → CFD environment… (`gui/dialogs/ambiente_cfd.py`); nada no código é de um computador só, e
 um corte com sonda fica sem malha (`CFD-SONDA-MALHA`); os manuais na edição 7 (pt) e 6 (en)
-(`docs/handoffs/HANDOFF_2026-12-22_cfd_f2.md`, o mais recente; as 13 leituras esperam o dono).
+(`docs/handoffs/HANDOFF_2026-12-22_cfd_f2.md`, o mais recente; o roteiro OK, as 13 leituras confirmadas e a suíte do Windows com
+1451 passed + 7 skipped; publicada pelo dono, GitHub `5c02e00`).

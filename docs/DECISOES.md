@@ -1146,7 +1146,8 @@
 - **O que entra**: a malha estruturada de tubo reto, curva, redução, solda, tê cego, duto flexível e riser, calculada ponto a ponto
   pelo programa; os desenhos dela; a geração em segundo plano com o solver instalado no computador, sem terminal; a conferência; e
   a janela do ambiente de CFD. Nenhum número da erosão muda.
-- **As leituras do programa (W5, a confirmar pelo dono)**:
+- **As leituras do programa — CONFIRMADAS pelo dono** (2026-12-22, a Parte F de
+  `docs/sessions/ROTEIRO_VALIDACAO_UI_2026-12-22_cfd_f2_RESULTADO.md`):
   1. **A primeira célula**: a altura sai do y⁺ pedido no centro dela, 50 no começo, com o atrito de um tubo liso no diâmetro mais
      estreito do alvo. A lei de parede vale de 30 a 0.12·R⁺; fora disso, aviso. A altura também se informa direto.
   2. **O grão**: a norma pede cuidado quando a célula e o grão são «da mesma ordem» e não diz quanto; aqui é a razão entre os dois

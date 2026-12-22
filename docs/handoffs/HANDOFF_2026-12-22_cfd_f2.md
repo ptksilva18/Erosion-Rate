@@ -2,12 +2,16 @@
 
 ## Estado
 
-- PUBLICADO: o GitHub está em `736f065` (a F1 e a referência do Windows dela).
-- LOCAIS por cima, no ramo `claude/project-thread-k1wonf`, no pacote `erosion-rate-2026-12-22-cfd-f2.bundle` (`736f065..`): o
-  RESULTADO e as confirmações da F1 (`056f2a3`, `dc7152c`) e os cinco commits da F2 (`docs/sessions/SESSAO_2026-12-22_cfd_f2.md`).
-- À espera do dono: o roteiro `docs/sessions/ROTEIRO_VALIDACAO_UI_2026-12-22_cfd_f2.md`, com as 13 leituras da D-2026-12-22-4 na
-  Parte F, a referência do win32 (112 vigiados) e o push dele.
-- A suíte: Linux 1458 passed; Windows 1451 passed + 7 skipped, medida no computador do dono numa cópia, antes da entrega.
+- PUBLICADO pelo dono em 2026-12-22 (`push_gate.ps1`): o GitHub está em `5c02e00`, conferido por fetch. Ele leva o pacote
+  `erosion-rate-2026-12-22-cfd-f2.bundle` (`736f065..6c6e9a5`) e o registro da catraca do Windows (`5c02e00`).
+- LOCAIS por cima, para o próximo pacote, que sai de `5c02e00`: o RESULTADO do roteiro, byte a byte o que o dono mandou, e as
+  confirmações. ⚠️ No PC do dono há uma cópia do RESULTADO, fora do git, em `docs\sessions\`: a parte 0 do próximo roteiro a move
+  para `arquivos\` antes do `merge --ff-only`.
+- As 13 leituras da D-2026-12-22-4 estão CONFIRMADAS. No RESULTADO ficou sem marca o primeiro item da Parte D (os números da malha
+  do tê): eles foram medidos no computador do dono antes da entrega, e os itens seguintes, a geração e os desenhos do mesmo tê, vieram
+  ok.
+- A suíte: Linux 1458 passed; Windows 1451 passed + 7 skipped, no `status.json` do dono (`roteiro_cfd_f2`), igual à medida antes da
+  entrega.
 - Débitos abertos, 4: `CHOKE-GEOMETRIA`, `NORMA-APENDICE-C` (em curso), `DES-ROTA-NUMEROS` e `CFD-SONDA-MALHA` (novo).
 
 ## Onde está cada coisa
