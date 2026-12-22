@@ -82,15 +82,29 @@ TEXTOS: dict[str, str] = {
     "aviso.agente_so_aco_usuario": "Para {agente}, só há orientação sobre aço: confira se o material do usuário é um aço.",
     # ---- as equações sem K: o tubo reto e o lado a jusante da solda ----
     "aviso.equacao_de_aco": "A equação deste componente é a de um tubo de aço e não usa o K do material. Com «{material}», "
-                            "o número mostrado continua o do aço.",
+                            "o número mostrado continua o do aço. À velocidade desta conta, a perda desse material é a de "
+                            "um aço.",
+    "aviso.equacao_de_aco_baixa": "A equação deste componente é a de um tubo de aço e não usa o K do material. Com "
+                                  "«{material}», o número mostrado continua o do aço. Com o mesmo impacto, à velocidade "
+                                  "desta conta, esse material perde mais espessura que o aço: a erosão esperada é maior que "
+                                  "a mostrada.",
+    "aviso.equacao_de_aco_alta": "A equação deste componente é a de um tubo de aço e não usa o K do material. Com "
+                                 "«{material}», o número mostrado continua o do aço. Com o mesmo impacto, à velocidade "
+                                 "desta conta, esse material perde menos espessura que o aço: a erosão esperada é menor que "
+                                 "a mostrada.",
+    "aviso.equacao_de_aco_fragil": "A equação deste componente é a de um tubo de aço e não usa o K do material. Com "
+                                   "«{material}», o número mostrado continua o do aço. A perda de um material frágil muda "
+                                   "com o ângulo do impacto de outro modo, e a equação não dá esse ângulo: o programa não "
+                                   "diz para que lado o número erra.",
     "aviso.equacao_de_aco_usuario": "A equação deste componente é a de um tubo de aço e não usa o K do material: o número "
-                                    "mostrado é o do aço. Confira se o material do usuário é um aço.",
+                                    "mostrado é o do aço. Confira se o material do usuário é um aço: se não é, o programa "
+                                    "não diz para que lado o número erra.",
     "aviso.equacao_de_quartzo_baixa": "A equação deste componente é a da areia de quartzo e não usa o K do agente. Com "
-                                      "{agente}, o aço erode mais que com quartzo (K = {k!r}, contra {k_quartzo!r}): a "
-                                      "erosão esperada é maior que a mostrada.",
+                                      "{agente}, o aço erode mais que com quartzo (K = {k!r}, contra {k_quartzo!r}): num "
+                                      "tubo de aço, a erosão esperada é maior que a mostrada.",
     "aviso.equacao_de_quartzo_alta": "A equação deste componente é a da areia de quartzo e não usa o K do agente. Com "
-                                     "{agente}, o aço erode menos que com quartzo (K = {k!r}, contra {k_quartzo!r}): a "
-                                     "erosão esperada é menor que a mostrada.",
+                                     "{agente}, o aço erode menos que com quartzo (K = {k!r}, contra {k_quartzo!r}): num "
+                                     "tubo de aço, a erosão esperada é menor que a mostrada.",
     "erro.material.falta": "O material do usuário precisa de {nome}.",
     "erro.material.sem_ensaio": "Escolha a análise de ensaio de onde vêm o K e o n do material (crie uma em Ferramentas → "
                                 "Nova análise de ensaio de material (K e n)…).",

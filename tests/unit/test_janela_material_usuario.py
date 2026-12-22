@@ -282,7 +282,7 @@ def test_o_material_e_o_agente_a_vista_onde_a_equacao_nao_os_usa(janela_principa
     dialogo.botao_calcular.click()
     qapp.processEvents()
     assert dialogo.resultado.e_ly_mm_ano == direto.e_ly_mm_ano
-    assert _avisos(j, analise) == [t("aviso.equacao_de_aco", material="grp_epoxi")]
+    assert _avisos(j, analise) == [t("aviso.equacao_de_aco_baixa", material="grp_epoxi")]
     assert _entradas(j)[t("ui.campo.material")] == t("material.grp_epoxi")
     _escolher(dialogo.material, "aco_carbono", qapp)
     _escolher(dialogo.agente, "propante_triturado", qapp)
@@ -290,7 +290,7 @@ def test_o_material_e_o_agente_a_vista_onde_a_equacao_nao_os_usa(janela_principa
     qapp.processEvents()
     do_material, aviso = _avisos(j, analise)   # o Messages guarda as linhas de cada Calcular, na ordem
     print(aviso)
-    assert do_material == t("aviso.equacao_de_aco", material="grp_epoxi")
+    assert do_material == t("aviso.equacao_de_aco_baixa", material="grp_epoxi")
     assert aviso == t("aviso.equacao_de_quartzo_baixa", agente="propante_triturado", k=6.0e-9, k_quartzo=2.0e-9)
     assert dialogo.resultado.e_ly_mm_ano == direto.e_ly_mm_ano
 

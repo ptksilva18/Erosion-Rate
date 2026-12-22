@@ -83,16 +83,29 @@ TEXTOS: dict[str, str] = {
                                    "steel.",
     # ---- as equações sem K: o tubo reto e o lado a jusante da solda ----
     "aviso.equacao_de_aco": "The equation of this component is that of a steel pipe and does not use the material K. With "
-                            "«{material}», the number shown is still the one for steel.",
+                            "«{material}», the number shown is still the one for steel. At the velocity of this calculation, "
+                            "the loss of this material is that of a steel.",
+    "aviso.equacao_de_aco_baixa": "The equation of this component is that of a steel pipe and does not use the material K. "
+                                  "With «{material}», the number shown is still the one for steel. For the same impact, at "
+                                  "the velocity of this calculation, this material loses more thickness than steel: the "
+                                  "expected erosion is higher than the one shown.",
+    "aviso.equacao_de_aco_alta": "The equation of this component is that of a steel pipe and does not use the material K. "
+                                 "With «{material}», the number shown is still the one for steel. For the same impact, at "
+                                 "the velocity of this calculation, this material loses less thickness than steel: the "
+                                 "expected erosion is lower than the one shown.",
+    "aviso.equacao_de_aco_fragil": "The equation of this component is that of a steel pipe and does not use the material K. "
+                                   "With «{material}», the number shown is still the one for steel. The loss of a brittle "
+                                   "material changes with the impact angle in another way, and the equation does not give "
+                                   "that angle: the program does not say to which side the number errs.",
     "aviso.equacao_de_aco_usuario": "The equation of this component is that of a steel pipe and does not use the material "
                                     "K: the number shown is the one for steel. Check that the user-defined material is a "
-                                    "steel.",
+                                    "steel: if it is not, the program does not say to which side the number errs.",
     "aviso.equacao_de_quartzo_baixa": "The equation of this component is that of quartz sand and does not use the agent K. "
                                       "With {agente}, steel erodes more than with quartz (K = {k!r}, against "
-                                      "{k_quartzo!r}): the expected erosion is higher than the one shown.",
+                                      "{k_quartzo!r}): in a steel pipe, the expected erosion is higher than the one shown.",
     "aviso.equacao_de_quartzo_alta": "The equation of this component is that of quartz sand and does not use the agent K. "
                                      "With {agente}, steel erodes less than with quartz (K = {k!r}, against "
-                                     "{k_quartzo!r}): the expected erosion is lower than the one shown.",
+                                     "{k_quartzo!r}): in a steel pipe, the expected erosion is lower than the one shown.",
     "erro.material.falta": "The user-defined material needs {nome}.",
     "erro.material.sem_ensaio": "Choose the test analysis that the material K and n come from (create one in Tools → New "
                                 "material test analysis (K and n)…).",

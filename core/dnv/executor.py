@@ -89,7 +89,7 @@ def calcular(caso: Caso) -> Resultado:
     if mat is not None:
         material_alvo.anotar(res, mat)
         avisos += material_alvo.avisos(caso, mat, res)
-    avisos += base_empirica.avisos(caso, ag)
+    avisos += base_empirica.avisos(caso, ag, esc.u_p)
     avisos += conferir("ppmv", areia.ppmv_equivalente(m_p, rho_p, esc.q_m))
     if c in base_empirica.SEM_MATERIAL:
         avisos += conferir("d_p_mm", d_p * 1000.0)

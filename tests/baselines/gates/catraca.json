@@ -12,7 +12,7 @@
   "core/dnv/angulo.py": "7c23a70e8613c7ce4dba05504fc5bd6e32b591bdf77113957c6e339ee448b603",
   "core/dnv/areia.py": "128c6739adcc24ecfc4e982f33745e7e49a91a09fb98b99d8d7137c7348d01f7",
   "core/dnv/avisos.py": "f0711d7a9692f7adc417a5a49940ff3abcd69ff8924f047459596746d603051a",
-  "core/dnv/base_empirica.py": "df40839c4840d9faac1581bc7341bff07c04bbabdaa4343f549cf6d5278c19e7",
+  "core/dnv/base_empirica.py": "36e0971f5a071d0f4e50a05be655373d8b0688c88e562736d1464d618c929c2f",
   "core/dnv/caso.py": "f2017ede0910a55a883ef87108fb8e2ffa904e10093bd94f025704bc002acc5b",
   "core/dnv/choke_abertura.py": "25537ee62d7c52ef7b4c45c25837c39c51ddd454d88c5e369db6a78a1267fed4",
   "core/dnv/choke_diagnostico.py": "205ec41a97ffcf3d0608051fb8c97000c9da15a8b9dddf93eee606eb47e9178a",
@@ -38,7 +38,7 @@
   "core/dnv/escoamento/estado.py": "e66538fbcdb25ffb47863fa608dd9f629c867d8d0228447e7a120a7c9843f4c3",
   "core/dnv/escoamento/mistura.py": "d6be8ec918326b259a7ad2bf6133459197850b34b6b487b76b2537f9dfff52be",
   "core/dnv/escoamento/superficial.py": "b7db3dbd8e8146edbc818399167eae9dc14f2dc116dffb2ca55ed5bb1a5f5814",
-  "core/dnv/executor.py": "d1ae1b902e3661d8b8ca4d5780677acf00761557daf89847a31078fbb2cd53b6",
+  "core/dnv/executor.py": "fbbed0d3a129bf4dbb04f49aedce75e6afc34dc85b1c5e3e62c12afbab74416b",
   "core/dnv/fator_geometria.py": "79031a049f240e8ae2b64e29ee3fc901c8be894ecaa6e182618c35a6c38d8acc",
   "core/dnv/gestao_areia.py": "d2384ceb098bb1d6b0df184bd46207f7aa5b78d60a4eb6a62ced21bc4804f2cb",
   "core/dnv/limites.py": "54062cf797861d1917991a25ace5f8dbf7cbe04607bee63265959306e737626c",
@@ -605,11 +605,38 @@
    ],
    "retirados": [],
    "referencia_igual": true
+  },
+  {
+   "data": "2026-12-22",
+   "tipo": "PROVA",
+   "head_antes": "e039218",
+   "versao": 2,
+   "plataforma": "linux",
+   "mudados": [
+    "core/dnv/base_empirica.py",
+    "core/dnv/executor.py"
+   ],
+   "novos": [],
+   "retirados": [],
+   "referencia_igual": true
+  },
+  {
+   "data": "2026-12-22",
+   "tipo": "PROVA",
+   "head_antes": "1a10be6",
+   "versao": 2,
+   "plataforma": "linux",
+   "mudados": [
+    "core/dnv/base_empirica.py"
+   ],
+   "novos": [],
+   "retirados": [],
+   "referencia_igual": true
   }
  ],
  "plataformas": {
   "linux": {
-   "selo": "5d50d445773f8f29d5fbf6fe8d174eb8e24e7fae3468065ca97a38e7c57acedc",
+   "selo": "0727e68aa46a4ba7f46c30c37f1bab6b27762778d9714e42b010bac15732e8fa",
    "model_version": 2
   }
  },
