@@ -4,6 +4,13 @@
 > números ficam nas sessões (`docs/sessions/`).
 
 ## 2026-12-22
+- A fase CFD começa pela preparação da geometria (D-2026-12-22-3, BUGS.md §40): uma análise nova no menu Tools, «CFD setup», com
+  base numa rota, num riser ou num componente. Ela lista os pontos quentes em ordem de perda, monta a linha de centro exata,
+  calcula o tubo de antes e de depois do ponto escolhido, com a origem de cada comprimento, e corta a geometria sem partir
+  nenhum componente. A aba Model mostra os pontos sobre a linha, o corte em escala e o corte em 3D; um clique num número o
+  escolhe. Ela ainda não simula nada e não usa outro programa. Nenhum número que já existia mudou (MODEL_VERSION 2).
+- Na aba Model, a legenda com cores (a da rota e a do riser) não corta mais o fim do nome mais longo (BUGS.md §40).
+- Os manuais: o português na edição 6 e o inglês na edição 5, com a preparação do CFD.
 - A segunda verificação das leituras (D-2026-12-22-2, BUGS.md §39). No tubo reto e no lado a jusante da solda, o aviso de um
   material dúctil que não é aço diz também para que lado o número erra (um PRFV ou um PEAD perde mais que o aço); com um
   material frágil ou do usuário, diz que o lado não se sabe. As curvas contra a velocidade da gestão de areia e da sonda dizem

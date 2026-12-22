@@ -1083,3 +1083,52 @@
 - **O que PROÍBE**: um fator de correção no aviso ou na conta destas equações; dizer o lado onde a norma não o dá; escrever que
   a E-4 «saiu» da edição de 2007 como fato provado.
 - **Muda**: as leituras 1, 4 e 5 da D-2026-12-22-1. Nenhum débito nasce nem fecha.
+
+## D-2026-12-22-3 — a fase CFD começa: o plano aceito e a primeira etapa no código (a preparação do CFD)
+
+- **O contexto**: o plano da fase CFD (2026-12-19) tem nove etapas, da F0 (a prova prática do solver) à F8 (a estrutura das
+  camadas), e dez decisões. Ele esperava o dono dizer quando começar.
+- **A palavra do dono** (na letra): «aceita as recomendações» (2026-12-19 18:56 UTC, sobre as decisões do plano); «Vamos para
+  fase do CFD» (2026-12-22 09:45 UTC).
+- **As decisões do plano, ACEITAS por ele** (a etapa que usa cada uma entre parênteses):
+  - D1: o solver é o de código aberto que o plano nomeia, na distribuição que publica executáveis nativos para Windows, com o
+    WSL como segunda via; a escolha final sai da F0, no computador do dono, que ainda não fechou (F0).
+  - D2: o nome do solver aparece só onde o usuário aponta a instalação e no README, com o aviso de que não há endosso (F3).
+    Por isso ele não está escrito aqui.
+  - D3: nenhuma biblioteca GPL nova; leitor e escritor próprios, e o solver só como processo externo (F2, F3).
+  - D4: a erosão do CFD calculada por impacto, no código do programa, pelo modelo da norma (F4).
+  - D5: a geometria real a montante, a entrada reciclada e a saída com teste de refluxo, com 10·D de piso a jusante (F1, F3).
+  - D6: a malha deformável é o recuo da parede pela erosão, como opção (F6).
+  - D7: a deformação da carcaça pelo passo dado e pela cinemática das folgas (F7); a análise estrutural, à parte (F8).
+  - D8: os resultados do CFD numa pasta ao lado do projeto, com o caminho relativo e o resumo das entradas (F3).
+  - D9: a linha de centro pelos pontos do riser em arcos de círculo, unidos na tangente (F1).
+  - D10: os manuais, já feitos (D-2026-12-19-10 e -11, D-2026-12-20-1 a -3).
+- **O que entra agora** (a F1): a análise «Preparação do CFD», com base numa rota, num riser ou num componente. Ela registra os
+  pontos quentes em ordem, monta a linha de centro exata, calcula os comprimentos e corta a geometria em volta do ponto
+  escolhido. Ela não simula nada e não usa outro programa. Nenhum número que já existia muda.
+- **As leituras do programa (W5, a confirmar pelo dono)**:
+  1. **A ordem dos pontos quentes**: a da perda anual da análise base; sem areia, a da perda por massa. No riser calculado com
+     o MBR de projeto a perda é uma só, e a ordem é a do raio do perfil, do menor para o maior.
+  2. **A região do alvo**: o componente inteiro. Num trecho reto, que não tem um lugar pior que outro, 10·D no meio dele; num
+     ponto de riser, o arco 2·R·θ da maior corda reta que cabe no furo. Os dois comprimentos se editam.
+  3. **O comprimento a montante**: o maior entre a distância de reciclagem, 5·D, e a distância para a areia alcançar o
+     escoamento, com 5 constantes de tempo e o grão solto PARADO (o pior caso). Os 5·D não têm fonte publicada: são os que a F0
+     usou, ficam à vista e se editam.
+  4. **O comprimento a jusante**: 10·D para todo componente, contados do último componente do corte. O plano previa um valor por
+     tipo de componente; sem fonte que dê um por tipo, vale um só. É um ponto de partida: quem decide é o teste de refluxo.
+  5. **O corte**: nunca passa no meio de um componente, e se alonga quando precisa. Onde a linha acaba, segue com tubo reto, com
+     aviso; no riser, a entrada ganha 5·D de tubo reto, porque a reciclagem precisa dele. Um componente deixado de fora perto
+     demais da entrada sai com um aviso, que diz o comprimento que o traz para dentro.
+  6. **A linha pelos pontos do riser**: passa por todos, sem quebra, com a tangente do círculo pelos três pontos. Onde o raio
+     muda de um ponto ao outro, os arcos ficam em volta do raio da conta, e não iguais a ele; a tela mostra os dois números.
+  7. **O que se recusa**: a rota em que as curvas ou os tês não cabem no trecho (o desenho dela mostra um canto; a simulação não
+     pode ser de outra geometria), a curva de raio que não passa de meio diâmetro, a redução de 90°, o perfil que volta sobre si
+     mesmo e a galeria de choke como base.
+  8. **O que a base não diz**: a deflexão de uma curva calculada sozinha é uma entrada, 90° no começo; o sentido do escoamento
+     no riser também, de baixo para cima no começo. O comprimento da perna cega do tê e a forma do cordão da solda e da sonda
+     ficam para a etapa da malha.
+  9. **O arquivo do projeto**: continua no formato 2 (o plano previa o 3). O arquivo guarda o ponto ESCOLHIDO; a lista e o corte
+     se refazem da base a cada cálculo. Um ponto escolhido que a base não tem mais é recusado, e nenhum outro toma o lugar dele.
+- **O que PROÍBE**: física nova da erosão nesta análise; um comprimento sem a origem à vista; trocar o alvo em silêncio; o nome
+  do solver fora dos dois lugares da D2.
+- **Muda**: o débito `NORMA-APENDICE-C` deixa de dizer «fora do escopo» e fecha com a fase; nasce `DES-ROTA-NUMEROS`.

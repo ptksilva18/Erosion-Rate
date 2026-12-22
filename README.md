@@ -14,6 +14,9 @@ erosion probe, flexible pipe carcass and choke gallery — following the recomme
   that explains the loss an erosion probe measured; the K and n of a material from its erosion test; the sand a line
   accepts per year (sand management, with the erosive service class); and the likely causes of a choke failure from
   the observed symptoms.
+- The first step of a detailed calculation by computational fluid dynamics (CFD): the points of a route, a riser or a
+  component where the erosion is highest, and the exact geometry cut around one of them, with the straight pipe before and
+  after it. It prepares the geometry; the program does not simulate yet.
 - Out-of-range inputs (the application limits of the recommended practice) give a warning, never silence. A typed
   number is kept exactly as typed; one the program cannot read is shown in red with the reason, never replaced.
 - The target material comes from the library of the recommended practice or is the user's own: density, K, n and angle

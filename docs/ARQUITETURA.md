@@ -6,8 +6,9 @@
 |---|---|---|
 | `core/` | o DOMÍNIO: os modelos, as contas, o arquivo do projeto (`core/projeto.py`), as análises e o registro de tipos (`core/analises.py`), a versão do modelo | ⛔ nenhum import de interface (a régua `tests/unit/test_camadas.py` varre pela AST); vigiado pela catraca |
 | `core/dnv/` | os modelos da DNV-RP-O501, UM assunto por módulo (ver «O domínio da erosão» abaixo) | cada equação com o número dela no docstring; avisos e erros como CHAVES (`core/dnv/avisos.py`), nunca texto |
+| `core/cfd/` | a PREPARAÇÃO DO CFD: os pontos quentes, a linha de centro exata, os comprimentos e o corte (ver «A preparação do CFD» abaixo) | ⛔ Qt, processo externo ou física nova da erosão aqui; vigiado pela catraca |
 | `core/geometria/` | os DESENHOS do componente como dados: primitivas (linha, arco, círculo, polígono, seta, marca, cota, cota de ângulo), em metros e radianos, uma legenda de chaves e as notas; um módulo por componente em `core/geometria/componentes/`, o despacho em `desenho_componente.py` | ⛔ Qt aqui (a tela só pinta); toda coordenada vem do `Caso` e da mesma geometria da norma, refeita à mão na régua `tests/unit/test_geometria.py`; o que não é cotado é esquemático e a nota diz |
-| `idiomas/` | os textos da tela em pt, en e es (`idiomas/pt.py`, `en.py`, `es.py`; os das análises por definição em `pt_analises.py`, `en_analises.py`, `es_analises.py`, juntados por `juntar_tabelas`), uma chave por texto; `Tradutor` | ⛔ texto de tela fora daqui; ⛔ import de interface (régua `test_camadas.py`); as três línguas com as mesmas chaves e campos (régua `test_idiomas.py`); uma chave em dois módulos é recusada |
+| `idiomas/` | os textos da tela em pt, en e es (`idiomas/pt.py`, `en.py`, `es.py`; os das análises por definição em `pt_analises.py`, `en_analises.py`, `es_analises.py`, e os do CFD em `pt_cfd.py`, `en_cfd.py`, `es_cfd.py`, juntados por `juntar_tabelas`), uma chave por texto; `Tradutor` | ⛔ texto de tela fora daqui; ⛔ import de interface (régua `test_camadas.py`); as três línguas com as mesmas chaves e campos (régua `test_idiomas.py`); uma chave em dois módulos é recusada |
 | `gui/` | a interface: `gui/main.py` (a janela principal), `gui/dialogs/` (as janelas), `gui/widgets/` (as peças partilhadas), `gui/desenhos/` (a cena do Qt que pinta um `Desenho` e a vista da aba Model), `gui/vista3d/` (a vista 3D da aba Model, sobre a cena de `core/geometria/cena3d.py`), `gui/graficos/` (a tela do matplotlib, um módulo por gráfico e o painel da aba Charts), `gui/tipos/` (o registro das análises por definição: as linhas do Properties e da Results de cada tipo, a janela e o que a janela principal faz igual para todas) | ⛔ conta de domínio aqui; uma peça partilhada existe UMA vez; os pontos de um gráfico vêm prontos do domínio (`core/dnv/sensibilidade.py`, `core/dnv/vida.py`) |
 | `scripts/` | os portões e as ferramentas: o vigia, o push gate, a catraca, o censo, o alcance, o acervo, o pré-portão, a varredura | ⛔ produto aqui |
 | `scripts/gates/` | as réguas numéricas de portão (`gate_*.py`, uma linha `nome = valor` por número, repr) | determinísticas |
@@ -202,6 +203,11 @@
   `analises._erosao_com_ensaio` completa o caso no cálculo. Quem usa o caso calculado (as análises de baixo, os gráficos,
   o Properties) lê o `Calculo.objeto`, ou `analises.caso_para_ver` antes da conta, e não as entradas guardadas. O
   Calcular da janela de erosão passa pela janela principal (`_calcular_erosao`), que grava o caso só se a conta sai.
+- **A preparação do CFD** (D-2026-12-22-3, BUGS.md §40): uma análise por definição que aceita três tipos de base
+  (`TipoAnalise.bases`: rota, riser ou erosão) e recebe da de cima o objeto E o resultado, como foram calculados. A conta é de
+  `core/cfd/` (ver «A preparação do CFD», abaixo); a janela, `gui/dialogs/cfd.py`; as linhas, `gui/tipos/linhas_cfd.py`; os
+  textos, `idiomas/<língua>_cfd.py`. Na Model, três desenhos (`DESENHOS_CFD`: os pontos quentes, o corte e o 3D); o clique
+  num número escolhe o alvo e recalcula. O arquivo guarda a escolha, nunca a lista nem o corte, que saem da base.
 - **A erosão que o programa não lê** (BUGS.md §30): `MainWindow._mostrar_vistas` leva o erro das entradas
   (`analises.erro_das_entradas`) às abas Model e Charts, que o dizem; «nenhuma análise de erosão selecionada» é só
   para quando não há seleção.
@@ -296,6 +302,23 @@ core/parametros_graficos.py (a leitura estrita dos parâmetros da aba Charts de 
   régua `tests/unit/test_janela_choke.py`.
 - A licença da norma: a cópia em PDF é de uso pessoal do dono e mora em `arquivos/fontes/` (fora do git). ⛔ PDF,
   figura ou texto copiado da norma no repositório; citam-se a secção e o número da equação.
+
+## A preparação do CFD (`core/cfd/`) — a etapa F1 do plano (D-2026-12-22-3)
+
+```
+a análise base calculada (rota, riser ou componente) + CasoCFD (caso_cfd.py: a escolha do usuário, a leitura estrita)
+  └─ dominio.py ── tracado.py ── linha_centro.py (a reta, o arco e a catenária pelo comprimento de arco)
+       │                       └ biarcos.py (a linha pelos pontos do riser: os círculos pelos três pontos, unidos na tangente)
+       ├─ alvo.py (o registro dos pontos quentes em ordem, o lugar do impacto e a região do alvo)
+       ├─ comprimentos.py (a montante: a reciclagem e a relaxação da areia; a jusante: o piso; cada termo com a origem)
+       └─ recorte.py (o corte que não parte componente, as extensões e o que ficou de fora)
+  desenho.py (os pontos quentes sobre a base e o corte em escala) · cena.py (o 3D, com as peças de core/geometria/cena3d.py)
+```
+
+- Nenhuma física nova da erosão: os números são os da base. Nenhum programa externo e nenhum Qt.
+- A geometria é EXATA e recusa o que não se constrói (`erro.cfd.nao_cabe`); o desenho 3D da rota, que mostra um canto no
+  lugar de uma curva que não cabe, é outro (`core/geometria/cena3d.py`).
+- Tudo se mede pelo comprimento de arco s da linha de centro: o alvo, os componentes, o corte e as cotas.
 
 ## Os portões (o fluxo de uma mudança)
 

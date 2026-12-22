@@ -1539,3 +1539,54 @@ D-2026-12-22-2. As medições: `arquivos/261222_segunda_verificacao_programa.py`
   areia da base no lugar da do ponto → `test_os_pontos_da_curva_fora_de_uma_faixa`, nas duas análises; a nota calada nos dois
   gráficos → `test_o_grafico_diz_os_pontos_fora_de_uma_faixa`; uma palavra trocada no texto em português →
   `test_a_conclusao_de_cada_aviso_nas_tres_linguas`; o R preso em 5 → `test_a_f_alfa_de_2007_e_a_causa_mais_provavel…`.
+
+## §40 — 2026-12-22 — a preparação do CFD (a etapa F1): o que se conferiu e o que se achou
+
+A decisão: D-2026-12-22-3. O código: `core/cfd/`, `gui/dialogs/cfd.py`, `gui/tipos/linhas_cfd.py`. As medições:
+`arquivos/261222_cfd_prova.py` (o corte de cada tipo de base, com o `.txt`) e `arquivos/261222_captura_cfd.py` (as telas).
+
+- **O que NÃO mudou**: número nenhum (a referência da catraca é idêntica, 684 linhas). A análise nova lê o resultado da base
+  e não refaz a conta de erosão.
+- **As contas refeitas à mão nas réguas**: o arco, a catenária e a curva fora do plano contra as fórmulas deles
+  (`test_cfd_linha_centro.py`); o tempo de relaxação contra a integração numérica da equação do movimento, nos dois regimes do
+  arrasto (`test_cfd_comprimentos.py`); a maior corda reta, a boca do tê em qualquer ângulo e o corte de cada base
+  (`test_cfd_dominio.py`).
+- **As fontes conferidas**: o arrasto de Schiller e Naumann (1933), o comprimento de entrada de Bhatti e Shah (1987) e os 10
+  diâmetros depois de uma curva de 90° (Bilde e outros, 2023, que os atribuem a Sudo e outros, 1998). **A distância de
+  reciclagem, 5·D, não tem fonte publicada**: fica dita como escolha, à vista e editável.
+
+**O que se achou e se consertou na sessão**
+
+1. **O arco quase reto** (`core/cfd/biarcos.py`): os pontos de uma reta inclinada já trazem o arredondamento do último bit, e
+   o arco entre eles pedia um raio por uma divisão por zero. O critério é o do próprio número: quando a flecha do arco não
+   passa do último bit das coordenadas, a peça é a reta.
+2. **A boca do tê** (`core/cfd/tracado.py`): D/2 de cada lado do nó só vale a 90°. O ramal inclinado se abre em
+   (D/2)·tan(δ/2) antes e em (D/2)/tan(δ/2) depois.
+3. **Os números por cima uns dos outros** (`core/cfd/desenho.py`): num riser os primeiros pontos quentes são vizinhos, e só
+   levam número os que ficam longe dos já postos; numa rota, o número do nó ficava escondido debaixo da marca do ponto quente,
+   e agora vai para o outro lado dela.
+4. **O arranjo de um corte no corte de outro alvo**: a cota arrastada num saía do lugar no outro. Cada alvo tem o seu nome no
+   arranjo (`ident_corte`).
+5. **O manual dizia 100 pontos na lista da janela; são 200** (`MAXIMO_NA_LISTA`). Corrigido no manual.
+6. **O nome cortado na legenda com cores** (`gui/widgets/colunas.py`, um defeito já PUBLICADO, da rota e do riser): o nome mais
+   longo perdia o fim («… Annual thickness loss …»), porque `largura_celula` media a célula sem o quadradinho da cor, 18 px a
+   menos. A régua media do mesmo jeito e não o via (o mesmo tamanho de ícone faltava nela). As duas usam agora o tamanho que a
+   tabela dá ao ícone; a régua nova, `test_legenda_com_as_cores_nao_corta`, CAI sem o conserto (480 px num espaço de 462 px).
+
+**O que fica aberto**: `DES-ROTA-NUMEROS` (o desenho da ROTA, publicado, tem o mesmo defeito do item 3, e não foi mudado aqui).
+
+- **Um raio que não é igual ao outro, de propósito**: nos pontos de uma parábola a cada 2 m, o ponto pior tem R = 25.04 m na
+  conta e a linha de centro, no alvo, chega a 24.92 m. Uma linha sem quebra não pode ter exatamente o raio dos três pontos em
+  todos eles e mudar de curvatura no meio; a aba Results mostra os dois (D-2026-12-22-3, leitura 6).
+- **As iscas** (`arquivos/261222_iscas_cfd.py`, com o `.txt`): 14 defeitos, UM de cada vez numa CÓPIA do repositório, desfeitos
+  com o `sha256` conferido; sem isca, 138 passam. Cada um derruba ao menos uma régua: o tempo de relaxação só com Stokes →
+  `test_o_tempo_de_relaxacao_contra_a_integracao`, `test_o_gas_a_mao`; o corte que não se alonga a montante →
+  `test_o_corte_nunca_passa_no_meio_de_um_componente`, e a jusante → `test_a_saida_fica_longe_do_ultimo_componente`; o alvo
+  sumido trocado pelo primeiro → `test_o_alvo_que_a_base_nao_tem_mais_e_recusado` e a da janela; a tangente do riser pela
+  bissetriz → `test_pontos_num_circulo_devolvem_o_circulo` e `test_a_linha_passa_pelos_pontos_sem_quebrar`; a boca do tê em
+  D/2 → `test_a_boca_do_te_em_qualquer_angulo`; os números sem distância → `test_os_numeros_do_riser_nao_se_encostam` e mais
+  duas; o número do nó no lugar de antes → `test_todos_os_pontos_de_uma_rota_curta_tem_numero`; o arranjo com um nome só →
+  `test_cada_corte_tem_o_seu_arranjo` e a do domínio; a redução sem o D2 no 3D → `test_a_cena_da_reducao_e_do_te`; a base não
+  calculada aceita → `test_o_cfd_usa_a_base_como_ela_foi_calculada`; o sentido e a deflexão mostrados onde não valem →
+  `test_cada_base_mostra_os_campos_que_usa`; o ponto que fica ao trocar a base →
+  `test_trocar_a_base_solta_o_alvo_que_ela_nao_tem`.

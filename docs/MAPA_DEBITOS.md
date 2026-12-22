@@ -8,7 +8,11 @@
 
 ## O placar
 
-2026-12-22 (a segunda verificação, BUGS.md §39, D-2026-12-22-2) ·
+2026-12-22 (a preparação do CFD, a etapa F1, BUGS.md §40, D-2026-12-22-3) ·
+`abertos = 3 (A:0 B:0 C:1 D:0 E:0 F:2) | fechados = 26 | sem data de medição = 0` — 2 + 1 nascido (`DES-ROTA-NUMEROS`) − 0
+fechados = 3 (os seis achados da §40 nasceram e fecharam na sessão; o `NORMA-APENDICE-C` está em curso e fecha com a fase).
+
+Antes: 2026-12-22 (a segunda verificação, BUGS.md §39, D-2026-12-22-2) ·
 `abertos = 2 (A:0 B:0 C:0 D:0 E:0 F:2) | fechados = 26 | sem data de medição = 0` — 2 + 0 nascidos − 0 fechados = 2 (os
 três defeitos da §39 nasceram e fecharam na sessão).
 
@@ -111,4 +115,5 @@ o número da descrição (vazia ⇒ conta como «sem data»).
 | ID | classe | aberto em | medido em | o que é (com o número) | onde (arquivo:linha) | a evidência (BUGS.md §) |
 |---|---|---|---|---|---|---|
 | `CHOKE-GEOMETRIA` | F | 2026-12-19 | 2026-12-19 | o corte e a vista 3D do choke são um ESQUEMA de choke de gaiola, sem escala e sem cota (D-2026-12-19-9, leituras 1 a 3): a análise não pede o diâmetro da gaiola, as janelas, o curso do obturador nem o corpo; essas entradas entram com o CFD do choke (a F5 do plano da fase CFD) | `core/geometria/choke_corte.py`, `core/geometria/choke_3d.py` | §24 |
-| `NORMA-APENDICE-C` | F | 2026-12-17 | 2026-12-17 | o Apêndice C (CFD) fora do escopo desta frente | — | §2.1 |
+| `DES-ROTA-NUMEROS` | C | 2026-12-22 | 2026-12-22 | no isométrico da rota exportado, os números dos nós 2 a 6 do exemplo ficam em parte por baixo da marca do componente que está neles (o do nó 1, sem componente, não); na tela o usuário pode arrastá-los. O desenho dos pontos quentes já os põe do outro lado da marca | `core/geometria/isometrico.py:82` | §40 |
+| `NORMA-APENDICE-C` | F | 2026-12-17 | 2026-12-22 | o Apêndice C (CFD), em curso na fase CFD: a F1 (os pontos quentes, a linha de centro, os comprimentos e o corte) está no código (D-2026-12-22-3); faltam a malha, o escoamento, a areia e a erosão por impacto (F2 a F4) | `core/cfd/` | §2.1, §40 |
