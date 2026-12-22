@@ -8,6 +8,8 @@ import math
 import pytest
 
 from core import analises as an
+from core.cfd import dominio as cfd_dominio
+from core.cfd.caso_cfd import CasoCFD
 from core.dnv import choke_abertura, executor
 from core.dnv.avisos import ErroEntrada
 from core.dnv.caso import Caso
@@ -19,17 +21,18 @@ def _erosao(**campos) -> an.Analise:
     return an.nova(an.TIPO_EROSAO, Caso(**campos).para_dict())
 
 
-def test_registro_tem_os_oito_tipos():
-    """A rota (fase 3), o riser flexível (fase 4) e as quatro de 2026-12-21 (o ensaio de material, a areia pela
-    sonda, a gestão de areia e o diagnóstico de choke) entraram como mais linhas do registro (D-2026-12-18-5, item
-    1); com base, a rota, o riser, a sonda e a gestão."""
+def test_registro_tem_os_nove_tipos():
+    """A rota (fase 3), o riser flexível (fase 4), as quatro de 2026-12-21 (o ensaio de material, a areia pela sonda, a
+    gestão de areia e o diagnóstico de choke) e a preparação do CFD (2026-12-22) entraram como mais linhas do registro
+    (D-2026-12-18-5, item 1). Com base de erosão, a rota, o riser, a sonda e a gestão; o CFD aceita três tipos de base."""
     assert set(an.TIPOS) == {an.TIPO_EROSAO, an.TIPO_CHOKE, an.TIPO_ROTA, an.TIPO_RISER, an.TIPO_ENSAIO,
-                             an.TIPO_SONDA_INVERSA, an.TIPO_GESTAO, an.TIPO_DIAGNOSTICO} == \
+                             an.TIPO_SONDA_INVERSA, an.TIPO_GESTAO, an.TIPO_DIAGNOSTICO, an.TIPO_CFD} == \
         {"erosao", "choke_abertura", "rota", "riser", "ensaio_material", "sonda_inversa", "gestao_areia",
-         "choke_diagnostico"}
+         "choke_diagnostico", "cfd"}
     assert {k for k, tipo in an.TIPOS.items() if tipo.base} == {"rota", "riser", "sonda_inversa", "gestao_areia"}
+    assert {k: tipo.bases for k, tipo in an.TIPOS.items() if tipo.bases} == {"cfd": ("rota", "riser", "erosao")}
     with pytest.raises(ValueError):
-        an.nova("cfd", {})
+        an.nova("outro", {})
 
 
 def test_calculo_pelo_registro_e_o_do_dominio_ao_bit():
@@ -122,6 +125,41 @@ def test_dependencia_desatualiza_quem_esta_abaixo():
     cima.entradas = Caso(d=0.2).para_dict()
     calculos[cima.id] = an.calcular(cima, 4, calculos)
     assert an.estado(baixo, calculos, por_id) == an.DESATUALIZADA  # a de cima foi recalculada
+
+
+def test_o_cfd_usa_a_base_como_ela_foi_calculada():
+    """A erosão, a rota e o CFD: a conta de baixo recebe o objeto e o resultado da de cima, e recusa a falta de base, duas
+    bases, um tipo que não serve e uma base não calculada ou desatualizada. A conta não mexe no resultado da base."""
+    no = {"y": 0.0, "z": 0.0, "componente": "", "r": None}
+    erosao = _erosao(componente="curva")
+    rota = an.nova(an.TIPO_ROTA, {"linha": "producao", "nos": [{**no, "x": 0.0}, {**no, "x": 9.0, "componente": "curva", "r": 1.5},
+                                                               {**no, "x": 9.0, "y": 9.0}]})
+    rota.depende_de = [erosao.id]
+    choke = an.nova(an.TIPO_CHOKE, CHOKE)
+    cfd = an.nova(an.TIPO_CFD, CasoCFD().para_dict())
+    por_id = {a.id: a for a in (erosao, rota, choke, cfd)}
+    calculos: dict[str, an.Calculo] = {}
+
+    def chave(*bases):
+        cfd.depende_de = list(bases)
+        calculo = an.calcular(cfd, 99, calculos, por_id)
+        return calculo.erro.chave if calculo.erro is not None else None
+
+    assert chave() == "erro.base.sem_base" and chave(rota.id, erosao.id) == "erro.base.uma_so"
+    assert chave(rota.id) == "erro.base.nao_calculada" and chave(choke.id) == "erro.cfd.base_tipo"
+    for versao, analise in enumerate((erosao, rota), start=1):
+        calculos[analise.id] = an.calcular(analise, versao, calculos, por_id)
+        assert calculos[analise.id].erro is None
+    antes = repr(calculos[rota.id])
+    cfd.depende_de = [rota.id]
+    pela_cadeia = an.calcular(cfd, 3, calculos, por_id)
+    assert pela_cadeia.erro is None and pela_cadeia.versoes_dependencias == {rota.id: 2}
+    direto = cfd_dominio.calcular(CasoCFD(), calculos[rota.id].objeto, calculos[rota.id].resultado)
+    assert pela_cadeia.resultado.dominio.linha.comprimento == direto.dominio.linha.comprimento
+    assert pela_cadeia.resultado.registro == direto.registro and repr(calculos[rota.id]) == antes
+    assert chave(erosao.id) is None   # um componente sozinho também serve
+    erosao.entradas["v_gs"] += 1.0    # a de cima da de cima mudou
+    assert chave(rota.id) == "erro.base.nao_calculada"
 
 
 def test_cadeia_dependentes_e_ciclo():

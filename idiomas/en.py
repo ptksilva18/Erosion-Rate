@@ -813,10 +813,10 @@ TEXTOS: dict[str, str] = {
                             "values are in the Results tab.",
     "des.nota.riser_sem_cor": "Without colour: not calculated, or calculated with the design MBR (one loss for the "
                               "whole riser).",
-    "erro.base.sem_base": "Choose the base erosion analysis.",
+    "erro.base.sem_base": "Choose the base analysis.",
     "erro.base.uma_so": "The analysis must depend on exactly one base analysis (it depends on {n}).",
     "erro.base.tipo": "The base must be an erosion analysis of the project.",
-    "erro.base.nao_calculada": "The base erosion analysis is not calculated: recalculate it (or fix its inputs).",
+    "erro.base.nao_calculada": "The base analysis is not calculated: recalculate it (or fix its inputs).",
     "erro.rota.linha": "Unknown line type \"{chave}\".",
     "erro.rota.poucos_nos": "A route needs at least 2 nodes (got {n}).",
     "erro.rota.no_campos": "Node {no}: wrong fields ({chaves}).",

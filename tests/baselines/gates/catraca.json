@@ -6,7 +6,18 @@
  ],
  "vigiados": {
   "core/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-  "core/analises.py": "f0386f58ec3436c55f4c847bcc832e121b1da64237c14a4d769763a7049902ac",
+  "core/analises.py": "0e0e54fed238af35e4cc30d691261e05cae0f78ea4713d276e2cdfb4f4ebc620",
+  "core/cfd/__init__.py": "054e39a7b53681287b737edd39129508a2cabc44e5a638aa00883066dabb321a",
+  "core/cfd/alvo.py": "333dd2c08ae765139a2c3b148e474588855a4e920e71e9150514fbab87fb03ba",
+  "core/cfd/biarcos.py": "222126886ee4152adad17cc3210ef78a52beae695b902d29c697b27b8393aa3c",
+  "core/cfd/caso_cfd.py": "7fffb3a70df057966d3c3de60feb5da237f7af1de253f258faa601a1fcad4a49",
+  "core/cfd/cena.py": "8fdf659b2192b17a6695d7af7ca1efc87362a8d89a70ef7071ae04c1d9121250",
+  "core/cfd/comprimentos.py": "22d6b25cb60eb6f7f5e955bc87a0b968c7c81f84d37c04c750ae7296282716be",
+  "core/cfd/desenho.py": "ecf998375e5ba150e4e64475cfafcf3777a6897e46fe0419123cff19806f0f7d",
+  "core/cfd/dominio.py": "bc2a55f5d782f1c0f254d909d3ccabc7a101b7b15c61af8466b5f79fb4ca080e",
+  "core/cfd/linha_centro.py": "01b1fd7e946b71f825de918bdfa26890d4d5a33b735e704a816bdde585533dcf",
+  "core/cfd/recorte.py": "73cde9adb990d42555ab1af50062a2517beb4cb0749ddd697ca7fd1e5f83ba29",
+  "core/cfd/tracado.py": "bb3db35ac1686e0b24990ab6928da0e5ae7827f7497e063408ab0644f0f85211",
   "core/dnv/__init__.py": "1824811f18e02d01720844ba7511b0ece50f1b01d983a2a9fd351cbd248ab4a9",
   "core/dnv/agentes.py": "5f52f1676cba6bfa6c72b6b69ee7e50068fa48ce40d32d51cc982e70b2cef890",
   "core/dnv/angulo.py": "7c23a70e8613c7ce4dba05504fc5bd6e32b591bdf77113957c6e339ee448b603",
@@ -56,7 +67,7 @@
   "core/geometria/__init__.py": "59a06704d87618c51014a9d5e19ebe412c54e1debbd048d56fbdb12011f637e9",
   "core/geometria/arranjo.py": "0cef0a657dfc036efee3453b1f56f5b5ab8ea21de9351538b37469f8eacdc0c7",
   "core/geometria/catenaria.py": "e68444f8d72902b70e00203722d8668ced1b36b60be044b7c4fc6b4e735d0226",
-  "core/geometria/cena3d.py": "a8cdfa0bf1e2725a90b72e84f43c83d254e0d279fcffa527e0197f12dda7c80d",
+  "core/geometria/cena3d.py": "83d81a03be3592c53e89fd48f08b082c8cc2a3ec9ed4a78a1b35a2601cc0b8b3",
   "core/geometria/choke_3d.py": "239077c7588fa0f3de93c9299041a00f3068543b0f1663504018a2c5a86f140d",
   "core/geometria/choke_corte.py": "9cabc2f961463a0480303886a3b1ba8baaba325ed4664f5c6796ffb3efa3ef6a",
   "core/geometria/componentes/__init__.py": "7ee2c5cdcc76d794a7e4543806d73283f5688e60433df80604e3ab447480e2f9",
@@ -74,7 +85,7 @@
   "core/geometria/isometrico.py": "7f15404d187a8cb8517fe09b2eaf195d8415a70a6218d1389cb20b0470d42931",
   "core/geometria/malha3d.py": "046df60e465f997daa1c9c8a731b4fac60a8b7630c9f398ae1f04b8c2f539040",
   "core/geometria/pontos_csv.py": "5e464a70180c54428e4e7bef0104257570388789b3eb76f1ed0d61ea3306a43c",
-  "core/geometria/primitivas.py": "ac9eafb4d789fa129a077f158f6160bffd1b69b93337996a2d43aff0e8084b26",
+  "core/geometria/primitivas.py": "320aa5fa948972ccc637d6d5e6236e29169d8c9d87c12a499a78a1cf24b91a0e",
   "core/geometria/riser.py": "13e5b4818a99a9d61c89aa11c1590e7983c19663b920827aa304307f1614a6d7",
   "core/geometria/rota.py": "da99af7f2e0a0d7e070d8cbe2bd32ed7f798ecd66be4691fd69c42c2132b3ff5",
   "core/geometria/rota_csv.py": "9c1a9c61e0fbfdef337f525f0ed829f54aa18470ebccc694036754ab068d9d49",
@@ -664,15 +675,38 @@
    "numeros_diferentes": 8,
    "pior_relativa": 3.017767348568591e-16,
    "pior_ulps": 2
+  },
+  {
+   "data": "2026-12-22",
+   "tipo": "PROVA",
+   "head_antes": "c5e7096",
+   "versao": 2,
+   "plataforma": "linux",
+   "mudados": [
+    "core/analises.py",
+    "core/geometria/cena3d.py",
+    "core/geometria/primitivas.py"
+   ],
+   "novos": [
+    "core/cfd/__init__.py",
+    "core/cfd/alvo.py",
+    "core/cfd/biarcos.py",
+    "core/cfd/caso_cfd.py",
+    "core/cfd/cena.py",
+    "core/cfd/comprimentos.py",
+    "core/cfd/desenho.py",
+    "core/cfd/dominio.py",
+    "core/cfd/linha_centro.py",
+    "core/cfd/recorte.py",
+    "core/cfd/tracado.py"
+   ],
+   "retirados": [],
+   "referencia_igual": true
   }
  ],
  "plataformas": {
   "linux": {
-   "selo": "bb1083a470a4ab7336d9cb4f457cf5f8808bd32194b762c22ba1ef60046a1418",
-   "model_version": 2
-  },
-  "win32": {
-   "selo": "bb1083a470a4ab7336d9cb4f457cf5f8808bd32194b762c22ba1ef60046a1418",
+   "selo": "76aef35210a5d2ec22bdccaf02b635c22b1ccf07f1ed598fc5757a7ae03b6a31",
    "model_version": 2
   }
  },

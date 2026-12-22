@@ -839,11 +839,10 @@ TEXTOS: dict[str, str] = {
                             "están en la pestaña Results.",
     "des.nota.riser_sem_cor": "Sin color: no calculado, o calculado con el MBR de diseño (una sola pérdida para todo "
                               "el riser).",
-    "erro.base.sem_base": "Elija el análisis de erosión base.",
+    "erro.base.sem_base": "Elija el análisis base.",
     "erro.base.uma_so": "El análisis tiene que depender de exactamente un análisis base (depende de {n}).",
     "erro.base.tipo": "La base tiene que ser un análisis de erosión del proyecto.",
-    "erro.base.nao_calculada": "El análisis de erosión base no está calculado: recalcúlelo (o corrija sus "
-                               "entradas).",
+    "erro.base.nao_calculada": "El análisis base no está calculado: recalcúlelo (o corrija sus entradas).",
     "erro.rota.linha": "Tipo de línea desconocido \"{chave}\".",
     "erro.rota.poucos_nos": "Una ruta necesita al menos 2 nodos (hay {n}).",
     "erro.rota.no_campos": "Nodo {no}: campos erróneos ({chaves}).",

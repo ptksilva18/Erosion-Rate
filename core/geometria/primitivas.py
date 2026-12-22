@@ -67,7 +67,8 @@ class Cota:
     """Uma cota linear entre `a` e `b`, deslocada `deslocamento` metros para a ESQUERDA de a→b (negativo: direita).
 
     `ident` (não vazio): a cota pode ser arrastada na tela, e o arranjo (core/geometria/arranjo.py) guarda a distância
-    e a posição do texto por esse nome; vazio = uma cota fixa (os desenhos de componente)."""
+    e a posição do texto por esse nome; vazio = uma cota fixa (os desenhos de componente). `encaixe`: o do texto (o de
+    `Rotulo`), só com `ident`."""
 
     a: Ponto
     b: Ponto
@@ -76,6 +77,7 @@ class Cota:
     valor: float
     unidade: str
     ident: str = ""
+    encaixe: tuple[float, float] = (0.0, 0.0)
 
 
 @dataclass(frozen=True)
@@ -116,13 +118,17 @@ class Rotulo:
     `ident` (não vazio): o texto pode ser arrastado na tela, preso ao ponto por uma linha de chamada (o arranjo).
     `afastamento` (dx, dy) [m do papel]: o lugar AUTOMÁTICO do texto, longe do ponto (a seção do riser: os nomes das
     camadas fora do círculo, cada um ligado à sua camada pela linha de chamada); (0, 0) = no ponto. O arranjo do
-    usuário, quando há, vale no lugar dele."""
+    usuário, quando há, vale no lugar dele.
+    `encaixe` (fx, fy), só com `ident`: o ponto do retângulo do texto que fica no lugar dele, em fração da largura (0 = a
+    borda esquerda, 1 = a direita) e da altura (0 = a de cima, 1 = a de baixo). O texto tem o tamanho da tela, que o
+    domínio não conhece: com o encaixe, um texto posto à esquerda de um tubo não volta por cima dele."""
 
     ponto: Ponto
     chave: str
     campos: tuple[tuple[str, object], ...] = ()
     ident: str = ""
     afastamento: tuple[float, float] = (0.0, 0.0)
+    encaixe: tuple[float, float] = (0.0, 0.0)
 
 
 @dataclass(frozen=True)

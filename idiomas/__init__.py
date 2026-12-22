@@ -16,7 +16,7 @@ from __future__ import annotations
 import string
 from typing import Any
 
-from idiomas import en, en_analises, es, es_analises, pt, pt_analises
+from idiomas import en, en_analises, en_cfd, es, es_analises, es_cfd, pt, pt_analises, pt_cfd
 from idiomas.numeros import NumeroTela, formatar
 
 LINGUAS: tuple[str, ...] = ("pt", "en", "es")
@@ -37,9 +37,9 @@ def juntar_tabelas(*tabelas: dict[str, str]) -> dict[str, str]:
 
 
 TEXTOS: dict[str, dict[str, str]] = {
-    "pt": juntar_tabelas(pt.TEXTOS, pt_analises.TEXTOS),
-    "en": juntar_tabelas(en.TEXTOS, en_analises.TEXTOS),
-    "es": juntar_tabelas(es.TEXTOS, es_analises.TEXTOS),
+    "pt": juntar_tabelas(pt.TEXTOS, pt_analises.TEXTOS, pt_cfd.TEXTOS),
+    "en": juntar_tabelas(en.TEXTOS, en_analises.TEXTOS, en_cfd.TEXTOS),
+    "es": juntar_tabelas(es.TEXTOS, es_analises.TEXTOS, es_cfd.TEXTOS),
 }
 _TRADUZ_PARAMETRO = {"param": "param.", "material": "material.", "agente": "agente.", "componente": "componente."}
 

@@ -822,11 +822,10 @@ TEXTOS: dict[str, str] = {
                             "Results.",
     "des.nota.riser_sem_cor": "Sem cor: não calculado, ou calculado com o MBR de projeto (uma perda só para o riser "
                               "inteiro).",
-    "erro.base.sem_base": "Escolha a análise de erosão base.",
+    "erro.base.sem_base": "Escolha a análise base.",
     "erro.base.uma_so": "A análise tem de depender de exatamente uma análise base (depende de {n}).",
     "erro.base.tipo": "A base tem de ser uma análise de erosão do projeto.",
-    "erro.base.nao_calculada": "A análise de erosão base não está calculada: recalcule-a (ou corrija as entradas "
-                               "dela).",
+    "erro.base.nao_calculada": "A análise base não está calculada: recalcule-a (ou corrija as entradas dela).",
     "erro.rota.linha": "Tipo de linha desconhecido \"{chave}\".",
     "erro.rota.poucos_nos": "Uma rota precisa de pelo menos 2 nós (há {n}).",
     "erro.rota.no_campos": "Nó {no}: campos errados ({chaves}).",

@@ -21,6 +21,8 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from core import parametros_graficos
+from core.cfd import caso_cfd
+from core.cfd import dominio as cfd_dominio
 from core.dnv import (
     choke_abertura,
     choke_diagnostico,
@@ -47,6 +49,7 @@ TIPO_ENSAIO = "ensaio_material"
 TIPO_SONDA_INVERSA = "sonda_inversa"
 TIPO_GESTAO = "gestao_areia"
 TIPO_DIAGNOSTICO = "choke_diagnostico"
+TIPO_CFD = "cfd"
 
 # os estados de uma análise na sessão (os textos: «ui.analise.estado.<estado>» em idiomas/, por gui/main.py)
 NAO_CALCULADA = "nao_calculada"
@@ -71,6 +74,9 @@ class TipoAnalise:
     flexível), a vazão de areia pela sonda (com base numa sonda) e a gestão de areia (com base em qualquer componente
     que não a sonda).
 
+    `bases`: no lugar de `base`, os tipos de análise que podem ser a de cima, e `calcular` recebe o objeto e o resultado
+    dela, como ela foi calculada — a preparação do CFD (D-2026-12-22-3), com base numa rota, num riser ou num componente.
+
     A análise de EROSÃO depende de outra num caso só: o material do usuário com o K e o n de uma análise de ensaio de
     material do projeto (`Caso.usa_ensaio`, D-2026-12-21-7); `_erosao_com_ensaio` completa o caso com eles."""
 
@@ -78,6 +84,7 @@ class TipoAnalise:
     validar: Callable[[Any], Any]
     calcular: Callable[..., Any]
     base: bool = False
+    bases: tuple[str, ...] = ()
 
 
 def _validar_erosao(entradas: Any) -> Caso:
@@ -115,6 +122,7 @@ TIPOS: dict[str, TipoAnalise] = {
     TIPO_SONDA_INVERSA: TipoAnalise(TIPO_SONDA_INVERSA, sonda_inversa.validar, sonda_inversa.calcular, base=True),
     TIPO_GESTAO: TipoAnalise(TIPO_GESTAO, gestao_areia.validar, gestao_areia.calcular, base=True),
     TIPO_DIAGNOSTICO: TipoAnalise(TIPO_DIAGNOSTICO, choke_diagnostico.validar, choke_diagnostico.calcular),
+    TIPO_CFD: TipoAnalise(TIPO_CFD, caso_cfd.validar, cfd_dominio.calcular, bases=(TIPO_ROTA, TIPO_RISER, TIPO_EROSAO)),
 }
 
 
@@ -265,16 +273,22 @@ def caso_da_base(analise: Analise, calculos: dict[str, Calculo], por_id: dict[st
     """O Caso da análise de erosão de que um tipo com `base` depende, como ela foi CALCULADA. Recusa (ErroEntrada)
     a falta de base, mais de uma dependência, a base que não é de erosão e a base que não está calculada — a conta
     de cima tem de valer antes da de baixo (a janela principal a refaz primeiro, no Recalcular)."""
+    return copy.deepcopy(_calculo_da_base(analise, (TIPO_EROSAO,), "erro.base.tipo", calculos, por_id).objeto)
+
+
+def _calculo_da_base(analise: Analise, tipos: tuple[str, ...], erro_tipo: str, calculos: dict[str, Calculo],
+                     por_id: dict[str, Analise]) -> Calculo:
+    """O cálculo da única análise de cima, que tem de ser de um dos `tipos` (senão, `erro_tipo`) e estar calculada."""
     if not analise.depende_de:
         raise ErroEntrada("erro.base.sem_base")
     if len(analise.depende_de) != 1:
         raise ErroEntrada("erro.base.uma_so", n=len(analise.depende_de))
     base = por_id.get(analise.depende_de[0])
-    if base is None or base.tipo != TIPO_EROSAO:
-        raise ErroEntrada("erro.base.tipo")
+    if base is None or base.tipo not in tipos:
+        raise ErroEntrada(erro_tipo)
     if estado(base, calculos, por_id) != CALCULADA:
         raise ErroEntrada("erro.base.nao_calculada")
-    return copy.deepcopy(calculos[base.id].objeto)
+    return calculos[base.id]
 
 
 def ensaio_do_material(analise: Analise, calculos: dict[str, Calculo],
@@ -345,6 +359,9 @@ def calcular(analise: Analise, versao: int, calculos: dict[str, Calculo],
     try:
         if tipo.base:
             resultado = tipo.calcular(objeto, caso_da_base(analise, calculos, por_id or {}))
+        elif tipo.bases:
+            de_cima = _calculo_da_base(analise, tipo.bases, "erro.cfd.base_tipo", calculos, por_id or {})
+            resultado = tipo.calcular(objeto, de_cima.objeto, de_cima.resultado)
         elif isinstance(objeto, Caso) and objeto.usa_ensaio:
             objeto, resultado = _erosao_com_ensaio(objeto, analise, calculos, por_id or {})
         else:

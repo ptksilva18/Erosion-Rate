@@ -102,7 +102,7 @@ class Fundo:
 
 @dataclass
 class Cena3D:
-    tipo: str                         # "rota" ou "riser"
+    tipo: str                         # "rota", "riser", "choke" ou "cfd"
     diametro: float | None            # o diâmetro do tubo desenhado [m]; None = só a linha de centro
     pecas: list[Peca3D] = field(default_factory=list)
     linhas: list[Linha3D] = field(default_factory=list)
@@ -136,7 +136,7 @@ def _extensao(caixa: tuple[Ponto3, Ponto3], reserva: float) -> float:
     return diagonal if diagonal > 0.0 else reserva
 
 
-def _por_eixos(cena: Cena3D, reserva: float) -> None:
+def por_eixos(cena: Cena3D, reserva: float) -> None:
     """Os eixos de referência num canto da caixa, recuados de FRACAO_EIXOS·extensão em x e em y."""
     caixa = cena.caixa()
     comprimento = FRACAO_EIXOS * _extensao(caixa, reserva)
@@ -146,7 +146,7 @@ def _por_eixos(cena: Cena3D, reserva: float) -> None:
         cena.rotulos.append(Rotulo3D(m.soma(origem, m.vezes(comprimento, direcao)), chave))
 
 
-def _linhas_por_item(pontos: list[Ponto3], itens_trecho: list[int | None]) -> list[Linha3D]:
+def linhas_por_item(pontos: list[Ponto3], itens_trecho: list[int | None]) -> list[Linha3D]:
     """A linha de centro de um tubo varrido em pedaços de um item só (o ponto de troca entra nos dois)."""
     saida: list[Linha3D] = []
     inicio = 0
@@ -157,8 +157,8 @@ def _linhas_por_item(pontos: list[Ponto3], itens_trecho: list[int | None]) -> li
     return saida
 
 
-def _varrer(cena: Cena3D, pontos: list[Ponto3], itens_trecho: list[int | None], tipos: list[str],
-            raio: float) -> None:
+def varrer(cena: Cena3D, pontos: list[Ponto3], itens_trecho: list[int | None], tipos: list[str],
+           raio: float) -> None:
     """O tubo pelos pontos (um item e um tipo por trecho), cortado onde a deflexão passa de LIMITE_MITRA_GRAUS:
     ali a junta redonda (a esfera de raio r, com o item do trecho que chega)."""
     inicio = 0
@@ -211,7 +211,8 @@ def arco(p: Ponto3, w_a: Ponto3, w_b: Ponto3, raio_curva: float, tangente: float
     return pontos
 
 
-def _colar(cena: Cena3D, p: Ponto3, w: Ponto3, d: float, item: int) -> None:
+def colar(cena: Cena3D, p: Ponto3, w: Ponto3, d: float, item: int) -> None:
+    """A marca de uma solda ou de uma sonda no ponto p de um tubo de direção w (o docstring do módulo)."""
     meio = COLAR_D * d / 2.0
     raio = FATOR_COLAR * d / 2.0
     a, b = m.soma(p, m.vezes(-meio, w)), m.soma(p, m.vezes(meio, w))
@@ -239,7 +240,7 @@ def cena_rota(rota: Rota, d: float | None, d2: float | None = None) -> Cena3D:
         for numero in range(1, n):
             cena.linhas.append(Linha3D((p[numero - 1], p[numero]), indice_trecho[numero]))
         cena.notas.append(("des3d.nota.sem_d", ()))
-        _por_eixos(cena, max(comprimentos(rota)))
+        por_eixos(cena, max(comprimentos(rota)))
         return cena
     raio = d / 2.0
     tangentes, nao_cabem = tangentes_das_curvas(rota, d)
@@ -250,8 +251,8 @@ def cena_rota(rota: Rota, d: float | None, d2: float | None = None) -> Cena3D:
 
     def fechar() -> None:
         if len(corrida) >= 2:
-            _varrer(cena, corrida, itens_corrida, tipos, raio)
-            cena.linhas.extend(_linhas_por_item(corrida, itens_corrida))
+            varrer(cena, corrida, itens_corrida, tipos, raio)
+            cena.linhas.extend(linhas_por_item(corrida, itens_corrida))
 
     for numero in range(1, n):          # o trecho do nó `numero` ao seguinte
         direcao = w[numero - 1]
@@ -280,18 +281,18 @@ def cena_rota(rota: Rota, d: float | None, d2: float | None = None) -> Cena3D:
                                Peca3D(TAMPA, item, m.disco(ponta, direcao, raio))]
             corrida, itens_corrida, tipos = [p[seguinte - 1]], [], []
         elif no.componente:             # a solda e a sonda num nó reto
-            _colar(cena, p[seguinte - 1], direcao, d, indice_no[seguinte])
+            colar(cena, p[seguinte - 1], direcao, d, indice_no[seguinte])
     fechar()
     primeiro, ultimo = rota.nos[0], rota.nos[-1]
     if primeiro.componente:             # só solda ou sonda (a validação da rota)
-        _colar(cena, p[0], w[0], d, indice_no[1])
+        colar(cena, p[0], w[0], d, indice_no[1])
     if ultimo.componente == "reducao":
         if d2 is None:
             raise ValueError("a redução precisa do D2")
         ponta = m.soma(p[-1], m.vezes(REDUCAO_D * d, w[-1]))
         cena.pecas.append(Peca3D(REDUCAO, indice_no[n], m.tronco(p[-1], ponta, raio, d2 / 2.0)))
     elif ultimo.componente:
-        _colar(cena, p[-1], w[-1], d, indice_no[n])
+        colar(cena, p[-1], w[-1], d, indice_no[n])
     cena.notas.append(("des3d.nota.escala", ()))
     if any(no.componente == "curva" for no in rota.nos):
         cena.notas.append(("des3d.nota.rota_curvas", (("passo", PASSO_ARCO_GRAUS),)))
@@ -299,7 +300,7 @@ def cena_rota(rota: Rota, d: float | None, d2: float | None = None) -> Cena3D:
         cena.notas.append(("des3d.nota.nao_cabem", (("nos", ", ".join(str(k) for k in nao_cabem)),)))
     if any(no.componente and no.componente != "curva" for no in rota.nos):
         cena.notas.append(("des3d.nota.marcas", ()))
-    _por_eixos(cena, max(comprimentos(rota)))
+    por_eixos(cena, max(comprimentos(rota)))
     return cena
 
 
@@ -316,11 +317,11 @@ def cena_riser(perfil: Perfil, diametro: float | None) -> Cena3D:
     p = [(q.x, q.y, q.z) for q in perfil.pontos]
     itens_trecho: list[int | None] = list(range(1, len(p)))
     if diametro is None:
-        cena.linhas.extend(_linhas_por_item(p, itens_trecho))
+        cena.linhas.extend(linhas_por_item(p, itens_trecho))
         cena.notas.append(("des3d.nota.sem_d", ()))
     else:
-        _varrer(cena, p, itens_trecho, [TUBO] * len(itens_trecho), diametro / 2.0)
-        cena.linhas.extend(_linhas_por_item(p, itens_trecho))
+        varrer(cena, p, itens_trecho, [TUBO] * len(itens_trecho), diametro / 2.0)
+        cena.linhas.extend(linhas_por_item(p, itens_trecho))
         cena.notas.append(("des3d.nota.escala", ()))
     catenaria = perfil.catenaria
     menor = perfil.menor_raio
@@ -341,5 +342,5 @@ def cena_riser(perfil: Perfil, diametro: float | None) -> Cena3D:
         sobra = FRACAO_FUNDO * _extensao(caixa, reserva)
         cena.fundo = Fundo(0.0, caixa[0][0] - sobra, caixa[1][0] + sobra, caixa[0][1] - sobra, caixa[1][1] + sobra)
         cena.notas.append(("des3d.nota.riser_fundo", ()))
-    _por_eixos(cena, reserva)
+    por_eixos(cena, reserva)
     return cena
