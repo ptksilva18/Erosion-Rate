@@ -22,6 +22,7 @@ from gui.widgets.formatacao import textos_avisos
 from gui.widgets.mensagens import COLUNAS_CURTAS, PainelMensagens
 from gui.widgets.textos import NomeAnalise, chave, lista
 from idiomas import Tradutor, traduzir
+from tests.unit.test_janela_rota import _abrir_rota, no
 
 GALERIA = Caso(componente="choke_galeria")  # o caso do print do dono: a área da galeria A_g saiu «0....»
 RECUO = 12  # o recuo do texto, de cada lado, no estilo que imita o Windows
@@ -49,6 +50,8 @@ def _cabe(tabela: QTableView, linha: int, coluna: int) -> tuple[bool, str]:
     opcao = QStyleOptionViewItem()
     opcao.initFrom(tabela)
     opcao.font = tabela.font()
+    icone = tabela.style().pixelMetric(QStyle.PixelMetric.PM_SmallIconSize, None, tabela)   # o que a tabela dá ao delegado
+    opcao.decorationSize = QSize(icone, icone)   # sem ele o ícone mede zero, e o texto parece ter o lugar dele (BUGS.md §40)
     tabela.itemDelegateForIndex(indice).initStyleOption(opcao, indice)
     celula = tabela.visualRect(indice)  # a largura da coluna menos a linha da grade: o retângulo que o Qt pinta
     assert celula.width() == tabela.columnWidth(coluna) - (1 if tabela.showGrid() else 0)
@@ -242,6 +245,31 @@ def test_legenda_do_model_nao_corta(janela_principal, qapp, estilo):
         j.definir_idioma(lingua)
         qapp.processEvents()
         assert [legenda.item(i, 1).text() for i in range(legenda.rowCount())] == [repr(x.valor) for x in itens]
+        for linha in range(legenda.rowCount()):
+            for coluna in (0, 1):
+                cabe, medida = _cabe(legenda, linha, coluna)
+                assert cabe, f"{lingua} {estilo}: {medida}"
+
+
+@pytest.mark.parametrize("estilo", _estilos())
+def test_legenda_com_as_cores_nao_corta(janela_principal, qapp, estilo):
+    """«Nó 4 — Junta soldada — … — Perda de espessura anual …» sem o fim (BUGS.md §40): o quadradinho da cor de cada
+    componente ocupa lugar na célula, e a coluna tem de contar com ele. A rota calculada, nas três línguas."""
+    j = janela_principal
+    guardar: list = []
+    _aplicar(j.vista_modelo.legenda, estilo, guardar)
+    _nova_erosao(j, qapp, Caso(componente="curva", carga_areia=2.0))
+    dialogo = _abrir_rota(j, qapp)
+    dialogo.nos.definir([no(0.0, 0.0, 0.0), no(5.0, 0.0, 0.0, "solda_jusante"), no(9.0, 0.0, 0.0, "sonda"), no(12.0, 0.0, 0.0)])
+    dialogo.botao_calcular.click()
+    dialogo.accept()
+    qapp.processEvents()
+    j.abas_centrais.setCurrentIndex(0)
+    legenda = j.vista_modelo.legenda
+    for lingua in ("pt", "es", "en"):
+        j.definir_idioma(lingua)
+        qapp.processEvents()
+        assert sum(not legenda.item(i, 0).icon().isNull() for i in range(legenda.rowCount())) == 5   # 3 trechos e 2 nós
         for linha in range(legenda.rowCount()):
             for coluna in (0, 1):
                 cabe, medida = _cabe(legenda, linha, coluna)

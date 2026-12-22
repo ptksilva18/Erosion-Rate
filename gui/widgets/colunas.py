@@ -13,12 +13,13 @@ O conserto não depende de qual das duas pesou no Windows:
 - `largura_celula` mede o texto com a fonte da célula e soma o recuo que o PRÓPRIO estilo usa ao desenhar (o
   retângulo do texto, `SE_ItemViewItemText`), as margens do texto e a linha da grade. Fica sempre a maior entre essa
   conta e a dica do Qt.
+O quadradinho da cor na legenda da aba Model também ocupa lugar: as duas contas o incluem (BUGS.md §40).
 """
 from __future__ import annotations
 
 from math import ceil
 
-from PyQt6.QtCore import QModelIndex, QRect
+from PyQt6.QtCore import QModelIndex, QRect, QSize
 from PyQt6.QtGui import QFontMetricsF
 from PyQt6.QtWidgets import QStyle, QStyledItemDelegate, QStyleOptionViewItem, QTableView
 
@@ -43,6 +44,14 @@ def sem_quebra(tabela: QTableView, colunas: range | tuple[int, ...]) -> Delegado
     return delegado
 
 
+def _tamanho_do_icone(tabela: QTableView) -> QSize:
+    """O tamanho que a tabela dá ao ícone de uma célula: o dela, ou o ícone pequeno do estilo."""
+    if tabela.iconSize().isValid():
+        return tabela.iconSize()
+    lado = tabela.style().pixelMetric(QStyle.PixelMetric.PM_SmallIconSize, None, tabela)
+    return QSize(lado, lado)
+
+
 def largura_celula(tabela: QTableView, linha: int, coluna: int) -> int:
     """A largura que a coluna precisa para a célula aparecer inteira, desenhada pelo estilo da tabela."""
     indice = tabela.model().index(linha, coluna)
@@ -52,6 +61,7 @@ def largura_celula(tabela: QTableView, linha: int, coluna: int) -> int:
     opcao = QStyleOptionViewItem()
     opcao.initFrom(tabela)
     opcao.font = tabela.font()  # como a tabela faz antes de pedir ao delegado (a fonte do item, se houver, vence)
+    opcao.decorationSize = _tamanho_do_icone(tabela)  # idem: sem ele, um ícone mede zero e o texto perde o lugar dele
     delegado.initStyleOption(opcao, indice)
     dica = delegado.sizeHint(opcao, indice).width()
     estilo = tabela.style()
