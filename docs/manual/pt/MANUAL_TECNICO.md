@@ -1,6 +1,6 @@
 # Erosion Rate — Manual técnico
 
-Edição 6 — 2026-12-22
+Edição 7 — 2026-12-22
 
 ## Sumário
 
@@ -29,6 +29,7 @@ Edição 6 — 2026-12-22
 - [21 Leituras da DNV-RP-O501](#21-leituras-da-dnv-rp-o501)
 - [22 Limitações](#22-limitações)
 - [23 Preparação do CFD](#23-preparação-do-cfd)
+- [24 Malha do CFD](#24-malha-do-cfd)
 - [Anexo A (informativo) Matriz de rastreio](#anexo-a-informativo-matriz-de-rastreio)
 - [Bibliografia](#bibliografia)
 
@@ -39,12 +40,15 @@ em componentes de tubulação segundo a DNV-RP-O501. Ele é mantido no mesmo rep
 commit de documentação que muda uma conta ou um método. O manual do usuário diz o que a tela mostra; este diz como
 cada número é calculado.
 
-Esta 6.ª edição cancela e substitui a 5.ª edição (2026-12-22). A organização é a mesma, no estilo das Diretivas
+Esta 7.ª edição cancela e substitui a 6.ª edição (2026-12-22). A organização é a mesma, no estilo das Diretivas
 ISO/IEC, Parte 2 (D-2026-12-20-1). As mudanças em relação à edição anterior são:
 
-- a preparação do CFD (Seção 23): a ordem dos pontos quentes e o lugar esperado do impacto (ver 23.1), a linha de centro
-  exata (ver 23.2), os comprimentos antes e depois do alvo (ver 23.3) e as regras do corte (ver 23.4);
-- as funções e as réguas dela no Anexo A, e três referências na Bibliografia.
+- a malha do CFD (Seção 24): a altura da primeira célula (ver 24.1), a seção (ver 24.2), os tamanhos ao longo da linha (ver
+  24.3), a parede com os cantos e o cordão da solda (ver 24.4), o tê (ver 24.5), a conferência (ver 24.6) e o que se grava no
+  disco (ver 24.7);
+- na preparação do CFD, o alvo de uma solda, que passa a ser o cordão com um trecho de tubo (ver 23.1), e o comprimento da perna
+  cega do tê, que passa a ser uma entrada (ver 23.2);
+- as funções e as réguas da malha no Anexo A, e três referências na Bibliografia.
 
 O Erosion Rate é um projeto independente; não é afiliado à DNV nem à API, nem endossado por elas.
 
@@ -94,12 +98,12 @@ com a seção e o número da equação na norma, o módulo do código que o calc
 à erosão, os materiais e os agentes, o fator de geometria, o escoamento, a areia, a faixa de aplicação, os modelos dos
 componentes (DNV-RP-O501, 4.5 a 4.12), a areia aceitável e a gestão de areia, a abertura mínima de choke e o
 diagnóstico de falha dele e os parâmetros de erosão por ensaio; e os métodos
-que não vêm da norma: a rota, o riser flexível, a cadeia das análises, os gráficos de caso, os desenhos, a vista 3D e a
-preparação do CFD. A Seção 20 compara o programa com os casos de validação da norma, e a Seção 22 diz o que o programa não
+que não vêm da norma: a rota, o riser flexível, a cadeia das análises, os gráficos de caso, os desenhos, a vista 3D, a
+preparação do CFD e a malha dele. A Seção 20 compara o programa com os casos de validação da norma, e a Seção 22 diz o que o programa não
 faz.
 
 O manual não descreve o uso da tela (é o manual do usuário). Da erosão por CFD (DNV-RP-O501, Apêndice C), ele descreve o que
-já existe, a escolha do ponto e o corte da geometria (Seção 23); o resto vem com as próximas etapas.
+já existe, a escolha do ponto e o corte da geometria (Seção 23) e a malha (Seção 24); o resto vem com as próximas etapas.
 
 ## 2 Referências normativas
 
@@ -1242,8 +1246,9 @@ com o produto exato do $C_{unit}$, e não com o arredondado (ver 20.3).
 - Não considera corrosão combinada, erosão por gotas, cavitação nem a corrosão acelerada pelo escoamento (a norma
   trata só a erosão pura, DNV-RP-O501, 4.2).
 - Não muda a geometria com a erosão: a vida usa a geometria inicial o tempo todo.
-- Não calcula ainda a erosão em detalhe (CFD, DNV-RP-O501, Apêndice C): o programa escolhe o ponto e corta a geometria
-  (Seção 23); a malha, o escoamento, a areia e a erosão vêm nas próximas etapas.
+- Não calcula ainda a erosão em detalhe (CFD, DNV-RP-O501, Apêndice C): o programa escolhe o ponto, corta a geometria
+  (Seção 23) e faz a malha (Seção 24); o escoamento, a areia e a erosão vêm nas próximas etapas.
+- Não faz a malha de um corte com uma sonda, de que não tem as medidas, nem a das ondas da carcaça de um duto flexível (Seção 24).
 - Não confere os números de um material do usuário (Seção 7) contra uma medição: não sabe o ângulo nem a areia do ensaio de
   onde vieram, e avisa em vez de corrigir.
 - Não calcula o nível de risco (ver 10.2) nem a probabilidade de uma causa de falha de choke (ver 13.2): os dois dependem
@@ -1251,7 +1256,7 @@ com o produto exato do $C_{unit}$, e não com o arredondado (ver 20.3).
 
 ## 23 Preparação do CFD
 
-Referência: DNV-RP-O501, Apêndice C; D-2026-12-22-3 (a confirmar pelo dono).
+Referência: DNV-RP-O501, Apêndice C; D-2026-12-22-3 e D-2026-12-22-4 (a segunda, a confirmar pelo dono).
 
 A conta de erosão em detalhe, pela dinâmica dos fluidos computacional (CFD), vem em etapas. Esta seção é a da primeira: da
 análise base calculada (uma rota, um riser ou um componente) ao pedaço de geometria que se vai simular. Ela não tem física
@@ -1279,8 +1284,8 @@ Com $\delta < \alpha$, a partícula que segue reta passa da curva e bate no tubo
 aviso `aviso.cfd.alem_da_curva`. No tê cego, é o fundo, na direção do tronco; na redução, o cone, em volta; na solda e na
 sonda, o ponto delas; no trecho reto, a parede em volta; num ponto de riser, a parede de fora, no próprio ponto.
 
-**A região do alvo** é a do componente: o arco da curva, a boca do tê, o cone; a solda e a sonda são um ponto da linha. O trecho
-reto não tem um lugar pior que o outro: o alvo são 10 diâmetros no meio dele. Num ponto de riser, é o arco debaixo da maior corda
+**A região do alvo** é a do componente: o arco da curva, a boca do tê, o cone; numa solda, o cordão (ver 24.4) e $1\,D$ de tubo
+depois dele, sem entrar no componente seguinte; a sonda é um ponto da linha. O trecho reto não tem um lugar pior que o outro: o alvo são 10 diâmetros no meio dele. Num ponto de riser, é o arco debaixo da maior corda
 reta que cabe no furo, o trecho em que uma partícula vinda reta ainda pode bater na parede de fora:
 
 $$L_{alvo} = 2R_c\,\theta,\qquad \cos\theta = \frac{R_c - D/2}{R_c + D/2},\qquad
@@ -1377,8 +1382,179 @@ reto do mesmo diâmetro, na direção da ponta, com aviso. O riser é curvo o te
 ele, e o comprimento a montante pedido continua inteiro na curva real. O componente a montante mais perto que ficou de fora sai com a
 distância dele à entrada; a menos de $L_h$, vai com o aviso `aviso.cfd.fora_perto`, que diz o comprimento que o traz para dentro.
 
-**O que a análise não tem**, e que a malha vai pedir: o comprimento da perna cega do tê, a largura e a altura do cordão de solda e a
-forma da sonda.
+**O que a análise de erosão não tem** é uma entrada da preparação: o comprimento da perna cega do tê, contado da boca do ramal,
+$1\,D$ no início; e, do cordão da solda, a altura ou o ângulo que a conta da base não usa (ver 24.4). As medidas da sonda ainda
+não se pedem.
+
+## 24 Malha do CFD
+
+Referência: DNV-RP-O501, Apêndice C, C.6 e C.10; D-2026-12-22-4 (a confirmar pelo dono).
+
+A malha é estruturada, só de hexaedros: uma mesma seção, levada pela linha de centro exata de 23.2 em estações. O programa calcula o
+lugar de cada ponto. O gerador de blocos do solver só monta as células, a partir de um desenho de referência com as mesmas ligações e
+arestas retas; depois o programa põe cada ponto no lugar dele. Assim a parede fica na superfície exata (o cilindro, o toro, o cone,
+o arco do cordão), o que as arestas em arco do gerador não dão no meio de uma face curva nos dois sentidos. Código:
+`core/cfd/projeto_malha.py`, que chama os outros módulos de `core/cfd/`.
+
+A sonda não tem malha: a análise não tem as medidas dela, e tirá-la do corte seria simular outra geometria. Os valores iniciais
+das entradas não são valores da norma, que pede o estudo com malhas diferentes (DNV-RP-O501, C.6): todos se editam.
+
+### 24.1 Altura da primeira célula
+
+Código: `core/cfd/camada_limite.py`.
+
+O $y^+$ pedido é o do centro da primeira célula, a meia altura $h_1$ dela, com o atrito do escoamento desenvolvido num tubo liso:
+
+$$y^+ = \frac{h_1}{2}\,\frac{\rho_m\,u_\tau}{\mu_m},\qquad u_\tau = U\sqrt{\lambda/8}, \tag{24.1}$$
+
+com $U$ a velocidade no diâmetro mais estreito da região do alvo, o meio de um cordão de solda incluído. A mesma altura vale na
+malha toda. O fator de atrito $\lambda$, o de Darcy, é o de McKeon, Zagarola e Smits [7] para
+$10\cdot10^3 \le Re \le 30\cdot10^6$, resolvido por iteração,
+
+$$\frac{1}{\sqrt\lambda} = 1.920\,\log_{10}\!\big(Re\sqrt\lambda\big) - 0.475 - \frac{7.04}{\big(Re\sqrt\lambda\big)^{0.55}}, \tag{24.2}$$
+
+e o de Blasius [8] para $4000 \le Re < 10\cdot10^3$:
+
+$$\lambda = 0.3164\,Re^{-1/4}. \tag{24.3}$$
+
+Abaixo de $Re = 4000$ o $y^+$ não diz a altura, e ela tem de ser informada. É uma estimativa: numa curva o atrito varia em volta do
+tubo, e o $y^+$ de verdade só sai da simulação.
+
+**A faixa do $y^+$.** A lei de parede supõe o centro da célula na região logarítmica: $y^+ \ge 30$ (Pope [9], capítulo 7) e
+$y^+ \le 0.12\,R^+$, com $R^+ = \rho_m u_\tau D/(2\mu_m)$ [7]. Fora dela, sai um aviso. O valor inicial é 50.
+
+**O grão.** Uma primeira célula da mesma ordem de grandeza do grão dá resultado não físico (DNV-RP-O501, C.6). A norma não diz
+quanto é «a mesma ordem»: aqui é a razão entre os dois menor que 10, para cima ou para baixo. O aviso diz os $y^+$ que tiram a célula
+dessa faixa, quando a região logarítmica os comporta.
+
+### 24.2 Seção
+
+Código: `core/cfd/secao_malha.py`, `varredura.py`.
+
+A seção é a malha em «O»: da parede para o eixo, as camadas, a transição e o núcleo. Todas têm o mesmo número de faces em volta,
+
+$$n_{volta} = 8\left\lceil\frac{\pi}{8\,t_{alvo}}\right\rceil, \tag{24.4}$$
+
+com $t_{alvo}$ o tamanho pedido na parede do alvo, em diâmetros. O valor inicial, 0.033, põe três faces no disco de $0.1\,D$ em que se
+tira a média da erosão no ponto quente (DNV-RP-O501, C.10).
+
+- **As camadas** são anéis paralelos à parede, e as linhas da malha são perpendiculares a ela. A célula $k$ tem a altura $h_1 g^{k-1}$,
+  com $g$ a razão de crescimento. Sem número pedido, elas param quando a célula chega ao tamanho das do núcleo, ou à espessura máxima:
+  metade do menor raio, e o que cabe nos cantos da parede (ver 24.4) e num tê (ver 24.5).
+- **O núcleo** é um quadrado de lados em arco, com $n_{volta}/4$ células de cada lado. O canto dele fica a 0.6 do raio de dentro das
+  camadas, e cada lado é um arco de 30°: os três blocos que se encontram no canto fazem 120° entre si.
+- **A transição** leva o último anel ao núcleo, com as células que faltam para a altura não crescer mais que $g$ de uma à outra.
+
+A seção é simétrica em relação a dois diâmetros e às duas diagonais. Ela é orientada pelo plano da curva do alvo ou, com um tê no
+corte, pelo do tê: uma malha que não é simétrica pode desviar o escoamento (DNV-RP-O501, C.6). As direções dela andam pela linha sem
+girar em volta da tangente (o transporte paralelo), exato em cada peça plana. As curvas que ficam noutro plano dão um aviso, com o
+ângulo.
+
+Num duto flexível, a malha é a de um furo liso de diâmetro $D$: as ondas da carcaça não estão nela, com aviso.
+
+### 24.3 Tamanhos ao longo da linha
+
+Código: `core/cfd/estacoes.py`, `projeto_malha.py`.
+
+O alvo, com uma margem dos dois lados, cada componente e o tubo reto têm, cada um, um tamanho de célula $h_i$ numa faixa da linha.
+Entre as faixas o tamanho cresce com a distância:
+
+$$h(s) = \min_i\big[h_i + \ln(g)\,d_i(s)\big],\qquad I = \int\frac{ds}{h(s)}, \tag{24.5}$$
+
+com $d_i(s)$ a distância de $s$ à faixa $i$. $I$ conta as células, e as estações ficam a passos iguais dele, no máximo 1. Onde $h$
+cresce com a inclinação $\ln g$, um passo $\Delta I$ faz cada célula $g^{\Delta I} \le g$ vezes a anterior. $h$ é linear por partes, e a
+integral e a inversa dela são exatas.
+
+Nenhuma célula mede na parede mais que $950\,h_1$: o verificador reprova uma razão de aspecto acima de 1000, e a norma avisa contra
+ela (DNV-RP-O501, C.6). Quando o limite encurta o tamanho pedido, sai um aviso. Em volta do tubo o número de faces é um só, e acima do
+mesmo limite o aviso manda mudar as entradas.
+
+### 24.4 Parede, cantos e cordão da solda
+
+Código: `core/cfd/parede.py`, `cordao.py`, `malha_tubo.py`.
+
+**O cordão** dá a volta no tubo por dentro. A análise de erosão tem a altura $h$ dele (na conta do lado a jusante) e o ângulo
+$\alpha$ (na da face), e nenhum dos dois diz a forma. O perfil é o arco de círculo que sobe da parede com o ângulo $\alpha$ nos
+dois pés e tem a altura $h$ no meio. O raio do arco e a largura do cordão ao longo do tubo são
+
+$$\rho_c = \frac{h}{1 - \cos\alpha},\qquad b = 2\rho_c\sin\alpha = \frac{2h}{\tan(\alpha/2)}. \tag{24.6}$$
+
+Ao longo dele vão pelo menos 12 células iguais.
+
+**Num cone e num cordão**, as linhas das camadas seguem a normal da parede, e não a perpendicular ao eixo. Num canto, a linha vai do
+canto ao cruzamento das paralelas das duas paredes: entre duas retas que mudam de direção de $\gamma$, à profundidade $e$, ela anda
+$e\tan(\gamma/2)$ para cada lado. O desvio se desfaz em 3 vezes ele mesmo ao longo da parede, e as camadas não passam da espessura em
+que os desvios de dois cantos seguidos ainda cabem entre eles.
+
+### 24.5 Tê
+
+Código: `core/cfd/esquadria.py`, `pernas.py`, `topologia.py`.
+
+O tronco, o ramal e a perna cega são três tubos da mesma seção, cortados em meia-esquadria pelos três planos em que os cilindros se
+encontram. Eles passam todos pelo diâmetro perpendicular ao plano do tê, no cruzamento dos eixos. À distância $x$ desse diâmetro, com
+$\delta$ a mudança de direção e $t = \tan(\delta/2)$, o ponto fica no eixo de cada tubo a
+
+$$z_{tronco} = -t\,x,\qquad z_{ramal} = t\,x\ \text{ou}\ x/t,\qquad z_{cega} = x/t, \tag{24.7}$$
+
+do lado do ramal (o ramal tem $t\,x$ a montante e $x/t$ a jusante), e a 0 no tronco e na perna cega do outro lado. Em $x = D/2$ são os
+cantos da boca da Eq. (23.3). As estações passam de planas a esse corte numa zona que vai do cruzamento ao canto da boca e mais
+$1\,D$, ou menos, se outro componente estiver perto. Nas camadas a linha continua perpendicular à parede e só se inclina junto do
+corte.
+
+O fundo da perna cega é um plano, com a primeira célula de altura no máximo $h_1$. A parede do alvo de um tê é a dos três tubos
+nessas zonas, com o fundo.
+
+**Os limites**: $45° \le \delta \le 135°$, porque a não ortogonalidade no corte fica perto de $90° - \delta/2$ e, para o outro
+lado, de $\delta/2$; e dois tês do mesmo corte com os ramais a um múltiplo de 90° um do outro em volta do tubo, porque a dobra de cada
+um tem de ser uma linha da malha. Fora deles não há malha, com o motivo.
+
+### 24.6 Conferência da malha
+
+Código: `core/cfd/qualidade.py`, `referencia.py`, `execucao/gerar_malha.py`.
+
+Antes de aceitar a malha, o programa lê o relatório do verificador do solver e confere:
+
+- o verificador a aprova;
+- a não ortogonalidade máxima não passa de 70°, a razão de aspecto não passa de 1000 e a distorção não passa de 4: são os limites do
+  próprio verificador, que entre 70° e 90° só conta as faces;
+- as células, os pontos, as faces de cada parede e o volume são os que o programa calculou; o volume, com folga relativa de
+  $10^{-9}$.
+
+**A razão entre células vizinhas** ao longo do tubo não passa de $g$ onde a parede é lisa. No começo de uma curva, o lado da célula na
+parede de dentro passa de uma vez a $1 - D/(2R_c)$ do da linha de centro; num canto da parede, a linha anda para o lado. A razão
+no lugar fica então maior que a pedida, e a Tabela 5 dá a maior de cada geometria.
+
+Tabela 5 — A maior razão entre duas células vizinhas ao longo do tubo, com $g = 1.2$ e as entradas iniciais
+
+| geometria (D = 0.0978 m, gás a 29.3 m/s) | maior razão | onde |
+|---|---|---|
+| tubo reto | 1.20 | nas passagens de tamanho |
+| curva de 5 D | 1.20 | nas passagens de tamanho |
+| curva de 1.5 D | 1.51 | no começo da curva, por dentro |
+| curva de 0.8 D | 2.72 | no começo da curva, por dentro |
+| redução a 30° | 1.47 | no canto do cone |
+| redução a 60° | 1.81 | no canto do cone |
+| cordão de 3 mm a 60° | 1.67 | no pé do cordão |
+| tê de 90°, perna cega de 1 D | 1.20 | nas passagens de tamanho |
+| tê de 45°, perna cega de 1 D | 1.20 | nas passagens de tamanho |
+| tê de 90°, perna cega de 0.2 D | 2.18 | na perna cega |
+
+**A memória** que a tela mostra é uma estimativa: 1 kB (1000 bytes) por célula para gerar a malha e 2 kB para simular o escoamento. As
+medidas, com malhas de 0.23, 0.56 e 2.12 milhões de células, foram de 862 a 975 bytes e de 1565 a 1942 bytes. O programa não limita o tamanho da
+malha pelo computador; só recusa a malha que passa dos índices de 32 bits, quando o solver instalado é o de 32 bits.
+
+### 24.7 Malha no disco
+
+Código: `execucao/pastas.py`, `estado.py`, `ambiente.py`, `processo.py`, `core/cfd/caso_disco.py`.
+
+A pasta de um caso tem os dicionários do solver, a malha, o que cada utilitário escreveu e o `caso.json`, o registro do programa: a
+versão do solver, a qualidade medida e a impressão digital da malha (SHA-256 de tudo o que decide o lugar dos pontos). É a impressão
+que diz se a malha no disco é a das entradas de agora. O projeto guarda só o caminho da pasta, relativo ao arquivo dele quando ela está
+debaixo da mesma pasta.
+
+A malha nova se faz numa pasta ao lado e só toma o lugar da anterior depois de conferida. O programa só escreve numa pasta nova, vazia
+ou dele, e não apaga uma que tenha arquivos de outra origem. O solver é um processo à parte, sem terminal, com um ambiente montado
+pelo programa: nenhuma variável de outra instalação passa.
 
 ## Anexo A (informativo) Matriz de rastreio
 
@@ -1528,6 +1704,19 @@ Tabela A.3 — Os métodos que não vêm da norma: a função e a régua
 | tempo para a areia alcançar o escoamento | `core.cfd.comprimentos.tempo_relaxacao` | `tests/unit/test_cfd_comprimentos.py::test_o_tempo_de_relaxacao_contra_a_integracao` |
 | comprimentos a montante e a jusante | `core.cfd.comprimentos.calcular` | `tests/unit/test_cfd_comprimentos.py::test_o_gas_a_mao` |
 | corte sem componente pela metade | `core.cfd.recorte.recortar` | `tests/unit/test_cfd_dominio.py::test_o_corte_nunca_passa_no_meio_de_um_componente` |
+| fator de atrito do tubo liso | `core.cfd.camada_limite.fator_atrito` | `tests/unit/test_cfd_camada_limite.py::test_o_fator_de_atrito_do_tubo_liso` |
+| altura da primeira célula pelo y⁺ | `core.cfd.camada_limite.primeira_celula` | `tests/unit/test_cfd_camada_limite.py::test_a_altura_que_da_o_y_mais_pedido` |
+| seção da malha em «O» | `core.cfd.secao_malha.dimensionar` | `tests/unit/test_cfd_secao.py::test_o_tamanho_nao_salta_da_parede_ao_nucleo` |
+| seção levada sem torcer | `core.cfd.varredura.orientar` | `tests/unit/test_cfd_varredura.py::test_o_triedro_e_perpendicular_e_nao_torce` |
+| estações ao longo da linha | `core.cfd.estacoes.distribuir` | `tests/unit/test_cfd_estacoes.py::test_as_estacoes_contam_a_integral` |
+| cordão da solda em arco | `core.cfd.cordao.Cordao` | `tests/unit/test_cfd_parede.py::test_o_cordao_e_um_arco_de_circulo` |
+| camadas paralelas à parede | `core.cfd.parede.juntar` | `tests/unit/test_cfd_parede.py::test_a_borda_das_camadas_fica_a_mesma_distancia_da_parede` |
+| meia-esquadria do tê | `core.cfd.esquadria.do_te` | `tests/unit/test_cfd_malha.py::test_o_volume_do_te` |
+| malha do domínio | `core.cfd.projeto_malha.dimensionar` | `tests/unit/test_cfd_malha.py::test_a_malha_e_fechada_e_boa` |
+| razão entre células vizinhas | `core.cfd.projeto_malha.dimensionar` | `tests/unit/test_cfd_malha.py::test_a_razao_com_as_entradas_iniciais` |
+| desenho de referência da malha | `core.cfd.referencia.ordem_dos_pontos` | `tests/unit/test_cfd_referencia.py::test_o_desenho_montado_e_a_malha` |
+| conferência da malha | `core.cfd.qualidade.conferir` | `tests/unit/test_cfd_arquivos.py::test_uma_malha_aprovada_por_ele_ainda_passa_pelos_limites` |
+| malha gerada com o solver | `execucao.gerar_malha.gerar` | `tests/unit/test_execucao_gerar.py::test_as_malhas_com_o_solver_de_verdade` |
 
 ## Bibliografia
 
@@ -1547,3 +1736,11 @@ Shah, R. K.; Aung, W. (ed.), *Handbook of Single-Phase Convective Heat Transfer*
 
 [6] Bilde, K. G.; Sørensen, K.; Hærvig, J. (2023). Decay of secondary motion downstream bends in turbulent pipe flows.
 *Physics of Fluids*, 35(1), 015102.
+
+[7] McKeon, B. J.; Zagarola, M. V.; Smits, A. J. (2005). A new friction factor relationship for fully developed pipe flow.
+*Journal of Fluid Mechanics*, 538, 429–443.
+
+[8] Blasius, H. (1913). Das Aehnlichkeitsgesetz bei Reibungsvorgängen in Flüssigkeiten. *Mitteilungen über Forschungsarbeiten auf
+dem Gebiete des Ingenieurwesens*, 131. Springer.
+
+[9] Pope, S. B. (2000). *Turbulent Flows*. Cambridge University Press.

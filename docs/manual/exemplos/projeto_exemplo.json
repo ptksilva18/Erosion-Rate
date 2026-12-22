@@ -347,13 +347,26 @@
         "exemplo-2-rota"
       ],
       "entradas": {
+        "alfa_cordao": null,
         "alvo": null,
         "deflexao": 90.0,
+        "h_cordao": null,
         "l_alvo_d": null,
         "l_jusante_d": null,
         "l_montante_d": null,
         "l_reciclo_d": 5.0,
+        "malha": {
+          "camadas": null,
+          "crescimento": 1.2,
+          "h1_um": null,
+          "margem_d": 1.0,
+          "tamanho_alvo_d": 0.033,
+          "tamanho_componentes_d": 0.066,
+          "tamanho_tubo_d": 0.2,
+          "y_mais": 50.0
+        },
         "n_tempos": 5.0,
+        "perna_cega_d": 1.0,
         "sentido": "subindo"
       },
       "id": "exemplo-11-preparacao-de-cfd",

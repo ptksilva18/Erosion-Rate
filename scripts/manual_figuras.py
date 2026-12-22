@@ -11,6 +11,9 @@ Uso (da raiz do repositório):
     python scripts/manual_figuras.py mensagens --lingua pt   # o apêndice das mensagens no manual do usuário
     python scripts/manual_figuras.py figuras --lingua pt     # figuras/<lingua>/*.svg e capturas/<lingua>/*.png
 
+`figuras` gera também a malha do exemplo, com o solver instalado: sem ele, as capturas da geração e do ambiente de CFD não se
+refazem, e ficam as que estão no repositório (o script diz isso).
+
 `exemplo` e `mensagens` são determinísticos: a régua tests/unit/test_manuais.py confere que o arquivo do exemplo e
 o bloco das mensagens são o que este script gera (um texto de tela mudado sem refazer o apêndice cai na régua).
 `figuras` abre a janela principal REAL (uma janela aparece e some): os desenhos são os que o usuário vê.
@@ -20,8 +23,10 @@ from __future__ import annotations
 import argparse
 import os
 import re
+import shutil
 import sys
 import tempfile
+import time
 from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parents[1]
@@ -29,7 +34,7 @@ if str(RAIZ) not in sys.path:
     sys.path.insert(0, str(RAIZ))
 
 from core import analises as an  # noqa: E402
-from core.cfd.caso_cfd import CasoCFD  # noqa: E402
+from core.cfd.caso_cfd import CasoCFD, Identidade  # noqa: E402
 from core.dnv.caso import Caso  # noqa: E402
 from core.geometria.secao_flexivel import pilha_tipica  # noqa: E402
 from core.projeto import Projeto, texto  # noqa: E402
@@ -56,6 +61,7 @@ DATA_SVG = re.compile(r"\n\s*<dc:date>[^<]*</dc:date>")
 PREFIXOS_MENSAGEM = ("aviso.", "erro.")
 TAMANHO_JANELA = (1920, 1040)   # a janela principal das capturas [px]: a tela declarada das réguas (conftest)
 LARGURAS_DOCKS = (380, 470)     # o dock Project e o dock Properties nas capturas [px]
+ESPERA_MALHA_S = 600.0          # a geração da malha do exemplo leva menos de um minuto [s]
 ESPERA_3D_MS = 500              # a espera para a vista 3D tomar o tamanho e desenhar [ms]
 CASAS_TELA = 3                 # as casas decimais de fábrica da tela (D-2026-12-19-4)
 TAMANHO_GRAFICO_POL = (8.0, 5.0)  # os gráficos exportados [polegadas]
@@ -232,15 +238,19 @@ DESENHOS_ANALISE = {   # a análise → (o prefixo do arquivo, os desenhos da ca
     ID_ROTA: ("rota", ("isometrico", "vista3d")),
     ID_RISER: ("riser", ("perfil", "secao", "vista3d")),
     ID_CHOKE: ("choke", ("corte", "vista3d")),
-    ID_CFD: ("cfd", ("registro", "corte", "vista3d")),
+    ID_CFD: ("cfd", ("registro", "corte", "vista3d", "malha_corte", "malha_secao", "malha_3d")),
 }
+# a malha de um tê, que a do exemplo não tem: a mesma análise com o alvo no nó 3 (os mesmos desenhos, com outro prefixo)
+ALVO_TE = Identidade("no", 3, "te_cego")
+DESENHOS_TE = ("malha_corte", "malha_3d")
 # a análise → os recortes de detalhe da janela dela (o widget e o arquivo), além da captura inteira: a janela da rota
 # tem a tabela dos nós e a dos resultados, que na captura inteira ficam pequenas (o pedido do dono, D-2026-12-20-2)
 DETALHES_JANELA = {
     ID_ROTA: lambda d: ((d.nos.tabela, "janela_rota_nos.png"), (d.tabela, "janela_rota_resultados.png")),
 }
 # a análise → as outras abas da janela dela que também se capturam (o índice da aba e o arquivo)
-ABAS_JANELA = {ID_GESTAO: ((1, "janela_gestao_risco.png"),), ID_CFD: ((1, "janela_cfd_comprimentos.png"),)}
+ABAS_JANELA = {ID_GESTAO: ((1, "janela_gestao_risco.png"),),
+               ID_CFD: ((1, "janela_cfd_comprimentos.png"), (2, "janela_cfd_malha.png"))}
 # as janelas de entrada da rota e do riser nas capturas [px]: a largura em que as colunas das tabelas cabem sem
 # rolagem; as outras no tamanho em que abrem
 TAMANHO_DIALOGO = {ID_ROTA: (1100, 880), ID_RISER: (1100, 1300)}
@@ -294,7 +304,10 @@ def gerar_figuras(lingua: str) -> list[Path]:
         gravados.append(destino)
 
     # 2) a janela principal com o projeto de exemplo: as configurações num arquivo temporário (nunca as do usuário)
-    pasta_tmp = Path(tempfile.mkdtemp(prefix="manual_figuras_"))
+    # (com um nome fixo: a pasta da malha aparece nas capturas)
+    pasta_tmp = Path(tempfile.gettempdir()) / "manual_figuras"
+    shutil.rmtree(pasta_tmp, ignore_errors=True)
+    pasta_tmp.mkdir()
     projeto = pasta_tmp / "projeto_exemplo.json"
     projeto.write_text(texto_exemplo(), encoding="utf-8", newline="\n")
     MainWindow._perguntar_descartar = lambda self: QMessageBox.StandardButton.Discard
@@ -358,27 +371,39 @@ def gerar_figuras(lingua: str) -> list[Path]:
                                newline="\n")
             gravados.append(destino)
 
-    # 4) os desenhos da rota, do riser, do choke e da preparação do CFD: os 2D em SVG, a vista 3D em PNG
+    # 4) os desenhos da rota, do riser, do choke e do CFD: os 2D em SVG, os 3D em PNG
     janela.abas_centrais.setCurrentIndex(0)
     modelo = janela.vista_modelo
-    for ident, (prefixo, desenhos) in DESENHOS_ANALISE.items():
+
+    def desenhar(ident: str, prefixo: str, desenhos: tuple[str, ...]) -> None:
         janela.selecionar(ident)
         app.processEvents()
         for desenho in desenhos:
             modelo.escolha_desenho.setCurrentIndex(modelo.escolha_desenho.findData(desenho))
             app.processEvents()
-            if desenho == "vista3d":
+            if modelo.em_3d():
                 # a janela de OpenGL toma o tamanho dela depois de aparecer: espera, ajusta a câmera, espera
                 QTest.qWait(ESPERA_3D_MS)
                 modelo.ajustar()
                 QTest.qWait(ESPERA_3D_MS)
-                destino = capturas / f"{prefixo}_3d.png"
+                destino = capturas / f"{prefixo}_{'3d' if desenho == 'vista3d' else desenho}.png"
             else:
                 destino = figuras / f"{prefixo}_{desenho}.svg"
             modelo.exportar(destino)
             gravados.append(destino)
         modelo.escolha_desenho.setCurrentIndex(0)   # a escolha lembrada volta ao 2D (o arquivo não guarda)
         app.processEvents()
+
+    for ident, (prefixo, desenhos) in DESENHOS_ANALISE.items():
+        desenhar(ident, prefixo, desenhos)
+    analise_cfd = janela.analise(ID_CFD)
+    analise_cfd.entradas = CasoCFD(alvo=ALVO_TE).para_dict()
+    janela.selecionar(ID_CFD)
+    janela.recalcular_analise()
+    desenhar(ID_CFD, "cfd_te", DESENHOS_TE)
+    analise_cfd.entradas = ENTRADAS_CFD
+    janela.recalcular_analise()
+    app.processEvents()
 
     # 5) as janelas de entrada de cada tipo, com as entradas do exemplo, DEPOIS do Calculate (a tabela de resultados
     # cheia e, no choke, a célula da abertura destacada), as tabelas no topo; e os detalhes da rota em recortes
@@ -424,6 +449,40 @@ def gerar_figuras(lingua: str) -> list[Path]:
     QTest.qWait(ESPERA_3D_MS)   # a moldura que acabou de aparecer toma a altura dela em mais de uma volta de eventos
     capturar(dialogo, "janela_erosao_material.png")
     dialogo.close()
+    app.processEvents()
+
+    # 7) a malha do exemplo gerada pelo solver, a página Gerar com ela pronta e a janela do ambiente de CFD
+    if not janela.instalacoes_cfd():
+        print("o solver não foi achado: janela_cfd_gerar.png e janela_cfd_ambiente.png ficam como estão no repositório")
+        return gravados
+
+    def esperar_trabalho(que: str) -> None:
+        ate = time.monotonic() + ESPERA_MALHA_S
+        while janela.servico_cfd.trabalho is not None:
+            if time.monotonic() > ate:
+                raise SystemExit(f"{que} não acabou em {ESPERA_MALHA_S} s")
+            QTest.qWait(50)
+
+    janela.selecionar(ID_CFD)
+    if not janela.gerar_malha(ID_CFD):
+        raise SystemExit("a malha do exemplo não começou a ser gerada")
+    esperar_trabalho("a malha do exemplo")
+    if not analise_cfd.pasta:
+        raise SystemExit(f"a malha do exemplo não saiu: {janela.falhas_malha.get(ID_CFD)!r}")
+    janela.editar_analise()
+    app.processEvents()
+    dialogo = janela.dialogo_aberto
+    dialogo.abas.setCurrentIndex(dialogo.abas.count() - 1)
+    capturar(dialogo, "janela_cfd_gerar.png")
+    dialogo.close()
+    app.processEvents()
+    janela.abrir_ambiente_cfd()
+    app.processEvents()
+    ambiente = janela.janela_ambiente
+    ambiente.botao_testar.click()
+    esperar_trabalho("o teste do solver")
+    capturar(ambiente, "janela_cfd_ambiente.png")
+    ambiente.close()
     app.processEvents()
     return gravados
 

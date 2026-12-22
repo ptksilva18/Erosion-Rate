@@ -1,6 +1,6 @@
 # Erosion Rate — User manual
 
-Edition 5 — 2026-12-22
+Edition 6 — 2026-12-22
 
 ## Contents
 
@@ -28,6 +28,7 @@ Edition 5 — 2026-12-22
 - [20 CSV files](#20-csv-files)
 - [21 Export of drawings, charts and messages](#21-export-of-drawings-charts-and-messages)
 - [22 CFD setup](#22-cfd-setup)
+- [23 CFD mesh](#23-cfd-mesh)
 - [Annex A (informative) Warnings and errors](#annex-a-informative-warnings-and-errors)
 
 ## Foreword
@@ -36,14 +37,14 @@ This document is the user manual of Erosion Rate, the program that calculates th
 piping components. It is kept in the same repository as the code, and every change to the screen updates its clause
 in the same documentation commit.
 
-This fifth edition cancels and replaces the fourth edition (2026-12-22). It is the English version of the sixth edition
+This sixth edition cancels and replaces the fifth edition (2026-12-22). It is the English version of the seventh edition
 of the Portuguese user manual (2026-12-22), with the same organization (ISO/IEC Directives, Part 2; D-2026-12-20-1 and
 D-2026-12-20-2), the same clauses, the same figures and tables, and the screen names in English. The changes from the
 previous edition are:
 
-- the CFD setup, the first stage of the detailed erosion calculation: the hot spots of the base, the geometry cut around one
-  of them and the lengths of straight pipe before and after (Clause 22), with one more analysis in the example project
-  (Clause 5) and its warnings and errors (Annex A).
+- the mesh of the cut geometry, the second stage of the detailed erosion calculation: its inputs, the drawings, the generation in
+  the background and the CFD environment window (Clause 23), with its warnings and errors (Annex A);
+- the CFD setup now asks for the length of the blind leg of the tee and for the dimensions of the weld bead (Clause 22).
 
 Erosion Rate is an independent project; it is not affiliated with, nor endorsed by, DNV or API.
 
@@ -70,7 +71,7 @@ below it, that of a table above it. A clause of the technical manual is cited wi
 
 This manual describes the use of Erosion Rate through the screen: the installation, the main window, the window of
 each analysis type (the erosion of a component, the minimum choke opening, the route, the flexible riser, the sand rate
-from the probe, sand management, the material test, the choke failure diagnosis and the CFD setup), the Model, Results and
+from the probe, sand management, the material test, the choke failure diagnosis and the CFD setup, with the mesh), the Model, Results and
 Charts tabs, the project file, the CSV files, the export, and every warning and every error the screen can write (Annex A). It follows the example project, which has one analysis of each type (Clause 5).
 
 The manual does not describe the equations nor the calculation methods, which are in the technical manual.
@@ -80,7 +81,7 @@ The manual does not describe the equations nor the calculation methods, which ar
 The following document is referred to in the text in such a way that some or all of its content constitutes
 requirements of this manual.
 
-- Erosion Rate — Technical manual, 5th edition, 2026-12-22 ([`MANUAL_TECNICO.md`](MANUAL_TECNICO.md)).
+- Erosion Rate — Technical manual, 6th edition, 2026-12-22 ([`MANUAL_TECNICO.md`](MANUAL_TECNICO.md)).
 
 ## 3 Terms and definitions
 
@@ -107,6 +108,10 @@ calculations come; the screen says «the calculation reference».
 **3.7 hot spot**: a place of the line where the calculation of the base says that the erosion is high; the CFD setup puts
 them in order and cuts the geometry around one of them, the target (Clause 22).
 
+**3.8 mesh**: the cut geometry divided into cells, in which a simulation calculates the flow (Clause 23).
+
+**3.9 solver**: the CFD program, installed separately, that builds and checks the mesh at the request of Erosion Rate (Clause 23).
+
 ## 4 Installation and start-up
 
 The program is Python (3.13 or newer) with the interface in PyQt6. On Windows, in the program folder (the example
@@ -122,8 +127,11 @@ python -m venv .venv
 On Linux and macOS, `.venv/bin/python` instead of `.venv\Scripts\python.exe`. A project given on the command line
 opens directly: `.venv\Scripts\python.exe -m gui.main docs\manual\exemplos\projeto_exemplo.json`.
 
-The 3D view (Clauses 13 to 15 and 22) needs OpenGL; on a computer without it, the view says so in place of the image and the
-rest of the program works the same.
+The 3D view (Clauses 13 to 15, 22 and 23) needs OpenGL; on a computer without it, the view says so in place of the image and
+the rest of the program works the same.
+
+Only the generation of the CFD mesh (Clause 23) needs another program installed, the solver. Without it, everything else works the
+same, the drawings and the numbers of the predicted mesh included.
 
 ## 5 Example project
 
@@ -148,7 +156,7 @@ Table 1 — The analyses of the example project
 | **Sand management 1** | on Erosion 1: a 3 mm allowance in 25 years; 2 m³ of sand accepted every 0.5 year | acceptable sand of 6.424 ton/year (6.424242424242424): the sand handling capacity is the limit |
 | **Material test 1** | three test velocities, 20, 50 and 200 m/s, with example losses | n = 2.475 (2.4747127470988723); K = 1.860e-09 (1.8601132440706026e-09) |
 | **Choke diagnosis 1** | two symptoms: flow passes with the choke closed and there is more flow than calculated | four causes explain both symptoms; one explains only one |
-| **CFD setup 1** | on Route 1, with the automatic target and lengths | the target is the reducer at node 6; the cut geometry has 1.543 m (1.543301270189222), 0.5 m before the cone and 1 m after it |
+| **CFD setup 1** | on Route 1, with the automatic target and lengths | the target is the reducer at node 6; the cut geometry has 1.543 m (1.543301270189222), 0.5 m before the cone and 1 m after it; the predicted mesh has 774144 cells |
 
 The bend example matches what the calculation reference prints (0.014 mm/ton and 0.0014 mm/year): with 3 decimal
 places the annual loss shows as 0.001; with **View → Decimal places → 4** it shows as 0.0014. The full table of the
@@ -167,8 +175,8 @@ numbers too.
   selected analysis — below) · **View** (shows and hides the panels; **Language** and **Decimal places**, Clause 9)
   · **Tools** (**New erosion analysis…**, **New minimum choke opening analysis…**, **New route analysis…**, **New
   flexible riser analysis…**, **New material test analysis (K and n)…**, **New sand rate from probe analysis…**, **New
-  sand management analysis…**, **New choke failure diagnosis…**, **New CFD setup analysis…** and the **Example dialog…**, the
-  model of the form of the program's windows, for its developers) · **Help** (**User manual** and **Technical manual** open the PDF of the manual in the screen language,
+  sand management analysis…**, **New choke failure diagnosis…**, **New CFD setup analysis…**, **CFD environment…**
+  (Clause 23) and the **Example dialog…**, the model of the form of the program's windows, for its developers) · **Help** (**User manual** and **Technical manual** open the PDF of the manual in the screen language,
   in the system PDF reader — the screen in Spanish opens the English manual; **About**). The toolbar repeats New,
   Open, Save and Save As, with icons (hover the mouse to see the name). The window title shows the project name; a
   **\*** after the name means there are unsaved changes.
@@ -191,7 +199,7 @@ numbers too.
   (Clause 9), and the buttons **Edit inputs…** and **Recalculate**. With the root selected, it shows the project
   (name, file, units, number of analyses). In a new configuration the panel opens narrow: drag its edge to see the
   whole values (the width you leave comes back at the next start).
-- **Centre**, always for the selected analysis: the **Model** tab (the drawing — Clauses 11, 13, 14, 15 and 22; the sand
+- **Centre**, always for the selected analysis: the **Model** tab (the drawing — Clauses 11, 13, 14, 15, 22 and 23; the sand
   rate from the probe and sand management show the component of the base, and the material test and the choke diagnosis
   have no drawing, which the tab says), the **Results** tab (choose the variable in **Variable**; the table shows the values, selectable for copying; Figure 2)
   and the **Charts** tab (Clause 12).
@@ -208,7 +216,8 @@ numbers too.
   the divider to go back to the width of the text. When the language changes, the rows already written change
   language too (only an error message that comes from the operating system stays as it came). Every possible warning
   and error is in [Annex A](#annex-a-informative-warnings-and-errors).
-- **Status bar**: the open project and the unit system.
+- **Status bar**: the open project and the unit system and, while a mesh is being generated, its step, with the **Stop** button
+  (Clause 23).
 - The window, the panels and their position come back as they were the last time.
 
 ## 7 Dialog windows
@@ -255,9 +264,10 @@ folder of the last project.
 
 The example project shows the format: each analysis has `id` (16 characters in the program; the example uses
 readable names, up to 64 characters), `tipo` (`erosao`, `rota`, `riser`, `choke_abertura`, `sonda_inversa`,
-`gestao_areia`, `ensaio_material`, `choke_diagnostico`), `nome` (empty = the automatic one), `entradas` and
-`depende_de`. An earlier version of the program, which does not know the last four types, opens the file and shows these
-analyses as **Unknown type**, intact. An erosion analysis with the user-defined material (Clause 10) appears in an earlier
+`gestao_areia`, `ensaio_material`, `choke_diagnostico`, `cfd`), `nome` (empty = the automatic one), `entradas` and
+`depende_de`. An earlier version of the program, which does not know the last five types, opens the file and shows these
+analyses as **Unknown type**, intact. A CFD setup with a generated mesh also has `pasta`, its place on the disk (Clause 23): the
+mesh does not go in the project file. An erosion analysis with the user-defined material (Clause 10) appears in an earlier
 version with the reason why its inputs are not read, also intact; the other erosion analyses are saved as before.
 
 ## 9 Language and decimal places
@@ -889,9 +899,9 @@ separator, and a wrong line is given by its number in the file.
 
 It opens with **Tools → New CFD setup analysis…**. It chooses the point of the line where the erosion is highest (the **hot
 spot**) and cuts the geometry around it, with the straight pipe a simulation needs before and after. It is the first step of a
-detailed erosion calculation, by computational fluid dynamics (CFD). **This version prepares the geometry and does not
-simulate**: the mesh, the flow, the sand and the detailed erosion come in the next stages, and no other program needs to be
-installed. Each setup is an analysis of the project and depends on ONE analysis, the base; it appears in the tree under it.
+detailed erosion calculation, by computational fluid dynamics (CFD). The second is the mesh, in the last two tabs of the same
+window (Clause 23). **This version does not simulate yet**: the flow, the sand and the detailed erosion come in the next
+stages. Each setup is an analysis of the project and depends on ONE analysis, the base; it appears in the tree under it.
 The method is in the [technical manual, Clause 23](MANUAL_TECNICO.md#23-cfd-setup). Figure 35 shows the window with the
 example, and Figure 36 its second tab.
 
@@ -910,6 +920,13 @@ example, and Figure 36 its second tab.
   is refused, and no other takes its place. The window shows the first 200; the Results tab has all of them.
 - **Bend deflection** (only with the analysis of a single bend or flexible, which does not have it): the angle that the part
   turns, 90° at the start. **Flow direction** (only with a riser): upwards or downwards.
+- **Blind leg of the tee, beyond the branch** (only when the base has a blinded tee): its length counted from the mouth of the
+  branch to the end, in diameters. The erosion analysis does not have this dimension, and the 1 D at the start is only a starting
+  point: use that of the real tee. It holds for every tee of the base.
+- **Weld bead height** and **Weld bead angle** (only when the base has a weld): the bead goes all the way round the inside of the
+  pipe, rises from the wall at this angle and has this height in the middle; the profile is an arc of a circle. Without «given»
+  ticked, the dimensions are those of the erosion analysis. The calculation of the flow-facing side only uses the angle, and
+  that of the downstream side, only the height: check the other one. With zero height, the wall is that of the pipe.
 - **Upstream of the target**: the length of pipe before the target. Without «given» ticked, it is the larger of two: the
   **Recycling distance** (the inlet of the simulation copies the flow from a plane at that distance from it, until the flow
   stops changing, so that the pipe upstream can be short) and the distance the sand, released at rest, needs to catch up with
@@ -918,18 +935,19 @@ example, and Figure 36 its second tab.
 - **Downstream of the target**: without «given» ticked, 10 diameters. It is a starting point: after the simulation, it is
   necessary to check that there is no backflow at the outlet.
 - **Target region**: used only for a straight pipe and for a riser point, which have no length of their own. In the others, the
-  target is the whole component: the arc of the bend, the mouth of the tee, the cone of the reducer; the weld and the probe are
-  one point of the line.
+  target is the whole component: the arc of the bend, the mouth of the tee, the cone of the reducer; in a weld, the bead and
+  1 diameter of pipe after it; the probe is one point of the line.
 - A length given below the minimum is used as you gave it, with a warning. All of them are in inner diameters D of the base.
 - **The cut** never passes through the middle of a component, leaves the recycling distance free at the inlet, with no
   component, and the whole downstream length after the last component; when it has to, it becomes longer, and a warning says by
   how much. Where the line ends before that, the program adds straight pipe, with a warning. A component left out too close to
   the inlet also gives a warning, with the upstream length that brings it in.
-- **What is refused**: a route whose bends or tees do not fit in the run between them (the drawing of the route shows it with a
-  corner; the simulation cannot be of another geometry), a bend radius that is not larger than half of the diameter, a reducer
-  at 90° and a riser profile that folds back on itself. The message says the node or the point.
+- **What is refused**: a route in which the components of two nodes do not fit in the run between them (the drawing of the route
+  shows it with a corner; the simulation cannot be of another geometry), a bend radius that is not larger than half of the
+  diameter, a reducer at 90°, a weld bead that closes the pipe and a riser profile that folds back on itself. The message says the
+  node or the point.
 - **Model**: in the box next to the title, **Hot spots** (Figure 37), **Cut geometry** (Figure 38) and **3D view**
-  (Figure 39). In the hot spots, the base appears with each point numbered in the order of the list, in the colour of its annual
+  (Figure 39); the other three drawings of the box are those of the mesh (Clause 23). In the hot spots, the base appears with each point numbered in the order of the list, in the colour of its annual
   loss, the target in red and, in a wide band, the piece that is cut; **a click on a number makes it the target** and calculates
   the analysis again. Where the numbers do not fit, only some of the points have one. The cut geometry is at true scale, with the
   lengths along the centre line; the dashed blue line across the pipe is the plane from which the inlet copies the flow (in the
@@ -943,17 +961,104 @@ example, and Figure 36 its second tab.
 
   ![Figure 39 — The 3D view of the cut geometry](../capturas/en/cfd_3d.png)
 
-- **What the analysis does not have**: the length of the blind leg of the tee (the drawing shows only where it starts) and the
-  shape of the weld bead and of the probe (they appear as marks). They will be asked for when the mesh needs them.
+- **What the analysis does not have**: the dimensions of the probe. It appears as a mark, and a cut that has it gets no mesh
+  (Clause 23).
 - **Results**: **Target and cut geometry**, **Hot spots, in order** (all of them), **Lengths** (each term, which one decided
-  and, for comparison only, the entrance length of a pipe without recycling), **Pieces of the cut geometry** and **Check** (the
-  expected place of the impact, the Reynolds numbers and the times of the grain). **Charts**: this analysis has no chart of its
-  own, and the tab says so.
+  and, for comparison only, the entrance length of a pipe without recycling), **Pieces of the cut geometry**, **Check** (the
+  expected place of the impact, the Reynolds numbers and the times of the grain), **Predicted mesh** and **Mesh on disk** (Clause
+  23). **Charts**: this analysis has no chart of its own, and the tab says so.
 - **In the example**, with everything automatic on Route 1: the target is the reducer at node 6. The sand catches up with the
   flow in 0.307 m (0.3070257243130068), less than the 5 D of the recycling: the upstream length is 0.5 m. The target is the cone
-  of 0.043 m (0.04330127018922192), the downstream length is 1 m, and the total is 1.543 m (1.543301270189222). Two warnings: the
+  of 0.043 m (0.04330127018922192), the downstream length is 1 m, and the total is 1.543 m (1.543301270189222). Two warnings about the cut: the
   route ends at the reducer, and the 1 m pipe after it was added; and the probe at node 5 was left out, 4.5 m before the inlet,
   closer than the 4.721 m of the entrance length: with 55 D upstream, it enters the cut.
+
+## 23 CFD mesh
+
+The mesh divides the cut geometry (Clause 22) into cells, in which the simulation will calculate the flow. It belongs to the same
+analysis: the inputs are in the **Mesh** tab of the **CFD setup** window (Figure 40), and the generation, in the **Generate** tab
+(Figure 41). The program calculates the whole mesh — the place of every point, the numbers and the drawings — without any other
+program. To generate it on the disk, it uses the solver installed on the computer, without a terminal. The method is in the
+[technical manual, Clause 24](MANUAL_TECNICO.md#24-cfd-mesh).
+
+![Figure 40 — The Mesh tab of the CFD setup window with the example](../capturas/en/janela_cfd_malha.png)
+
+- **y⁺ of the first cell**: the distance from the centre of the first cell to the wall, in the scale of the friction, from which its
+  height comes. The initial value, 50, lies in the region in which the wall law holds (from 30 up); the screen warns when it leaves it.
+  It is an estimate, with the friction of a long smooth pipe at the narrowest diameter of the target: the real y⁺ only comes from the
+  simulation. With «given» ticked, **Height of the first cell** takes its place, and the y⁺ comes from it.
+- **Growth ratio**: the largest ratio between two neighbouring cells, towards the inside of the pipe and along it. Next to a corner of
+  the wall, to the mouth of a tee and to the start of a bend the local ratio is larger
+  ([technical manual, 24.6](MANUAL_TECNICO.md#246-mesh-check)).
+- **Number of layers**: how many layers of cells follow the wall. Without «given» ticked, they go on until the cell reaches the size of
+  those in the middle of the pipe.
+- **Faces on the target wall**: the side of the cells on the target wall, around and along the pipe. With the initial value, 0.033 D,
+  three of them fit in the disc of 0.1 D over which the erosion of the hot spot is measured. The number of faces around is the same in
+  the whole mesh. **Fine mesh beyond the target** extends this size to both sides.
+- **Along the other bends, tees and reducers** and **Along the straight pipe and the riser**: the length of the cells outside the
+  target. The program goes from one size to the other without a jump and shortens the cells that would be more than 950 times longer
+  than the height of the first one, with a warning: the checker of the solver would fail the mesh.
+- **The initial values are a starting point.** A simulation only counts after being compared with that of another, finer mesh.
+- **The warning about the grain**: when the first cell and the sand grain are of the same order of magnitude (the ratio between the two
+  is below 10), the result may not be physical. The warning says with which y⁺ the cell leaves that range. Compare meshes with
+  different heights.
+- **Calculate** shows what the mesh will have: the cells, the first height, the layers, the faces, and the estimated memory to generate
+  it and to simulate the flow. The program does not limit the size of the mesh by the computer: check the memory before generating it.
+- **What has no mesh**: a cut with a probe, because the analysis does not have its dimensions; a tee in which the direction changes by
+  less than 45° or more than 135°; a tee without room for its mesh; and two tees of the same cut with the branches at an angle that is
+  not a multiple of 90° from each other. The screen gives the reason, and the cut and the lengths still hold.
+
+**The drawings** of the mesh are in the Model tab, in the box next to the title. They come from the same points that go to the solver and
+appear before the mesh is generated: **Mesh: cut along the axis** (Figure 42), **Mesh: section** (Figure 43) and **Mesh: wall in 3D**
+(Figure 44). The target wall is red in the cut and yellow in the 3D view; the blue arrows of the cut give the
+flow direction. Zoom in with the mouse wheel to see the layers near the wall. Figure 45 and Figure 46 show the mesh of a tee: that of the same analysis, with the tee at node 3 as the target.
+
+![Figure 41 — The Generate tab with the mesh of the example ready](../capturas/en/janela_cfd_gerar.png)
+
+![Figure 42 — The mesh of the example, cut along the axis](../figuras/en/cfd_malha_corte.svg)
+
+![Figure 43 — The section of the mesh of the example at the middle of the target](../figuras/en/cfd_malha_secao.svg)
+
+![Figure 44 — The mesh of the example on the wall, in 3D](../capturas/en/cfd_malha_3d.png)
+
+![Figure 45 — The mesh of the tee at node 3, cut along the axis](../figuras/en/cfd_te_malha_corte.svg)
+
+![Figure 46 — The mesh of the tee at node 3 on the wall, in 3D](../capturas/en/cfd_te_malha_3d.png)
+
+**Generate mesh** (in the **Generate** tab) calculates the analysis, if needed, and generates the mesh in the background, in five steps:
+write the case files, generate the blocks, put the points in place, check and store.
+
+- The window can be closed meanwhile: the step also appears in the status bar, with the **Stop** button, and the result, in the Messages
+  panel. Only one job runs at a time.
+- The mesh is only accepted if the checker of the solver passes it and if the cells, the points, the walls and the volume are those the
+  program predicted. The previous mesh only goes away when the new one is ready and checked: a failure, or **Stop**, does not touch it.
+- **Where it is stored**: next to the project file, in a folder with its name and the ending `_cfd`, with one folder per analysis; or
+  under another folder, chosen in the CFD environment. This is why the project must be saved: if it is not, the program first asks
+  where to save it. Take the folder along with the project file. **Open folder** shows it.
+- **Mesh on disk**, in the tab, in the Properties panel and in the Results, says where it stands: not generated yet; ready, with the
+  current inputs; generated with other inputs (generate it again); incomplete; or the folder no longer exists.
+- The program does not delete the mesh of an analysis deleted from the project: the Messages panel says where it is. A folder with files
+  that are not from the program is not deleted nor overwritten either.
+
+**Tools → CFD environment…** (Figure 47) holds for every project on this computer:
+
+![Figure 47 — The CFD environment window after the test](../capturas/en/janela_cfd_ambiente.png)
+
+- **Solver**: the OpenFOAM installed on the computer, in the distribution from www.openfoam.com. It does not come with Erosion Rate. The
+  program looks for the installations and uses the newest one; **Choose the solver folder…** points to another. On Windows, it also
+  needs MS-MPI, from Microsoft. The program was proven with v2606, and warns when the version is another one.
+- **Test the solver** generates and checks a small mesh in a temporary folder, with the same steps as a real mesh. Do it once after
+  installing or changing the solver.
+- **Case folder**: with the box not ticked, the folder of each project is next to its file. With it, all of them are under the chosen
+  folder. The simulations will take a lot of space: choose a disk with room to spare.
+
+OpenFOAM® is a registered trademark of OpenCFD Ltd. Erosion Rate is not approved or endorsed by it, nor by Keysight Technologies, which
+releases OpenFOAM at www.openfoam.com.
+
+**In the example**, with everything automatic: the mesh has 774144 cells, 96 faces around the pipe and 224 cells along it. The first cell
+has 0.049 mm (0.048597101635882614), for a y⁺ of 50 at the diameter of 0.05 m, and the 15 layers add up to 3.501 mm
+(3.5006974586526356). One warning: the first cell and the grain, of 0.25 mm, are of the same order of magnitude; the ratio between the
+two is 0.194 (0.19438840654353046).
 
 ## Annex A (informative) Warnings and errors
 
@@ -977,11 +1082,25 @@ Table A.1 — The warnings and errors on screen, by key
 | `aviso.cfd.isolado` | The base is a single component: what comes before and after it in the line is not known. The cut uses straight pipe on both sides. |
 | `aviso.cfd.jusante_alongado` | The cut is {mais} m longer downstream: no component can be cut in the middle, and the last one needs the whole downstream length after it. |
 | `aviso.cfd.jusante_curto` | The downstream length given ({valor} m) is below the minimum ({minimo} m): the outlet may disturb the flow in the target. |
+| `aviso.cfd.malha_64_bits` | The mesh has {n} million cells: it only opens in a solver with 64-bit indices. |
+| `aviso.cfd.malha_aspecto` | The cells were shortened along the pipe: on the wall they are at most {maior} mm long, {razao} times the height of the first one. If they were longer, the solver checker would reject the mesh. |
+| `aviso.cfd.malha_aspecto_volta` | The wall faces measure up to {face} mm around the pipe, {razao} times the height of the first cell, and the checker does not flag it. Above {maximo} times the result may be unphysical: reduce the target faces or increase the first cell. |
+| `aviso.cfd.malha_grao` | The first cell ({h} µm) and the grain ({d} µm) are of the same order of magnitude: the ratio is {razao}. The result may then be unphysical. The cell leaves this range with y⁺ above {acima} or below {abaixo}. Compare meshes with different heights. |
+| `aviso.cfd.malha_grao_sem_teto` | The first cell ({h} µm) and the grain ({d} µm) are of the same order of magnitude: the ratio is {razao}. The result may then be unphysical. The cell would only leave this range with y⁺ above {acima}, beyond the end of the logarithmic region ({teto}), or below {abaixo}. Compare meshes with different heights. |
+| `aviso.cfd.malha_grao_sem_y` | The first cell ({h} µm) and the grain ({d} µm) are of the same order of magnitude: the ratio is {razao}. The result may then be unphysical. Compare meshes with different heights. |
+| `aviso.cfd.malha_lisa` | The mesh is that of a smooth bore with the inner diameter D: the carcass waves of the flexible pipe are not in it. |
+| `aviso.cfd.malha_re_alto` | The Reynolds number ({re}) is above {maximo}, the largest in the tests of the friction correlation: the y⁺ is an extrapolation. |
+| `aviso.cfd.malha_sem_log` | In this flow the logarithmic region ends at y⁺ = {teto}, before {minimo}, where it starts: no first cell suits the wall law. |
+| `aviso.cfd.malha_simetria` | The bends of the cut are not all in the same plane: the mesh is symmetric about the plane of the target bend and is rotated by up to {angulo}° relative to that of another one. |
+| `aviso.cfd.malha_simetria_te` | A tee and a bend of the cut are not in the same plane: the mesh is symmetric about the plane of the tee and is rotated by up to {angulo}° relative to that of the bend. |
+| `aviso.cfd.malha_y_alto` | The y⁺ of the first cell ({valor}) is above {teto}, where the logarithmic region ends in this pipe: the wall law does not hold there. |
+| `aviso.cfd.malha_y_baixo` | The y⁺ of the first cell ({valor}) is below {minimo}: it lies before the logarithmic region, where the wall law does not hold. |
 | `aviso.cfd.montante_alongado` | The cut is {mais} m longer upstream: no component can be cut in the middle, and the recycling needs {reciclo} m of straight pipe at the inlet, with no component. |
 | `aviso.cfd.montante_curto` | The upstream length given ({valor} m) is below the minimum ({minimo} m): the flow or the sand may reach the target before they are settled. |
 | `aviso.cfd.raio_do_perfil` | The base calculation uses the design MBR ({mbr} m) for the whole line; the cut geometry follows the curve of the profile, with a radius of {r} m at the target. |
 | `aviso.cfd.re_baixo` | The Reynolds number of the pipe ({valor}) is below {minimo}: the flow is not fully turbulent, and the entrance length used for comparison does not apply. |
 | `aviso.cfd.reto_entrada` | The riser is curved: {valor} m of straight pipe, tangent to it, were added at the inlet for the recycling. |
+| `aviso.cfd.sem_malha` | This geometry has no mesh. {motivo} The cut and the lengths are still valid. |
 | `aviso.choke_exemplo` | Choke opening guidance is an example; adjust it to the choke vendor's recommendations. |
 | `aviso.choke_incerteza` | The choke gallery model is not more accurate than a factor of ±{fator!r} on the predicted erosion rate. |
 | `aviso.choke_vc_fora` | Throttling velocity {valor!r} m/s is above the guidance table ({maximo!r} m/s). |
@@ -1067,12 +1186,43 @@ Table A.1 — The warnings and errors on screen, by key
 | `erro.catenaria.passo` | The point spacing must be greater than zero (got {valor!r} m). |
 | `erro.catenaria.pontos_demais` | This spacing gives {n} points, more than {maximo}: use a larger spacing. |
 | `erro.cfd.alvo_sumiu` | The chosen hot spot ({componente}, position {n}) is no longer in the base: choose another one. |
+| `erro.cfd.arquivo_do_solver` | The solver file {arquivo} is not what the program expects: {motivo} |
 | `erro.cfd.base_choke` | The choke gallery cannot be the base: the analysis does not have the dimensions of the cage. |
 | `erro.cfd.base_tipo` | The base must be a route, riser or erosion analysis of the project. |
-| `erro.cfd.nao_cabe` | The bends or tees of nodes {de} and {ate} do not fit in the run between them: {falta} m are missing. |
+| `erro.cfd.bashrc` | The etc/bashrc file of the solver in {pasta} did not set up the environment: {motivo} |
+| `erro.cfd.cordao_alto` | A weld bead of {h} mm closes the pipe (D = {d} m): the height must be less than half of D. |
+| `erro.cfd.disco` | Could not write in {pasta}: {motivo} |
+| `erro.cfd.espaco` | The solver in {pasta} does not accept spaces in paths, and its etc/controlDict file lacks the switch that allows them: use folders without spaces in their names. |
+| `erro.cfd.falta_dll` | The solver program {utilitario} did not open because a DLL is missing, almost always the MS-MPI one. See Tools → CFD environment… |
+| `erro.cfd.indices_32` | The mesh has {n} million cells, and the installed solver, with 32-bit indices, cannot open it. |
+| `erro.cfd.inesperado` | The program failed in this job: {motivo} |
+| `erro.cfd.malha_aspecto` | The generated mesh has an aspect ratio of up to {valor}, above the limit of {maximo}. |
+| `erro.cfd.malha_aspecto_fundo` | At the end of the blind leg of the tee, the cells would have an aspect ratio of {valor}, above {maximo}, the limit of the solver checker: increase the first cell or reduce the target faces. |
+| `erro.cfd.malha_camadas` | {n} layer(s) with this first cell and this growth ratio take {espessura} mm, and {maximo} mm fit. |
+| `erro.cfd.malha_distorcao` | The generated mesh has skewness of up to {valor}, above the limit of {maximo}. |
+| `erro.cfd.malha_estacoes` | The mesh would have {n} cells along the pipe, more than {maximo}: increase the sizes. |
+| `erro.cfd.malha_h1` | The first cell ({h} mm) does not fit in the {maximo} mm that the layers can take: reduce the y⁺ or the height. |
+| `erro.cfd.malha_nao_ortogonal` | The generated mesh has non-orthogonality of up to {valor}°, above the limit of {maximo}°. |
+| `erro.cfd.malha_outra` | The generated mesh is not the predicted one: the checker counted {celulas} cells, and the program predicted {previstas}; or the points and the wall faces differ. |
+| `erro.cfd.malha_peca` | {componente}: the mesh cannot handle this component yet. |
+| `erro.cfd.malha_re_baixo` | The Reynolds number ({re}) is below {minimo}: the flow is not turbulent, and the height of the first cell cannot come from the y⁺. Give the height. |
+| `erro.cfd.malha_reprovada` | The solver checker rejected the mesh: {motivo} |
+| `erro.cfd.malha_te_angulo` | At the tee of node {n} the direction changes by {angulo}°: the mesh of a tee goes from {minimo}° to {maximo}°. |
+| `erro.cfd.malha_te_perto` | The tee has no room for its mesh: {falta} m of pipe are missing between the branch opening and what comes before or after it. |
+| `erro.cfd.malha_te_perto_no` | The tee at node {n} has no room for its mesh: {falta} m of pipe are missing between the branch opening and what comes before or after it. |
+| `erro.cfd.malha_tes_girados` | The tee at node {n} is {angulo}° off the mesh lines: around the pipe, the branches of two tees in the same cut must be a multiple of 90° from each other. With shorter lengths upstream or downstream, only one of them may stay in the cut. |
+| `erro.cfd.malha_volume` | The volume of the generated mesh ({valor} m³) is not the predicted one ({previsto} m³). |
+| `erro.cfd.memoria` | Not enough memory to place the points of a mesh of {n} million cells. |
+| `erro.cfd.nao_abre` | The solver program {utilitario} did not open: {motivo} |
+| `erro.cfd.nao_cabe` | The components of nodes {de} and {ate} do not fit in the run between them: {falta} m are missing. |
+| `erro.cfd.passo` | The solver program {utilitario} stopped with code {codigo}. The whole text is in {log}, and it ends like this: {final} |
+| `erro.cfd.pasta_alheia` | The folder {pasta} has files that are not from the program, and it does not write there. Change the case folder or move those files away. |
 | `erro.cfd.raio_furo` | The bend radius of the centre line ({r} m) is not larger than half of the inner diameter (D = {d} m): no pipe has that shape. |
 | `erro.cfd.reducao_brusca` | The reducer with an angle of {alfa}° has no length: the cut geometry needs a cone, with an angle below 90°. |
 | `erro.cfd.riser_volta` | The riser profile folds back on itself at point {ponto}: no curve passes through it. |
+| `erro.cfd.sem_bash` | bash was not found, and the solver needs it on Linux. |
+| `erro.cfd.sem_instalacao` | No OpenFOAM installation was found on this computer. Install it or point to its folder in Tools → CFD environment… |
+| `erro.cfd.sem_instalacao_em` | The folder {pasta} has no OpenFOAM installation that the program can use: the one from www.openfoam.com, in double precision. Point to another in Tools → CFD environment… |
 | `erro.choke_unidade_desconhecida` | Unknown sand load unit: {chave}. |
 | `erro.componente_desconhecido` | Unknown component: {chave}. |
 | `erro.csv.cabecalho` | Line {linha}: the header must have the columns {esperado}. |

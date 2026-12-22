@@ -1,6 +1,6 @@
 # Erosion Rate — Technical manual
 
-Edition 5 — 2026-12-22
+Edition 6 — 2026-12-22
 
 ## Contents
 
@@ -29,6 +29,7 @@ Edition 5 — 2026-12-22
 - [21 Readings of DNV-RP-O501](#21-readings-of-dnv-rp-o501)
 - [22 Limitations](#22-limitations)
 - [23 CFD setup](#23-cfd-setup)
+- [24 CFD mesh](#24-cfd-mesh)
 - [Annex A (informative) Traceability matrix](#annex-a-informative-traceability-matrix)
 - [Bibliography](#bibliography)
 
@@ -39,14 +40,17 @@ piping components according to DNV-RP-O501. It is kept in the same repository as
 documentation commit that changes a calculation or a method. The user manual says what the screen shows; this one
 says how each number is calculated.
 
-This fifth edition cancels and replaces the fourth edition (2026-12-22). It is the English version of the sixth edition
+This sixth edition cancels and replaces the fifth edition (2026-12-22). It is the English version of the seventh edition
 of the Portuguese technical manual (2026-12-22), with the same organization (ISO/IEC Directives, Part 2;
 D-2026-12-20-1 and D-2026-12-20-2): the same clauses, the same figures, tables and formulas with the same numbers, and
 the screen names in English. The changes from the previous edition are:
 
-- the CFD setup (Clause 23): the order of the hot spots and the expected place of the impact (see 23.1), the exact centre
-  line (see 23.2), the lengths before and after the target (see 23.3) and the rules of the cut (see 23.4);
-- its functions and its tests in Annex A, and three references in the Bibliography.
+- the CFD mesh (Clause 24): the height of the first cell (see 24.1), the section (see 24.2), the sizes along the line (see
+  24.3), the wall with the corners and the weld bead (see 24.4), the tee (see 24.5), the check (see 24.6) and what is
+  written to the disk (see 24.7);
+- in the CFD setup, the target of a weld, which is now the bead with a stretch of pipe (see 23.1), and the length of the
+  blind leg of the tee, which is now an input (see 23.2);
+- the functions and the tests of the mesh in Annex A, and three references in the Bibliography.
 
 Erosion Rate is an independent project; it is not affiliated with, nor endorsed by, DNV or API.
 
@@ -101,13 +105,13 @@ each with the section and the equation number in the standard, the code module t
 redoes it by hand: the erosion response, the materials and the agents, the geometry factor, the flow, the sand, the
 range of application, the component models (DNV-RP-O501, 4.5 to 4.12), the acceptable sand and the sand management, the
 minimum choke opening and the choke failure diagnosis, and the erosion parameters from tests; and the methods that do
-not come from the standard: the route, the flexible riser, the analysis chain, the case charts, the drawings, the 3D view
-and the CFD setup. Clause 20 compares the program with the validation cases of the standard, and Clause 22 says what the
+not come from the standard: the route, the flexible riser, the analysis chain, the case charts, the drawings, the 3D view,
+the CFD setup and its mesh. Clause 20 compares the program with the validation cases of the standard, and Clause 22 says what the
 program does not do.
 
 The manual does not describe the use of the screen (that is the user manual). Of the erosion by CFD (DNV-RP-O501, Appendix
-C), it describes what already exists, the choice of the point and the cut of the geometry (Clause 23); the rest comes with
-the next stages.
+C), it describes what already exists, the choice of the point and the cut of the geometry (Clause 23) and the mesh (Clause
+24); the rest comes with the next stages.
 
 ## 2 Normative references
 
@@ -1291,8 +1295,10 @@ digits, with the exact product of $C_{unit}$, and not with the rounded one (see 
 - It does not consider combined corrosion, droplet erosion, cavitation nor flow-accelerated corrosion (the standard
   covers only pure erosion, DNV-RP-O501, 4.2).
 - It does not change the geometry with erosion: the life uses the initial geometry the whole time.
-- It does not calculate erosion in detail yet (CFD, DNV-RP-O501, Appendix C): the program chooses the point and cuts the
-  geometry (Clause 23); the mesh, the flow, the sand and the erosion come in the next stages.
+- It does not calculate erosion in detail yet (CFD, DNV-RP-O501, Appendix C): the program chooses the point, cuts the
+  geometry (Clause 23) and makes the mesh (Clause 24); the flow, the sand and the erosion come in the next stages.
+- It does not make the mesh of a cut with a probe, whose dimensions it does not have, nor that of the waves of the carcass of a
+  flexible pipe (Clause 24).
 - It does not check the numbers of a user-defined material (Clause 7) against a measurement: it does not know the angle nor
   the sand of the test they came from, and warns instead of correcting.
 - It does not calculate the risk level (see 10.2) nor the probability of a cause of choke failure (see 13.2): both depend
@@ -1300,7 +1306,7 @@ digits, with the exact product of $C_{unit}$, and not with the rounded one (see 
 
 ## 23 CFD setup
 
-Reference: DNV-RP-O501, Appendix C; D-2026-12-22-3 (to be confirmed by the owner).
+Reference: DNV-RP-O501, Appendix C; D-2026-12-22-3 and D-2026-12-22-4 (the second, to be confirmed by the owner).
 
 The detailed erosion calculation, by computational fluid dynamics (CFD), comes in stages. This clause is that of the first one:
 from the calculated base analysis (a route, a riser or a component) to the piece of geometry to be simulated. It has no new
@@ -1330,9 +1336,9 @@ bend, with the warning `aviso.cfd.alem_da_curva`. In the blinded tee, it is the 
 reducer, the cone, all around; in the weld and in the probe, their point; in the straight pipe, the wall all around; at a riser
 point, the outer wall, at the point itself.
 
-**The target region** is that of the component: the arc of the bend, the mouth of the tee, the cone; the weld and the probe are one
-point of the line. The straight pipe has no place worse than another: the target is 10 diameters in the middle of it. At a riser
-point, it is the arc under the longest straight chord that fits in the bore, the stretch in which a particle that comes straight can
+**The target region** is that of the component: the arc of the bend, the mouth of the tee, the cone; in a weld, the bead (see 24.4) and
+$1\,D$ of pipe after it, without entering the next component; the probe is one point of the line. The straight pipe has no place worse
+than another: the target is 10 diameters in the middle of it. At a riser point, it is the arc under the longest straight chord that fits in the bore, the stretch in which a particle that comes straight can
 still hit the outer wall:
 
 $$L_{target} = 2R_c\,\theta,\qquad \cos\theta = \frac{R_c - D/2}{R_c + D/2},\qquad
@@ -1433,8 +1439,183 @@ $L_{rec}$ of straight pipe tangent to it, and the upstream length asked for stay
 component left out comes with its distance to the inlet; at less than $L_h$, it goes with the warning `aviso.cfd.fora_perto`, which says
 the length that brings it in.
 
-**What the analysis does not have**, and the mesh will ask for: the length of the blind leg of the tee, the width and the height of the
-weld bead and the shape of the probe.
+**What the erosion analysis does not have** is an input of the setup: the length of the blind leg of the tee, counted from the mouth of
+the branch, $1\,D$ at the start; and, of the weld bead, the height or the angle that the calculation of the base does not use (see 24.4).
+The dimensions of the probe are not asked for yet.
+
+## 24 CFD mesh
+
+Reference: DNV-RP-O501, Appendix C, C.6 and C.10; D-2026-12-22-4 (to be confirmed by the owner).
+
+The mesh is structured, made only of hexahedra: one section, carried along the exact centre line of 23.2 in stations. The program
+calculates the place of every point. The block generator of the solver only builds the cells, from a reference drawing with the same
+connections and straight edges; then the program puts each point in its place. This way the wall lies on the exact surface (the
+cylinder, the torus, the cone, the arc of the bead), which the arc edges of the generator do not give in the middle of a face curved
+in both directions. Code: `core/cfd/projeto_malha.py`, which calls the other modules of `core/cfd/`.
+
+The probe has no mesh: the analysis does not have its dimensions, and taking it out of the cut would be simulating another geometry.
+The initial values of the inputs are not values of the standard, which asks for a study with different meshes (DNV-RP-O501, C.6): all of
+them can be edited.
+
+### 24.1 Height of the first cell
+
+Code: `core/cfd/camada_limite.py`.
+
+The $y^+$ asked for is that of the centre of the first cell, at half of its height $h_1$, with the friction of the developed flow in a
+smooth pipe:
+
+$$y^+ = \frac{h_1}{2}\,\frac{\rho_m\,u_\tau}{\mu_m},\qquad u_\tau = U\sqrt{\lambda/8}, \tag{24.1}$$
+
+with $U$ the velocity at the narrowest diameter of the target region, the middle of a weld bead included. The same height holds in the
+whole mesh. The friction factor $\lambda$, that of Darcy, is the one of McKeon, Zagarola and Smits [7] for
+$10\cdot10^3 \le Re \le 30\cdot10^6$, solved by iteration,
+
+$$\frac{1}{\sqrt\lambda} = 1.920\,\log_{10}\!\big(Re\sqrt\lambda\big) - 0.475 - \frac{7.04}{\big(Re\sqrt\lambda\big)^{0.55}}, \tag{24.2}$$
+
+and the one of Blasius [8] for $4000 \le Re < 10\cdot10^3$:
+
+$$\lambda = 0.3164\,Re^{-1/4}. \tag{24.3}$$
+
+Below $Re = 4000$ the $y^+$ does not give the height, which must be given. It is an estimate: in a bend the friction varies around the
+pipe, and the real $y^+$ only comes from the simulation.
+
+**The range of the $y^+$.** The wall law assumes the centre of the cell in the logarithmic region: $y^+ \ge 30$ (Pope [9], chapter 7)
+and $y^+ \le 0.12\,R^+$, with $R^+ = \rho_m u_\tau D/(2\mu_m)$ [7]. Outside it, there is a warning. The initial value is 50.
+
+**The grain.** A first cell of the same order of magnitude as the grain gives a non-physical result (DNV-RP-O501, C.6). The standard
+does not say how much «the same order» is: here it is the ratio between the two below 10, either way. The warning gives the $y^+$ values
+that take the cell out of this range, when the logarithmic region has room for them.
+
+### 24.2 Section
+
+Code: `core/cfd/secao_malha.py`, `varredura.py`.
+
+The section is the «O» mesh: from the wall to the axis, the layers, the transition and the core. All of them have the same number of
+faces around,
+
+$$n_{around} = 8\left\lceil\frac{\pi}{8\,t_{target}}\right\rceil, \tag{24.4}$$
+
+with $t_{target}$ the size asked for on the target wall, in diameters. The initial value, 0.033, puts three faces in the disc of
+$0.1\,D$ over which the erosion at the hot spot is averaged (DNV-RP-O501, C.10).
+
+- **The layers** are rings parallel to the wall, and the lines of the mesh are perpendicular to it. Cell $k$ has the height
+  $h_1 g^{k-1}$, with $g$ the growth ratio. Without a number asked for, they stop when the cell reaches the size of those of the core, or
+  at the largest thickness: half of the smallest radius, and what fits at the corners of the wall (see 24.4) and in a tee (see 24.5).
+- **The core** is a square with arched sides, with $n_{around}/4$ cells on each side. Its corner is at 0.6 of the inner radius of the
+  layers, and each side is an arc of 30°: the three blocks that meet at the corner make 120° with each other.
+- **The transition** takes the last ring to the core, with as many cells as it takes for the height not to grow by more than $g$ from one
+  to the next.
+
+The section is symmetric about two diameters and about the two diagonals. It is oriented by the plane of the bend of the target or, with
+a tee in the cut, by that of the tee: a mesh that is not symmetric can divert the flow (DNV-RP-O501, C.6). Its directions go along the
+line without turning around the tangent (parallel transport), exact in each plane piece. Bends that lie in another plane give a warning,
+with the angle.
+
+In a flexible pipe, the mesh is that of a smooth bore of diameter $D$: the waves of the carcass are not in it, with a warning.
+
+### 24.3 Sizes along the line
+
+Code: `core/cfd/estacoes.py`, `projeto_malha.py`.
+
+The target, with a margin on both sides, each component and the straight pipe have, each one, a cell size $h_i$ in a range of the line.
+Between the ranges the size grows with the distance:
+
+$$h(s) = \min_i\big[h_i + \ln(g)\,d_i(s)\big],\qquad I = \int\frac{ds}{h(s)}, \tag{24.5}$$
+
+with $d_i(s)$ the distance from $s$ to range $i$. $I$ counts the cells, and the stations are at equal steps of it, at most 1. Where $h$
+grows with the slope $\ln g$, a step $\Delta I$ makes each cell $g^{\Delta I} \le g$ times the previous one. $h$ is piecewise linear, and
+the integral and its inverse are exact.
+
+No cell measures more than $950\,h_1$ on the wall: the checker fails an aspect ratio above 1000, and the standard warns against it
+(DNV-RP-O501, C.6). When the limit shortens the size asked for, there is a warning. Around the pipe the number of faces is a single one,
+and above the same limit the warning says to change the inputs.
+
+### 24.4 Wall, corners and weld bead
+
+Code: `core/cfd/parede.py`, `cordao.py`, `malha_tubo.py`.
+
+**The bead** goes around the pipe on the inside. The erosion analysis has its height $h$ (in the calculation of the downstream side) and
+its angle $\alpha$ (in that of the face), and neither gives the shape. The profile is the arc of a circle that rises from the wall with
+the angle $\alpha$ at both feet and has the height $h$ in the middle. The radius of the arc and the width of the bead along the pipe are
+
+$$\rho_c = \frac{h}{1 - \cos\alpha},\qquad b = 2\rho_c\sin\alpha = \frac{2h}{\tan(\alpha/2)}. \tag{24.6}$$
+
+At least 12 equal cells go along it.
+
+**On a cone and on a bead**, the lines of the layers follow the normal of the wall, and not the perpendicular to the axis. At a corner, the
+line goes from the corner to the crossing of the parallels of the two walls: between two straight walls that change direction by $\gamma$,
+at the depth $e$, it moves $e\tan(\gamma/2)$ to each side. The shift fades out over 3 times itself along the wall, and the layers do not
+exceed the thickness at which the shifts of two consecutive corners still fit between them.
+
+### 24.5 Tee
+
+Code: `core/cfd/esquadria.py`, `pernas.py`, `topologia.py`.
+
+The run, the branch and the blind leg are three pipes of the same section, mitred by the three planes in which the cylinders meet. The
+planes all pass through the diameter perpendicular to the plane of the tee, at the crossing of the axes. At the distance $x$ from this
+diameter, with $\delta$ the change of direction and $t = \tan(\delta/2)$, the point is, along the axis of each pipe, at
+
+$$z_{run} = -t\,x,\qquad z_{branch} = t\,x\ \text{or}\ x/t,\qquad z_{blind} = x/t, \tag{24.7}$$
+
+on the branch side (the branch has $t\,x$ upstream and $x/t$ downstream), and at 0 in the run and in the blind leg on the other side. At
+$x = D/2$ they are the corners of the mouth of Eq. (23.3). The stations go from flat to this cut in a zone that runs from the crossing to
+the corner of the mouth plus $1\,D$, or less, if another component is near. In the layers the line stays perpendicular to the wall and
+only tilts close to the cut.
+
+The end of the blind leg is a plane, with a first cell of height at most $h_1$. The target wall of a tee is that of the three pipes in
+these zones, with the end.
+
+**The limits**: $45° \le \delta \le 135°$, because the non-orthogonality at the cut is close to $90° - \delta/2$ and, to the other side,
+to $\delta/2$; and two tees of the same cut with the branches at a multiple of 90° from each other around the pipe, because the fold of
+each one has to be a line of the mesh. Outside them there is no mesh, with the reason.
+
+### 24.6 Mesh check
+
+Code: `core/cfd/qualidade.py`, `referencia.py`, `execucao/gerar_malha.py`.
+
+Before accepting the mesh, the program reads the report of the checker of the solver and checks that:
+
+- the checker passes it;
+- the largest non-orthogonality is not above 70°, the aspect ratio is not above 1000 and the skewness is not above 4: these are the
+  limits of the checker itself, which between 70° and 90° only counts the faces;
+- the cells, the points, the faces of each wall and the volume are those the program calculated; the volume, with a relative tolerance
+  of $10^{-9}$.
+
+**The ratio between neighbouring cells** along the pipe does not exceed $g$ where the wall is smooth. At the start of a bend, the side of
+the cell on the inner wall goes at once to $1 - D/(2R_c)$ of that of the centre line; at a corner of the wall, the line moves sideways. The
+local ratio is then larger than the one asked for, and Table 5 gives the largest of each geometry.
+
+Table 5 — The largest ratio between two neighbouring cells along the pipe, with $g = 1.2$ and the initial inputs
+
+| geometry (D = 0.0978 m, gas at 29.3 m/s) | largest ratio | where |
+|---|---|---|
+| straight pipe | 1.20 | where the size changes |
+| 5 D bend | 1.20 | where the size changes |
+| 1.5 D bend | 1.51 | at the start of the bend, on the inner side |
+| 0.8 D bend | 2.72 | at the start of the bend, on the inner side |
+| 30° reducer | 1.47 | at the corner of the cone |
+| 60° reducer | 1.81 | at the corner of the cone |
+| 3 mm bead at 60° | 1.67 | at the foot of the bead |
+| 90° tee, 1 D blind leg | 1.20 | where the size changes |
+| 45° tee, 1 D blind leg | 1.20 | where the size changes |
+| 90° tee, 0.2 D blind leg | 2.18 | in the blind leg |
+
+**The memory** shown on the screen is an estimate: 1 kB (1000 bytes) per cell to generate the mesh and 2 kB to simulate the flow. The measured
+values, with meshes of 0.23, 0.56 and 2.12 million cells, went from 862 to 975 bytes and from 1565 to 1942 bytes. The program does not limit the size
+of the mesh by the computer; it only refuses the mesh that exceeds the 32-bit indices, when the installed solver is the 32-bit one.
+
+### 24.7 Mesh on disk
+
+Code: `execucao/pastas.py`, `estado.py`, `ambiente.py`, `processo.py`, `core/cfd/caso_disco.py`.
+
+The folder of a case has the dictionaries of the solver, the mesh, what each utility wrote and `caso.json`, the record of the program: the
+version of the solver, the measured quality and the fingerprint of the mesh (SHA-256 of everything that decides the place of the points).
+It is the fingerprint that says whether the mesh on disk is that of the current inputs. The project keeps only the path of the folder,
+relative to the project file when the folder is under the same folder.
+
+The new mesh is made in a folder next to it and only takes the place of the previous one after it is checked. The program only writes in a
+folder that is new, empty or its own, and does not delete one that has files from elsewhere. The solver is a separate process, without a
+terminal, with an environment built by the program: no variable of another installation gets through.
 
 ## Annex A (informative) Traceability matrix
 
@@ -1584,6 +1765,19 @@ Table A.3 — The methods that do not come from the standard: the function and t
 | time for the sand to catch up with the flow | `core.cfd.comprimentos.tempo_relaxacao` | `tests/unit/test_cfd_comprimentos.py::test_o_tempo_de_relaxacao_contra_a_integracao` |
 | upstream and downstream lengths | `core.cfd.comprimentos.calcular` | `tests/unit/test_cfd_comprimentos.py::test_o_gas_a_mao` |
 | cut without half a component | `core.cfd.recorte.recortar` | `tests/unit/test_cfd_dominio.py::test_o_corte_nunca_passa_no_meio_de_um_componente` |
+| friction factor of the smooth pipe | `core.cfd.camada_limite.fator_atrito` | `tests/unit/test_cfd_camada_limite.py::test_o_fator_de_atrito_do_tubo_liso` |
+| height of the first cell from the y⁺ | `core.cfd.camada_limite.primeira_celula` | `tests/unit/test_cfd_camada_limite.py::test_a_altura_que_da_o_y_mais_pedido` |
+| «O» section of the mesh | `core.cfd.secao_malha.dimensionar` | `tests/unit/test_cfd_secao.py::test_o_tamanho_nao_salta_da_parede_ao_nucleo` |
+| section carried without twist | `core.cfd.varredura.orientar` | `tests/unit/test_cfd_varredura.py::test_o_triedro_e_perpendicular_e_nao_torce` |
+| stations along the line | `core.cfd.estacoes.distribuir` | `tests/unit/test_cfd_estacoes.py::test_as_estacoes_contam_a_integral` |
+| weld bead as an arc | `core.cfd.cordao.Cordao` | `tests/unit/test_cfd_parede.py::test_o_cordao_e_um_arco_de_circulo` |
+| layers parallel to the wall | `core.cfd.parede.juntar` | `tests/unit/test_cfd_parede.py::test_a_borda_das_camadas_fica_a_mesma_distancia_da_parede` |
+| mitre of the tee | `core.cfd.esquadria.do_te` | `tests/unit/test_cfd_malha.py::test_o_volume_do_te` |
+| mesh of the domain | `core.cfd.projeto_malha.dimensionar` | `tests/unit/test_cfd_malha.py::test_a_malha_e_fechada_e_boa` |
+| ratio between neighbouring cells | `core.cfd.projeto_malha.dimensionar` | `tests/unit/test_cfd_malha.py::test_a_razao_com_as_entradas_iniciais` |
+| reference drawing of the mesh | `core.cfd.referencia.ordem_dos_pontos` | `tests/unit/test_cfd_referencia.py::test_o_desenho_montado_e_a_malha` |
+| mesh check | `core.cfd.qualidade.conferir` | `tests/unit/test_cfd_arquivos.py::test_uma_malha_aprovada_por_ele_ainda_passa_pelos_limites` |
+| mesh generated with the solver | `execucao.gerar_malha.gerar` | `tests/unit/test_execucao_gerar.py::test_as_malhas_com_o_solver_de_verdade` |
 
 ## Bibliography
 
@@ -1603,3 +1797,11 @@ Shah, R. K.; Aung, W. (ed.), *Handbook of Single-Phase Convective Heat Transfer*
 
 [6] Bilde, K. G.; Sørensen, K.; Hærvig, J. (2023). Decay of secondary motion downstream bends in turbulent pipe flows.
 *Physics of Fluids*, 35(1), 015102.
+
+[7] McKeon, B. J.; Zagarola, M. V.; Smits, A. J. (2005). A new friction factor relationship for fully developed pipe flow.
+*Journal of Fluid Mechanics*, 538, 429–443.
+
+[8] Blasius, H. (1913). Das Aehnlichkeitsgesetz bei Reibungsvorgängen in Flüssigkeiten. *Mitteilungen über Forschungsarbeiten auf
+dem Gebiete des Ingenieurwesens*, 131. Springer.
+
+[9] Pope, S. B. (2000). *Turbulent Flows*. Cambridge University Press.

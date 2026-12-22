@@ -1,6 +1,6 @@
 # Erosion Rate — Manual do usuário
 
-Edição 6 — 2026-12-22
+Edição 7 — 2026-12-22
 
 ## Sumário
 
@@ -28,6 +28,7 @@ Edição 6 — 2026-12-22
 - [20 Arquivos CSV](#20-arquivos-csv)
 - [21 Exportação de desenhos, gráficos e mensagens](#21-exportação-de-desenhos-gráficos-e-mensagens)
 - [22 Preparação do CFD](#22-preparação-do-cfd)
+- [23 Malha do CFD](#23-malha-do-cfd)
 - [Anexo A (informativo) Avisos e erros](#anexo-a-informativo-avisos-e-erros)
 
 ## Prefácio
@@ -36,12 +37,12 @@ Este documento é o manual do usuário do Erosion Rate, o programa que calcula a
 em componentes de tubulação. Ele é mantido no mesmo repositório do código, e cada mudança da tela atualiza a seção
 dela no mesmo commit de documentação.
 
-Esta 6.ª edição cancela e substitui a 5.ª edição (2026-12-22). A organização é a mesma, no estilo das Diretivas
+Esta 7.ª edição cancela e substitui a 6.ª edição (2026-12-22). A organização é a mesma, no estilo das Diretivas
 ISO/IEC, Parte 2 (D-2026-12-20-1). As mudanças em relação à edição anterior são:
 
-- a preparação do CFD, a primeira etapa da conta de erosão em detalhe: os pontos quentes da base, a geometria cortada em
-  volta de um deles e os comprimentos de tubo reto antes e depois (Seção 22), com uma análise a mais no projeto de exemplo
-  (Seção 5) e os avisos e erros dela (Anexo A).
+- a malha da geometria cortada, a segunda etapa da conta de erosão em detalhe: as entradas dela, os desenhos, a geração em
+  segundo plano e a janela do ambiente de CFD (Seção 23), com os avisos e erros dela (Anexo A);
+- a preparação do CFD pede agora o comprimento da perna cega do tê e as medidas do cordão da solda (Seção 22).
 
 O Erosion Rate é um projeto independente; não é afiliado à DNV nem à API, nem endossado por elas.
 
@@ -68,8 +69,8 @@ embaixo dela, a da tabela em cima. Uma seção do manual técnico é citada com 
 
 Este manual descreve o uso do Erosion Rate pela tela: a instalação, a janela principal, as janelas de cada tipo de
 análise (a erosão de um componente, a abertura mínima de choke, a rota, o riser flexível, a vazão de areia pela
-sonda, a gestão de areia, o ensaio de material, o diagnóstico de falha de choke e a preparação do CFD), as abas Modelo,
-Resultados e Gráficos, o arquivo do projeto, os arquivos CSV, a exportação e cada aviso e cada erro que a tela pode escrever
+sonda, a gestão de areia, o ensaio de material, o diagnóstico de falha de choke e a preparação do CFD, com a malha), as abas
+Modelo, Resultados e Gráficos, o arquivo do projeto, os arquivos CSV, a exportação e cada aviso e cada erro que a tela pode escrever
 (Anexo A). Ele segue o projeto de exemplo, que tem uma análise de cada tipo (Seção 5).
 
 O manual não descreve as equações nem os métodos de cálculo, que estão no manual técnico.
@@ -78,7 +79,7 @@ O manual não descreve as equações nem os métodos de cálculo, que estão no 
 
 O documento a seguir é citado no texto de forma que parte ou todo o seu conteúdo constitui requisito deste manual.
 
-- Erosion Rate — Manual técnico, 6.ª edição, 2026-12-22 ([`MANUAL_TECNICO.md`](MANUAL_TECNICO.md)).
+- Erosion Rate — Manual técnico, 7.ª edição, 2026-12-22 ([`MANUAL_TECNICO.md`](MANUAL_TECNICO.md)).
 
 ## 3 Termos e definições
 
@@ -103,6 +104,10 @@ tela diz «a referência de cálculo».
 **3.7 ponto quente**: um lugar da linha em que a conta da base diz que a erosão é alta; a preparação do CFD os põe em ordem
 e corta a geometria em volta de um deles, o alvo (Seção 22).
 
+**3.8 malha**: a geometria cortada dividida em células, em que uma simulação calcula o escoamento (Seção 23).
+
+**3.9 solver**: o programa de CFD, instalado à parte, que monta e verifica a malha a pedido do Erosion Rate (Seção 23).
+
 ## 4 Instalação e abertura
 
 O programa é Python (3.13 ou mais novo) com a interface em PyQt6. No Windows, na pasta do programa (o exemplo usa
@@ -118,8 +123,11 @@ python -m venv .venv
 No Linux e no macOS, `.venv/bin/python` no lugar de `.venv\Scripts\python.exe`. Um projeto passado na linha de
 comando abre direto: `.venv\Scripts\python.exe -m gui.main docs\manual\exemplos\projeto_exemplo.json`.
 
-A vista 3D (Seções 13 a 15 e 22) precisa de OpenGL; num computador sem ele, a vista diz isso no lugar da imagem e o resto
-do programa funciona igual.
+A vista 3D (Seções 13 a 15, 22 e 23) precisa de OpenGL; num computador sem ele, a vista diz isso no lugar da imagem e o
+resto do programa funciona igual.
+
+Só a geração da malha do CFD (Seção 23) precisa de outro programa instalado, o solver. Sem ele, tudo o mais funciona igual,
+os desenhos e os números da malha prevista também.
 
 ## 5 Projeto de exemplo
 
@@ -144,7 +152,7 @@ Tabela 1 — As análises do projeto de exemplo
 | **Gestão de areia 1** | sobre a Erosão 1: 3 mm de sobre-espessura em 25 anos; 2 m³ de areia aceitos a cada 0.5 ano | areia aceitável de 6.424 ton/ano (6.424242424242424): quem limita é a capacidade de tratar a areia |
 | **Ensaio de material 1** | três velocidades de ensaio, 20, 50 e 200 m/s, com perdas de exemplo | n = 2.475 (2.4747127470988723); K = 1.860e-09 (1.8601132440706026e-09) |
 | **Diagnóstico de choke 1** | dois sintomas: passa vazão com o choke fechado e a vazão é maior que a calculada | quatro causas explicam os dois sintomas; uma explica um só |
-| **Preparação de CFD 1** | sobre a Rota 1, com o alvo e os comprimentos automáticos | o alvo é a redução do nó 6; a geometria cortada tem 1.543 m (1.543301270189222), 0.5 m antes do cone e 1 m depois |
+| **Preparação de CFD 1** | sobre a Rota 1, com o alvo e os comprimentos automáticos | o alvo é a redução do nó 6; a geometria cortada tem 1.543 m (1.543301270189222), 0.5 m antes do cone e 1 m depois; a malha prevista tem 774144 células |
 
 O exemplo da curva bate com o que a referência de cálculo imprime (0.014 mm/ton e 0.0014 mm/ano): com 3 casas a perda
 anual aparece como 0.001; em **Exibir → Casas decimais → 4** ela aparece como 0.0014. A tabela completa dos
@@ -164,8 +172,8 @@ material real).
   **Idioma** e **Casas decimais**, Seção 9) · **Ferramentas** (*Tools*: **Nova análise de erosão…**, **Nova
   análise de abertura mínima de choke…**, **Nova análise de rota…**, **Nova análise de riser flexível…**, **Nova
   análise de ensaio de material (K e n)…**, **Nova análise de vazão de areia pela sonda…**, **Nova análise de gestão
-  de areia…**, **Nova análise de diagnóstico de falha de choke…**, **Nova análise de preparação de CFD…** e a **Janela de
-  exemplo…**, a janela-modelo da forma das janelas do programa, para quem o desenvolve) · **Ajuda**
+  de areia…**, **Nova análise de diagnóstico de falha de choke…**, **Nova análise de preparação de CFD…**, **Ambiente
+  de CFD…** (Seção 23) e a **Janela de exemplo…**, a janela-modelo da forma das janelas do programa, para quem o desenvolve) · **Ajuda**
   (*Help*: **Manual do usuário** e **Manual técnico** abrem o PDF do manual na língua da tela, no leitor de PDF do
   sistema — a tela em espanhol abre o manual em inglês; **Sobre**). A barra de ferramentas repete Novo, Abrir, Salvar e Salvar como, com ícones (passe o mouse
   para ver o nome). O título da janela mostra o nome do projeto; um **\*** depois do nome quer dizer que há
@@ -188,7 +196,7 @@ material real).
   os botões **Editar entradas…** e **Recalcular**. Selecionada a raiz, mostra o projeto (nome, arquivo, unidades,
   número de análises). Numa configuração nova o painel abre estreito: arraste a borda dele para ver os valores
   inteiros (a largura que você deixar volta na próxima abertura).
-- **Centro**, sempre da análise selecionada: a aba **Modelo** (*Model*: o desenho — Seções 11, 13, 14, 15 e 22; a vazão
+- **Centro**, sempre da análise selecionada: a aba **Modelo** (*Model*: o desenho — Seções 11, 13, 14, 15, 22 e 23; a vazão
   de areia pela sonda e a gestão de areia mostram o componente da base, e o ensaio de material e o diagnóstico de
   choke não têm desenho, o que a aba diz), a aba
   **Resultados** (*Results*: escolha a variável em **Variável**; a tabela mostra os valores, selecionáveis para
@@ -206,7 +214,8 @@ material real).
   divisa para voltar à largura do texto. Ao trocar a língua, as linhas já escritas também mudam de língua (só a
   mensagem de erro que vem do sistema operacional fica como veio). Cada aviso e cada erro possível está no
   [Anexo A](#anexo-a-informativo-avisos-e-erros).
-- **Barra de estado**: o projeto aberto e o sistema de unidades.
+- **Barra de estado**: o projeto aberto e o sistema de unidades e, enquanto uma malha é gerada, o passo dela, com o botão
+  **Parar** (Seção 23).
 - A janela, os painéis e a posição deles voltam como ficaram na última vez.
 
 ## 7 Janelas de diálogo
@@ -253,9 +262,10 @@ caso vira a primeira análise, o Mensagens avisa, e o arquivo no disco só muda 
 
 O projeto de exemplo mostra o formato: cada análise tem `id` (16 caracteres no programa; o exemplo usa nomes
 legíveis, até 64 caracteres), `tipo` (`erosao`, `rota`, `riser`, `choke_abertura`, `sonda_inversa`, `gestao_areia`,
-`ensaio_material`, `choke_diagnostico`), `nome` (vazio = o automático), `entradas` e `depende_de`. Uma versão
-anterior do programa, que não conhece os quatro últimos tipos, abre o arquivo e mostra essas análises como **Tipo
-desconhecido**, intactas. Uma análise de erosão com o material do usuário (Seção 10) aparece numa versão anterior com
+`ensaio_material`, `choke_diagnostico`, `cfd`), `nome` (vazio = o automático), `entradas` e `depende_de`. Uma versão
+anterior do programa, que não conhece os cinco últimos tipos, abre o arquivo e mostra essas análises como **Tipo
+desconhecido**, intactas. Uma preparação do CFD com a malha gerada tem também `pasta`, o lugar dela no disco (Seção 23): a
+malha não vai no arquivo do projeto. Uma análise de erosão com o material do usuário (Seção 10) aparece numa versão anterior com
 o motivo de as entradas não serem lidas, também intacta; as outras análises de erosão gravam-se como antes.
 
 ## 9 Língua e casas decimais
@@ -864,9 +874,9 @@ a linha errada é dita pelo número dela no arquivo.
 
 Abre-se em **Ferramentas → Nova análise de preparação de CFD…**. Ela escolhe o ponto da linha em que a erosão é maior (o
 **ponto quente**) e corta a geometria em volta dele, com o tubo reto que uma simulação precisa antes e depois. É o primeiro
-passo de uma conta de erosão em detalhe, por dinâmica dos fluidos computacional (CFD). **Esta versão prepara a geometria e
-não simula**: a malha, o escoamento, a areia e a erosão em detalhe vêm nas próximas etapas, e nenhum outro programa precisa
-estar instalado. Cada preparação é uma análise do projeto e depende de UMA análise, a base; ela aparece na árvore debaixo
+passo de uma conta de erosão em detalhe, por dinâmica dos fluidos computacional (CFD). O segundo é a malha, nas duas últimas
+abas da mesma janela (Seção 23). **Esta versão ainda não simula**: o escoamento, a areia e a erosão em detalhe vêm nas
+próximas etapas. Cada preparação é uma análise do projeto e depende de UMA análise, a base; ela aparece na árvore debaixo
 dela. O método está no [manual técnico, Seção 23](MANUAL_TECNICO.md#23-preparação-do-cfd). A Figura 35 mostra a janela com
 o exemplo, e a Figura 36, a segunda aba dela.
 
@@ -885,6 +895,13 @@ o exemplo, e a Figura 36, a segunda aba dela.
   primeiros; a aba Resultados tem todos.
 - **Deflexão da curva** (só com a análise de uma curva ou de um flexível sozinho, que não a tem): o ângulo que a peça vira, de
   90° no início. **Sentido do escoamento** (só com um riser): subindo ou descendo.
+- **Perna cega do tê, além do ramal** (só quando a base tem um tê cego): o comprimento dela contado da boca do ramal até o
+  fundo, em diâmetros. A análise de erosão não tem essa medida, e o 1 D do início é só um ponto de partida: use a do tê de
+  verdade. Ela vale para todos os tês da base.
+- **Altura do cordão da solda** e **Ângulo do cordão da solda** (só quando a base tem uma solda): o cordão dá a volta no tubo por
+  dentro, sobe da parede com esse ângulo e tem essa altura no meio; o perfil é um arco de círculo. Sem a marca «informado», as
+  medidas são as da análise de erosão. A conta da face da solda só usa o ângulo, e a do lado a jusante, só a altura: confira a
+  outra. Com altura zero, a parede é a do tubo.
 - **A montante do alvo**: o comprimento de tubo antes do alvo. Sem a marca «informado», é o maior de dois: a **Distância de
   reciclagem** (a entrada da simulação copia o escoamento de um plano a essa distância dela, até ele não mudar mais, e assim
   o tubo a montante pode ser curto) e a distância que a areia, solta parada, precisa para alcançar o escoamento. As
@@ -893,18 +910,20 @@ o exemplo, e a Figura 36, a segunda aba dela.
 - **A jusante do alvo**: sem a marca «informado», 10 diâmetros. É um ponto de partida: depois da simulação, é preciso
   conferir que não há refluxo na saída.
 - **Região do alvo**: só vale para um tubo reto e para um ponto de riser, que não têm comprimento próprio. Nos outros, o alvo é
-  o componente inteiro: o arco da curva, a boca do tê, o cone da redução; a solda e a sonda são um ponto da linha.
+  o componente inteiro: o arco da curva, a boca do tê, o cone da redução; na solda, o cordão e 1 diâmetro de tubo depois dele;
+  a sonda é um ponto da linha.
 - Um comprimento informado menor que o mínimo é usado como você o deu, com aviso. Todos eles são em diâmetros internos D da
   base.
 - **O corte** nunca passa no meio de um componente, deixa a distância de reciclagem livre na entrada, sem componente, e o
   comprimento a jusante inteiro depois do último componente; quando precisa, ele fica mais comprido, e um aviso diz quanto.
   Onde a linha acaba antes, o programa acrescenta tubo reto, com aviso. Um componente deixado de fora perto demais da entrada
   também dá aviso, com o comprimento a montante que o traz para dentro.
-- **O que é recusado**: uma rota em que as curvas ou os tês não cabem no trecho entre eles (o desenho da rota a mostra com um
-  canto; a simulação não pode ser de outra geometria), um raio de curvatura que não passa de metade do diâmetro, uma redução a 90° e
-  um perfil de riser que volta sobre si mesmo. A mensagem diz o nó ou o ponto.
+- **O que é recusado**: uma rota em que os componentes de dois nós não cabem no trecho entre eles (o desenho da rota a mostra
+  com um canto; a simulação não pode ser de outra geometria), um raio de curvatura que não passa de metade do diâmetro, uma
+  redução a 90°, um cordão de solda que fecha o tubo e um perfil de riser que volta sobre si mesmo. A mensagem diz o nó ou o
+  ponto.
 - **Modelo**: na caixa ao lado do título, **Pontos quentes** (Figura 37), **Geometria cortada** (Figura 38) e **Vista 3D**
-  (Figura 39). Nos pontos quentes, a base aparece com cada ponto numerado na ordem da lista, na cor da perda anual, o alvo em
+  (Figura 39); os outros três desenhos da caixa são os da malha (Seção 23). Nos pontos quentes, a base aparece com cada ponto numerado na ordem da lista, na cor da perda anual, o alvo em
   vermelho e, numa faixa larga, o pedaço cortado; **um clique num número faz dele o alvo** e calcula a análise de novo. Onde
   os números não cabem, só parte dos pontos tem um. A geometria cortada está em escala, com os comprimentos ao longo da linha
   de centro; o traço azul tracejado que atravessa o tubo é o plano de onde a entrada copia o escoamento (no exemplo, ele cai
@@ -918,17 +937,104 @@ o exemplo, e a Figura 36, a segunda aba dela.
 
   ![Figura 39 — A vista 3D da geometria cortada](../capturas/pt/cfd_3d.png)
 
-- **O que a análise não tem**: o comprimento da perna cega do tê (o desenho mostra só o começo dela) e a forma do cordão de
-  solda e da sonda (aparecem como marcas). Eles serão pedidos quando a malha precisar deles.
+- **O que a análise não tem**: as medidas da sonda. Ela aparece como uma marca, e um corte que a tem fica sem malha (Seção 23).
 - **Resultados**: **Alvo e geometria cortada**, **Pontos quentes, na ordem** (todos), **Comprimentos** (cada termo, o que
-  decidiu e, só para comparar, o comprimento de entrada de um tubo sem reciclagem), **Peças da geometria cortada** e
-  **Conferência** (o lugar esperado do impacto, os números de Reynolds e os tempos do grão). **Gráficos**: esta análise não tem
-  gráfico próprio, e a aba diz isso.
+  decidiu e, só para comparar, o comprimento de entrada de um tubo sem reciclagem), **Peças da geometria cortada**,
+  **Conferência** (o lugar esperado do impacto, os números de Reynolds e os tempos do grão), **Malha prevista** e **Malha no
+  disco** (Seção 23). **Gráficos**: esta análise não tem gráfico próprio, e a aba diz isso.
 - **No exemplo**, com tudo automático sobre a Rota 1: o alvo é a redução do nó 6. A areia alcança o escoamento em 0.307 m
   (0.3070257243130068), menos que os 5 D da reciclagem: o trecho a montante fica em 0.5 m. O alvo é o cone de 0.043 m
-  (0.04330127018922192), o trecho a jusante tem 1 m, e o total é 1.543 m (1.543301270189222). Dois avisos: a rota acaba na
+  (0.04330127018922192), o trecho a jusante tem 1 m, e o total é 1.543 m (1.543301270189222). Dois avisos do corte: a rota acaba na
   redução, e o tubo de 1 m depois dela foi acrescentado; e a sonda do nó 5 ficou de fora, 4.5 m antes da entrada, mais perto
   que os 4.721 m do comprimento de entrada: com 55 D a montante, ela entra no corte.
+
+## 23 Malha do CFD
+
+A malha divide a geometria cortada (Seção 22) em células, em que a simulação vai calcular o escoamento. Ela é da mesma
+análise: as entradas estão na aba **Malha** da janela **Preparação de CFD** (Figura 40), e a geração, na aba **Gerar**
+(Figura 41). O programa calcula a malha inteira — o lugar de cada ponto, os números e os desenhos — sem nenhum outro programa.
+Para gerá-la no disco, ele usa o solver instalado no computador, sem terminal. O método está no
+[manual técnico, Seção 24](MANUAL_TECNICO.md#24-malha-do-cfd).
+
+![Figura 40 — A aba Malha da janela Preparação de CFD com o exemplo](../capturas/pt/janela_cfd_malha.png)
+
+- **y⁺ da primeira célula**: a distância do centro da primeira célula à parede, na escala do atrito, da qual sai a altura
+  dela. O valor inicial, 50, fica na região em que a lei de parede vale (de 30 para cima); a tela avisa quando ele sai dela.
+  É uma estimativa, com o atrito de um tubo liso e longo no diâmetro mais estreito do alvo: o y⁺ de verdade só sai da
+  simulação. Com a marca «informado», **Altura da primeira célula** entra no lugar dele, e o y⁺ sai dela.
+- **Razão de crescimento**: a maior razão entre duas células vizinhas, para dentro do tubo e ao longo dele. Junto de um
+  canto da parede, da boca de um tê e do começo de uma curva a razão no próprio lugar fica maior
+  ([manual técnico, 24.6](MANUAL_TECNICO.md#246-conferência-da-malha)).
+- **Número de camadas**: quantas camadas de células acompanham a parede. Sem a marca «informado», elas vão até a célula
+  chegar ao tamanho das do meio do tubo.
+- **Faces na parede do alvo**: o lado das células na parede do alvo, em volta e ao longo do tubo. Com o valor inicial, 0.033 D,
+  cabem três no disco de 0.1 D em que a erosão do ponto quente se mede. O número de faces em volta é um só na malha toda.
+  **Malha fina além do alvo** estende esse tamanho para os dois lados.
+- **Ao longo das outras curvas, tês e reduções** e **Ao longo do tubo reto e do riser**: o comprimento das células fora do alvo.
+  O programa passa de um tamanho ao outro sem salto e encurta as células que ficariam mais de 950 vezes mais compridas que a
+  altura da primeira, com aviso: o verificador do solver reprovaria a malha.
+- **Os valores iniciais são um ponto de partida.** Uma simulação só vale depois de comparada com a de outra malha, mais fina.
+- **O aviso do grão**: quando a primeira célula e o grão de areia são da mesma ordem de grandeza (a razão entre os dois é menor
+  que 10), o resultado pode não ser físico. O aviso diz com que y⁺ a célula sai dessa faixa. Compare malhas com alturas
+  diferentes.
+- **Calcular** mostra o que a malha vai ter: as células, a primeira altura, as camadas, as faces, e a memória estimada para
+  gerá-la e para simular o escoamento. O programa não limita o tamanho da malha pelo computador: confira a memória antes de
+  gerar.
+- **O que não tem malha**: um corte com uma sonda, porque a análise não tem as medidas dela; um tê em que a direção muda menos de
+  45° ou mais de 135°; um tê sem espaço para a malha dele; e dois tês do mesmo corte com os ramais a um ângulo que não é
+  múltiplo de 90° um do outro. A tela diz o motivo, e o corte e os comprimentos continuam valendo.
+
+**Os desenhos** da malha estão na aba Modelo, na caixa ao lado do título. Eles saem dos mesmos pontos que vão ao solver e aparecem
+antes de a malha ser gerada: **Malha: corte pelo eixo** (Figura 42), **Malha: seção** (Figura 43) e **Malha: parede em 3D**
+(Figura 44). A parede do alvo está em vermelho no corte e em amarelo na vista 3D; as setas azuis do corte dão o
+sentido do escoamento. Aproxime com a roda do mouse para ver as camadas junto à parede. A Figura 45 e a Figura 46 mostram a malha de um tê: a da mesma análise, com o tê do nó 3 como alvo.
+
+![Figura 41 — A aba Gerar com a malha do exemplo pronta](../capturas/pt/janela_cfd_gerar.png)
+
+![Figura 42 — A malha do exemplo, cortada pelo eixo](../figuras/pt/cfd_malha_corte.svg)
+
+![Figura 43 — A seção da malha do exemplo no meio do alvo](../figuras/pt/cfd_malha_secao.svg)
+
+![Figura 44 — A malha do exemplo na parede, em 3D](../capturas/pt/cfd_malha_3d.png)
+
+![Figura 45 — A malha do tê do nó 3, cortada pelo eixo](../figuras/pt/cfd_te_malha_corte.svg)
+
+![Figura 46 — A malha do tê do nó 3 na parede, em 3D](../capturas/pt/cfd_te_malha_3d.png)
+
+**Gerar malha** (na aba **Gerar**) calcula a análise, se preciso, e gera a malha em segundo plano, em cinco passos: escrever os
+arquivos do caso, gerar os blocos, pôr os pontos no lugar, verificar e guardar.
+
+- A janela pode ser fechada enquanto isso: o passo aparece também na barra de estado, com o botão **Parar**, e o resultado, no
+  painel Mensagens. Só um trabalho roda de cada vez.
+- A malha só é aceita se o verificador do solver a aprova e se as células, os pontos, as paredes e o volume são os que o programa
+  previu. A malha anterior só sai quando a nova está pronta e verificada: uma falha, ou **Parar**, não mexe nela.
+- **Onde ela fica**: ao lado do arquivo do projeto, numa pasta com o nome dele e o final `_cfd`, com uma pasta por análise; ou
+  debaixo de outra pasta, escolhida no ambiente de CFD. Por isso o projeto precisa estar salvo: se não estiver, o programa
+  pergunta antes onde salvá-lo. Leve a pasta junto com o arquivo do projeto. **Abrir pasta** mostra-a.
+- **Malha no disco**, na aba, no painel Propriedades e nos Resultados, diz em que pé ela está: ainda não foi gerada; pronta, com as
+  entradas de agora; gerada com outras entradas (gere de novo); incompleta; ou a pasta não existe mais.
+- O programa não apaga a malha de uma análise apagada do projeto: o Mensagens diz onde ela está. Uma pasta com arquivos que não
+  são do programa também não é apagada nem escrita por cima.
+
+**Ferramentas → Ambiente de CFD…** (Figura 47) vale para todos os projetos deste computador:
+
+![Figura 47 — A janela Ambiente de CFD depois do teste](../capturas/pt/janela_cfd_ambiente.png)
+
+- **Solver**: o OpenFOAM (a distribuição de www.openfoam.com) instalado no computador. Ele não vem com o Erosion Rate. O programa
+  procura as instalações e usa a mais nova; **Escolher a pasta do solver…** aponta outra. No Windows, ele precisa também do MS-MPI,
+  da Microsoft. O programa foi provado com a v2606, e avisa quando a versão é outra.
+- **Testar o solver** gera e verifica uma malha pequena numa pasta temporária, com os mesmos passos de uma malha de verdade. Faça-o
+  uma vez depois de instalar ou trocar o solver.
+- **Pasta dos casos**: sem a marca, a pasta de cada projeto fica ao lado do arquivo dele. Com ela, todas ficam debaixo da pasta
+  escolhida. As simulações vão ocupar muito espaço: escolha um disco com folga.
+
+OpenFOAM® é marca registrada da OpenCFD Ltd. O Erosion Rate não é aprovado nem endossado por ela, nem pela Keysight Technologies,
+que publica o OpenFOAM em www.openfoam.com.
+
+**No exemplo**, com tudo automático: a malha tem 774144 células, 96 faces em volta do tubo e 224 células ao longo dele. A primeira
+célula tem 0.049 mm (0.048597101635882614), para um y⁺ de 50 no diâmetro de 0.05 m, e as 15 camadas somam 3.501 mm
+(3.5006974586526356). Um aviso: a primeira célula e o grão, de 0.25 mm, são da mesma ordem de grandeza; a razão entre os dois é 0.194
+(0.19438840654353046).
 
 ## Anexo A (informativo) Avisos e erros
 
@@ -952,11 +1058,25 @@ Tabela A.1 — Os avisos e os erros da tela, pela chave
 | `aviso.cfd.isolado` | A base é um componente sozinho: o que vem antes e depois dele na linha não é conhecido. O corte usa tubo reto dos dois lados. |
 | `aviso.cfd.jusante_alongado` | O corte ficou {mais} m mais comprido a jusante: nenhum componente pode ser cortado no meio, e o último precisa do comprimento a jusante inteiro depois dele. |
 | `aviso.cfd.jusante_curto` | O comprimento a jusante informado ({valor} m) é menor que o mínimo ({minimo} m): a saída pode mexer no escoamento do alvo. |
+| `aviso.cfd.malha_64_bits` | A malha tem {n} milhões de células: ela só abre num solver com índices de 64 bits. |
+| `aviso.cfd.malha_aspecto` | As células foram encurtadas ao longo do tubo: na parede, elas têm no máximo {maior} mm, {razao} vezes a altura da primeira. Mais compridas, o verificador do solver reprovaria a malha. |
+| `aviso.cfd.malha_aspecto_volta` | As faces da parede medem até {face} mm em volta do tubo, {razao} vezes a altura da primeira célula, e o verificador não acusa isso. Acima de {maximo} vezes o resultado pode não ser físico: diminua as faces do alvo ou aumente a primeira célula. |
+| `aviso.cfd.malha_grao` | A primeira célula ({h} µm) e o grão ({d} µm) são da mesma ordem de grandeza: a razão é {razao}. Com isso o resultado pode não ser físico. A célula sai dessa faixa com y⁺ acima de {acima} ou abaixo de {abaixo}. Compare malhas com alturas diferentes. |
+| `aviso.cfd.malha_grao_sem_teto` | A primeira célula ({h} µm) e o grão ({d} µm) são da mesma ordem de grandeza: a razão é {razao}. Com isso o resultado pode não ser físico. A célula só sairia dessa faixa com y⁺ acima de {acima}, além do fim da região logarítmica ({teto}), ou abaixo de {abaixo}. Compare malhas com alturas diferentes. |
+| `aviso.cfd.malha_grao_sem_y` | A primeira célula ({h} µm) e o grão ({d} µm) são da mesma ordem de grandeza: a razão é {razao}. Com isso o resultado pode não ser físico. Compare malhas com alturas diferentes. |
+| `aviso.cfd.malha_lisa` | A malha é a de um furo liso com o diâmetro interno D: as ondas da carcaça do duto flexível não estão nela. |
+| `aviso.cfd.malha_re_alto` | O número de Reynolds ({re}) passa de {maximo}, o maior dos ensaios da correlação de atrito: o y⁺ é uma extrapolação. |
+| `aviso.cfd.malha_sem_log` | Neste escoamento a região logarítmica acaba em y⁺ = {teto}, antes de {minimo}, onde ela começa: nenhuma primeira célula serve à lei de parede. |
+| `aviso.cfd.malha_simetria` | As curvas do corte não estão todas no mesmo plano: a malha é simétrica em relação ao plano da curva do alvo e fica girada até {angulo}° em relação ao de outra. |
+| `aviso.cfd.malha_simetria_te` | Um tê e uma curva do corte não estão no mesmo plano: a malha é simétrica em relação ao plano do tê e fica girada até {angulo}° em relação ao da curva. |
+| `aviso.cfd.malha_y_alto` | O y⁺ da primeira célula ({valor}) passa de {teto}, onde a região logarítmica acaba neste tubo: a lei de parede não vale ali. |
+| `aviso.cfd.malha_y_baixo` | O y⁺ da primeira célula ({valor}) é menor que {minimo}: ela fica antes da região logarítmica, onde a lei de parede não vale. |
 | `aviso.cfd.montante_alongado` | O corte ficou {mais} m mais comprido a montante: nenhum componente pode ser cortado no meio, e a reciclagem precisa de {reciclo} m de tubo reto na entrada, sem componente. |
 | `aviso.cfd.montante_curto` | O comprimento a montante informado ({valor} m) é menor que o mínimo ({minimo} m): o escoamento ou a areia podem chegar ao alvo sem estar prontos. |
 | `aviso.cfd.raio_do_perfil` | A conta da base usa o MBR de projeto ({mbr} m) na linha inteira; a geometria cortada segue a curva do perfil, com raio de {r} m no alvo. |
 | `aviso.cfd.re_baixo` | O número de Reynolds do tubo ({valor}) está abaixo de {minimo}: o escoamento não é turbulento de todo, e o comprimento de entrada usado para comparar não vale. |
 | `aviso.cfd.reto_entrada` | O riser é curvo: {valor} m de tubo reto, tangente a ele, foram acrescentados na entrada, para a reciclagem. |
+| `aviso.cfd.sem_malha` | Esta geometria não tem malha. {motivo} O corte e os comprimentos continuam valendo. |
 | `aviso.choke_exemplo` | A orientação de abertura do choke é um exemplo; ajuste-a às recomendações do fabricante do choke. |
 | `aviso.choke_incerteza` | O modelo da galeria de choke não é mais preciso que um fator ±{fator!r} na taxa de erosão prevista. |
 | `aviso.choke_vc_fora` | Velocidade de estrangulamento {valor!r} m/s acima da tabela de orientação ({maximo!r} m/s). |
@@ -1042,12 +1162,43 @@ Tabela A.1 — Os avisos e os erros da tela, pela chave
 | `erro.catenaria.passo` | O espaçamento dos pontos tem de ser maior que zero (veio {valor!r} m). |
 | `erro.catenaria.pontos_demais` | Este espaçamento dá {n} pontos, mais que {maximo}: use um espaçamento maior. |
 | `erro.cfd.alvo_sumiu` | O ponto quente escolhido ({componente}, posição {n}) não está mais na base: escolha outro. |
+| `erro.cfd.arquivo_do_solver` | O arquivo {arquivo} do solver não é o que o programa espera: {motivo} |
 | `erro.cfd.base_choke` | A galeria de choke não serve de base: a análise não tem as medidas da gaiola. |
 | `erro.cfd.base_tipo` | A base tem de ser uma análise de rota, de riser ou de erosão do projeto. |
-| `erro.cfd.nao_cabe` | As curvas ou os tês dos nós {de} e {ate} não cabem no trecho entre eles: faltam {falta} m. |
+| `erro.cfd.bashrc` | O arquivo etc/bashrc do solver em {pasta} não montou o ambiente: {motivo} |
+| `erro.cfd.cordao_alto` | Um cordão de solda de {h} mm fecha o tubo (D = {d} m): a altura tem de ser menor que metade de D. |
+| `erro.cfd.disco` | Não se conseguiu gravar em {pasta}: {motivo} |
+| `erro.cfd.espaco` | O solver em {pasta} não aceita espaços nos caminhos, e o arquivo etc/controlDict dele não tem a chave que os permite: use pastas sem espaço no nome. |
+| `erro.cfd.falta_dll` | O programa {utilitario} do solver não abriu porque falta uma DLL, quase sempre a do MS-MPI. Veja Ferramentas → Ambiente de CFD… |
+| `erro.cfd.indices_32` | A malha tem {n} milhões de células, e o solver instalado, com índices de 32 bits, não a abre. |
+| `erro.cfd.inesperado` | O programa falhou neste trabalho: {motivo} |
+| `erro.cfd.malha_aspecto` | A malha gerada tem razão de aspecto de até {valor}, acima do limite de {maximo}. |
+| `erro.cfd.malha_aspecto_fundo` | No fundo da perna cega do tê, as células teriam razão de aspecto de {valor}, acima de {maximo}, o limite do verificador do solver: aumente a primeira célula ou diminua as faces do alvo. |
+| `erro.cfd.malha_camadas` | {n} camada(s) com esta primeira célula e esta razão de crescimento ocupam {espessura} mm, e cabem {maximo} mm. |
+| `erro.cfd.malha_distorcao` | A malha gerada tem distorção de até {valor}, acima do limite de {maximo}. |
+| `erro.cfd.malha_estacoes` | A malha teria {n} células ao longo do tubo, mais que {maximo}: aumente os tamanhos. |
+| `erro.cfd.malha_h1` | A primeira célula ({h} mm) não cabe nos {maximo} mm que as camadas podem ocupar: diminua o y⁺ ou a altura. |
+| `erro.cfd.malha_nao_ortogonal` | A malha gerada tem não ortogonalidade de até {valor}°, acima do limite de {maximo}°. |
+| `erro.cfd.malha_outra` | A malha gerada não é a prevista: o verificador contou {celulas} células, e o programa previu {previstas}; ou os pontos e as faces das paredes diferem. |
+| `erro.cfd.malha_peca` | {componente}: a malha ainda não sabe fazer este componente. |
+| `erro.cfd.malha_re_baixo` | O número de Reynolds ({re}) é menor que {minimo}: o escoamento não é turbulento, e a altura da primeira célula não sai do y⁺. Informe a altura. |
+| `erro.cfd.malha_reprovada` | O verificador do solver reprovou a malha: {motivo} |
+| `erro.cfd.malha_te_angulo` | No tê do nó {n}, a direção muda {angulo}°: a malha de um tê vai de {minimo}° a {maximo}°. |
+| `erro.cfd.malha_te_perto` | O tê não tem espaço para a malha dele: faltam {falta} m de tubo entre a boca do ramal e o que vem antes ou depois. |
+| `erro.cfd.malha_te_perto_no` | O tê do nó {n} não tem espaço para a malha dele: faltam {falta} m de tubo entre a boca do ramal e o que vem antes ou depois. |
+| `erro.cfd.malha_tes_girados` | O tê do nó {n} sai {angulo}° fora das linhas da malha: em volta do tubo, os ramais de dois tês do mesmo corte têm de estar a um múltiplo de 90° um do outro. Com comprimentos menores a montante ou a jusante, talvez só um deles fique no corte. |
+| `erro.cfd.malha_volume` | O volume da malha gerada ({valor} m³) não é o previsto ({previsto} m³). |
+| `erro.cfd.memoria` | Faltou memória para pôr os pontos de uma malha de {n} milhões de células. |
+| `erro.cfd.nao_abre` | O programa {utilitario} do solver não abriu: {motivo} |
+| `erro.cfd.nao_cabe` | Os componentes dos nós {de} e {ate} não cabem no trecho entre eles: faltam {falta} m. |
+| `erro.cfd.passo` | O programa {utilitario} do solver parou com o código {codigo}. O texto inteiro está em {log}, e acaba assim: {final} |
+| `erro.cfd.pasta_alheia` | A pasta {pasta} tem arquivos que não são do programa, e ele não escreve nela. Mude a pasta dos casos ou tire esses arquivos de lá. |
 | `erro.cfd.raio_furo` | O raio de curvatura da linha de centro ({r} m) não é maior que metade do diâmetro interno (D = {d} m): não existe tubo com essa forma. |
 | `erro.cfd.reducao_brusca` | A redução com ângulo de {alfa}° não tem comprimento: a geometria cortada precisa de um cone, com ângulo menor que 90°. |
 | `erro.cfd.riser_volta` | O perfil do riser volta sobre si mesmo no ponto {ponto}: não há curva que passe por ele. |
+| `erro.cfd.sem_bash` | O bash não foi encontrado, e o solver precisa dele no Linux. |
+| `erro.cfd.sem_instalacao` | Nenhuma instalação do OpenFOAM foi encontrada neste computador. Instale-o ou aponte a pasta dele em Ferramentas → Ambiente de CFD… |
+| `erro.cfd.sem_instalacao_em` | A pasta {pasta} não tem uma instalação do OpenFOAM que o programa use: a de www.openfoam.com, de precisão dupla. Aponte outra em Ferramentas → Ambiente de CFD… |
 | `erro.choke_unidade_desconhecida` | Unidade de carga de areia desconhecida: {chave}. |
 | `erro.componente_desconhecido` | Componente desconhecido: {chave}. |
 | `erro.csv.cabecalho` | Linha {linha}: o cabeçalho tem de ter as colunas {esperado}. |

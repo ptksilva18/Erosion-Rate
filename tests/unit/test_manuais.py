@@ -246,12 +246,16 @@ def _proibidas(tecnico: bool) -> dict[float, str]:
     return proibidas
 
 
+_ANO_DA_OBRA = re.compile(r"^(\[\d+\] [^()]*)\((?:19|20)\d\d\)\.")
+
+
 @pytest.mark.parametrize("arquivo", [*TECNICOS, *USUARIOS], ids=lambda p: f"{p.parent.name}/{p.stem}")
 def test_nenhuma_constante_de_tabela_copiada(arquivo: Path):
+    """O ano de uma obra na Bibliografia («[9] Autor (2000).») é uma data, e sai antes da busca."""
     proibidas = _proibidas(arquivo.name == "MANUAL_TECNICO.md")
     achadas = []
     for numero, linha in enumerate(arquivo.read_text(encoding="utf-8").splitlines(), start=1):
-        for m in _NUMERO.finditer(linha):
+        for m in _NUMERO.finditer(_ANO_DA_OBRA.sub(r"\1", linha)):
             valor = float(m.group(1)) * 10.0 ** int(m.group(2) or m.group(3) or 0)
             if valor in proibidas:
                 achadas.append(f"linha {numero}: {m.group(0)} ({proibidas[valor]})")
@@ -299,14 +303,17 @@ def test_imagens_e_links_existem(arquivo: Path):
         assert imagens >= 20, imagens   # os desenhos, os gráficos e as capturas do exemplo
 
 
+SO_LINHAS = {"cfd_malha_corte.svg", "cfd_malha_secao.svg", "cfd_te_malha_corte.svg"}
+
+
 def test_figuras_svg_com_texto():
     """Os SVG dos manuais têm os textos como texto (editáveis): os gráficos com `svg.fonttype = none` e os desenhos
-    pela cena do Qt. Um SVG com o texto virado curva não traz nenhum <text>."""
+    pela cena do Qt. Um SVG com o texto virado curva não traz nenhum <text>. Os da malha do exemplo só têm linhas."""
     figuras = sorted((PASTA / "figuras").rglob("*.svg"))
     assert figuras
     for figura in figuras:
         conteudo = figura.read_text(encoding="utf-8")
-        assert "<text" in conteudo, figura.name
+        assert ("<text" in conteudo) != (figura.name in SO_LINHAS), figura.name
 
 
 def test_exemplo_de_rota_do_manual_le_como_csv():
