@@ -1,6 +1,6 @@
 # Erosion Rate — Manual técnico
 
-Edição 4 — 2026-12-21
+Edição 5 — 2026-12-22
 
 ## Sumário
 
@@ -38,12 +38,16 @@ em componentes de tubulação segundo a DNV-RP-O501. Ele é mantido no mesmo rep
 commit de documentação que muda uma conta ou um método. O manual do usuário diz o que a tela mostra; este diz como
 cada número é calculado.
 
-Esta 4.ª edição cancela e substitui a 3.ª edição (2026-12-21). A organização é a mesma, no estilo das Diretivas
+Esta 5.ª edição cancela e substitui a 4.ª edição (2026-12-21). A organização é a mesma, no estilo das Diretivas
 ISO/IEC, Parte 2 (D-2026-12-20-1). As mudanças em relação à edição anterior são:
 
-- o material do usuário na conta de erosão, com o $K$ e o $n$ digitados ou os de um ensaio do projeto (Seções 7, 14 e
-  17);
-- a causa dos desvios contra o Apêndice E da norma, achada com a edição de 2007 dela (ver 20.3).
+- os avisos das duas equações que são de um tubo de aço com areia de quartzo, a do tubo reto e a da solda a jusante, com
+  outro material ou outro agente (Seção 7);
+- o cavaco metálico só sobre aço ou sobre o material do usuário, e o aviso do ângulo do $K$ também num material frágil do
+  usuário (Seção 7);
+- a massa específica da partícula conferida em todo componente (Seção 11) e os pontos fora de uma faixa contados na
+  sensibilidade (ver 18.1);
+- a causa dos desvios contra o Apêndice E, dita tabela por tabela (ver 20.3).
 
 O Erosion Rate é um projeto independente; não é afiliado à DNV nem à API, nem endossado por elas.
 
@@ -288,21 +292,31 @@ Referência: DNV-RP-O501, Tabelas 3-2, 5-1 e 5-2.
   frágil (Eq. (6.7)). O $K$ e o $n$ são digitados ou os de um ensaio do projeto (Seção 14). Os três números têm de ser
   maiores que zero, e o que falta é recusado com o nome dele: nada é completado. Com os números de uma linha da Tabela
   3-2, a conta é a daquela linha, ao bit. O resultado mostra também o $n$ e o $\rho_t$ usados. O programa avisa:
-  - com todo material dúctil do usuário, que o $K$ é o do ângulo em que $F(\alpha) = 1$ (Seção 14);
+  - com todo material do usuário, que o $K$ é o do ângulo em que $F(\alpha) = 1$ (Seção 14). Num dúctil, $F(90°) = 0.6$: um
+    $K$ medido a 90° dá uma erosão $40\,\%$ mais baixa que a certa. Num frágil, $F(30°) = 1/3$: um $K$ medido a 30° dá um
+    terço da certa;
   - com o $K$ e o $n$ de um ensaio, quando $U_p$ está fora das velocidades ensaiadas (com as duas pontas dentro): a
     DNV-RP-O501, B.6, manda escolher as velocidades do ensaio pela aplicação;
-  - na face da solda, cujo modelo é de aço, que se confira se o material é um aço.
+  - na face da solda, cujo modelo é de aço, e com o cavaco metálico, que se confira se o material é um aço.
+- **As equações sem $K$** (`core/dnv/base_empirica.py`, D-2026-12-22-1): as do tubo reto (Eq. (12.3) e (12.4)) e a da solda
+  a jusante (Eq. (12.8)) não têm $K$, $n$ nem $\rho_t$. A DNV-RP-O501 as dá para tubo de aço (4.5 e 4.6) e para a areia de
+  quartzo (4.2). Com outro alvo ou outro agente o número é o mesmo, e o programa avisa:
+  - com um material que não é aço, que o número é o do aço; com o material do usuário, que se confira se ele é um aço;
+  - com um agente cujo $K$ para aço (Tabela 5-2) é outro que o do quartzo, de que lado o número erra: o propante triturado
+    erode mais que o quartzo, e a erosão esperada é maior que a mostrada; a calcita e a barita erodem menos.
 
-  O tubo reto (Eq. (12.3) e (12.4)) e a solda a jusante (Eq. (12.8)) não leem o material.
+  A norma não diz como levar o $K$ a essas equações. Multiplicar o coeficiente pela razão dos $K$ seria um fator de
+  ajuste, e o programa não o faz.
 - **O agente** (`core/dnv/agentes.py`, `TABELA_5`): a areia de quartzo é a base dos modelos; os outros agentes têm a
   massa específica da Tabela 5-1 e o $K$ para alvo de aço da Tabela 5-2. O cavaco metálico não tem massa específica
-  na tabela: o usuário a informa (a conta recusa sem ela, `erro.rho_p_obrigatoria`), e o $K$ é o do quartzo, como a
-  DNV-RP-O501, seção 5, admite de forma conservadora.
-- **O $K$ efetivo** (`agentes.k_efetivo`): com quartzo ou cavaco metálico, o $K$ do material (Tabela 3-2); com outro
-  agente, o $K$ da Tabela 5-2, **só com alvo de aço**. Um agente que não é quartzo com um alvo que não é aço é
-  recusado: a norma não tem dado para isso (D-2026-12-17-2, leitura 11). O material do usuário também é recusado com ele:
-  o programa não sabe se é um aço. O expoente $n$ e $\rho_t$ são sempre os do
-  material.
+  na tabela: o usuário a informa (a conta recusa sem ela, `erro.rho_p_obrigatoria`), e o $K$ sobre aço é o do quartzo,
+  como a DNV-RP-O501, seção 5, admite de forma conservadora.
+- **O $K$ efetivo** (`agentes.k_efetivo`): com quartzo, o $K$ do material (Tabela 3-2); com outro agente, o $K$ da Tabela
+  5-2, **só com alvo de aço**. A Tabela 5-2 inteira é de aço, o cavaco metálico incluído: um agente que não é quartzo com
+  um alvo da Tabela 3-2 que não é aço é recusado, porque a norma não tem dado para isso (D-2026-12-17-2, leitura 11). Com
+  o material do usuário, que o programa não sabe se é um aço, o cavaco entra com o $K$ do material e com o aviso; os
+  outros agentes são recusados, menos nas equações sem $K$, que não leem esse material. O expoente $n$ e $\rho_t$ são
+  sempre os do material.
 - **A massa específica da partícula**: a que o usuário der; sem ela, a da Tabela 5-1 do agente.
 
 ## 8 Fator de geometria
@@ -475,8 +489,9 @@ da curva, as velocidades superficiais, as massas específicas e as viscosidades 
 partículas. O programa (`core/dnv/limites.py`, `TABELA_4_1`) confere cada parâmetro que a conta usou e, fora da
 faixa (fronteiras incluídas na faixa), dá o aviso `aviso.fora_tabela_4_1` com o parâmetro, o valor, a faixa e a
 unidade; a conta segue. Uma fase ausente não é conferida. Cada modelo confere os parâmetros que usa (a curva, por
-exemplo, confere $D$, $d_p$, $\rho_p$, $\rho_t$ e $R$); o executor confere a concentração em toda conta e, no tubo reto
-e na solda a jusante (cujos modelos não usam a partícula), o diâmetro e a massa específica da partícula.
+exemplo, confere $D$, $d_p$, $\rho_p$, $\rho_t$ e $R$); o executor confere em toda conta a concentração e a massa
+específica da partícula, esta também onde o modelo não a usa (o tubo reto, a solda e a sonda), e, no tubo reto e na solda
+a jusante, o diâmetro da partícula. Um mesmo aviso sai uma vez.
 
 ## 12 Componentes
 
@@ -511,7 +526,8 @@ horizontal com a areia dispersa. As duas equações vão **como impressas** (D-2
 $8.0\cdot10^{-10}\cdot t_{ano}/1000 = 2.52288\cdot10^{-5}$, que a norma arredonda para $2.5\cdot10^{-5}$, a
 $E_{L,y}$ da Eq. (12.4) é $0.9\,\%$ menor que $E_{L,m}\times$ (carga anual); o intermediário `E_Lm_x_carga_anual`
 mostra a segunda forma. A perda acumulada não é dada pela DNV-RP-O501, 4.5: é $E = E_{L,m}\,M_p$ [mm, com $M_p$ em
-ton] (a Eq. (6.5)).
+ton] (a Eq. (6.5)). As duas são de um tubo de aço com areia de quartzo: com outro material ou outro agente o número não
+muda, e o programa avisa (Seção 7).
 
 ### 12.3 Junta soldada
 
@@ -542,7 +558,8 @@ $$E_{L,y} = 3.3\cdot10^{-2}\,\big(7.5\cdot10^{-4} + h\big)\,U_p^{2.6}\,D^{-2}\,m
 
 A DNV-RP-O501, 4.6, dá só a forma anual. A forma por tonelada sai da mesma equação dividida pela carga anual
 ($m_p\,t_{ano}/1000$ ton/ano), a relação das Eq. 4.3 e 4.4; ela é anotada como derivada. A geometria é a inicial da
-solda (a mudança dela ao erodir não é considerada). Código: `core/dnv/componentes/solda.py`.
+solda (a mudança dela ao erodir não é considerada). A equação também é de um tubo de aço com areia de quartzo, com os
+mesmos avisos do tubo reto (Seção 7). Código: `core/dnv/componentes/solda.py`.
 
 ### 12.4 Curva
 
@@ -963,7 +980,9 @@ grade é a progressão aritmética
 $$x_i = a + (b - a)\,\frac{i}{N - 1},\qquad i = 0, \dots, N - 1,\qquad x_0 = a,\ x_{N-1} = b\ \text{exatos}, \tag{18.1}$$
 
 com $a < b$ e $2 \le N \le 2001$. Um ponto que a conta recusa volta com a chave do erro (a lacuna na curva), nunca
-inventado nem pulado em silêncio.
+inventado nem pulado em silêncio. Um ponto calculado fora de uma faixa (a da Seção 11, a do ângulo da redução ou da sonda,
+a do raio da carcaça, ou a das velocidades do ensaio do material) fica na curva, e o texto abaixo do gráfico diz quantos
+são (D-2026-12-22-1).
 
 ### 18.2 Vida
 
@@ -1143,21 +1162,27 @@ impresso) no exemplo da DNV-RP-O501, 4.7, em E-1, E-2 e nos casos 1 a 4 da E-4; 
 ($+2.75\,\%$), nos casos 5 a 12 da E-4 (de $-7.3\,\%$ a $+2.4\,\%$) e em E-5 ($-7.79\,\%$ com $F(\alpha)$,
 $-4.19\,\%$ com $F = 1$).
 
-A causa desses desvios está na edição anterior da norma [3], de novembro de 2007 (D-2026-12-21-8). A régua
-`tests/unit/test_edicao_2007.py` refaz à mão as equações daquela edição, sem usar a conta do programa, e mostra:
+A edição anterior da norma [3], de novembro de 2007, dá a causa do desvio da Tabela E-4, menos a do caso 10. Na E-5 ela dá
+um indício, e a E-3 não precisa dela (D-2026-12-21-8 e D-2026-12-22-1). A régua `tests/unit/test_edicao_2007.py` refaz à
+mão as equações daquela edição, sem usar a conta do programa, e mostra:
 
 - as equações refeitas dão, nos 4 dígitos impressos, os 72 resultados que a própria edição de 2007 imprime do programa
   dela (o Apêndice B dela: duas janelas e a tabela de 70 números do estudo de parâmetros);
 - na curva, só a função $F(\alpha)$ mudou de lá para cá: em 2007 ela era um polinômio de oito termos, e hoje é a Eq.
   (6.6). Trocada uma pela outra, a conta do programa é a de 2007, com diferença relativa menor que $10^{-12}$;
-- **E-4**: com a $F(\alpha)$ de 2007, 11 dos 12 números impressos estão ao alcance das entradas impressas, contado o
-  arredondamento delas; com a de hoje, só os 4 primeiros. O caso 10 não sai com a velocidade da mistura em nenhuma das
-  duas; com a velocidade superficial do gás no lugar dela, sai na de 2007, e só nela;
+- **E-4**: com a $F(\alpha)$ de 2007, 11 dos 12 calculados impressos estão ao alcance das entradas impressas, contado o
+  arredondamento delas; com a de hoje, só os 4 primeiros. A coluna da razão com o medido, impressa ao lado, concorda: os
+  dois números juntos saem em 11 casos com a de 2007 e em 3 com a de hoje;
+- **E-4, caso 10**: o impresso, 6.0, não sai com a velocidade da mistura em nenhuma das duas edições, e a causa não se
+  determina. As entradas da linha fecham entre si como as das outras. Duas causas possíveis dão o que está impresso, a
+  razão incluída: a velocidade superficial do gás no lugar da velocidade da mistura (6.08), ou os 6.6 da conta com a
+  $F(\alpha)$ de 2007 impressos como 6.0;
 - **E-5**: o impresso não sai com a massa específica que a própria tabela dá ao SS-316, nem com $F = 1$, o maior valor
-  possível. Com a massa específica única que a edição de 2007 dava a todos os aços, que é a que as Tabelas E-1 e E-3
-  imprimem para o mesmo SS-316, sai com $F = 1$, que é o que aquela edição manda usar numa sonda entre 30° e 45° com o
-  escoamento (a da tabela está a 45°);
-- **E-3**: o arredondamento do diâmetro impresso cobre o desvio, nas duas edições.
+  possível. Sai com $F = 1$ e a massa específica que as Tabelas E-1 e E-3 imprimem para o mesmo SS-316, que é a que a
+  edição de 2007 dava a todos os aços. Numa sonda a 45° com o escoamento, como a da tabela, a edição de 2007 manda usar
+  $F = 1$, e a de hoje o admite (ver 12.7): o que aponta para a de 2007 é a massa específica;
+- **E-3**: o arredondamento do diâmetro impresso cobre o desvio, nas duas edições;
+- **E-1 e E-2**: os dois impressos saem nas duas edições.
 
 A norma não diz com que edição o Apêndice E foi calculado: isto é o que os números mostram. O programa segue a edição de
 hoje (Seção 2), e nenhuma conta dele muda por causa disso; os limites dos desvios no acervo continuam os mesmos, e nada é
@@ -1343,6 +1368,7 @@ Tabela A.3 — Os métodos que não vêm da norma: a função e a régua
 | material do usuário | `core.dnv.material_alvo.do_caso` | `tests/unit/test_material_usuario.py::test_a_conta_refeita_a_mao_com_um_material_que_a_biblioteca_nao_tem` |
 | material do usuário com o ensaio | `core.analises.ensaio_do_material` | `tests/unit/test_material_usuario.py::test_as_analises_de_baixo_usam_o_material_do_ensaio` |
 | curva contra a edição de 2007 | `core.dnv.executor.calcular` | `tests/unit/test_edicao_2007.py::test_na_curva_so_a_f_alfa_mudou` |
+| base das equações sem K | `core.dnv.base_empirica.avisos` | `tests/unit/test_base_empirica.py::test_um_material_que_nao_e_aco_nao_muda_o_numero_e_o_aviso_o_diz` |
 
 ## Bibliografia
 

@@ -1,6 +1,6 @@
 # Erosion Rate — Manual do usuário
 
-Edição 4 — 2026-12-21
+Edição 5 — 2026-12-22
 
 ## Sumário
 
@@ -35,11 +35,14 @@ Este documento é o manual do usuário do Erosion Rate, o programa que calcula a
 em componentes de tubulação. Ele é mantido no mesmo repositório do código, e cada mudança da tela atualiza a seção
 dela no mesmo commit de documentação.
 
-Esta 4.ª edição cancela e substitui a 3.ª edição (2026-12-21). A organização é a mesma, no estilo das Diretivas
+Esta 5.ª edição cancela e substitui a 4.ª edição (2026-12-21). A organização é a mesma, no estilo das Diretivas
 ISO/IEC, Parte 2 (D-2026-12-20-1). As mudanças em relação à edição anterior são:
 
-- o material do usuário na análise de erosão, com o K e o n digitados ou vindos de um ensaio do projeto (Seções 10 e
-  18).
+- o Material do alvo à vista em todo componente, e os avisos do tubo reto e do lado a jusante da solda, cuja equação é a
+  de um tubo de aço com areia de quartzo (Seção 10);
+- o cavaco metálico só com um aço ou com o material do usuário, e o aviso do ângulo do K também num material frágil
+  (Seção 10);
+- a sensibilidade que diz quantos pontos estão fora de uma faixa (Seção 12).
 
 O Erosion Rate é um projeto independente; não é afiliado à DNV nem à API, nem endossado por elas.
 
@@ -76,7 +79,7 @@ O manual não descreve as equações nem os métodos de cálculo, que estão no 
 
 O documento a seguir é citado no texto de forma que parte ou todo o seu conteúdo constitui requisito deste manual.
 
-- Erosion Rate — Manual técnico, 4.ª edição, 2026-12-21 ([`MANUAL_TECNICO.md`](MANUAL_TECNICO.md)).
+- Erosion Rate — Manual técnico, 5.ª edição, 2026-12-22 ([`MANUAL_TECNICO.md`](MANUAL_TECNICO.md)).
 
 ## 3 Termos e definições
 
@@ -289,11 +292,17 @@ abas:
     marca **informado**. Um número que falta não é completado: o cálculo diz qual falta;
   - **Curva de ângulo F(α)**: **dúctil** ou **frágil**.
 
-  O K é o do ângulo em que F(α) = 1. Num material dúctil, um K medido a 90° dá uma erosão 40 % mais baixa que a certa,
-  e o programa não tem como saber o ângulo: o aviso aparece em toda conta com um material dúctil do usuário. O K e o n
-  valem para a areia do ensaio; com um agente que não é areia de quartzo nem cavaco metálico, a conta é recusada, como
-  com todo material que não é aço. Na face da solda, um modelo de aço, um aviso pede para conferir se o material é um aço.
-  O tubo reto e o lado a jusante da solda não usam o material, e a moldura não aparece.
+  O K é o do ângulo em que F(α) = 1. Num material dúctil, um K medido a 90° dá uma erosão 40 % mais baixa que a certa;
+  num frágil, um K medido a 30° dá um terço da certa. O programa não tem como saber o ângulo, e o aviso aparece em toda
+  conta que usa o material do usuário. O K e o n valem para a areia do ensaio; com um agente que não é areia de quartzo
+  nem cavaco metálico, a conta é recusada. Com o cavaco metálico, e na face da solda, um modelo de aço, um aviso pede para
+  conferir se o material é um aço.
+- **O agente e o material**: a referência só traz números para aço nos agentes que não são a areia de quartzo. Com um
+  material da lista que não é aço, a conta com qualquer um deles é recusada, a do cavaco metálico incluída.
+- **O tubo reto e o lado a jusante da solda**: a equação destes dois componentes é a de um tubo de aço com areia de
+  quartzo, e não usa o K do material nem o do agente. O Material do alvo continua à vista, e a moldura dos números do
+  material do usuário não aparece. Com um material que não é aço, com o material do usuário, ou com um agente que erode o
+  aço mais ou menos que o quartzo, o número não muda, e um aviso diz de que ele é e para que lado erra.
 - **Fluido**: o modo — **Velocidades superficiais**, **Vazões mássicas** ou **Modelo black oil** — e as
   propriedades. As propriedades de uma fase ausente podem ficar desmarcadas (a marca **informado**); faltando a de
   uma fase presente, o cálculo diz qual falta.
@@ -365,7 +374,8 @@ seu e os ensaios de validação (Seções 16 a 18); com um diagnóstico de choke
   areia e a geometria do componente; só as que o caso usa), a saída em **Resultado no gráfico** (perda por tonelada,
   anual ou acumulada), a faixa em **De** e **Até** (de início, de 0.25× a 2× o valor do caso) e o **Número de
   pontos**. O ponto de operação (o valor do caso) aparece marcado. Um valor que o cálculo recusa fica como lacuna na
-  curva, e o gráfico diz quantos foram recusados e por quê.
+  curva, e o gráfico diz quantos foram recusados e por quê. Um ponto fora de uma faixa (a de aplicação do modelo ou a das
+  velocidades do ensaio do material) fica na curva, e o texto abaixo do gráfico diz quantos são.
 
   ![Figura 5 — Sensibilidade da Erosão 1 à velocidade superficial do líquido](../figuras/pt/grafico_sensibilidade.svg)
 
@@ -852,6 +862,7 @@ Tabela A.1 — Os avisos e os erros da tela, pela chave
 
 | Chave | Texto na tela |
 |---|---|
+| `aviso.agente_so_aco_usuario` | Para {agente}, só há orientação sobre aço: confira se o material do usuário é um aço. |
 | `aviso.choke_exemplo` | A orientação de abertura do choke é um exemplo; ajuste-a às recomendações do fabricante do choke. |
 | `aviso.choke_incerteza` | O modelo da galeria de choke não é mais preciso que um fator ±{fator!r} na taxa de erosão prevista. |
 | `aviso.choke_vc_fora` | Velocidade de estrangulamento {valor!r} m/s acima da tabela de orientação ({maximo!r} m/s). |
@@ -860,6 +871,10 @@ Tabela A.1 — Os avisos e os erros da tela, pela chave
 | `aviso.ensaio.n_nao_positivo` | O expoente ajustado é n = {n!r}: a perda não cresce com a velocidade. Confira os dados do ensaio. |
 | `aviso.ensaio.perda_alta` | A maior perda é {valor!r} kg/kg, acima de {maximo!r} kg/kg: o material perdeu mais massa que a areia que o atingiu. Confira a unidade dos dados (1 mg/g = 0.001 kg/kg). |
 | `aviso.ensaio.poucas_velocidades` | O ajuste usa {n} velocidades de impacto; o recomendado é pelo menos {minimo}. |
+| `aviso.equacao_de_aco` | A equação deste componente é a de um tubo de aço e não usa o K do material. Com «{material}», o número mostrado continua o do aço. |
+| `aviso.equacao_de_aco_usuario` | A equação deste componente é a de um tubo de aço e não usa o K do material: o número mostrado é o do aço. Confira se o material do usuário é um aço. |
+| `aviso.equacao_de_quartzo_alta` | A equação deste componente é a da areia de quartzo e não usa o K do agente. Com {agente}, o aço erode menos que com quartzo (K = {k!r}, contra {k_quartzo!r}): a erosão esperada é menor que a mostrada. |
+| `aviso.equacao_de_quartzo_baixa` | A equação deste componente é a da areia de quartzo e não usa o K do agente. Com {agente}, o aço erode mais que com quartzo (K = {k!r}, contra {k_quartzo!r}): a erosão esperada é maior que a mostrada. |
 | `aviso.flexivel_r_maximo` | Raio de curvatura de {valor!r} diâmetros acima de {maximo!r}: o modelo de curva não se aplica ao duto flexível. |
 | `aviso.fora_tabela_4_1` | O parâmetro {param} ({valor!r} {unidade}) está fora da faixa de aplicação do modelo [{minimo!r}, {maximo!r}] {unidade}. |
 | `aviso.gestao.acima` | A areia da análise base, {atual!r} ton/ano, passa da aceitável, {aceitavel!r} ton/ano. |
@@ -877,6 +892,7 @@ Tabela A.1 — Os avisos e os erros da tela, pela chave
 | `aviso.gestao.sem_capacidade` | A capacidade de tratar a areia não foi informada: só a erosão limita a areia aceitável. |
 | `aviso.gestao.solda_face` | A erosão na face da solda arredonda a solda e em geral não limita a linha: confira também o lado a jusante da solda e o componente mais crítico. |
 | `aviso.material.angulo` | O K do material do usuário tem de ser o do ângulo em que F(α) = 1 (perto de 35° num material dúctil). Um K medido a 90° dá uma erosão 40 % mais baixa que a certa. |
+| `aviso.material.angulo_fragil` | O K do material do usuário tem de ser o do ângulo em que F(α) = 1 (90° num material frágil). Um K medido a 30° dá um terço da erosão certa. |
 | `aviso.material.fora_do_ensaio` | A velocidade de impacto {u_p!r} m/s está fora das velocidades do ensaio do material ({inicio!r} a {fim!r} m/s): a perda nela é uma extrapolação do ajuste. |
 | `aviso.modelo_so_aco` | Este modelo foi estabelecido para aço; o material «{material}» está fora da base dele. |
 | `aviso.modelo_so_aco_usuario` | Este modelo foi estabelecido para aço: confira se o material do usuário é um aço. |

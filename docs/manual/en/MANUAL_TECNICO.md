@@ -1,6 +1,6 @@
 # Erosion Rate — Technical manual
 
-Edition 3 — 2026-12-21
+Edition 4 — 2026-12-22
 
 ## Contents
 
@@ -38,14 +38,18 @@ piping components according to DNV-RP-O501. It is kept in the same repository as
 documentation commit that changes a calculation or a method. The user manual says what the screen shows; this one
 says how each number is calculated.
 
-This third edition cancels and replaces the second edition (2026-12-21). It is the English version of the fourth edition
-of the Portuguese technical manual (2026-12-21), with the same organization (ISO/IEC Directives, Part 2;
+This fourth edition cancels and replaces the third edition (2026-12-21). It is the English version of the fifth edition
+of the Portuguese technical manual (2026-12-22), with the same organization (ISO/IEC Directives, Part 2;
 D-2026-12-20-1 and D-2026-12-20-2): the same clauses, the same figures, tables and formulas with the same numbers, and
 the screen names in English. The changes from the previous edition are:
 
-- the user-defined material in the erosion calculation, with $K$ and $n$ typed or those of a test of the project (Clauses
-  7, 14 and 17);
-- the cause of the deviations from Appendix E of the standard, found with its 2007 edition (see 20.3).
+- the warnings of the two equations that are for a steel pipe with quartz sand, that of the straight pipe and that of the
+  downstream weld, with another material or another agent (Clause 7);
+- metal chips only on steel or on the user-defined material, and the warning on the angle of $K$ also for a brittle
+  user-defined material (Clause 7);
+- the density of the particle checked in every component (Clause 11) and the points outside a range counted in the
+  sensitivity (see 18.1);
+- the cause of the deviations from Appendix E, told table by table (see 20.3).
 
 Erosion Rate is an independent project; it is not affiliated with, nor endorsed by, DNV or API.
 
@@ -303,21 +307,34 @@ Reference: DNV-RP-O501, Tables 3-2, 5-1 and 5-2.
   three numbers must be greater than zero, and a missing one is refused with its name: nothing is filled in. With the
   numbers of a row of Table 3-2, the calculation is that of the row, to the bit. The result also shows the $n$ and the
   $\rho_t$ used. The program warns:
-  - with every ductile user-defined material, that $K$ is the one at the angle where $F(\alpha) = 1$ (Clause 14);
+  - with every user-defined material, that $K$ is the one at the angle where $F(\alpha) = 1$ (Clause 14). For a ductile one,
+    $F(90°) = 0.6$: a $K$ measured at 90° gives an erosion $40\,\%$ lower than the right one. For a brittle one,
+    $F(30°) = 1/3$: a $K$ measured at 30° gives one third of the right one;
   - with the $K$ and $n$ of a test, when $U_p$ is outside the tested velocities (both ends included): DNV-RP-O501, B.6,
     says to choose the velocities of the test for the application;
-  - on the flow-facing side of the weld, whose model is for steel, to check whether the material is a steel.
+  - on the flow-facing side of the weld, whose model is for steel, and with metal chips, to check whether the material is a
+    steel.
+- **The equations without $K$** (`core/dnv/base_empirica.py`, D-2026-12-22-1): those of the straight pipe (Eq. (12.3) and
+  (12.4)) and that of the downstream weld (Eq. (12.8)) have no $K$, no $n$ and no $\rho_t$. DNV-RP-O501 gives them for a
+  steel pipe (4.5 and 4.6) and for quartz sand (4.2). With another target or another agent the number is the same, and the
+  program warns:
+  - with a material that is not steel, that the number is that of steel; with the user-defined material, to check whether it
+    is a steel;
+  - with an agent whose $K$ for steel (Table 5-2) is other than that of quartz, to which side the number errs: crushed
+    proppant erodes more than quartz, and the expected erosion is higher than the one shown; calcite and barite erode less.
 
-  The straight pipe (Eq. (12.3) and (12.4)) and the downstream side of the weld (Eq. (12.8)) do not read the material.
+  The standard does not say how to take $K$ into these equations. Multiplying the coefficient by the ratio of the $K$ values
+  would be an adjustment factor, and the program does not do it.
 - **The agent** (`core/dnv/agentes.py`, `TABELA_5`): quartz sand is the basis of the models; the other agents have
   the density of Table 5-1 and the $K$ for a steel target of Table 5-2. Metal chips have no density in the table: the
-  user gives it (the calculation refuses without it, `erro.rho_p_obrigatoria`), and the $K$ is that of quartz, as
+  user gives it (the calculation refuses without it, `erro.rho_p_obrigatoria`), and the $K$ on steel is that of quartz, as
   DNV-RP-O501, section 5, conservatively allows.
-- **The effective $K$** (`agentes.k_efetivo`): with quartz or metal chips, the $K$ of the material (Table 3-2); with
-  another agent, the $K$ of Table 5-2, **only with a steel target**. An agent that is not quartz with a target that
-  is not steel is refused: the standard has no data for it (D-2026-12-17-2, reading 11). The user-defined material is
-  also refused with it: the program does not know whether it is a steel. The exponent $n$ and $\rho_t$ are always those of
-  the material.
+- **The effective $K$** (`agentes.k_efetivo`): with quartz, the $K$ of the material (Table 3-2); with another agent, the
+  $K$ of Table 5-2, **only with a steel target**. The whole of Table 5-2 is for steel, metal chips included: an agent that
+  is not quartz with a target of Table 3-2 that is not steel is refused, because the standard has no data for it
+  (D-2026-12-17-2, reading 11). With the user-defined material, which the program does not know to be a steel or not, metal
+  chips enter with the $K$ of the material and with the warning; the other agents are refused, except in the equations
+  without $K$, which do not read that material. The exponent $n$ and $\rho_t$ are always those of the material.
 - **The particle density**: the one the user gives; without it, that of Table 5-1 for the agent.
 
 ## 8 Geometry factor
@@ -501,9 +518,10 @@ radius, the superficial velocities, the densities and the viscosities of the pha
 The program (`core/dnv/limites.py`, `TABELA_4_1`) checks each parameter the calculation used and, outside the range
 (boundaries included in the range), gives the warning `aviso.fora_tabela_4_1` with the parameter, the value, the range
 and the unit; the calculation goes on. An absent phase is not checked. Each model checks the parameters it uses (the
-bend, for example, checks $D$, $d_p$, $\rho_p$, $\rho_t$ and $R$); the executor checks the concentration in every
-calculation and, in the straight pipe and in the downstream weld (whose models do not use the particle), the diameter
-and the density of the particle.
+bend, for example, checks $D$, $d_p$, $\rho_p$, $\rho_t$ and $R$); the executor checks in every calculation the
+concentration and the density of the particle, the latter also where the model does not use it (the straight pipe, the
+weld and the probe), and, in the straight pipe and in the downstream weld, the diameter of the particle. The same warning
+comes out once.
 
 ## 12 Components
 
@@ -538,7 +556,8 @@ horizontal one with the sand dispersed. The two equations are used **as printed*
 $8.0\cdot10^{-10}\cdot t_{year}/1000 = 2.52288\cdot10^{-5}$, which the standard rounds to $2.5\cdot10^{-5}$, the
 $E_{L,y}$ of Eq. (12.4) is $0.9\,\%$ lower than $E_{L,m}\times$ (annual load); the intermediate `E_Lm_x_carga_anual`
 shows the second form. The accumulated loss is not given by DNV-RP-O501, 4.5: it is $E = E_{L,m}\,M_p$ [mm, with
-$M_p$ in ton] (Eq. (6.5)).
+$M_p$ in ton] (Eq. (6.5)). Both are for a steel pipe with quartz sand: with another material or another agent the number
+does not change, and the program warns (Clause 7).
 
 ### 12.3 Welded joint
 
@@ -569,7 +588,8 @@ $$E_{L,y} = 3.3\cdot10^{-2}\,\big(7.5\cdot10^{-4} + h\big)\,U_p^{2.6}\,D^{-2}\,m
 
 DNV-RP-O501, 4.6, gives only the annual form. The per-ton form comes from the same equation divided by the annual
 load ($m_p\,t_{year}/1000$ ton/year), the relation of Eqs. 4.3 and 4.4; it is marked as derived. The geometry is the
-initial one of the weld (its change as it erodes is not considered). Code: `core/dnv/componentes/solda.py`.
+initial one of the weld (its change as it erodes is not considered). The equation is also for a steel pipe with quartz
+sand, with the same warnings as the straight pipe (Clause 7). Code: `core/dnv/componentes/solda.py`.
 
 ### 12.4 Pipe bend
 
@@ -1001,7 +1021,9 @@ to the bit). The grid is the arithmetic progression
 $$x_i = a + (b - a)\,\frac{i}{N - 1},\qquad i = 0, \dots, N - 1,\qquad x_0 = a,\ x_{N-1} = b\ \text{exact}, \tag{18.1}$$
 
 with $a < b$ and $2 \le N \le 2001$. A point that the calculation refuses comes back with the key of the error (the gap
-in the curve), never invented nor silently skipped.
+in the curve), never invented nor silently skipped. A point calculated outside a range (that of Clause 11, that of the
+angle of the reducer or of the probe, that of the radius of the carcass, or that of the velocities of the material test)
+stays on the curve, and the text below the chart says how many there are (D-2026-12-22-1).
 
 ### 18.2 Life
 
@@ -1187,7 +1209,8 @@ printed value) in the example of DNV-RP-O501, 4.7, in E-1, E-2 and in cases 1 to
 a limit, in E-3 ($+2.75\,\%$), in cases 5 to 12 of E-4 (from $-7.3\,\%$ to $+2.4\,\%$) and in E-5 ($-7.79\,\%$ with
 $F(\alpha)$, $-4.19\,\%$ with $F = 1$).
 
-The cause of these deviations is in the previous edition of the standard [3], of November 2007 (D-2026-12-21-8). The test
+The previous edition of the standard [3], of November 2007, gives the cause of the deviation of Table E-4, except that of
+case 10. For E-5 it gives a hint, and E-3 does not need it (D-2026-12-21-8 and D-2026-12-22-1). The test
 `tests/unit/test_edicao_2007.py` redoes the equations of that edition by hand, without the calculation of the program, and
 shows:
 
@@ -1196,14 +1219,19 @@ shows:
 - for the bend, only the function $F(\alpha)$ changed from then to now: in 2007 it was a polynomial of eight terms, and
   today it is Eq. (6.6). With one replaced by the other, the calculation of the program is that of 2007, with a relative
   difference smaller than $10^{-12}$;
-- **E-4**: with the 2007 $F(\alpha)$, 11 of the 12 printed numbers are within reach of the printed inputs, their rounding
-  included; with that of today, only the first 4. Case 10 does not come out with the mixture velocity in either of the
-  two; with the superficial gas velocity in its place, it comes out in that of 2007, and only in it;
+- **E-4**: with the 2007 $F(\alpha)$, 11 of the 12 printed calculated values are within reach of the printed inputs, their
+  rounding included; with that of today, only the first 4. The column of the ratio to the measured value, printed next to
+  it, agrees: the two numbers together come out in 11 cases with that of 2007 and in 3 with that of today;
+- **E-4, case 10**: the printed value, 6.0, does not come out with the mixture velocity in either of the two editions, and
+  the cause cannot be determined. The inputs of the row are consistent with each other, like those of the other rows. Two
+  possible causes give what is printed, the ratio included: the superficial gas velocity in the place of the mixture
+  velocity (6.08), or the 6.6 of the calculation with the 2007 $F(\alpha)$ printed as 6.0;
 - **E-5**: the printed number does not come out with the density that the table itself gives for SS-316, not even with
-  $F = 1$, the largest possible value. With the single density that the 2007 edition gave to all steels, which is the one
-  that Tables E-1 and E-3 print for the same SS-316, it comes out with $F = 1$, which is what that edition says to use for
-  a probe between 30° and 45° to the flow (that of the table is at 45°);
-- **E-3**: the rounding of the printed diameter covers the deviation, in both editions.
+  $F = 1$, the largest possible value. It comes out with $F = 1$ and the density that Tables E-1 and E-3 print for the same
+  SS-316, which is the one the 2007 edition gave to all steels. For a probe at 45° to the flow, like that of the table, the
+  2007 edition says to use $F = 1$, and that of today allows it (see 12.7): what points to that of 2007 is the density;
+- **E-3**: the rounding of the printed diameter covers the deviation, in both editions;
+- **E-1 and E-2**: the two printed numbers come out in both editions.
 
 The standard does not say with which edition Appendix E was calculated: this is what the numbers show. The program follows
 the edition of today (Clause 2), and none of its calculations changes because of this; the limits of the deviations in the
@@ -1389,6 +1417,7 @@ Table A.3 — The methods that do not come from the standard: the function and t
 | user-defined material | `core.dnv.material_alvo.do_caso` | `tests/unit/test_material_usuario.py::test_a_conta_refeita_a_mao_com_um_material_que_a_biblioteca_nao_tem` |
 | user-defined material with the test | `core.analises.ensaio_do_material` | `tests/unit/test_material_usuario.py::test_as_analises_de_baixo_usam_o_material_do_ensaio` |
 | bend against the 2007 edition | `core.dnv.executor.calcular` | `tests/unit/test_edicao_2007.py::test_na_curva_so_a_f_alfa_mudou` |
+| basis of the equations without K | `core.dnv.base_empirica.avisos` | `tests/unit/test_base_empirica.py::test_um_material_que_nao_e_aco_nao_muda_o_numero_e_o_aviso_o_diz` |
 
 ## Bibliography
 

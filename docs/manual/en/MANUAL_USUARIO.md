@@ -1,6 +1,6 @@
 # Erosion Rate — User manual
 
-Edition 3 — 2026-12-21
+Edition 4 — 2026-12-22
 
 ## Contents
 
@@ -35,13 +35,16 @@ This document is the user manual of Erosion Rate, the program that calculates th
 piping components. It is kept in the same repository as the code, and every change to the screen updates its clause
 in the same documentation commit.
 
-This third edition cancels and replaces the second edition (2026-12-21). It is the English version of the fourth edition
-of the Portuguese user manual (2026-12-21), with the same organization (ISO/IEC Directives, Part 2; D-2026-12-20-1 and
+This fourth edition cancels and replaces the third edition (2026-12-21). It is the English version of the fifth edition
+of the Portuguese user manual (2026-12-22), with the same organization (ISO/IEC Directives, Part 2; D-2026-12-20-1 and
 D-2026-12-20-2), the same clauses, the same figures and tables, and the screen names in English. The changes from the
 previous edition are:
 
-- the user-defined material in the erosion analysis, with K and n typed or taken from a test of the project (Clauses 10
-  and 18).
+- the Target material in sight in every component, and the warnings of the straight pipe and of the downstream side of the
+  weld, whose equation is that of a steel pipe with quartz sand (Clause 10);
+- metal chips only with a steel or with the user-defined material, and the warning on the angle of K also for a brittle
+  material (Clause 10);
+- the sensitivity that says how many points are outside a range (Clause 12).
 
 Erosion Rate is an independent project; it is not affiliated with, nor endorsed by, DNV or API.
 
@@ -78,7 +81,7 @@ The manual does not describe the equations nor the calculation methods, which ar
 The following document is referred to in the text in such a way that some or all of its content constitutes
 requirements of this manual.
 
-- Erosion Rate — Technical manual, 3rd edition, 2026-12-21 ([`MANUAL_TECNICO.md`](MANUAL_TECNICO.md)).
+- Erosion Rate — Technical manual, 4th edition, 2026-12-22 ([`MANUAL_TECNICO.md`](MANUAL_TECNICO.md)).
 
 ## 3 Terms and definitions
 
@@ -292,11 +295,18 @@ has four tabs:
   - **Angle curve F(α)**: **ductile** or **brittle**.
 
   K is the one at the angle where F(α) = 1. For a ductile material, a K measured at 90° gives an erosion 40 % lower than
-  the right one, and the program has no way to know the angle: the warning appears in every calculation with a ductile
-  user-defined material. K and n are valid for the sand of the test; with an agent that is neither quartz sand nor metal
-  chips, the calculation is refused, as with every material that is not steel. On the flow-facing side of the weld, a
-  model for steel, a warning asks to check whether the material is a steel. The straight pipe and the downstream side of
-  the weld do not use the material, and the frame does not appear.
+  the right one; for a brittle material, a K measured at 30° gives one third of the right one. The program has no way to
+  know the angle, and the warning appears in every calculation that uses the user-defined material. K and n are valid for
+  the sand of the test; with an agent that is neither quartz sand nor metal chips, the calculation is refused. With metal
+  chips, and on the flow-facing side of the weld, a model for steel, a warning asks to check whether the material is a
+  steel.
+- **The agent and the material**: the reference only gives numbers for steel with the agents other than quartz sand. With a
+  material of the list that is not steel, the calculation with any of them is refused, metal chips included.
+- **The straight pipe and the downstream side of the weld**: the equation of these two components is that of a steel pipe
+  with quartz sand, and uses neither the K of the material nor that of the agent. The Target material stays in sight, and
+  the frame with the numbers of the user-defined material does not appear. With a material that is not steel, with the
+  user-defined material, or with an agent that erodes steel more or less than quartz, the number does not change, and a
+  warning says what it is for and to which side it errs.
 - **Fluid**: the mode — **Superficial velocities**, **Mass flow rates** or **Black oil model** — and the
   properties. The properties of an absent phase can stay unticked (the **given** mark); when one of a present phase
   is missing, the calculation says which is missing.
@@ -370,7 +380,8 @@ the validation tests (Clauses 16 to 18); with a choke diagnosis, only the valida
   geometry of the component; only those the case uses), the output in **Result plotted** (loss per ton, annual or
   accumulated), the range in **From** and **To** (at first, from 0.25× to 2× the value of the case) and the **Number of
   points**. The operating point (the value of the case) is marked. A value the calculation refuses is left as a gap in
-  the curve, and the chart says how many were refused and why.
+  the curve, and the chart says how many were refused and why. A point outside a range (the application range of the model
+  or the velocities of the material test) stays on the curve, and the text below the chart says how many there are.
 
   ![Figure 5 — Sensitivity of Erosion 1 to the superficial liquid velocity](../figuras/en/grafico_sensibilidade.svg)
 
@@ -875,6 +886,7 @@ Table A.1 — The warnings and errors on screen, by key
 
 | Key | Text on screen |
 |---|---|
+| `aviso.agente_so_aco_usuario` | For {agente}, there is guidance on steel only: check that the user-defined material is a steel. |
 | `aviso.choke_exemplo` | Choke opening guidance is an example; adjust it to the choke vendor's recommendations. |
 | `aviso.choke_incerteza` | The choke gallery model is not more accurate than a factor of ±{fator!r} on the predicted erosion rate. |
 | `aviso.choke_vc_fora` | Throttling velocity {valor!r} m/s is above the guidance table ({maximo!r} m/s). |
@@ -883,6 +895,10 @@ Table A.1 — The warnings and errors on screen, by key
 | `aviso.ensaio.n_nao_positivo` | The fitted exponent is n = {n!r}: the loss does not grow with the velocity. Check the test data. |
 | `aviso.ensaio.perda_alta` | The highest loss is {valor!r} kg/kg, above {maximo!r} kg/kg: the material lost more mass than the sand that hit it. Check the unit of the data (1 mg/g = 0.001 kg/kg). |
 | `aviso.ensaio.poucas_velocidades` | The fit uses {n} impact velocities; at least {minimo} are recommended. |
+| `aviso.equacao_de_aco` | The equation of this component is that of a steel pipe and does not use the material K. With «{material}», the number shown is still the one for steel. |
+| `aviso.equacao_de_aco_usuario` | The equation of this component is that of a steel pipe and does not use the material K: the number shown is the one for steel. Check that the user-defined material is a steel. |
+| `aviso.equacao_de_quartzo_alta` | The equation of this component is that of quartz sand and does not use the agent K. With {agente}, steel erodes less than with quartz (K = {k!r}, against {k_quartzo!r}): the expected erosion is lower than the one shown. |
+| `aviso.equacao_de_quartzo_baixa` | The equation of this component is that of quartz sand and does not use the agent K. With {agente}, steel erodes more than with quartz (K = {k!r}, against {k_quartzo!r}): the expected erosion is higher than the one shown. |
 | `aviso.flexivel_r_maximo` | Radius of curvature of {valor!r} diameters is above {maximo!r}: the elbow model is not applicable to the flexible pipe. |
 | `aviso.fora_tabela_4_1` | The {param} ({valor!r} {unidade}) is outside the model application range [{minimo!r}, {maximo!r}] {unidade}. |
 | `aviso.gestao.acima` | The sand of the base analysis, {atual!r} ton/year, exceeds the acceptable sand, {aceitavel!r} ton/year. |
@@ -900,6 +916,7 @@ Table A.1 — The warnings and errors on screen, by key
 | `aviso.gestao.sem_capacidade` | The sand handling capacity was not given: only erosion limits the acceptable sand. |
 | `aviso.gestao.solda_face` | Erosion of the flow-facing side of the weld rounds the weld and usually does not limit the line: also check the downstream side of the weld and the most critical component. |
 | `aviso.material.angulo` | The K of the user-defined material must be the one at the angle where F(α) = 1 (close to 35° for a ductile material). A K measured at 90° gives an erosion 40 % lower than the right one. |
+| `aviso.material.angulo_fragil` | The K of the user-defined material must be the one at the angle where F(α) = 1 (90° for a brittle material). A K measured at 30° gives one third of the right erosion. |
 | `aviso.material.fora_do_ensaio` | The impact velocity of {u_p!r} m/s is outside the velocities of the material test ({inicio!r} to {fim!r} m/s): the loss there is an extrapolation of the fit. |
 | `aviso.modelo_so_aco` | This model was established for steel; the material «{material}» is outside its basis. |
 | `aviso.modelo_so_aco_usuario` | This model was established for steel: check that the user-defined material is a steel. |
