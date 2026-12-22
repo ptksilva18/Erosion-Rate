@@ -30,6 +30,14 @@ TEXTOS: dict[str, str] = {
     "ui.cfd.sentido": "Sentido do escoamento:",
     "ui.cfd.sentido.subindo": "Subindo (do fundo para o topo)",
     "ui.cfd.sentido.descendo": "Descendo (do topo para o fundo)",
+    "ui.cfd.perna_cega": "Perna cega do tê, além do ramal:",
+    "ui.cfd.h_cordao": "Altura do cordão da solda:",
+    "ui.cfd.alfa_cordao": "Ângulo do cordão da solda:",
+    "ui.cfd.cordao.da_base": "o da análise de erosão",
+    "ui.cfd.nota_cordao": "O cordão dá a volta no tubo por dentro. Ele sobe da parede com este ângulo, tem esta altura no meio, e "
+                          "o perfil é um arco de círculo. Sem a marca \"informado\", as medidas são as da análise de erosão: a "
+                          "conta da face só usa o ângulo, e a do lado a jusante, só a altura, então confira a outra. Com altura "
+                          "zero, a parede é a do tubo.",
     # ---- os comprimentos ----
     "ui.cfd.grupo.montante": "A montante do alvo",
     "ui.cfd.l_reciclo": "Distância de reciclagem:",
@@ -47,7 +55,8 @@ TEXTOS: dict[str, str] = {
     "ui.cfd.l_alvo": "Comprimento do alvo:",
     "ui.cfd.nota_regiao": "Só vale para um trecho reto e para um ponto de riser, que não têm comprimento próprio. Sem a "
                           "marca \"informado\": 10 diâmetros no trecho reto e, no ponto de um riser, o arco debaixo da maior "
-                          "reta que cabe dentro do tubo.",
+                          "reta que cabe dentro do tubo. O alvo de uma solda é o cordão e 1 diâmetro de tubo depois dele, sem "
+                          "entrar no componente seguinte.",
     "ui.cfd.automatico": "automático",
     # ---- o resultado ----
     "ui.cfd.res.alvo": "Alvo",
@@ -93,7 +102,12 @@ TEXTOS: dict[str, str] = {
     "ui.cfd.peca.menor_raio": "(menor raio {r} m)",
     "ui.cfd.conf.raio_conta": "Raio de curvatura da conta [m]",
     "ui.cfd.conf.menor_raio": "Menor raio da linha de centro no alvo [m]",
-    "ui.cfd.conf.lugar": "Lugar esperado do impacto, {eixo} [m]",
+    "ui.cfd.conf.fundo": "Do cruzamento dos eixos do tê ao fundo da perna cega [m]",
+    "ui.cfd.conf.fundo_no": "Nó {n}: do cruzamento dos eixos do tê ao fundo da perna cega [m]",
+    "ui.cfd.conf.h_cordao": "Altura do cordão da solda [m]",
+    "ui.cfd.conf.alfa_cordao": "Ângulo do cordão da solda [°]",
+    "ui.cfd.conf.largura_cordao": "Largura do cordão da solda, ao longo do tubo [m]",
+    "ui.cfd.conf.lugar":"Lugar esperado do impacto, {eixo} [m]",
     "ui.cfd.conf.u": "Velocidade do escoamento [m/s]",
     "ui.cfd.conf.re_d": "Número de Reynolds do tubo [-]",
     "ui.cfd.conf.re_p": "Número de Reynolds do grão solto parado [-]",
@@ -125,6 +139,9 @@ TEXTOS: dict[str, str] = {
     "des.leg.cfd.total": "Comprimento total da linha de centro",
     "des.leg.cfd.raio_conta": "Raio de curvatura da conta",
     "des.leg.cfd.menor_raio": "Menor raio da linha de centro no alvo",
+    "des.leg.cfd.perna": "Perna cega do tê, além do ramal",
+    "des.leg.cfd.h_cordao": "Altura do cordão da solda",
+    "des.leg.cfd.alfa_cordao": "Ângulo do cordão da solda",
     "des.nota.cfd_faixa": "A faixa larga é o pedaço cortado, com o tubo reto acrescentado onde a linha acaba antes.",
     "des.nota.cfd_clique": "Clique num número para fazer dele o alvo: a análise é calculada de novo. Onde os números não "
                            "cabem, só parte dos pontos tem um; a lista inteira está em Editar entradas….",
@@ -138,10 +155,9 @@ TEXTOS: dict[str, str] = {
                                "tubo.",
     "des.nota.cfd_cotas": "As cotas são comprimentos ao longo da linha de centro: numa curva, maiores que a distância entre as "
                           "duas pontas.",
-    "des.nota.cfd_perna": "A análise não tem o comprimento da perna cega do tê: o desenho mostra só o começo dela (em "
-                          "vermelho).",
-    "des.nota.cfd_sem_medida": "A solda e a sonda aparecem só como marcas, sem a forma delas.",
-    "des3d.nota.cfd_marcas": "O lado fechado do tê cego, a solda e a sonda são marcas de tamanho esquemático.",
+    "des.nota.cfd_sem_medida": "A sonda aparece só como marca, sem a forma dela.",
+    "des3d.nota.cfd_cordao": "O cordão da solda fica por dentro do tubo: o anel por fora mostra o lugar e a largura dele.",
+    "des3d.nota.cfd_marcas": "A sonda e a solda sem cordão aparecem como um anel de tamanho esquemático.",
     # ---- os avisos ----
     "aviso.cfd.montante_curto": "O comprimento a montante informado ({valor} m) é menor que o mínimo ({minimo} m): o "
                                 "escoamento ou a areia podem chegar ao alvo sem estar prontos.",
@@ -172,7 +188,8 @@ TEXTOS: dict[str, str] = {
     "erro.cfd.base_tipo": "A base tem de ser uma análise de rota, de riser ou de erosão do projeto.",
     "erro.cfd.base_choke": "A galeria de choke não serve de base: a análise não tem as medidas da gaiola.",
     "erro.cfd.alvo_sumiu": "O ponto quente escolhido ({componente}, posição {n}) não está mais na base: escolha outro.",
-    "erro.cfd.nao_cabe": "As curvas ou os tês dos nós {de} e {ate} não cabem no trecho entre eles: faltam {falta} m.",
+    "erro.cfd.nao_cabe": "Os componentes dos nós {de} e {ate} não cabem no trecho entre eles: faltam {falta} m.",
+    "erro.cfd.cordao_alto": "Um cordão de solda de {h} mm fecha o tubo (D = {d} m): a altura tem de ser menor que metade de D.",
     "erro.cfd.raio_furo": "O raio de curvatura da linha de centro ({r} m) não é maior que metade do diâmetro interno (D = {d} "
                           "m): não existe tubo com essa forma.",
     "erro.cfd.reducao_brusca": "A redução com ângulo de {alfa}° não tem comprimento: a geometria cortada precisa de um cone, com "

@@ -207,6 +207,10 @@ class LinhaCentro:
     def comprimento(self) -> float:
         return self.s[-1]
 
+    def dentro(self, s: float) -> float:
+        """O s da linha mais perto de `s`: o pé de um cordão de solda no primeiro ou no último nó passa da ponta dela."""
+        return min(max(s, 0.0), self.comprimento)
+
     def _achar(self, s: float) -> tuple[int, float]:
         """(o índice do segmento, o s dentro dele); numa emenda, o de jusante. Fora da linha, ValueError."""
         if not 0.0 <= s <= self.comprimento:

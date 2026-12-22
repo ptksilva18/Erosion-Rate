@@ -8,8 +8,9 @@ de fora da linha, e o do nó em que ele está, do outro lado: juntos, um cairia 
 
 O CORTE (`desenhar_corte`): o domínio em ESCALA. Quando a linha de centro inteira cabe num plano (`plano_da_linha`), o papel é
 esse plano: as paredes saem a D/2 da linha de centro (as de um arco são arcos de raio R ± D/2; as da catenária, a curva
-paralela por pontos; as do tê se cruzam nos cantos da boca, core/cfd/tracado.py). Um plano vertical aparece com a vertical
-para cima; um horizontal, visto de cima. Uma linha que não cabe num plano sai na projeção isométrica
+paralela por pontos; as do tê se cruzam nos cantos da boca, core/cfd/tracado.py, e a perna cega vai até o fundo dela). O cordão
+de uma solda sai na forma dele, nas duas paredes (core/cfd/cordao.py). Um plano vertical aparece com a vertical para cima; um
+horizontal, visto de cima. Uma linha que não cabe num plano sai na projeção isométrica
 (core/geometria/isometrico.py), só com a linha de centro. Nos dois, as cotas levam o comprimento ao longo da linha de centro,
 que numa parte curva é maior que a distância entre as duas pontas da cota.
 
@@ -31,7 +32,7 @@ from core.dnv.riser import ResultadoRiser
 from core.dnv.rota import ResultadoRota
 from core.geometria import desenho_riser, isometrico
 from core.geometria.malha3d import Ponto3, diferenca, escalar, norma, soma, unitario, vetorial, vezes
-from core.geometria.primitivas import Arco, Cota, Desenho, Junta, Linha, Marca, Ponto, Rotulo, Seta
+from core.geometria.primitivas import Arco, Cota, Desenho, Junta, Linha, Marca, Poligono, Ponto, Rotulo, Seta
 from core.geometria.rota import NO
 
 N_MARCADOS = 10            # quantos pontos quentes, no máximo, levam número no desenho da base
@@ -43,6 +44,7 @@ FRACAO_TEXTO = 0.04        # o afastamento dos números dos pontos quentes à li
 FRACAO_ENTRE = 0.07        # a menor distância entre dois pontos com número, idem
 FRACAO_SETA = 0.08         # o comprimento das setas do escoamento, idem
 CORTE = "corte"            # o estilo da faixa do corte
+SONDA = "sonda"            # o único componente do corte sem medidas: o desenho e a cena o mostram como uma marca
 COTAS = (("cota:montante", "des.cota.cfd.montante"), ("cota:alvo", "des.cota.cfd.alvo"),
          ("cota:jusante", "des.cota.cfd.jusante"))
 
@@ -181,7 +183,7 @@ def desenhar_registro(res: ResultadoCFD) -> Desenho | None:
         nos = {isometrico.ident_no(p.identidade.inicio): p for p in res.registro if p.identidade.tipo == NO}
 
         def lado(p: PontoQuente) -> Ponto:
-            return para_fora(isometrico.projetar(linha.tangente(p.s0)), isometrico.projetar(linha.tangente(p.s1)))
+            return para_fora(*(isometrico.projetar(linha.tangente(linha.dentro(s))) for s in (p.s0, p.s1)))
     elif isinstance(res.base, ResultadoRiser):
         base = desenho_riser.desenhar_perfil(res.base.perfil)
         papel = [(p.u, p.z) for p in res.base.perfil.pontos]
@@ -253,9 +255,13 @@ def plano_da_linha(linha: LinhaCentro) -> Plano | None:
     if any(abs(escalar(v, fora)) > TOL_PLANO for v in direcoes):
         return None
     origem = linha.ponto(0.0)
+    return no_papel(fora, origem, t0, diferenca(linha.ponto(linha.comprimento), origem))
+
+
+def no_papel(fora: Ponto3, origem: Ponto3, t0: Ponto3, avanco: Ponto3) -> Plano:
+    """O papel no plano de normal `fora`. `t0`: a direção do escoamento no começo; `avanco`: do começo ao fim."""
     if abs(escalar(fora, VERTICAL)) <= TOL_PLANO:   # um plano vertical: a vertical para cima, o escoamento para a direita
         x = unitario(vetorial(VERTICAL, fora))
-        avanco = diferenca(linha.ponto(linha.comprimento), origem)
         return Plano(origem, vezes(-1.0, x) if escalar(avanco, x) < 0.0 else x, VERTICAL)
     if norma(vetorial(fora, VERTICAL)) <= TOL_PLANO:   # horizontal: visto de cima, a entrada para a direita
         return Plano(origem, t0, vetorial(VERTICAL, t0))
@@ -318,19 +324,21 @@ def _tubo_em_escala(des: Desenho, plano: Plano, dom: Dominio) -> None:
         a, b = plano.papel(seg.peca.ponto(0.0)), plano.papel(seg.peca.ponto(seg.comprimento))
         if isinstance(seg.peca, Reta):
             w = plano.direcao(seg.peca.direcao)
-            # chegando a um tê: a parede do lado do ramal para no canto de montante, a outra segue até a perna cega
+            # chegando a um tê: a parede do lado do ramal para no canto de montante, a outra segue até o fundo da perna cega
             chega, sai = giros[i + 1], giros[i]
             t1, t0 = math.tan(abs(chega) / 2.0), math.tan(abs(sai) / 2.0)
-            lado1 = (-r1 * t1, r1 / t1) if chega else (0.0, 0.0)          # (do lado do ramal, do outro)
+            cega = next(c.fundo for c in dom.componentes if c.s_no == linha.s[i + 1]) if chega else 0.0
+            lado1 = (-r1 * t1, cega) if chega else (0.0, 0.0)             # (do lado do ramal, do outro)
             lado0 = (-r0 * t0, -r0 / t0) if sai else (0.0, 0.0)           # o ramal: os cantos de montante e de jusante
             esquerda1, direita1 = lado1 if chega > 0.0 else lado1[::-1]
             esquerda0, direita0 = lado0 if sai > 0.0 else lado0[::-1]
             _paredes_retas(des, a, b, w, r0, r1, _Pontas(esquerda0, esquerda1, direita0, direita1))
-            des.add(Linha(a, _somar(b, r1 / t1 if chega else 0.0, w), "eixo"))
-            if chega:   # o começo da perna cega: o fim da boca do ramal
-                fundo = _somar(b, r1 / t1, w)
-                n = _esquerda(w)
-                des.add(Linha(_somar(fundo, r1, n), _somar(fundo, -r1, n), "erosao"))
+            des.add(Linha(a, _somar(b, cega, w), "eixo"))
+            if chega:   # a perna cega: a parede do lado do ramal, do canto de jusante da boca ao fundo, e o fundo
+                fundo, n = _somar(b, cega, w), _esquerda(w)
+                ramal = math.copysign(r1, chega)
+                des.add(Linha(_somar(_somar(b, r1 / t1, w), ramal, n), _somar(fundo, ramal, n)),
+                        Linha(_somar(fundo, r1, n), _somar(fundo, -r1, n), "erosao"))
         elif isinstance(seg.peca, ArcoLinha):
             des.add(_paralela(plano, seg.peca, -r0, "parede"), _paralela(plano, seg.peca, r0, "parede"),
                     _paralela(plano, seg.peca, 0.0, "eixo"))
@@ -342,6 +350,11 @@ def _tubo_em_escala(des: Desenho, plano: Plano, dom: Dominio) -> None:
                     pontos.append(_somar(c, k, n))
             for pontos, estilo in zip(linhas, ("eixo", "parede", "parede")):
                 des.add(*(Linha(p, q, estilo) for p, q in zip(pontos, pontos[1:])))
+    for c in (c for c in dom.componentes if c.cordao is not None):
+        meio = (c.s0 + c.s1) / 2.0
+        no_eixo, w, raio = plano.papel(linha.ponto(meio)), plano.direcao(linha.tangente(meio)), linha.diametro(meio) / 2.0
+        n, perfil = _esquerda(w), c.cordao.perfil(PASSO_GRAUS)
+        des.add(*(Poligono(tuple(_somar(_somar(no_eixo, x, w), lado * (raio - y), n) for x, y in perfil)) for lado in (1.0, -1.0)))
 
 
 def _secoes(des: Desenho, plano: Plano, dom: Dominio, reciclo: float) -> None:
@@ -407,9 +420,7 @@ def desenhar_corte(res: ResultadoCFD) -> Desenho:
     _legenda(des, res)
     des.notas.append("des.nota.cfd_plano" if plano is not None else "des.nota.cfd_isometrico")
     des.notas.append("des.nota.cfd_cotas")
-    if any(c.chave == "te_cego" for c in dom.componentes):
-        des.notas.append("des.nota.cfd_perna")
-    if any(c.chave in ("solda_face", "solda_jusante", "sonda") for c in dom.componentes):
+    if any(c.chave == SONDA for c in dom.componentes):
         des.notas.append("des.nota.cfd_sem_medida")
     return des
 
@@ -424,3 +435,9 @@ def _legenda(des: Desenho, res: ResultadoCFD) -> None:
     if res.alvo.raio is not None:
         des.anotar("des.leg.cfd.raio_conta", res.alvo.raio, "m", "base")
         des.anotar("des.leg.cfd.menor_raio", res.menor_raio, "m", "geometria")
+    if any(c.fundo is not None for c in dom.componentes):
+        des.anotar("des.leg.cfd.perna", res.entradas.perna_cega_d * res.caso.d, "m", "corte")
+    cordao = next((c.cordao for c in dom.componentes if c.cordao is not None), None)   # o mesmo em todas as soldas
+    if cordao is not None:
+        des.anotar("des.leg.cfd.h_cordao", cordao.altura, "m", "corte")
+        des.anotar("des.leg.cfd.alfa_cordao", cordao.angulo_graus, "°", "corte")

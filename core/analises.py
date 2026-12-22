@@ -145,6 +145,9 @@ class Analise:
     # os parâmetros da aba Charts (core/parametros_graficos.py): a faixa, os pontos, a espessura admissível… Também
     # FORA das entradas, e vazio = os valores iniciais da tela, sem a chave no arquivo.
     graficos: dict[str, Any] = field(default_factory=dict)
+    # a pasta em que a malha desta análise foi gerada (execucao/pastas.py: relativa ao projeto, quando está debaixo da pasta
+    # dele). Vazia = nenhuma gerada, ou a pasta padrão. Também FORA das entradas, e a chave só vai ao arquivo com valor.
+    pasta: str = ""
 
     def para_dict(self) -> dict[str, Any]:
         base = copy.deepcopy(self.extras)
@@ -154,6 +157,8 @@ class Analise:
             base["desenho"] = copy.deepcopy(self.desenho)
         if self.graficos:
             base["graficos"] = copy.deepcopy(self.graficos)
+        if self.pasta:
+            base["pasta"] = self.pasta
         return base
 
     @classmethod
@@ -182,10 +187,14 @@ class Analise:
             graficos = parametros_graficos.validar(bruto.get("graficos", {}))
         except ValueError:
             raise ValueError("erro.projeto.analise", "graficos") from None
-        conhecidas = {"id", "tipo", "nome", "entradas", "depende_de", "desenho", "graficos"}
+        pasta = bruto.get("pasta", "")
+        if not isinstance(pasta, str) or "\0" in pasta:
+            raise ValueError("erro.projeto.analise", "pasta")
+        conhecidas = {"id", "tipo", "nome", "entradas", "depende_de", "desenho", "graficos", "pasta"}
         return cls(id=ident, tipo=tipo, nome=nome, entradas=copy.deepcopy(bruto["entradas"]),
                    depende_de=list(depende), extras={k: copy.deepcopy(v) for k, v in bruto.items()
-                                                     if k not in conhecidas}, desenho=desenho, graficos=graficos)
+                                                     if k not in conhecidas}, desenho=desenho, graficos=graficos,
+                   pasta=pasta)
 
 
 def nova(tipo: str, entradas: Any, nome: str = "") -> Analise:
@@ -196,7 +205,8 @@ def nova(tipo: str, entradas: Any, nome: str = "") -> Analise:
 
 def duplicar(analise: Analise, existentes: Iterable[str] = ()) -> Analise:
     """A cópia com outro identificador e as MESMAS entradas, dependências, arranjo do desenho e parâmetros dos
-    gráficos; o nome volta ao automático."""
+    gráficos; o nome volta ao automático, e a pasta da malha fica só com a original: duas análises na mesma pasta
+    trocariam a malha uma da outra."""
     usados = set(existentes)
     ident = novo_id()
     while ident in usados:  # 64 bits: a repetição é improvável, mas não impossível

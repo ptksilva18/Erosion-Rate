@@ -43,6 +43,7 @@ import math
 from dataclasses import dataclass, field
 
 from core.geometria import malha3d as m
+from core.geometria.grade3d import Grade3D
 from core.geometria.malha3d import Malha, Ponto3
 from core.geometria.riser import Camada, Perfil
 from core.geometria.rota import NO, TRECHO, Rota, comprimentos, deflexoes, itens
@@ -102,7 +103,7 @@ class Fundo:
 
 @dataclass
 class Cena3D:
-    tipo: str                         # "rota", "riser", "choke" ou "cfd"
+    tipo: str                         # "rota", "riser", "choke", "cfd" ou "cfd_malha"
     diametro: float | None            # o diâmetro do tubo desenhado [m]; None = só a linha de centro
     pecas: list[Peca3D] = field(default_factory=list)
     linhas: list[Linha3D] = field(default_factory=list)
@@ -111,13 +112,18 @@ class Cena3D:
     fundo: Fundo | None = None
     eixos: tuple[Ponto3, float] | None = None   # a origem e o comprimento dos eixos de referência
     notas: list[tuple[str, tuple[tuple[str, object], ...]]] = field(default_factory=list)
+    grades: list[Grade3D] = field(default_factory=list)      # a malha do CFD (core/cfd/cena_malha.py)
+    foco: tuple[Ponto3, float] | None = None    # o centro e o raio [m] do que a vista ajustada mostra; None = a cena inteira
 
     def pontos(self) -> list[Ponto3]:
-        """Todo ponto da cena (as malhas, as linhas, as marcas, os cantos do fundo; sem os eixos)."""
+        """Os pontos que dão a caixa da cena (as malhas, as linhas, as marcas, os cantos do fundo; sem os eixos). De uma grade,
+        os dois cantos da caixa dela: os vértices passam de cem mil."""
         saida: list[Ponto3] = [p for linha in self.linhas for p in linha.pontos]
         saida += [marca.ponto for marca in self.marcas]
         for peca in self.pecas:
             saida.extend(peca.malha.vertices)
+        for grade in self.grades:
+            saida += [tuple(grade.vertices.min(axis=0).tolist()), tuple(grade.vertices.max(axis=0).tolist())]
         if self.fundo is not None:
             f = self.fundo
             saida += [(f.x0, f.y0, f.z), (f.x1, f.y1, f.z)]
@@ -211,9 +217,10 @@ def arco(p: Ponto3, w_a: Ponto3, w_b: Ponto3, raio_curva: float, tangente: float
     return pontos
 
 
-def colar(cena: Cena3D, p: Ponto3, w: Ponto3, d: float, item: int) -> None:
-    """A marca de uma solda ou de uma sonda no ponto p de um tubo de direção w (o docstring do módulo)."""
-    meio = COLAR_D * d / 2.0
+def colar(cena: Cena3D, p: Ponto3, w: Ponto3, d: float, item: int, largura: float | None = None) -> None:
+    """A marca de uma solda ou de uma sonda no ponto p de um tubo de direção w (o docstring do módulo). `largura` [m]: a ao longo
+    do tubo, quando ela é conhecida."""
+    meio = (COLAR_D * d if largura is None else largura) / 2.0
     raio = FATOR_COLAR * d / 2.0
     a, b = m.soma(p, m.vezes(-meio, w)), m.soma(p, m.vezes(meio, w))
     cena.pecas += [Peca3D(COLAR, item, m.tronco(a, b, raio, raio)),

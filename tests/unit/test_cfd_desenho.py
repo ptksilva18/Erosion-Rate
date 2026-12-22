@@ -14,9 +14,9 @@ from core.cfd.linha_centro import TUBO, LinhaCentro, Reta, Segmento
 from core.dnv import executor
 from core.dnv.caso import Caso
 from core.geometria import cena3d, isometrico
-from core.geometria.primitivas import Arco, Cota, Junta, Linha, Marca, Rotulo
+from core.geometria.primitivas import Arco, Cota, Junta, Linha, Marca, Poligono, Rotulo
 from idiomas import LINGUAS, Tradutor
-from tests.unit.test_cfd_dominio import BASE, D, LINHA, _cfd, _riser, _rota
+from tests.unit.test_cfd_dominio import BASE, D, LINHA, MEIO_CORDAO, _cfd, _no, _riser, _rota
 
 R = 0.15    # a curva de 1.5 D
 RAIZ3 = math.sqrt(3.0)
@@ -59,14 +59,33 @@ def test_as_paredes_da_curva_isolada():
 
 
 def test_as_paredes_do_te_cego_isolado():
-    """O nó a 0.5 + D/2 = 0.55 m: a parede do lado do ramal acaba no canto de montante (0.5), a outra e a perna cega vão ao
-    fim da boca (0.6); o ramal sobe entre x = 0.5 e x = 0.6 até D/2 + 1 m do nó."""
+    """O nó a 0.5 + D/2 = 0.55 m: a parede do lado do ramal acaba no canto de montante (0.5) e volta no de jusante (0.6); a
+    outra e a perna cega vão ao fundo, 1 D depois da boca (0.7); o ramal sobe entre x = 0.5 e x = 0.6 até D/2 + 1 m do nó."""
     des = desenho.desenhar_corte(_isolado("te_cego"))
-    for a, b in (((0.0, 0.05), (0.5, 0.05)), ((0.0, -0.05), (0.5, -0.05)), ((0.5, -0.05), (0.6, -0.05)),
+    for a, b in (((0.0, 0.05), (0.5, 0.05)), ((0.0, -0.05), (0.5, -0.05)), ((0.5, -0.05), (0.7, -0.05)), ((0.6, 0.05), (0.7, 0.05)),
                  ((0.5, 0.05), (0.5, 1.05)), ((0.6, 0.05), (0.6, 1.05)), ((0.5, 1.05), (0.6, 1.05))):
         assert _tem_linha(des, a, b), (a, b)
-    assert _tem_linha(des, (0.6, 0.05), (0.6, -0.05), "erosao")
-    assert _perto(_de(des, Marca)[0].ponto, (0.6, 0.0)) and "des.nota.cfd_perna" in des.notas
+    assert _tem_linha(des, (0.7, 0.05), (0.7, -0.05), "erosao")      # o fundo cego, onde a areia bate
+    assert _perto(_de(des, Marca)[0].ponto, (0.7, 0.0))
+    (perna,) = [x for x in des.legenda if x.chave == "des.leg.cfd.perna"]
+    assert math.isclose(perna.valor, D, rel_tol=1e-12)
+
+
+def test_o_cordao_da_solda_isolada():
+    """O cordão começa a 0.5 m e tem h = 2 mm no meio, a h/tan(30°) do pé: um arco em cada parede, para dentro do tubo."""
+    des = desenho.desenhar_corte(_isolado("solda_face"))
+    cordoes = _de(des, Poligono)
+    assert len(cordoes) == 2
+    for cordao, sinal in zip(cordoes, (1.0, -1.0)):
+        x = [p[0] for p in cordao.pontos]
+        altura = [D / 2.0 - sinal * p[1] for p in cordao.pontos]
+        assert math.isclose(min(x), 0.5, rel_tol=1e-12) and math.isclose(max(x), 0.5 + 2.0 * MEIO_CORDAO, rel_tol=1e-12)
+        assert min(altura) >= -1e-15 and math.isclose(max(altura), 0.002, rel_tol=1e-12)
+        raio = 0.002 / (1.0 - math.cos(math.radians(60.0)))         # h = R·(1 − cos 60°)
+        for a, h in zip(x, altura):                                  # no arco de centro (o meio, R − h acima da parede)
+            assert math.isclose(math.hypot(a - 0.5 - MEIO_CORDAO, h + raio - 0.002), raio, rel_tol=1e-9)
+    legenda = {x.chave: x.valor for x in des.legenda}
+    assert legenda["des.leg.cfd.h_cordao"] == 0.002 and legenda["des.leg.cfd.alfa_cordao"] == 60.0
 
 
 def test_as_paredes_da_reducao():
@@ -99,7 +118,7 @@ def test_a_catenaria_tem_as_paredes_a_meio_diametro():
     assert conferidos >= 3
 
 
-@pytest.mark.parametrize("componente", ["curva", "te_cego", "reducao", "tubo_reto", "flexivel"])
+@pytest.mark.parametrize("componente", ["curva", "te_cego", "reducao", "tubo_reto", "flexivel", "solda_face", "solda_jusante"])
 def test_as_cotas_somam_a_linha_de_centro(componente):
     res = _isolado(componente)
     des = desenho.desenhar_corte(res)
@@ -111,10 +130,12 @@ def test_as_cotas_somam_a_linha_de_centro(componente):
     assert cotas[0].deslocamento == cotas[2].deslocamento == -cotas[1].deslocamento != 0.0
 
 
-def test_a_solda_isolada_nao_tem_cota_do_alvo():
-    des = desenho.desenhar_corte(_isolado("solda_face"))
+def test_a_sonda_isolada_nao_tem_cota_do_alvo():
+    """O tamanho do elemento da sonda não é uma entrada: ela é um ponto da linha, e a nota o diz."""
+    des = desenho.desenhar_corte(_isolado("sonda"))
     assert [c.chave for c in _de(des, Cota)] == ["des.cota.cfd.montante", "des.cota.cfd.jusante"]
     assert "des.nota.cfd_sem_medida" in des.notas
+    assert "des.nota.cfd_sem_medida" not in desenho.desenhar_corte(_isolado("solda_face")).notas
 
 
 # ---- o plano do papel ---------------------------------------------------------------------------------------------
@@ -208,6 +229,24 @@ def test_todos_os_pontos_de_uma_rota_curta_tem_numero():
         assert no.encaixe == pytest.approx((1.0 - quente.encaixe[0], 1.0 - quente.encaixe[1]))
 
 
+@pytest.mark.parametrize("solda", ["solda_face", "solda_jusante"])
+@pytest.mark.parametrize("n", [1, 3])
+def test_a_solda_na_ponta_da_rota(solda, n):
+    """O nó da ponta fica no meio do cordão: o pé dele passa meia largura da linha da rota, e o registro, o corte e a cena
+    saem do mesmo jeito que com ela no meio."""
+    nos = [_no(0, 0, 0), _no(10, 0, 0, "curva", 1.5), _no(10, 10, 0)]
+    nos[n - 1]["componente"] = solda
+    rota, conta = _rota(*nos)
+    for alvo in ((("no", n, solda)), ("no", 2, "curva")):
+        r = dominio.calcular(_cfd(alvo), rota, conta)
+        numeros = [p for p in _de(desenho.desenhar_registro(r), Rotulo) if p.ident.startswith("quente:")]
+        assert sorted(dict(p.campos)["n"] for p in numeros) == [p.posicao for p in r.registro] and len(numeros) == 4
+        assert _de(desenho.desenhar_corte(r), Cota) and cena_cfd(r).pecas
+    solda_ = next(p for p in r.registro if p.identidade.inicio == n and p.identidade.tipo == "no")
+    fora = r.tracado.linha.comprimento + MEIO_CORDAO if n == 3 else -MEIO_CORDAO
+    assert math.isclose(solda_.s0 if n == 1 else r.tracado.componentes[-1].s1, fora, rel_tol=1e-12)
+
+
 def test_o_corte_no_registro_cobre_o_que_o_corte_tem():
     """A faixa do corte, no isométrico, vai da entrada à saída do domínio; no riser, do prolongamento horizontal ao arco."""
     rota, conta = _rota(*LINHA)
@@ -283,8 +322,8 @@ def test_a_cena_da_reducao_e_do_te():
     assert raios == {(0.0, round(d / 2.0, 12)), (round(comprimento, 12), round(d2 / 2.0, 12))}
     te = cena_cfd(_isolado("te_cego"))
     tampa = next(p for p in te.pecas if p.tipo == cena3d.TAMPA)
-    # o nó a D/2 da entrada do alvo; a boca acaba D/2 depois, e a marca da perna cega, mais D/2
-    assert {round(v[0], 12) for v in tampa.malha.vertices} == {0.15}
+    # o nó a D/2 da entrada do alvo; a boca acaba D/2 depois, e a perna cega tem 1 D
+    assert {round(v[0], 12) for v in tampa.malha.vertices} == {0.2}
 
 
 def test_a_cena_diz_o_alvo_uma_vez():

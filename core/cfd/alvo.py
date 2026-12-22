@@ -12,14 +12,17 @@ O lugar esperado do impacto (`lugar`) sai da geometria do modelo do componente, 
                     segue reta bate com o ângulo do modelo (core/geometria/componentes/curva.py). Quando a deflexão δ é
                     menor que α, a reta passa da curva e bate no tubo a jusante: o lugar fica no fim dela, com aviso;
   ponto de riser    no extradorso, no próprio ponto (o raio da conta é o dele);
-  tê cego           o fundo cego, na direção do tronco. A análise não tem o comprimento da perna cega: o lugar marcado é o
-                    começo dela, o fim da boca do ramal;
-  redução           o cone, em volta (o meio dele, no eixo);  solda e sonda: o ponto delas, no eixo;
+  tê cego           o meio do fundo cego, na direção do tronco: o comprimento da perna cega é uma entrada da análise;
+  redução           o cone, em volta (o meio dele, no eixo);
+  solda             em volta, no pé do cordão (no eixo): o de montante quando a conta é a da face dele, porque ali a parede
+                    faz com o escoamento o ângulo do modelo, e o de jusante quando é a da parede a jusante;
+  sonda             o ponto dela, no eixo;
   trecho reto       em volta, no meio da parte reta.
 
 A região do alvo na linha de centro (`s0` a `s1`): a do componente, quando ele tem comprimento (o arco da curva, a boca do
-tê, o cone); um ponto, na solda e na sonda; no trecho reto, L_ALVO_RETO_D diâmetros no meio dele, sem passar das pontas; no
-ponto de um riser, o arco
+tê, o cone); na solda, o cordão e L_ALVO_SOLDA_D diâmetros de parede a jusante dele, sem entrar no componente seguinte: ali o
+escoamento que descolou no cordão volta a encostar; um ponto, na sonda; no trecho reto, L_ALVO_RETO_D diâmetros no meio dele,
+sem passar das pontas; no ponto de um riser, o arco
 
     L = 2·R·θ,      cos θ = (R − D/2)/(R + D/2),    isto é   θ = atan2(√(2·R·D), R − D/2)
 
@@ -32,8 +35,9 @@ import math
 from dataclasses import dataclass, replace
 
 from core.cfd.caso_cfd import COMPONENTE, PONTO, CasoCFD, Identidade
-from core.cfd.linha_centro import Arco, angulo_entre
-from core.cfd.tracado import Componente, Tracado, boca_do_te
+from core.cfd.cordao import SOLDAS
+from core.cfd.linha_centro import Arco
+from core.cfd.tracado import Componente, Tracado
 from core.dnv.avisos import ErroEntrada
 from core.dnv.caso import Caso
 from core.dnv.componentes.curva import angulo_impacto
@@ -44,6 +48,7 @@ from core.geometria.malha3d import Ponto3, soma, vezes
 from core.geometria.rota import TRECHO, TUBO_RETO
 
 L_ALVO_RETO_D = 10.0   # o alvo num trecho reto (a perda é a mesma no trecho todo): um comprimento de trabalho, editável
+L_ALVO_SOLDA_D = 1.0   # a parede do alvo a jusante de um cordão
 # por que o ponto está no registro (as chaves «cfd.motivo.<x>» em idiomas/)
 MAIOR_PERDA, PERDA, MENOR_RAIO, RAIO, ISOLADO = "maior_perda", "perda", "menor_raio", "raio", "isolado"
 # a parede em que o impacto se espera (as chaves «cfd.parede.<x>»)
@@ -93,12 +98,19 @@ def _do_componente(tracado: Tracado, c: Componente, caso: Caso
         raio = caso.r * d if c.chave == "curva" else caso.mbr
         s, lugar, passou = _na_curva(tracado, c, raio, d)
         return s, lugar, raio, passou
-    if c.chave == "te_cego":   # do cruzamento dos eixos, na direção do tronco, até o fim da boca do ramal
-        tronco = linha.tangente(c.s0)
-        boca = boca_do_te(d, angulo_entre(tronco, linha.tangente(c.s_no)))
-        return c.s_no, soma(linha.ponto(c.s_no), vezes(boca.fundo, tronco)), None, None
-    s = (c.s0 + c.s1) / 2.0
-    return s, linha.ponto(s), None, None
+    if c.chave == "te_cego":
+        return c.s_no, soma(linha.ponto(c.s_no), vezes(c.fundo, linha.tangente(c.s0))), None, None
+    s = {"solda_face": c.s0, "solda_jusante": c.s1}.get(c.chave, (c.s0 + c.s1) / 2.0)
+    na_linha = linha.dentro(s)     # o pé de um cordão no primeiro ou no último nó passa da ponta da linha
+    return s, soma(linha.ponto(na_linha), vezes(s - na_linha, linha.tangente(na_linha))), None, None
+
+
+def _regiao(tracado: Tracado, c: Componente, d: float) -> tuple[float, float]:
+    """(s0, s1) do alvo que é um componente."""
+    if c.chave not in SOLDAS:
+        return c.s0, c.s1
+    seguintes = [k.s0 for k in tracado.componentes if k.s0 >= c.s1 and k is not c]
+    return c.s0, min([c.s1 + L_ALVO_SOLDA_D * d, *seguintes])
 
 
 def _no_trecho(tracado: Tracado, a: float, b: float, cfd: CasoCFD, d: float) -> tuple[float, float, float]:
@@ -119,14 +131,14 @@ def _da_rota(tracado: Tracado, res: ResultadoRota, cfd: CasoCFD) -> list[PontoQu
         identidade = Identidade(item.tipo, item.inicio, item.componente)
         raio = passou = None
         if item.tipo == TRECHO:
-            if i not in trechos:   # as curvas das duas pontas tomaram o trecho todo: não há tubo reto ali
+            if i not in trechos:   # os componentes das duas pontas tomaram o trecho todo: não há tubo reto ali
                 continue
             s, s0, s1 = _no_trecho(tracado, *trechos[i], cfd, caso.d)
             lugar = tracado.linha.ponto(s)
         else:
             c = componentes[i]
             s, lugar, raio, passou = _do_componente(tracado, c, caso)
-            s0, s1 = c.s0, c.s1
+            s0, s1 = _regiao(tracado, c, caso.d)
         saida.append(PontoQuente(0, identidade, item.fim, i, PERDA, PAREDES[item.componente], r.e_ly_mm_ano,
                                  r.e_lm_mm_ton, raio, s, lugar, s0, s1, passou))
     return _em_ordem(saida)
@@ -137,7 +149,7 @@ def _do_isolado(tracado: Tracado, caso: Caso, r: Resultado, cfd: CasoCFD) -> lis
     if tracado.componentes:
         c = tracado.componentes[0]
         s, lugar, raio, passou = _do_componente(tracado, c, caso)
-        s0, s1 = c.s0, c.s1
+        s0, s1 = _regiao(tracado, c, caso.d)
     else:
         _item, a, b = tracado.trechos[0]
         s, s0, s1 = _no_trecho(tracado, a, b, cfd, caso.d)

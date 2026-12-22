@@ -281,6 +281,7 @@ def test_o_recorte_e_a_inversao():
         _perto(pedaco.ponto(s), linha.ponto(4.0 + s))
     assert linha.so_retas(0.0, 4.85) and not linha.so_retas(0.0, 4.86)
     assert linha.menor_raio(0.0, 4.86) == pytest.approx(0.15, rel=TOL) and linha.menor_raio(0.0, 4.85) == math.inf
+    assert [linha.dentro(s) for s in (-0.1, 0.0, 1.0, 99.0)] == [0.0, 0.0, 1.0, linha.comprimento]
     volta = linha.invertida()
     for s in (0.0, 1.0, 2.9, 5.0, linha.comprimento):
         _perto(volta.ponto(s), linha.ponto(linha.comprimento - s))

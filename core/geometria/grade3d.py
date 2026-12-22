@@ -1,0 +1,38 @@
+"""Uma superfície de muitos quadriláteros para a vista 3D (a malha do CFD na parede e na entrada do tubo), em arrays.
+
+As peças de core/geometria/malha3d.py são listas de pontos, boas para as centenas de faces de um tubo desenhado. A parede de
+uma malha tem centenas de milhares: aqui os vértices, os triângulos e as linhas da malha ficam em arrays do numpy, e a tela os
+leva ao OpenGL como estão. Cada quadrilátero sai em dois triângulos; as linhas são só os lados dele, sem a diagonal.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+import numpy as np
+
+
+@dataclass(frozen=True)
+class Grade3D:
+    vertices: np.ndarray        # (N, 3) [m]
+    faces: np.ndarray           # (M, 3): os números dos vértices de cada triângulo
+    arestas: np.ndarray         # (K, 2): os das pontas de cada linha da malha, sem repetição
+    item: int | None            # como o de core/geometria/cena3d.Peca3D: a tela tira dele a cor
+
+
+def de_quadrilateros(vertices: np.ndarray, quadrilateros: np.ndarray, item: int | None) -> Grade3D:
+    """`quadrilateros`: (Q, 4) números de vértice, na ordem em volta de cada um."""
+    q = np.asarray(quadrilateros, dtype=np.int64)
+    faces = np.concatenate([q[:, (0, 1, 2)], q[:, (0, 2, 3)]])
+    lados = np.sort(np.concatenate([q[:, (i, (i + 1) % 4)] for i in range(4)]), axis=1)
+    return Grade3D(np.asarray(vertices, dtype=float), faces, np.unique(lados, axis=0), item)
+
+
+def tubo(aneis: np.ndarray, item: int | None) -> Grade3D:
+    """A superfície entre anéis seguidos, cada um fechado em volta: `aneis` (estações, pontos em volta, 3), com a normal
+    para fora quando os pontos giram no sentido anti-horário visto de jusante."""
+    n_aneis, volta, _tres = aneis.shape
+    j = np.arange(volta)
+    seguinte = (j + 1) % volta
+    base = (np.arange(n_aneis - 1) * volta)[:, None]
+    q = np.stack([base + j, base + seguinte, base + volta + seguinte, base + volta + j], axis=-1).reshape(-1, 4)
+    return de_quadrilateros(aneis.reshape(-1, 3), q, item)

@@ -38,13 +38,17 @@ def _cfd(alvo=None, **mudancas):
 
 
 def _chaves(res):
-    return [a.chave.removeprefix("aviso.cfd.") for a in res.avisos]
+    """Os avisos do corte; os da malha dele são de test_cfd_malha.py."""
+    chaves = [a.chave.removeprefix("aviso.cfd.") for a in res.avisos]
+    return [c for c in chaves if not c.startswith("malha_") and c != "sem_malha"]
 
 
 # a linha: uma solda, uma curva de 1.5 D, um tê e uma curva de 5 D
 LINHA = (_no(0, 0, 0, "solda_face"), _no(20, 0, 0, "curva", 1.5), _no(20, 20, 0, "te_cego"), _no(20, 20, 20, "curva", 5.0),
          _no(40, 20, 20))
 ARCO_1 = 0.15 * math.pi / 2.0
+# meia largura do cordão da solda: o arco de círculo de h = 2 mm que sobe da parede a 60° tem a meia corda h/tan(60°/2)
+MEIO_CORDAO = 0.002 * math.sqrt(3.0)
 ARCO_2 = 0.50 * math.pi / 2.0
 
 
@@ -63,7 +67,7 @@ def test_o_registro_da_rota_tem_todos_os_componentes_em_ordem():
 
 def test_o_lugar_do_impacto_na_curva_e_no_te():
     """Curva: α = arctan(1/√3) = 30° do começo; o extradorso está a R + D/2 = 0.2 m do centro (19.85, 0.15).
-    Tê: o nó mais D/2 na direção do tronco."""
+    Tê: o fundo da perna cega, a D/2 da boca mais 1 D de perna do nó, na direção do tronco."""
     rota, res = _rota(*LINHA)
     por = {p.identidade: p for p in dominio.pontos_quentes(_cfd(), rota, res)}
     curva = por[Identidade("no", 2, "curva")]
@@ -71,9 +75,9 @@ def test_o_lugar_do_impacto_na_curva_e_no_te():
     assert math.isclose(curva.s, 19.85 + 0.15 * math.pi / 6.0, rel_tol=TOL) and curva.parede == "extradorso"
     assert math.isclose(curva.s1 - curva.s0, ARCO_1, rel_tol=1e-10)
     te = por[Identidade("no", 3, "te_cego")]
-    assert math.dist(te.lugar, (20.0, 20.05, 0.0)) <= 1e-12 and te.parede == "fundo_cego"
+    assert math.dist(te.lugar, (20.0, 20.15, 0.0)) <= 1e-12 and te.parede == "fundo_cego"
     trecho = por[Identidade("trecho", 1, "tubo_reto")]
-    assert math.dist(trecho.lugar, (19.85 / 2.0, 0.0, 0.0)) <= 1e-12
+    assert math.dist(trecho.lugar, ((MEIO_CORDAO + 19.85) / 2.0, 0.0, 0.0)) <= 1e-12   # do pé do cordão ao começo da curva
     assert math.isclose(trecho.s1 - trecho.s0, 10.0 * D, rel_tol=1e-12)
 
 
@@ -88,7 +92,8 @@ def test_o_corte_da_curva_com_tubo_reto_dos_dois_lados():
     assert math.dist(dom.linha.ponto(0.0), (19.35, 0.0, 0.0)) <= 1e-12
     assert math.dist(dom.linha.ponto(dom.linha.comprimento), (20.0, 1.15, 0.0)) <= 1e-12
     assert dom.extensao_montante == dom.extensao_jusante == dom.reto_entrada == 0.0
-    assert (dom.fora.chave, dom.fora.numero) == ("solda_face", 1) and math.isclose(dom.distancia_fora, 19.35)
+    assert (dom.fora.chave, dom.fora.numero) == ("solda_face", 1)
+    assert math.isclose(dom.distancia_fora, 19.35 - MEIO_CORDAO, rel_tol=TOL)
     assert r.menor_raio == dom.linha.segmentos[1].peca.raio_curva and _chaves(r) == []
 
 
@@ -120,7 +125,8 @@ def test_a_saida_fica_longe_do_ultimo_componente():
 
 
 def test_a_linha_que_acaba_antes_segue_com_tubo_reto():
-    """A redução no fim (D2 = 0.05 m): o cone inteiro e 10·D de tubo de D2 depois dele; a solda no nó 1: 5 D antes dela."""
+    """A redução no fim (D2 = 0.05 m): o cone inteiro e 10·D de tubo de D2 depois dele; a solda no nó 1: 5 D antes do
+    pé do cordão, que começa meia largura antes do nó, e o alvo vai do cordão a 1 D depois dele."""
     nos = (_no(0, 0, 0, "solda_face"), _no(0, 20, 0, "reducao"))
     rota, res = _rota(*nos)
     r = dominio.calcular(_cfd(("no", 2, "reducao")), rota, res)
@@ -130,9 +136,22 @@ def test_a_linha_que_acaba_antes_segue_com_tubo_reto():
     assert _chaves(r) == ["extensao_jusante"]
     r = dominio.calcular(_cfd(("no", 1, "solda_face")), rota, res)
     primeiro = r.dominio.linha.segmentos[0]
-    assert primeiro.tipo == "extensao" and math.isclose(primeiro.comprimento, 0.5) and r.dominio.l_alvo == 0.0
-    assert math.dist(r.dominio.linha.ponto(0.0), (0.0, -0.5, 0.0)) <= 1e-12
+    assert primeiro.tipo == "extensao" and math.isclose(primeiro.comprimento, 0.5 + MEIO_CORDAO, rel_tol=TOL)
+    assert math.isclose(r.dominio.l_montante, 0.5, rel_tol=TOL)
+    assert math.isclose(r.dominio.l_alvo, 2.0 * MEIO_CORDAO + D, rel_tol=TOL)
+    assert math.dist(r.dominio.linha.ponto(0.0), (0.0, -0.5 - MEIO_CORDAO, 0.0)) <= 1e-12
+    assert math.dist(r.alvo.lugar, (0.0, -MEIO_CORDAO, 0.0)) <= 1e-12       # o pé do cordão, antes do começo da rota
     assert _chaves(r) == ["extensao_montante"]
+
+
+def test_o_alvo_da_solda_nao_entra_no_componente_seguinte():
+    """Duas soldas a 0.05 m: o tubo depois da 1.ª não chega a 1 D, e o alvo dela acaba no pé da 2.ª. A 2.ª tem 1 D livre."""
+    rota, res = _rota(_no(0, 0, 0, "solda_face"), _no(0, 0.05, 0, "solda_face"), _no(0, 20, 0))
+    primeira = dominio.calcular(_cfd(("no", 1, "solda_face")), rota, res).dominio
+    assert math.isclose(primeira.l_alvo, 0.05, rel_tol=1e-10)               # do pé de uma ao pé da outra
+    assert math.isclose(primeira.s1_alvo, primeira.componentes[1].s0, rel_tol=TOL)
+    segunda = dominio.calcular(_cfd(("no", 2, "solda_face")), rota, res).dominio
+    assert math.isclose(segunda.l_alvo, 2.0 * MEIO_CORDAO + D, rel_tol=1e-10)
 
 
 def test_o_componente_de_fora_perto_demais_avisa_e_o_pedido_o_traz():
@@ -233,7 +252,7 @@ def test_o_corte_no_meio_do_riser_ganha_o_tubo_reto_da_reciclagem():
 # ---- o componente isolado -----------------------------------------------------------------------------------------------
 @pytest.mark.parametrize("componente, l_alvo", [
     ("curva", ARCO_1), ("te_cego", D), ("reducao", 0.025 / math.tan(math.radians(30.0))), ("tubo_reto", 1.0),
-    ("solda_face", 0.0), ("solda_jusante", 0.0), ("sonda", 0.0), ("flexivel", 2.5 * math.pi / 2.0)])
+    ("solda_face", 2.0 * MEIO_CORDAO + D), ("solda_jusante", 2.0 * MEIO_CORDAO + D), ("sonda", 0.0), ("flexivel", 2.5 * math.pi / 2.0)])
 def test_cada_componente_isolado(componente, l_alvo):
     caso = Caso(**{**BASE.para_dict(), "componente": componente, "mbr": 2.5})
     res = executor.calcular(caso)

@@ -4,7 +4,8 @@ anti-horário. O domínio calcula as coordenadas; a tela (gui/desenhos/) só con
 Os estilos são nomes, não cores (a tela escolhe a cor): «parede» (a superfície interna do tubo), «eixo» (a linha
 de centro), «trajetoria» (o caminho de uma partícula), «tangente» (a reta de construção de um ângulo), «erosao» (a
 superfície que a norma indica como exposta), «carcaca» (a parede de carcaça intertravada, desenhada como símbolo),
-«componente» (um corpo sólido: o cordão de solda, o elemento da sonda, a gaiola do choke).
+«componente» (um corpo sólido: o cordão de solda, o elemento da sonda, a gaiola do choke), «corte» (a faixa do que a
+análise de CFD corta), «malha» (as linhas da malha do CFD).
 
 As cotas levam a CHAVE do texto (idiomas/), o VALOR exato (a tela mostra em repr) e a unidade: só a entrada do
 modelo (ou o que sai dela por uma equação da norma) ganha cota; um trecho sem cota é esquemático.
@@ -45,6 +46,15 @@ class Circulo:
 class Poligono:
     pontos: tuple[Ponto, ...]
     estilo: str = "componente"
+
+
+@dataclass(frozen=True)
+class Tracado:
+    """Muitas linhas quebradas de um estilo só (as da malha do CFD), que a tela desenha de uma vez: uma peça por linha seria
+    uma cena com milhares de itens."""
+
+    linhas: tuple[tuple[Ponto, ...], ...]
+    estilo: str = "malha"
 
 
 @dataclass(frozen=True)
@@ -133,15 +143,16 @@ class Rotulo:
 
 @dataclass(frozen=True)
 class ItemLegenda:
-    """Um valor do desenho na legenda: a chave do texto, o valor exato, a unidade e a origem (equação/secção)."""
+    """Um valor do desenho na legenda: a chave do texto, o valor exato (uma contagem, inteira), a unidade e a origem
+    (equação/secção)."""
 
     chave: str
-    valor: float
+    valor: float | int
     unidade: str
     origem: str
 
 
-Peca = Linha | Arco | Circulo | Poligono | Seta | Marca | Cota | CotaAngulo | Tubo | Junta | Rotulo
+Peca = Linha | Arco | Circulo | Poligono | Tracado | Seta | Marca | Cota | CotaAngulo | Tubo | Junta | Rotulo
 
 
 @dataclass
@@ -154,5 +165,5 @@ class Desenho:
     def add(self, *pecas: Peca) -> None:
         self.pecas.extend(pecas)
 
-    def anotar(self, chave: str, valor: float, unidade: str, origem: str) -> None:
+    def anotar(self, chave: str, valor: float | int, unidade: str, origem: str) -> None:
         self.legenda.append(ItemLegenda(chave, valor, unidade, origem))

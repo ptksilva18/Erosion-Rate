@@ -30,6 +30,15 @@ TEXTOS: dict[str, str] = {
     "ui.cfd.sentido": "Flow direction:",
     "ui.cfd.sentido.subindo": "Upwards (from the bottom to the top)",
     "ui.cfd.sentido.descendo": "Downwards (from the top to the bottom)",
+    "ui.cfd.perna_cega": "Blind leg of the tee, beyond the branch:",
+    "ui.cfd.h_cordao": "Weld bead height:",
+    "ui.cfd.alfa_cordao": "Weld bead angle:",
+    "ui.cfd.cordao.da_base": "that of the erosion analysis",
+    "ui.cfd.nota_cordao": "The bead goes all the way round the inside of the pipe. It rises from the wall at this angle, has this "
+                          "height in the middle, and its profile is an arc of a circle. Without \"given\" ticked, the dimensions are "
+                          "those of the erosion analysis: the calculation of the flow-facing side uses only the angle, and that of "
+                          "the downstream side only the height, so check the other one. With zero height, the wall is that of the "
+                          "pipe.",
     # ---- os comprimentos ----
     "ui.cfd.grupo.montante": "Upstream of the target",
     "ui.cfd.l_reciclo": "Recycling distance:",
@@ -47,7 +56,8 @@ TEXTOS: dict[str, str] = {
     "ui.cfd.l_alvo": "Target length:",
     "ui.cfd.nota_regiao": "Used only for a straight run and for a riser point, which have no length of their own. Without "
                           "\"given\" ticked: 10 diameters in a straight run and, at a riser point, the arc under the longest "
-                          "straight line that fits inside the pipe.",
+                          "straight line that fits inside the pipe. The target of a weld is the bead and 1 diameter of pipe after "
+                          "it, without entering the next component.",
     "ui.cfd.automatico": "automatic",
     # ---- o resultado ----
     "ui.cfd.res.alvo": "Target",
@@ -93,7 +103,12 @@ TEXTOS: dict[str, str] = {
     "ui.cfd.peca.menor_raio": "(smallest radius {r} m)",
     "ui.cfd.conf.raio_conta": "Bend radius of the calculation [m]",
     "ui.cfd.conf.menor_raio": "Smallest centre line radius in the target [m]",
-    "ui.cfd.conf.lugar": "Expected place of the impact, {eixo} [m]",
+    "ui.cfd.conf.fundo": "From the crossing of the tee axes to the end of the blind leg [m]",
+    "ui.cfd.conf.fundo_no": "Node {n}: from the crossing of the tee axes to the end of the blind leg [m]",
+    "ui.cfd.conf.h_cordao": "Weld bead height [m]",
+    "ui.cfd.conf.alfa_cordao": "Weld bead angle [°]",
+    "ui.cfd.conf.largura_cordao": "Weld bead width, along the pipe [m]",
+    "ui.cfd.conf.lugar":"Expected place of the impact, {eixo} [m]",
     "ui.cfd.conf.u": "Flow velocity [m/s]",
     "ui.cfd.conf.re_d": "Reynolds number of the pipe [-]",
     "ui.cfd.conf.re_p": "Reynolds number of a grain released at rest [-]",
@@ -124,6 +139,9 @@ TEXTOS: dict[str, str] = {
     "des.leg.cfd.total": "Total length of the centre line",
     "des.leg.cfd.raio_conta": "Bend radius of the calculation",
     "des.leg.cfd.menor_raio": "Smallest centre line radius in the target",
+    "des.leg.cfd.perna": "Blind leg of the tee, beyond the branch",
+    "des.leg.cfd.h_cordao": "Weld bead height",
+    "des.leg.cfd.alfa_cordao": "Weld bead angle",
     "des.nota.cfd_faixa": "The wide band is the piece that is cut, with the straight pipe added where the line ends before it.",
     "des.nota.cfd_clique": "Click a number to make it the target: the analysis is calculated again. Where the numbers do not "
                            "fit, only some of the points have one; the whole list is in Edit inputs….",
@@ -137,10 +155,9 @@ TEXTOS: dict[str, str] = {
                                "shows the pipe.",
     "des.nota.cfd_cotas": "The dimensions are lengths along the centre line: in a curve, longer than the distance between the "
                           "two ends.",
-    "des.nota.cfd_perna": "The analysis does not have the length of the blind leg of the tee: the drawing shows only where it "
-                          "starts (in red).",
-    "des.nota.cfd_sem_medida": "The weld and the probe appear only as marks, without their shape.",
-    "des3d.nota.cfd_marcas": "The closed side of a blind tee, the weld and the probe are marks of schematic size.",
+    "des.nota.cfd_sem_medida": "The probe appears only as a mark, without its shape.",
+    "des3d.nota.cfd_cordao": "The weld bead is inside the pipe: the ring outside shows its place and its width.",
+    "des3d.nota.cfd_marcas": "The probe and a weld without a bead appear as a ring of schematic size.",
     # ---- os avisos ----
     "aviso.cfd.montante_curto": "The upstream length given ({valor} m) is below the minimum ({minimo} m): the flow or the sand "
                                 "may reach the target before they are settled.",
@@ -170,7 +187,8 @@ TEXTOS: dict[str, str] = {
     "erro.cfd.base_tipo": "The base must be a route, riser or erosion analysis of the project.",
     "erro.cfd.base_choke": "The choke gallery cannot be the base: the analysis does not have the dimensions of the cage.",
     "erro.cfd.alvo_sumiu": "The chosen hot spot ({componente}, position {n}) is no longer in the base: choose another one.",
-    "erro.cfd.nao_cabe": "The bends or tees of nodes {de} and {ate} do not fit in the run between them: {falta} m are missing.",
+    "erro.cfd.nao_cabe": "The components of nodes {de} and {ate} do not fit in the run between them: {falta} m are missing.",
+    "erro.cfd.cordao_alto": "A weld bead of {h} mm closes the pipe (D = {d} m): the height must be less than half of D.",
     "erro.cfd.raio_furo": "The bend radius of the centre line ({r} m) is not larger than half of the inner diameter (D = {d} m): "
                           "no pipe has that shape.",
     "erro.cfd.reducao_brusca": "The reducer with an angle of {alfa}° has no length: the cut geometry needs a cone, with an angle "

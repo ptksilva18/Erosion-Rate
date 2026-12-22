@@ -183,3 +183,15 @@ def test_duplicar_e_ida_e_volta():
     assert copia.entradas is not original.entradas and copia.extras == {"nota": [1]}
     assert an.Analise.de_dict(original.para_dict()) == original
     assert len(an.novo_id()) == 16
+
+
+def test_a_pasta_da_malha_no_arquivo():
+    """Só com valor ela vai ao arquivo; a cópia não a leva (duas análises trocariam a malha uma da outra)."""
+    cfd = an.nova(an.TIPO_CFD, CasoCFD().para_dict())
+    assert "pasta" not in cfd.para_dict() and an.Analise.de_dict(cfd.para_dict()).pasta == ""
+    cfd.pasta = "obra_cfd/curva_0123"
+    lida = an.Analise.de_dict(cfd.para_dict())
+    assert lida == cfd and lida.extras == {} and an.duplicar(cfd).pasta == ""
+    for ruim in (3, None, "a\0b"):
+        with pytest.raises(ValueError):
+            an.Analise.de_dict({**cfd.para_dict(), "pasta": ruim})
