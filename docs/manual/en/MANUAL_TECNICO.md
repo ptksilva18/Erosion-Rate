@@ -1,6 +1,6 @@
 # Erosion Rate — Technical manual
 
-Edition 4 — 2026-12-22
+Edition 5 — 2026-12-22
 
 ## Contents
 
@@ -28,6 +28,7 @@ Edition 4 — 2026-12-22
 - [20 Validation](#20-validation)
 - [21 Readings of DNV-RP-O501](#21-readings-of-dnv-rp-o501)
 - [22 Limitations](#22-limitations)
+- [23 CFD setup](#23-cfd-setup)
 - [Annex A (informative) Traceability matrix](#annex-a-informative-traceability-matrix)
 - [Bibliography](#bibliography)
 
@@ -38,19 +39,14 @@ piping components according to DNV-RP-O501. It is kept in the same repository as
 documentation commit that changes a calculation or a method. The user manual says what the screen shows; this one
 says how each number is calculated.
 
-This fourth edition cancels and replaces the third edition (2026-12-21). It is the English version of the fifth edition
+This fifth edition cancels and replaces the fourth edition (2026-12-22). It is the English version of the sixth edition
 of the Portuguese technical manual (2026-12-22), with the same organization (ISO/IEC Directives, Part 2;
 D-2026-12-20-1 and D-2026-12-20-2): the same clauses, the same figures, tables and formulas with the same numbers, and
 the screen names in English. The changes from the previous edition are:
 
-- the warnings of the two equations that are for a steel pipe with quartz sand, that of the straight pipe and that of the
-  downstream weld, with another material or another agent, and the side to which the number errs, when it is known (Clause
-  7);
-- metal chips only on steel or on the user-defined material, and the warning on the angle of $K$ also for a brittle
-  user-defined material (Clause 7);
-- the density of the particle checked in every component (Clause 11) and the points outside a range counted in the
-  sensitivity (see 18.1) and in the curves against velocity (see 10.2);
-- the cause of the deviations from Appendix E, told table by table (see 20.3).
+- the CFD setup (Clause 23): the order of the hot spots and the expected place of the impact (see 23.1), the exact centre
+  line (see 23.2), the lengths before and after the target (see 23.3) and the rules of the cut (see 23.4);
+- its functions and its tests in Annex A, and three references in the Bibliography.
 
 Erosion Rate is an independent project; it is not affiliated with, nor endorsed by, DNV or API.
 
@@ -105,12 +101,13 @@ each with the section and the equation number in the standard, the code module t
 redoes it by hand: the erosion response, the materials and the agents, the geometry factor, the flow, the sand, the
 range of application, the component models (DNV-RP-O501, 4.5 to 4.12), the acceptable sand and the sand management, the
 minimum choke opening and the choke failure diagnosis, and the erosion parameters from tests; and the methods that do
-not come from the standard: the route, the flexible riser, the analysis chain, the case charts, the drawings and the 3D
-view. Clause 20 compares the program with the validation cases of the standard, and Clause 22 says what the program does
-not do.
+not come from the standard: the route, the flexible riser, the analysis chain, the case charts, the drawings, the 3D view
+and the CFD setup. Clause 20 compares the program with the validation cases of the standard, and Clause 22 says what the
+program does not do.
 
-The manual does not describe the use of the screen (that is the user manual) nor the erosion by CFD (DNV-RP-O501,
-Appendix C), which comes with the CFD phase.
+The manual does not describe the use of the screen (that is the user manual). Of the erosion by CFD (DNV-RP-O501, Appendix
+C), it describes what already exists, the choice of the point and the cut of the geometry (Clause 23); the rest comes with
+the next stages.
 
 ## 2 Normative references
 
@@ -138,7 +135,7 @@ of the standard (D-2026-12-18-2).
 (Clause 17).
 
 **3.1.4 base**: the erosion analysis on which a route, a riser, a sand rate from the probe or a sand management
-depends.
+depends; in a CFD setup, the route, the riser or the erosion analysis on which it depends (Clause 23).
 
 **3.1.5 warning**: the message of a value outside the range of application of the standard; the calculation goes
 on.
@@ -983,12 +980,16 @@ mindmap
     type erosao`"]
       rota["`**Route**
       type rota`"]
+        cfdrota["`**CFD setup**
+        type cfd`"]
       gestao["`**Sand management**
       type gestao_areia`"]
     flexivel["`**Flexible pipe erosion** (base)
     type erosao`"]
       riser["`**Flexible riser**
       type riser`"]
+        cfdriser["`**CFD setup**
+        type cfd`"]
     sonda["`**Probe erosion** (base)
     type erosao`"]
       inversa["`**Sand rate from the probe**
@@ -1008,9 +1009,10 @@ Figure 2 — Analysis chain of the project
 
 Each calculation is an analysis (`core/analises.py`): the identifier, the type, the name, the inputs as the user left
 them and the dependencies. A registry of types says how to validate the inputs and how to calculate. The result does
-not go to the file: opening a project does not recalculate. A type with a base (the route, the riser, the sand rate from
-the probe, the sand management) only calculates with the base **calculated**; «Recalculate» first calculates the ones
-above that are missing. The sand management accepts as base an erosion analysis of any component but the probe. An erosion
+not go to the file: opening a project does not recalculate. The CFD setup accepts three types of base: a route, a riser or
+the erosion analysis of one component (except the choke gallery). A type with a base (the route, the riser, the sand rate
+from the probe, the sand management and the CFD setup) only calculates with the base **calculated**; «Recalculate» first
+calculates the ones above that are missing. The sand management accepts as base an erosion analysis of any component but the probe. An erosion
 analysis depends on another one in a single case: the user-defined material with the $K$ and $n$ of a material test
 analysis (`ensaio_do_material`). The file keeps the link, and not the two numbers; the calculation takes them from the
 **calculated** test, and the analyses that have this erosion as base receive the case already with them (`caso_da_base`).
@@ -1289,11 +1291,150 @@ digits, with the exact product of $C_{unit}$, and not with the rounded one (see 
 - It does not consider combined corrosion, droplet erosion, cavitation nor flow-accelerated corrosion (the standard
   covers only pure erosion, DNV-RP-O501, 4.2).
 - It does not change the geometry with erosion: the life uses the initial geometry the whole time.
-- It does not calculate erosion in detail (CFD, DNV-RP-O501, Appendix C): that chapter comes with the CFD phase.
+- It does not calculate erosion in detail yet (CFD, DNV-RP-O501, Appendix C): the program chooses the point and cuts the
+  geometry (Clause 23); the mesh, the flow, the sand and the erosion come in the next stages.
 - It does not check the numbers of a user-defined material (Clause 7) against a measurement: it does not know the angle nor
   the sand of the test they came from, and warns instead of correcting.
 - It does not calculate the risk level (see 10.2) nor the probability of a cause of choke failure (see 13.2): both depend
   on data that the standard does not give.
+
+## 23 CFD setup
+
+Reference: DNV-RP-O501, Appendix C; D-2026-12-22-3 (to be confirmed by the owner).
+
+The detailed erosion calculation, by computational fluid dynamics (CFD), comes in stages. This clause is that of the first one:
+from the calculated base analysis (a route, a riser or a component) to the piece of geometry to be simulated. It has no new
+erosion physics, does not simulate and does not use another program. The flow state is that of the base, a single one: $U_p$,
+$\rho_m$ and $\mu_m$ of the mixture in the pipe of diameter $D$. The choke gallery cannot be a base, because the analysis does
+not have the dimensions of the cage. Code: `core/cfd/dominio.py`, which calls the other modules of `core/cfd/`.
+
+### 23.1 Hot spots
+
+Code: `core/cfd/alvo.py`.
+
+**The order** is that of the annual loss $E_{L,y}$ of the base, from the largest to the smallest; in a tie, or without a sand
+rate, that of the relative loss $E_{L,m}$; then, that of the flow. A route puts in order every component and every straight pipe.
+A riser calculated with the radius of the profile (see 16.3) puts every point with a finite radius, each with its own radius. With
+the design MBR there is a single calculation for the whole line, and the order is that of the radius of the profile, from the
+smallest to the largest. The target is the first of the order, or the one the user chooses; a chosen target that the base no longer
+has is refused.
+
+**The expected place of the impact** comes from the geometry of the model of the component. In the bend and in the flexible, with
+$R_c$ the radius of the centre line in metres, $\delta$ the deflection and $\alpha$ the angle of Eq. (12.9), it is on the outer
+wall, at this length of centre line counted from the start of the bend:
+
+$$s_{imp} = R_c\,\min(\alpha,\ \delta). \tag{23.1}$$
+
+With $\delta < \alpha$, the particle that goes straight passes the bend and hits the pipe after it: the place is at the end of the
+bend, with the warning `aviso.cfd.alem_da_curva`. In the blinded tee, it is the blind end, in the direction of the run; in the
+reducer, the cone, all around; in the weld and in the probe, their point; in the straight pipe, the wall all around; at a riser
+point, the outer wall, at the point itself.
+
+**The target region** is that of the component: the arc of the bend, the mouth of the tee, the cone; the weld and the probe are one
+point of the line. The straight pipe has no place worse than another: the target is 10 diameters in the middle of it. At a riser
+point, it is the arc under the longest straight chord that fits in the bore, the stretch in which a particle that comes straight can
+still hit the outer wall:
+
+$$L_{target} = 2R_c\,\theta,\qquad \cos\theta = \frac{R_c - D/2}{R_c + D/2},\qquad
+\theta = \operatorname{atan2}\!\big(\sqrt{2R_c D},\ R_c - D/2\big), \tag{23.2}$$
+
+the chord that touches the inner wall and meets the outer one at $\theta$ on each side. The second form of $\theta$ does not lose
+digits with $R_c \gg D$. It requires $R_c > D/2$. The user can give another length in the last two cases.
+
+### 23.2 Centre line
+
+Code: `core/cfd/linha_centro.py`, `tracado.py`, `biarcos.py`.
+
+The centre line is made of exact pieces by arc length: the straight line, the circular arc and the stretch of catenary of
+Eq. (16.6). None of them is sampled: only the screen takes points from them. The $s$ of the joints is the compensated sum of 16.1.
+
+- **The route**: each bend is the arc tangent to the two straight pipes, which starts and ends at $R\,D\tan(\delta/2)$ from the
+  node (see 19.3). The 3D drawing of the route shows a bend that does not fit as a corner; here it is refused
+  (`erro.cfd.nao_cabe`): that line cannot be built.
+- **The blinded tee** is a corner of the line: the run and the branch, of the same diameter, cross at the node. The mouth of the
+  branch opens in the run at the distance $b_1$ before the node and ends at $b_2$ after it, where the blind leg starts; the branch
+  is a whole pipe again at the larger of the two:
+  $$b_1 = \frac{D}{2}\tan\frac{\delta}{2},\qquad b_2 = \frac{D}{2}\cot\frac{\delta}{2}. \tag{23.3}$$
+  With $\delta = 90°$, both are $D/2$.
+- **The reducer** is the cone from $D_1$ to $D_2$, with the angle $\alpha$ of the wall, in the extension of the last straight pipe:
+  $$L_{cone} = \frac{D_1 - D_2}{2\tan\alpha}. \tag{23.4}$$
+  With $\alpha = 90°$ there is no length: refused (`erro.cfd.reducao_brusca`).
+- **The riser from the catenary** is the catenary itself. **The riser from points** passes through all of them with a continuous
+  direction: at each inner point, the tangent is that of the circle through the three neighbouring points, the same one that gives
+  the radius of Eq. (16.1). With $v_1 = P_i - P_{i-1}$ and $v_2 = P_{i+1} - P_i$,
+  $$t_i \propto \lVert v_2\rVert\,\frac{v_1}{\lVert v_1\rVert} + \lVert v_1\rVert\,\frac{v_2}{\lVert v_2\rVert}. \tag{23.5}$$
+  At the two ends, the tangent is that of the circle of the neighbour. Between two consecutive points go two circular arcs with a
+  common tangent at the joint (the biarc). With $v = P_2 - P_1$, $t = t_1 + t_2$ and the tangents of the two arcs of equal length
+  $d$,
+  $$d = \frac{\lVert v\rVert^2}{v\cdot t + \sqrt{(v\cdot t)^2 + \lVert t_1 - t_2\rVert^2\,\lVert v\rVert^2}}, \tag{23.6}$$
+  and each arc, which turns the angle $\varepsilon$, has the radius $d/\tan(\varepsilon/2)$. Points on a circle give back the
+  circle, and points on a straight line, the straight line, with any spacing. Where the radius changes from one point to the next, the
+  radius of the arcs is around the radius of the calculation, not equal to it: the analysis shows both.
+
+### 23.3 Lengths
+
+Code: `core/cfd/comprimentos.py`.
+
+**Upstream** of the target, the minimum is the larger of two terms: the recycling distance $L_{rec}$ and the distance $L_p$ in which
+the sand catches up with the flow.
+
+The recycling: the inlet of the simulation copies the profile of a plane $L_{rec}$ further on, with the flow rate of the case imposed,
+until it stops changing. The initial value is $5\,D$. **No published source fixes this number**: it is a choice of this program, in
+sight and editable.
+
+The sand: let $w$ be the difference between the velocity of the flow and that of the particle, and $Re_p = \rho_m w\,d_p/\mu_m$. With
+the drag of Schiller and Naumann [4] up to $Re_p = 1000$,
+
+$$\frac{dw}{dt} = -\frac{w}{\tau}\big(1 + 0.15\,Re_p^{\,0.687}\big),\qquad \tau = \frac{\rho_p\,d_p^2}{18\,\mu_m}. \tag{23.7}$$
+
+The time $t$ in which $w$ falls from the initial value $w_0$ to $w_0\,e^{-N}$ has a closed form. With $m = 0.687$ and
+$B = 0.15\,Re_{p,0}^{\,m}$,
+
+$$t = \tau\left[N + \frac{1}{m}\ln\frac{1 + B\,e^{-Nm}}{1 + B}\right]. \tag{23.8}$$
+
+Above $Re_p = 1000$ the drag coefficient is 0.44, constant, and
+
+$$\frac{dw}{dt} = -k\,w^2,\qquad k = \frac{3}{4}\,\frac{\rho_m}{\rho_p}\,\frac{0.44}{d_p},\qquad
+t = \frac{1}{k}\left(\frac{1}{w_{final}} - \frac{1}{w_0}\right), \tag{23.9}$$
+
+until $Re_p = 1000$, where Eq. (23.8) goes on with what is left of $N$. The worst case is the particle released at rest, $w_0 = U_p$:
+
+$$L_p = U_p\,t,\qquad L_{upstream} = \max(L_{rec},\ L_p). \tag{23.10}$$
+
+$L_p$ is an upper bound: the particle, slower than the flow the whole time, travels less than that. The initial $N$ is 5 ($e^{-5} =
+0.67\,\%$). The program has a single fluid, the mixture, in the erosion calculation and here.
+
+**Downstream**, the minimum is $10\,D$ after the last component. It is of the order of the distance the profile after a 90° bend takes
+to become symmetric again (the $10\,D$ measured by Sudo and others, cited in [6]). It is a starting point: what decides is the check
+that there is no backflow at the outlet, after the simulation.
+
+**For comparison only**, the entrance length of a turbulent flow without recycling, by Bhatti and Shah [5]:
+
+$$L_h = 1.359\,D\,Re_D^{1/4}. \tag{23.11}$$
+
+It does not decide the cut: it measures whether a component left out is too close to the inlet. Below $Re_D = 4000$ it does not apply,
+and the warning `aviso.cfd.re_baixo` says so. A length given by the user is used as given; below the minimum, with a warning.
+
+### 23.4 Cut
+
+Code: `core/cfd/recorte.py`.
+
+The cut starts $L_{upstream}$ before the target, ends $L_{downstream}$ after it and is made longer until all of this holds; it is
+never made shorter:
+
+1. no component is cut in the middle;
+2. between the inlet and the first component there is at least $L_{rec}$ of straight pipe: a component between the inlet and the plane
+   it copies would enter the copy;
+3. between the end of the last component and the outlet there is at least $L_{downstream}$.
+
+Making it longer can bring one more component in, and the check starts again with it. Where the line ends before that, the cut goes on
+with straight pipe of the same diameter, in the direction of the end, with a warning. The riser is curved all the time: the inlet gets
+$L_{rec}$ of straight pipe tangent to it, and the upstream length asked for stays whole on the real curve. The nearest upstream
+component left out comes with its distance to the inlet; at less than $L_h$, it goes with the warning `aviso.cfd.fora_perto`, which says
+the length that brings it in.
+
+**What the analysis does not have**, and the mesh will ask for: the length of the blind leg of the tee, the width and the height of the
+weld bead and the shape of the probe.
 
 ## Annex A (informative) Traceability matrix
 
@@ -1433,6 +1574,16 @@ Table A.3 — The methods that do not come from the standard: the function and t
 | user-defined material with the test | `core.analises.ensaio_do_material` | `tests/unit/test_material_usuario.py::test_as_analises_de_baixo_usam_o_material_do_ensaio` |
 | bend against the 2007 edition | `core.dnv.executor.calcular` | `tests/unit/test_edicao_2007.py::test_na_curva_so_a_f_alfa_mudou` |
 | basis of the equations without K | `core.dnv.base_empirica.avisos` | `tests/unit/test_base_empirica.py::test_um_material_que_nao_e_aco_nao_muda_o_numero_e_o_aviso_o_diz` |
+| order of the hot spots | `core.cfd.alvo.registrar` | `tests/unit/test_cfd_dominio.py::test_o_registro_da_rota_tem_todos_os_componentes_em_ordem` |
+| expected place of the impact | `core.cfd.alvo.registrar` | `tests/unit/test_cfd_dominio.py::test_o_lugar_do_impacto_na_curva_e_no_te` |
+| longest straight chord in the bore | `core.cfd.alvo.corda_reta` | `tests/unit/test_cfd_dominio.py::test_a_maior_corda_reta_no_furo` |
+| centre line of the route | `core.cfd.tracado.da_rota` | `tests/unit/test_cfd_linha_centro.py::test_a_curva_da_rota_e_o_arco_tangente` |
+| mouth of the tee | `core.cfd.tracado.boca_do_te` | `tests/unit/test_cfd_linha_centro.py::test_a_boca_do_te_em_qualquer_angulo` |
+| riser on the exact catenary | `core.cfd.tracado.do_riser` | `tests/unit/test_cfd_linha_centro.py::test_o_riser_na_catenaria_exata_nos_dois_sentidos` |
+| riser from points (biarcs) | `core.cfd.biarcos.pelos_pontos` | `tests/unit/test_cfd_linha_centro.py::test_a_linha_passa_pelos_pontos_sem_quebrar` |
+| time for the sand to catch up with the flow | `core.cfd.comprimentos.tempo_relaxacao` | `tests/unit/test_cfd_comprimentos.py::test_o_tempo_de_relaxacao_contra_a_integracao` |
+| upstream and downstream lengths | `core.cfd.comprimentos.calcular` | `tests/unit/test_cfd_comprimentos.py::test_o_gas_a_mao` |
+| cut without half a component | `core.cfd.recorte.recortar` | `tests/unit/test_cfd_dominio.py::test_o_corte_nunca_passa_no_meio_de_um_componente` |
 
 ## Bibliography
 
@@ -1443,3 +1594,12 @@ Angewandte Mathematik und Mechanik*, 54(1), 39–51.
 
 [3] DNV RP O501, *Erosive wear in piping systems*. Det Norske Veritas, revision 4.2, November 2007. (The edition before
 the one in Clause 2; licensed document; not distributed here.)
+
+[4] Schiller, L.; Naumann, A. (1933). Über die grundlegenden Berechnungen bei der Schwerkraftaufbereitung. *Zeitschrift
+des Vereines Deutscher Ingenieure*, 77, 318–320.
+
+[5] Bhatti, M. S.; Shah, R. K. (1987). Turbulent and transition flow convective heat transfer in ducts. In: Kakaç, S.;
+Shah, R. K.; Aung, W. (ed.), *Handbook of Single-Phase Convective Heat Transfer*, chapter 4. Wiley.
+
+[6] Bilde, K. G.; Sørensen, K.; Hærvig, J. (2023). Decay of secondary motion downstream bends in turbulent pipe flows.
+*Physics of Fluids*, 35(1), 015102.

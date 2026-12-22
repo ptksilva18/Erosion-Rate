@@ -1,6 +1,6 @@
 # Erosion Rate — User manual
 
-Edition 4 — 2026-12-22
+Edition 5 — 2026-12-22
 
 ## Contents
 
@@ -27,6 +27,7 @@ Edition 4 — 2026-12-22
 - [19 Choke failure diagnosis](#19-choke-failure-diagnosis)
 - [20 CSV files](#20-csv-files)
 - [21 Export of drawings, charts and messages](#21-export-of-drawings-charts-and-messages)
+- [22 CFD setup](#22-cfd-setup)
 - [Annex A (informative) Warnings and errors](#annex-a-informative-warnings-and-errors)
 
 ## Foreword
@@ -35,18 +36,14 @@ This document is the user manual of Erosion Rate, the program that calculates th
 piping components. It is kept in the same repository as the code, and every change to the screen updates its clause
 in the same documentation commit.
 
-This fourth edition cancels and replaces the third edition (2026-12-21). It is the English version of the fifth edition
+This fifth edition cancels and replaces the fourth edition (2026-12-22). It is the English version of the sixth edition
 of the Portuguese user manual (2026-12-22), with the same organization (ISO/IEC Directives, Part 2; D-2026-12-20-1 and
 D-2026-12-20-2), the same clauses, the same figures and tables, and the screen names in English. The changes from the
 previous edition are:
 
-- the Target material in sight in every component, and the warnings of the straight pipe and of the downstream side of the
-  weld, whose equation is that of a steel pipe with quartz sand: what the number is for and, when it is known, to which
-  side it errs (Clause 10);
-- metal chips only with a steel or with the user-defined material, and the warning on the angle of K also for a brittle
-  material (Clause 10);
-- the charts that say how many points are outside a range: the sensitivity (Clause 12) and the curves against velocity of
-  the sand from the probe (Clause 16) and of the sand management (Clause 17).
+- the CFD setup, the first stage of the detailed erosion calculation: the hot spots of the base, the geometry cut around one
+  of them and the lengths of straight pipe before and after (Clause 22), with one more analysis in the example project
+  (Clause 5) and its warnings and errors (Annex A).
 
 Erosion Rate is an independent project; it is not affiliated with, nor endorsed by, DNV or API.
 
@@ -73,8 +70,8 @@ below it, that of a table above it. A clause of the technical manual is cited wi
 
 This manual describes the use of Erosion Rate through the screen: the installation, the main window, the window of
 each analysis type (the erosion of a component, the minimum choke opening, the route, the flexible riser, the sand rate
-from the probe, sand management, the material test and the choke failure diagnosis), the Model, Results and Charts tabs, the project file, the CSV files, the export, and every warning and every error the
-screen can write (Annex A). It follows the example project, which has one analysis of each type (Clause 5).
+from the probe, sand management, the material test, the choke failure diagnosis and the CFD setup), the Model, Results and
+Charts tabs, the project file, the CSV files, the export, and every warning and every error the screen can write (Annex A). It follows the example project, which has one analysis of each type (Clause 5).
 
 The manual does not describe the equations nor the calculation methods, which are in the technical manual.
 
@@ -83,7 +80,7 @@ The manual does not describe the equations nor the calculation methods, which ar
 The following document is referred to in the text in such a way that some or all of its content constitutes
 requirements of this manual.
 
-- Erosion Rate — Technical manual, 4th edition, 2026-12-22 ([`MANUAL_TECNICO.md`](MANUAL_TECNICO.md)).
+- Erosion Rate — Technical manual, 5th edition, 2026-12-22 ([`MANUAL_TECNICO.md`](MANUAL_TECNICO.md)).
 
 ## 3 Terms and definitions
 
@@ -93,8 +90,9 @@ For the purposes of this manual, the following terms and definitions apply.
 row in the tree of the Project panel.
 
 **3.2 base**: the erosion analysis that a route, a riser, a sand rate from the probe or a sand management analysis
-depends on; the analysis that depends on it appears in the tree under the base. An erosion analysis that takes K and n
-from a material test (Clause 18) also appears this way, under the test.
+depends on; the analysis that depends on it appears in the tree under the base. The base of a CFD setup can also be a route
+or a riser (Clause 22). An erosion analysis that takes K and n from a material test (Clause 18) also appears this way,
+under the test.
 
 **3.3 case**: the inputs of an erosion analysis (the component, the flow, the sand, the material).
 
@@ -105,6 +103,9 @@ calculation stops.
 
 **3.6 calculation reference**: the recommended practice for sand erosion cited in the README, from which the
 calculations come; the screen says «the calculation reference».
+
+**3.7 hot spot**: a place of the line where the calculation of the base says that the erosion is high; the CFD setup puts
+them in order and cuts the geometry around one of them, the target (Clause 22).
 
 ## 4 Installation and start-up
 
@@ -121,7 +122,7 @@ python -m venv .venv
 On Linux and macOS, `.venv/bin/python` instead of `.venv\Scripts\python.exe`. A project given on the command line
 opens directly: `.venv\Scripts\python.exe -m gui.main docs\manual\exemplos\projeto_exemplo.json`.
 
-The 3D view (Clauses 13 to 15) needs OpenGL; on a computer without it, the view says so in place of the image and the
+The 3D view (Clauses 13 to 15 and 22) needs OpenGL; on a computer without it, the view says so in place of the image and the
 rest of the program works the same.
 
 ## 5 Example project
@@ -147,6 +148,7 @@ Table 1 — The analyses of the example project
 | **Sand management 1** | on Erosion 1: a 3 mm allowance in 25 years; 2 m³ of sand accepted every 0.5 year | acceptable sand of 6.424 ton/year (6.424242424242424): the sand handling capacity is the limit |
 | **Material test 1** | three test velocities, 20, 50 and 200 m/s, with example losses | n = 2.475 (2.4747127470988723); K = 1.860e-09 (1.8601132440706026e-09) |
 | **Choke diagnosis 1** | two symptoms: flow passes with the choke closed and there is more flow than calculated | four causes explain both symptoms; one explains only one |
+| **CFD setup 1** | on Route 1, with the automatic target and lengths | the target is the reducer at node 6; the cut geometry has 1.543 m (1.543301270189222), 0.5 m before the cone and 1 m after it |
 
 The bend example matches what the calculation reference prints (0.014 mm/ton and 0.0014 mm/year): with 3 decimal
 places the annual loss shows as 0.001; with **View → Decimal places → 4** it shows as 0.0014. The full table of the
@@ -165,8 +167,8 @@ numbers too.
   selected analysis — below) · **View** (shows and hides the panels; **Language** and **Decimal places**, Clause 9)
   · **Tools** (**New erosion analysis…**, **New minimum choke opening analysis…**, **New route analysis…**, **New
   flexible riser analysis…**, **New material test analysis (K and n)…**, **New sand rate from probe analysis…**, **New
-  sand management analysis…**, **New choke failure diagnosis…** and the **Example dialog…**, the model of the form of
-  the program's windows, for its developers) · **Help** (**User manual** and **Technical manual** open the PDF of the manual in the screen language,
+  sand management analysis…**, **New choke failure diagnosis…**, **New CFD setup analysis…** and the **Example dialog…**, the
+  model of the form of the program's windows, for its developers) · **Help** (**User manual** and **Technical manual** open the PDF of the manual in the screen language,
   in the system PDF reader — the screen in Spanish opens the English manual; **About**). The toolbar repeats New,
   Open, Save and Save As, with icons (hover the mouse to see the name). The window title shows the project name; a
   **\*** after the name means there are unsaved changes.
@@ -189,7 +191,7 @@ numbers too.
   (Clause 9), and the buttons **Edit inputs…** and **Recalculate**. With the root selected, it shows the project
   (name, file, units, number of analyses). In a new configuration the panel opens narrow: drag its edge to see the
   whole values (the width you leave comes back at the next start).
-- **Centre**, always for the selected analysis: the **Model** tab (the drawing — Clauses 11, 13, 14 and 15; the sand
+- **Centre**, always for the selected analysis: the **Model** tab (the drawing — Clauses 11, 13, 14, 15 and 22; the sand
   rate from the probe and sand management show the component of the base, and the material test and the choke diagnosis
   have no drawing, which the tab says), the **Results** tab (choose the variable in **Variable**; the table shows the values, selectable for copying; Figure 2)
   and the **Charts** tab (Clause 12).
@@ -536,10 +538,10 @@ Table 3 — The annual loss of each item of Route 1 (the exact value)
   drag, or drag with the middle button, to move; the wheel zooms in and out. **Fit view** brings back the whole route,
   seen from the same direction as the isometric; while you neither rotate, move nor zoom, the view refits itself when
   the window or the panels change size. Each bend is the arc of radius R·D tangent to the two pipes (the node is where
-  their centrelines cross); a bend that does not fit with its R between its neighbours is drawn as a corner and the
+  their centre lines cross); a bend that does not fit with its R between its neighbours is drawn as a corner and the
   note gives the nodes (the calculation uses R as given). The weld and the probe are a collar around the pipe, the
   blinded tee gets its closed side and the reducer is a cone down to D2, all of schematic size. In a long route the
-  pipe is too thin to be seen from far away: the centreline, in the same colour, always stays visible. The choice
+  pipe is too thin to be seen from far away: the centre line, in the same colour, always stays visible. The choice
   (isometric or 3D) stays for the next routes you select.
 
   ![Figure 18 — The 3D view of Route 1](../capturas/en/rota_3d.png)
@@ -883,6 +885,76 @@ separator, and a wrong line is given by its number in the file.
 - **Messages** (**Export…** of the panel): a text file with the rows shown (the Show filter applies), with the exact
   values.
 
+## 22 CFD setup
+
+It opens with **Tools → New CFD setup analysis…**. It chooses the point of the line where the erosion is highest (the **hot
+spot**) and cuts the geometry around it, with the straight pipe a simulation needs before and after. It is the first step of a
+detailed erosion calculation, by computational fluid dynamics (CFD). **This version prepares the geometry and does not
+simulate**: the mesh, the flow, the sand and the detailed erosion come in the next stages, and no other program needs to be
+installed. Each setup is an analysis of the project and depends on ONE analysis, the base; it appears in the tree under it.
+The method is in the [technical manual, Clause 23](MANUAL_TECNICO.md#23-cfd-setup). Figure 35 shows the window with the
+example, and Figure 36 its second tab.
+
+![Figure 35 — The CFD setup window with the example, Hot spot tab](../capturas/en/janela_cfd.png)
+
+![Figure 36 — The Lengths tab of the CFD setup window](../capturas/en/janela_cfd_comprimentos.png)
+
+- **Base analysis**: a route, a riser or the erosion analysis of one component (except the choke gallery, for which the
+  analysis does not have the dimensions of the cage). The hot spots, the geometry, the flow and the sand come from it.
+  **Calculate** first calculates the base, if it is not calculated.
+- **Hot spot**: the list goes from the largest annual loss to the smallest (without a sand rate, from the largest relative
+  loss to the smallest). In a route, it has every component and every straight pipe; in a riser, the points of the profile.
+  In a riser calculated with the design MBR the loss is the same along the whole line, and the order is that of the bend
+  radius of the profile, from the smallest to the largest. **The first of the list (automatic)** follows the base: if another
+  point becomes the worst, that one is the target. A chosen point stays chosen; if the base no longer has it, the calculation
+  is refused, and no other takes its place. The window shows the first 200; the Results tab has all of them.
+- **Bend deflection** (only with the analysis of a single bend or flexible, which does not have it): the angle that the part
+  turns, 90° at the start. **Flow direction** (only with a riser): upwards or downwards.
+- **Upstream of the target**: the length of pipe before the target. Without «given» ticked, it is the larger of two: the
+  **Recycling distance** (the inlet of the simulation copies the flow from a plane at that distance from it, until the flow
+  stops changing, so that the pipe upstream can be short) and the distance the sand, released at rest, needs to catch up with
+  the flow. The **Time constants, N** say what catching up means: the velocity difference falls to e^(−N) of its initial
+  value; with N = 5, to less than 1 %.
+- **Downstream of the target**: without «given» ticked, 10 diameters. It is a starting point: after the simulation, it is
+  necessary to check that there is no backflow at the outlet.
+- **Target region**: used only for a straight pipe and for a riser point, which have no length of their own. In the others, the
+  target is the whole component: the arc of the bend, the mouth of the tee, the cone of the reducer; the weld and the probe are
+  one point of the line.
+- A length given below the minimum is used as you gave it, with a warning. All of them are in inner diameters D of the base.
+- **The cut** never passes through the middle of a component, leaves the recycling distance free at the inlet, with no
+  component, and the whole downstream length after the last component; when it has to, it becomes longer, and a warning says by
+  how much. Where the line ends before that, the program adds straight pipe, with a warning. A component left out too close to
+  the inlet also gives a warning, with the upstream length that brings it in.
+- **What is refused**: a route whose bends or tees do not fit in the run between them (the drawing of the route shows it with a
+  corner; the simulation cannot be of another geometry), a bend radius that is not larger than half of the diameter, a reducer
+  at 90° and a riser profile that folds back on itself. The message says the node or the point.
+- **Model**: in the box next to the title, **Hot spots** (Figure 37), **Cut geometry** (Figure 38) and **3D view**
+  (Figure 39). In the hot spots, the base appears with each point numbered in the order of the list, in the colour of its annual
+  loss, the target in red and, in a wide band, the piece that is cut; **a click on a number makes it the target** and calculates
+  the analysis again. Where the numbers do not fit, only some of the points have one. The cut geometry is at true scale, with the
+  lengths along the centre line; the dashed blue line across the pipe is the plane from which the inlet copies the flow (in the
+  example, it falls on the start of the target). When the line does not fit in one plane, it comes out in isometric projection,
+  without the walls. The numbers and the dimensions can be dragged, as in the other drawings (Clause 14), and each target keeps
+  its own arrangement. With the analysis of a single component there is no drawing of the hot spots.
+
+  ![Figure 37 — The hot spots of Route 1 and the piece that is cut](../figuras/en/cfd_registro.svg)
+
+  ![Figure 38 — The cut geometry around the reducer at node 6](../figuras/en/cfd_corte.svg)
+
+  ![Figure 39 — The 3D view of the cut geometry](../capturas/en/cfd_3d.png)
+
+- **What the analysis does not have**: the length of the blind leg of the tee (the drawing shows only where it starts) and the
+  shape of the weld bead and of the probe (they appear as marks). They will be asked for when the mesh needs them.
+- **Results**: **Target and cut geometry**, **Hot spots, in order** (all of them), **Lengths** (each term, which one decided
+  and, for comparison only, the entrance length of a pipe without recycling), **Pieces of the cut geometry** and **Check** (the
+  expected place of the impact, the Reynolds numbers and the times of the grain). **Charts**: this analysis has no chart of its
+  own, and the tab says so.
+- **In the example**, with everything automatic on Route 1: the target is the reducer at node 6. The sand catches up with the
+  flow in 0.307 m (0.3070257243130068), less than the 5 D of the recycling: the upstream length is 0.5 m. The target is the cone
+  of 0.043 m (0.04330127018922192), the downstream length is 1 m, and the total is 1.543 m (1.543301270189222). Two warnings: the
+  route ends at the reducer, and the 1 m pipe after it was added; and the probe at node 5 was left out, 4.5 m before the inlet,
+  closer than the 4.721 m of the entrance length: with 55 D upstream, it enters the cut.
+
 ## Annex A (informative) Warnings and errors
 
 Every warning (**Warning**: the calculation goes on) and every error (**Error**: the calculation stops, or the file
@@ -898,6 +970,18 @@ Table A.1 — The warnings and errors on screen, by key
 | Key | Text on screen |
 |---|---|
 | `aviso.agente_so_aco_usuario` | For {agente}, there is guidance on steel only: check that the user-defined material is a steel. |
+| `aviso.cfd.alem_da_curva` | The impact angle of the model ({alfa}°) is larger than the deflection of the bend: a particle that goes straight passes the bend and hits the pipe after it. The place of the impact was put at the end of the bend. |
+| `aviso.cfd.extensao_jusante` | The line ends before the outlet of the cut: {valor} m of straight pipe were added after it. |
+| `aviso.cfd.extensao_montante` | The line starts after the inlet of the cut: {valor} m of straight pipe were added before it. |
+| `aviso.cfd.fora_perto` | {componente} (node {n}) was left out, {distancia} m before the inlet, closer than the entrance length of a turbulent flow ({l_h} m). The inlet gives the flow of a long straight pipe, without the disturbance of that component. With {traz} D upstream, it enters the cut. |
+| `aviso.cfd.isolado` | The base is a single component: what comes before and after it in the line is not known. The cut uses straight pipe on both sides. |
+| `aviso.cfd.jusante_alongado` | The cut is {mais} m longer downstream: no component can be cut in the middle, and the last one needs the whole downstream length after it. |
+| `aviso.cfd.jusante_curto` | The downstream length given ({valor} m) is below the minimum ({minimo} m): the outlet may disturb the flow in the target. |
+| `aviso.cfd.montante_alongado` | The cut is {mais} m longer upstream: no component can be cut in the middle, and the recycling needs {reciclo} m of straight pipe at the inlet, with no component. |
+| `aviso.cfd.montante_curto` | The upstream length given ({valor} m) is below the minimum ({minimo} m): the flow or the sand may reach the target before they are settled. |
+| `aviso.cfd.raio_do_perfil` | The base calculation uses the design MBR ({mbr} m) for the whole line; the cut geometry follows the curve of the profile, with a radius of {r} m at the target. |
+| `aviso.cfd.re_baixo` | The Reynolds number of the pipe ({valor}) is below {minimo}: the flow is not fully turbulent, and the entrance length used for comparison does not apply. |
+| `aviso.cfd.reto_entrada` | The riser is curved: {valor} m of straight pipe, tangent to it, were added at the inlet for the recycling. |
 | `aviso.choke_exemplo` | Choke opening guidance is an example; adjust it to the choke vendor's recommendations. |
 | `aviso.choke_incerteza` | The choke gallery model is not more accurate than a factor of ±{fator!r} on the predicted erosion rate. |
 | `aviso.choke_vc_fora` | Throttling velocity {valor!r} m/s is above the guidance table ({maximo!r} m/s). |
@@ -970,8 +1054,8 @@ Table A.1 — The warnings and errors on screen, by key
 | `erro.analise.entradas` | The saved inputs have the wrong type ({tipo}). |
 | `erro.analise.opcao` | The input "{campo}" has an unknown value ("{valor}"). |
 | `erro.analise.opcao_repetida` | The input "{campo}" has a repeated value. |
-| `erro.base.nao_calculada` | The base erosion analysis is not calculated: recalculate it (or fix its inputs). |
-| `erro.base.sem_base` | Choose the base erosion analysis. |
+| `erro.base.nao_calculada` | The base analysis is not calculated: recalculate it (or fix its inputs). |
+| `erro.base.sem_base` | Choose the base analysis. |
 | `erro.base.tipo` | The base must be an erosion analysis of the project. |
 | `erro.base.uma_so` | The analysis must depend on exactly one base analysis (it depends on {n}). |
 | `erro.black_oil_sem_oleo` | The black oil model needs oil (water cut below 1). |
@@ -982,6 +1066,13 @@ Table A.1 — The warnings and errors on screen, by key
 | `erro.catenaria.angulo` | The top angle from the vertical must be between 0° and 90°, both excluded (got {valor!r}°). |
 | `erro.catenaria.passo` | The point spacing must be greater than zero (got {valor!r} m). |
 | `erro.catenaria.pontos_demais` | This spacing gives {n} points, more than {maximo}: use a larger spacing. |
+| `erro.cfd.alvo_sumiu` | The chosen hot spot ({componente}, position {n}) is no longer in the base: choose another one. |
+| `erro.cfd.base_choke` | The choke gallery cannot be the base: the analysis does not have the dimensions of the cage. |
+| `erro.cfd.base_tipo` | The base must be a route, riser or erosion analysis of the project. |
+| `erro.cfd.nao_cabe` | The bends or tees of nodes {de} and {ate} do not fit in the run between them: {falta} m are missing. |
+| `erro.cfd.raio_furo` | The bend radius of the centre line ({r} m) is not larger than half of the inner diameter (D = {d} m): no pipe has that shape. |
+| `erro.cfd.reducao_brusca` | The reducer with an angle of {alfa}° has no length: the cut geometry needs a cone, with an angle below 90°. |
+| `erro.cfd.riser_volta` | The riser profile folds back on itself at point {ponto}: no curve passes through it. |
 | `erro.choke_unidade_desconhecida` | Unknown sand load unit: {chave}. |
 | `erro.componente_desconhecido` | Unknown component: {chave}. |
 | `erro.csv.cabecalho` | Line {linha}: the header must have the columns {esperado}. |

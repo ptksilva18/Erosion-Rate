@@ -29,6 +29,7 @@ if str(RAIZ) not in sys.path:
     sys.path.insert(0, str(RAIZ))
 
 from core import analises as an  # noqa: E402
+from core.cfd.caso_cfd import CasoCFD  # noqa: E402
 from core.dnv.caso import Caso  # noqa: E402
 from core.geometria.secao_flexivel import pilha_tipica  # noqa: E402
 from core.projeto import Projeto, texto  # noqa: E402
@@ -72,6 +73,7 @@ ID_SONDA_INVERSA = "exemplo-7-areia-pela-sonda"
 ID_GESTAO = "exemplo-8-gestao-de-areia"
 ID_ENSAIO = "exemplo-9-ensaio-de-material"
 ID_DIAGNOSTICO = "exemplo-10-diagnostico-de-choke"
+ID_CFD = "exemplo-11-preparacao-de-cfd"
 
 # A análise 1 é o exemplo de cálculo da secção 4.7 da norma, as entradas do acervo
 # (tests/baselines/fixture/casos_dnv.json, «secao_4_7_exemplo»).
@@ -121,6 +123,8 @@ ENTRADAS_ENSAIO = {"pontos": [{"u_p": 20.0, "e": 3.1e-06}, {"u_p": 50.0, "e": 2.
 MATERIAL_EXEMPLO = {"material": "usuario", "mat_rho_t": 7750.0, "mat_ductilidade": "ductil", "mat_do_ensaio": True}
 # O diagnóstico de choke: dois sintomas que várias causas explicam.
 ENTRADAS_DIAGNOSTICO = {"sintomas": ["vazao_fechado", "vazao_maior"]}
+# A preparação do CFD sobre a Rota 1, com tudo automático: o alvo é o ponto de maior perda, a redução do nó 6.
+ENTRADAS_CFD = CasoCFD().para_dict()
 
 
 def projeto_exemplo() -> Projeto:
@@ -139,6 +143,7 @@ def projeto_exemplo() -> Projeto:
         an.Analise(id=ID_GESTAO, tipo=an.TIPO_GESTAO, entradas=ENTRADAS_GESTAO, depende_de=[ID_CURVA]),
         an.Analise(id=ID_ENSAIO, tipo=an.TIPO_ENSAIO, entradas=ENTRADAS_ENSAIO),
         an.Analise(id=ID_DIAGNOSTICO, tipo=an.TIPO_DIAGNOSTICO, entradas=ENTRADAS_DIAGNOSTICO),
+        an.Analise(id=ID_CFD, tipo=an.TIPO_CFD, entradas=ENTRADAS_CFD, depende_de=[ID_ROTA]),
     ]
     for analise in lista:   # cada uma tem de ser lida pelo programa como está (nada de exemplo quebrado)
         an.TIPOS[analise.tipo].validar(analise.entradas)
@@ -227,6 +232,7 @@ DESENHOS_ANALISE = {   # a análise → (o prefixo do arquivo, os desenhos da ca
     ID_ROTA: ("rota", ("isometrico", "vista3d")),
     ID_RISER: ("riser", ("perfil", "secao", "vista3d")),
     ID_CHOKE: ("choke", ("corte", "vista3d")),
+    ID_CFD: ("cfd", ("registro", "corte", "vista3d")),
 }
 # a análise → os recortes de detalhe da janela dela (o widget e o arquivo), além da captura inteira: a janela da rota
 # tem a tabela dos nós e a dos resultados, que na captura inteira ficam pequenas (o pedido do dono, D-2026-12-20-2)
@@ -234,7 +240,7 @@ DETALHES_JANELA = {
     ID_ROTA: lambda d: ((d.nos.tabela, "janela_rota_nos.png"), (d.tabela, "janela_rota_resultados.png")),
 }
 # a análise → as outras abas da janela dela que também se capturam (o índice da aba e o arquivo)
-ABAS_JANELA = {ID_GESTAO: ((1, "janela_gestao_risco.png"),)}
+ABAS_JANELA = {ID_GESTAO: ((1, "janela_gestao_risco.png"),), ID_CFD: ((1, "janela_cfd_comprimentos.png"),)}
 # as janelas de entrada da rota e do riser nas capturas [px]: a largura em que as colunas das tabelas cabem sem
 # rolagem; as outras no tamanho em que abrem
 TAMANHO_DIALOGO = {ID_ROTA: (1100, 880), ID_RISER: (1100, 1300)}
@@ -352,7 +358,7 @@ def gerar_figuras(lingua: str) -> list[Path]:
                                newline="\n")
             gravados.append(destino)
 
-    # 4) os desenhos da rota, do riser e do choke: os 2D em SVG, a vista 3D em PNG
+    # 4) os desenhos da rota, do riser, do choke e da preparação do CFD: os 2D em SVG, a vista 3D em PNG
     janela.abas_centrais.setCurrentIndex(0)
     modelo = janela.vista_modelo
     for ident, (prefixo, desenhos) in DESENHOS_ANALISE.items():
@@ -379,7 +385,8 @@ def gerar_figuras(lingua: str) -> list[Path]:
     for ident, nome in ((ID_CURVA, "janela_erosao.png"), (ID_ROTA, "janela_rota.png"),
                         (ID_RISER, "janela_riser.png"), (ID_CHOKE, "janela_choke.png"),
                         (ID_SONDA_INVERSA, "janela_sonda_inversa.png"), (ID_GESTAO, "janela_gestao_areia.png"),
-                        (ID_ENSAIO, "janela_ensaio_material.png"), (ID_DIAGNOSTICO, "janela_choke_diagnostico.png")):
+                        (ID_ENSAIO, "janela_ensaio_material.png"), (ID_DIAGNOSTICO, "janela_choke_diagnostico.png"),
+                        (ID_CFD, "janela_cfd.png")):
         janela.selecionar(ident)
         janela.editar_analise()
         app.processEvents()

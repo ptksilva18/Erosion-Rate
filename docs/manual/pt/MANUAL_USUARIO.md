@@ -1,6 +1,6 @@
 # Erosion Rate — Manual do usuário
 
-Edição 5 — 2026-12-22
+Edição 6 — 2026-12-22
 
 ## Sumário
 
@@ -27,6 +27,7 @@ Edição 5 — 2026-12-22
 - [19 Diagnóstico de falha de choke](#19-diagnóstico-de-falha-de-choke)
 - [20 Arquivos CSV](#20-arquivos-csv)
 - [21 Exportação de desenhos, gráficos e mensagens](#21-exportação-de-desenhos-gráficos-e-mensagens)
+- [22 Preparação do CFD](#22-preparação-do-cfd)
 - [Anexo A (informativo) Avisos e erros](#anexo-a-informativo-avisos-e-erros)
 
 ## Prefácio
@@ -35,15 +36,12 @@ Este documento é o manual do usuário do Erosion Rate, o programa que calcula a
 em componentes de tubulação. Ele é mantido no mesmo repositório do código, e cada mudança da tela atualiza a seção
 dela no mesmo commit de documentação.
 
-Esta 5.ª edição cancela e substitui a 4.ª edição (2026-12-21). A organização é a mesma, no estilo das Diretivas
+Esta 6.ª edição cancela e substitui a 5.ª edição (2026-12-22). A organização é a mesma, no estilo das Diretivas
 ISO/IEC, Parte 2 (D-2026-12-20-1). As mudanças em relação à edição anterior são:
 
-- o Material do alvo à vista em todo componente, e os avisos do tubo reto e do lado a jusante da solda, cuja equação é a
-  de um tubo de aço com areia de quartzo: de que é o número e, quando se sabe, para que lado ele erra (Seção 10);
-- o cavaco metálico só com um aço ou com o material do usuário, e o aviso do ângulo do K também num material frágil
-  (Seção 10);
-- os gráficos que dizem quantos pontos estão fora de uma faixa: a sensibilidade (Seção 12) e as curvas contra a velocidade
-  da areia pela sonda (Seção 16) e da gestão de areia (Seção 17).
+- a preparação do CFD, a primeira etapa da conta de erosão em detalhe: os pontos quentes da base, a geometria cortada em
+  volta de um deles e os comprimentos de tubo reto antes e depois (Seção 22), com uma análise a mais no projeto de exemplo
+  (Seção 5) e os avisos e erros dela (Anexo A).
 
 O Erosion Rate é um projeto independente; não é afiliado à DNV nem à API, nem endossado por elas.
 
@@ -70,8 +68,8 @@ embaixo dela, a da tabela em cima. Uma seção do manual técnico é citada com 
 
 Este manual descreve o uso do Erosion Rate pela tela: a instalação, a janela principal, as janelas de cada tipo de
 análise (a erosão de um componente, a abertura mínima de choke, a rota, o riser flexível, a vazão de areia pela
-sonda, a gestão de areia, o ensaio de material e o diagnóstico de falha de choke), as abas Modelo, Resultados e
-Gráficos, o arquivo do projeto, os arquivos CSV, a exportação e cada aviso e cada erro que a tela pode escrever
+sonda, a gestão de areia, o ensaio de material, o diagnóstico de falha de choke e a preparação do CFD), as abas Modelo,
+Resultados e Gráficos, o arquivo do projeto, os arquivos CSV, a exportação e cada aviso e cada erro que a tela pode escrever
 (Anexo A). Ele segue o projeto de exemplo, que tem uma análise de cada tipo (Seção 5).
 
 O manual não descreve as equações nem os métodos de cálculo, que estão no manual técnico.
@@ -80,7 +78,7 @@ O manual não descreve as equações nem os métodos de cálculo, que estão no 
 
 O documento a seguir é citado no texto de forma que parte ou todo o seu conteúdo constitui requisito deste manual.
 
-- Erosion Rate — Manual técnico, 5.ª edição, 2026-12-22 ([`MANUAL_TECNICO.md`](MANUAL_TECNICO.md)).
+- Erosion Rate — Manual técnico, 6.ª edição, 2026-12-22 ([`MANUAL_TECNICO.md`](MANUAL_TECNICO.md)).
 
 ## 3 Termos e definições
 
@@ -90,8 +88,8 @@ Para os fins deste manual, aplicam-se os termos e as definições a seguir.
 linha na árvore do painel Projeto.
 
 **3.2 base**: a análise de erosão de que uma rota, um riser, uma vazão de areia pela sonda ou uma gestão de areia
-dependem; a análise que depende aparece na árvore debaixo da base. Também aparece assim a análise de erosão que tira o K
-e o n de um ensaio de material (Seção 18).
+dependem; a análise que depende aparece na árvore debaixo da base. A base de uma preparação do CFD pode ser também uma rota
+ou um riser (Seção 22). Também aparece assim a análise de erosão que tira o K e o n de um ensaio de material (Seção 18).
 
 **3.3 caso**: as entradas de uma análise de erosão (o componente, o escoamento, a areia, o material).
 
@@ -101,6 +99,9 @@ e o n de um ensaio de material (Seção 18).
 
 **3.6 referência de cálculo**: a recomendação prática de erosão por areia citada no README, de que vêm as contas; a
 tela diz «a referência de cálculo».
+
+**3.7 ponto quente**: um lugar da linha em que a conta da base diz que a erosão é alta; a preparação do CFD os põe em ordem
+e corta a geometria em volta de um deles, o alvo (Seção 22).
 
 ## 4 Instalação e abertura
 
@@ -117,7 +118,7 @@ python -m venv .venv
 No Linux e no macOS, `.venv/bin/python` no lugar de `.venv\Scripts\python.exe`. Um projeto passado na linha de
 comando abre direto: `.venv\Scripts\python.exe -m gui.main docs\manual\exemplos\projeto_exemplo.json`.
 
-A vista 3D (Seções 13 a 15) precisa de OpenGL; num computador sem ele, a vista diz isso no lugar da imagem e o resto
+A vista 3D (Seções 13 a 15 e 22) precisa de OpenGL; num computador sem ele, a vista diz isso no lugar da imagem e o resto
 do programa funciona igual.
 
 ## 5 Projeto de exemplo
@@ -143,6 +144,7 @@ Tabela 1 — As análises do projeto de exemplo
 | **Gestão de areia 1** | sobre a Erosão 1: 3 mm de sobre-espessura em 25 anos; 2 m³ de areia aceitos a cada 0.5 ano | areia aceitável de 6.424 ton/ano (6.424242424242424): quem limita é a capacidade de tratar a areia |
 | **Ensaio de material 1** | três velocidades de ensaio, 20, 50 e 200 m/s, com perdas de exemplo | n = 2.475 (2.4747127470988723); K = 1.860e-09 (1.8601132440706026e-09) |
 | **Diagnóstico de choke 1** | dois sintomas: passa vazão com o choke fechado e a vazão é maior que a calculada | quatro causas explicam os dois sintomas; uma explica um só |
+| **Preparação de CFD 1** | sobre a Rota 1, com o alvo e os comprimentos automáticos | o alvo é a redução do nó 6; a geometria cortada tem 1.543 m (1.543301270189222), 0.5 m antes do cone e 1 m depois |
 
 O exemplo da curva bate com o que a referência de cálculo imprime (0.014 mm/ton e 0.0014 mm/ano): com 3 casas a perda
 anual aparece como 0.001; em **Exibir → Casas decimais → 4** ela aparece como 0.0014. A tabela completa dos
@@ -162,8 +164,8 @@ material real).
   **Idioma** e **Casas decimais**, Seção 9) · **Ferramentas** (*Tools*: **Nova análise de erosão…**, **Nova
   análise de abertura mínima de choke…**, **Nova análise de rota…**, **Nova análise de riser flexível…**, **Nova
   análise de ensaio de material (K e n)…**, **Nova análise de vazão de areia pela sonda…**, **Nova análise de gestão
-  de areia…**, **Nova análise de diagnóstico de falha de choke…** e a **Janela de exemplo…**, a janela-modelo da
-  forma das janelas do programa, para quem o desenvolve) · **Ajuda**
+  de areia…**, **Nova análise de diagnóstico de falha de choke…**, **Nova análise de preparação de CFD…** e a **Janela de
+  exemplo…**, a janela-modelo da forma das janelas do programa, para quem o desenvolve) · **Ajuda**
   (*Help*: **Manual do usuário** e **Manual técnico** abrem o PDF do manual na língua da tela, no leitor de PDF do
   sistema — a tela em espanhol abre o manual em inglês; **Sobre**). A barra de ferramentas repete Novo, Abrir, Salvar e Salvar como, com ícones (passe o mouse
   para ver o nome). O título da janela mostra o nome do projeto; um **\*** depois do nome quer dizer que há
@@ -186,7 +188,7 @@ material real).
   os botões **Editar entradas…** e **Recalcular**. Selecionada a raiz, mostra o projeto (nome, arquivo, unidades,
   número de análises). Numa configuração nova o painel abre estreito: arraste a borda dele para ver os valores
   inteiros (a largura que você deixar volta na próxima abertura).
-- **Centro**, sempre da análise selecionada: a aba **Modelo** (*Model*: o desenho — Seções 11, 13, 14 e 15; a vazão
+- **Centro**, sempre da análise selecionada: a aba **Modelo** (*Model*: o desenho — Seções 11, 13, 14, 15 e 22; a vazão
   de areia pela sonda e a gestão de areia mostram o componente da base, e o ensaio de material e o diagnóstico de
   choke não têm desenho, o que a aba diz), a aba
   **Resultados** (*Results*: escolha a variável em **Variável**; a tabela mostra os valores, selecionáveis para
@@ -858,6 +860,76 @@ a linha errada é dita pelo número dela no arquivo.
 - **Mensagens** (**Exportar…** do painel): um arquivo de texto com as linhas mostradas (o filtro Mostrar vale), com
   os valores exatos.
 
+## 22 Preparação do CFD
+
+Abre-se em **Ferramentas → Nova análise de preparação de CFD…**. Ela escolhe o ponto da linha em que a erosão é maior (o
+**ponto quente**) e corta a geometria em volta dele, com o tubo reto que uma simulação precisa antes e depois. É o primeiro
+passo de uma conta de erosão em detalhe, por dinâmica dos fluidos computacional (CFD). **Esta versão prepara a geometria e
+não simula**: a malha, o escoamento, a areia e a erosão em detalhe vêm nas próximas etapas, e nenhum outro programa precisa
+estar instalado. Cada preparação é uma análise do projeto e depende de UMA análise, a base; ela aparece na árvore debaixo
+dela. O método está no [manual técnico, Seção 23](MANUAL_TECNICO.md#23-preparação-do-cfd). A Figura 35 mostra a janela com
+o exemplo, e a Figura 36, a segunda aba dela.
+
+![Figura 35 — A janela Preparação de CFD com o exemplo, aba Ponto quente](../capturas/pt/janela_cfd.png)
+
+![Figura 36 — A aba Comprimentos da janela Preparação de CFD](../capturas/pt/janela_cfd_comprimentos.png)
+
+- **Análise base**: uma rota, um riser ou a análise de erosão de um componente (menos a galeria de choke, de que a análise
+  não tem as medidas da gaiola). Dela vêm os pontos quentes, a geometria, o escoamento e a areia. **Calcular** calcula antes
+  a base, se ela não estiver calculada.
+- **Ponto quente**: a lista vai da maior perda anual para a menor (sem carga de areia, da maior perda relativa para a menor).
+  Numa rota entram todos os componentes e todos os tubos retos; num riser, os pontos do perfil. Num riser calculado com o MBR
+  de projeto a perda é a mesma na linha inteira, e a ordem é a do raio de curvatura do perfil, do menor para o maior. **O
+  primeiro da lista (automático)** acompanha a base: se outro ponto passar a ser o pior, é ele o alvo. Um ponto escolhido
+  fica escolhido; se a base não o tiver mais, a conta é recusada, e nenhum outro toma o lugar dele. A janela mostra os 200
+  primeiros; a aba Resultados tem todos.
+- **Deflexão da curva** (só com a análise de uma curva ou de um flexível sozinho, que não a tem): o ângulo que a peça vira, de
+  90° no início. **Sentido do escoamento** (só com um riser): subindo ou descendo.
+- **A montante do alvo**: o comprimento de tubo antes do alvo. Sem a marca «informado», é o maior de dois: a **Distância de
+  reciclagem** (a entrada da simulação copia o escoamento de um plano a essa distância dela, até ele não mudar mais, e assim
+  o tubo a montante pode ser curto) e a distância que a areia, solta parada, precisa para alcançar o escoamento. As
+  **Constantes de tempo, N** dizem o que é alcançar: a diferença de velocidade cai a e^(−N) da inicial; com N = 5, a menos de
+  1 %.
+- **A jusante do alvo**: sem a marca «informado», 10 diâmetros. É um ponto de partida: depois da simulação, é preciso
+  conferir que não há refluxo na saída.
+- **Região do alvo**: só vale para um tubo reto e para um ponto de riser, que não têm comprimento próprio. Nos outros, o alvo é
+  o componente inteiro: o arco da curva, a boca do tê, o cone da redução; a solda e a sonda são um ponto da linha.
+- Um comprimento informado menor que o mínimo é usado como você o deu, com aviso. Todos eles são em diâmetros internos D da
+  base.
+- **O corte** nunca passa no meio de um componente, deixa a distância de reciclagem livre na entrada, sem componente, e o
+  comprimento a jusante inteiro depois do último componente; quando precisa, ele fica mais comprido, e um aviso diz quanto.
+  Onde a linha acaba antes, o programa acrescenta tubo reto, com aviso. Um componente deixado de fora perto demais da entrada
+  também dá aviso, com o comprimento a montante que o traz para dentro.
+- **O que é recusado**: uma rota em que as curvas ou os tês não cabem no trecho entre eles (o desenho da rota a mostra com um
+  canto; a simulação não pode ser de outra geometria), um raio de curvatura que não passa de metade do diâmetro, uma redução a 90° e
+  um perfil de riser que volta sobre si mesmo. A mensagem diz o nó ou o ponto.
+- **Modelo**: na caixa ao lado do título, **Pontos quentes** (Figura 37), **Geometria cortada** (Figura 38) e **Vista 3D**
+  (Figura 39). Nos pontos quentes, a base aparece com cada ponto numerado na ordem da lista, na cor da perda anual, o alvo em
+  vermelho e, numa faixa larga, o pedaço cortado; **um clique num número faz dele o alvo** e calcula a análise de novo. Onde
+  os números não cabem, só parte dos pontos tem um. A geometria cortada está em escala, com os comprimentos ao longo da linha
+  de centro; o traço azul tracejado que atravessa o tubo é o plano de onde a entrada copia o escoamento (no exemplo, ele cai
+  sobre o começo do alvo). Quando a linha não cabe num plano, ela sai em projeção isométrica, sem as paredes. Os números e as
+  cotas se arrastam, como nos outros desenhos (Seção 14), e cada alvo guarda o arranjo dele. Com a análise de um componente
+  sozinho não há o desenho dos pontos quentes.
+
+  ![Figura 37 — Os pontos quentes da Rota 1 e o pedaço cortado](../figuras/pt/cfd_registro.svg)
+
+  ![Figura 38 — A geometria cortada em volta da redução do nó 6](../figuras/pt/cfd_corte.svg)
+
+  ![Figura 39 — A vista 3D da geometria cortada](../capturas/pt/cfd_3d.png)
+
+- **O que a análise não tem**: o comprimento da perna cega do tê (o desenho mostra só o começo dela) e a forma do cordão de
+  solda e da sonda (aparecem como marcas). Eles serão pedidos quando a malha precisar deles.
+- **Resultados**: **Alvo e geometria cortada**, **Pontos quentes, na ordem** (todos), **Comprimentos** (cada termo, o que
+  decidiu e, só para comparar, o comprimento de entrada de um tubo sem reciclagem), **Peças da geometria cortada** e
+  **Conferência** (o lugar esperado do impacto, os números de Reynolds e os tempos do grão). **Gráficos**: esta análise não tem
+  gráfico próprio, e a aba diz isso.
+- **No exemplo**, com tudo automático sobre a Rota 1: o alvo é a redução do nó 6. A areia alcança o escoamento em 0.307 m
+  (0.3070257243130068), menos que os 5 D da reciclagem: o trecho a montante fica em 0.5 m. O alvo é o cone de 0.043 m
+  (0.04330127018922192), o trecho a jusante tem 1 m, e o total é 1.543 m (1.543301270189222). Dois avisos: a rota acaba na
+  redução, e o tubo de 1 m depois dela foi acrescentado; e a sonda do nó 5 ficou de fora, 4.5 m antes da entrada, mais perto
+  que os 4.721 m do comprimento de entrada: com 55 D a montante, ela entra no corte.
+
 ## Anexo A (informativo) Avisos e erros
 
 Todo aviso (**Aviso**: a conta segue) e todo erro (**Erro**: a conta para, ou o arquivo não abre) que o programa pode
@@ -873,6 +945,18 @@ Tabela A.1 — Os avisos e os erros da tela, pela chave
 | Chave | Texto na tela |
 |---|---|
 | `aviso.agente_so_aco_usuario` | Para {agente}, só há orientação sobre aço: confira se o material do usuário é um aço. |
+| `aviso.cfd.alem_da_curva` | O ângulo de impacto do modelo ({alfa}°) é maior que a deflexão da curva: uma partícula que segue reta passa da curva e bate no tubo depois dela. O lugar do impacto foi posto no fim da curva. |
+| `aviso.cfd.extensao_jusante` | A linha acaba antes da saída do corte: {valor} m de tubo reto foram acrescentados depois dela. |
+| `aviso.cfd.extensao_montante` | A linha começa depois da entrada do corte: {valor} m de tubo reto foram acrescentados antes dela. |
+| `aviso.cfd.fora_perto` | {componente} (nó {n}) ficou de fora, {distancia} m antes da entrada, mais perto que o comprimento de entrada de um escoamento turbulento ({l_h} m). A entrada dá o escoamento de um tubo reto longo, sem a perturbação desse componente. Com {traz} D a montante, ele entra no corte. |
+| `aviso.cfd.isolado` | A base é um componente sozinho: o que vem antes e depois dele na linha não é conhecido. O corte usa tubo reto dos dois lados. |
+| `aviso.cfd.jusante_alongado` | O corte ficou {mais} m mais comprido a jusante: nenhum componente pode ser cortado no meio, e o último precisa do comprimento a jusante inteiro depois dele. |
+| `aviso.cfd.jusante_curto` | O comprimento a jusante informado ({valor} m) é menor que o mínimo ({minimo} m): a saída pode mexer no escoamento do alvo. |
+| `aviso.cfd.montante_alongado` | O corte ficou {mais} m mais comprido a montante: nenhum componente pode ser cortado no meio, e a reciclagem precisa de {reciclo} m de tubo reto na entrada, sem componente. |
+| `aviso.cfd.montante_curto` | O comprimento a montante informado ({valor} m) é menor que o mínimo ({minimo} m): o escoamento ou a areia podem chegar ao alvo sem estar prontos. |
+| `aviso.cfd.raio_do_perfil` | A conta da base usa o MBR de projeto ({mbr} m) na linha inteira; a geometria cortada segue a curva do perfil, com raio de {r} m no alvo. |
+| `aviso.cfd.re_baixo` | O número de Reynolds do tubo ({valor}) está abaixo de {minimo}: o escoamento não é turbulento de todo, e o comprimento de entrada usado para comparar não vale. |
+| `aviso.cfd.reto_entrada` | O riser é curvo: {valor} m de tubo reto, tangente a ele, foram acrescentados na entrada, para a reciclagem. |
 | `aviso.choke_exemplo` | A orientação de abertura do choke é um exemplo; ajuste-a às recomendações do fabricante do choke. |
 | `aviso.choke_incerteza` | O modelo da galeria de choke não é mais preciso que um fator ±{fator!r} na taxa de erosão prevista. |
 | `aviso.choke_vc_fora` | Velocidade de estrangulamento {valor!r} m/s acima da tabela de orientação ({maximo!r} m/s). |
@@ -945,8 +1029,8 @@ Tabela A.1 — Os avisos e os erros da tela, pela chave
 | `erro.analise.entradas` | As entradas guardadas têm o tipo errado ({tipo}). |
 | `erro.analise.opcao` | A entrada "{campo}" tem um valor desconhecido ("{valor}"). |
 | `erro.analise.opcao_repetida` | A entrada "{campo}" tem um valor repetido. |
-| `erro.base.nao_calculada` | A análise de erosão base não está calculada: recalcule-a (ou corrija as entradas dela). |
-| `erro.base.sem_base` | Escolha a análise de erosão base. |
+| `erro.base.nao_calculada` | A análise base não está calculada: recalcule-a (ou corrija as entradas dela). |
+| `erro.base.sem_base` | Escolha a análise base. |
 | `erro.base.tipo` | A base tem de ser uma análise de erosão do projeto. |
 | `erro.base.uma_so` | A análise tem de depender de exatamente uma análise base (depende de {n}). |
 | `erro.black_oil_sem_oleo` | O modelo black oil precisa de óleo (corte de água abaixo de 1). |
@@ -957,6 +1041,13 @@ Tabela A.1 — Os avisos e os erros da tela, pela chave
 | `erro.catenaria.angulo` | O ângulo do topo com a vertical tem de estar entre 0° e 90°, sem os dois (veio {valor!r}°). |
 | `erro.catenaria.passo` | O espaçamento dos pontos tem de ser maior que zero (veio {valor!r} m). |
 | `erro.catenaria.pontos_demais` | Este espaçamento dá {n} pontos, mais que {maximo}: use um espaçamento maior. |
+| `erro.cfd.alvo_sumiu` | O ponto quente escolhido ({componente}, posição {n}) não está mais na base: escolha outro. |
+| `erro.cfd.base_choke` | A galeria de choke não serve de base: a análise não tem as medidas da gaiola. |
+| `erro.cfd.base_tipo` | A base tem de ser uma análise de rota, de riser ou de erosão do projeto. |
+| `erro.cfd.nao_cabe` | As curvas ou os tês dos nós {de} e {ate} não cabem no trecho entre eles: faltam {falta} m. |
+| `erro.cfd.raio_furo` | O raio de curvatura da linha de centro ({r} m) não é maior que metade do diâmetro interno (D = {d} m): não existe tubo com essa forma. |
+| `erro.cfd.reducao_brusca` | A redução com ângulo de {alfa}° não tem comprimento: a geometria cortada precisa de um cone, com ângulo menor que 90°. |
+| `erro.cfd.riser_volta` | O perfil do riser volta sobre si mesmo no ponto {ponto}: não há curva que passe por ele. |
 | `erro.choke_unidade_desconhecida` | Unidade de carga de areia desconhecida: {chave}. |
 | `erro.componente_desconhecido` | Componente desconhecido: {chave}. |
 | `erro.csv.cabecalho` | Linha {linha}: o cabeçalho tem de ter as colunas {esperado}. |

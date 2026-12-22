@@ -1,6 +1,6 @@
 # Erosion Rate — Manual técnico
 
-Edição 5 — 2026-12-22
+Edição 6 — 2026-12-22
 
 ## Sumário
 
@@ -28,6 +28,7 @@ Edição 5 — 2026-12-22
 - [20 Validação](#20-validação)
 - [21 Leituras da DNV-RP-O501](#21-leituras-da-dnv-rp-o501)
 - [22 Limitações](#22-limitações)
+- [23 Preparação do CFD](#23-preparação-do-cfd)
 - [Anexo A (informativo) Matriz de rastreio](#anexo-a-informativo-matriz-de-rastreio)
 - [Bibliografia](#bibliografia)
 
@@ -38,16 +39,12 @@ em componentes de tubulação segundo a DNV-RP-O501. Ele é mantido no mesmo rep
 commit de documentação que muda uma conta ou um método. O manual do usuário diz o que a tela mostra; este diz como
 cada número é calculado.
 
-Esta 5.ª edição cancela e substitui a 4.ª edição (2026-12-21). A organização é a mesma, no estilo das Diretivas
+Esta 6.ª edição cancela e substitui a 5.ª edição (2026-12-22). A organização é a mesma, no estilo das Diretivas
 ISO/IEC, Parte 2 (D-2026-12-20-1). As mudanças em relação à edição anterior são:
 
-- os avisos das duas equações que são de um tubo de aço com areia de quartzo, a do tubo reto e a da solda a jusante, com
-  outro material ou outro agente, e o lado para que o número erra, quando se sabe (Seção 7);
-- o cavaco metálico só sobre aço ou sobre o material do usuário, e o aviso do ângulo do $K$ também num material frágil do
-  usuário (Seção 7);
-- a massa específica da partícula conferida em todo componente (Seção 11) e os pontos fora de uma faixa contados na
-  sensibilidade (ver 18.1) e nas curvas contra a velocidade (ver 10.2);
-- a causa dos desvios contra o Apêndice E, dita tabela por tabela (ver 20.3).
+- a preparação do CFD (Seção 23): a ordem dos pontos quentes e o lugar esperado do impacto (ver 23.1), a linha de centro
+  exata (ver 23.2), os comprimentos antes e depois do alvo (ver 23.3) e as regras do corte (ver 23.4);
+- as funções e as réguas dela no Anexo A, e três referências na Bibliografia.
 
 O Erosion Rate é um projeto independente; não é afiliado à DNV nem à API, nem endossado por elas.
 
@@ -97,11 +94,12 @@ com a seção e o número da equação na norma, o módulo do código que o calc
 à erosão, os materiais e os agentes, o fator de geometria, o escoamento, a areia, a faixa de aplicação, os modelos dos
 componentes (DNV-RP-O501, 4.5 a 4.12), a areia aceitável e a gestão de areia, a abertura mínima de choke e o
 diagnóstico de falha dele e os parâmetros de erosão por ensaio; e os métodos
-que não vêm da norma: a rota, o riser flexível, a cadeia das análises, os gráficos de caso, os desenhos e a vista 3D.
-A Seção 20 compara o programa com os casos de validação da norma, e a Seção 22 diz o que o programa não faz.
+que não vêm da norma: a rota, o riser flexível, a cadeia das análises, os gráficos de caso, os desenhos, a vista 3D e a
+preparação do CFD. A Seção 20 compara o programa com os casos de validação da norma, e a Seção 22 diz o que o programa não
+faz.
 
-O manual não descreve o uso da tela (é o manual do usuário) nem a erosão por CFD (DNV-RP-O501, Apêndice C), que vem
-com a fase CFD.
+O manual não descreve o uso da tela (é o manual do usuário). Da erosão por CFD (DNV-RP-O501, Apêndice C), ele descreve o que
+já existe, a escolha do ponto e o corte da geometria (Seção 23); o resto vem com as próximas etapas.
 
 ## 2 Referências normativas
 
@@ -128,7 +126,7 @@ Para os fins deste manual, aplicam-se os termos e as definições a seguir.
 **3.1.3 análise**: um cálculo guardado no projeto, com o tipo, o nome, as entradas e as dependências (Seção 17).
 
 **3.1.4 base**: a análise de erosão de que uma rota, um riser, uma vazão de areia pela sonda ou uma gestão de areia
-dependem.
+dependem; numa preparação do CFD, a rota, o riser ou a análise de erosão de que ela depende (Seção 23).
 
 **3.1.5 aviso**: a mensagem de um valor fora da faixa de aplicação da norma; a conta segue.
 
@@ -943,12 +941,16 @@ mindmap
     tipo erosao`"]
       rota["`**Rota**
       tipo rota`"]
+        cfdrota["`**Preparação do CFD**
+        tipo cfd`"]
       gestao["`**Gestão de areia**
       tipo gestao_areia`"]
     flexivel["`**Erosão de duto flexível** (base)
     tipo erosao`"]
       riser["`**Riser flexível**
       tipo riser`"]
+        cfdriser["`**Preparação do CFD**
+        tipo cfd`"]
     sonda["`**Erosão de sonda** (base)
     tipo erosao`"]
       inversa["`**Vazão de areia pela sonda**
@@ -968,7 +970,9 @@ Figura 2 — Cadeia das análises do projeto
 
 Cada cálculo é uma análise (`core/analises.py`): o identificador, o tipo, o nome, as entradas como o usuário as deixou
 e as dependências. Um registro de tipos diz como validar as entradas e como calcular. O resultado não vai ao arquivo:
-abrir um projeto não recalcula. Um tipo com base (a rota, o riser, a vazão de areia pela sonda, a gestão de areia) só
+abrir um projeto não recalcula. A preparação do CFD aceita três tipos de base: uma rota, um riser ou a análise de erosão de um
+componente (menos a galeria de choke). Um tipo com base (a rota, o riser, a vazão de areia pela sonda, a gestão de areia e a
+preparação do CFD) só
 calcula com a base **calculada**; «Recalcular» calcula antes as de cima que faltam. A gestão de areia aceita como base
 uma análise de erosão de qualquer componente menos a sonda. Uma análise de erosão só depende de outra num caso: o material
 do usuário com o $K$ e o $n$ de uma análise de ensaio (`ensaio_do_material`). O arquivo guarda a ligação, e não os dois
@@ -1238,11 +1242,143 @@ com o produto exato do $C_{unit}$, e não com o arredondado (ver 20.3).
 - Não considera corrosão combinada, erosão por gotas, cavitação nem a corrosão acelerada pelo escoamento (a norma
   trata só a erosão pura, DNV-RP-O501, 4.2).
 - Não muda a geometria com a erosão: a vida usa a geometria inicial o tempo todo.
-- Não calcula a erosão em detalhe (CFD, DNV-RP-O501, Apêndice C): esse capítulo vem com a fase CFD.
+- Não calcula ainda a erosão em detalhe (CFD, DNV-RP-O501, Apêndice C): o programa escolhe o ponto e corta a geometria
+  (Seção 23); a malha, o escoamento, a areia e a erosão vêm nas próximas etapas.
 - Não confere os números de um material do usuário (Seção 7) contra uma medição: não sabe o ângulo nem a areia do ensaio de
   onde vieram, e avisa em vez de corrigir.
 - Não calcula o nível de risco (ver 10.2) nem a probabilidade de uma causa de falha de choke (ver 13.2): os dois dependem
   de dados que a norma não dá.
+
+## 23 Preparação do CFD
+
+Referência: DNV-RP-O501, Apêndice C; D-2026-12-22-3 (a confirmar pelo dono).
+
+A conta de erosão em detalhe, pela dinâmica dos fluidos computacional (CFD), vem em etapas. Esta seção é a da primeira: da
+análise base calculada (uma rota, um riser ou um componente) ao pedaço de geometria que se vai simular. Ela não tem física
+nova da erosão, não simula e não usa outro programa. O estado do escoamento é o da base, um só: $U_p$, $\rho_m$ e $\mu_m$ da
+mistura no tubo de diâmetro $D$. A galeria de choke não serve de base, porque a análise não tem as medidas da gaiola. Código:
+`core/cfd/dominio.py`, que chama os outros módulos de `core/cfd/`.
+
+### 23.1 Pontos quentes
+
+Código: `core/cfd/alvo.py`.
+
+**A ordem** é a da perda anual $E_{L,y}$ da base, da maior para a menor; no empate, ou sem carga de areia, a da relativa
+$E_{L,m}$; depois, a do escoamento. Uma rota põe na ordem todos os componentes e todos os trechos retos. Um riser calculado
+com o raio do perfil (ver 16.3) põe todos os pontos de raio finito, cada um com o raio dele. Com o MBR de projeto a conta é uma
+só para a linha inteira, e a ordem é a do raio do perfil, do menor para o maior. O alvo é o primeiro da ordem, ou o que o
+usuário escolher; um alvo escolhido que a base não tem mais é recusado.
+
+**O lugar esperado do impacto** sai da geometria do modelo do componente. Na curva e no flexível, com $R_c$ o raio da linha de
+centro em metros, $\delta$ a deflexão e $\alpha$ o ângulo da Eq. (12.9), ele está na parede de fora, a este comprimento da linha
+de centro contado do começo da curva:
+
+$$s_{imp} = R_c\,\min(\alpha,\ \delta). \tag{23.1}$$
+
+Com $\delta < \alpha$, a partícula que segue reta passa da curva e bate no tubo depois dela: o lugar fica no fim da curva, com o
+aviso `aviso.cfd.alem_da_curva`. No tê cego, é o fundo, na direção do tronco; na redução, o cone, em volta; na solda e na
+sonda, o ponto delas; no trecho reto, a parede em volta; num ponto de riser, a parede de fora, no próprio ponto.
+
+**A região do alvo** é a do componente: o arco da curva, a boca do tê, o cone; a solda e a sonda são um ponto da linha. O trecho
+reto não tem um lugar pior que o outro: o alvo são 10 diâmetros no meio dele. Num ponto de riser, é o arco debaixo da maior corda
+reta que cabe no furo, o trecho em que uma partícula vinda reta ainda pode bater na parede de fora:
+
+$$L_{alvo} = 2R_c\,\theta,\qquad \cos\theta = \frac{R_c - D/2}{R_c + D/2},\qquad
+\theta = \operatorname{atan2}\!\big(\sqrt{2R_c D},\ R_c - D/2\big), \tag{23.2}$$
+
+a corda que toca a parede de dentro e encontra a de fora a $\theta$ de cada lado. A segunda forma do $\theta$ não perde algarismos
+com $R_c \gg D$. Exige $R_c > D/2$. O usuário pode dar outro comprimento nos dois últimos casos.
+
+### 23.2 Linha de centro
+
+Código: `core/cfd/linha_centro.py`, `tracado.py`, `biarcos.py`.
+
+A linha de centro é feita de peças exatas pelo comprimento de arco: a reta, o arco de círculo e o trecho de catenária da
+Eq. (16.6). Nenhuma é amostrada: só a tela toma pontos delas. O $s$ das emendas é a soma compensada de 16.1.
+
+- **A rota**: cada curva é o arco tangente aos dois trechos, que começa e acaba a $R\,D\tan(\delta/2)$ do nó (ver 19.3). O
+  desenho 3D da rota mostra como canto uma curva que não cabe; aqui ela é recusada (`erro.cfd.nao_cabe`): aquela linha não se
+  constrói.
+- **O tê cego** é um canto da linha: o tronco e o ramal, do mesmo diâmetro, se cruzam no nó. A boca do ramal se abre no tronco à
+  distância $b_1$ antes do nó e acaba a $b_2$ depois dele, no começo da perna cega; o ramal volta a ser um tubo inteiro à maior
+  das duas:
+  $$b_1 = \frac{D}{2}\tan\frac{\delta}{2},\qquad b_2 = \frac{D}{2}\cot\frac{\delta}{2}. \tag{23.3}$$
+  Com $\delta = 90°$, as duas valem $D/2$.
+- **A redução** é o cone de $D_1$ a $D_2$, com o ângulo $\alpha$ da parede, no prolongamento do último trecho:
+  $$L_{cone} = \frac{D_1 - D_2}{2\tan\alpha}. \tag{23.4}$$
+  Com $\alpha = 90°$ não há comprimento: recusada (`erro.cfd.reducao_brusca`).
+- **O riser pela catenária** é a própria catenária. **O riser por pontos** passa por todos eles com a direção contínua: em cada
+  ponto interno, a tangente é a do círculo pelos três pontos vizinhos, o mesmo de que sai o raio da Eq. (16.1). Com
+  $v_1 = P_i - P_{i-1}$ e $v_2 = P_{i+1} - P_i$,
+  $$t_i \propto \lVert v_2\rVert\,\frac{v_1}{\lVert v_1\rVert} + \lVert v_1\rVert\,\frac{v_2}{\lVert v_2\rVert}. \tag{23.5}$$
+  Nas duas pontas, a tangente é a do círculo do vizinho. Entre dois pontos seguidos vão dois arcos de círculo com a tangente comum
+  na emenda (o biarco). Com $v = P_2 - P_1$, $t = t_1 + t_2$ e as tangentes dos dois arcos de comprimento igual $d$,
+  $$d = \frac{\lVert v\rVert^2}{v\cdot t + \sqrt{(v\cdot t)^2 + \lVert t_1 - t_2\rVert^2\,\lVert v\rVert^2}}, \tag{23.6}$$
+  e cada arco, que vira o ângulo $\varepsilon$, tem o raio $d/\tan(\varepsilon/2)$. Pontos sobre um círculo devolvem o círculo, e
+  pontos numa reta, a reta, com qualquer espaçamento. Onde o raio muda de um ponto ao outro, o raio dos arcos fica em volta do raio
+  da conta, não igual a ele: a análise mostra os dois.
+
+### 23.3 Comprimentos
+
+Código: `core/cfd/comprimentos.py`.
+
+**A montante** do alvo, o mínimo é o maior de dois termos: a distância de reciclagem $L_{rec}$ e a distância $L_p$ em que a areia
+alcança o escoamento.
+
+A reciclagem: a entrada da simulação copia o perfil de um plano $L_{rec}$ adiante, com a vazão do caso imposta, até ele não mudar
+mais. O valor inicial é $5\,D$. **Nenhuma fonte publicada fixa esse número**: é uma escolha deste programa, à vista e editável.
+
+A areia: seja $w$ a diferença entre a velocidade do escoamento e a da partícula, e $Re_p = \rho_m w\,d_p/\mu_m$. Com o arrasto de
+Schiller e Naumann [4] até $Re_p = 1000$,
+
+$$\frac{dw}{dt} = -\frac{w}{\tau}\big(1 + 0.15\,Re_p^{\,0.687}\big),\qquad \tau = \frac{\rho_p\,d_p^2}{18\,\mu_m}. \tag{23.7}$$
+
+O tempo $t$ em que $w$ cai do valor inicial $w_0$ a $w_0\,e^{-N}$ tem forma fechada. Com $m = 0.687$ e $B = 0.15\,Re_{p,0}^{\,m}$,
+
+$$t = \tau\left[N + \frac{1}{m}\ln\frac{1 + B\,e^{-Nm}}{1 + B}\right]. \tag{23.8}$$
+
+Acima de $Re_p = 1000$ o coeficiente de arrasto é 0.44, constante, e
+
+$$\frac{dw}{dt} = -k\,w^2,\qquad k = \frac{3}{4}\,\frac{\rho_m}{\rho_p}\,\frac{0.44}{d_p},\qquad
+t = \frac{1}{k}\left(\frac{1}{w_{final}} - \frac{1}{w_0}\right), \tag{23.9}$$
+
+até $Re_p = 1000$, onde a Eq. (23.8) continua com o que falta de $N$. O pior caso é a partícula solta parada, $w_0 = U_p$:
+
+$$L_p = U_p\,t,\qquad L_{montante} = \max(L_{rec},\ L_p). \tag{23.10}$$
+
+$L_p$ é um teto: a partícula, mais lenta que o escoamento o tempo todo, anda menos que isso. O $N$ inicial é 5 ($e^{-5} =
+0.67\,\%$). O programa tem um fluido só, a mistura, na conta da erosão e aqui.
+
+**A jusante**, o mínimo são $10\,D$ depois do último componente. É a ordem da distância que o perfil depois de uma curva de 90° leva
+para voltar a ser simétrico (os $10\,D$ medidos por Sudo e outros, citados em [6]). É um ponto de partida: quem decide é a
+conferência de que não há refluxo na saída, depois da simulação.
+
+**Só para comparar**, o comprimento de entrada de um escoamento turbulento sem reciclagem, de Bhatti e Shah [5]:
+
+$$L_h = 1.359\,D\,Re_D^{1/4}. \tag{23.11}$$
+
+Ele não decide o corte: mede se um componente deixado de fora está perto demais da entrada. Abaixo de $Re_D = 4000$ ele não vale, e
+o aviso `aviso.cfd.re_baixo` diz isso. Um comprimento que o usuário dá vale como foi dado; menor que o mínimo, com aviso.
+
+### 23.4 Corte
+
+Código: `core/cfd/recorte.py`.
+
+O corte começa $L_{montante}$ antes do alvo, acaba $L_{jusante}$ depois dele e se alonga até valer tudo isto; ele nunca se
+encurta:
+
+1. nenhum componente fica cortado no meio;
+2. entre a entrada e o primeiro componente há pelo menos $L_{rec}$ de tubo reto: um componente entre a entrada e o plano que ela copia
+   entraria na cópia;
+3. entre o fim do último componente e a saída há pelo menos $L_{jusante}$.
+
+Alongar pode trazer mais um componente para dentro, e a conferência recomeça com ele. Onde a linha acaba antes, o corte segue com tubo
+reto do mesmo diâmetro, na direção da ponta, com aviso. O riser é curvo o tempo todo: a entrada ganha $L_{rec}$ de tubo reto tangente a
+ele, e o comprimento a montante pedido continua inteiro na curva real. O componente a montante mais perto que ficou de fora sai com a
+distância dele à entrada; a menos de $L_h$, vai com o aviso `aviso.cfd.fora_perto`, que diz o comprimento que o traz para dentro.
+
+**O que a análise não tem**, e que a malha vai pedir: o comprimento da perna cega do tê, a largura e a altura do cordão de solda e a
+forma da sonda.
 
 ## Anexo A (informativo) Matriz de rastreio
 
@@ -1382,6 +1518,16 @@ Tabela A.3 — Os métodos que não vêm da norma: a função e a régua
 | material do usuário com o ensaio | `core.analises.ensaio_do_material` | `tests/unit/test_material_usuario.py::test_as_analises_de_baixo_usam_o_material_do_ensaio` |
 | curva contra a edição de 2007 | `core.dnv.executor.calcular` | `tests/unit/test_edicao_2007.py::test_na_curva_so_a_f_alfa_mudou` |
 | base das equações sem K | `core.dnv.base_empirica.avisos` | `tests/unit/test_base_empirica.py::test_um_material_que_nao_e_aco_nao_muda_o_numero_e_o_aviso_o_diz` |
+| ordem dos pontos quentes | `core.cfd.alvo.registrar` | `tests/unit/test_cfd_dominio.py::test_o_registro_da_rota_tem_todos_os_componentes_em_ordem` |
+| lugar esperado do impacto | `core.cfd.alvo.registrar` | `tests/unit/test_cfd_dominio.py::test_o_lugar_do_impacto_na_curva_e_no_te` |
+| maior corda reta no furo | `core.cfd.alvo.corda_reta` | `tests/unit/test_cfd_dominio.py::test_a_maior_corda_reta_no_furo` |
+| linha de centro da rota | `core.cfd.tracado.da_rota` | `tests/unit/test_cfd_linha_centro.py::test_a_curva_da_rota_e_o_arco_tangente` |
+| boca do tê | `core.cfd.tracado.boca_do_te` | `tests/unit/test_cfd_linha_centro.py::test_a_boca_do_te_em_qualquer_angulo` |
+| riser na catenária exata | `core.cfd.tracado.do_riser` | `tests/unit/test_cfd_linha_centro.py::test_o_riser_na_catenaria_exata_nos_dois_sentidos` |
+| riser por pontos (biarcos) | `core.cfd.biarcos.pelos_pontos` | `tests/unit/test_cfd_linha_centro.py::test_a_linha_passa_pelos_pontos_sem_quebrar` |
+| tempo para a areia alcançar o escoamento | `core.cfd.comprimentos.tempo_relaxacao` | `tests/unit/test_cfd_comprimentos.py::test_o_tempo_de_relaxacao_contra_a_integracao` |
+| comprimentos a montante e a jusante | `core.cfd.comprimentos.calcular` | `tests/unit/test_cfd_comprimentos.py::test_o_gas_a_mao` |
+| corte sem componente pela metade | `core.cfd.recorte.recortar` | `tests/unit/test_cfd_dominio.py::test_o_corte_nunca_passa_no_meio_de_um_componente` |
 
 ## Bibliografia
 
@@ -1392,3 +1538,12 @@ Angewandte Mathematik und Mechanik*, 54(1), 39–51.
 
 [3] DNV RP O501, *Erosive wear in piping systems*. Det Norske Veritas, revisão 4.2, novembro de 2007. (Edição anterior à
 da Seção 2; documento licenciado; não distribuído aqui.)
+
+[4] Schiller, L.; Naumann, A. (1933). Über die grundlegenden Berechnungen bei der Schwerkraftaufbereitung. *Zeitschrift
+des Vereines Deutscher Ingenieure*, 77, 318–320.
+
+[5] Bhatti, M. S.; Shah, R. K. (1987). Turbulent and transition flow convective heat transfer in ducts. Em: Kakaç, S.;
+Shah, R. K.; Aung, W. (ed.), *Handbook of Single-Phase Convective Heat Transfer*, capítulo 4. Wiley.
+
+[6] Bilde, K. G.; Sørensen, K.; Hærvig, J. (2023). Decay of secondary motion downstream bends in turbulent pipe flows.
+*Physics of Fluids*, 35(1), 015102.
