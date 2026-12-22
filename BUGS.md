@@ -1497,3 +1497,45 @@ prova da F(α) de 2007: os dois números juntos saem em 11 casos com ela e em 3 
   `test_o_aviso_do_angulo_onde_o_material_conta`; os lados dos dois avisos do quartzo trocados →
   `test_um_agente_que_nao_erode_como_o_quartzo`; o material fora do Properties →
   `test_o_material_e_o_agente_a_vista_onde_a_equacao_nao_os_usa`.
+
+## §39 — 2026-12-22 — a segunda verificação: o aviso que prometia o lado e não o dizia, e a causa da E-4 dita como provada
+
+O dono confirmou as cinco leituras da D-2026-12-22-1 e pediu: «FEITO, VERIFICAR RESPOSTAS NOVAMNETE». A decisão:
+D-2026-12-22-2. As medições: `arquivos/261222_segunda_verificacao_programa.py` (o lado do erro e a matriz das faixas),
+`261222_segunda_verificacao_e4.py` e `261222_segunda_verificacao_e4b.py` (as explicações da E-4), cada uma com o `.txt`.
+
+| leitura | o veredito | o que se mediu |
+|---|---|---|
+| 1 | ajustada | com outro material o aviso dizia «o número continua o do aço» e parava: o lado só saía com outro agente |
+| 2 | se sustenta | a Tabela 5-2 fala de aço em todas as linhas; o cavaco e os outros agentes recusados sobre os 16 que não são aço |
+| 3 | se sustenta | F(90°) = 0.6 (Eq. 3.3) e F(30°) = 1/3 (Eq. 3.4), refeitas |
+| 4 | se sustenta | os 12 parâmetros da Tabela 4-1 × os nove componentes: todo parâmetro do modelo avisa; outras duas curvas, não |
+| 5 | ajustada | um raio de 4.50 a 4.515 D com a F(α) de hoje dá os mesmos 11 casos da E-4 que a de 2007 com 5 D |
+
+**Os defeitos, e a causa**
+
+1. **O lado do erro** (`core/dnv/base_empirica.py`): a leitura e os manuais diziam que o aviso conta para que lado o número
+   erra; o texto `aviso.equacao_de_aco` só dizia de que ele é. A 15 m/s, K·U^n/ρ_t contra o aço carbono: PRFV/epóxi 9.75×,
+   PRFV/éster vinílico 19.5×, PEAD 26.7×, alumínio 3.72×. O número do tubo reto fica do lado INSEGURO nos quatro. O conserto:
+   o lado pela Eq. 3.1 num dúctil da biblioteca, contra o maior e o menor dos quatro aços (o PRFV/epóxi cruza os aços entre
+   1.42 e 1.54 m/s); «o programa não diz» num frágil (a F(α) dele é outra) e no material do usuário (a conta não lê os
+   números dele). O aviso do agente diz agora «num tubo de aço».
+2. **As curvas contra a velocidade** (`core/dnv/gestao_areia.py`, `core/dnv/sonda_inversa.py`): vão até o dobro da velocidade
+   da base, e um gás a 120 m/s passava dos 200 m/s da Tabela 4-1 em 20 dos 101 pontos sem uma palavra. O conserto: cada
+   ponto leva a marca (`escala_escoamento.ponto`), conferida com a areia que ELE mostra; a nota é a da sensibilidade. A lista
+   dos avisos de faixa mora agora em `core/dnv/limites.py`.
+3. **A causa da E-4** (`tests/unit/test_edicao_2007.py`): a régua deixava o D, a velocidade, a densidade e a viscosidade no
+   arredondamento deles e prendia o R em 5 exato, sem o dizer. O R é o mesmo nos doze casos: a troca da F(α) é um fator só,
+   1.0799, e todo fator entre 1.066 e 1.0805 dá os mesmos 11 casos. Provadas e descartadas: F(α) = 1 (1.167), ρ_t 7850 e
+   8000, d_p de 245 a 270 µm, D de 25.0 a 26.2 mm, o ângulo arredondado a 18°. Fica o R de 4.50 a 4.515.
+
+- **O que NÃO mudou**: número nenhum (a referência da catraca é idêntica). Um agente da Tabela 5-2 sobre um material da
+  biblioteca que não é aço já era recusado no tubo reto: agora há uma régua que o diz.
+- **As réguas**: em `test_base_empirica.py`, o lado contra a conta de uma CURVA com o mesmo material, a gestão de areia e a
+  conclusão de cada aviso nas três línguas; em `test_gestao_areia.py`, `test_sonda_inversa.py` e `test_janela_analises.py`,
+  os pontos fora de uma faixa; em `test_edicao_2007.py`, o raio.
+- **As iscas** (`arquivos/vigia/isca3`), UMA vez, desfeitas por cópia com o `sha256` conferido; 14 quedas: os lados trocados
+  → `test_o_lado_do_erro_de_um_material_ductil`, `test_um_material_que_nao_e_aco…`, a da rota, a da gestão e a da tela; a
+  areia da base no lugar da do ponto → `test_os_pontos_da_curva_fora_de_uma_faixa`, nas duas análises; a nota calada nos dois
+  gráficos → `test_o_grafico_diz_os_pontos_fora_de_uma_faixa`; uma palavra trocada no texto em português →
+  `test_a_conclusao_de_cada_aviso_nas_tres_linguas`; o R preso em 5 → `test_a_f_alfa_de_2007_e_a_causa_mais_provavel…`.

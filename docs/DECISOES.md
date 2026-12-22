@@ -1031,8 +1031,9 @@
   01:06 UTC, com o RESULTADO anexo).
 - **A decisão**: nenhuma conta muda (a referência da catraca é idêntica). O programa passa a dizer onde o número não é o do
   material ou o do agente escolhido, e a recusar uma conta que a norma não apoia.
-- **As leituras do programa — W5, a confirmar** (a Parte F do roteiro
-  `docs/sessions/ROTEIRO_VALIDACAO_UI_2026-12-22_verificacao.md`):
+- **As leituras do programa — CONFIRMADAS pelo dono** (a Parte F de
+  `docs/sessions/ROTEIRO_VALIDACAO_UI_2026-12-22_verificacao_RESULTADO.md`) e verificadas de novo a pedido dele: a 2, a 3 e
+  a 4 se sustentam; a 1 e a 5 AJUSTADAS na D-2026-12-22-2:
   1. **O tubo reto e o lado a jusante da solda** (ajusta a leitura 5 da D-2026-12-21-7). As Eq. 4.21, 4.22 e 4.27 são de um
      tubo de aço (4.5 e 4.6) com areia de quartzo (4.2), e não têm K. Com outro material ou outro agente o número não muda, e
      antes a tela se calava, com o material escondido. Agora o material fica à vista em todo componente, e um aviso diz que o
@@ -1054,3 +1055,31 @@
   do agente escolhido; dar como provada a causa do caso 10 ou a da E-5.
 - **Muda**: as cinco leituras citadas; nenhum débito nasce nem fecha. A linha do K continua nos Resultados do tubo reto com um
   material da biblioteca, como antes (tirá-la mudaria a referência da catraca): o aviso diz que a equação não o usa.
+
+## D-2026-12-22-2 — a segunda verificação: três das cinco respostas se sustentam, duas ajustadas
+
+- **O contexto**: o dono confirmou as cinco leituras da D-2026-12-22-1 e pediu que elas fossem verificadas de novo. Cada uma
+  foi posta à prova contra a norma, o código e contas novas (BUGS.md §39).
+- **A palavra do dono** (na letra): «FEITO, VERIFICAR RESPOSTAS NOVAMNETE» (2026-12-22 01:44 UTC, com o RESULTADO anexo).
+- **A decisão**: nenhuma conta muda (a referência da catraca é idêntica). O programa passa a cumprir o que a leitura 1 dizia,
+  e a causa da E-4 deixa de ser dita como provada.
+- **As leituras do programa — W5, a confirmar** (a Parte F do roteiro
+  `docs/sessions/ROTEIRO_VALIDACAO_UI_2026-12-22_segunda.md`):
+  1. **O lado do erro** (ajusta a leitura 1 da D-2026-12-22-1). Ela dizia que o aviso conta para que lado o número erra, e com
+     outro MATERIAL ele não contava. Com um material dúctil da biblioteca o lado se sabe: com o mesmo impacto, a perda de
+     espessura é proporcional a K·U_p^n/ρ_t (Eq. 3.1), comparada com a dos quatro aços na velocidade da conta. Um PRFV/epóxi a
+     15 m/s perde 9.75 vezes o que perde o aço carbono: o número mostrado fica do lado INSEGURO. O aviso diz o lado, sem o
+     fator. Com um material frágil, ou com o do usuário, o aviso diz que o lado não se sabe. O do agente vale num tubo de aço.
+  2. **As faixas nas outras curvas** (estende a leitura 4 da D-2026-12-22-1). As curvas contra a velocidade da gestão de areia
+     e da sonda vão até o dobro da base e também passavam da faixa caladas: agora dizem quantos pontos são. A concentração
+     conferida em cada ponto é a da areia que o ponto mostra, não a da base.
+  3. **A causa da E-4** (ajusta a leitura 5 da D-2026-12-22-1). A F(α) de 2007 é a causa MAIS PROVÁVEL, e não a provada. O raio
+     é um só na tabela, e a troca da F(α) é ali um fator constante, 1.0799. Com a F(α) de hoje, um raio de 4.50 a 4.515
+     diâmetros, que também se imprime «5», dá os mesmos 11 casos. A de 2007 os dá com o raio nominal, sem coincidência
+     nenhuma; o caso 10 não sai com nenhuma das duas.
+- **As que se sustentam**: a 2 (o cavaco metálico só sobre aço: a Tabela 5-2 inteira fala de aço), a 3 (F(90°) = 0.6 num
+  dúctil e F(30°) = 1/3 num frágil, refeitas) e a 4 (cada parâmetro da Tabela 4-1 que a conta usa, fora da faixa, em cada um
+  dos nove componentes: todos avisam).
+- **O que PROÍBE**: um fator de correção no aviso ou na conta destas equações; dizer o lado onde a norma não o dá; escrever que
+  a E-4 «saiu» da edição de 2007 como fato provado.
+- **Muda**: as leituras 1, 4 e 5 da D-2026-12-22-1. Nenhum débito nasce nem fecha.

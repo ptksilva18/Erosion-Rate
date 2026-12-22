@@ -4,6 +4,11 @@
 > números ficam nas sessões (`docs/sessions/`).
 
 ## 2026-12-22
+- A segunda verificação das leituras (D-2026-12-22-2, BUGS.md §39). No tubo reto e no lado a jusante da solda, o aviso de um
+  material dúctil que não é aço diz também para que lado o número erra (um PRFV ou um PEAD perde mais que o aço); com um
+  material frágil ou do usuário, diz que o lado não se sabe. As curvas contra a velocidade da gestão de areia e da sonda dizem
+  quantos pontos estão fora de uma faixa. A F(α) de 2007 passa a ser a causa mais provável da Tabela E-4, e não a provada.
+  Nenhum número calculado mudou (MODEL_VERSION 2).
 - A verificação das leituras do material do usuário e da edição de 2007 (D-2026-12-22-1, BUGS.md §38). O tubo reto e o lado a
   jusante da solda avisam quando o material não é aço ou o agente não erode como o quartzo: a equação deles é de um tubo de
   aço com quartzo, e o número não muda. O cavaco metálico é recusado sobre um material da biblioteca que não é aço. O aviso

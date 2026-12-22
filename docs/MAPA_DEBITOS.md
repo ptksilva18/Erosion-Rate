@@ -8,7 +8,11 @@
 
 ## O placar
 
-2026-12-22 (a verificação das dez respostas, BUGS.md §38, D-2026-12-22-1) ·
+2026-12-22 (a segunda verificação, BUGS.md §39, D-2026-12-22-2) ·
+`abertos = 2 (A:0 B:0 C:0 D:0 E:0 F:2) | fechados = 26 | sem data de medição = 0` — 2 + 0 nascidos − 0 fechados = 2 (os
+três defeitos da §39 nasceram e fecharam na sessão).
+
+Antes: 2026-12-22 (a verificação das dez respostas, BUGS.md §38, D-2026-12-22-1) ·
 `abertos = 2 (A:0 B:0 C:0 D:0 E:0 F:2) | fechados = 26 | sem data de medição = 0` — 2 + 0 nascidos − 0 fechados = 2 (os cinco
 defeitos da §38 nasceram e fecharam na sessão; o caso 10 da E-4 fica sem causa determinada, e a norma não dá mais nada).
 

@@ -102,3 +102,8 @@
   aviso diz de que é o número e para que lado ele erra.
 - 2026-12-22 · a §37 dizia provada uma causa que era só UMA das explicações (o caso 10). · Antes de escrever «a causa»,
   procurar outra que dê os mesmos números impressos; se houver, escrever «não se determina».
+- 2026-12-22 · a leitura e os manuais diziam que o aviso conta para que lado o número erra, e o texto dele não contava
+  (BUGS.md §39); a régua conferia a chave do aviso, e não a conclusão. · O que uma leitura promete confere-se contra o TEXTO
+  da tela, nas três línguas; e o lado, contra uma conta que use o dado que falta.
+- 2026-12-22 · uma régua de alcance deixava quatro entradas no arredondamento e prendia a quinta (o R) no valor exato, sem o
+  dizer (BUGS.md §39). · Toda entrada impressa entra na caixa do arredondamento; a que fica fora declara-se no texto.

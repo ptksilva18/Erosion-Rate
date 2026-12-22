@@ -155,4 +155,9 @@ pedido do dono (D-2026-12-22-1, BUGS.md §38), sem mudar conta nenhuma: os aviso
 equações são de tubo de aço com quartzo (`core/dnv/base_empirica.py`), o cavaco metálico só sobre aço ou sobre o material do
 usuário, o ângulo do K também num frágil, a ρ_p conferida em todo componente, e a causa dita por tabela (a E-4 sai da F(α)
 de 2007, com o caso 10 sem causa determinada; a E-5 é um indício); os manuais na edição 5 (pt) e 4 (en)
-(`docs/handoffs/HANDOFF_2026-12-22_verificacao.md`, o mais recente).
+(`docs/handoffs/HANDOFF_2026-12-22_verificacao.md`; o roteiro todo OK, as 5 leituras confirmadas e a suíte do Windows com
+927 passed + 2 skipped); por cima, a segunda verificação a pedido do dono (D-2026-12-22-2, BUGS.md §39), sem mudar conta
+nenhuma: o aviso do tubo reto diz para que lado o número do aço erra com um material dúctil da biblioteca (K·U_p^n/ρ_t
+contra os quatro aços) e diz que não o sabe com um frágil ou o do usuário; as curvas contra a velocidade da gestão de areia
+e da sonda contam os pontos fora de uma faixa (`limites.fora_de_faixa`, `escala_escoamento.ponto`); e a F(α) de 2007 é a
+causa mais provável da E-4, não a provada (`docs/handoffs/HANDOFF_2026-12-22_segunda.md`, o mais recente).
