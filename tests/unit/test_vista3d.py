@@ -9,11 +9,13 @@ from __future__ import annotations
 import math
 from pathlib import Path
 
+import numpy as np
 import pytest
 from PyQt6.QtCore import QEvent, QPointF, Qt
 from PyQt6.QtGui import QKeyEvent, QMouseEvent, QVector3D
 from PyQt6.QtWidgets import QApplication, QWidget
 
+from core.cfd.cena_malha import cena_malha
 from core.dnv import riser as riser_dnv
 from core.dnv import rota as rota_dnv
 from core.dnv.caso import Caso
@@ -26,6 +28,7 @@ from gui.desenhos.vista_modelo import MINIMO_VISTA, VistaModelo
 from gui.vista3d import vista3d as v3
 from gui.widgets import celulas
 from idiomas import Tradutor
+from tests.malha_casos import caso
 from tests.unit.test_janela_rota import BASE, NOS, _abrir_rota, _nova_erosao
 
 
@@ -222,6 +225,26 @@ def test_dados_marcas_e_textos(qapp):
     assert [tuple(p) for p in dados.eixos] == [origem, (origem[0] + comprimento, origem[1], origem[2]), origem,
                                                (origem[0], origem[1] + comprimento, origem[2]), origem,
                                                (origem[0], origem[1], origem[2] + comprimento)]
+
+
+def test_dados_da_malha_do_cfd(qapp):
+    """As faces e as linhas da malha vão ao OpenGL com os pontos dela; as do alvo na cor dele, e o ajuste mostra o alvo."""
+    res = caso("te")
+    cena = cena_malha(res)
+    alvo = "#f0b429"
+    dados = v3.dados(cena, {res.alvo.item: alvo}, Tradutor("en", 3))
+    assert len(dados.faces) == 0 and len(dados.grade_triangulos) == len(dados.grade_cores) == sum(len(g.faces) for g in cena.grades)
+    assert len(dados.grade_linhas) == 2 * sum(len(g.arestas) for g in cena.grades)
+    inicio = 0
+    for grade in cena.grades:
+        fim = inicio + len(grade.faces)
+        assert np.array_equal(dados.grade_triangulos[inicio:fim], grade.vertices[grade.faces])
+        assert {tuple(c) for c in dados.grade_cores[inicio:fim].tolist()} == {v3.rgba(v3.COR_GRADE if grade.item is None else alvo)}
+        inicio = fim
+    assert (dados.centro, dados.raio) == cena.foco
+    # sem malha, as três listas chegam vazias, com a forma certa
+    sem = v3.dados(cena3d.cena_rota(rg.validar({"linha": "producao", "nos": NOS}), 0.15, 0.05), {}, Tradutor("en", 3))
+    assert (sem.grade_triangulos.shape, sem.grade_cores.shape, sem.grade_linhas.shape) == ((0, 3, 3), (0, 4), (0, 3))
 
 
 def test_distancia_ajustada_a_mao():

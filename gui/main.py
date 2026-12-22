@@ -11,7 +11,7 @@ O leiaute (docs/ARQUITETURA.md, «A janela principal»):
   avisos, a cadeia) com os botões Edit inputs… e Recalculate (gui/widgets/propriedades.py);
   embaixo, o dock «Messages»: UMA lista com o registro, os avisos e os erros, cada linha com a hora, a gravidade e a
   análise de origem; filtra, copia, exporta; clicar numa linha seleciona a análise (gui/widgets/mensagens.py);
-  a barra de estado (o projeto, as unidades, o estado).
+  a barra de estado (o projeto, as unidades, o estado; enquanto uma malha do CFD é gerada, o passo dela e o botão Stop).
 Os docks movem-se, empilham-se e fecham-se; a geometria grava-se ao sair e volta ao abrir. Sem
 geometria gravada, a janela nasce em 85 % da área útil, centrada. O mínimo cabe na menor área útil
 prevista (1366 × 728 a 125 %).
@@ -78,6 +78,7 @@ from gui.dialogs.riser import linhas_situacao as linhas_situacao_riser
 from gui.dialogs.rota import JanelaRota, linhas_situacao
 from gui.dialogs.exemplo import JanelaExemplo
 from gui.graficos.painel import PainelGraficos
+from gui.tipos.malha_cfd import MalhaCFD
 from gui.tipos.principal import AnalisesPorDefinicao
 from gui.tipos.registro import DEFINICOES
 from gui.widgets import campos_erosao as ce
@@ -184,9 +185,10 @@ class PainelResultados(QWidget):
         self.tabela.setColumnWidth(0, largura_coluna(self.tabela, 0))
 
 
-class MainWindow(AnalisesPorDefinicao, QMainWindow):
+class MainWindow(AnalisesPorDefinicao, MalhaCFD, QMainWindow):
     """A janela principal. As análises de gui/tipos/ (o ensaio de material, a areia pela sonda, a gestão de areia, o
-    diagnóstico de choke) entram pela classe de mistura AnalisesPorDefinicao (gui/tipos/principal.py)."""
+    diagnóstico de choke, a preparação do CFD) entram pela classe de mistura AnalisesPorDefinicao (gui/tipos/principal.py);
+    a malha do CFD, que um programa de fora gera em segundo plano, pela MalhaCFD (gui/tipos/malha_cfd.py)."""
 
     def __init__(self, configuracoes: QSettings | None = None) -> None:
         super().__init__()
@@ -243,6 +245,7 @@ class MainWindow(AnalisesPorDefinicao, QMainWindow):
         self.dock_mensagens = self._dock("dock_messages", self.mensagens, Qt.DockWidgetArea.BottomDockWidgetArea)
         # os menus, a barra de ferramentas e a barra de estado
         self._menus()
+        self._criar_malha_cfd()
         self.estado_projeto = QLabel()
         self.estado_unidades = QLabel()
         self.statusBar().addPermanentWidget(self.estado_projeto)
@@ -342,6 +345,7 @@ class MainWindow(AnalisesPorDefinicao, QMainWindow):
         self.menu_ferramentas.addAction(self.acao_rota)
         self.menu_ferramentas.addAction(self.acao_riser)
         self._criar_acoes_tipos()
+        self._criar_acao_ambiente()
         self.menu_ferramentas.addAction(self.acao_exemplo)
         self.menu_ajuda = barra.addMenu("")
         self.acao_manual_usuario = self._acao(lambda: self.abrir_manual(ajuda.USUARIO))
@@ -382,6 +386,7 @@ class MainWindow(AnalisesPorDefinicao, QMainWindow):
                             (self.acao_apagar, "ui.acao.apagar")):
             acao.setText(t(chave))
         self._traduzir_acoes_tipos()
+        self._traduzir_malha_cfd()
         self.dock_projeto.setWindowTitle(t("ui.dock.projeto"))
         self.dock_propriedades.setWindowTitle(t("ui.dock.propriedades"))
         self.dock_mensagens.setWindowTitle(t("ui.dock.mensagens"))
@@ -447,7 +452,8 @@ class MainWindow(AnalisesPorDefinicao, QMainWindow):
         self.resizeDocks([self.dock_mensagens], [int(tamanho.height() * FRACAO_MENSAGENS)], Qt.Orientation.Vertical)
 
     def closeEvent(self, evento: QCloseEvent) -> None:  # noqa: N802 (nome do Qt)
-        if not self.pode_descartar():  # alterações não salvas: o usuário salvou, descartou ou desistiu de sair
+        # alterações não salvas: o usuário salvou, descartou ou desistiu de sair; uma malha no meio: parou-a ou desistiu
+        if not self.pode_descartar() or not self._pode_fechar_cfd():
             evento.ignore()
             return
         self.configuracoes.setValue("geometria", self.saveGeometry())
@@ -536,6 +542,7 @@ class MainWindow(AnalisesPorDefinicao, QMainWindow):
         self.projeto, self.caminho = projeto, caminho
         self._salvo = texto_projeto(self.projeto)
         self.calculos = {}
+        self.falhas_malha.clear()
         self._chave_vistas = None
         self.id_selecionado = self.projeto.analises[0].id if self.projeto.analises else None
         self._atualizar_arvore()
@@ -594,7 +601,9 @@ class MainWindow(AnalisesPorDefinicao, QMainWindow):
         caminho = self._escolher_destino()
         if caminho is None:
             return False
+        voltar = self._levar_pastas(caminho)
         if not self._gravar(caminho):
+            voltar()
             return False
         self.caminho = caminho
         self._atualizar_estado()
@@ -720,6 +729,7 @@ class MainWindow(AnalisesPorDefinicao, QMainWindow):
 
     def _mostrar_selecao(self) -> None:
         analise = self.selecionada()
+        self._estados.clear()   # a malha no disco: lê-se de novo
         self._atualizar_acoes(analise)
         self._mostrar_propriedades(analise)
         self._mostrar_vistas(analise)
@@ -902,7 +912,7 @@ class MainWindow(AnalisesPorDefinicao, QMainWindow):
         if calculo is None:
             return []
         if analise.tipo in DEFINICOES:
-            return self._resultado_do_tipo(analise.tipo, calculo.resultado, t)
+            return self._resultado_do_tipo(analise, calculo.resultado, t)
         if analise.tipo == an.TIPO_CHOKE:
             return [(nome, t.numero(valor)) if isinstance(valor, float) else (nome, valor)
                     for nome, valor in self._linhas_choke(calculo.resultado, com_fora=True, t=t)]
@@ -1017,7 +1027,7 @@ class MainWindow(AnalisesPorDefinicao, QMainWindow):
             self.resultados.definir({t("ui.analise.tipo.choke_abertura"): self._linhas_choke(calculo.resultado)},
                                     (t("ui.resultados.grandeza"), t("ui.resultados.valor")))
         elif definida:
-            self._mostrar_resultado_do_tipo(analise.tipo, calculo.resultado)
+            self._mostrar_resultado_do_tipo(analise, calculo.resultado)
         else:
             self._mostrar_resultado(calculo.resultado)
 
@@ -1358,6 +1368,7 @@ class MainWindow(AnalisesPorDefinicao, QMainWindow):
             return
         if not self._confirmar_apagar(nome.em(self.t)):
             return
+        self._ao_apagar_malha(analise, nome)
         indice = self.projeto.analises.index(analise)
         del self.projeto.analises[indice]
         self.calculos.pop(analise.id, None)

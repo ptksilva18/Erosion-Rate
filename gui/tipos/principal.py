@@ -58,6 +58,8 @@ class AnalisesPorDefinicao:
         janela.accepted.connect(lambda: self._aceitar_tipo(janela))
         janela.analise_da_base = self.analise
         janela.calculo_da_base = lambda ident: self.calculo_valido(self.analise(ident))
+        if tipo == an.TIPO_CFD:
+            self._ligar_malha(janela)
         janela.ao_ligar()
         self._abrir_janela(janela, analise)
 
@@ -90,10 +92,11 @@ class AnalisesPorDefinicao:
         nome = self.nome_guardado(base).em(t) if base is not None else t("ui.prop.nenhuma")
         return [(t(definicao.janela.ROTULO_BASE), nome), *linhas]
 
-    @staticmethod
-    def _resultado_do_tipo(tipo: str, resultado: Any, t: Tradutor) -> list[tuple[str, str]]:
-        return [(nome, t.numero(valor) if isinstance(valor, float) else valor)
-                for nome, valor in DEFINICOES[tipo].resultado(resultado, t)]
+    def _resultado_do_tipo(self, analise: Analise, resultado: Any, t: Tradutor) -> list[tuple[str, str]]:
+        linhas = DEFINICOES[analise.tipo].resultado(resultado, t)
+        if analise.tipo == an.TIPO_CFD:
+            linhas = [*linhas, *self.linhas_da_malha(analise, resultado, t)]
+        return [(nome, t.numero(valor) if isinstance(valor, float) else valor) for nome, valor in linhas]
 
     # ---- as três abas ------------------------------------------------------------------------------------
     def _base_para_desenho(self, analise: Analise) -> Caso | ErroEntrada:
@@ -145,7 +148,9 @@ class AnalisesPorDefinicao:
         self._calcular_cadeia(analise)
         self._atualizar_arvore()
 
-    def _mostrar_resultado_do_tipo(self, tipo: str, resultado: Any) -> None:
-        definicao = DEFINICOES[tipo]
-        self.resultados.definir(definicao.secoes(resultado, TradutorDuplo(self.t)),
-                                tuple(self.t(chave) for chave in definicao.cabecalhos))
+    def _mostrar_resultado_do_tipo(self, analise: Analise, resultado: Any) -> None:
+        definicao, t = DEFINICOES[analise.tipo], TradutorDuplo(self.t)
+        secoes = definicao.secoes(resultado, t)
+        if analise.tipo == an.TIPO_CFD:
+            secoes = {**secoes, **self.secoes_da_malha(analise, resultado, t)}
+        self.resultados.definir(secoes, tuple(self.t(chave) for chave in definicao.cabecalhos))

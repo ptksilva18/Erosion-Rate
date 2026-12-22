@@ -51,6 +51,9 @@ from PyQt6.QtWidgets import (
 from core.cfd import desenho as cfd_desenho
 from core.cfd.caso_cfd import Identidade
 from core.cfd.cena import cena_cfd
+from core.cfd.cena_malha import cena_malha
+from core.cfd.desenho_malha import desenhar_secao as desenhar_secao_da_malha
+from core.cfd.desenho_malha_corte import desenhar_corte as desenhar_corte_da_malha
 from core.cfd.dominio import ResultadoCFD
 from core.dnv.avisos import ErroEntrada
 from core.dnv.caso import Caso
@@ -94,9 +97,11 @@ ESPACO_ARRASTE = 2.0             # quanto a vista pode ser arrastada além do de
 DESENHOS_RISER = ("perfil", "secao", "vista3d")  # os desenhos do riser (a caixa de escolha; «ui.des.riser.<chave>»)
 DESENHOS_ROTA = ("isometrico", "vista3d")          # os da rota («ui.des.rota.<chave>»)
 DESENHOS_CHOKE = ("corte", "vista3d")              # os da abertura de choke («ui.des.choke.<chave>»)
-DESENHOS_CFD = ("registro", "corte", "vista3d")    # os da análise de CFD («ui.des.cfd.<chave>»)
+DA_MALHA = MALHA_CORTE, MALHA_SECAO, MALHA_3D = "malha_corte", "malha_secao", "malha_3d"
+DESENHOS_CFD = ("registro", "corte", "vista3d", *DA_MALHA)   # os da análise de CFD («ui.des.cfd.<chave>»)
 DESENHOS = {"rota": DESENHOS_ROTA, "riser": DESENHOS_RISER, "choke": DESENHOS_CHOKE, "cfd": DESENHOS_CFD}
 VISTA_3D = "vista3d"
+COR_ALVO_MALHA = "#f0b429"      # a parede-alvo na malha 3D: a cor da perda ali não compara nada
 # as cores das peças do esquema 3D do choke (core/geometria/choke_3d.py: o item de cada peça; os nomes vão nos textos
 # do 3D); a entrada e a saída (LINHAS) na cor clara dos tubos
 CORES_CHOKE = {choke_3d.CORPO: "#9aa5b1", choke_3d.GAIOLA: "#2c7bb6", choke_3d.OBTURADOR: "#f0b429",
@@ -352,8 +357,8 @@ class VistaModelo(QWidget):
 
     def _notas_3d(self, cena: cena3d.Cena3D) -> list[str]:
         t = self.t
-        # a ajuda dos gestos: o «Fit view» volta à linha inteira (a rota, o riser) ou ao choke inteiro
-        ajuda = "ui.des3d.ajuda_choke" if cena.tipo == "choke" else "ui.des3d.ajuda"
+        # a ajuda dos gestos: o «Fit view» volta à linha inteira (a rota, o riser), ao choke inteiro ou ao alvo da malha
+        ajuda = {"choke": "ui.des3d.ajuda_choke", "cfd_malha": "ui.des3d.ajuda_malha"}.get(cena.tipo, "ui.des3d.ajuda")
         return [t(chave, **dict(campos)) for chave, campos in cena.notas] + [t(ajuda)]
 
     # ---- o desenho ------------------------------------------------------------------------------
@@ -648,11 +653,11 @@ class VistaModelo(QWidget):
                     arranjo: dict[str, dict] | None = None,
                     ao_mudar_arranjo: Callable[[dict[str, dict]], None] | None = None,
                     ao_escolher_alvo: Callable[[Identidade], None] | None = None) -> None:
-        """A análise de CFD (core/cfd/desenho.py e cena.py), pela caixa ao lado do título: os PONTOS QUENTES por cima da
-        rota ou do riser, o CORTE em escala ou a vista 3D dele. O corte sai da conta: sem ela (`resultado` None), o
-        título diz o motivo (`erro`) ou convida a calcular. Um clique no número de um ponto quente chama
-        `ao_escolher_alvo` com a identidade dele. O arranjo e `ao_mudar_arranjo` como na rota (os dois desenhos 2D num
-        arranjo só)."""
+        """A análise de CFD (os desenhos e as cenas de core/cfd/), pela caixa ao lado do título: os PONTOS QUENTES por cima da
+        rota ou do riser, o CORTE em escala, a vista 3D dele e, quando a malha existe, o corte dela pelo eixo, a seção e a
+        parede em 3D. O corte sai da conta: sem ela (`resultado` None), o título diz o motivo (`erro`) ou convida a calcular.
+        Um clique no número de um ponto quente chama `ao_escolher_alvo` com a identidade dele. O arranjo e
+        `ao_mudar_arranjo` como na rota (os desenhos 2D num arranjo só)."""
         self.caso = None
         self.rota, self.resultado_rota = None, None
         self.riser = None
@@ -679,7 +684,8 @@ class VistaModelo(QWidget):
                               else t("ui.des.erro", erro=texto_motivo(erro, t)))
             return
         registro = cfd_desenho.desenhar_registro(res)
-        disponiveis = tuple(d for d in DESENHOS["cfd"] if registro is not None or d != "registro")
+        disponiveis = tuple(d for d in DESENHOS["cfd"] if (registro is not None or d != "registro")
+                            and (res.malha is not None or d not in DA_MALHA))
         escolha = self.escolhas["cfd"] if self.escolhas["cfd"] in disponiveis else disponiveis[0]
         self._popular_escolha("cfd", disponiveis, escolha)
         taxas = {p.item: p.e_ly_mm_ano for p in res.registro if p.e_ly_mm_ano is not None}
@@ -698,6 +704,16 @@ class VistaModelo(QWidget):
             self.titulo.setText(t("ui.des.titulo_cfd_registro", alvo=alvo))
             linhas += [(nome, valor, u, self.cores.get(p.item)) for p, nome, valor, u
                        in linhas_cfd.linhas_do_registro(res, t)[:linhas_cfd.MAXIMO_NA_LISTA]]
+        elif escolha in DA_MALHA:
+            desenho = desenhar_corte_da_malha(res) if escolha == MALHA_CORTE else desenhar_secao_da_malha(res)
+            self.cores = {res.alvo.item: COR_ALVO_MALHA}
+            nota_cor = "des3d.nota.cfd_malha_alvo"
+            linhas = [(t("ui.cfd.res.alvo"), alvo, "", COR_ALVO_MALHA if escolha == MALHA_3D else None)]
+            linhas += [(t(i.chave), i.valor, i.unidade, None) for i in desenho.legenda]
+            self.titulo.setText(t({MALHA_CORTE: "ui.des.titulo_cfd_malha_corte", MALHA_SECAO: "ui.des.titulo_cfd_malha_secao",
+                                   MALHA_3D: "ui.des.titulo_cfd_malha_3d"}[escolha], alvo=alvo))
+            if escolha == MALHA_3D:
+                cena = cena_malha(res)
         else:
             desenho = cfd_desenho.desenhar_corte(res)
             linhas += [(t(i.chave), i.valor, i.unidade, None) for i in desenho.legenda]
@@ -715,7 +731,8 @@ class VistaModelo(QWidget):
                 notas.append(t(nota_cor))
                 if len(res.registro) > linhas_cfd.MAXIMO_NA_LISTA:
                     notas.append(t("ui.cfd.lista.cortada", n=linhas_cfd.MAXIMO_NA_LISTA, total=len(res.registro)))
-            notas.append(t("ui.des.nota_arrastar_riser"))
+            if any(getattr(peca, "ident", "") for peca in desenho.pecas):   # o corte da malha não tem texto nem cota
+                notas.append(t("ui.des.nota_arrastar_riser"))
         else:
             notas = self._notas_3d(cena)
             if self.cores:

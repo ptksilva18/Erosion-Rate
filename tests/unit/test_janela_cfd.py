@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import copy
 import dataclasses
+import math
 
 import pytest
 from PyQt6.QtCore import QPoint, Qt
@@ -22,6 +23,7 @@ from core.geometria import riser as rg
 from core.geometria import rota as rotag
 from core.geometria.primitivas import Cota
 from gui.tipos import linhas_cfd
+from gui.widgets.formatacao import textos_avisos
 from idiomas import LINGUAS, Tradutor
 from tests.unit.test_janela_analises import _abrir, _avisos, _calcular, _erosao, _exatos, _secao, _telas
 from tests.unit.test_janela_riser import BASE as FLEXIVEL
@@ -32,6 +34,7 @@ from tests.unit.test_janela_rota_arranjo import _arrastar, _centro_do_texto, _co
 CURVA = Caso(componente="curva", d=0.15, v_ls=3.0, v_gs=8.0, carga_areia=2.0, h_solda=0.003, alfa_sonda=30.0)
 INICIAIS = CasoCFD().para_dict()
 TE = Identidade("no", 3, "te_cego")
+DA_MALHA = ["malha_corte", "malha_secao", "malha_3d"]     # os desenhos da malha: test_janela_cfd_malha.py
 
 
 def _rota(j, qapp, calcular=True):
@@ -131,7 +134,7 @@ def test_sobre_uma_rota(janela_principal, qapp):
     analise = j.analise(dialogo.id_analise)
     assert analise.depende_de == [rota.id] and analise.entradas == {**INICIAIS, "alvo": TE.para_dict()}
     assert j.estado(analise) == an.CALCULADA and j.mensagens.mensagens
-    assert _avisos(j, analise) == [t(a.chave, **a.params) for a in r.avisos] and r.avisos
+    assert _avisos(j, analise) == textos_avisos(r.avisos, t) and r.avisos
     # a aba Results: o resumo, o registro inteiro com a perda de cada ponto, os comprimentos
     assert _secao(j, qapp, t("ui.cfd.sec.alvo")) == resumo
     registro = _secao(j, qapp, t("ui.cfd.sec.registro"))
@@ -151,14 +154,14 @@ def test_sobre_uma_rota(janela_principal, qapp):
     assert j.graficos.situacao.text() == t("ui.graf.sem_grafico_tipo", tipo=t("ui.analise.tipo.cfd"))
 
 
-def test_os_tres_desenhos(janela_principal, qapp):
+def test_os_desenhos_do_dominio(janela_principal, qapp):
     j, t = janela_principal, janela_principal.t
     _base, rota = _rota(j, qapp)
     _nova_cfd(j, qapp, rota, {"alvo": TE.para_dict()})
     r = _esperado_da_rota(CasoCFD(alvo=TE))
     vista = j.vista_modelo
     alvo = linhas_cfd.nome_do_ponto(r.alvo, t)
-    assert _desenhos(j) == ["registro", "corte", "vista3d"]
+    assert _desenhos(j) == ["registro", "corte", "vista3d", *DA_MALHA]
     _mostrar(j, qapp, "registro")
     assert vista.titulo.text() == t("ui.des.titulo_cfd_registro", alvo=alvo)
     numeros = {i: x.text() for i, x in _textos(vista).items() if i.startswith("quente:")}
@@ -282,8 +285,12 @@ def test_cada_corte_tem_o_seu_arranjo(janela_principal, qapp):
 
 
 # ---- as outras bases ---------------------------------------------------------------------------------------------------
-def _visiveis(dialogo) -> tuple[bool, bool]:
-    return dialogo.deflexao.isVisibleTo(dialogo), dialogo.sentido.isVisibleTo(dialogo)
+def _visiveis(dialogo) -> tuple[bool, ...]:
+    """(a deflexão, o sentido, a perna cega, as duas medidas do cordão com a nota delas)."""
+    cordao = {campo.isVisibleTo(dialogo) for campo in (dialogo.caixas["h_cordao"], dialogo.caixas["alfa_cordao"],
+                                                       dialogo.marcas["h_cordao"], dialogo.nota_cordao)}
+    assert len(cordao) == 1
+    return dialogo.deflexao.isVisibleTo(dialogo), dialogo.sentido.isVisibleTo(dialogo), dialogo.perna.isVisibleTo(dialogo), *cordao
 
 
 def test_cada_base_mostra_os_campos_que_usa(janela_principal, qapp):
@@ -291,13 +298,16 @@ def test_cada_base_mostra_os_campos_que_usa(janela_principal, qapp):
     curva, rota = _rota(j, qapp)
     flexivel, riser = _riser(j, qapp)
     te = _erosao(j, qapp, dataclasses.replace(CURVA, componente="te_cego"))
+    solda = _erosao(j, qapp, dataclasses.replace(CURVA, componente="solda_face"))
     choke = _erosao(j, qapp, dataclasses.replace(CURVA, componente="choke_galeria"))
     dialogo = _abrir(j, qapp, an.TIPO_CFD)
     bases = [dialogo.base.itemData(i) for i in range(dialogo.base.count())]
-    assert bases == [curva.id, rota.id, flexivel.id, riser.id, te.id] and choke.id not in bases
+    assert bases == [curva.id, rota.id, flexivel.id, riser.id, te.id, solda.id] and choke.id not in bases
     tamanho = dialogo.size()
-    for base, campos in ((curva, (True, False)), (rota, (False, False)), (flexivel, (True, False)), (riser, (False, True)),
-                         (te, (False, False))):
+    # a rota de test_janela_rota.py tem uma sonda, uma curva e um tê cego
+    for base, campos in ((curva, (True, False, False, False)), (rota, (False, False, True, False)),
+                         (flexivel, (True, False, False, False)), (riser, (False, True, False, False)),
+                         (te, (False, False, True, False)), (solda, (False, False, False, True))):
         dialogo.base.setCurrentIndex(dialogo.base.findData(base.id))
         qapp.processEvents()
         assert _visiveis(dialogo) == campos, base.tipo
@@ -309,6 +319,31 @@ def test_cada_base_mostra_os_campos_que_usa(janela_principal, qapp):
         _nova_cfd(j, qapp, base)
         lidos = [j.propriedades.valor(entradas, t(c)) is not None for c in ("ui.cfd.deflexao", "ui.cfd.sentido")]
         assert tuple(lidos) == campos
+
+
+def test_as_medidas_do_cordao_vem_da_base(janela_principal, qapp):
+    """Sem a marca «informado», as caixas mostram as da análise de erosão de baixo, e a conta as usa; o valor informado fica."""
+    j = janela_principal
+    primeira = _erosao(j, qapp, dataclasses.replace(CURVA, componente="solda_face", h_solda=0.003, alfa_solda=45.0))
+    outra = _erosao(j, qapp, dataclasses.replace(CURVA, componente="solda_jusante", h_solda=0.004, alfa_solda=None))
+    dialogo = _abrir(j, qapp, an.TIPO_CFD)
+
+    def medidas(base=None) -> tuple[float, float]:
+        if base is not None:
+            dialogo.base.setCurrentIndex(dialogo.base.findData(base.id))
+        return dialogo.caixas["h_cordao"].value(), dialogo.caixas["alfa_cordao"].value()
+
+    assert medidas(primeira) == (0.003, 45.0) and medidas(outra) == (0.004, 60.0) and medidas(primeira) == (0.003, 45.0)
+    assert not dialogo.caixas["h_cordao"].isEnabled() and dialogo.ler()["h_cordao"] is None is dialogo.ler()["alfa_cordao"]
+    dialogo.botao_calcular.click()
+    cordao = dialogo.calculo.resultado.dominio.componentes[0].cordao
+    assert (cordao.altura, cordao.angulo) == (0.003, math.radians(45.0))
+    dialogo.marcas["h_cordao"].setChecked(True)
+    dialogo.caixas["h_cordao"].setValue(0.005)
+    assert medidas(outra) == (0.005, 60.0) and dialogo.ler()["h_cordao"] == 0.005
+    dialogo.marcas["h_cordao"].setChecked(False)
+    assert medidas() == (0.004, 60.0) and dialogo.ler()["h_cordao"] is None
+    dialogo.reject()
 
 
 def test_trocar_a_base_solta_o_alvo_que_ela_nao_tem(janela_principal, qapp):
@@ -342,7 +377,7 @@ def test_sobre_um_riser(janela_principal, qapp, r_do_perfil):
     assert linhas_cfd.pelo_raio(r) is not r_do_perfil
     chave = "ui.cfd.lista.ordem" if r_do_perfil else "ui.cfd.lista.ordem_raio"
     assert dialogo.situacao_lista.text() == t(chave, n=len(r.registro))
-    assert _desenhos(j) == ["registro", "corte", "vista3d"]
+    assert _desenhos(j) == ["registro", "corte", "vista3d", *DA_MALHA]
     assert [v for _n, v in _secao(j, qapp, t("ui.cfd.sec.registro"))] == \
         [repr(p.e_ly_mm_ano if r_do_perfil else p.raio) for p in r.registro]
     _mostrar(j, qapp, "registro")
@@ -357,7 +392,7 @@ def test_sobre_uma_curva_sozinha(janela_principal, qapp):
     da_rota, _ = _nova_cfd(j, qapp, rota)
     _mostrar(j, qapp, "registro")
     analise, dialogo = _nova_cfd(j, qapp, curva, {"deflexao": 45.0})
-    assert _desenhos(j) == ["corte", "vista3d"]
+    assert _desenhos(j) == ["corte", "vista3d", *DA_MALHA]
     r = j.calculos[analise.id].resultado
     assert _telas(dialogo.tabela)[1][1] == t("ui.cfd.motivo.isolado") and t("aviso.cfd.isolado") in _avisos(j, analise)
     assert r.dominio.l_alvo == pytest.approx(r.alvo.raio * 0.7853981633974483, rel=1e-14)
@@ -432,7 +467,7 @@ def test_ida_e_volta_no_arquivo(janela_principal, qapp, tmp_path):
     assert dialogo.ler() == lida.entradas and dialogo.base_id() == rota.id
     # sem a conta da base, a lista tem o automático e o ponto guardado
     assert _nomes_da_lista(dialogo) == [j.t("ui.cfd.alvo_automatico"), j.t("ui.rota.item.no", n=3, componente="te_cego")]
-    assert [m.isChecked() for m in dialogo.marcas.values()] == [False, True, False]
+    assert [nome for nome, m in dialogo.marcas.items() if m.isChecked()] == ["l_jusante_d"]
     dialogo.reject()
 
 
@@ -454,7 +489,7 @@ def test_a_troca_de_lingua(janela_principal, qapp):
             textos = [vista.notas.text(), *(x for linha in _telas(vista.legenda) for x in linha),
                       *(x.text() for x in _textos(vista).values())]
             assert not any("⟦" in x for x in textos), (lingua, nome)
-        assert _avisos(j, analise) == [t(a.chave, **a.params) for a in r.avisos]
+        assert _avisos(j, analise) == textos_avisos(r.avisos, t)
         dialogo = _abrir(j, qapp, an.TIPO_CFD)
         assert dialogo.windowTitle() == t("ui.cfd.titulo")
         dialogo.reject()

@@ -7,6 +7,8 @@ sem M_p) não aparece.
 """
 from __future__ import annotations
 
+from typing import Any
+
 from core.dnv.avisos import Aviso, ErroEntrada
 from core.dnv.resultado import Resultado
 from core.dnv.rota import ResultadoRota
@@ -50,15 +52,19 @@ def linhas_rota(res: ResultadoRota, saida: str, t: Tradutor) -> list[tuple[str, 
 
 
 def aviso_guardado(aviso: Aviso) -> tx.Chave:
-    """O aviso como texto guardado (o painel Messages o escreve de novo quando a língua muda)."""
-    return tx.chave(aviso.chave, **aviso.params)
+    """O aviso como texto guardado (o painel Messages o escreve de novo quando a língua muda). Um erro dentro dele (por que o
+    corte do CFD ficou sem malha: core/cfd/dominio.py) também vira texto guardado, escrito na mesma língua."""
+    return tx.chave(aviso.chave, **_guardados(aviso.params))
+
+
+def _guardados(params: dict[str, Any]) -> dict[str, Any]:
+    return {nome: motivo_guardado(valor) if isinstance(valor, ErroEntrada) else valor for nome, valor in params.items()}
 
 
 def motivo_guardado(erro: ErroEntrada) -> tx.Chave:
     """O erro de entrada como texto guardado, sem moldura. Um erro dentro de outro (o de um componente da rota,
     core/dnv/rota.py) também vira texto guardado, escrito na mesma língua."""
-    return tx.chave(erro.chave, **{nome: motivo_guardado(valor) if isinstance(valor, ErroEntrada) else valor
-                                   for nome, valor in erro.params.items()})
+    return tx.chave(erro.chave, **_guardados(erro.params))
 
 
 def texto_motivo(erro: ErroEntrada, t: Tradutor) -> str:

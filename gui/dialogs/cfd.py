@@ -1,5 +1,6 @@
 """A janela da PREPARAÇÃO DO CFD (Tools → New CFD setup analysis…): a análise base (uma rota, um riser ou um componente), o
-ponto quente que se vai simular e os comprimentos do corte (core/cfd/dominio.py). As regras em gui/dialogs/analise.py.
+ponto quente que se vai simular, os comprimentos do corte (core/cfd/dominio.py) e a malha (gui/dialogs/cfd_malha.py). As regras
+em gui/dialogs/analise.py.
 
 A lista dos pontos quentes sai da conta da base: com a base não calculada, ela só tem «o de maior perda» e o ponto já
 guardado, e o Calcular (que calcula a base antes) a preenche. Um ponto guardado que a base não tem mais continua na lista,
@@ -11,18 +12,22 @@ from typing import Any
 from PyQt6.QtWidgets import QCheckBox, QVBoxLayout, QWidget
 
 from core import analises as an
-from core.cfd import caso_cfd, dominio
+from core.cfd import caso_cfd, caso_malha, dominio
 from core.cfd.alvo import L_ALVO_RETO_D, MENOR_RAIO, PAREDES, PontoQuente
 from core.cfd.caso_cfd import CasoCFD, Identidade
 from core.cfd.comprimentos import L_JUSANTE_D
 from core.cfd.tracado import SENTIDOS
 from core.dnv.avisos import ErroEntrada
+from core.dnv.caso import Caso
+from core.dnv.componentes.solda import ALFA_PADRAO_GRAUS
 from core.geometria.rota import NO
 from gui.dialogs.analise import NUMERO_MAIS_LARGO, JanelaAnalise
+from gui.dialogs.cfd_malha import PaginasDaMalha
 from gui.tipos import linhas_cfd
 from gui.tipos.linhas_cfd import MAXIMO_NA_LISTA
 from gui.widgets.accessible_window import alinhar_formularios, rotulo_longo
 from gui.widgets.caixa_numerica import CaixaNumerica
+from gui.widgets.campos_erosao import CAMPOS
 from gui.widgets.formatacao import texto_motivo
 from idiomas import Tradutor
 
@@ -33,21 +38,26 @@ OPCIONAIS = (("l_montante_d", "ui.cfd.l_montante", caso_cfd.L_RECICLO_D), ("l_ju
              ("l_alvo_d", "ui.cfd.l_alvo", L_ALVO_RETO_D))
 
 
-class JanelaCFD(JanelaAnalise):
+class JanelaCFD(PaginasDaMalha, JanelaAnalise):
     TIPO = an.TIPO_CFD
     TITULO = "ui.cfd.titulo"
     NOTA_BASE = "ui.cfd.nota_base"
     SEM_BASE = "ui.cfd.sem_base"
     GRUPO_BASE, ROTULO_BASE = "ui.cfd.grupo.base", "ui.cfd.base"
     LINHAS_RESUMO = 7
-    FRACAO_INICIAL = (0.4, 0.85)    # os campos da deflexão e do sentido aparecem conforme a base
+    FRACAO_INICIAL = (0.4, 0.85)    # os campos do que a base não diz aparecem conforme ela
     PROPORCAO_MAXIMA = (4, 5)
 
     def _montar(self) -> None:
         self.opcoes: list[Identidade | None] = [None]    # o que cada linha da lista de alvos escolhe
         self.registro: list[PontoQuente] = []
+        self.marcas: dict[str, QCheckBox] = {}           # os campos que só valem com a marca «informado»
+        self.caixas: dict[str, CaixaNumerica] = {}
         self.adicionar_aba(self._pagina_alvo(), self.t("ui.cfd.aba.alvo"))
         self.adicionar_aba(self._pagina_comprimentos(), self.t("ui.cfd.aba.comprimentos"))
+        self.adicionar_aba(self._pagina_malha(), self.t("ui.cfd.aba.malha"))
+        self.adicionar_aba(self._pagina_geracao(), self.t("ui.cfd.aba.gerar"))
+        self.abas.currentChanged.connect(lambda _i: self.atualizar_geracao())
 
     def _pagina_alvo(self) -> QWidget:
         pagina = QWidget()
@@ -62,6 +72,16 @@ class JanelaCFD(JanelaAnalise):
         self.form_alvo.addRow(self.situacao_lista)
         self.deflexao = self.novo_numero(self.form_alvo, "ui.cfd.deflexao", "°", CASAS, 0.001, 180.0)
         self.sentido = self.nova_escolha(self.form_alvo, "ui.cfd.sentido", [(s, "ui.cfd.sentido." + s) for s in SENTIDOS])
+        self.perna = self.novo_numero(self.form_alvo, "ui.cfd.perna_cega", "D", CASAS, caso_cfd.PERNA_CEGA_MINIMA,
+                                      caso_cfd.PERNA_CEGA_MAXIMA)
+        campo = CAMPOS["h_solda"]
+        h = self.novo_numero(self.form_alvo, "ui.cfd.h_cordao", campo.unidade, campo.decimais, campo.minimo, campo.maximo)
+        alfa = self.novo_numero(self.form_alvo, "ui.cfd.alfa_cordao", "°", CASAS, 0.001, 90.0)
+        for nome, caixa in (("h_cordao", h), ("alfa_cordao", alfa)):
+            self.marcas[nome], self.caixas[nome] = self._com_marca(caixa), caixa
+            self.marcas[nome].toggled.connect(lambda _ligada: self._cordao_da_base())
+        self.nota_cordao = rotulo_longo(self.t("ui.cfd.nota_cordao"))
+        self.form_alvo.addRow(self.nota_cordao)
         alinhar_formularios(*self.formularios)
         self.montar_conta(coluna)
         return pagina
@@ -81,8 +101,6 @@ class JanelaCFD(JanelaAnalise):
         form = self.nova_moldura("ui.cfd.grupo.montante", coluna)
         self.l_reciclo = self.novo_numero(form, "ui.cfd.l_reciclo", "D", CASAS, 0.001, MAXIMO_D)
         self.n_tempos = self.novo_numero(form, "ui.cfd.n_tempos", "", CASAS, 0.001, 100.0)
-        self.marcas: dict[str, QCheckBox] = {}
-        self.caixas: dict[str, CaixaNumerica] = {}
         self._opcional(form, *OPCIONAIS[0])
         form.addRow(rotulo_longo(t("ui.cfd.nota_montante")))
         form = self.nova_moldura("ui.cfd.grupo.jusante", coluna)
@@ -100,12 +118,7 @@ class JanelaCFD(JanelaAnalise):
         """Um comprimento que só vale com a marca «informado»; sem ela, o programa o calcula."""
         caixa = self.novo_numero(form, rotulo, "D", CASAS, 0.001, MAXIMO_D)
         caixa.setValue(inicial)
-        marca = QCheckBox(self.t("ui.ero.informado"))
-        marca.toggled.connect(caixa.setEnabled)
-        caixa.setEnabled(False)
-        linha = caixa.parentWidget().layout()
-        linha.insertWidget(linha.count() - 1, marca)   # antes da folga do fim
-        self.marcas[nome], self.caixas[nome] = marca, caixa
+        self.marcas[nome], self.caixas[nome] = self._com_marca(caixa), caixa
 
     # ---- a base ----------------------------------------------------------------------------------------------
     def ao_ligar(self) -> None:
@@ -123,7 +136,24 @@ class JanelaCFD(JanelaAnalise):
         base = self.analise_da_base(self.base_id()) if self.analise_da_base is not None else None
         self.form_alvo.setRowVisible(self.deflexao.parentWidget(), linhas_cfd.usa_deflexao(base))
         self.form_alvo.setRowVisible(self.sentido.parentWidget(), linhas_cfd.usa_sentido(base))
+        self.form_alvo.setRowVisible(self.perna.parentWidget(), linhas_cfd.usa_perna(base))
+        for campo in (self.caixas["h_cordao"].parentWidget(), self.caixas["alfa_cordao"].parentWidget(), self.nota_cordao):
+            self.form_alvo.setRowVisible(campo, linhas_cfd.usa_cordao(base))
+        self._cordao_da_base()
         self._listar(escolhido)
+
+    def _cordao_da_base(self) -> None:
+        """As medidas do cordão sem a marca «informado»: as da análise de erosão de baixo, à vista na caixa desligada."""
+        base = self.analise_da_base(self.base_id()) if self.analise_da_base is not None else None
+        while base is not None and base.tipo != an.TIPO_EROSAO:
+            base = self.analise_da_base(base.depende_de[0]) if len(base.depende_de) == 1 else None
+        if base is None or an.erro_das_entradas(base) is not None:
+            return
+        caso = Caso.de_dict(base.entradas)
+        for nome, valor in (("h_cordao", caso.h_solda),
+                            ("alfa_cordao", ALFA_PADRAO_GRAUS if caso.alfa_solda is None else caso.alfa_solda)):
+            if not self.marcas[nome].isChecked():
+                self.caixas[nome].setValue(valor)
 
     def _pontos_da_base(self) -> tuple[list[PontoQuente], str]:
         """O registro da base calculada e o que dizer embaixo da lista."""
@@ -167,6 +197,9 @@ class JanelaCFD(JanelaAnalise):
         return CasoCFD().para_dict()
 
     def preencher(self, entradas: dict[str, Any]) -> None:
+        entradas = caso_cfd.validar(entradas).para_dict()   # um projeto da etapa F1 não tem a malha nem as medidas: as iniciais
+        self._preencher_malha(caso_malha.validar(entradas["malha"]))
+        self.perna.setValue(entradas["perna_cega_d"])
         self.n_tempos.setValue(entradas["n_tempos"])
         self.l_reciclo.setValue(entradas["l_reciclo_d"])
         self.deflexao.setValue(entradas["deflexao"])
@@ -182,7 +215,7 @@ class JanelaCFD(JanelaAnalise):
         alvo = self.alvo_escolhido()
         entradas = {"alvo": None if alvo is None else alvo.para_dict(), "n_tempos": self.valor(self.n_tempos),
                     "l_reciclo_d": self.valor(self.l_reciclo), "deflexao": self.valor(self.deflexao),
-                    "sentido": self.sentido.currentData()}
+                    "sentido": self.sentido.currentData(), "perna_cega_d": self.valor(self.perna), "malha": self._ler_malha()}
         for nome, marca in self.marcas.items():
             entradas[nome] = self.valor(self.caixas[nome]) if marca.isChecked() else None
         return entradas
@@ -190,6 +223,8 @@ class JanelaCFD(JanelaAnalise):
     def calcular(self) -> None:
         super().calcular()
         self._listar(self.alvo_escolhido())   # a base pode ter sido calculada agora
+        self._mostrar_prevista()
+        self.atualizar_geracao()
 
     def linhas_resumo(self, resultado: dominio.ResultadoCFD, t: Tradutor) -> list[tuple[str, float | str]]:
         return linhas_cfd.resumo(resultado, t)

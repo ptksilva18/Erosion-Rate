@@ -169,7 +169,9 @@ def medir(largura: int, altura: int, escala: float) -> dict:
         Toda janela nova do programa entra na lista `dialogos` abaixo (docs/ARQUITETURA.md)."""
         acao.trigger()
         app.processEvents()
-        janela = principal.dialogo_aberto
+        do_ambiente = acao is principal.acao_ambiente_cfd
+        janela = principal.janela_ambiente if do_ambiente else principal.dialogo_aberto
+        calcular = janela.botao_procurar.click if do_ambiente else janela.calcular    # o gesto que troca os textos dela
         abas = janela.abas
         inicio = len(medidas)
 
@@ -214,7 +216,7 @@ def medir(largura: int, altura: int, escala: float) -> dict:
             m = gesto(f"aba {i}")
             if m["tamanho"] != tamanho_nascido:
                 falha(f"(iii) a aba {i} mudou o tamanho: {tamanho_nascido} → {m['tamanho']}")
-        janela.calcular()
+        calcular()
         m = gesto("calcular")
         if m["tamanho"] != tamanho_nascido:
             falha(f"(iii) o cálculo mudou o tamanho: {tamanho_nascido} → {m['tamanho']}")
@@ -250,7 +252,8 @@ def medir(largura: int, altura: int, escala: float) -> dict:
 
     dialogos = (("exemplo", principal.acao_exemplo), ("erosao", principal.acao_erosao),
                 ("choke", principal.acao_choke), ("rota", principal.acao_rota), ("riser", principal.acao_riser),
-                *principal.acoes_tipos.items())   # as análises de gui/tipos/registro.py: uma nova entra sozinha
+                *principal.acoes_tipos.items(),   # as análises de gui/tipos/registro.py: uma nova entra sozinha
+                ("ambiente_cfd", principal.acao_ambiente_cfd))
     for rotulo, acao in dialogos:
         medir_dialogo(rotulo, acao)
     principal.close()

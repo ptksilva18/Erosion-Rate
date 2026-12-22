@@ -41,6 +41,7 @@ from core.geometria.primitivas import (
     Poligono,
     Rotulo,
     Seta,
+    Tracado,
     Tubo,
 )
 from idiomas import Tradutor
@@ -56,6 +57,7 @@ ESTILOS: dict[str, tuple[str, float, Qt.PenStyle]] = {
     "carcaca": ("#8a5a2b", 3.0, Qt.PenStyle.DashLine),
     "componente": ("#1f2933", 1.5, Qt.PenStyle.SolidLine),
     "corte": ("#fbd38d", 14.0, Qt.PenStyle.SolidLine),   # a faixa por baixo do tubo: o que a análise de CFD corta
+    "malha": ("#52606d", 1.0, Qt.PenStyle.SolidLine),    # as linhas da malha do CFD
 }
 COR_COTA = "#0f766e"
 COR_SETA = "#2563eb"
@@ -126,6 +128,8 @@ def _pontos(peca: Peca) -> list[tuple[float, float]]:
         return [(cx - peca.raio, cy - peca.raio), (cx + peca.raio, cy + peca.raio)]
     if isinstance(peca, Poligono):
         return list(peca.pontos)
+    if isinstance(peca, Tracado):
+        return [p for linha in peca.linhas for p in linha]
     if isinstance(peca, Marca):
         return [peca.ponto]
     if isinstance(peca, CotaAngulo):
@@ -211,6 +215,11 @@ def desenhar(cena: QGraphicsScene, desenho: Desenho, t: Tradutor, cores: dict[in
         elif isinstance(peca, Poligono):
             cena.addPolygon(QPolygonF([ponto(p) for p in peca.pontos]), caneta(peca.estilo),
                             QBrush(QColor(COR_COMPONENTE)))
+        elif isinstance(peca, Tracado):
+            caminho = QPainterPath()
+            for linha in peca.linhas:
+                caminho.addPolygon(QPolygonF([ponto(p) for p in linha]))
+            cena.addPath(caminho, caneta(peca.estilo))
         elif isinstance(peca, Seta):
             a, b = ponto(peca.a), ponto(peca.b)
             cena.addLine(QLineF(a, b), _caneta_cor(COR_SETA, 2.0))

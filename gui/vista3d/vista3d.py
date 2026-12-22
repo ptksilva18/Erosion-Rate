@@ -34,6 +34,9 @@ from idiomas import Tradutor
 LARGURA_LINHA = 3.0          # a linha de centro, em pixels da tela
 TAMANHO_MARCA = 11.0         # as marcas dos componentes dos nós, idem
 COR_MARCA_SEM_ITEM = "#1f2933"   # a marca do menor raio do riser (não é um componente)
+COR_GRADE = "#dde3e9"       # as faces de uma malha do CFD fora do alvo: claras, para as linhas dela se verem
+COR_LINHA_GRADE = "#323f4b"
+OPACIDADE_LINHA_GRADE = 0.35   # as linhas da malha deixam ver a cor da face: numa malha fina elas cobriam o alvo inteiro
 COR_EIXOS = "#7b8794"
 COR_FUNDO = "#bcccdc"
 DIVISOES_FUNDO = 10          # as linhas da grade do fundo em cada direção
@@ -75,10 +78,13 @@ class DadosGL:
     cores_linhas: np.ndarray                   # (2K, 4)
     marcas: np.ndarray                         # (P, 3)
     cores_marcas: np.ndarray                   # (P, 4)
+    grade_triangulos: np.ndarray               # (T, 3, 3): as faces de uma malha do CFD, cada uma com os seus vértices
+    grade_cores: np.ndarray                    # (T, 4)
+    grade_linhas: np.ndarray                   # (2L, 3): as linhas da malha, aos pares
     textos: list[tuple[tuple[float, float, float], str]] = field(default_factory=list)
     eixos: np.ndarray | None = None            # (6, 3): os três eixos aos pares
     centro: tuple[float, float, float] = (0.0, 0.0, 0.0)
-    raio: float = 1.0                          # o raio da esfera em volta da caixa da cena [m]
+    raio: float = 1.0                          # o raio da esfera em volta da caixa da cena, ou o do foco dela [m]
 
 
 def dados(cena: Cena3D, cores: dict[int, str], t: Tradutor) -> DadosGL:
@@ -101,6 +107,10 @@ def dados(cena: Cena3D, cores: dict[int, str], t: Tradutor) -> DadosGL:
         for a, b in zip(linha.pontos, linha.pontos[1:]):
             pares += [a, b]
             cores_l += [c, c]
+    triangulos = [g.vertices[g.faces] for g in cena.grades]
+    cores_g = [np.tile(rgba(cores.get(g.item, COR_GRADE) if g.item is not None else COR_GRADE), (len(g.faces), 1))
+               for g in cena.grades]
+    linhas_g = [g.vertices[g.arestas].reshape(-1, 3) for g in cena.grades]
     textos = [(r.ponto, t(r.chave, **dict(r.campos))) for r in cena.rotulos]
     eixos = None
     if cena.eixos is not None:
@@ -113,11 +123,15 @@ def dados(cena: Cena3D, cores: dict[int, str], t: Tradutor) -> DadosGL:
     caixa = (tuple(min(p[k] for p in pontos) for k in range(3)), tuple(max(p[k] for p in pontos) for k in range(3)))
     centro = tuple((caixa[0][k] + caixa[1][k]) / 2.0 for k in range(3))
     raio = math.dist(caixa[0], caixa[1]) / 2.0
+    if cena.foco is not None:
+        centro, raio = cena.foco
     return DadosGL(np.array(vertices, dtype=float).reshape(-1, 3), np.array(faces, dtype=np.int64).reshape(-1, 3),
                    np.array(cores_v, dtype=float).reshape(-1, 4), np.array(pares, dtype=float).reshape(-1, 3),
                    np.array(cores_l, dtype=float).reshape(-1, 4),
                    np.array([m.ponto for m in cena.marcas], dtype=float).reshape(-1, 3),
                    np.array([cor(m.item, COR_MARCA_SEM_ITEM) for m in cena.marcas], dtype=float).reshape(-1, 4),
+                   np.concatenate([*triangulos, np.empty((0, 3, 3))]), np.concatenate([*cores_g, np.empty((0, 4))]),
+                   np.concatenate([*linhas_g, np.empty((0, 3))]),
                    textos, eixos, centro, raio if raio > 0.0 else 1.0)
 
 
@@ -239,6 +253,19 @@ class Vista3D(QWidget):
         if len(d.faces):
             malha = gl.MeshData(vertexes=d.vertices, faces=d.faces, vertexColors=d.cores_vertices)
             vista.addItem(gl.GLMeshItem(meshdata=malha, smooth=True, shader=_sombra(), glOptions="opaque"))
+        if len(d.grade_triangulos):
+            # as faces recuadas na profundidade (o polygon offset), para as linhas da malha, que moram no mesmo lugar, saírem
+            # inteiras por cima delas; as linhas passam pelo teste de profundidade: as do outro lado do tubo não aparecem
+            cores = np.repeat(d.grade_cores[:, None], 3, axis=1)
+            vista.addItem(gl.GLMeshItem(meshdata=gl.MeshData(vertexes=d.grade_triangulos, vertexColors=cores),
+                                        smooth=False, shader=_sombra(),
+                                        glOptions={GL.GL_DEPTH_TEST: True, GL.GL_BLEND: False, GL.GL_CULL_FACE: False,
+                                                   GL.GL_POLYGON_OFFSET_FILL: True, "glPolygonOffset": (1.0, 1.0)}))
+            vista.addItem(gl.GLLinePlotItem(pos=d.grade_linhas, color=(*rgba(COR_LINHA_GRADE)[:3], OPACIDADE_LINHA_GRADE),
+                                            width=1.0, mode="lines",
+                                            glOptions={GL.GL_DEPTH_TEST: True, GL.GL_BLEND: True, GL.GL_CULL_FACE: False,
+                                                       GL.GL_POLYGON_OFFSET_FILL: False,
+                                                       "glBlendFunc": (GL.GL_SRC_ALPHA, GL.GL_ONE_MINUS_SRC_ALPHA)}))
         # as linhas e as marcas POR CIMA (sem o teste de profundidade) e misturadas pelo alfa: com o teste, o tubo de
         # um pixel cobria a linha aos pedaços (a linha pontilhada da captura da fase 5); o padrão do pyqtgraph
         # («additive») soma a cor ao fundo e, no fundo branco, a linha some. De perto a linha fica sobre o eixo do tubo.

@@ -29,9 +29,11 @@ from core.dnv.executor import calcular
 from core.dnv.limites import TABELA_4_1
 from core.geometria import riser as riser_geo
 from core.geometria import secao_flexivel
+from execucao.gerar_malha import PASSOS
 from gui.desenhos.vista_modelo import DESENHOS_CFD, DESENHOS_RISER, DESENHOS_ROTA
 from gui.dialogs.erosao import DIGITADOS, DO_ENSAIO
 from gui.graficos.painel import TIPOS as TIPOS_GRAFICO
+from gui.tipos import linhas_malha
 from gui.widgets import campos_erosao
 from gui.widgets.formatacao import SAIDAS, UNIDADES_TRADUZIDAS
 
@@ -40,13 +42,13 @@ PREFIXOS = ("ui", "aviso", "erro", "res", "inter", "param", "unidade", "material
             "arranjo", "modo", "des", "des3d", "camada")
 PADRAO_CHAVE = re.compile(r"^(%s)\.[a-z0-9_]+(\.[a-z0-9_]+)*$" % "|".join(PREFIXOS))
 ACERVO = RAIZ / "tests" / "baselines" / "fixture" / "casos_dnv.json"
+PASTAS = (RAIZ / "core", RAIZ / "execucao", RAIZ / "gui")
 
 
 def _literais() -> dict[str, str]:
-    """Cada string literal com a forma de chave, em core/, gui/ e idiomas/ (exceto os próprios textos)."""
+    """Cada string literal com a forma de chave, em core/, execucao/ e gui/."""
     achadas: dict[str, str] = {}
-    pastas = [RAIZ / "core", RAIZ / "gui"]
-    for pasta in pastas:
+    for pasta in PASTAS:
         for arquivo in sorted(pasta.rglob("*.py")):
             for no in ast.walk(ast.parse(arquivo.read_text(encoding="utf-8"))):
                 if isinstance(no, ast.Constant) and isinstance(no.value, str) and PADRAO_CHAVE.match(no.value):
@@ -90,6 +92,8 @@ def _dinamicas() -> set[str]:
                                              cfd_alvo.ISOLADO)}
     chaves |= {f"ui.cfd.parede.{p}" for p in cfd_alvo.PAREDES.values()} | {f"ui.cfd.sentido.{s}" for s in SENTIDOS}
     chaves |= {f"ui.cfd.peca.{p}" for p in linha_centro.TIPOS} | {f"ui.des.cfd.{d}" for d in DESENHOS_CFD}
+    # a malha do CFD: os passos da geração e o nome de cada medida dela
+    chaves |= {f"ui.cfd.passo.{p}" for p in PASSOS} | set(linhas_malha.nomes_da_prevista(lambda chave: chave))
     for res in _resultados_de_todos():
         chaves |= {f"inter.{nome}" for nome in res.intermediarios}
     return chaves
@@ -116,9 +120,10 @@ def test_chave_repetida_entre_modulos_e_recusada():
         idiomas.juntar_tabelas({"ui.x": "1", "ui.y": "2"}, {"ui.x": "3"})
 
 
-@pytest.mark.parametrize("modulo", [idiomas.pt_analises, idiomas.pt_cfd], ids=["analises", "cfd"])
+@pytest.mark.parametrize("modulo", [idiomas.pt_analises, idiomas.pt_cfd, idiomas.pt_malha],
+                         ids=["analises", "cfd", "malha"])
 def test_toda_chave_das_analises_e_usada(modulo):
-    """Nenhum texto sobrando em idiomas/<língua>_analises.py e <língua>_cfd.py: toda chave deles está no código ou nas
+    """Nenhum texto sobrando em idiomas/<língua>_analises.py, _cfd.py e _malha.py: toda chave deles está no código ou nas
     tabelas do domínio (uma chave sem uso é um texto que ninguém confere)."""
     usadas = set(_literais()) | _dinamicas()
     sobrando = sorted(set(modulo.TEXTOS) - usadas)
@@ -136,15 +141,15 @@ def test_toda_chave_usada_tem_texto():
 
 
 def _chamadas_do_dominio() -> list[tuple[str, set[str], str]]:
-    """(chave, parâmetros passados, onde) de cada ErroEntrada(...) e Aviso(...) do domínio — pela AST."""
+    """(chave, parâmetros passados, onde) de cada ErroEntrada(...), ErroExecucao(...) e Aviso(...) do código — pela AST."""
     saida = []
-    for arquivo in sorted((RAIZ / "core").rglob("*.py")):
+    for arquivo in (a for pasta in PASTAS for a in sorted(pasta.rglob("*.py"))):
         for no in ast.walk(ast.parse(arquivo.read_text(encoding="utf-8"))):
             if not (isinstance(no, ast.Call) and isinstance(no.func, ast.Name)
-                    and no.func.id in ("ErroEntrada", "Aviso") and no.args
+                    and no.func.id in ("ErroEntrada", "ErroExecucao", "Aviso") and no.args
                     and isinstance(no.args[0], ast.Constant) and isinstance(no.args[0].value, str)):
                 continue
-            if no.func.id == "ErroEntrada":
+            if no.func.id != "Aviso":
                 params = {k.arg for k in no.keywords if k.arg}
             elif len(no.args) > 1 and isinstance(no.args[1], ast.Dict):
                 params = {k.value for k in no.args[1].keys if isinstance(k, ast.Constant)}
@@ -156,7 +161,7 @@ def _chamadas_do_dominio() -> list[tuple[str, set[str], str]]:
 
 def test_avisos_e_erros_levam_os_parametros_do_texto():
     chamadas = _chamadas_do_dominio()
-    print(f"{len(chamadas)} chamadas de ErroEntrada/Aviso no domínio")
+    print(f"{len(chamadas)} chamadas de ErroEntrada/ErroExecucao/Aviso no código")
     assert len(chamadas) > 30
     problemas = []
     for chave, params, onde in chamadas:

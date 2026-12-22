@@ -20,6 +20,7 @@ from gui.widgets.celulas import instalar_copia_rotulo
 from idiomas import Tradutor
 
 Grupo = tuple[str, Sequence[tuple[str, str]]]  # (o título da moldura, as linhas (rótulo, valor))
+LETRAS_NOME = 19            # a largura da coluna dos nomes, em letras médias da fonte
 
 
 class PainelPropriedades(QWidget):
@@ -80,7 +81,7 @@ class PainelPropriedades(QWidget):
             for (rotulo, valor), (_, valor_exato) in zip(linhas, linhas_exatas):
                 campo = _valor(valor)
                 instalar_copia_rotulo(campo, valor_exato, t)
-                form.addRow(QLabel(rotulo), campo)
+                form.addRow(_nome(rotulo), campo)
             self._molduras.addWidget(moldura)
             formularios.append(form)
         if formularios:
@@ -123,6 +124,17 @@ class PainelPropriedades(QWidget):
                 widget.hide()
                 widget.setParent(None)
                 widget.deleteLater()
+
+
+def _nome(texto: str) -> QLabel:
+    """O nome de uma linha. Um mais comprido que LETRAS_NOME quebra a linha: a coluna dos nomes tem a largura do maior deles em
+    todas as molduras, e um só punha os valores fora do painel, na largura em que ele nasce."""
+    rotulo = QLabel(texto)
+    maximo = LETRAS_NOME * rotulo.fontMetrics().averageCharWidth()
+    if rotulo.sizeHint().width() > maximo:
+        rotulo.setWordWrap(True)
+        rotulo.setFixedWidth(maximo)
+    return rotulo
 
 
 def _valor(texto: str) -> QLabel:

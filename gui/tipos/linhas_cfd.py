@@ -4,14 +4,16 @@ from __future__ import annotations
 
 import math
 
-from core.analises import TIPO_EROSAO, TIPO_RISER, Analise
+from core.analises import TIPO_EROSAO, TIPO_RISER, TIPO_ROTA, Analise
 from core.cfd.alvo import PontoQuente
 from core.cfd.caso_cfd import COMPONENTE, PONTO, CasoCFD, Identidade
+from core.cfd.cordao import SOLDAS
 from core.cfd.dominio import ResultadoCFD
 from core.cfd.linha_centro import RISER
 from core.cfd.recorte import Peca
 from core.dnv.riser import ResultadoRiser
 from core.geometria.rota import ItemRota
+from gui.tipos import linhas_malha
 from gui.widgets.formatacao import nome_item_rota, unidade
 from idiomas import Tradutor
 
@@ -61,13 +63,37 @@ def entradas(e: CasoCFD, t: Tradutor) -> list[tuple[str, str]]:
             (t("ui.cfd.l_reciclo"), f"{t.numero(e.l_reciclo_d)} D"),
             (t("ui.cfd.l_montante"), _em_diametros(e.l_montante_d, t)),
             (t("ui.cfd.l_jusante"), _em_diametros(e.l_jusante_d, t)),
-            (t("ui.cfd.l_alvo"), _em_diametros(e.l_alvo_d, t))]
+            (t("ui.cfd.l_alvo"), _em_diametros(e.l_alvo_d, t)), *linhas_malha.entradas(e.malha, t)]
+
+
+def _componente_isolado(base: Analise | None) -> str | None:
+    if base is None or base.tipo != TIPO_EROSAO or not isinstance(base.entradas, dict):
+        return None
+    return base.entradas.get("componente")
+
+
+def _componentes(base: Analise | None) -> set[str]:
+    """Os da base: o da análise de erosão ou os dos nós da rota."""
+    if base is not None and base.tipo == TIPO_ROTA and isinstance(base.entradas, dict):
+        nos = base.entradas.get("nos")
+        return {no.get("componente") for no in nos if isinstance(no, dict)} if isinstance(nos, list) else set()
+    isolado = _componente_isolado(base)
+    return set() if isolado is None else {isolado}
 
 
 def usa_deflexao(base: Analise | None) -> bool:
     """A base é uma curva sozinha, de aço ou de duto flexível: a análise de erosão não tem a deflexão dela."""
-    return (base is not None and base.tipo == TIPO_EROSAO and isinstance(base.entradas, dict)
-            and base.entradas.get("componente") in ("curva", "flexivel"))
+    return _componente_isolado(base) in ("curva", "flexivel")
+
+
+def usa_perna(base: Analise | None) -> bool:
+    """A base tem um tê cego: nenhuma análise tem o comprimento da perna cega."""
+    return "te_cego" in _componentes(base)
+
+
+def usa_cordao(base: Analise | None) -> bool:
+    """A base tem uma solda: a análise de erosão tem a altura e o ângulo do cordão, mas cada modelo só usa um dos dois."""
+    return not _componentes(base).isdisjoint(SOLDAS)
 
 
 def usa_sentido(base: Analise | None) -> bool:
@@ -82,6 +108,12 @@ def entradas_da_base(e: CasoCFD, base: Analise | None, t: Tradutor) -> list[tupl
         linhas.append((t("ui.cfd.deflexao"), f"{t.numero(e.deflexao)} °"))
     if usa_sentido(base):
         linhas.append((t("ui.cfd.sentido"), t("ui.cfd.sentido." + e.sentido)))
+    if usa_perna(base):
+        linhas.append((t("ui.cfd.perna_cega"), f"{t.numero(e.perna_cega_d)} D"))
+    if usa_cordao(base):
+        da_base = t("ui.cfd.cordao.da_base")
+        linhas += [(t("ui.cfd.h_cordao"), da_base if e.h_cordao is None else f"{t.numero(e.h_cordao)} m"),
+                   (t("ui.cfd.alfa_cordao"), da_base if e.alfa_cordao is None else f"{t.numero(e.alfa_cordao)} °")]
     return linhas
 
 
@@ -129,6 +161,12 @@ def _conferencia(res: ResultadoCFD, t: Tradutor) -> Linhas:
     linhas: Linhas = []
     if res.alvo.raio is not None:
         linhas += [(t("ui.cfd.conf.raio_conta"), res.alvo.raio), (t("ui.cfd.conf.menor_raio"), res.menor_raio)]
+    for te in (k for k in res.dominio.componentes if k.fundo is not None):
+        linhas.append((t("ui.cfd.conf.fundo") if te.numero is None else t("ui.cfd.conf.fundo_no", n=te.numero), te.fundo))
+    cordao = next((k.cordao for k in res.dominio.componentes if k.cordao is not None), None)   # o mesmo em todas as soldas
+    if cordao is not None:
+        linhas += [(t("ui.cfd.conf.h_cordao"), cordao.altura), (t("ui.cfd.conf.alfa_cordao"), cordao.angulo_graus),
+                   (t("ui.cfd.conf.largura_cordao"), cordao.largura)]
     x, y, z = res.alvo.lugar
     linhas += [(t("ui.cfd.conf.lugar", eixo="x"), x), (t("ui.cfd.conf.lugar", eixo="y"), y),
                (t("ui.cfd.conf.lugar", eixo="z"), z), (t("ui.cfd.conf.u"), c.u), (t("ui.cfd.conf.re_d"), c.re_d),
