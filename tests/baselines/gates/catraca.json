@@ -702,10 +702,29 @@
    ],
    "retirados": [],
    "referencia_igual": true
+  },
+  {
+   "data": "2026-12-22",
+   "tipo": "PLATAFORMA",
+   "head_antes": "b536ba8",
+   "versao": 2,
+   "plataforma": "win32",
+   "mudados": [],
+   "novos": [],
+   "retirados": [],
+   "referencia_igual": false,
+   "canonica": "linux",
+   "numeros_diferentes": 8,
+   "pior_relativa": 3.017767348568591e-16,
+   "pior_ulps": 2
   }
  ],
  "plataformas": {
   "linux": {
+   "selo": "76aef35210a5d2ec22bdccaf02b635c22b1ccf07f1ed598fc5757a7ae03b6a31",
+   "model_version": 2
+  },
+  "win32": {
    "selo": "76aef35210a5d2ec22bdccaf02b635c22b1ccf07f1ed598fc5757a7ae03b6a31",
    "model_version": 2
   }
