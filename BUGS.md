@@ -1590,3 +1590,59 @@ A decisão: D-2026-12-22-3. O código: `core/cfd/`, `gui/dialogs/cfd.py`, `gui/t
   calculada aceita → `test_o_cfd_usa_a_base_como_ela_foi_calculada`; o sentido e a deflexão mostrados onde não valem →
   `test_cada_base_mostra_os_campos_que_usa`; o ponto que fica ao trocar a base →
   `test_trocar_a_base_solta_o_alvo_que_ela_nao_tem`.
+
+## §41 — 2026-12-22 — a malha do CFD (a etapa F2): o que se conferiu e o que se achou
+
+A decisão: D-2026-12-22-4. O código: `core/cfd/` (os módulos da malha), `execucao/`, `gui/tipos/malha_cfd.py`,
+`gui/dialogs/cfd_malha.py`, `gui/dialogs/ambiente_cfd.py`.
+
+- **O que NÃO mudou**: número nenhum da erosão (a referência da catraca é idêntica, 684 linhas).
+- **O que as réguas refazem à mão**: o fator de atrito e a altura da primeira célula (`test_cfd_camada_limite.py`); a contagem das
+  estações pela integral do tamanho (`test_cfd_estacoes.py`); o arco do cordão e as camadas paralelas à parede
+  (`test_cfd_parede.py`); o triedro que não torce (`test_cfd_varredura.py`); em 26 casos (tubo, curvas, reduções, soldas, tês de 45° a
+  120°, riser, flexível), a malha fechada, o volume contra o da geometria, a parede na superfície exata e a qualidade com as contas
+  do verificador refeitas (`test_cfd_malha.py`).
+- **Com o solver de verdade** (v2606, no Linux; `test_execucao_gerar.py`): o gerador e o verificador passam pelos casos, e o volume que o
+  verificador mede é o do programa a menos de 1e-12 do valor. Sem o solver instalado, essas réguas se pulam.
+- **O fator de atrito**, conferido contra o de Prandtl e von Kármán: de 1.0 a 3.0 % de diferença na faixa dos ensaios. Ele só serve
+  à estimativa do y⁺.
+- **No Windows** (o computador do dono, com a v2606 nativa, numa cópia do repositório): a suíte passa inteira, com as réguas do solver
+  de verdade, e as malhas do exemplo e do tê saem com os mesmos números e os mesmos tamanhos de arquivo da nuvem. O caminho do solver
+  e o do caso tinham espaço.
+
+**O que se achou e se consertou na sessão**
+
+1. **A seção da malha num tê que não é de 90°**: a estação do meio do alvo não é plana, e a seção saía cortada torta. O desenho leva
+   agora os pontos ao plano da estação.
+2. **O valor fora do Properties** (`gui/widgets/propriedades.py`): a coluna dos nomes tem a largura do maior deles, e um nome comprido
+   punha os valores para fora do painel na largura em que ele nasce. O nome mais comprido que 19 letras médias quebra a linha.
+3. **A rota que começa ou acaba numa solda**: o pé do cordão passa da ponta da linha, e o corte pedia um ponto fora dela
+   (`LinhaCentro.dentro`).
+4. **A falha de uma malha passava para outro projeto** (`gui/tipos/malha_cfd.py`): uma cópia do projeto tem as mesmas análises, e a
+   janela dela mostrava a falha da geração do original. A falha sai ao trocar de projeto, e um trabalho que acaba depois da troca não
+   a põe no projeto novo.
+5. **O aviso da célula encurtada** e **a simetria** estavam certos, mas nenhuma régua os distinguia do errado (as iscas `cc` e `br`).
+
+**O que se aprendeu do solver**
+
+- O espaço no caminho: o Linux precisa da variável do dicionário de controle, e no Windows a mesma variável derruba a biblioteca ao
+  carregar. O ambiente se monta por sistema, sem as variáveis herdadas de outra instalação.
+- Os índices de 32 bits: a maior lista do solver tem 12 números por célula (3 faces de 4 pontos), o que dá no máximo 178 milhões de
+  células.
+- Os arquivos de lote do instalador do Windows não montam o ambiente; o programa o monta sozinho.
+- O verificador mede a razão de aspecto pelas direções x, y e z: uma célula da parede girada em relação a elas passou com um lado 3773
+  vezes a altura, e uma alinhada reprova acima de 1000. O programa não conta com isso: limita o comprimento a 950 vezes a altura em
+  qualquer direção, e avisa quando é o lado em volta do tubo que passa.
+
+**O que fica aberto**: `CFD-SONDA-MALHA`. A malha das ondas da carcaça é da F7.
+
+- **As iscas** (`arquivos/261222_iscas_malha.py`, com os `.txt` de 1 a 4): 71 defeitos, UM de cada vez numa CÓPIA do repositório,
+  desfeitos com o `sha256` conferido. Na primeira vez 62 derrubaram ao menos uma régua, e 9 não: a face da entrada virada (`n`), o
+  campo da perna cega em toda base (`ai`), as medidas do cordão que não vinham da base (`aj`), a seção que torcia fora de um plano
+  (`al`), o alvo da solda dentro do componente seguinte (`bi`), o ângulo da simetria depois de 22.5° (`br`), o aviso da célula
+  encurtada contando o alvo (`cc`), a linha do MS-MPI na janela do ambiente (`cd`) e a impressão digital sem a borda das camadas
+  (`ce`). Cada uma ganhou uma régua, e repetida CAI: `test_o_desenho_montado_e_a_malha`, `test_cada_base_mostra_os_campos_que_usa`,
+  `test_as_medidas_do_cordao_vem_da_base`, `test_o_triedro_e_perpendicular_e_nao_torce`,
+  `test_o_alvo_da_solda_nao_entra_no_componente_seguinte`, `test_os_avisos_da_malha`,
+  `test_o_aviso_da_celula_encurtada_e_so_do_que_o_alvo_nao_refina`, `test_o_que_a_janela_diz_da_instalacao_do_windows` e
+  `test_a_impressao_ve_cada_numero_que_poe_os_pontos`.

@@ -6,9 +6,10 @@
 |---|---|---|
 | `core/` | o DOMÍNIO: os modelos, as contas, o arquivo do projeto (`core/projeto.py`), as análises e o registro de tipos (`core/analises.py`), a versão do modelo | ⛔ nenhum import de interface (a régua `tests/unit/test_camadas.py` varre pela AST); vigiado pela catraca |
 | `core/dnv/` | os modelos da DNV-RP-O501, UM assunto por módulo (ver «O domínio da erosão» abaixo) | cada equação com o número dela no docstring; avisos e erros como CHAVES (`core/dnv/avisos.py`), nunca texto |
-| `core/cfd/` | a PREPARAÇÃO DO CFD: os pontos quentes, a linha de centro exata, os comprimentos e o corte (ver «A preparação do CFD» abaixo) | ⛔ Qt, processo externo ou física nova da erosão aqui; vigiado pela catraca |
+| `core/cfd/` | o CFD: os pontos quentes, a linha de centro exata, os comprimentos e o corte (ver «A preparação do CFD» abaixo), e a malha estruturada deles (ver «A malha do CFD») | ⛔ Qt, processo externo ou física nova da erosão aqui; vigiado pela catraca |
+| `execucao/` | o que roda FORA do programa (D-2026-12-22-4): a instalação do solver, os utilitários dele e as pastas dos casos no disco | ⛔ Qt e texto de tela aqui; ⛔ `core/` importar daqui (régua `test_camadas.py`); é o único lugar do código que chama o solver; os erros saem como `ErroExecucao` com chave |
 | `core/geometria/` | os DESENHOS do componente como dados: primitivas (linha, arco, círculo, polígono, seta, marca, cota, cota de ângulo), em metros e radianos, uma legenda de chaves e as notas; um módulo por componente em `core/geometria/componentes/`, o despacho em `desenho_componente.py` | ⛔ Qt aqui (a tela só pinta); toda coordenada vem do `Caso` e da mesma geometria da norma, refeita à mão na régua `tests/unit/test_geometria.py`; o que não é cotado é esquemático e a nota diz |
-| `idiomas/` | os textos da tela em pt, en e es (`idiomas/pt.py`, `en.py`, `es.py`; os das análises por definição em `pt_analises.py`, `en_analises.py`, `es_analises.py`, e os do CFD em `pt_cfd.py`, `en_cfd.py`, `es_cfd.py`, juntados por `juntar_tabelas`), uma chave por texto; `Tradutor` | ⛔ texto de tela fora daqui; ⛔ import de interface (régua `test_camadas.py`); as três línguas com as mesmas chaves e campos (régua `test_idiomas.py`); uma chave em dois módulos é recusada |
+| `idiomas/` | os textos da tela em pt, en e es (`idiomas/pt.py`, `en.py`, `es.py`; os das análises por definição em `pt_analises.py`, `en_analises.py`, `es_analises.py`, os do CFD em `pt_cfd.py`, `en_cfd.py`, `es_cfd.py`, e os da malha em `pt_malha.py`, `en_malha.py`, `es_malha.py`, juntados por `juntar_tabelas`), uma chave por texto; `Tradutor` | ⛔ texto de tela fora daqui; ⛔ import de interface (régua `test_camadas.py`); as três línguas com as mesmas chaves e campos (régua `test_idiomas.py`); uma chave em dois módulos é recusada |
 | `gui/` | a interface: `gui/main.py` (a janela principal), `gui/dialogs/` (as janelas), `gui/widgets/` (as peças partilhadas), `gui/desenhos/` (a cena do Qt que pinta um `Desenho` e a vista da aba Model), `gui/vista3d/` (a vista 3D da aba Model, sobre a cena de `core/geometria/cena3d.py`), `gui/graficos/` (a tela do matplotlib, um módulo por gráfico e o painel da aba Charts), `gui/tipos/` (o registro das análises por definição: as linhas do Properties e da Results de cada tipo, a janela e o que a janela principal faz igual para todas) | ⛔ conta de domínio aqui; uma peça partilhada existe UMA vez; os pontos de um gráfico vêm prontos do domínio (`core/dnv/sensibilidade.py`, `core/dnv/vida.py`) |
 | `scripts/` | os portões e as ferramentas: o vigia, o push gate, a catraca, o censo, o alcance, o acervo, o pré-portão, a varredura | ⛔ produto aqui |
 | `scripts/gates/` | as réguas numéricas de portão (`gate_*.py`, uma linha `nome = valor` por número, repr) | determinísticas |
@@ -208,6 +209,14 @@
   `core/cfd/` (ver «A preparação do CFD», abaixo); a janela, `gui/dialogs/cfd.py`; as linhas, `gui/tipos/linhas_cfd.py`; os
   textos, `idiomas/<língua>_cfd.py`. Na Model, três desenhos (`DESENHOS_CFD`: os pontos quentes, o corte e o 3D); o clique
   num número escolhe o alvo e recalcula. O arquivo guarda a escolha, nunca a lista nem o corte, que saem da base.
+- **A malha do CFD** (D-2026-12-22-4, BUGS.md §41): da mesma análise; as entradas dela são a chave «malha» das entradas. As
+  páginas Mesh e Generate são `gui/dialogs/cfd_malha.py`; as linhas, `gui/tipos/linhas_malha.py`; na Model, mais três
+  desenhos (o corte, a seção e o 3D da parede). A geração é da janela principal, e não do diálogo, que se pode fechar no meio:
+  a classe de mistura `MalhaCFD` (`gui/tipos/malha_cfd.py`) guarda a instalação e a pasta base DESTA máquina nas
+  configurações, e `gui/servico_cfd.py` roda UM trabalho de cada vez numa linha de execução à parte; o passo vai à barra de
+  estado e o fim ao Messages. `Analise.pasta` guarda onde a malha está, FORA das entradas: gerar não desatualiza o cálculo. A
+  falha de uma geração é do projeto e da análise dela, e sai ao trocar de projeto. A janela do ambiente é
+  `gui/dialogs/ambiente_cfd.py`.
 - **A erosão que o programa não lê** (BUGS.md §30): `MainWindow._mostrar_vistas` leva o erro das entradas
   (`analises.erro_das_entradas`) às abas Model e Charts, que o dizem; «nenhuma análise de erosão selecionada» é só
   para quando não há seleção.
@@ -319,6 +328,34 @@ a análise base calculada (rota, riser ou componente) + CasoCFD (caso_cfd.py: a 
 - A geometria é EXATA e recusa o que não se constrói (`erro.cfd.nao_cabe`); o desenho 3D da rota, que mostra um canto no
   lugar de uma curva que não cabe, é outro (`core/geometria/cena3d.py`).
 - Tudo se mede pelo comprimento de arco s da linha de centro: o alvo, os componentes, o corte e as cotas.
+
+## A malha do CFD (`core/cfd/`, `execucao/`) — a etapa F2 do plano (D-2026-12-22-4)
+
+```
+Dominio (o corte da F1) + CasoMalha (caso_malha.py: as entradas da malha, a leitura estrita)
+  └─ projeto_malha.py ── camada_limite.py (a altura da 1.ª célula pelo y⁺; o grão)
+       │              ├─ secao_malha.py (a seção em «O»: as camadas, a transição e o núcleo)
+       │              ├─ pernas.py (a linha cortada nos tês) · esquadria.py (a meia-esquadria do tê)
+       │              ├─ parede.py (os cantos e as camadas paralelas à parede) · cordao.py (a solda)
+       │              ├─ varredura.py (o triedro que não torce) · estacoes.py (os s em que há seção)
+       │              └─ malha_tubo.py → malha_bloco.py (os tubos juntos: pontos, volume, impressão digital) · topologia.py
+  janela_malha.py · desenho_malha.py · desenho_malha_corte.py · cena_malha.py (os desenhos, dos mesmos pontos)
+  referencia.py (o desenho que o gerador do solver monta) · dicionario.py (o formato de arquivo) · caso_disco.py (a pasta)
+  qualidade.py (o relatório do verificador e os limites)
+
+execucao/gerar_malha.py: escrever → gerar os blocos → pôr os pontos no lugar → verificar → trocar pela anterior
+  ├─ ambiente.py (achar e ler a instalação, montar o ambiente por sistema) · processo.py (rodar, parar, o log)
+  └─ pastas.py (onde ficam, de quem são, a troca) · estado.py (em que pé está no disco) · prova.py (o teste da instalação)
+```
+
+- O programa calcula TODO ponto; o gerador do solver só monta as células de um desenho de referência com as mesmas ligações, e
+  `referencia.ordem_dos_pontos` reconhece cada ponto dele. A malha que vai aos desenhos é a que vai ao disco.
+- A malha só é aceita com o verificador do solver aprovando E as contagens e o volume iguais aos previstos.
+- A impressão digital (`Malha.impressao`) cobre tudo o que decide o lugar dos pontos; `VERSAO` em `malha_bloco.py` sobe quando a
+  mesma entrada passa a dar outros pontos. O registro da pasta (`caso.json`) a guarda, e o projeto só guarda o caminho.
+- ⛔ Nada de um computador no código: a instalação se procura ou se aponta, a pasta se escolhe, e o tamanho da malha não tem
+  limite pela memória. As réguas que usam o solver de verdade se pulam sozinhas onde ele não está; as outras usam um solver
+  imitado (`tests/solver_imitado.py`).
 
 ## Os portões (o fluxo de uma mudança)
 

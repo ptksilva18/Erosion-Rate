@@ -47,6 +47,8 @@ python -m venv .venv
 - Texto de tela só em `idiomas/` (pt, en, es; uma chave, três línguas — D-2026-12-17-4); o domínio devolve chaves.
 - ⛔ «DNV» ou «O501» em texto de tela (D-2026-12-18-2): a tela diz «a referência de cálculo»; a referência e o aviso
   de independência moram no README.
+- O nome do solver do CFD só nos lugares da D-2026-12-22-4 (leitura 13), sempre com o aviso de que não há endosso; nada no código é
+  de um computador só (a instalação e a pasta dos casos acham-se ou escolhem-se na tela).
 - Cada equação no docstring com o número dela na norma; leitura de ambiguidade da norma só por decisão (D-2026-12-17-2).
 - ⛔ exportar `QT_QPA_PLATFORM` no shell: anula a tela declarada das réguas (o conftest e o arnês a definem).
 
@@ -165,7 +167,13 @@ OK, as 3 leituras confirmadas e a suíte do Windows com 938 passed + 2 skipped; 
 cima, a fase CFD, iniciada pelo dono («Vamos para fase do CFD»): a etapa F1, a preparação do CFD (D-2026-12-22-3,
 `core/cfd/`, `gui/dialogs/cfd.py`, BUGS.md §40), sem simular nada e sem mudar conta nenhuma: os pontos quentes de uma rota, de
 um riser ou de um componente em ordem, a linha de centro exata, os comprimentos antes e depois do alvo com a origem de cada
-um, e o corte que não parte componente; os manuais na edição 6 (pt) e 5 (en) (`docs/handoffs/HANDOFF_2026-12-22_cfd_f1.md`, o
-mais recente; o roteiro todo OK, as 9 leituras confirmadas e a suíte do Windows com 1064 passed + 2 skipped; publicada pelo
+um, e o corte que não parte componente; os manuais na edição 6 (pt) e 5 (en) (`docs/handoffs/HANDOFF_2026-12-22_cfd_f1.md`; o
+roteiro todo OK, as 9 leituras confirmadas e a suíte do Windows com 1064 passed + 2 skipped; publicada pelo
 dono, GitHub `736f065`). A F0, a prova do solver no computador do dono, fechou no mesmo dia sem mexer no código: 12 medidas,
-0 falhas, e a D1 fica nos executáveis nativos do Windows (o que ela ensinou para as etapas seguintes está no mesmo handoff).
+0 falhas, e a D1 fica nos executáveis nativos do Windows (o que ela ensinou para as etapas seguintes está no mesmo handoff); por
+cima, a etapa F2, a malha (D-2026-12-22-4, BUGS.md §41), sem mudar conta nenhuma: a malha estruturada de tubo reto, curva, redução,
+solda, tê cego, flexível e riser, com cada ponto calculado pelo programa na superfície exata (`core/cfd/projeto_malha.py`), gerada e
+verificada pelo solver instalado no computador, sem terminal e em segundo plano (`execucao/`, uma camada nova sem interface), com os
+desenhos dela na Model e a janela Tools → CFD environment… (`gui/dialogs/ambiente_cfd.py`); nada no código é de um computador só, e
+um corte com sonda fica sem malha (`CFD-SONDA-MALHA`); os manuais na edição 7 (pt) e 6 (en)
+(`docs/handoffs/HANDOFF_2026-12-22_cfd_f2.md`, o mais recente; as 13 leituras esperam o dono).

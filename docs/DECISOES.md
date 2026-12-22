@@ -1134,3 +1134,50 @@
 - **O que PROÍBE**: física nova da erosão nesta análise; um comprimento sem a origem à vista; trocar o alvo em silêncio; o nome
   do solver fora dos dois lugares da D2.
 - **Muda**: o débito `NORMA-APENDICE-C` deixa de dizer «fora do escopo» e fecha com a fase; nasce `DES-ROTA-NUMEROS`.
+
+## D-2026-12-22-4 — a malha do CFD: a segunda etapa da fase (F2) no código, com o solver chamado pelo programa
+
+- **O contexto**: a F1 (D-2026-12-22-3) corta a geometria em volta do ponto quente, e a F0 provou o solver no computador do dono.
+  A F2 é a malha da geometria cortada. A D2 e a D8 do plano (o nome do solver, a pasta dos resultados) eram para a F3 e entram
+  agora, porque gerar a malha já chama o solver.
+- **A palavra do dono** (na letra): «Vamos para fase do CFD» (2026-12-22 09:45 UTC); «usa o drive E para simulações, ele tem
+  espaço demais quando for salvar» (17:07 UTC); «lembra que o software não é para este pc exclusivo e sim para qualquer, logo,
+  não se preocupe com tamnho de malha, solver etc... cada umcom seu pc» (17:37 UTC).
+- **O que entra**: a malha estruturada de tubo reto, curva, redução, solda, tê cego, duto flexível e riser, calculada ponto a ponto
+  pelo programa; os desenhos dela; a geração em segundo plano com o solver instalado no computador, sem terminal; a conferência; e
+  a janela do ambiente de CFD. Nenhum número da erosão muda.
+- **As leituras do programa (W5, a confirmar pelo dono)**:
+  1. **A primeira célula**: a altura sai do y⁺ pedido no centro dela, 50 no começo, com o atrito de um tubo liso no diâmetro mais
+     estreito do alvo. A lei de parede vale de 30 a 0.12·R⁺; fora disso, aviso. A altura também se informa direto.
+  2. **O grão**: a norma pede cuidado quando a célula e o grão são «da mesma ordem» e não diz quanto; aqui é a razão entre os dois
+     menor que 10, com aviso.
+  3. **Os tamanhos iniciais**: 0.033·D na parede do alvo e mais 1·D para cada lado, para caberem três faces no disco de 0.1·D em que
+     a erosão se mede; 0.066·D nos outros componentes e 0.2·D no tubo reto. São um ponto de partida, editável: o estudo de malha
+     decide.
+  4. **O limite de aspecto**: nenhuma célula fica mais de 950 vezes mais comprida que a altura da primeira; o programa a encurta, com
+     aviso, porque o verificador do solver reprova acima de 1000.
+  5. **A parede exata**: o programa calcula cada ponto, e o gerador do solver só monta as células. Por isso o tê e a solda também são
+     malhas em blocos, e não a malha recortada que o plano previa para eles.
+  6. **O tê**: a perna cega é uma entrada, 1·D além da boca do ramal no começo; o ponto quente é o fundo dela; a parede do alvo é a dos
+     três tubos até 1·D depois da boca, ou menos com outro componente perto. Sem malha fora de 45° a 135°, e com dois tês do mesmo corte girados num ângulo que não é
+     múltiplo de 90°.
+  7. **A solda**: o cordão dá a volta no tubo e tem o perfil de um arco de círculo, com a altura e o ângulo da análise de erosão ou os
+     informados. O alvo é o cordão e 1·D de tubo depois dele.
+  8. **O duto flexível**: a malha é a de um furo liso; as ondas da carcaça são da F7.
+  9. **A sonda**: a análise não tem as medidas dela, e um corte com uma sonda fica sem malha, com o motivo. Ela entra na F5, com as do
+     choke.
+  10. **A aceitação**: a malha só vale se o verificador do solver a aprova e se as células, os pontos, as paredes e o volume são os que
+      o programa calculou. A anterior só sai quando a nova passou.
+  11. **A pasta**: ao lado do arquivo do projeto, com o nome dele e o final `_cfd`; ou debaixo de outra pasta, escolhida no ambiente de
+      CFD e guardada nas configurações DESTE computador. O programa não apaga nem escreve por cima do que não é dele, e a malha de uma
+      análise apagada fica no disco, com aviso.
+  12. **Qualquer computador**: o programa procura o solver instalado, ou o usuário o aponta; nada no código é do computador do dono (o
+      drive E é uma escolha dele, feita na janela). O tamanho da malha não tem limite pelo computador: a tela mostra a memória
+      estimada. O programa foi provado com uma versão do solver e avisa quando a instalada é outra.
+  13. **O nome do solver** (a D2): na janela do ambiente de CFD, nos erros que mandam instalar ou apontar o solver, no código que o
+      procura e o chama (`execucao/`), no README e no trecho do manual do usuário que descreve aquela janela, sempre com o aviso de que
+      não há endosso. O manual técnico diz só «o solver».
+- **O que PROÍBE**: aceitar uma malha que não se conferiu; apagar ou escrever por cima de um arquivo que não é do programa; amarrar o
+  código a um computador; tirar do corte um componente sem malha para poder gerar o resto; o nome do solver fora dos lugares da
+  leitura 13.
+- **Muda**: o débito `NORMA-APENDICE-C` diz a F2 feita; nasce `CFD-SONDA-MALHA`.

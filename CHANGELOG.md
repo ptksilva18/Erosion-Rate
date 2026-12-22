@@ -4,6 +4,16 @@
 > números ficam nas sessões (`docs/sessions/`).
 
 ## 2026-12-22
+- A malha do CFD (D-2026-12-22-4, BUGS.md §41): a janela «CFD setup» ganha as abas Mesh e Generate. O programa calcula cada ponto de
+  uma malha estruturada do corte (tubo reto, curva, redução, solda, tê cego, duto flexível e riser), com a parede na superfície
+  exata, e mostra os números e três desenhos dela antes de gerar. **Generate mesh** a grava no disco em segundo plano, com o solver de
+  CFD instalado no computador, sem terminal, e só a aceita depois de conferida. A janela nova **Tools → CFD environment…** acha a
+  instalação, testa-a e escolhe a pasta dos casos. Quem não a usa não precisa de solver nenhum. Entra a dependência `numpy`, que o
+  `matplotlib` já trazia. Nenhum número que já existia mudou (MODEL_VERSION 2).
+- A análise «CFD setup» pede o comprimento da perna cega do tê e as medidas do cordão da solda, e o alvo de uma solda passa a ser o
+  cordão com um trecho de tubo.
+- No Properties, um nome de linha comprido quebra a linha em vez de empurrar os valores para fora do painel.
+- Os manuais: o português na edição 7 e o inglês na edição 6, com a malha do CFD.
 - A fase CFD começa pela preparação da geometria (D-2026-12-22-3, BUGS.md §40): uma análise nova no menu Tools, «CFD setup», com
   base numa rota, num riser ou num componente. Ela lista os pontos quentes em ordem de perda, monta a linha de centro exata,
   calcula o tubo de antes e de depois do ponto escolhido, com a origem de cada comprimento, e corta a geometria sem partir

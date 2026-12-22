@@ -14,9 +14,10 @@ erosion probe, flexible pipe carcass and choke gallery — following the recomme
   that explains the loss an erosion probe measured; the K and n of a material from its erosion test; the sand a line
   accepts per year (sand management, with the erosive service class); and the likely causes of a choke failure from
   the observed symptoms.
-- The first step of a detailed calculation by computational fluid dynamics (CFD): the points of a route, a riser or a
-  component where the erosion is highest, and the exact geometry cut around one of them, with the straight pipe before and
-  after it. It prepares the geometry; the program does not simulate yet.
+- The first two steps of a detailed calculation by computational fluid dynamics (CFD). First, the points of a route, a riser
+  or a component where the erosion is highest, and the exact geometry cut around one of them, with the straight pipe before
+  and after it. Then, a structured mesh of that geometry, calculated point by point, drawn on screen and generated on disk
+  with an installed CFD solver (see below). The program does not simulate the flow yet.
 - Out-of-range inputs (the application limits of the recommended practice) give a warning, never silence. A typed
   number is kept exactly as typed; one the program cannot read is shown in red with the reason, never replaced.
 - The target material comes from the library of the recommended practice or is the user's own: density, K, n and angle
@@ -69,6 +70,16 @@ stored in the file: an opened project is recalculated only on request. **File �
 (UTF-8, written atomically: a failed save never leaves a half-written file); the program asks before discarding
 unsaved changes. A project path given on the command line opens directly.
 
+### CFD mesh (optional)
+
+Generating a mesh needs **OpenFOAM** installed on the computer, in the distribution from
+[www.openfoam.com](https://www.openfoam.com); on Windows, also Microsoft MPI (MS-MPI). Everything else works without them.
+**Tools → CFD environment…** finds the installation, or lets you point to it, and tests it. The program was proven with v2606. It
+runs OpenFOAM as a separate program and does not include or distribute any part of it.
+
+**This offering is not approved or endorsed by OpenCFD Limited, producer and distributor of the OpenFOAM software via
+www.openfoam.com, and owner of the OPENFOAM® and OpenCFD® trade marks**, nor by Keysight Technologies.
+
 ## Tests
 
 ```bash
@@ -90,6 +101,9 @@ do seu titular, e as janelas do programa não levam esse nome de propósito. Os 
 quem os usa (confira-os contra a norma antes de qualquer decisão de projeto ou integridade); o programa é fornecido
 como está, sem garantia de qualquer tipo.
 
+Só a geração da malha do CFD (Tools → CFD environment…) usa o OpenFOAM instalado no computador, um programa à parte. O Erosion
+Rate não é aprovado nem endossado pela OpenCFD Limited, dona das marcas OPENFOAM® e OpenCFD®, nem pela Keysight Technologies.
+
 ## Español
 
 Calcula la tasa de erosión por arena en componentes de tubería según la DNV-RP-O501, con la interfaz en español,
@@ -101,6 +115,10 @@ métodos; «DNV» es una marca de su titular, y las ventanas del programa no lle
 resultados son responsabilidad de quien los usa (compárelos con la norma antes de cualquier decisión de diseño o
 integridad); el programa se ofrece tal cual, sin garantía de ningún tipo.
 
+Solo la generación de la malla de CFD (Tools → CFD environment…) usa el OpenFOAM instalado en el ordenador, un programa aparte.
+Erosion Rate no está aprobado ni respaldado por OpenCFD Limited, titular de las marcas OPENFOAM® y OpenCFD®, ni por Keysight
+Technologies.
+
 ## Tree
 
 ```
@@ -111,9 +129,11 @@ integridad); el programa se ofrece tal cual, sin garantía de ningún tipo.
 ├── CHANGELOG.md              one line per front that went in
 ├── core/                     the domain — no interface imports
 │   ├── dnv/                  DNV-RP-O501: one subject per module (see docs/ARQUITETURA.md)
+│   ├── cfd/                  the CFD steps: hot spots, exact cut geometry, structured mesh
 │   ├── projeto.py            the project file (JSON round trip without losing a field)
 │   └── versao_modelo.py      MODEL_VERSION (the ratchet)
 ├── idiomas/                  the screen texts: pt.py, en.py, es.py (one key, three languages)
+├── execucao/                 the CFD solver as a separate process: finds it, runs it, checks the mesh
 ├── gui/
 │   ├── main.py               the main window (python -m gui.main)
 │   ├── dialogs/              the dialogs (erosao.py: the erosion calculation)
