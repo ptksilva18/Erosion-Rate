@@ -41,10 +41,12 @@ D-2026-12-20-2), the same clauses, the same figures and tables, and the screen n
 previous edition are:
 
 - the Target material in sight in every component, and the warnings of the straight pipe and of the downstream side of the
-  weld, whose equation is that of a steel pipe with quartz sand (Clause 10);
+  weld, whose equation is that of a steel pipe with quartz sand: what the number is for and, when it is known, to which
+  side it errs (Clause 10);
 - metal chips only with a steel or with the user-defined material, and the warning on the angle of K also for a brittle
   material (Clause 10);
-- the sensitivity that says how many points are outside a range (Clause 12).
+- the charts that say how many points are outside a range: the sensitivity (Clause 12) and the curves against velocity of
+  the sand from the probe (Clause 16) and of the sand management (Clause 17).
 
 Erosion Rate is an independent project; it is not affiliated with, nor endorsed by, DNV or API.
 
@@ -304,9 +306,14 @@ has four tabs:
   material of the list that is not steel, the calculation with any of them is refused, metal chips included.
 - **The straight pipe and the downstream side of the weld**: the equation of these two components is that of a steel pipe
   with quartz sand, and uses neither the K of the material nor that of the agent. The Target material stays in sight, and
-  the frame with the numbers of the user-defined material does not appear. With a material that is not steel, with the
-  user-defined material, or with an agent that erodes steel more or less than quartz, the number does not change, and a
-  warning says what it is for and to which side it errs.
+  the frame with the numbers of the user-defined material does not appear. With another material or another agent the number
+  does not change, and a warning says what it is for:
+  - with a material of the list that is neither steel nor brittle (the two GRP, HDPE and aluminium), the warning also says
+    to which side the number errs, from the loss of the material and that of steel at the velocity of the calculation. Above
+    1.6 m/s the four of them lose more thickness than steel: the expected erosion is HIGHER than the one shown;
+  - with a brittle material, or with the user-defined material if it is not a steel, the program does not say to which side
+    the number errs;
+  - with an agent that erodes steel more or less than quartz, the warning says the side in a steel pipe.
 - **Fluid**: the mode — **Superficial velocities**, **Mass flow rates** or **Black oil model** — and the
   properties. The properties of an absent phase can stay unticked (the **given** mark); when one of a present phase
   is missing, the calculation says which is missing.
@@ -668,7 +675,9 @@ be the base; without any probe one, the window says how to create it. The method
 - **Charts**: **Probe: deduced sand against velocity** (Figure 27): the sand that would give the same measured loss at
   other velocities, from 5 m/s to twice the velocity of the base (or to 10 m/s, if that of the base is below 5 m/s), with
   all flow rates of the base in the same proportion; the operating point marked and the lowest velocity for using the
-  probe dashed. Each point is the whole calculation, not an approximate law.
+  probe dashed. Each point is the whole calculation, not an approximate law. A point outside a range stays on the curve, and
+  the text below the chart says how many there are. At low velocities, the most common cause is the concentration: the same
+  measured loss asks for much more sand there.
 
   ![Figure 27 — The deduced sand against velocity, for Sand rate from probe 1](../figuras/en/grafico_sonda_curva.svg)
 
@@ -734,7 +743,9 @@ The other tabs of the main window:
   the gallery.
 - **Charts**: **Acceptable sand against velocity** (Figure 30): the sand that erosion accepts, from one quarter to twice
   the velocity of the base, with all flow rates in the same proportion; the sand that the capacity accepts, a straight
-  line; the service class limits; and the sand of the base at the operating point. The sand scale is logarithmic.
+  line; the service class limits; and the sand of the base at the operating point. The sand scale is logarithmic. A point
+  outside a range (the application range of the model, with the acceptable sand of the point, or that of the velocities of
+  the material test) stays on the curve, and the text below the chart says how many there are.
 
   ![Figure 30 — The acceptable sand against velocity, for Sand management 1](../figuras/en/grafico_gestao_curva.svg)
 
@@ -895,10 +906,13 @@ Table A.1 — The warnings and errors on screen, by key
 | `aviso.ensaio.n_nao_positivo` | The fitted exponent is n = {n!r}: the loss does not grow with the velocity. Check the test data. |
 | `aviso.ensaio.perda_alta` | The highest loss is {valor!r} kg/kg, above {maximo!r} kg/kg: the material lost more mass than the sand that hit it. Check the unit of the data (1 mg/g = 0.001 kg/kg). |
 | `aviso.ensaio.poucas_velocidades` | The fit uses {n} impact velocities; at least {minimo} are recommended. |
-| `aviso.equacao_de_aco` | The equation of this component is that of a steel pipe and does not use the material K. With «{material}», the number shown is still the one for steel. |
-| `aviso.equacao_de_aco_usuario` | The equation of this component is that of a steel pipe and does not use the material K: the number shown is the one for steel. Check that the user-defined material is a steel. |
-| `aviso.equacao_de_quartzo_alta` | The equation of this component is that of quartz sand and does not use the agent K. With {agente}, steel erodes less than with quartz (K = {k!r}, against {k_quartzo!r}): the expected erosion is lower than the one shown. |
-| `aviso.equacao_de_quartzo_baixa` | The equation of this component is that of quartz sand and does not use the agent K. With {agente}, steel erodes more than with quartz (K = {k!r}, against {k_quartzo!r}): the expected erosion is higher than the one shown. |
+| `aviso.equacao_de_aco` | The equation of this component is that of a steel pipe and does not use the material K. With «{material}», the number shown is still the one for steel. At the velocity of this calculation, the loss of this material is that of a steel. |
+| `aviso.equacao_de_aco_alta` | The equation of this component is that of a steel pipe and does not use the material K. With «{material}», the number shown is still the one for steel. For the same impact, at the velocity of this calculation, this material loses less thickness than steel: the expected erosion is lower than the one shown. |
+| `aviso.equacao_de_aco_baixa` | The equation of this component is that of a steel pipe and does not use the material K. With «{material}», the number shown is still the one for steel. For the same impact, at the velocity of this calculation, this material loses more thickness than steel: the expected erosion is higher than the one shown. |
+| `aviso.equacao_de_aco_fragil` | The equation of this component is that of a steel pipe and does not use the material K. With «{material}», the number shown is still the one for steel. The loss of a brittle material changes with the impact angle in another way, and the equation does not give that angle: the program does not say to which side the number errs. |
+| `aviso.equacao_de_aco_usuario` | The equation of this component is that of a steel pipe and does not use the material K: the number shown is the one for steel. Check that the user-defined material is a steel: if it is not, the program does not say to which side the number errs. |
+| `aviso.equacao_de_quartzo_alta` | The equation of this component is that of quartz sand and does not use the agent K. With {agente}, steel erodes less than with quartz (K = {k!r}, against {k_quartzo!r}): in a steel pipe, the expected erosion is lower than the one shown. |
+| `aviso.equacao_de_quartzo_baixa` | The equation of this component is that of quartz sand and does not use the agent K. With {agente}, steel erodes more than with quartz (K = {k!r}, against {k_quartzo!r}): in a steel pipe, the expected erosion is higher than the one shown. |
 | `aviso.flexivel_r_maximo` | Radius of curvature of {valor!r} diameters is above {maximo!r}: the elbow model is not applicable to the flexible pipe. |
 | `aviso.fora_tabela_4_1` | The {param} ({valor!r} {unidade}) is outside the model application range [{minimo!r}, {maximo!r}] {unidade}. |
 | `aviso.gestao.acima` | The sand of the base analysis, {atual!r} ton/year, exceeds the acceptable sand, {aceitavel!r} ton/year. |

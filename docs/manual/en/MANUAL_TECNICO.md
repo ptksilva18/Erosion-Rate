@@ -44,11 +44,12 @@ D-2026-12-20-1 and D-2026-12-20-2): the same clauses, the same figures, tables a
 the screen names in English. The changes from the previous edition are:
 
 - the warnings of the two equations that are for a steel pipe with quartz sand, that of the straight pipe and that of the
-  downstream weld, with another material or another agent (Clause 7);
+  downstream weld, with another material or another agent, and the side to which the number errs, when it is known (Clause
+  7);
 - metal chips only on steel or on the user-defined material, and the warning on the angle of $K$ also for a brittle
   user-defined material (Clause 7);
 - the density of the particle checked in every component (Clause 11) and the points outside a range counted in the
-  sensitivity (see 18.1);
+  sensitivity (see 18.1) and in the curves against velocity (see 10.2);
 - the cause of the deviations from Appendix E, told table by table (see 20.3).
 
 Erosion Rate is an independent project; it is not affiliated with, nor endorsed by, DNV or API.
@@ -314,14 +315,21 @@ Reference: DNV-RP-O501, Tables 3-2, 5-1 and 5-2.
     says to choose the velocities of the test for the application;
   - on the flow-facing side of the weld, whose model is for steel, and with metal chips, to check whether the material is a
     steel.
-- **The equations without $K$** (`core/dnv/base_empirica.py`, D-2026-12-22-1): those of the straight pipe (Eq. (12.3) and
+- **The equations without $K$** (`core/dnv/base_empirica.py`, D-2026-12-22-1 and -2): those of the straight pipe (Eq. (12.3) and
   (12.4)) and that of the downstream weld (Eq. (12.8)) have no $K$, no $n$ and no $\rho_t$. DNV-RP-O501 gives them for a
   steel pipe (4.5 and 4.6) and for quartz sand (4.2). With another target or another agent the number is the same, and the
   program warns:
-  - with a material that is not steel, that the number is that of steel; with the user-defined material, to check whether it
-    is a steel;
-  - with an agent whose $K$ for steel (Table 5-2) is other than that of quartz, to which side the number errs: crushed
-    proppant erodes more than quartz, and the expected erosion is higher than the one shown; calcite and barite erode less.
+  - with a ductile material of Table 3-2 that is not steel, that the number is that of steel and to which side it errs. With
+    the same impact and the same $F(\alpha)$, Eq. (6.1) leaves the thickness loss of two materials in the ratio of their
+    $K\,U_p^n/\rho_t$. Above the largest of the four steels the expected erosion is higher than the one shown; below the
+    smallest, it is lower; between the two, it is that of a steel. For the four materials, above 1.6 m/s it is higher: at
+    15 m/s, that of GRP/epoxy is 9.75 times that of carbon steel;
+  - with a brittle material, that the number is that of steel, without the side: its $F(\alpha)$ is another one, the ratio
+    to that of steel changes with the angle, and these equations do not give the angle;
+  - with the user-defined material, to check whether it is a steel; if it is not, the program does not say the side;
+  - with an agent whose $K$ for steel (Table 5-2) is other than that of quartz, to which side the number errs in a steel
+    pipe: crushed proppant erodes more than quartz, and the expected erosion is higher than the one shown; calcite and
+    barite erode less.
 
   The standard does not say how to take $K$ into these equations. Multiplying the coefficient by the ratio of the $K$ values
   would be an adjustment factor, and the program does not do it.
@@ -507,7 +515,9 @@ selected, and with sand in the base, there is a warning.
 **The chart against the velocity**, like that of the probe (see 12.7), redoes the whole calculation of the executor with
 **all** the flow rates of the base multiplied by the same factor (`core/dnv/escala_escoamento.py`): the mixture stays the
 same ($\rho_m$ and $\mu_m$ do not change, because the factor cancels in Eq. 4.9 and 4.10), and $V_m$ is proportional to
-the factor.
+the factor. The text below the chart says how many points are outside a range, as in the sensitivity (see 18.1). Each point
+is checked with the sand it shows, the acceptable one here and the deduced one for the probe, and not with that of the base:
+the concentration is that of this sand (D-2026-12-22-2).
 
 ## 11 Range of application
 
@@ -1209,8 +1219,9 @@ printed value) in the example of DNV-RP-O501, 4.7, in E-1, E-2 and in cases 1 to
 a limit, in E-3 ($+2.75\,\%$), in cases 5 to 12 of E-4 (from $-7.3\,\%$ to $+2.4\,\%$) and in E-5 ($-7.79\,\%$ with
 $F(\alpha)$, $-4.19\,\%$ with $F = 1$).
 
-The previous edition of the standard [3], of November 2007, gives the cause of the deviation of Table E-4, except that of
-case 10. For E-5 it gives a hint, and E-3 does not need it (D-2026-12-21-8 and D-2026-12-22-1). The test
+The previous edition of the standard [3], of November 2007, gives the most likely cause of the deviation of Table E-4,
+except that of case 10. For E-5 it gives a hint, and E-3 does not need it (D-2026-12-21-8, D-2026-12-22-1 and
+D-2026-12-22-2). The test
 `tests/unit/test_edicao_2007.py` redoes the equations of that edition by hand, without the calculation of the program, and
 shows:
 
@@ -1221,7 +1232,11 @@ shows:
   difference smaller than $10^{-12}$;
 - **E-4**: with the 2007 $F(\alpha)$, 11 of the 12 printed calculated values are within reach of the printed inputs, their
   rounding included; with that of today, only the first 4. The column of the ratio to the measured value, printed next to
-  it, agrees: the two numbers together come out in 11 cases with that of 2007 and in 3 with that of today;
+  it, agrees: the two numbers together come out in 11 cases with that of 2007 and in 3 with that of today. That of 2007 is
+  the most likely cause, and not the only one that serves: the bend radius is the same in the whole table, and replacing
+  $F(\alpha)$ is a single factor there, 1.0799. With the $F(\alpha)$ of today, a radius of 4.50 to 4.515 diameters, which is
+  also printed «5», gives the same 11 cases. That of 2007 does not need this coincidence: it gives the 11 with the nominal
+  radius, 5;
 - **E-4, case 10**: the printed value, 6.0, does not come out with the mixture velocity in either of the two editions, and
   the cause cannot be determined. The inputs of the row are consistent with each other, like those of the other rows. Two
   possible causes give what is printed, the ratio included: the superficial gas velocity in the place of the mixture

@@ -42,11 +42,11 @@ Esta 5.ª edição cancela e substitui a 4.ª edição (2026-12-21). A organiza�
 ISO/IEC, Parte 2 (D-2026-12-20-1). As mudanças em relação à edição anterior são:
 
 - os avisos das duas equações que são de um tubo de aço com areia de quartzo, a do tubo reto e a da solda a jusante, com
-  outro material ou outro agente (Seção 7);
+  outro material ou outro agente, e o lado para que o número erra, quando se sabe (Seção 7);
 - o cavaco metálico só sobre aço ou sobre o material do usuário, e o aviso do ângulo do $K$ também num material frágil do
   usuário (Seção 7);
 - a massa específica da partícula conferida em todo componente (Seção 11) e os pontos fora de uma faixa contados na
-  sensibilidade (ver 18.1);
+  sensibilidade (ver 18.1) e nas curvas contra a velocidade (ver 10.2);
 - a causa dos desvios contra o Apêndice E, dita tabela por tabela (ver 20.3).
 
 O Erosion Rate é um projeto independente; não é afiliado à DNV nem à API, nem endossado por elas.
@@ -298,12 +298,20 @@ Referência: DNV-RP-O501, Tabelas 3-2, 5-1 e 5-2.
   - com o $K$ e o $n$ de um ensaio, quando $U_p$ está fora das velocidades ensaiadas (com as duas pontas dentro): a
     DNV-RP-O501, B.6, manda escolher as velocidades do ensaio pela aplicação;
   - na face da solda, cujo modelo é de aço, e com o cavaco metálico, que se confira se o material é um aço.
-- **As equações sem $K$** (`core/dnv/base_empirica.py`, D-2026-12-22-1): as do tubo reto (Eq. (12.3) e (12.4)) e a da solda
+- **As equações sem $K$** (`core/dnv/base_empirica.py`, D-2026-12-22-1 e -2): as do tubo reto (Eq. (12.3) e (12.4)) e a da solda
   a jusante (Eq. (12.8)) não têm $K$, $n$ nem $\rho_t$. A DNV-RP-O501 as dá para tubo de aço (4.5 e 4.6) e para a areia de
   quartzo (4.2). Com outro alvo ou outro agente o número é o mesmo, e o programa avisa:
-  - com um material que não é aço, que o número é o do aço; com o material do usuário, que se confira se ele é um aço;
-  - com um agente cujo $K$ para aço (Tabela 5-2) é outro que o do quartzo, de que lado o número erra: o propante triturado
-    erode mais que o quartzo, e a erosão esperada é maior que a mostrada; a calcita e a barita erodem menos.
+  - com um material dúctil da Tabela 3-2 que não é aço, que o número é o do aço e para que lado ele erra. Com o mesmo
+    impacto e a mesma $F(\alpha)$, a Eq. (6.1) deixa a perda de espessura de dois materiais na razão dos $K\,U_p^n/\rho_t$
+    deles. Acima do maior dos quatro aços a erosão esperada é maior que a mostrada; abaixo do menor, é menor; entre os dois,
+    é a de um aço. Nos quatro materiais, acima de 1.6 m/s ela é maior: a 15 m/s, a do PRFV/epóxi é 9.75 vezes
+    a do aço carbono;
+  - com um material frágil, que o número é o do aço, sem o lado: a $F(\alpha)$ dele é outra, a razão com a do aço muda com o
+    ângulo, e estas equações não dão o ângulo;
+  - com o material do usuário, que se confira se ele é um aço; se não é, o programa não diz o lado;
+  - com um agente cujo $K$ para aço (Tabela 5-2) é outro que o do quartzo, de que lado o número erra num tubo de aço: o
+    propante triturado erode mais que o quartzo, e a erosão esperada é maior que a mostrada; a calcita e a barita erodem
+    menos.
 
   A norma não diz como levar o $K$ a essas equações. Multiplicar o coeficiente pela razão dos $K$ seria um fator de
   ajuste, e o programa não o faz.
@@ -478,7 +486,9 @@ da areia é a premissa da areia aceitável (DNV-RP-O501, 2.4): sem ela marcada, 
 
 **O gráfico contra a velocidade**, como o da sonda (ver 12.7), refaz a conta inteira do executor com **todas** as vazões
 da base multiplicadas pelo mesmo fator (`core/dnv/escala_escoamento.py`): a mistura fica a mesma ($\rho_m$ e $\mu_m$ não
-mudam, porque o fator cancela nas Eq. 4.9 e 4.10), e $V_m$ é proporcional ao fator.
+mudam, porque o fator cancela nas Eq. 4.9 e 4.10), e $V_m$ é proporcional ao fator. O texto abaixo do gráfico diz quantos
+pontos estão fora de uma faixa, como na sensibilidade (ver 18.1). Cada ponto confere-se com a areia que ele mostra, a
+aceitável aqui e a deduzida na sonda, e não com a da base: a concentração é a dela (D-2026-12-22-2).
 
 ## 11 Faixa de aplicação
 
@@ -1162,8 +1172,8 @@ impresso) no exemplo da DNV-RP-O501, 4.7, em E-1, E-2 e nos casos 1 a 4 da E-4; 
 ($+2.75\,\%$), nos casos 5 a 12 da E-4 (de $-7.3\,\%$ a $+2.4\,\%$) e em E-5 ($-7.79\,\%$ com $F(\alpha)$,
 $-4.19\,\%$ com $F = 1$).
 
-A edição anterior da norma [3], de novembro de 2007, dá a causa do desvio da Tabela E-4, menos a do caso 10. Na E-5 ela dá
-um indício, e a E-3 não precisa dela (D-2026-12-21-8 e D-2026-12-22-1). A régua `tests/unit/test_edicao_2007.py` refaz à
+A edição anterior da norma [3], de novembro de 2007, dá a causa mais provável do desvio da Tabela E-4, menos a do caso 10.
+Na E-5 ela dá um indício, e a E-3 não precisa dela (D-2026-12-21-8, D-2026-12-22-1 e D-2026-12-22-2). A régua `tests/unit/test_edicao_2007.py` refaz à
 mão as equações daquela edição, sem usar a conta do programa, e mostra:
 
 - as equações refeitas dão, nos 4 dígitos impressos, os 72 resultados que a própria edição de 2007 imprime do programa
@@ -1172,7 +1182,10 @@ mão as equações daquela edição, sem usar a conta do programa, e mostra:
   (6.6). Trocada uma pela outra, a conta do programa é a de 2007, com diferença relativa menor que $10^{-12}$;
 - **E-4**: com a $F(\alpha)$ de 2007, 11 dos 12 calculados impressos estão ao alcance das entradas impressas, contado o
   arredondamento delas; com a de hoje, só os 4 primeiros. A coluna da razão com o medido, impressa ao lado, concorda: os
-  dois números juntos saem em 11 casos com a de 2007 e em 3 com a de hoje;
+  dois números juntos saem em 11 casos com a de 2007 e em 3 com a de hoje. A de 2007 é a causa mais provável, e não a
+  única que serve: o raio da curva é o mesmo na tabela inteira, e a troca da $F(\alpha)$ é ali um fator só, 1.0799. Com a
+  $F(\alpha)$ de hoje, um raio de 4.50 a 4.515 diâmetros, que também se imprime «5», dá os mesmos 11 casos. A de 2007 não
+  pede essa coincidência: ela dá os 11 com o raio nominal, 5;
 - **E-4, caso 10**: o impresso, 6.0, não sai com a velocidade da mistura em nenhuma das duas edições, e a causa não se
   determina. As entradas da linha fecham entre si como as das outras. Duas causas possíveis dão o que está impresso, a
   razão incluída: a velocidade superficial do gás no lugar da velocidade da mistura (6.08), ou os 6.6 da conta com a

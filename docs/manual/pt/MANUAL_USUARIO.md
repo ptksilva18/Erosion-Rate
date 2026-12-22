@@ -39,10 +39,11 @@ Esta 5.ª edição cancela e substitui a 4.ª edição (2026-12-21). A organiza�
 ISO/IEC, Parte 2 (D-2026-12-20-1). As mudanças em relação à edição anterior são:
 
 - o Material do alvo à vista em todo componente, e os avisos do tubo reto e do lado a jusante da solda, cuja equação é a
-  de um tubo de aço com areia de quartzo (Seção 10);
+  de um tubo de aço com areia de quartzo: de que é o número e, quando se sabe, para que lado ele erra (Seção 10);
 - o cavaco metálico só com um aço ou com o material do usuário, e o aviso do ângulo do K também num material frágil
   (Seção 10);
-- a sensibilidade que diz quantos pontos estão fora de uma faixa (Seção 12).
+- os gráficos que dizem quantos pontos estão fora de uma faixa: a sensibilidade (Seção 12) e as curvas contra a velocidade
+  da areia pela sonda (Seção 16) e da gestão de areia (Seção 17).
 
 O Erosion Rate é um projeto independente; não é afiliado à DNV nem à API, nem endossado por elas.
 
@@ -301,8 +302,13 @@ abas:
   material da lista que não é aço, a conta com qualquer um deles é recusada, a do cavaco metálico incluída.
 - **O tubo reto e o lado a jusante da solda**: a equação destes dois componentes é a de um tubo de aço com areia de
   quartzo, e não usa o K do material nem o do agente. O Material do alvo continua à vista, e a moldura dos números do
-  material do usuário não aparece. Com um material que não é aço, com o material do usuário, ou com um agente que erode o
-  aço mais ou menos que o quartzo, o número não muda, e um aviso diz de que ele é e para que lado erra.
+  material do usuário não aparece. Com outro material ou outro agente o número não muda, e um aviso diz de que ele é:
+  - com um material da lista que não é aço e não é frágil (os dois PRFV, o PEAD e o alumínio), o aviso diz também para que
+    lado o número erra, pela perda do material e a do aço na velocidade da conta. Acima de 1.6 m/s os quatro perdem mais
+    espessura que o aço: a erosão esperada é MAIOR que a mostrada;
+  - com um material frágil, ou com o material do usuário se ele não for um aço, o programa não diz para que lado o número
+    erra;
+  - com um agente que erode o aço mais ou menos que o quartzo, o aviso diz o lado num tubo de aço.
 - **Fluido**: o modo — **Velocidades superficiais**, **Vazões mássicas** ou **Modelo black oil** — e as
   propriedades. As propriedades de uma fase ausente podem ficar desmarcadas (a marca **informado**); faltando a de
   uma fase presente, o cálculo diz qual falta.
@@ -652,7 +658,9 @@ componente não serve; sem nenhuma de sonda, a janela diz como criar. O método 
 - **Gráficos**: **Sonda: areia deduzida contra a velocidade** (Figura 27): a areia que daria a mesma perda medida em
   outras velocidades, de 5 m/s ao dobro da velocidade da base (ou a 10 m/s, se a da base for menor que 5 m/s), com
   todas as vazões da base na mesma proporção; o ponto de operação marcado e a menor velocidade para usar a sonda
-  tracejada. Cada ponto é a conta inteira, não uma lei aproximada.
+  tracejada. Cada ponto é a conta inteira, não uma lei aproximada. Um ponto fora de uma faixa fica na curva, e o texto
+  abaixo do gráfico diz quantos são. Nas velocidades baixas, a causa mais comum é a concentração: a mesma perda medida pede
+  ali muito mais areia.
 
   ![Figura 27 — A areia deduzida contra a velocidade, da Areia pela sonda 1](../figuras/pt/grafico_sonda_curva.svg)
 
@@ -713,7 +721,9 @@ As outras abas da janela principal:
   jusante, a maior das duas; numa galeria de choke, a do tubo, não a da galeria.
 - **Gráficos**: **Areia aceitável contra a velocidade** (Figura 30): a areia que a erosão aceita, de um quarto ao dobro
   da velocidade da base, com todas as vazões na mesma proporção; a que a capacidade aceita, uma reta; os limites das
-  classes de serviço; e a areia da base no ponto de operação. A escala da areia é logarítmica.
+  classes de serviço; e a areia da base no ponto de operação. A escala da areia é logarítmica. Um ponto fora de uma faixa (a
+  de aplicação do modelo, com a areia aceitável do ponto, ou a das velocidades do ensaio do material) fica na curva, e o
+  texto abaixo do gráfico diz quantos são.
 
   ![Figura 30 — A areia aceitável contra a velocidade, da Gestão de areia 1](../figuras/pt/grafico_gestao_curva.svg)
 
@@ -871,10 +881,13 @@ Tabela A.1 — Os avisos e os erros da tela, pela chave
 | `aviso.ensaio.n_nao_positivo` | O expoente ajustado é n = {n!r}: a perda não cresce com a velocidade. Confira os dados do ensaio. |
 | `aviso.ensaio.perda_alta` | A maior perda é {valor!r} kg/kg, acima de {maximo!r} kg/kg: o material perdeu mais massa que a areia que o atingiu. Confira a unidade dos dados (1 mg/g = 0.001 kg/kg). |
 | `aviso.ensaio.poucas_velocidades` | O ajuste usa {n} velocidades de impacto; o recomendado é pelo menos {minimo}. |
-| `aviso.equacao_de_aco` | A equação deste componente é a de um tubo de aço e não usa o K do material. Com «{material}», o número mostrado continua o do aço. |
-| `aviso.equacao_de_aco_usuario` | A equação deste componente é a de um tubo de aço e não usa o K do material: o número mostrado é o do aço. Confira se o material do usuário é um aço. |
-| `aviso.equacao_de_quartzo_alta` | A equação deste componente é a da areia de quartzo e não usa o K do agente. Com {agente}, o aço erode menos que com quartzo (K = {k!r}, contra {k_quartzo!r}): a erosão esperada é menor que a mostrada. |
-| `aviso.equacao_de_quartzo_baixa` | A equação deste componente é a da areia de quartzo e não usa o K do agente. Com {agente}, o aço erode mais que com quartzo (K = {k!r}, contra {k_quartzo!r}): a erosão esperada é maior que a mostrada. |
+| `aviso.equacao_de_aco` | A equação deste componente é a de um tubo de aço e não usa o K do material. Com «{material}», o número mostrado continua o do aço. À velocidade desta conta, a perda desse material é a de um aço. |
+| `aviso.equacao_de_aco_alta` | A equação deste componente é a de um tubo de aço e não usa o K do material. Com «{material}», o número mostrado continua o do aço. Com o mesmo impacto, à velocidade desta conta, esse material perde menos espessura que o aço: a erosão esperada é menor que a mostrada. |
+| `aviso.equacao_de_aco_baixa` | A equação deste componente é a de um tubo de aço e não usa o K do material. Com «{material}», o número mostrado continua o do aço. Com o mesmo impacto, à velocidade desta conta, esse material perde mais espessura que o aço: a erosão esperada é maior que a mostrada. |
+| `aviso.equacao_de_aco_fragil` | A equação deste componente é a de um tubo de aço e não usa o K do material. Com «{material}», o número mostrado continua o do aço. A perda de um material frágil muda com o ângulo do impacto de outro modo, e a equação não dá esse ângulo: o programa não diz para que lado o número erra. |
+| `aviso.equacao_de_aco_usuario` | A equação deste componente é a de um tubo de aço e não usa o K do material: o número mostrado é o do aço. Confira se o material do usuário é um aço: se não é, o programa não diz para que lado o número erra. |
+| `aviso.equacao_de_quartzo_alta` | A equação deste componente é a da areia de quartzo e não usa o K do agente. Com {agente}, o aço erode menos que com quartzo (K = {k!r}, contra {k_quartzo!r}): num tubo de aço, a erosão esperada é menor que a mostrada. |
+| `aviso.equacao_de_quartzo_baixa` | A equação deste componente é a da areia de quartzo e não usa o K do agente. Com {agente}, o aço erode mais que com quartzo (K = {k!r}, contra {k_quartzo!r}): num tubo de aço, a erosão esperada é maior que a mostrada. |
 | `aviso.flexivel_r_maximo` | Raio de curvatura de {valor!r} diâmetros acima de {maximo!r}: o modelo de curva não se aplica ao duto flexível. |
 | `aviso.fora_tabela_4_1` | O parâmetro {param} ({valor!r} {unidade}) está fora da faixa de aplicação do modelo [{minimo!r}, {maximo!r}] {unidade}. |
 | `aviso.gestao.acima` | A areia da análise base, {atual!r} ton/ano, passa da aceitável, {aceitavel!r} ton/ano. |
