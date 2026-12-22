@@ -17,14 +17,17 @@ erosion probe, flexible pipe carcass and choke gallery — following the recomme
 - Out-of-range inputs (the application limits of the recommended practice) give a warning, never silence. A typed
   number is kept exactly as typed; one the program cannot read is shown in red with the reason, never replaced.
 - The target material comes from the library of the recommended practice or is the user's own: density, K, n and angle
-  curve, with K and n typed or taken from a material test analysis of the project.
+  curve, with K and n typed or taken from a material test analysis of the project. The equations of the straight pipe and
+  of the downstream side of a weld have no K (they are for steel and quartz sand): with another material or agent the
+  number is the same, and a warning says so.
 - Validated against the calculation example and the validation cases of the recommended practice (Appendix E);
-  the measured agreement is in `BUGS.md` §2.4, and the cause of the known deviations (Appendix E reproduces the November
-  2007 edition, not today's) in `BUGS.md` §37.
+  the measured agreement is in `BUGS.md` §2.4. What is known of the deviations is in `BUGS.md` §37 and §38: Table E-4 was
+  calculated with the angle function of the November 2007 edition, not today's (one of its twelve cases stays
+  unexplained); Table E-5 points to the steel density of that edition; Table E-3 is within the rounding of its inputs.
 
 > **The recommended practice itself is not distributed here.** DNV-RP-O501 is a licensed document; obtain it
-> from DNV. This repository contains only the implementation, the section/equation references and numeric
-> test inputs.
+> from DNV. This repository contains only the implementation, the section/equation references and the numbers the tests
+> compare against (inputs and printed or measured results of its cases).
 
 ## Reference and disclaimer
 

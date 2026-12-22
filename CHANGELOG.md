@@ -3,6 +3,16 @@
 > O registro público: uma linha por frente que entrou, no commit de docs que acompanha o código. A narrativa e os
 > números ficam nas sessões (`docs/sessions/`).
 
+## 2026-12-22
+- A verificação das leituras do material do usuário e da edição de 2007 (D-2026-12-22-1, BUGS.md §38). O tubo reto e o lado a
+  jusante da solda avisam quando o material não é aço ou o agente não erode como o quartzo: a equação deles é de um tubo de
+  aço com quartzo, e o número não muda. O cavaco metálico é recusado sobre um material da biblioteca que não é aço. O aviso
+  do ângulo do K vale também num material frágil. A densidade da partícula é conferida em todo componente, e a sensibilidade
+  diz quantos pontos estão fora de uma faixa. Nenhum número calculado mudou (MODEL_VERSION 2).
+- A causa dos desvios do Apêndice E dita por tabela: a E-4 sai da F(α) de 2007 (o caso 10 fica sem causa determinada), a E-5
+  aponta para a densidade daquela edição, e a E-3 está no arredondamento.
+- Os manuais: o português na edição 5 e o inglês na edição 4.
+
 ## 2026-12-21
 - O material do usuário na análise de erosão (D-2026-12-21-7, BUGS.md §36): a densidade, a curva F(α), o K e o n de um
   material que a biblioteca não tem, digitados ou vindos de uma análise de ensaio do projeto. O número que falta é

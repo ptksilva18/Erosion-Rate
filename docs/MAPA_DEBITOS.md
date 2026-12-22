@@ -8,7 +8,11 @@
 
 ## O placar
 
-2026-12-21 (a edição de 2007 e o material do usuário, BUGS.md §36 e §37, D-2026-12-21-7 e -8) ·
+2026-12-22 (a verificação das dez respostas, BUGS.md §38, D-2026-12-22-1) ·
+`abertos = 2 (A:0 B:0 C:0 D:0 E:0 F:2) | fechados = 26 | sem data de medição = 0` — 2 + 0 nascidos − 0 fechados = 2 (os cinco
+defeitos da §38 nasceram e fecharam na sessão; o caso 10 da E-4 fica sem causa determinada, e a norma não dá mais nada).
+
+Antes: 2026-12-21 (a edição de 2007 e o material do usuário, BUGS.md §36 e §37, D-2026-12-21-7 e -8) ·
 `abertos = 2 (A:0 B:0 C:0 D:0 E:0 F:2) | fechados = 26 | sem data de medição = 0` — 6 + 0 nascidos − 4 fechados
 (`E3-DESVIO`, `E4-DESVIO`, `E5-DESVIO`, `MATERIAL-ENSAIO-NA-CONTA`) = 2. Os dois que ficam são da fase CFD, que só começa
 quando o dono a iniciar (o campo escondido que parava o tubo reto, §36, nasceu e fechou na sessão).

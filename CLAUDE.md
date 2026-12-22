@@ -149,5 +149,10 @@ todo OK, as 6 leituras confirmadas e a suíte do Windows com 792 passed + 2 skip
 `c99ff5f`); por cima, com a edição de 2007 da norma em `arquivos/fontes/`, mais quatro débitos fechados (ficam 2, os da
 fase CFD): o material do usuário na análise de erosão, com o K e o n digitados ou os de uma análise de ensaio do projeto
 (D-2026-12-21-7, `core/dnv/material_alvo.py`, BUGS.md §36), e a causa dos desvios E-3, E-4 e E-5 (D-2026-12-21-8,
-`tests/unit/test_edicao_2007.py`, BUGS.md §37: o Apêndice E sai da edição de 2007; nenhuma conta muda); os manuais na
-edição 4 (pt) e 3 (en) (`docs/handoffs/HANDOFF_2026-12-21_material.md`, o mais recente).
+`tests/unit/test_edicao_2007.py`, BUGS.md §37; nenhuma conta muda) (`docs/handoffs/HANDOFF_2026-12-21_material.md`; o
+roteiro todo OK e a suíte do Windows com 895 passed + 2 skipped); 2026-12-22 — por cima, a verificação das dez respostas a
+pedido do dono (D-2026-12-22-1, BUGS.md §38), sem mudar conta nenhuma: os avisos do tubo reto e da solda a jusante, cujas
+equações são de tubo de aço com quartzo (`core/dnv/base_empirica.py`), o cavaco metálico só sobre aço ou sobre o material do
+usuário, o ângulo do K também num frágil, a ρ_p conferida em todo componente, e a causa dita por tabela (a E-4 sai da F(α)
+de 2007, com o caso 10 sem causa determinada; a E-5 é um indício); os manuais na edição 5 (pt) e 4 (en)
+(`docs/handoffs/HANDOFF_2026-12-22_verificacao.md`, o mais recente).

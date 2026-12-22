@@ -97,3 +97,8 @@
   contém (BUGS.md §37). · Um impresso que não sai das equações da própria edição confere-se contra a edição anterior, lida
   na página, antes de procurar o defeito no programa; e o critério é o alcance das entradas impressas, não o do valor
   central.
+- 2026-12-22 · a tela escondia o material no tubo reto porque a equação não o usa, e o número do aço saía calado para uma
+  linha de GRP (BUGS.md §38): esconder a entrada escondeu a limitação. · Uma entrada que o modelo não lê fica à vista, e um
+  aviso diz de que é o número e para que lado ele erra.
+- 2026-12-22 · a §37 dizia provada uma causa que era só UMA das explicações (o caso 10). · Antes de escrever «a causa»,
+  procurar outra que dê os mesmos números impressos; se houver, escrever «não se determina».

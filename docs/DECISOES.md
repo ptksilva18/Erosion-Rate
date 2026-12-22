@@ -976,8 +976,11 @@
 - **A decisão**: «Material do usuário» é a última opção do material do alvo, com moldura própria: a densidade, a curva F(α)
   (dúctil ou frágil), e o K e o n digitados ou os de uma análise de ensaio do projeto, de que a de erosão passa a
   depender. `core/dnv/material_alvo.py` monta o material; a biblioteca (a Tabela 3-2) não muda.
-- **As leituras do programa — W5, a confirmar** (a Parte F do roteiro
-  `docs/sessions/ROTEIRO_VALIDACAO_UI_2026-12-21_material.md`):
+- **As leituras do programa — CONFIRMADAS pelo dono** (as seis marcadas ok na Parte F do roteiro,
+  `docs/sessions/ROTEIRO_VALIDACAO_UI_2026-12-21_material_RESULTADO.md`, 2026-12-22 01:06 UTC; as Partes 0, 1 e A a D todas
+  OK; a suíte do Windows `SUITE: PASS passed=895 failed=0 errors=0 skipped=2`, a linha mandada na conversa às 01:06 UTC, que
+  vale também pela D-2026-12-21-8) e verificadas a pedido dele: a 1, a 3 e a 6 se sustentam; a 2, a 4 e a 5 AJUSTADAS na
+  D-2026-12-22-1:
   1. **Nada é completado**: o K, o n e a densidade têm de ser informados e maiores que zero; o que falta para a conta com o
      nome dele. Os valores apagados que a janela mostra são os do aço, só como ponto de partida, e só contam com a marca
      «informado».
@@ -1007,7 +1010,8 @@
 - **A decisão**: os três débitos fecham como «causa achada, sem conserto». O programa segue a edição de hoje (2015,
   emendada em 2021); a edição de 2007 mora só na régua `tests/unit/test_edicao_2007.py`, que prova a causa. O PDF dela fica
   em `arquivos/fontes/`, fora do git, como o da edição de hoje.
-- **As leituras do programa — W5, a confirmar** (a mesma Parte F):
+- **As leituras do programa — CONFIRMADAS pelo dono** (o mesmo RESULTADO) e verificadas a pedido dele: a 3 e a 4 se
+  sustentam (na 4, só a frase do README mudou); a 1 e a 2 AJUSTADAS na D-2026-12-22-1:
   1. A norma não diz com que edição o Apêndice E foi calculado: a causa é o que os números mostram, e os manuais o dizem
      assim. O critério: o número impresso está ao alcance das entradas impressas, com o arredondamento delas.
   2. O caso 10 da E-4 só sai com a velocidade superficial do gás no lugar da velocidade da mistura; a E-5, só com a
@@ -1017,3 +1021,36 @@
      nada do texto dela entra no repositório.
 - **O que PROÍBE**: um fator que leve o programa aos impressos do Apêndice E; misturar as duas edições numa conta.
 - **Muda**: fecha `E3-DESVIO`, `E4-DESVIO` e `E5-DESVIO`; dá uma prova independente à leitura 4 da D-2026-12-17-2.
+
+## D-2026-12-22-1 — a verificação das dez respostas: cinco se sustentam, cinco ajustadas
+
+- **O contexto**: o dono confirmou as dez leituras das D-2026-12-21-7 e -8 e pediu que elas fossem verificadas, e refutadas se
+  fosse o caso. Cada uma foi relida contra as páginas renderizadas das duas edições da norma, o código e contas novas
+  (BUGS.md §38).
+- **A palavra do dono** (na letra): «OK, verifica minhas respostas e se achar que estou errado, pode refutar» (2026-12-22
+  01:06 UTC, com o RESULTADO anexo).
+- **A decisão**: nenhuma conta muda (a referência da catraca é idêntica). O programa passa a dizer onde o número não é o do
+  material ou o do agente escolhido, e a recusar uma conta que a norma não apoia.
+- **As leituras do programa — W5, a confirmar** (a Parte F do roteiro
+  `docs/sessions/ROTEIRO_VALIDACAO_UI_2026-12-22_verificacao.md`):
+  1. **O tubo reto e o lado a jusante da solda** (ajusta a leitura 5 da D-2026-12-21-7). As Eq. 4.21, 4.22 e 4.27 são de um
+     tubo de aço (4.5 e 4.6) com areia de quartzo (4.2), e não têm K. Com outro material ou outro agente o número não muda, e
+     antes a tela se calava, com o material escondido. Agora o material fica à vista em todo componente, e um aviso diz que o
+     número é o do aço (ou o do quartzo) e para que lado ele erra. O programa não multiplica pela razão dos K.
+  2. **O cavaco metálico** (ajusta a leitura 4 da D-2026-12-21-7 e cumpre a leitura 11 da D-2026-12-17-2). A Tabela 5-2
+     inteira é de aço, e só sobre aço ela o trata como quartzo. Sobre um material da biblioteca que não é aço a conta é
+     recusada; sobre o material do usuário ela sai, com o aviso que pede a conferência.
+  3. **O ângulo do K num material frágil** (ajusta a leitura 2 da D-2026-12-21-7). F(30°) = 1/3 na Eq. 3.4: um K medido a 30°
+     dá um terço da erosão certa, um erro maior que o do dúctil a 90°. O aviso sai com todo material do usuário.
+  4. **As faixas à vista**. A densidade da partícula contra a Tabela 4-1 confere-se em todo componente (a sonda e a face da
+     solda não a conferiam: a barita e o cavaco passavam calados). O gráfico de sensibilidade diz quantos pontos estão fora de
+     uma faixa.
+  5. **A causa por tabela** (ajusta as leituras 1 e 2 da D-2026-12-21-8). A E-4 saiu da F(α) de 2007, e a coluna da razão com
+     o medido o confirma (11 de 12 casos com os dois números, contra 3 com a de hoje). O caso 10 fica SEM causa determinada:
+     as entradas dele fecham entre si, e tanto a velocidade do gás quanto um 6.6 impresso como 6.0 dão a linha. A E-5 aponta
+     para a densidade de 2007, sem o provar; a E-3 sai das duas edições; a E-1 e a E-2 conferem com as duas. O README deixa de
+     dizer que o Apêndice E reproduz a edição de 2007, e diz que os números das réguas são entradas E resultados.
+- **O que PROÍBE**: um K, um fator ou uma razão de K nas equações que não o têm; calar um número que não é o do material ou o
+  do agente escolhido; dar como provada a causa do caso 10 ou a da E-5.
+- **Muda**: as cinco leituras citadas; nenhum débito nasce nem fecha. A linha do K continua nos Resultados do tubo reto com um
+  material da biblioteca, como antes (tirá-la mudaria a referência da catraca): o aviso diz que a equação não o usa.

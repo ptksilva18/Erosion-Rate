@@ -1440,3 +1440,60 @@ página renderizada, são os mesmos oito.
   independente da leitura 4 da D-2026-12-17-2.
 - **A isca**: a F(α) do programa com um termo trocado (`core/dnv/angulo.py`) → as 16 `test_na_curva_so_a_f_alfa_mudou` e
   `test_o_numero_do_aviso_do_angulo` CAEM (`isca1`).
+- **Corrigido na §38**: a causa do caso 10 não se determina, e a da E-5 é um indício, não uma prova.
+
+## §38 — 2026-12-22 — a verificação das dez respostas: o que a tela calava, e o que a §37 dizia demais
+
+O dono confirmou as dez leituras das D-2026-12-21-7 e -8 e pediu: «OK, verifica minhas respostas e se achar que estou errado,
+pode refutar». Cada uma foi relida contra as páginas renderizadas das duas edições, o código e contas novas
+(`arquivos/261222_verificacao_leituras.py`, `261222_leituras_edicao_2007.py`, `261222_versao_anterior.py`, cada um com o
+`.txt`). A decisão: D-2026-12-22-1.
+
+| leitura | o veredito | o que se mediu |
+|---|---|---|
+| 7.1, 7.3 | se sustentam | os números que faltam recusados com o nome; as velocidades do ensaio conferidas |
+| 7.2 | ajustada | F(30°) = 1/3 num frágil: um K medido a 30° erra mais que o dúctil a 90° (0.6), e só o dúctil tinha aviso |
+| 7.4 | ajustada | o cavaco metálico passava sobre GRP ou cerâmica (curva de GRP: 0.36 mm/ton), e a Tabela 5-2 é só de aço |
+| 7.5 | ajustada | um tubo reto de GRP ou de cerâmica dava o número do aço, 9.14e-05 mm/ton, sem aviso e com o material escondido |
+| 7.6 | se sustenta | um projeto gravado aqui, aberto e regravado pela versão `c99ff5f`: idêntico byte a byte, com o motivo na tela |
+| 8.1 | ajustada | a causa é por tabela: a E-4 é da F(α) de 2007; a E-3, a E-1 e a E-2 saem das duas edições; a E-5 é um indício |
+| 8.2 | refutada | o caso 10 não é um erro de ENTRADA: as entradas da linha fecham entre si |
+| 8.3 | se sustenta | os limites do acervo e a F(α) de hoje ficam como estavam |
+| 8.4 | se sustenta | só a frase do README dizia «entradas», e a régua leva também resultados |
+
+**Os defeitos, e a causa**
+
+1. **O tubo reto e o lado a jusante da solda** (`core/dnv/executor.py`, `gui/dialogs/erosao.py`): as Eq. 4.21, 4.22 e 4.27
+   não têm K. A 4.5 e a 4.6 as dão para tubo de aço, e a 4.2 limita os modelos ao quartzo. Com outro material ou outro
+   agente a conta era a mesma, sem uma palavra; com o propante triturado, o número fica do lado INSEGURO (o K dele sobre aço
+   é o triplo do do quartzo). O conserto: `core/dnv/base_empirica.py`, quatro avisos; o material à vista em todo componente e
+   no Properties. ⛔ a razão dos K no coeficiente: seria um fator de ajuste.
+2. **O cavaco metálico** (`core/dnv/agentes.py`, `k_efetivo`): o atalho «quartzo ou cavaco → o K do material» valia para
+   todo material. O conserto: recusado sobre um material da biblioteca que não é aço, como os outros agentes; sobre o material
+   do usuário, a conta sai com um aviso.
+3. **O ângulo do K num frágil** (`core/dnv/material_alvo.py`): o aviso só saía com um dúctil.
+4. **A densidade da partícula fora da Tabela 4-1** (`core/dnv/executor.py`): a sonda e a face da solda não a leem e não a
+   conferiam: a barita (4400 kg/m³) e o cavaco passavam calados. Agora o executor a confere em todo componente.
+5. **A sensibilidade** (`core/dnv/sensibilidade.py`, `gui/graficos/painel.py`): os pontos fora de uma faixa ficavam na curva
+   sem uma palavra; a nota do gráfico diz quantos são.
+
+**O caso 10 da E-4** (`tests/unit/test_edicao_2007.py`): o impresso é 6.0; com a mistura de 45.5 m/s a conta de 2007 dá 6.63,
+e a de hoje, 6.14. A GLR impressa sai das duas velocidades, e a densidade do gás que a linha pede está na faixa das
+outras: as entradas fecham entre si. Com 44.0 m/s, a velocidade do gás, a de 2007 dá 6.08; e um 6.6 impresso como 6.0 dá a
+mesma linha. A coluna da razão com o medido imprime 0.6, e serve às duas. A mesma coluna, nos outros casos, é uma segunda
+prova da F(α) de 2007: os dois números juntos saem em 11 casos com ela e em 3 com a de hoje.
+
+- **O que NÃO mudou**: número nenhum (a referência da catraca é idêntica). A linha do K continua nos Resultados do tubo reto
+  com um material da biblioteca; o aviso diz que a equação não o usa.
+- **As réguas**: `tests/unit/test_base_empirica.py` (o domínio, a rota e os textos); em `test_edicao_2007.py`, a coluna da
+  razão, o caso 10 e as E-1 e E-2; em `test_janela_material_usuario.py` e `test_janela_graficos.py`, o mesmo pela tela.
+- **As iscas**, UMA vez cada, desfeitas por cópia com o `sha256` conferido: em `isca1`, o aviso do material que não é aço
+  calado → `test_um_material_que_nao_e_aco…`, `test_numa_rota_o_aviso_dos_trechos_retos` e a régua da tela; a ρ_p conferida
+  só no tubo reto e na solda a jusante → `test_a_densidade_da_particula…` (a sonda e a face da solda); os pontos fora de
+  faixa sem conta → `test_sensibilidade_diz_os_pontos_fora_de_faixa`; o material escondido de novo →
+  `test_o_que_cada_escolha_mostra`, nas três línguas; um dígito trocado na coluna da razão →
+  `test_a_razao_com_o_medido…`. Em `isca2`, o cavaco de volta ao atalho → `test_o_cavaco_metalico_so_sobre_aco`, nos nove
+  componentes; o aviso do frágil calado →
+  `test_o_aviso_do_angulo_onde_o_material_conta`; os lados dos dois avisos do quartzo trocados →
+  `test_um_agente_que_nao_erode_como_o_quartzo`; o material fora do Properties →
+  `test_o_material_e_o_agente_a_vista_onde_a_equacao_nao_os_usa`.
