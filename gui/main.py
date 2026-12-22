@@ -962,8 +962,9 @@ class MainWindow(AnalisesPorDefinicao, QMainWindow):
         if riser or rota or definida:  # a base entra na chave: o D e o MBR (o D2 da rota) dela estão no desenho
             base = self._caso_base(analise)
             chave += (json.dumps(base.para_dict(), sort_keys=True, default=repr) if base is not None else None,)
-        if definida:   # e a língua: os textos das duas abas levam o nome do tipo e o da base
-            chave += (self.t.lingua, tuple(self.nome_analise(self.analise(d)) for d in analise.depende_de))
+        if definida:   # e a língua: os textos das duas abas levam o nome do tipo e o da base; e o estado: sem conta, o erro
+            chave += (self.t.lingua, tuple(self.nome_analise(self.analise(d)) for d in analise.depende_de),
+                      self.estado(analise), repr(self.calculos[analise.id].erro) if analise.id in self.calculos else None)
         if chave != self._chave_vistas:
             self._chave_vistas = chave
             # os parâmetros da aba Charts que o usuário muda vão a ESTA análise (GRAF-PARAMETROS-PROJETO)

@@ -1,6 +1,6 @@
 """A aba Model: o desenho cotado do componente do caso (core/geometria/), a legenda com os valores exatos e as
-notas. A rota, o riser e a abertura de choke têm os seus desenhos (a caixa ao lado do título escolhe entre o 2D e a
-vista 3D); a abertura de choke, um corte ESQUEMÁTICO do choke de gaiola, sem medidas (a análise não tem nenhuma);
+notas. A rota, o riser, a abertura de choke e a preparação do CFD têm os seus desenhos (a caixa ao lado do título escolhe
+entre o 2D e a vista 3D); a abertura de choke, um corte ESQUEMÁTICO do choke de gaiola, sem medidas (a análise não tem nenhuma);
 uma análise com base e sem desenho próprio (a vazão de areia pela sonda, a gestão de areia) mostra o componente da
 base, com uma nota que o diz; um tipo de análise sem desenho diz qual é (BUGS.md §24). O desenho nasce do Caso — não
 precisa da conta — e se refaz ao abrir o projeto, ao calcular e ao trocar a língua. Uma entrada que o domínio recusa
@@ -17,7 +17,7 @@ import copy
 from collections.abc import Callable
 from pathlib import Path
 
-from PyQt6.QtCore import QRectF, QSize, Qt
+from PyQt6.QtCore import QRectF, QSize, Qt, QTimer
 from PyQt6.QtGui import (
     QColor,
     QIcon,
@@ -48,6 +48,10 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
+from core.cfd import desenho as cfd_desenho
+from core.cfd.caso_cfd import Identidade
+from core.cfd.cena import cena_cfd
+from core.cfd.dominio import ResultadoCFD
 from core.dnv.avisos import ErroEntrada
 from core.dnv.caso import Caso
 from core.geometria.desenho_componente import desenhar as desenhar_caso
@@ -62,6 +66,7 @@ from core.geometria.riser import EntradasRiser
 from core.geometria.rota import Rota, deflexoes, itens
 from gui.desenhos import cena as cena_qt
 from gui.desenhos import escala, svg_traco
+from gui.tipos import linhas_cfd
 from gui.vista3d.vista3d import Vista3D
 from gui.widgets import celulas
 from gui.widgets.formatacao import nome_item_rota, texto_motivo, unidade
@@ -89,7 +94,8 @@ ESPACO_ARRASTE = 2.0             # quanto a vista pode ser arrastada além do de
 DESENHOS_RISER = ("perfil", "secao", "vista3d")  # os desenhos do riser (a caixa de escolha; «ui.des.riser.<chave>»)
 DESENHOS_ROTA = ("isometrico", "vista3d")          # os da rota («ui.des.rota.<chave>»)
 DESENHOS_CHOKE = ("corte", "vista3d")              # os da abertura de choke («ui.des.choke.<chave>»)
-DESENHOS = {"rota": DESENHOS_ROTA, "riser": DESENHOS_RISER, "choke": DESENHOS_CHOKE}
+DESENHOS_CFD = ("registro", "corte", "vista3d")    # os da análise de CFD («ui.des.cfd.<chave>»)
+DESENHOS = {"rota": DESENHOS_ROTA, "riser": DESENHOS_RISER, "choke": DESENHOS_CHOKE, "cfd": DESENHOS_CFD}
 VISTA_3D = "vista3d"
 # as cores das peças do esquema 3D do choke (core/geometria/choke_3d.py: o item de cada peça; os nomes vão nos textos
 # do 3D); a entrada e a saída (LINHAS) na cor clara dos tubos
@@ -219,6 +225,8 @@ class VistaModelo(QWidget):
         self.escolhas: dict[str, str] = {tipo: desenhos[0] for tipo, desenhos in DESENHOS.items()}
         # a abertura de choke mostrada: (as entradas guardadas ou o erro delas, o resultado); None = não é um choke
         self.choke: tuple[dict | ErroEntrada, Abertura | None] | None = None
+        # a análise de CFD mostrada: (o resultado, o erro, quem recebe o ponto quente clicado); None = não é uma
+        self.cfd: tuple[ResultadoCFD | None, ErroEntrada | None, Callable[[Identidade], None] | None] | None = None
         self.sem_desenho_tipo: str | None = None            # o tipo de análise mostrado que não tem desenho
         self.nota_extra: Chave | None = None                # a nota do componente que é o da base de outra análise
         self.cena = QGraphicsScene(self)
@@ -276,7 +284,9 @@ class VistaModelo(QWidget):
         self.legenda.setHorizontalHeaderLabels([t("ui.resultados.grandeza"), t("ui.resultados.valor"),
                                                 t("ui.des.unidade")])
         self.vista3d.traduzir(t)
-        if self.choke is not None:
+        if self.cfd is not None:
+            self._desenhar_cfd()
+        elif self.choke is not None:
             self._desenhar_choke()
         elif self.sem_desenho_tipo is not None:
             self.mostrar_sem_desenho(self.sem_desenho_tipo)
@@ -287,16 +297,17 @@ class VistaModelo(QWidget):
         else:
             self.mostrar(self.caso, self.nota_extra)
 
-    def _popular_escolha(self, tipo: str | None) -> None:
-        """A caixa de escolha com os desenhos do tipo («rota», «riser», «choke»), na escolha lembrada dele; None a
-        esconde."""
+    def _popular_escolha(self, tipo: str | None, desenhos: tuple[str, ...] | None = None,
+                         escolha: str | None = None) -> None:
+        """A caixa de escolha com os desenhos do tipo («rota», «riser», «choke», «cfd»), na escolha lembrada dele; None a
+        esconde. `desenhos` e `escolha`: só os que a análise mostrada tem, e o que se mostra (a escolha lembrada fica)."""
         caixa = self.escolha_desenho
         caixa.blockSignals(True)
         caixa.clear()
         if tipo is not None:
-            for chave in DESENHOS[tipo]:
+            for chave in desenhos or DESENHOS[tipo]:
                 caixa.addItem(self.t(f"ui.des.{tipo}.{chave}"), chave)
-            caixa.setCurrentIndex(caixa.findData(self.escolhas[tipo]))
+            caixa.setCurrentIndex(caixa.findData(escolha or self.escolhas[tipo]))
         caixa.blockSignals(False)
         caixa.setVisible(tipo is not None)
 
@@ -305,7 +316,10 @@ class VistaModelo(QWidget):
         escolha = self.escolha_desenho.currentData()
         if escolha is None:
             return
-        if self.choke is not None:
+        if self.cfd is not None:
+            self.escolhas["cfd"] = escolha
+            self._desenhar_cfd()
+        elif self.choke is not None:
             self.escolhas["choke"] = escolha
             self._desenhar_choke()
         elif self.riser is not None:
@@ -354,7 +368,7 @@ class VistaModelo(QWidget):
         self.nota_extra = nota
         self.rota, self.resultado_rota, self.cores = None, None, {}
         self.riser = None
-        self.choke, self.sem_desenho_tipo = None, None
+        self.choke, self.sem_desenho_tipo, self.cfd = None, None, None
         self.base_rota = None
         self._popular_escolha(None)
         self._mostrar_3d(None)
@@ -403,7 +417,7 @@ class VistaModelo(QWidget):
         t = self.t
         self.caso = None
         self.riser = None
-        self.choke, self.sem_desenho_tipo = None, None
+        self.choke, self.sem_desenho_tipo, self.cfd = None, None, None
         self.base_rota = base
         self._popular_escolha("rota")
         self.rota, self.resultado_rota = rota, resultado
@@ -459,7 +473,7 @@ class VistaModelo(QWidget):
         `ao_mudar_arranjo` como na rota (os textos do perfil e da seção num arranjo só)."""
         self.caso = None
         self.rota, self.resultado_rota = None, None
-        self.choke, self.sem_desenho_tipo = None, None
+        self.choke, self.sem_desenho_tipo, self.cfd = None, None, None
         self.riser = (entradas, resultado, base)
         self.arranjo = arranjo_geo.validar(arranjo or {})
         self.ao_mudar_arranjo = ao_mudar_arranjo
@@ -580,7 +594,7 @@ class VistaModelo(QWidget):
         self.rota, self.resultado_rota = None, None
         self.riser = None
         self.base_rota = None
-        self.sem_desenho_tipo = None
+        self.sem_desenho_tipo, self.cfd = None, None
         self.arranjo, self.ao_mudar_arranjo = {}, None
         self.choke = (entradas, resultado)
         self._desenhar_choke()
@@ -629,6 +643,100 @@ class VistaModelo(QWidget):
         self._mostrar_3d(cena)
         self.ajustar()
 
+    # ---- a preparação do CFD ----------------------------------------------------------------------
+    def mostrar_cfd(self, resultado: ResultadoCFD | None, erro: ErroEntrada | None,
+                    arranjo: dict[str, dict] | None = None,
+                    ao_mudar_arranjo: Callable[[dict[str, dict]], None] | None = None,
+                    ao_escolher_alvo: Callable[[Identidade], None] | None = None) -> None:
+        """A análise de CFD (core/cfd/desenho.py e cena.py), pela caixa ao lado do título: os PONTOS QUENTES por cima da
+        rota ou do riser, o CORTE em escala ou a vista 3D dele. O corte sai da conta: sem ela (`resultado` None), o
+        título diz o motivo (`erro`) ou convida a calcular. Um clique no número de um ponto quente chama
+        `ao_escolher_alvo` com a identidade dele. O arranjo e `ao_mudar_arranjo` como na rota (os dois desenhos 2D num
+        arranjo só)."""
+        self.caso = None
+        self.rota, self.resultado_rota = None, None
+        self.riser = None
+        self.base_rota = None
+        self.choke, self.sem_desenho_tipo = None, None
+        self.arranjo = arranjo_geo.validar(arranjo or {})
+        self.ao_mudar_arranjo = ao_mudar_arranjo
+        self.cfd = (resultado, erro, ao_escolher_alvo)
+        self._desenhar_cfd()
+
+    def _desenhar_cfd(self) -> None:
+        if self.cfd is None:
+            return
+        t = self.t
+        res, erro, _ao_escolher = self.cfd
+        self.desenho = None
+        self.textos_cotas = []
+        self.cores = {}
+        self.cena.clear()
+        self.legenda.setRowCount(0)
+        if res is None:
+            self._popular_escolha(None)
+            self._sem_desenho(t("ui.des.cfd.sem_conta") if erro is None
+                              else t("ui.des.erro", erro=texto_motivo(erro, t)))
+            return
+        registro = cfd_desenho.desenhar_registro(res)
+        disponiveis = tuple(d for d in DESENHOS["cfd"] if registro is not None or d != "registro")
+        escolha = self.escolhas["cfd"] if self.escolhas["cfd"] in disponiveis else disponiveis[0]
+        self._popular_escolha("cfd", disponiveis, escolha)
+        taxas = {p.item: p.e_ly_mm_ano for p in res.registro if p.e_ly_mm_ano is not None}
+        # com o MBR de projeto a perda é uma só para o riser inteiro (pintá-la diria que as posições diferem), e a cor de um
+        # componente sozinho não compara nada
+        self.cores = {} if linhas_cfd.pelo_raio(res) or registro is None else escala.cores(taxas)
+        if self.cores:
+            nota_cor = "des.nota.cfd_cores"
+        else:
+            nota_cor = "des.nota.cfd_sem_cor_mbr" if linhas_cfd.pelo_raio(res) else "des.nota.cfd_sem_cor"
+        alvo = linhas_cfd.nome_do_ponto(res.alvo, t)
+        linhas: list[Linha] = [(t("ui.cfd.res.alvo"), alvo, "", self.cores.get(res.alvo.item))]
+        cena = None
+        if escolha == "registro":
+            desenho = registro
+            self.titulo.setText(t("ui.des.titulo_cfd_registro", alvo=alvo))
+            linhas += [(nome, valor, u, self.cores.get(p.item)) for p, nome, valor, u
+                       in linhas_cfd.linhas_do_registro(res, t)[:linhas_cfd.MAXIMO_NA_LISTA]]
+        else:
+            desenho = cfd_desenho.desenhar_corte(res)
+            linhas += [(t(i.chave), i.valor, i.unidade, None) for i in desenho.legenda]
+            self.titulo.setText(t("ui.des.titulo_cfd_corte", alvo=alvo))
+            if escolha == VISTA_3D:
+                cena = cena_cfd(res)
+                self.titulo.setText(t("ui.des.titulo_cfd_3d", alvo=alvo))
+        self.desenho = desenho
+        self.textos_cotas = cena_qt.desenhar(self.cena, desenho, t, self.cores, self.arranjo, self._ao_mover,
+                                             self._ao_clicar_ponto if escolha == "registro" else None)
+        self._preencher_legenda(linhas)
+        if cena is None:
+            notas = [t(chave) for chave in desenho.notas]
+            if escolha == "registro":
+                notas.append(t(nota_cor))
+                if len(res.registro) > linhas_cfd.MAXIMO_NA_LISTA:
+                    notas.append(t("ui.cfd.lista.cortada", n=linhas_cfd.MAXIMO_NA_LISTA, total=len(res.registro)))
+            notas.append(t("ui.des.nota_arrastar_riser"))
+        else:
+            notas = self._notas_3d(cena)
+            if self.cores:
+                notas.append(t(nota_cor))
+        self.notas.setText("\n".join(notas))
+        self.botao_exportar.setEnabled(True)
+        self.botao_restaurar.setVisible(cena is None)
+        self.botao_restaurar.setEnabled(bool(self.arranjo))
+        self._mostrar_3d(cena)
+        self.ajustar()
+
+    def _ao_clicar_ponto(self, ident: str) -> None:
+        """Um clique no número de um ponto quente. O aviso à janela principal espera o Qt sair do evento do mouse: ele
+        refaz a cena, e o texto que está a tratar o clique é destruído com ela."""
+        if self.cfd is None or self.cfd[0] is None or self.cfd[2] is None:
+            return
+        res, _erro, ao_escolher = self.cfd
+        escolhido = next((p.identidade for p in res.registro if cfd_desenho.ident_ponto(p) == ident), None)
+        if escolhido is not None:
+            QTimer.singleShot(0, lambda: ao_escolher(escolhido))
+
     def mostrar_sem_desenho(self, tipo: str) -> None:
         """Uma análise de um tipo que não tem desenho (o tipo que esta versão não lê, guardado intacto): o título diz
         qual é, com o nome dela — nunca «nenhuma análise de erosão selecionada», que fazia parecer que o desenho tinha
@@ -652,7 +760,10 @@ class VistaModelo(QWidget):
         """Todos os textos e cotas de volta ao lugar automático (o arranjo vazio)."""
         if not self.arranjo:
             return
-        if self.riser is not None:
+        if self.cfd is not None:
+            resultado, erro, ao_escolher = self.cfd
+            self.mostrar_cfd(resultado, erro, {}, self.ao_mudar_arranjo, ao_escolher)
+        elif self.riser is not None:
             self.mostrar_riser(*self.riser, {}, self.ao_mudar_arranjo)
         elif self.rota is not None and not isinstance(self.rota, ErroEntrada):
             self.mostrar_rota(self.rota, self.resultado_rota, {}, self.ao_mudar_arranjo, self.base_rota)

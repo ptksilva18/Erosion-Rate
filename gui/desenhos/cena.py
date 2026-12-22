@@ -19,6 +19,7 @@ from typing import Any
 from PyQt6.QtCore import QLineF, QPointF, QRectF, Qt
 from PyQt6.QtGui import QBrush, QColor, QPainterPath, QPainterPathStroker, QPen, QPolygonF, QTransform
 from PyQt6.QtWidgets import (
+    QApplication,
     QGraphicsItem,
     QGraphicsLineItem,
     QGraphicsPolygonItem,
@@ -54,6 +55,7 @@ ESTILOS: dict[str, tuple[str, float, Qt.PenStyle]] = {
     "erosao": ("#d92d20", 3.0, Qt.PenStyle.SolidLine),
     "carcaca": ("#8a5a2b", 3.0, Qt.PenStyle.DashLine),
     "componente": ("#1f2933", 1.5, Qt.PenStyle.SolidLine),
+    "corte": ("#fbd38d", 14.0, Qt.PenStyle.SolidLine),   # a faixa por baixo do tubo: o que a análise de CFD corta
 }
 COR_COTA = "#0f766e"
 COR_SETA = "#2563eb"
@@ -65,6 +67,7 @@ FRACAO_SETA = 0.02     # o tamanho da ponta de seta e da marca, em fração da d
 COR_CHAMADA = "#7b8794"  # a linha de chamada de um texto arrastado até o seu ponto
 FOLGA_TEXTO_PX = 5.0     # o afastamento do texto que se arrasta ao seu ponto, em pixels da tela
 AoMover = Callable[[str, str, Any], None]  # (o tipo: "rotulo" ou "cota", o ident, o novo lugar)
+AoClicar = Callable[[str], None]            # (o ident do texto clicado)
 
 
 def ponto(p: tuple[float, float]) -> QPointF:
@@ -157,13 +160,15 @@ def _arco(rect: QRectF, inicio: float, fim: float) -> QPainterPath:
 
 
 def desenhar(cena: QGraphicsScene, desenho: Desenho, t: Tradutor, cores: dict[int, str] | None = None,
-             arranjo: dict[str, dict] | None = None, ao_mover: AoMover | None = None) -> list[str]:
+             arranjo: dict[str, dict] | None = None, ao_mover: AoMover | None = None,
+             ao_clicar: AoClicar | None = None) -> list[str]:
     """Põe o desenho na cena (que é limpa antes) e devolve os textos das cotas, na ordem. `cores`: a cor de cada
     componente de uma rota (a posição em core.geometria.rota.itens → a cor); o que não tem cor fica neutro.
 
     `arranjo` (core/geometria/arranjo.py): onde o usuário deixou os textos e as cotas que têm `ident`. Com `ao_mover`,
     esses textos e essas linhas de cota se arrastam com o mouse, e ao soltar `ao_mover(tipo, ident, valor)` recebe
-    o novo lugar: ("rotulo", ident, (dx, dy) [m]) ou ("cota", ident, deslocamento [m])."""
+    o novo lugar: ("rotulo", ident, (dx, dy) [m]) ou ("cota", ident, deslocamento [m]). `ao_clicar(ident)`: um clique num
+    desses textos, sem arrastar (os números dos pontos quentes: core/cfd/desenho.py)."""
     cena.clear()
     tamanho = FRACAO_SETA * extensao(desenho)
     cores = cores or {}
@@ -186,7 +191,9 @@ def desenhar(cena: QGraphicsScene, desenho: Desenho, t: Tradutor, cores: dict[in
             automatico = list(peca.afastamento) if peca.afastamento != (0.0, 0.0) else None
             lugar = rotulos.get(peca.ident, automatico)   # o do usuário vale; senão, o automático do desenho
             if peca.ident and ao_mover is not None:
-                item = _texto_movel(cena, texto, ponto(peca.ponto), COR_ROTULO, peca.ident, lugar, ao_mover)
+                item = _texto_movel(cena, texto, ponto(peca.ponto), COR_ROTULO, peca.ident, lugar, ao_mover,
+                                    peca.encaixe)
+                item.ao_clicar = ao_clicar
             else:
                 item = _texto(cena, texto, _com_deslocamento(ponto(peca.ponto), lugar), COR_ROTULO)
             if isinstance(t, Tradutor):
@@ -272,14 +279,19 @@ def _caneta_chamada() -> QPen:
 class TextoMovel(QGraphicsSimpleTextItem):
     """Um texto que o mouse arrasta, PRESO ao seu ponto (a âncora) por uma linha de chamada tracejada, que aparece
     quando o texto sai do lugar automático. Ao soltar (só se mudou de lugar), `ao_soltar(ident, (dx, dy))` recebe o
-    deslocamento em metros do papel; `mover_ancora` leva o texto junto quando a âncora anda (o texto de uma cota)."""
+    deslocamento em metros do papel; `mover_ancora` leva o texto junto quando a âncora anda (o texto de uma cota).
+
+    Com `ao_clicar`, apertar e soltar o botão esquerdo sem passar da distância de arraste do sistema é um CLIQUE: o texto
+    volta ao lugar de onde saiu (a mão treme um ou dois pixels) e `ao_clicar(ident)` é chamado."""
 
     def __init__(self, texto: str, ancora: QPointF, cor: str, ident: str,
-                 ao_soltar: Callable[[str, tuple[float, float]], None] | None) -> None:
+                 ao_soltar: Callable[[str, tuple[float, float]], None] | None,
+                 encaixe: tuple[float, float] = (0.0, 0.0)) -> None:
         super().__init__(texto)
         self.ancora = QPointF(ancora)
         self.ident = ident
         self.ao_soltar = ao_soltar
+        self.ao_clicar: AoClicar | None = None
         self._ao_apertar = QPointF(ancora)
         self.chamada = QGraphicsLineItem()
         self.chamada.setPen(_caneta_chamada())
@@ -287,8 +299,11 @@ class TextoMovel(QGraphicsSimpleTextItem):
         self.setBrush(QBrush(QColor(cor)))
         self.setFlag(QGraphicsItem.GraphicsItemFlag.ItemIgnoresTransformations, True)
         self.setFlag(QGraphicsItem.GraphicsItemFlag.ItemSendsGeometryChanges, True)
-        # o texto começa uns pixels ao lado do seu ponto, para não cobrir o nó (a posição continua sendo a do ponto)
-        self.setTransform(QTransform.fromTranslate(FOLGA_TEXTO_PX, FOLGA_TEXTO_PX))
+        # o texto começa uns pixels ao lado do seu ponto, para não cobrir o nó (a posição continua sendo a do ponto), do
+        # lado que o encaixe pede (core/geometria/primitivas.py, Rotulo): (0, 0), abaixo e à direita
+        caixa, (fx, fy) = self.boundingRect(), encaixe
+        self.setTransform(QTransform.fromTranslate(FOLGA_TEXTO_PX * (1.0 - 2.0 * fx) - fx * caixa.width(),
+                                                   FOLGA_TEXTO_PX * (1.0 - 2.0 * fy) - fy * caixa.height()))
         if ao_soltar is not None:
             self.setFlag(QGraphicsItem.GraphicsItemFlag.ItemIsMovable, True)
             self.setCursor(Qt.CursorShape.SizeAllCursor)
@@ -319,14 +334,21 @@ class TextoMovel(QGraphicsSimpleTextItem):
 
     def mouseReleaseEvent(self, evento: QGraphicsSceneMouseEvent) -> None:  # noqa: N802 (nome do Qt)
         super().mouseReleaseEvent(evento)
+        if self.ao_clicar is not None and evento.button() == Qt.MouseButton.LeftButton:
+            andou = evento.screenPos() - evento.buttonDownScreenPos(Qt.MouseButton.LeftButton)
+            if andou.manhattanLength() < QApplication.startDragDistance():
+                self.setPos(self._ao_apertar)
+                self.ao_clicar(self.ident)
+                return
         if self.ao_soltar is not None and self.pos() != self._ao_apertar:
             self.ao_soltar(self.ident, self.deslocamento())
 
 
 def _texto_movel(cena: QGraphicsScene, texto: str, ancora: QPointF, cor: str, ident: str,
-                 deslocamento: list[float] | None, ao_mover: AoMover | None) -> TextoMovel:
+                 deslocamento: list[float] | None, ao_mover: AoMover | None,
+                 encaixe: tuple[float, float] = (0.0, 0.0)) -> TextoMovel:
     ao_soltar = (lambda i, d: ao_mover("rotulo", i, d)) if ao_mover is not None else None
-    item = TextoMovel(texto, ancora, cor, ident, ao_soltar)
+    item = TextoMovel(texto, ancora, cor, ident, ao_soltar, encaixe)
     cena.addItem(item.chamada)
     cena.addItem(item)
     item.setPos(_com_deslocamento(ancora, deslocamento))
@@ -435,7 +457,8 @@ def _cota_movel(cena: QGraphicsScene, cota: Cota, deslocamento: float, tamanho: 
     cena.addItem(linha.chamada_b)
     cena.addItem(linha)
     texto = texto_cota(cota.chave, cota.valor, cota.unidade, t)
-    linha.texto = _texto_movel(cena, texto, linha.meio(), COR_COTA, cota.ident, deslocamento_texto, ao_mover)
+    linha.texto = _texto_movel(cena, texto, linha.meio(), COR_COTA, cota.ident, deslocamento_texto, ao_mover,
+                               cota.encaixe)
     _dica_exata(linha.texto, texto_cota_exato(cota.chave, cota.valor, cota.unidade, t))
     linha.atualizar()
     return texto

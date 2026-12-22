@@ -28,7 +28,7 @@ from PyQt6.QtWidgets import (
 )
 
 from core import analises as an
-from core.analises import Calculo
+from core.analises import Analise, Calculo
 from core.dnv.avisos import ErroEntrada
 from gui.widgets import celulas
 from gui.widgets.accessible_window import JanelaAcessivel, campo_escolha, campo_numerico, formulario, rotulo_longo
@@ -82,6 +82,7 @@ class JanelaAnalise(JanelaAcessivel):
     TITULO = ""
     NOTA_BASE: str | None = None    # a chave do que vem da base; None = um tipo sem base
     SEM_BASE = ""                   # a chave do texto quando o projeto não tem uma análise que sirva de base
+    GRUPO_BASE, ROTULO_BASE = "ui.riser.grupo.base", "ui.rota.base"
     LINHAS_RESUMO = 4
     CABECALHOS = ("ui.resultados.grandeza", "ui.resultados.valor")
     # as regras C′ e C″, para a janela que mostra campos a mais depois de aberta (None: o tamanho natural)
@@ -101,6 +102,9 @@ class JanelaAnalise(JanelaAcessivel):
         self.id_analise: str | None = None              # a análise que esta janela edita (None = ainda nenhuma)
         self.bases = list(bases or [])
         self.base: QComboBox | None = None
+        # a análise base e o cálculo dela que vale agora (None = não calculada): a janela principal os liga (ao_ligar)
+        self.analise_da_base: Callable[[str | None], Analise | None] | None = None
+        self.calculo_da_base: Callable[[str | None], Calculo | None] | None = None
         self.formularios: list[QFormLayout] = []
         self._montar()
         self.preencher(entradas if entradas is not None else self.iniciais())
@@ -112,6 +116,9 @@ class JanelaAnalise(JanelaAcessivel):
     # ---- o que cada tipo diz ----------------------------------------------------------------------
     def _montar(self) -> None:
         raise NotImplementedError
+
+    def ao_ligar(self) -> None:
+        """A janela principal acabou de ligar a janela ao projeto: o tipo que mostra algo da análise base o faz aqui."""
 
     def iniciais(self) -> dict[str, Any]:
         """As entradas de uma análise nova."""
@@ -162,12 +169,12 @@ class JanelaAnalise(JanelaAcessivel):
             caixa.setCurrentIndex(indice)
 
     def montar_base(self, coluna: QVBoxLayout) -> None:
-        """A escolha da análise de erosão base, o aviso de que não há uma e o que vem dela."""
-        form = self.nova_moldura("ui.riser.grupo.base", coluna)
+        """A escolha da análise base, o aviso de que não há uma e o que vem dela."""
+        form = self.nova_moldura(self.GRUPO_BASE, coluna)
         linha, self.base = campo_escolha([])
         for ident, nome in self.bases:
             self.base.addItem(nome, ident)
-        form.addRow(self.t("ui.rota.base"), linha)
+        form.addRow(self.t(self.ROTULO_BASE), linha)
         self.sem_base = rotulo_longo(self.t(self.SEM_BASE) if not self.bases else "")
         self.sem_base.setVisible(not self.bases)
         coluna.addWidget(self.sem_base)

@@ -94,10 +94,10 @@ def _avisos(j, analise) -> list[str]:
     return [m.texto for m in j.mensagens.mensagens if m.gravidade == "aviso" and m.id_origem == analise.id]
 
 
-def test_o_menu_abre_as_quatro(janela_principal, qapp):
+def test_o_menu_abre_todas(janela_principal, qapp):
     j = janela_principal
     assert list(j.acoes_tipos) == list(DEFINICOES) == [an.TIPO_ENSAIO, an.TIPO_SONDA_INVERSA, an.TIPO_GESTAO,
-                                                       an.TIPO_DIAGNOSTICO]
+                                                       an.TIPO_DIAGNOSTICO, an.TIPO_CFD]
     for lingua in LINGUAS:
         j.definir_idioma(lingua)
         for tipo, acao in j.acoes_tipos.items():

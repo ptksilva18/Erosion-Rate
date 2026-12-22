@@ -12,6 +12,9 @@ from pathlib import Path
 import pytest
 
 import idiomas
+from core.cfd import alvo as cfd_alvo
+from core.cfd import linha_centro
+from core.cfd.tracado import SENTIDOS
 from core.dnv import (
     agentes,
     areia,
@@ -26,7 +29,7 @@ from core.dnv.executor import calcular
 from core.dnv.limites import TABELA_4_1
 from core.geometria import riser as riser_geo
 from core.geometria import secao_flexivel
-from gui.desenhos.vista_modelo import DESENHOS_RISER, DESENHOS_ROTA
+from gui.desenhos.vista_modelo import DESENHOS_CFD, DESENHOS_RISER, DESENHOS_ROTA
 from gui.dialogs.erosao import DIGITADOS, DO_ENSAIO
 from gui.graficos.painel import TIPOS as TIPOS_GRAFICO
 from gui.widgets import campos_erosao
@@ -82,6 +85,11 @@ def _dinamicas() -> set[str]:
     chaves |= {f"ui.dgc.sintoma.{s}" for s in choke_diagnostico.SINTOMAS}
     chaves |= {f"ui.dgc.causa.{c.chave}" for c in choke_diagnostico.CAUSAS}
     chaves |= {f"ui.dgc.origem.{o}" for c in choke_diagnostico.CAUSAS for o in c.origens}
+    # a preparação do CFD: os motivos, as paredes, as peças, os sentidos e os desenhos
+    chaves |= {f"ui.cfd.motivo.{m}" for m in (cfd_alvo.MAIOR_PERDA, cfd_alvo.PERDA, cfd_alvo.MENOR_RAIO, cfd_alvo.RAIO,
+                                             cfd_alvo.ISOLADO)}
+    chaves |= {f"ui.cfd.parede.{p}" for p in cfd_alvo.PAREDES.values()} | {f"ui.cfd.sentido.{s}" for s in SENTIDOS}
+    chaves |= {f"ui.cfd.peca.{p}" for p in linha_centro.TIPOS} | {f"ui.des.cfd.{d}" for d in DESENHOS_CFD}
     for res in _resultados_de_todos():
         chaves |= {f"inter.{nome}" for nome in res.intermediarios}
     return chaves
@@ -108,12 +116,13 @@ def test_chave_repetida_entre_modulos_e_recusada():
         idiomas.juntar_tabelas({"ui.x": "1", "ui.y": "2"}, {"ui.x": "3"})
 
 
-def test_toda_chave_das_analises_e_usada():
-    """Nenhum texto sobrando em idiomas/<língua>_analises.py: toda chave deles está no código ou nas tabelas do
-    domínio (uma chave sem uso é um texto que ninguém confere)."""
+@pytest.mark.parametrize("modulo", [idiomas.pt_analises, idiomas.pt_cfd], ids=["analises", "cfd"])
+def test_toda_chave_das_analises_e_usada(modulo):
+    """Nenhum texto sobrando em idiomas/<língua>_analises.py e <língua>_cfd.py: toda chave deles está no código ou nas
+    tabelas do domínio (uma chave sem uso é um texto que ninguém confere)."""
     usadas = set(_literais()) | _dinamicas()
-    sobrando = sorted(set(idiomas.pt_analises.TEXTOS) - usadas)
-    print(f"{len(idiomas.pt_analises.TEXTOS)} chaves das análises")
+    sobrando = sorted(set(modulo.TEXTOS) - usadas)
+    print(f"{len(modulo.TEXTOS)} chaves de {modulo.__name__}")
     assert sobrando == []
 
 

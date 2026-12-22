@@ -10,6 +10,7 @@ from PyQt6.QtGui import QAction
 
 from core import analises as an
 from core.analises import Analise, Calculo
+from core.cfd.caso_cfd import Identidade
 from core.dnv.avisos import ErroEntrada
 from core.dnv.caso import Caso
 from gui.dialogs.analise import JanelaAnalise
@@ -33,14 +34,18 @@ class AnalisesPorDefinicao:
 
     # ---- a janela da análise -------------------------------------------------------------------------
     def bases_do_tipo(self, definicao: Definicao, atual: str | None = None) -> list[tuple[str, str]]:
-        """As análises de erosão do projeto que servem de base ao tipo, das que se leem: (o id, o nome na tela). A base
-        `atual` da análise entra sempre: se o componente dela mudou e ela deixou de servir, a janela a mostra e a conta
-        diz o motivo; fora da lista, outra base tomaria o lugar dela em silêncio."""
+        """As análises do projeto que servem de base ao tipo, das que se leem: (o id, o nome na tela). A base `atual` da
+        análise entra sempre: se o componente dela mudou e ela deixou de servir, a janela a mostra e a conta diz o
+        motivo; fora da lista, outra base tomaria o lugar dela em silêncio."""
         if definicao.aceita_base is None:
             return []
-        return [(a.id, self.nome_analise(a)) for a in self.projeto.analises
-                if a.id == atual or (a.tipo == an.TIPO_EROSAO and an.erro_das_entradas(a) is None
-                                     and definicao.aceita_base(Caso.de_dict(a.entradas)))]
+
+        def serve(a: Analise) -> bool:
+            if a.tipo not in (an.TIPO_EROSAO, *definicao.tipos_base) or an.erro_das_entradas(a) is not None:
+                return False
+            return a.tipo != an.TIPO_EROSAO or definicao.aceita_base(Caso.de_dict(a.entradas))
+
+        return [(a.id, self.nome_analise(a)) for a in self.projeto.analises if a.id == atual or serve(a)]
 
     def abrir_tipo(self, tipo: str, analise: Analise | None = None) -> None:
         """A janela de uma análise do tipo: de uma existente (Edit) ou de uma nova (Tools → New…)."""
@@ -51,6 +56,9 @@ class AnalisesPorDefinicao:
         janela.calcular_fn = lambda lidas, base: self._calcular_tipo(janela, lidas, base)
         janela.ao_erro = lambda: self._erro_da_janela(janela)
         janela.accepted.connect(lambda: self._aceitar_tipo(janela))
+        janela.analise_da_base = self.analise
+        janela.calculo_da_base = lambda ident: self.calculo_valido(self.analise(ident))
+        janela.ao_ligar()
         self._abrir_janela(janela, analise)
 
     @staticmethod
@@ -72,12 +80,15 @@ class AnalisesPorDefinicao:
     # ---- o Properties ----------------------------------------------------------------------------------
     def _entradas_do_tipo(self, analise: Analise, t: Tradutor) -> list[tuple[str, str]]:
         definicao = DEFINICOES[analise.tipo]
-        linhas = definicao.entradas(an.TIPOS[analise.tipo].validar(copy.deepcopy(analise.entradas)), t)
+        lidas = an.TIPOS[analise.tipo].validar(copy.deepcopy(analise.entradas))
+        linhas = definicao.entradas(lidas, t)
         if definicao.aceita_base is None:
             return linhas
         base = self.analise(analise.depende_de[0]) if len(analise.depende_de) == 1 else None
+        if definicao.entradas_da_base is not None:
+            linhas = [*linhas, *definicao.entradas_da_base(lidas, base, t)]
         nome = self.nome_guardado(base).em(t) if base is not None else t("ui.prop.nenhuma")
-        return [(t("ui.rota.base"), nome), *linhas]
+        return [(t(definicao.janela.ROTULO_BASE), nome), *linhas]
 
     @staticmethod
     def _resultado_do_tipo(tipo: str, resultado: Any, t: Tradutor) -> list[tuple[str, str]]:
@@ -99,7 +110,9 @@ class AnalisesPorDefinicao:
         """O Model (o componente da base, com a nota de que é o dela; ou «não tem desenho») e o Charts."""
         definicao = DEFINICOES[analise.tipo]
         nome_tipo = self.t(definicao.chave_tipo)
-        if definicao.aceita_base is None:
+        if definicao.desenho_proprio:
+            self._vista_do_cfd(analise, calculo)
+        elif definicao.aceita_base is None:
             self.vista_modelo.mostrar_sem_desenho(nome_tipo)
         else:
             caso = self._base_para_desenho(analise)
@@ -111,6 +124,26 @@ class AnalisesPorDefinicao:
             self.graficos.definir_analise(analise.tipo, nome_tipo, calculo.resultado if calculo is not None else None)
         else:
             self.graficos.definir_sem_grafico(nome_tipo)
+
+    def _vista_do_cfd(self, analise: Analise, calculo: Calculo | None) -> None:
+        """O corte sai da conta: sem ela, o Model diz o motivo (as entradas que não valem, o erro da conta) ou o convite
+        para calcular."""
+        ident = analise.id
+        erro = an.erro_das_entradas(analise)
+        if erro is None and self.estado(analise) == an.ERRO_CALCULO:
+            erro = self.calculos[ident].erro
+        self.vista_modelo.mostrar_cfd(calculo.resultado if calculo is not None else None, erro, analise.desenho,
+                                      lambda arranjo: self._mudar_arranjo(ident, arranjo),
+                                      lambda alvo: self.escolher_alvo_cfd(ident, alvo))
+
+    def escolher_alvo_cfd(self, ident: str, alvo: Identidade) -> None:
+        """Um clique no número de um ponto quente, no desenho: ele vira o alvo da análise, que se calcula de novo."""
+        analise = self.analise(ident)
+        if analise is None or an.erro_das_entradas(analise) is not None or analise.entradas["alvo"] == alvo.para_dict():
+            return
+        analise.entradas = {**copy.deepcopy(analise.entradas), "alvo": alvo.para_dict()}
+        self._calcular_cadeia(analise)
+        self._atualizar_arvore()
 
     def _mostrar_resultado_do_tipo(self, tipo: str, resultado: Any) -> None:
         definicao = DEFINICOES[tipo]
