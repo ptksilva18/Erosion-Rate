@@ -243,9 +243,10 @@ def test_o_desenhar_antes_de_calcular(janela_principal, qapp):
 
 
 def test_o_tubo_reto_nao_pede_o_que_a_janela_esconde(janela_principal, qapp):
-    """O material do usuário escolhido sem os números, e depois o tubo reto, que não o usa: a moldura some, e a conta
-    sai. Antes da régua, ela era recusada por um campo que a tela não mostrava."""
-    j = janela_principal
+    """O material do usuário escolhido sem os números, e depois o tubo reto, que não os usa: a moldura deles some, e a conta
+    sai. Antes da régua, ela era recusada por um campo que a tela não mostrava. A escolha do material fica à vista, e o
+    Messages diz que o número é o do aço (D-2026-12-22-1)."""
+    j, t = janela_principal, janela_principal.t
     dialogo = _abrir(j, qapp)
     dialogo.preencher(BASE)
     _escolher(dialogo.material, materiais.USUARIO, qapp)
@@ -255,16 +256,49 @@ def test_o_tubo_reto_nao_pede_o_que_a_janela_esconde(janela_principal, qapp):
         _escolher(dialogo.componente, "curva", qapp)
         _escolher(dialogo.mat_fonte, fonte, qapp)
         _escolher(dialogo.componente, "tubo_reto", qapp)
-        assert not dialogo.moldura_material.isVisible() and not dialogo.material.isVisible()
+        assert not dialogo.moldura_material.isVisible() and dialogo.material.isVisible()
         dialogo.botao_calcular.click()
         direto = executor.calcular(dataclasses.replace(BASE, componente="tubo_reto"))
         assert dialogo.erro is None and dialogo.resultado.e_ly_mm_ano == direto.e_ly_mm_ano
+        qapp.processEvents()
+        assert set(_avisos(j, j.analise(dialogo.id_analise))) == {t("aviso.equacao_de_aco_usuario")}
+
+
+@pytest.mark.parametrize("componente", ["tubo_reto", "solda_jusante"])
+def test_o_material_e_o_agente_a_vista_onde_a_equacao_nao_os_usa(janela_principal, qapp, componente):
+    """Um tubo reto de GRP, e um de aço com propante triturado, pela tela: o número é o do aço com quartzo, o material e o
+    agente estão no Properties, e o Messages diz o que falta. Antes, o material nem aparecia, e a tela se calava."""
+    j, t = janela_principal, janela_principal.t
+    base = dataclasses.replace(BASE, componente=componente, h_solda=0.003)
+    direto = executor.calcular(base)
+    dialogo = _abrir(j, qapp)
+    dialogo.preencher(base)
+    assert dialogo.material.isVisible()
+    dialogo.botao_calcular.click()
+    qapp.processEvents()
+    analise = j.analise(dialogo.id_analise)
+    assert _avisos(j, analise) == [] and dialogo.situacao.text() == t("ui.ero.sem_avisos")
+    _escolher(dialogo.material, "grp_epoxi", qapp)
+    dialogo.botao_calcular.click()
+    qapp.processEvents()
+    assert dialogo.resultado.e_ly_mm_ano == direto.e_ly_mm_ano
+    assert _avisos(j, analise) == [t("aviso.equacao_de_aco", material="grp_epoxi")]
+    assert _entradas(j)[t("ui.campo.material")] == t("material.grp_epoxi")
+    _escolher(dialogo.material, "aco_carbono", qapp)
+    _escolher(dialogo.agente, "propante_triturado", qapp)
+    dialogo.botao_calcular.click()
+    qapp.processEvents()
+    do_material, aviso = _avisos(j, analise)   # o Messages guarda as linhas de cada Calcular, na ordem
+    print(aviso)
+    assert do_material == t("aviso.equacao_de_aco", material="grp_epoxi")
+    assert aviso == t("aviso.equacao_de_quartzo_baixa", agente="propante_triturado", k=6.0e-9, k_quartzo=2.0e-9)
+    assert dialogo.resultado.e_ly_mm_ano == direto.e_ly_mm_ano
 
 
 @pytest.mark.parametrize("lingua", LINGUAS)
 def test_o_que_cada_escolha_mostra(janela_principal, qapp, lingua):
-    """A moldura do material só com ele escolhido, num componente que usa o material; o K e o n ou o ensaio, conforme a
-    fonte; e a página sem barra horizontal em nenhuma das escolhas, nas três línguas."""
+    """A escolha do material em todo componente; a moldura dele só com o do usuário, num componente que usa os números; o K
+    e o n ou o ensaio, conforme a fonte; e a página sem barra horizontal em nenhuma das escolhas, nas três línguas."""
     j = janela_principal
     j.definir_idioma(lingua)
     _ensaio(j, qapp)
@@ -277,6 +311,7 @@ def test_o_que_cada_escolha_mostra(janela_principal, qapp, lingua):
             for fonte in (DIGITADOS, DO_ENSAIO):
                 _escolher(dialogo.mat_fonte, fonte, qapp)
                 moldura = componente not in ("tubo_reto", "solda_jusante") and material == materiais.USUARIO
+                assert dialogo.material.isVisible(), (componente, material, fonte)
                 assert dialogo.moldura_material.isVisible() is moldura, (componente, material, fonte)
                 assert dialogo.linhas["mat_k"].isVisible() is (moldura and fonte == DIGITADOS)
                 assert dialogo.linhas["mat_n"].isVisible() is (moldura and fonte == DIGITADOS)

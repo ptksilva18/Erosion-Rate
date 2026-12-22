@@ -13,7 +13,7 @@ import pytest
 
 from core import analises as an
 from core.dnv import ensaio_ajuste, executor, gestao_areia, material_alvo, materiais
-from core.dnv.angulo import f_ductil
+from core.dnv.angulo import f_ductil, f_fragil
 from core.dnv.avisos import ErroEntrada
 from core.dnv.caso import CAMPOS_MATERIAL, COMPONENTES, Caso
 from core.dnv.materiais import Grupo
@@ -99,8 +99,8 @@ def test_o_numero_que_falta_ou_nao_serve_e_recusado_com_o_nome(campo, nome, valo
 
 @pytest.mark.parametrize("componente", sorted(SEM_MATERIAL))
 def test_o_que_falta_no_material_nao_para_a_conta_que_nao_o_usa(componente):
-    """O tubo reto e a solda a jusante não leem o material, e a janela nem o mostra: sem os números dele, sem ensaio e com
-    um ensaio que falhou, a conta é a mesma. A rota em cima dela, que tem uma curva, é que o pede."""
+    """O tubo reto e a solda a jusante não leem o material, e a janela esconde os números dele: sem eles, sem ensaio e com
+    um ensaio que falhou, a conta é a mesma. A rota em cima dela, que tem uma curva, é que os pede."""
     vazio = Caso(componente=componente, material="usuario")
     assert executor.calcular(vazio).e_ly_mm_ano == executor.calcular(Caso(componente=componente)).e_ly_mm_ano
     p, ensaio, erosao = _cadeia(dataclasses.replace(CASO_ENSAIO, componente=componente))
@@ -131,10 +131,10 @@ def test_a_leitura_recusa_a_opcao_desconhecida(campo, valor):
 
 
 def test_o_agente_que_nao_e_quartzo():
-    """Os cavacos metálicos usam o K do material (a secção 5 os trata como quartzo); os outros só têm K para aço, e o
-    programa não sabe se o material do usuário é um aço."""
+    """Os cavacos metálicos usam o K do material, com um aviso (a secção 5 só os trata como quartzo sobre aço); os outros só
+    têm K para aço, e o programa não sabe se o material do usuário é um aço."""
     cavaco = executor.calcular(Caso(agente="cavaco_metalico", rho_p=7800.0, **USUARIO))
-    assert cavaco.intermediarios["K"].valor == 3.7e-9
+    assert cavaco.intermediarios["K"].valor == 3.7e-9 and "aviso.agente_so_aco_usuario" in _chaves(cavaco)
     for agente in ("calcita", "barita", "propante_inteiro", "propante_triturado"):
         with pytest.raises(ErroEntrada) as erro:
             executor.calcular(Caso(agente=agente, **USUARIO))
@@ -144,16 +144,22 @@ def test_o_agente_que_nao_e_quartzo():
 
 # ---- os avisos ---------------------------------------------------------------------------------------------------
 @pytest.mark.parametrize("componente", COMPONENTES)
-def test_o_aviso_do_angulo_so_no_ductil_e_onde_o_material_conta(componente):
-    ductil = executor.calcular(Caso(componente=componente, **{**USUARIO, "mat_ductilidade": "ductil"}))
-    fragil = executor.calcular(Caso(componente=componente, **USUARIO))
-    aco = executor.calcular(Caso(componente=componente))
-    assert ("aviso.material.angulo" in _chaves(ductil)) is (componente not in SEM_MATERIAL)
-    assert "aviso.material.angulo" not in _chaves(fragil) + _chaves(aco)
+def test_o_aviso_do_angulo_onde_o_material_conta(componente):
+    """Cada curva com o aviso dela, e um só; nenhum com a biblioteca nem onde o material não é lido (D-2026-12-22-1: o
+    frágil saía sem aviso)."""
+    def do_angulo(**alvo) -> list[str]:
+        return [c for c in _chaves(executor.calcular(Caso(componente=componente, **alvo)))
+                if c.startswith("aviso.material.angulo")]
+    le = componente not in SEM_MATERIAL
+    assert do_angulo(**{**USUARIO, "mat_ductilidade": "ductil"}) == (["aviso.material.angulo"] if le else [])
+    assert do_angulo(**USUARIO) == (["aviso.material.angulo_fragil"] if le else [])
+    assert do_angulo() == do_angulo(material="wc_cs10") == []
 
 
 def test_o_numero_do_aviso_do_angulo():
-    """«40 % mais baixo», «perto de 35°»: os dois números que os textos dizem, pela Eq. 3.3."""
+    """«40 % mais baixo», «perto de 35°»: os dois números que os textos dizem, pela Eq. 3.3; e «um terço», «90°», pela
+    Eq. 3.4."""
+    assert math.isclose(f_fragil(math.radians(30.0)), 1.0 / 3.0, rel_tol=REL) and f_fragil(math.pi / 2.0) == 1.0
     graus = [i / 100.0 for i in range(9001)]
     pico = max(graus, key=lambda g: f_ductil(math.radians(g)))
     razao = f_ductil(math.pi / 2.0) / f_ductil(math.radians(pico))

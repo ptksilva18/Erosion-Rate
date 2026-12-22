@@ -10,6 +10,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from core.dnv.base_empirica import SEM_MATERIAL
+
 
 @dataclass(frozen=True)
 class Campo:
@@ -90,7 +92,7 @@ GEOMETRIA: dict[str, tuple[str, ...]] = {
     "choke_galeria": ("d", "r_galeria", "folga", "h_galeria"),
 }
 ROTULO_D = {"reducao": "ui.campo.d1", "flexivel": "ui.campo.d_flexivel", "choke_galeria": "ui.campo.d_choke"}
-USA_MATERIAL = {c for c in GEOMETRIA if c not in ("tubo_reto", "solda_jusante")}
+USA_MATERIAL = {c for c in GEOMETRIA if c not in SEM_MATERIAL}   # onde os números do material do usuário aparecem
 USA_GF = {"curva", "te_cego", "reducao", "flexivel", "choke_galeria"}
 GF_COM_VALOR = {"fora_do_plano", "personalizado"}
 FASES = ("v_ls", "v_gs", "m_l", "m_g", "rho_l", "rho_g", "mu_l", "mu_g")

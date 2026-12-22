@@ -798,8 +798,8 @@ class MainWindow(AnalisesPorDefinicao, QMainWindow):
         caso = Caso.de_dict(analise.entradas)
         comp = caso.componente
         linhas = [(t("ui.campo.componente"), t("componente." + comp))]
+        linhas.append((t("ui.campo.material"), t("material." + caso.material)))
         if comp in ce.USA_MATERIAL:
-            linhas.append((t("ui.campo.material"), t("material." + caso.material)))
             linhas += self._linhas_material(analise, caso, t)
         linhas.append((t("ui.campo.agente"), t("agente." + caso.agente)))
         nomes: list[str] = []

@@ -76,7 +76,21 @@ TEXTOS: dict[str, str] = {
                              "dúctil). Um K medido a 90° dá uma erosão 40 % mais baixa que a certa.",
     "aviso.material.fora_do_ensaio": "A velocidade de impacto {u_p!r} m/s está fora das velocidades do ensaio do material "
                                      "({inicio!r} a {fim!r} m/s): a perda nela é uma extrapolação do ajuste.",
+    "aviso.material.angulo_fragil": "O K do material do usuário tem de ser o do ângulo em que F(α) = 1 (90° num material "
+                                    "frágil). Um K medido a 30° dá um terço da erosão certa.",
     "aviso.modelo_so_aco_usuario": "Este modelo foi estabelecido para aço: confira se o material do usuário é um aço.",
+    "aviso.agente_so_aco_usuario": "Para {agente}, só há orientação sobre aço: confira se o material do usuário é um aço.",
+    # ---- as equações sem K: o tubo reto e o lado a jusante da solda ----
+    "aviso.equacao_de_aco": "A equação deste componente é a de um tubo de aço e não usa o K do material. Com «{material}», "
+                            "o número mostrado continua o do aço.",
+    "aviso.equacao_de_aco_usuario": "A equação deste componente é a de um tubo de aço e não usa o K do material: o número "
+                                    "mostrado é o do aço. Confira se o material do usuário é um aço.",
+    "aviso.equacao_de_quartzo_baixa": "A equação deste componente é a da areia de quartzo e não usa o K do agente. Com "
+                                      "{agente}, o aço erode mais que com quartzo (K = {k!r}, contra {k_quartzo!r}): a "
+                                      "erosão esperada é maior que a mostrada.",
+    "aviso.equacao_de_quartzo_alta": "A equação deste componente é a da areia de quartzo e não usa o K do agente. Com "
+                                     "{agente}, o aço erode menos que com quartzo (K = {k!r}, contra {k_quartzo!r}): a "
+                                     "erosão esperada é menor que a mostrada.",
     "erro.material.falta": "O material do usuário precisa de {nome}.",
     "erro.material.sem_ensaio": "Escolha a análise de ensaio de onde vêm o K e o n do material (crie uma em Ferramentas → "
                                 "Nova análise de ensaio de material (K e n)…).",

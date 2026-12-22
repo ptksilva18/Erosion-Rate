@@ -10,8 +10,9 @@ caso à janela principal (`calcular_fn`), que faz a conta, guarda o caso na aná
 esta janela diz quantos são. O OK só devolve o caso. O motivo de uma entrada recusada fica em `erro`, e `ao_erro` o leva
 ao painel.
 
-O material do usuário (D-2026-12-21-7) tem moldura própria, que só aparece com ele escolhido: a densidade, a curva F(α),
-e o K e o n digitados ou os de uma análise de ensaio do projeto (`ensaios`: o id e o nome de cada uma).
+O material do usuário (D-2026-12-21-7) tem moldura própria, que só aparece com ele escolhido, num componente cuja equação
+usa os números dele: a densidade, a curva F(α), e o K e o n digitados ou os de uma análise de ensaio do projeto
+(`ensaios`: o id e o nome de cada uma).
 """
 from __future__ import annotations
 
@@ -296,7 +297,7 @@ class JanelaErosao(JanelaAcessivel):
             chave_d = ce.ROTULO_D.get(comp, "ui.campo.d")
             rotulo_d.setText(self.t(chave_d))
             self.caixas["d"].rotulo = chave_d   # a mensagem de um D recusado diz o nome que a tela mostra
-        self.form_componente.setRowVisible(self.material.parentWidget(), comp in ce.USA_MATERIAL)
+        # o material aparece em todo componente: onde a equação não o usa, um que não é aço dá um aviso (D-2026-12-22-1)
         self.moldura_material.setVisible(comp in ce.USA_MATERIAL and self.material.currentData() == materiais.USUARIO)
         do_ensaio = self.mat_fonte.currentData() == DO_ENSAIO
         self.form_material.setRowVisible(self.mat_ensaio.parentWidget(), do_ensaio)

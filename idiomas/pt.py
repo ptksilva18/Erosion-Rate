@@ -210,6 +210,8 @@ TEXTOS: dict[str, str] = {
     "ui.graf.recusados": "{n} de {total} pontos foram recusados pelo cálculo e ficaram como lacuna "
                          "(o primeiro: {erro})",
     "ui.graf.sem_saida": "{n} pontos não têm valor para este resultado (ele pede uma entrada não informada).",
+    "ui.graf.fora_de_faixa": "{n} de {total} pontos estão fora de uma faixa: a de aplicação do modelo ou a das velocidades "
+                             "do ensaio do material.",
     "ui.graf.sem_taxa": "Este caso não tem perda anual E_L,y.",
     "ui.graf.tempo": "Tempo",
     "ui.graf.perda": "Perda acumulada E(t) = E_L,y·t",

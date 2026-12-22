@@ -211,6 +211,8 @@ TEXTOS: dict[str, str] = {
     "ui.graf.ponto_texto": "Operating point: x = {x!r}, y = {y!r}",
     "ui.graf.recusados": "{n} of {total} points were refused by the calculation and left as gaps (first: {erro})",
     "ui.graf.sem_saida": "{n} points have no value for this result (it needs an input that is not given).",
+    "ui.graf.fora_de_faixa": "{n} of {total} points are outside a range: the application range of the model or the "
+                             "velocities of the material test.",
     "ui.graf.sem_taxa": "This case has no annual loss E_L,y.",
     "ui.graf.tempo": "Time",
     "ui.graf.perda": "Accumulated loss E(t) = E_L,y·t",

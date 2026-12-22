@@ -188,8 +188,11 @@ def test_tabelas_3_2_5_1_5_2():
     assert agentes.k_efetivo(agentes.agente("barita"), aco) == 4.0e-11
     assert agentes.k_efetivo(agentes.agente("propante_inteiro"), aco) == 2.0e-09
     assert agentes.k_efetivo(agentes.agente("propante_triturado"), aco) == 6.0e-09
-    with pytest.raises(ErroEntrada):
-        agentes.k_efetivo(agentes.agente("barita"), materiais.material("pead"))
+    for chave in agentes.CHAVES:   # a Tabela 5-2 inteira, com o cavaco metálico, é «erosion of steel»
+        if chave != "quartzo":
+            with pytest.raises(ErroEntrada):
+                agentes.k_efetivo(agentes.agente(chave), materiais.material("pead"))
+    assert agentes.k_efetivo(agentes.agente("quartzo"), materiais.material("pead")) == 3.5e-09
     with pytest.raises(ErroEntrada):
         materiais.material("inexistente")
 

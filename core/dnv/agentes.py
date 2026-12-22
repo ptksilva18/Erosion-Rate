@@ -2,7 +2,10 @@
 
 Tabela 5-1: a densidade de cada agente. Tabela 5-2: a constante K para AÇO como alvo — a norma só dá orientação
 para aço («Erosion of steel by …»). Por isso, com um agente que não é quartzo e um alvo que não é aço, a conta
-é recusada: a norma não tem dado para isso, e inventar um fator seria simplificação.
+é recusada: a norma não tem dado para isso, e inventar um fator seria simplificação. O cavaco metálico está na mesma
+Tabela 5-2 e também só tem orientação para aço («conservatively … as for quartz sand»): sobre outro material da biblioteca
+é recusado como os outros (D-2026-12-17-2, leitura 11; D-2026-12-22-1). O material do usuário pode ser um aço, e o programa
+não o sabe: com o cavaco a conta sai, com o K do material, e um aviso pede a conferência (core/dnv/material_alvo.py).
 
 Os sólidos não erosivos da secção 3.1.4 (sal, argila/silte: Mohs < 3) não entram: a norma os considera não
 erosivos ao aço abaixo de 100 m/s de velocidade de escoamento.
@@ -12,14 +15,14 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from core.dnv.avisos import ErroEntrada
-from core.dnv.materiais import Material, e_aco
+from core.dnv.materiais import Grupo, Material, e_aco
 
 
 @dataclass(frozen=True)
 class Agente:
     chave: str
     rho_p: float | None   # Tabela 5-1 [kg/m³]; None = a norma não dá (cascalho metálico: entrada do usuário)
-    k_aco: float | None   # Tabela 5-2 [(m/s)^-n] para alvo de aço; None = o K da Tabela 3-2 (como quartzo)
+    k_aco: float | None   # Tabela 5-2 [(m/s)^-n] para alvo de aço; None = o K do material (como quartzo)
 
 
 TABELA_5 = (
@@ -43,11 +46,10 @@ def agente(chave: str) -> Agente:
 
 
 def k_efetivo(ag: Agente, alvo: Material) -> float:
-    """O K a usar: o da Tabela 3-2 para quartzo (e cavaco metálico); o da Tabela 5-2 para os outros, só com
-    alvo de aço. O expoente n e a densidade ρt continuam os do material (Tabela 3-2)."""
-    if ag.chave in ("quartzo", "cavaco_metalico"):
+    """O K a usar: com quartzo, o do material (Tabela 3-2); com cavaco metálico, também, mas só num aço ou no material do
+    usuário; com os outros, o da Tabela 5-2, só com alvo de aço. O expoente n e a densidade ρt continuam os do material."""
+    if ag.chave == PADRAO:
         return alvo.k
-    if not e_aco(alvo):
+    if not e_aco(alvo) and not (ag.k_aco is None and alvo.grupo is Grupo.USUARIO):
         raise ErroEntrada("erro.agente_sem_dado_para_material", agente=ag.chave, material=alvo.chave)
-    assert ag.k_aco is not None
-    return ag.k_aco
+    return alvo.k if ag.k_aco is None else ag.k_aco

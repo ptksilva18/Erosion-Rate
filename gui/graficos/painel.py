@@ -498,6 +498,9 @@ class PainelGraficos(QWidget):
                             erro=t(primeiro.chave, **primeiro.params)))
         if sem_saida:
             linhas.append(t("ui.graf.sem_saida", n=len(sem_saida)))
+        fora = [p for p in self.pontos if p.fora_de_faixa]
+        if fora:
+            linhas.append(t("ui.graf.fora_de_faixa", n=len(fora), total=len(self.pontos)))
         return juntar(linhas)
 
     def _vida(self, eixos) -> str:

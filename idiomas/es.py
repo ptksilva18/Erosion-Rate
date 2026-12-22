@@ -215,6 +215,8 @@ TEXTOS: dict[str, str] = {
     "ui.graf.recusados": "{n} de {total} puntos fueron rechazados por el cálculo y quedaron como hueco "
                          "(el primero: {erro})",
     "ui.graf.sem_saida": "{n} puntos no tienen valor para este resultado (requiere una entrada no indicada).",
+    "ui.graf.fora_de_faixa": "{n} de {total} puntos están fuera de un rango: el de aplicación del modelo o el de las "
+                             "velocidades del ensayo del material.",
     "ui.graf.sem_taxa": "Este caso no tiene pérdida anual E_L,y.",
     "ui.graf.tempo": "Tiempo",
     "ui.graf.perda": "Pérdida acumulada E(t) = E_L,y·t",

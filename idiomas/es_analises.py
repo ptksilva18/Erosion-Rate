@@ -77,8 +77,24 @@ TEXTOS: dict[str, str] = {
     "aviso.material.fora_do_ensaio": "La velocidad de impacto {u_p!r} m/s está fuera de las velocidades del ensayo del "
                                      "material ({inicio!r} a {fim!r} m/s): la pérdida en ella es una extrapolación del "
                                      "ajuste.",
+    "aviso.material.angulo_fragil": "El K del material del usuario tiene que ser el del ángulo en que F(α) = 1 (90° en un "
+                                    "material frágil). Un K medido a 30° da un tercio de la erosión correcta.",
     "aviso.modelo_so_aco_usuario": "Este modelo se estableció para acero: compruebe si el material del usuario es un "
                                    "acero.",
+    "aviso.agente_so_aco_usuario": "Para {agente}, solo hay orientación sobre acero: compruebe si el material del usuario es "
+                                   "un acero.",
+    # ---- as equações sem K: o tubo reto e o lado a jusante da solda ----
+    "aviso.equacao_de_aco": "La ecuación de este componente es la de una tubería de acero y no usa el K del material. Con "
+                            "«{material}», el número mostrado sigue siendo el del acero.",
+    "aviso.equacao_de_aco_usuario": "La ecuación de este componente es la de una tubería de acero y no usa el K del "
+                                    "material: el número mostrado es el del acero. Compruebe si el material del usuario es "
+                                    "un acero.",
+    "aviso.equacao_de_quartzo_baixa": "La ecuación de este componente es la de la arena de cuarzo y no usa el K del agente. "
+                                      "Con {agente}, el acero se erosiona más que con cuarzo (K = {k!r}, contra "
+                                      "{k_quartzo!r}): la erosión esperada es mayor que la mostrada.",
+    "aviso.equacao_de_quartzo_alta": "La ecuación de este componente es la de la arena de cuarzo y no usa el K del agente. "
+                                     "Con {agente}, el acero se erosiona menos que con cuarzo (K = {k!r}, contra "
+                                     "{k_quartzo!r}): la erosión esperada es menor que la mostrada.",
     "erro.material.falta": "El material del usuario necesita {nome}.",
     "erro.material.sem_ensaio": "Elija el análisis de ensayo de donde vienen el K y el n del material (cree uno en "
                                 "Herramientas → Nuevo análisis de ensayo de material (K y n)…).",

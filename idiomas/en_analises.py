@@ -76,7 +76,23 @@ TEXTOS: dict[str, str] = {
                              "for a ductile material). A K measured at 90° gives an erosion 40 % lower than the right one.",
     "aviso.material.fora_do_ensaio": "The impact velocity of {u_p!r} m/s is outside the velocities of the material test "
                                      "({inicio!r} to {fim!r} m/s): the loss there is an extrapolation of the fit.",
+    "aviso.material.angulo_fragil": "The K of the user-defined material must be the one at the angle where F(α) = 1 (90° "
+                                    "for a brittle material). A K measured at 30° gives one third of the right erosion.",
     "aviso.modelo_so_aco_usuario": "This model was established for steel: check that the user-defined material is a steel.",
+    "aviso.agente_so_aco_usuario": "For {agente}, there is guidance on steel only: check that the user-defined material is a "
+                                   "steel.",
+    # ---- as equações sem K: o tubo reto e o lado a jusante da solda ----
+    "aviso.equacao_de_aco": "The equation of this component is that of a steel pipe and does not use the material K. With "
+                            "«{material}», the number shown is still the one for steel.",
+    "aviso.equacao_de_aco_usuario": "The equation of this component is that of a steel pipe and does not use the material "
+                                    "K: the number shown is the one for steel. Check that the user-defined material is a "
+                                    "steel.",
+    "aviso.equacao_de_quartzo_baixa": "The equation of this component is that of quartz sand and does not use the agent K. "
+                                      "With {agente}, steel erodes more than with quartz (K = {k!r}, against "
+                                      "{k_quartzo!r}): the expected erosion is higher than the one shown.",
+    "aviso.equacao_de_quartzo_alta": "The equation of this component is that of quartz sand and does not use the agent K. "
+                                     "With {agente}, steel erodes less than with quartz (K = {k!r}, against "
+                                     "{k_quartzo!r}): the expected erosion is lower than the one shown.",
     "erro.material.falta": "The user-defined material needs {nome}.",
     "erro.material.sem_ensaio": "Choose the test analysis that the material K and n come from (create one in Tools → New "
                                 "material test analysis (K and n)…).",

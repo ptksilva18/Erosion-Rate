@@ -1,11 +1,11 @@
 """O executor: do Caso ao Resultado — o fluido (secção 4.4.2), a areia (4.4.3), o GF (4.3), o material do alvo
 (core/dnv/material_alvo.py), o K do agente (secção 5) e o modelo do componente (secção 4). Os avisos do fluido, da
-areia, do material e do componente saem juntos e sem repetição; os valores do escoamento e da areia entram nos
-intermediários.
+areia, do material, da base das equações sem K (core/dnv/base_empirica.py) e do componente saem juntos e sem repetição;
+os valores do escoamento e da areia entram nos intermediários.
 """
 from __future__ import annotations
 
-from core.dnv import agentes, areia, material_alvo
+from core.dnv import agentes, areia, base_empirica, material_alvo
 from core.dnv.avisos import Aviso, ErroEntrada, exigir_positivo
 from core.dnv.caso import Caso
 from core.dnv.componentes import (
@@ -89,9 +89,11 @@ def calcular(caso: Caso) -> Resultado:
     if mat is not None:
         material_alvo.anotar(res, mat)
         avisos += material_alvo.avisos(caso, mat, res)
+    avisos += base_empirica.avisos(caso, ag)
     avisos += conferir("ppmv", areia.ppmv_equivalente(m_p, rho_p, esc.q_m))
-    if c in ("tubo_reto", "solda_jusante"):
-        avisos += conferir("d_p_mm", d_p * 1000.0) + conferir("rho_p", rho_p)
+    if c in base_empirica.SEM_MATERIAL:
+        avisos += conferir("d_p_mm", d_p * 1000.0)
+    avisos += conferir("rho_p", rho_p)   # em todo modelo: o da sonda e o da face da solda não a leem e não a conferem
     res.avisos = sem_repeticao(avisos)
     return res
 

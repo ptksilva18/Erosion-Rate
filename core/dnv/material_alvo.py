@@ -9,33 +9,36 @@ A conta é a mesma, a Eq. 3.1: E = K·U_p^n·F(α). Do material do usuário ela 
 Nada é completado em silêncio: o número que falta para a conta com o nome dele.
 
 Os avisos, em toda conta que usa o material (também a de uma rota, a de um riser e a da gestão de areia):
-  - num dúctil, F(90°) = 0.6 (Eq. 3.3): um K tirado da perda a 90° sai 40 % mais baixo que o certo, e a erosão também, o
-    lado inseguro. O programa não tem como saber o ângulo do ensaio, e por isso o diz com todo material dúctil do
-    usuário;
+  - o ângulo do K. Num dúctil, F(90°) = 0.6 (Eq. 3.3): um K tirado da perda a 90° sai 40 % mais baixo que o certo. Num
+    frágil, F(30°) = 1/3 (Eq. 3.4): um K tirado da perda a 30° sai um terço do certo. A erosão sai baixa na mesma razão,
+    o lado inseguro. O programa não tem como saber o ângulo do ensaio, e por isso o diz com todo material do usuário
+    (D-2026-12-22-1);
   - com o K e o n de um ensaio do projeto, a velocidade de impacto da conta fora das velocidades ensaiadas é uma
-    extrapolação da lei de potência (a B.6 manda escolher as velocidades pela aplicação).
-O K de um ensaio vale para o agente erosivo do ensaio. Com quartzo (ou cavacos metálicos, que a secção 5 trata como
-quartzo) usa-se o K do material; os outros agentes só têm K para aço (Tabela 5-2), e a conta é recusada, como já é com
-qualquer material que não é aço (core/dnv/agentes.py).
+    extrapolação da lei de potência (a B.6 manda escolher as velocidades pela aplicação);
+  - com cavacos metálicos, a Tabela 5-2 só os trata como quartzo sobre aço, e o programa não sabe se o material é um aço.
+O K de um ensaio vale para o agente erosivo do ensaio. Com quartzo ou cavacos metálicos usa-se o K do material; os outros
+agentes só têm K para aço (Tabela 5-2), e a conta é recusada, como já é com qualquer material que não é aço
+(core/dnv/agentes.py). Os modelos que não leem o material têm os avisos deles em core/dnv/base_empirica.py.
 """
 from __future__ import annotations
 
 from dataclasses import replace
 
-from core.dnv import materiais
+from core.dnv import agentes, materiais
 from core.dnv.avisos import Aviso, ErroEntrada, exigir_positivo
+from core.dnv.base_empirica import SEM_MATERIAL
 from core.dnv.caso import Caso
 from core.dnv.ensaio_ajuste import ResultadoEnsaio
 from core.dnv.materiais import Ductilidade, Grupo, Material
 from core.dnv.resultado import Resultado
 
-SEM_MATERIAL = ("tubo_reto", "solda_jusante")   # os modelos que não usam o material (Eq. 4.21 e 4.22; Eq. 4.27)
+ANGULO = {Ductilidade.DUCTIL: "aviso.material.angulo", Ductilidade.FRAGIL: "aviso.material.angulo_fragil"}
 NOMES = {"mat_k": "K [(m/s)^−n]", "mat_n": "n [-]", "mat_rho_t": "ρ_t [kg/m³]"}   # como a tela os chama, na ordem dela
 
 
 def conta(caso: Caso) -> bool:
-    """Se a conta do caso lê o material. O do usuário não é lido nos modelos que não o usam (a janela nem o mostra): um
-    número que falta nele não recusa a conta de um tubo reto. O da biblioteca é sempre completo, e segue como antes."""
+    """Se a conta do caso lê o material. O do usuário não é lido nos modelos que não o usam (a janela esconde os números
+    dele): um que falta não recusa a conta de um tubo reto. O da biblioteca é sempre completo, e segue como antes."""
     return caso.material != materiais.USUARIO or caso.componente not in SEM_MATERIAL
 
 
@@ -71,9 +74,9 @@ def avisos(caso: Caso, material: Material, res: Resultado) -> list[Aviso]:
     """Os avisos do material do usuário numa conta que o lê (`conta`)."""
     if material.grupo is not Grupo.USUARIO:
         return []
-    saida: list[Aviso] = []
-    if material.ductilidade is Ductilidade.DUCTIL:
-        saida.append(Aviso("aviso.material.angulo", {}))
+    saida = [Aviso(ANGULO[material.ductilidade], {})]
+    if caso.agente != agentes.PADRAO:   # só o cavaco chega aqui: os outros a conta recusa (agentes.k_efetivo)
+        saida.append(Aviso("aviso.agente_so_aco_usuario", {"agente": caso.agente}))
     if caso.usa_ensaio and caso.mat_u_min is not None and caso.mat_u_max is not None:
         u_p = res.intermediarios["U_p"].valor
         if not caso.mat_u_min <= u_p <= caso.mat_u_max:

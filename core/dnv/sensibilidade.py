@@ -3,7 +3,9 @@
 Não há física nova aqui: cada ponto é `executor.calcular` sobre uma cópia do Caso com um único campo trocado
 (`dataclasses.replace`), e o resultado de cada ponto é o MESMO objeto que a conta isolada daria (a régua compara
 ao bit). Um ponto cuja entrada a conta recusa (ErroEntrada, ex.: velocidade zero) não é inventado nem pulado em
-silêncio: ele volta com a chave do erro, e a tela mostra a lacuna e diz quantos pontos caíram.
+silêncio: ele volta com a chave do erro, e a tela mostra a lacuna e diz quantos pontos caíram. Um ponto calculado fora de
+uma faixa (a de aplicação do modelo, ou a das velocidades do ensaio do material) fica na curva, e a tela diz quantos são
+(D-2026-12-22-1).
 
 A grade de valores é a progressão aritmética x_i = a + (b − a)·i/(N − 1), i = 0…N−1, com x_0 = a e x_{N−1} = b
 EXATOS (o último ponto não acumula erro de soma), e a curva F(α) de 0° a 90° usa a função do material
@@ -24,6 +26,9 @@ from core.dnv.resultado import Resultado
 N_MINIMO = 2
 N_MAXIMO = 2001
 SAIDAS = ("e_lm_mm_ton", "e_ly_mm_ano", "e_mm")
+# os avisos de um valor fora de uma faixa: a Tabela 4-1, a de um componente (4.9, 4.10 e 4.11) ou a do ensaio do material
+FORA_DE_FAIXA = frozenset(("aviso.fora_tabela_4_1", "aviso.reducao_angulo", "aviso.sonda_angulo", "aviso.flexivel_r_maximo",
+                           "aviso.material.fora_do_ensaio"))
 
 # as entradas que se podem variar: as do escoamento (pelo modo), as da areia e as da geometria do componente
 POR_MODO: dict[str, tuple[str, ...]] = {
@@ -57,6 +62,11 @@ class Ponto:
         if self.resultado is None:
             return None
         return getattr(self.resultado, nome)
+
+    @property
+    def fora_de_faixa(self) -> bool:
+        """Se a conta do ponto deu um aviso de faixa (um ponto recusado não tem conta)."""
+        return self.resultado is not None and any(a.chave in FORA_DE_FAIXA for a in self.resultado.avisos)
 
 
 def campos_variaveis(caso: Caso) -> tuple[str, ...]:

@@ -104,6 +104,32 @@ def test_sensibilidade_lacuna_quando_a_conta_recusa(janela_principal, qapp):
     assert "1 of 11" in painel.situacao.text()
 
 
+def test_sensibilidade_diz_os_pontos_fora_de_faixa(janela_principal, qapp):
+    """Varrido até fora das velocidades do ensaio do material ou da Tabela 4-1, o gráfico diz quantos pontos são; dentro
+    delas, nada (D-2026-12-22-1: a curva seguia sem dizer)."""
+    t = janela_principal.t
+    ensaiado = dataclasses.replace(EXEMPLO, material="usuario", mat_rho_t=7750.0, mat_k=2.1e-9, mat_n=2.5, mat_do_ensaio=True,
+                                   mat_u_min=20.0, mat_u_max=200.0, v_ls=5.0)
+    pontos = sensibilidade.variar(ensaiado, "v_gs", sensibilidade.grade(0.0, 30.0, 31))
+    assert [p.x for p in pontos if p.fora_de_faixa] == [float(i) for i in range(15)]   # U_p = 5 + V_gs < 20 m/s
+    recusado = sensibilidade.variar(dataclasses.replace(EXEMPLO, v_ls=0.0), "v_gs", [0.0])[0]
+    assert recusado.resultado is None and not recusado.fora_de_faixa
+    _calcular_pela_tela(janela_principal, qapp, EXEMPLO)
+    painel = janela_principal.graficos
+    painel.tipo.setCurrentIndex(painel.tipo.findData("sensibilidade"))
+    painel.campo.setCurrentIndex(painel.campo.findData("d"))
+    painel.inicio.setValue(0.5)
+    painel.fim.setValue(1.5)
+    painel.n.setValue(11)
+    painel.desenhar()
+    aviso = t("ui.graf.fora_de_faixa", n=5, total=11)   # D de 1.1 a 1.5 m, acima do 1 m da Tabela 4-1
+    print(painel.situacao.text())
+    assert aviso in painel.situacao.text() and "5 of 11" in aviso
+    painel.fim.setValue(1.0)
+    painel.desenhar()
+    assert "outside a range" not in painel.situacao.text()
+
+
 def test_vida_pela_tela(janela_principal, qapp):
     _calcular_pela_tela(janela_principal, qapp, EXEMPLO)
     painel = janela_principal.graficos
