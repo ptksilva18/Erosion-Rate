@@ -165,5 +165,7 @@ OK, as 3 leituras confirmadas e a suíte do Windows com 938 passed + 2 skipped; 
 cima, a fase CFD, iniciada pelo dono («Vamos para fase do CFD»): a etapa F1, a preparação do CFD (D-2026-12-22-3,
 `core/cfd/`, `gui/dialogs/cfd.py`, BUGS.md §40), sem simular nada e sem mudar conta nenhuma: os pontos quentes de uma rota, de
 um riser ou de um componente em ordem, a linha de centro exata, os comprimentos antes e depois do alvo com a origem de cada
-um, e o corte que não parte componente; os manuais na edição 6 (pt) e 5 (en). A F0, a prova do solver no computador do dono,
-corre à parte e não mexe no repositório (`docs/handoffs/HANDOFF_2026-12-22_cfd_f1.md`, o mais recente).
+um, e o corte que não parte componente; os manuais na edição 6 (pt) e 5 (en) (`docs/handoffs/HANDOFF_2026-12-22_cfd_f1.md`, o
+mais recente; o roteiro todo OK, as 9 leituras confirmadas e a suíte do Windows com 1064 passed + 2 skipped; publicada pelo
+dono, GitHub `736f065`). A F0, a prova do solver no computador do dono, fechou no mesmo dia sem mexer no código: 12 medidas,
+0 falhas, e a D1 fica nos executáveis nativos do Windows (o que ela ensinou para as etapas seguintes está no mesmo handoff).

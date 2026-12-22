@@ -1092,7 +1092,8 @@
   fase do CFD» (2026-12-22 09:45 UTC).
 - **As decisões do plano, ACEITAS por ele** (a etapa que usa cada uma entre parênteses):
   - D1: o solver é o de código aberto que o plano nomeia, na distribuição que publica executáveis nativos para Windows, com o
-    WSL como segunda via; a escolha final sai da F0, no computador do dono, que ainda não fechou (F0).
+    WSL como segunda via. FECHADA pela F0 (2026-12-22, no computador do dono: 12 medidas, 0 falhas): ficam os executáveis
+    nativos, sem o WSL (F0).
   - D2: o nome do solver aparece só onde o usuário aponta a instalação e no README, com o aviso de que não há endosso (F3).
     Por isso ele não está escrito aqui.
   - D3: nenhuma biblioteca GPL nova; leitor e escritor próprios, e o solver só como processo externo (F2, F3).
@@ -1106,7 +1107,8 @@
 - **O que entra agora** (a F1): a análise «Preparação do CFD», com base numa rota, num riser ou num componente. Ela registra os
   pontos quentes em ordem, monta a linha de centro exata, calcula os comprimentos e corta a geometria em volta do ponto
   escolhido. Ela não simula nada e não usa outro programa. Nenhum número que já existia muda.
-- **As leituras do programa (W5, a confirmar pelo dono)**:
+- **As leituras do programa — CONFIRMADAS pelo dono** (2026-12-22, a Parte F de
+  `docs/sessions/ROTEIRO_VALIDACAO_UI_2026-12-22_cfd_f1_RESULTADO.md`):
   1. **A ordem dos pontos quentes**: a da perda anual da análise base; sem areia, a da perda por massa. No riser calculado com
      o MBR de projeto a perda é uma só, e a ordem é a do raio do perfil, do menor para o maior.
   2. **A região do alvo**: o componente inteiro. Num trecho reto, que não tem um lugar pior que outro, 10·D no meio dele; num
