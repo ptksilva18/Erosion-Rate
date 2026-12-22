@@ -1,12 +1,13 @@
-"""A CAUSA DOS DESVIOS DO APÊNDICE E (D-2026-12-21-8, BUGS.md §37): três tabelas de validação da edição de hoje (E-3, E-4 e
-E-5) não saem das equações de hoje. Aqui a edição anterior da norma (revisão 4.2, novembro de 2007) é refeita à mão, sem
-importar nada da conta do projeto, e responde a três perguntas:
+"""A CAUSA DOS DESVIOS DO APÊNDICE E (D-2026-12-21-8 e D-2026-12-22-1, BUGS.md §37 e §38): três tabelas de validação da
+edição de hoje (E-3, E-4 e E-5) desviam das equações de hoje. Aqui a edição anterior da norma (revisão 4.2, novembro de
+2007) é refeita à mão, sem importar nada da conta do projeto, e responde a três perguntas:
   1. As equações daquela edição estão certas aqui? Sim: dão, nos 4 dígitos impressos, os 72 resultados que ela imprime do
      programa dela (Apêndice B: as janelas das versões 4.1 e 4.2 e a tabela do estudo de parâmetros).
   2. O que mudou da curva de 2007 para a de hoje? Só a F(α): trocada ela, a conta do projeto é a de 2007, a 1e-12.
   3. As tabelas do Apêndice E saem da edição de 2007? O critério: o número impresso está ao ALCANCE das entradas
      impressas, com o arredondamento delas (os cantos da caixa: a conta é monótona em cada entrada dentro dela). Nada é
-     ajustado.
+     ajustado. A resposta é uma por tabela: a E-4 sai da F(α) de 2007 (menos o caso 10, de causa indeterminada); a E-3 sai
+     das duas edições; a E-5 pede a densidade de 7800 kg/m³ que ela não imprime. As E-1 e E-2 conferem com as duas.
 O programa segue a edição de hoje, e nenhuma conta dele muda por causa disto: a edição de 2007 mora só nesta régua.
 As equações e as tabelas citadas são as daquela edição, lidas na página renderizada."""
 from __future__ import annotations
@@ -159,7 +160,8 @@ def _alcanca_e4(f, n: int, u: float | None = None) -> bool:
 
 def test_a_tabela_e4_saiu_da_edicao_de_2007():
     """Com a F(α) de 2007, onze dos doze impressos estão ao alcance das entradas; com a de hoje, só os quatro primeiros. O
-    caso 10 não sai com a V_m de 45.5 m/s em nenhuma das duas; com U = V_gs = 44.0 m/s ele sai na de 2007, e só nela."""
+    caso 10 não sai com a V_m de 45.5 m/s em nenhuma das duas; com U = V_gs = 44.0 m/s ele sai na de 2007, e só nela (uma
+    explicação possível, e não a única: `test_a_causa_do_caso_10_nao_se_determina`)."""
     pela_de_2007 = [n for n in E4 if _alcanca_e4(f_2007, n)]
     pela_de_hoje = [n for n in E4 if _alcanca_e4(f_hoje, n)]
     print(f"2007: {pela_de_2007} · hoje: {pela_de_hoje}")
@@ -168,8 +170,53 @@ def test_a_tabela_e4_saiu_da_edicao_de_2007():
     assert _alcanca_e4(f_2007, 10, E4[10]["v_gs"]) and not _alcanca_e4(f_hoje, 10, E4[10]["v_gs"])
 
 
+MEDIDO_E4 = dict(zip(E4, DADOS["tabela_e4"]["medido_mm_ton"]))
+RAZAO_E4 = dict(zip(E4, (1.6, 1.9, 1.0, 1.6, 1.3, 0.5, 0.5, 0.5, 0.5, 0.6, 0.7, 0.7)))   # a coluna calculado / medido
+
+
+def _os_dois_impressos(f, n: int) -> bool:
+    """Se UMA conta ao alcance das entradas dá, ao mesmo tempo, o calculado impresso e a razão impressa dele com o medido
+    (o medido também dentro do arredondamento dele: duas casas até 0.42, uma daí em diante)."""
+    v, medido = E4[n], MEDIDO_E4[n]
+    meia_medida = 0.005 if medido < 1.0 else 0.05
+    v_m, meia_mu = v["v_ls"] + v["v_gs"], 0.5e-6 if v["mu_m"] < 1.0e-4 else 0.5e-5
+    cantos = [curva(f, d, 5.0, u, rho, mu, 250.0e-6) for d, u, rho, mu in itertools.product(
+        (26.45e-3, 26.55e-3), (v_m - 0.05, v_m + 0.05), (v["rho_m"] - 0.5, v["rho_m"] + 0.5),
+        (v["mu_m"] - meia_mu, v["mu_m"] + meia_mu))]
+    menor, maior = max(min(cantos), v["impresso_mm_ton"] - 0.05), min(max(cantos), v["impresso_mm_ton"] + 0.05)
+    return (menor < maior and menor / (medido + meia_medida) < RAZAO_E4[n] + 0.05
+            and maior / (medido - meia_medida) >= RAZAO_E4[n] - 0.05)
+
+
+def test_a_razao_com_o_medido_tambem_saiu_da_edicao_de_2007():
+    """Uma segunda coluna impressa, independente do arredondamento do calculado: com a F(α) de 2007, onze casos dão os dois
+    números; com a de hoje, três (o caso 2 dá o calculado, 0.4, mas não a razão, 1.9)."""
+    pela_de_2007 = [n for n in E4 if _os_dois_impressos(f_2007, n)]
+    pela_de_hoje = [n for n in E4 if _os_dois_impressos(f_hoje, n)]
+    print(f"2007: {pela_de_2007} · hoje: {pela_de_hoje}")
+    assert pela_de_2007 == [1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 12]
+    assert pela_de_hoje == [1, 3, 4]
+
+
+def test_a_causa_do_caso_10_nao_se_determina():
+    """As entradas do caso 10 fecham entre si como as dos outros: a densidade do gás que a mistura de 1.5 + 44.0 m/s pede
+    está na faixa dos demais. O 6.0 impresso não é, então, um erro de ENTRADA. Duas causas o explicam: a velocidade
+    do gás no lugar da mistura (6.08), ou o 6.6 da conta certa impresso como 6.0; a razão impressa, 0.6, serve às duas."""
+    rho_g = {n: (v["rho_m"] * (v["v_ls"] + v["v_gs"]) - 1000.0 * v["v_ls"]) / v["v_gs"] for n, v in E4.items()}
+    outros = [r for n, r in rho_g.items() if n not in (1, 10)]   # no caso 1, com V_ls alta, o arredondamento não a fixa
+    print({n: round(r, 2) for n, r in rho_g.items()})
+    assert min(outros) < rho_g[10] < max(outros)
+    v = E4[10]
+    certa, do_gas = (curva(f_2007, 26.5e-3, 5.0, u, v["rho_m"], v["mu_m"], 250.0e-6)
+                     for u in (v["v_ls"] + v["v_gs"], v["v_gs"]))
+    print(f"com 45.5 m/s {certa!r} · com 44.0 m/s {do_gas!r} · impresso {v['impresso_mm_ton']}")
+    assert round(certa, 1) == 6.6 and v["impresso_mm_ton"] == 6.0
+    assert round(certa / MEDIDO_E4[10], 1) == round(do_gas / MEDIDO_E4[10], 1) == RAZAO_E4[10]
+
+
 def test_um_diametro_so_serve_aos_doze_casos():
-    """A folga do arredondamento não foi usada caso a caso: um mesmo D, dentro dos 26.5 mm impressos, serve a todos."""
+    """A folga do arredondamento não foi usada caso a caso: um mesmo D, dentro dos 26.5 mm impressos, serve a todos (o caso
+    10 com a velocidade do gás)."""
     servem = []
     for i in range(101):
         d = 26.45e-3 + 0.1e-3 * i / 100.0
@@ -180,6 +227,17 @@ def test_um_diametro_so_serve_aos_doze_casos():
             for n, v in E4.items()))
     print(f"{sum(servem)} de 101 diâmetros servem, de {26.45 + 0.1 * servem.index(True) / 100.0:.3f} mm")
     assert any(servem)
+
+
+@pytest.mark.parametrize("f", [f_2007, f_hoje])
+def test_as_tabelas_e1_e_e2_conferem_com_as_duas_edicoes(f):
+    """Nas curvas de 1.75D e 1.5D as duas F(α) diferem menos de 1 %: as entradas impressas dão o 0.26 e o 0.17 com as duas."""
+    for tabela, impresso in (("E-1", 0.26), ("E-2", 0.17)):
+        c = CASOS[tabela]["caso"]
+        assert CASOS[tabela]["esperado"]["e_lm_mm_ton"]["impresso"] == impresso and c["v_ls"] == 0.0
+        conta = curva(f, c["d"], c["r"], c["v_gs"], c["rho_g"], c["mu_g"], c["d_p_um"] * 1.0e-6)
+        print(f"{tabela}: {conta!r} · impresso {impresso}")
+        assert round(conta, 2) == impresso
 
 
 @pytest.mark.parametrize("f", [f_2007, f_hoje])
