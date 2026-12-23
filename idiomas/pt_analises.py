@@ -80,6 +80,11 @@ TEXTOS: dict[str, str] = {
                                     "frágil). Um K medido a 30° dá um terço da erosão certa.",
     "aviso.modelo_so_aco_usuario": "Este modelo foi estabelecido para aço: confira se o material do usuário é um aço.",
     "aviso.agente_so_aco_usuario": "Para {agente}, só há orientação sobre aço: confira se o material do usuário é um aço.",
+    # ---- a correção do tamanho do grão na curva ----
+    "aviso.curva_correcao_grao": "A correção do tamanho do grão divide a erosão desta curva por {reducao!r}, como se a areia "
+                                 "acompanhasse o fluido. Aqui um grão anda {parada_d!r} diâmetros antes de parar no fluido, e "
+                                 "por isso bate na curva. Em ensaios publicados com ar e areia nesta condição, a erosão medida "
+                                 "foi de 13 a 65 vezes a desta fórmula: o número mostrado pode estar muito abaixo do real.",
     # ---- as equações sem K: o tubo reto e o lado a jusante da solda ----
     "aviso.equacao_de_aco": "A equação deste componente é a de um tubo de aço e não usa o K do material. Com «{material}», "
                             "o número mostrado continua o do aço. À velocidade desta conta, a perda desse material é a de "

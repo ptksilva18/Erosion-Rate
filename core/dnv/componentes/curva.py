@@ -18,13 +18,20 @@ Sobre a Eq. 4.30: quando 1.88·ln(A) − 6.04 = 0 (A = e^(6.04/1.88)) o quocient
 γ_c → ±∞, e a própria equação manda γ_c = 0.1 em ambos os lados (γ_c > 0.1 ou γ_c ≤ 0). Usa-se 0.1.
 A curva também é a base da carcaça de duto flexível (secção 4.11) e da galeria de choke (Tabela 4-5), que trocam
 C1 e as entradas geométricas — por isso C1 é parâmetro (padrão 2.5).
+
+Sobre a Eq. 4.31: o G desconta a areia que acompanha o fluido e bate menos. Num gás leve e devagar o A fica pequeno, a Eq. 4.30 dá um γ_c
+grande (0.1 abaixo de A ≈ 25) e o G divide a erosão por 8 a 50, embora o grão atravesse o tubo sem que o gás o desvie. Cinco ensaios
+publicados com ar a 11, 15 e 19 m/s num cotovelo de 76.2 mm (Vieira e outros, Powder Technology 288, 2016, 339-353) mediram de 13 a 65 vezes
+a erosão desta fórmula; os sete a 23 m/s ou mais, com G = 1, ficaram de 0.8 a 2.1 vezes. A conta segue a norma, e um AVISO diz isso quando G < 1 e a distância de
+parada do grão passa de um diâmetro (core/dnv/parada_grao.py; D-2026-12-23-3).
 """
 from __future__ import annotations
 
 import math
 
+from core.dnv import parada_grao
 from core.dnv.angulo import f_material
-from core.dnv.avisos import exigir_positivo
+from core.dnv.avisos import Aviso, exigir_positivo
 from core.dnv.componentes.saidas import mm_acumulado, mm_por_ano, mm_por_ton
 from core.dnv.limites import conferir
 from core.dnv.materiais import Material
@@ -59,6 +66,14 @@ def gama_critico(a: float, beta: float) -> float:
 def funcao_g(gama: float, gama_c: float) -> float:
     """Eq. 4.31."""
     return gama / gama_c if gama < gama_c else 1.0
+
+
+def avisos_da_correcao(g: float, d: float, *, u_p: float, rho_m: float, mu_m: float, d_p: float, rho_p: float) -> list[Aviso]:
+    """O aviso de um G que desconta a areia numa curva em que o grão não acompanha o fluido (o docstring do módulo)."""
+    if g >= 1.0:
+        return []
+    parada_d = parada_grao.distancia(rho_p, d_p, rho_m, mu_m, u_p) / d
+    return [Aviso("aviso.curva_correcao_grao", {"reducao": 1.0 / g, "parada_d": parada_d})] if parada_d > 1.0 else []
 
 
 def area_impacto(d: float, alfa: float) -> float:
@@ -96,5 +111,6 @@ def calcular(*, d: float, r: float, u_p: float, rho_m: float, mu_m: float, d_p: 
     avisos += conferir("rho_t", material.rho_t)
     if conferir_r:
         avisos += conferir("r_curvatura", r)
+    avisos += avisos_da_correcao(g, d, u_p=u_p, rho_m=rho_m, mu_m=mu_m, d_p=d_p, rho_p=rho_p)
     res.avisos.extend(avisos)
     return res

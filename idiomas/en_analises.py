@@ -81,6 +81,12 @@ TEXTOS: dict[str, str] = {
     "aviso.modelo_so_aco_usuario": "This model was established for steel: check that the user-defined material is a steel.",
     "aviso.agente_so_aco_usuario": "For {agente}, there is guidance on steel only: check that the user-defined material is a "
                                    "steel.",
+    # ---- the grain size correction of the bend ----
+    "aviso.curva_correcao_grao": "The grain size correction divides the erosion of this bend by {reducao!r}, as if the sand "
+                                 "followed the fluid. Here a grain travels {parada_d!r} diameters before it stops in the fluid, "
+                                 "so it does hit the bend. In published tests with air and sand in this condition, the measured "
+                                 "erosion was 13 to 65 times that of this formula: the number shown can be far below the real "
+                                 "one.",
     # ---- as equações sem K: o tubo reto e o lado a jusante da solda ----
     "aviso.equacao_de_aco": "The equation of this component is that of a steel pipe and does not use the material K. With "
                             "«{material}», the number shown is still the one for steel. At the velocity of this calculation, "

@@ -83,6 +83,12 @@ TEXTOS: dict[str, str] = {
                                    "acero.",
     "aviso.agente_so_aco_usuario": "Para {agente}, solo hay orientación sobre acero: compruebe si el material del usuario es "
                                    "un acero.",
+    # ---- la corrección del tamaño del grano en la curva ----
+    "aviso.curva_correcao_grao": "La corrección del tamaño del grano divide la erosión de esta curva por {reducao!r}, como si la "
+                                 "arena acompañara al fluido. Aquí un grano recorre {parada_d!r} diámetros antes de detenerse en "
+                                 "el fluido, y por eso choca con la curva. En ensayos publicados con aire y arena en esta "
+                                 "condición, la erosión medida fue de 13 a 65 veces la de esta fórmula: el número mostrado puede "
+                                 "estar muy por debajo del real.",
     # ---- as equações sem K: o tubo reto e o lado a jusante da solda ----
     "aviso.equacao_de_aco": "La ecuación de este componente es la de una tubería de acero y no usa el K del material. Con "
                             "«{material}», el número mostrado sigue siendo el del acero. A la velocidad de este cálculo, la "

@@ -68,7 +68,7 @@
   "core/dnv/choke_graficos.py": "7a888b58448cc0b3804e0c4b1b8725961939928f7b65b97cafd6095fb8eedb70",
   "core/dnv/componentes/__init__.py": "295a3d4f15e94b6a3766b0108340f27d142e7628d58ab40537a408747c32ef7b",
   "core/dnv/componentes/choke_galeria.py": "563f260e55e8bbd362028a117d145c4a1d3d3dc02bd94f9031f9841a9bca719b",
-  "core/dnv/componentes/curva.py": "78057cd3dfce0af8b374335b0ebbd92a667168449264242feb543a5555b205ea",
+  "core/dnv/componentes/curva.py": "b5f8c71e271e77f75bfb6ac13f9aed5fc22b34d2b612c469be82babee2de27a1",
   "core/dnv/componentes/flexivel.py": "3e1768aef50f45df553105b67e225e7e9b5e9f58f225bf6ba93313258886f053",
   "core/dnv/componentes/reducao.py": "a1bb471e4d41f38077946e76ec14198b95a14e1a0dc44ef04780d9638fca8206",
   "core/dnv/componentes/saidas.py": "3cec202c0add0863021a5b1796ca1858fbff7daba68ec8a6ba93eb173efa480f",
@@ -93,6 +93,7 @@
   "core/dnv/limites.py": "429d3448f085134c1caed475fe2fb90c3aaa1df41157072610e5bb6d578c07b4",
   "core/dnv/materiais.py": "5614fc2ec33306d2f5c706f59a7d14ce2752bb7caeee36cd36016e403f6763a7",
   "core/dnv/material_alvo.py": "07057865d35c50e036af79f4fb38395f41b6592d056de98e147bb6280dfefa5c",
+  "core/dnv/parada_grao.py": "98fe6055b365ce8a006d26bce649cc584210d2ca96bb156ff2d5e8ad0dcabbce",
   "core/dnv/resposta.py": "f74a7fc8e95ba071b6409ec41132bc626953863c1bf92f331fbc338fe7a238ea",
   "core/dnv/resultado.py": "19f5d83375a0cfb54f443f753edfa782ea67ec6f9e1884e1ee6019d516172a8a",
   "core/dnv/riser.py": "73fa538a8c6b27ad3237d8566133717d9b51143d7120398d6dac77dfbd877269",
@@ -942,11 +943,26 @@
    "novos": [],
    "retirados": [],
    "referencia_igual": true
+  },
+  {
+   "data": "2026-12-23",
+   "tipo": "PROVA",
+   "head_antes": "69da077",
+   "versao": 2,
+   "plataforma": "linux",
+   "mudados": [
+    "core/dnv/componentes/curva.py"
+   ],
+   "novos": [
+    "core/dnv/parada_grao.py"
+   ],
+   "retirados": [],
+   "referencia_igual": true
   }
  ],
  "plataformas": {
   "linux": {
-   "selo": "fc9a130fe496da350c10cf762a8bc24b6fc53d8bc6b205c0cb65de3598ed9849",
+   "selo": "dfe05c084762b6fedb9e6d839637743a4203bfc99cc237e53dab06518c55c73e",
    "model_version": 2
   }
  },
