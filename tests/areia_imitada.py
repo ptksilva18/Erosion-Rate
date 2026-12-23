@@ -32,6 +32,7 @@ class Areia:
     demora: int = 0                            # as olhadas antes de ele lançar a primeira
     batem: float = 0.8                         # a parte das partículas que bate em alguma parede
     sem_choques: bool = False                  # não grava arquivo nenhum
+    para_em: tuple[int, int] | None = None     # (a corrida, a olhada) em que ele desliga a espera do solver imitado, e fica onde está
 
 
 # ---- os arquivos que o solver grava -------------------------------------------------------------------------------------------------
@@ -80,6 +81,7 @@ class AreiaAndando:
         self.log = caso / f"log.{escrita_areia.SOLVER}"
         self.log.write_text("", "utf-8")
         self.olhadas, self.codigo, self.espera = 0, None, self.como.demora
+        self.vez = [chamada[0] for chamada in solver.chamadas].count(escrita_areia.SOLVER)
         assert (caso / caso_disco.PONTOS).is_file(), "sem a malha"
         assert (caso / "0/U").read_bytes().count(b"fixedGradient") == 2, "o grão encostado na parede veria o fluido parado"
 
@@ -102,6 +104,8 @@ class AreiaAndando:
         saiu_tudo = levas == len(self.levas) and self.olhadas * self.como.por_olhada > len(self.levas)
         dentro = self.como.dentro if saiu_tudo else min(self.levas[levas - 1] + self.como.dentro, lancadas)
         self._escrever_passo(lancadas, dentro)
+        if self.como.para_em == (self.vez, self.olhadas):
+            self.solver.espera.clear()
         if (self.caso / PARAR).exists() or self.olhadas > 200:
             self._gravar()
             self.codigo = 0

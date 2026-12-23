@@ -5,6 +5,7 @@ uma pela cor do seu item (gui/desenhos/escala.py, a mesma dos desenhos 2D; sem c
   - as malhas: uma só malha com a cor de cada vértice (cada peça tem os seus vértices), sombreada;
   - a linha de centro: segmentos com a largura FIXA na tela (LARGURA_LINHA px), pintados como o tubo — ela continua
     à vista quando o tubo, no diâmetro verdadeiro, fica fino demais para se ver; dentro do tubo, o tubo a esconde;
+  - os caminhos das partículas do CFD: linhas finas com a cor da velocidade, dentro de um tubo aberto para o lado de quem olha;
   - as marcas dos componentes dos nós: pontos de tamanho fixo na tela; os textos; os eixos; o fundo (uma grade).
 
 Girar: arrastar com o botão esquerdo. Mover: Ctrl + arrastar, ou o botão do meio. Aproximar: a roda. «Ajustar»
@@ -23,7 +24,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 import numpy as np
-from PyQt6.QtCore import QEvent, QPointF, QRectF
+from PyQt6.QtCore import QCoreApplication, QEvent, QPointF, QRectF, Qt
 from PyQt6.QtGui import QColor, QFont, QOpenGLContext, QPainter, QVector3D
 from PyQt6.QtWidgets import QLabel, QSizePolicy, QStackedLayout, QWidget
 
@@ -34,6 +35,7 @@ from gui.desenhos.cena import COR_NEUTRA, COR_ROTULO
 from idiomas import Tradutor
 
 LARGURA_LINHA = 3.0          # a linha de centro, em pixels da tela
+LARGURA_TRILHA = 1.5         # o caminho de uma partícula, idem
 TAMANHO_MARCA = 11.0         # as marcas dos componentes dos nós, idem
 COR_MARCA_SEM_ITEM = "#1f2933"   # a marca do menor raio do riser (não é um componente)
 COR_GRADE = "#dde3e9"       # as faces de uma malha do CFD fora do alvo: claras, para as linhas dela se verem
@@ -41,7 +43,7 @@ COR_LINHA_GRADE = "#323f4b"
 OPACIDADE_LINHA_GRADE = 0.35   # as linhas da malha deixam ver a cor da face: numa malha fina elas cobriam o alvo inteiro
 COR_EIXOS = "#7b8794"
 COR_FUNDO = "#bcccdc"
-COR_PLACA = "#ffffff"        # atrás da faixa de cores: a cor do fundo da vista
+COR_PLACA = "#ffffff"        # atrás da faixa de cores e em volta dos textos: a cor do fundo da vista
 DIVISOES_FUNDO = 10          # as linhas da grade do fundo em cada direção
 ELEVACAO = math.degrees(math.atan(1.0 / math.sqrt(2.0)))   # 35.26°: a direção (−1, −1, 1) do isométrico
 AZIMUTE = 225.0
@@ -50,8 +52,17 @@ LUZ_AMBIENTE = 0.45          # a fração da cor que a face recebe mesmo de lado
 LARGURA_FAIXA, ALTURA_FAIXA, FOLGA_FAIXA = 420.0, 12.0, 5.0   # a faixa de cores de um campo, em pixels da tela, e
 FRACAO_FAIXA = 0.6           # a parte da largura da vista que ela ocupa, no máximo
 DESLOCAMENTO_TEXTO = (8.0, -6.0)   # px na tela (para a direita, para cima) do ponto ao canto do texto: fora da marca
+HALO_TEXTO = 1.5             # px do contorno branco dos textos: num tubo pintado de escuro eles não se liam
+VOLTA_DO_HALO = tuple((HALO_TEXTO * math.cos(k * math.pi / 4.0), HALO_TEXTO * math.sin(k * math.pi / 4.0)) for k in range(8))
 GESTOS_DO_USUARIO = frozenset({QEvent.Type.MouseButtonPress, QEvent.Type.Wheel, QEvent.Type.KeyPress})
 _GL: bool | None = None      # o OpenGL desta tela (conferido uma vez)
+
+
+def dividir_opengl() -> None:
+    """Antes de criar a QApplication: as vistas 3D de janelas diferentes (a da aba Model e a do relatório do CFD) passam a dividir os recursos
+    do OpenGL. O pyqtgraph compila os programas de desenho uma vez por processo e, sem isto, eles só existem na primeira vista: a segunda
+    desenha sem as linhas e só o diz no terminal (BUGS.md §43)."""
+    QCoreApplication.setAttribute(Qt.ApplicationAttribute.AA_ShareOpenGLContexts)
 
 
 def gl_disponivel() -> bool:
@@ -86,11 +97,14 @@ class DadosGL:
     grade_triangulos: np.ndarray               # (T, 3, 3): as faces de uma malha do CFD, cada uma com os seus vértices
     grade_cores: np.ndarray                    # (T, 4)
     grade_linhas: np.ndarray                   # (2L, 3): as linhas da malha, aos pares
+    trilhas: np.ndarray                        # (2K, 3): os caminhos das partículas, aos pares
+    cores_trilhas: np.ndarray                  # (2K, 4)
     textos: list[tuple[tuple[float, float, float], str]] = field(default_factory=list)
     eixos: np.ndarray | None = None            # (6, 3): os três eixos aos pares
     faixa: tuple[str, list[tuple[float, str]]] | None = None    # a das cores de um campo: (o nome dele, os números dela)
     centro: tuple[float, float, float] = (0.0, 0.0, 0.0)
     raio: float = 1.0                          # o raio da esfera em volta da caixa da cena, ou o do foco dela [m]
+    frente: tuple[float, float, float] | None = None            # o que fica de frente ao ajustar (`direcao_ajustada`)
 
 
 def dados(cena: Cena3D, cores: dict[int, str], t: Tradutor) -> DadosGL:
@@ -136,8 +150,8 @@ def dados(cena: Cena3D, cores: dict[int, str], t: Tradutor) -> DadosGL:
                    np.array([m.ponto for m in cena.marcas], dtype=float).reshape(-1, 3),
                    np.array([cor(m.item, COR_MARCA_SEM_ITEM) for m in cena.marcas], dtype=float).reshape(-1, 4),
                    np.concatenate([*triangulos, np.empty((0, 3, 3))]), np.concatenate([*cores_g, np.empty((0, 4))]),
-                   np.concatenate([*linhas_g, np.empty((0, 3))]),
-                   textos, eixos, _faixa(cena.escala, t), centro, raio if raio > 0.0 else 1.0)
+                   np.concatenate([*linhas_g, np.empty((0, 3))]), *_das_trilhas(cena),
+                   textos, eixos, _faixa(cena.escala, t), centro, raio if raio > 0.0 else 1.0, cena.frente)
 
 
 def _faixa(escala: Escala3D | None, t: Tradutor) -> tuple[str, list[tuple[float, str]]] | None:
@@ -151,8 +165,19 @@ def _cores_da_grade(g: Grade3D, cores: dict[int, str], escala: Escala3D | None) 
     """(M, 4): a do valor de cada triângulo ou, sem valores, a do item da grade."""
     if g.valores is None or escala is None:
         return np.tile(rgba(cores.get(g.item, COR_GRADE) if g.item is not None else COR_GRADE), (len(g.faces), 1))
+    return _cores_dos_valores(g.valores, escala)
+
+
+def _cores_dos_valores(valores: np.ndarray, escala: Escala3D) -> np.ndarray:
     tabela = np.column_stack([cores_campo.TABELA / 255.0, np.ones(cores_campo.N_CORES)])
-    return tabela[cores_campo.niveis(g.valores, escala.minimo, escala.maximo)]
+    return tabela[cores_campo.niveis(valores, escala.minimo, escala.maximo)]
+
+
+def _das_trilhas(cena: Cena3D) -> tuple[np.ndarray, np.ndarray]:
+    """Os pontos aos pares e a cor de cada um; vazios sem elas."""
+    if cena.trilhas is None:
+        return np.empty((0, 3)), np.empty((0, 4))
+    return cena.trilhas.pares.reshape(-1, 3), np.repeat(_cores_dos_valores(cena.trilhas.valores, cena.escala), 2, axis=0)
 
 
 _SOMBRA = None
@@ -214,6 +239,19 @@ def _classe_texto():
                 pos.setX(pos.x() + DESLOCAMENTO_TEXTO[0])
                 pos.setY(pos.y() + DESLOCAMENTO_TEXTO[1])
                 return pos
+
+            def paint(self) -> None:
+                if self.text:
+                    self.setupGLState()
+                    lugar = self.align_text(self.compute_projection().map(QVector3D(*self.pos)).toPointF())
+                    pintor = QPainter(self.view())
+                    pintor.setPen(QColor(COR_PLACA))
+                    pintor.setFont(self.font)
+                    pintor.setRenderHints(QPainter.RenderHint.Antialiasing | QPainter.RenderHint.TextAntialiasing)
+                    for x, y in VOLTA_DO_HALO:
+                        pintor.drawText(lugar + QPointF(x, y), self.text)
+                    pintor.end()
+                super().paint()
 
         _TEXTO = TextoAoLado
     return _TEXTO
@@ -281,6 +319,15 @@ def distancia_ajustada(raio: float, fov_graus: float, largura: int, altura: int)
     return FOLGA * raio / math.sin(min(meio_h, meio_v))
 
 
+def direcao_ajustada(frente: tuple[float, float, float] | None) -> tuple[float, float]:
+    """(a elevação, o azimute) da câmera em graus: a direção do isométrico ou, com `frente`, a das oito iguais a ela, uma por canto do cubo,
+    que mais de frente a vê: sempre a menos de 55°."""
+    if frente is None:
+        return ELEVACAO, AZIMUTE
+    x, y, z = (1.0 if c >= 0.0 else -1.0 for c in frente)
+    return math.copysign(ELEVACAO, z), math.degrees(math.atan2(y, x)) % 360.0
+
+
 class Vista3D(QWidget):
     def __init__(self, t: Tradutor, parent: QWidget | None = None) -> None:
         super().__init__(parent)
@@ -331,15 +378,24 @@ class Vista3D(QWidget):
             # as faces recuadas na profundidade (o polygon offset), para as linhas da malha, que moram no mesmo lugar, saírem
             # inteiras por cima delas; as linhas passam pelo teste de profundidade: as do outro lado do tubo não aparecem
             cores = np.repeat(d.grade_cores[:, None], 3, axis=1)
-            vista.addItem(gl.GLMeshItem(meshdata=gl.MeshData(vertexes=d.grade_triangulos, vertexColors=cores),
-                                        smooth=False, shader=_sombra(),
-                                        glOptions={GL.GL_DEPTH_TEST: True, GL.GL_BLEND: False, GL.GL_CULL_FACE: False,
-                                                   GL.GL_POLYGON_OFFSET_FILL: True, "glPolygonOffset": (1.0, 1.0)}))
+            opcoes = {GL.GL_DEPTH_TEST: True, GL.GL_BLEND: False, GL.GL_CULL_FACE: self.cena.por_dentro,
+                      GL.GL_POLYGON_OFFSET_FILL: True, "glPolygonOffset": (1.0, 1.0)}
+            triangulos = d.grade_triangulos
+            if self.cena.por_dentro:
+                # as faces viradas ao contrário: a normal passa a apontar para dentro do tubo, a lanterna ilumina o lado que se vê, e o
+                # OpenGL tira as que dão as costas a quem olha, que são as da frente
+                triangulos, opcoes["glCullFace"] = triangulos[:, ::-1], (GL.GL_BACK,)
+            vista.addItem(gl.GLMeshItem(meshdata=gl.MeshData(vertexes=triangulos, vertexColors=cores), smooth=False, shader=_sombra(),
+                                        glOptions=opcoes))
         if len(d.grade_linhas):
             vista.addItem(gl.GLLinePlotItem(pos=d.grade_linhas, color=(*rgba(COR_LINHA_GRADE)[:3], OPACIDADE_LINHA_GRADE),
                                             width=1.0, mode="lines",
                                             glOptions={GL.GL_DEPTH_TEST: True, GL.GL_BLEND: True, GL.GL_CULL_FACE: False,
                                                        GL.GL_POLYGON_OFFSET_FILL: False,
+                                                       "glBlendFunc": (GL.GL_SRC_ALPHA, GL.GL_ONE_MINUS_SRC_ALPHA)}))
+        if len(d.trilhas):
+            vista.addItem(gl.GLLinePlotItem(pos=d.trilhas, color=d.cores_trilhas, width=LARGURA_TRILHA, mode="lines", antialias=True,
+                                            glOptions={GL.GL_DEPTH_TEST: True, GL.GL_BLEND: True, GL.GL_CULL_FACE: False,
                                                        "glBlendFunc": (GL.GL_SRC_ALPHA, GL.GL_ONE_MINUS_SRC_ALPHA)}))
         # as linhas e as marcas POR CIMA (sem o teste de profundidade) e misturadas pelo alfa: com o teste, o tubo de
         # um pixel cobria a linha aos pedaços (a linha pontilhada da captura da fase 5); o padrão do pyqtgraph
@@ -388,12 +444,13 @@ class Vista3D(QWidget):
         return super().eventFilter(objeto, evento)
 
     def ajustar(self) -> None:
-        """A vista inteira, na direção do isométrico (o docstring do módulo)."""
+        """A vista inteira, na direção do isométrico (o docstring do módulo) ou na do canto que vê o que a cena quer à frente."""
         if self.gl is None or self.dados is None:
             return
         d = self.dados
         distancia = distancia_ajustada(d.raio, self.gl.opts["fov"], self.gl.width(), self.gl.height())
-        self.gl.setCameraPosition(pos=QVector3D(*d.centro), distance=distancia, elevation=ELEVACAO, azimuth=AZIMUTE)
+        elevacao, azimute = direcao_ajustada(d.frente)
+        self.gl.setCameraPosition(pos=QVector3D(*d.centro), distance=distancia, elevation=elevacao, azimuth=azimute)
         self.ajustada = True
 
     def exportar(self, caminho: Path) -> None:

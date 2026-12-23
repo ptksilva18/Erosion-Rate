@@ -7,6 +7,8 @@ imagem em si fica para as capturas e para o roteiro no Windows."""
 from __future__ import annotations
 
 import math
+import subprocess
+import sys
 from pathlib import Path
 
 import numpy as np
@@ -22,7 +24,7 @@ from core.dnv.caso import Caso
 from core.geometria import cena3d
 from core.geometria import riser as riser_geo
 from core.geometria import rota as rg
-from gui.desenhos import escala
+from gui.desenhos import cores_campo, escala
 from gui.desenhos.cena import COR_NEUTRA
 from gui.desenhos.vista_modelo import MINIMO_VISTA, VistaModelo
 from gui.vista3d import vista3d as v3
@@ -245,6 +247,49 @@ def test_dados_da_malha_do_cfd(qapp):
     # sem malha, as três listas chegam vazias, com a forma certa
     sem = v3.dados(cena3d.cena_rota(rg.validar({"linha": "producao", "nos": NOS}), 0.15, 0.05), {}, Tradutor("en", 3))
     assert (sem.grade_triangulos.shape, sem.grade_cores.shape, sem.grade_linhas.shape) == ((0, 3, 3), (0, 4), (0, 3))
+
+
+def test_dados_dos_caminhos(qapp):
+    """Cada pedaço vai ao OpenGL com as duas pontas e a cor do valor dele na escala; numa cena sem eles, as listas são vazias."""
+    pares = np.array([[[0.0, 0, 0], [1, 0, 0]], [[1, 0, 0], [1, 2, 0]], [[0, 0, 3], [0, 1, 3]]])
+    cena = cena3d.Cena3D("cfd_campo", 0.1, trilhas=cena3d.Trilhas3D(pares, np.array([10.0, 15.0, 20.0])),
+                         escala=cena3d.Escala3D(10.0, 20.0, "des.leg.cfd.velocidade_areia", "m/s"))
+    dados = v3.dados(cena, {}, Tradutor("en", 3))
+    assert np.array_equal(dados.trilhas, pares.reshape(-1, 3))
+    cores = [cores_campo.TABELA[cores_campo.niveis(np.array([v]), 10.0, 20.0)[0]] / 255.0 for v in (10.0, 10.0, 15.0, 15.0, 20.0, 20.0)]
+    assert np.allclose(dados.cores_trilhas[:, :3], cores) and (dados.cores_trilhas[:, 3] == 1.0).all() and len({tuple(c) for c in cores}) == 3
+    assert dados.centro == (0.5, 1.0, 1.5) and dados.raio == pytest.approx(math.sqrt(1.0 + 4.0 + 9.0) / 2.0, rel=1e-12)
+    sem = v3.dados(cena3d.cena_rota(rg.validar({"linha": "producao", "nos": NOS}), 0.15, 0.05), {}, Tradutor("en", 3))
+    assert (sem.trilhas.shape, sem.cores_trilhas.shape, sem.frente) == ((0, 3), (0, 4), None)
+
+
+def test_a_vista_ajustada_mostra_o_que_tem_de_se_ver():
+    """A câmera fica a menos de 55° da frente do que se quer ver, venha ele de onde vier; sem isso, a direção do isométrico de sempre."""
+    assert v3.direcao_ajustada(None) == (v3.ELEVACAO, v3.AZIMUTE)
+    sorteio = np.random.default_rng(1).normal(size=(500, 3))
+    for frente in (*np.eye(3), *-np.eye(3), *(sorteio / np.linalg.norm(sorteio, axis=1)[:, None])):
+        elevacao, azimute = map(math.radians, v3.direcao_ajustada(tuple(frente.tolist())))
+        camera = (math.cos(elevacao) * math.cos(azimute), math.cos(elevacao) * math.sin(azimute), math.sin(elevacao))
+        assert math.degrees(math.acos(float(np.dot(camera, frente)))) < 55.0
+
+
+def test_o_programa_divide_o_opengl_antes_de_abrir():
+    """Sem isto a segunda vista 3D do processo, a do relatório, desenhava sem as linhas; e depois de a aplicação existir já é tarde. Num processo à
+    parte: neste, a aplicação já existe."""
+    codigo = """
+import sys
+import gui.main as principal
+from PyQt6.QtCore import QCoreApplication, Qt
+
+def aplicacao(_argumentos):
+    sys.exit(7 if QCoreApplication.testAttribute(Qt.ApplicationAttribute.AA_ShareOpenGLContexts) else 8)
+
+principal.QApplication = aplicacao
+principal._identidade_windows = lambda: None
+principal.main()
+"""
+    fim = subprocess.run([sys.executable, "-c", codigo], cwd=Path(__file__).parents[2], capture_output=True, text=True, timeout=120)
+    assert fim.returncode == 7, fim.stderr
 
 
 def test_distancia_ajustada_a_mao():

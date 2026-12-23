@@ -20,11 +20,12 @@
                 principal (definir_analise)
   CFD residuals, monitors, wall — o andamento e o resultado do escoamento da análise de CFD (gui/graficos/escoamento_cfd.py);
                 recebem os dados pela janela principal (definir_cfd), que os refaz enquanto o solver roda (atualizar_cfd)
+  CFD erosion   — a erosão por impacto ao longo do tubo, com o número de partículas e com a malha (gui/graficos/erosao_cfd.py)
 
 A caixa Chart lista só os gráficos que funcionam com o que a árvore selecionou (POR_SELECAO, D-2026-12-19-3): com
 uma análise de erosão, os quatro de caso; com uma rota, as barras e a validação; com um riser, os seus dois, os três
 de caso e a validação; com uma abertura de choke, os seus dois e a validação; com uma análise de GRAFICOS_ANALISE, o
-gráfico dela e a validação; com uma análise de CFD, os três do escoamento e a validação.
+gráfico dela e a validação; com uma análise de CFD, os três do escoamento, os três da erosão e a validação.
 
 Toda conta é do domínio; aqui se lê a tela, pede-se o domínio e desenha-se. O texto abaixo do gráfico traz os
 números exatos (repr): o ponto de operação, a vida, quantos pontos a conta recusou. O gráfico se refaz depois de
@@ -69,6 +70,7 @@ from gui.graficos import barras_rota as grafico_barras_rota
 from gui.graficos import f_alfa as grafico_f_alfa
 from gui.graficos import choke as grafico_choke
 from gui.graficos import ensaio_material as grafico_ensaio
+from gui.graficos import erosao_cfd as grafico_erosao
 from gui.graficos import escoamento_cfd as grafico_cfd
 from gui.graficos import gestao_areia as grafico_gestao
 from gui.graficos import riser as grafico_riser
@@ -76,6 +78,7 @@ from gui.graficos import sensibilidade as grafico_sensibilidade
 from gui.graficos import sonda_inversa as grafico_sonda
 from gui.graficos import validacao as grafico_validacao
 from gui.graficos import vida as grafico_vida
+from gui.graficos.erosao_cfd import DadosDaErosao
 from gui.graficos.escoamento_cfd import DadosDoEscoamento
 from gui.graficos.tela import ESTILO, TelaGrafico
 from gui.widgets import campos_erosao as ce
@@ -102,10 +105,10 @@ GRAFICOS_ANALISE: dict[str, tuple[str, Callable[..., str]]] = {
     an.TIPO_GESTAO: ("gestao_curva", grafico_gestao.desenhar),
 }
 TIPOS = ("sensibilidade", "vida", "f_alfa", "validacao", "rota", "riser_raio", "riser_perda", "choke_abertura",
-         "choke_vc", *(grafico for grafico, _ in GRAFICOS_ANALISE.values()), *grafico_cfd.GRAFICOS)
+         "choke_vc", *(grafico for grafico, _ in GRAFICOS_ANALISE.values()), *grafico_cfd.GRAFICOS, *grafico_erosao.GRAFICOS)
 # os que não dependem do caso de erosão selecionado
 SEM_CASO = {"validacao", "rota", "riser_raio", "riser_perda", "choke_abertura", "choke_vc",
-            *(grafico for grafico, _ in GRAFICOS_ANALISE.values()), *grafico_cfd.GRAFICOS}
+            *(grafico for grafico, _ in GRAFICOS_ANALISE.values()), *grafico_cfd.GRAFICOS, *grafico_erosao.GRAFICOS}
 # a caixa Chart lista só os gráficos que funcionam com o que a árvore selecionou (D-2026-12-19-3): uma análise de
 # erosão (ou nada), uma rota, um riser; a validação não depende do caso e vale sempre
 POR_SELECAO: dict[str, tuple[str, ...]] = {
@@ -113,7 +116,7 @@ POR_SELECAO: dict[str, tuple[str, ...]] = {
     "rota": ("rota", "validacao"),
     "riser": ("riser_raio", "riser_perda", "sensibilidade", "vida", "f_alfa", "validacao"),
     "choke": ("choke_abertura", "choke_vc", "validacao"),
-    "cfd": (*grafico_cfd.GRAFICOS, "validacao"),
+    "cfd": (*grafico_cfd.GRAFICOS, *grafico_erosao.GRAFICOS, "validacao"),
     "sem_grafico": ("validacao",),   # um tipo de análise sem gráfico próprio
     **{tipo: (grafico, "validacao") for tipo, (grafico, _) in GRAFICOS_ANALISE.items()},
 }
@@ -141,6 +144,7 @@ class PainelGraficos(QWidget):
         self.analise: Any = None                         # o resultado da análise de GRAFICOS_ANALISE selecionada
         self.cfd: DadosDoEscoamento | None = None        # o escoamento da análise de CFD selecionada, ou
         self.sem_cfd = ""                                # a chave do texto que diz por que não há um
+        self.erosao: DadosDaErosao | None = None         # a erosão calculada no escoamento dela
         self.nome_tipo = ""                              # o nome, na tela, do tipo sem gráfico próprio ou sem conta
         self.selecao = "caso"                            # o que a árvore selecionou: uma chave de POR_SELECAO
         # os parâmetros que o USUÁRIO muda vão à análise selecionada (core/parametros_graficos.py); o que o programa
@@ -429,6 +433,7 @@ class PainelGraficos(QWidget):
             self.choke = None
             self.analise = None
             self.cfd = None
+            self.erosao = None
             self._selecionar("caso")
             self._preencher_campos()
             self._valores_iniciais()
@@ -470,6 +475,8 @@ class PainelGraficos(QWidget):
                     texto = self._choke_vc(eixos)
                 elif tipo in grafico_cfd.GRAFICOS:
                     texto = self._cfd(eixos, tipo)
+                elif tipo in grafico_erosao.GRAFICOS:
+                    texto = self._erosao(eixos, tipo)
                 elif tipo == "validacao":
                     texto = self._validacao(eixos)
                 elif tipo == "sensibilidade":
@@ -734,13 +741,15 @@ class PainelGraficos(QWidget):
         return juntar(linhas)
 
     # ---- o escoamento do CFD ---------------------------------------------------------------------
-    def definir_cfd(self, dados: DadosDoEscoamento | None, sem: str = "ui.graf.cfd.sem_escoamento") -> None:
+    def definir_cfd(self, dados: DadosDoEscoamento | None, sem: str = "ui.graf.cfd.sem_escoamento",
+                    erosao: DadosDaErosao | None = None) -> None:
         """A análise de CFD selecionada: `dados` do escoamento dela, o que está no disco ou o que o solver está fazendo; sem eles, `sem` é
-        a chave do texto que diz por quê. Vindo de outra de CFD, o gráfico escolhido fica; senão, abre nos resíduos."""
+        a chave do texto que diz por quê; `erosao`: a calculada nele. Vindo de outra de CFD, o gráfico escolhido fica; senão, abre nos
+        resíduos."""
         vinha_de_cfd = self.selecao == "cfd"
         tipo_antes = self.tipo.currentData()   # antes de definir_caso trocar a lista da caixa
         self.definir_caso(None, False)
-        self.cfd, self.sem_cfd = dados, sem
+        self.cfd, self.sem_cfd, self.erosao = dados, sem, erosao
         self._selecionar("cfd")
         escolhido = tipo_antes if vinha_de_cfd and tipo_antes in POR_SELECAO["cfd"] else grafico_cfd.RESIDUOS
         self.tipo.setCurrentIndex(self.tipo.findData(escolhido))
@@ -768,6 +777,14 @@ class PainelGraficos(QWidget):
         if self.cfd.ao_longo is None:
             return t("ui.graf.cfd.sem_resultado")
         return grafico_cfd.ao_longo(eixos, self.cfd.ao_longo(), self.cfd.alvo, t)
+
+    def _erosao(self, eixos, tipo: str) -> str:
+        t = TradutorDuplo(self.t)
+        if self.erosao is None:
+            eixos.set_axis_off()
+            return t("ui.graf.cfd.sem_erosao")
+        return {grafico_erosao.AO_LONGO: grafico_erosao.ao_longo, grafico_erosao.PARTICULAS: grafico_erosao.particulas,
+                grafico_erosao.MALHA: grafico_erosao.malha}[tipo](eixos, self.erosao, t)
 
     def ensaio(self, ponto: validacao.PontoValidacao) -> str:
         """O nome do ensaio na tela (sem o número da tabela da referência: regra 8)."""

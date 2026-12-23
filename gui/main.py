@@ -78,10 +78,12 @@ from gui.dialogs.riser import linhas_situacao as linhas_situacao_riser
 from gui.dialogs.rota import JanelaRota, linhas_situacao
 from gui.dialogs.exemplo import JanelaExemplo
 from gui.graficos.painel import PainelGraficos
+from gui.tipos.erosao_cfd import ErosaoCFD
 from gui.tipos.escoamento_cfd import EscoamentoCFD
 from gui.tipos.malha_cfd import MalhaCFD
 from gui.tipos.principal import AnalisesPorDefinicao
 from gui.tipos.registro import DEFINICOES
+from gui.vista3d.vista3d import dividir_opengl
 from gui.widgets import campos_erosao as ce
 from gui.widgets import celulas
 from gui.widgets import icones
@@ -186,11 +188,11 @@ class PainelResultados(QWidget):
         self.tabela.setColumnWidth(0, largura_coluna(self.tabela, 0))
 
 
-class MainWindow(AnalisesPorDefinicao, MalhaCFD, EscoamentoCFD, QMainWindow):
+class MainWindow(AnalisesPorDefinicao, MalhaCFD, EscoamentoCFD, ErosaoCFD, QMainWindow):
     """A janela principal. As análises de gui/tipos/ (o ensaio de material, a areia pela sonda, a gestão de areia, o
     diagnóstico de choke, a preparação do CFD) entram pela classe de mistura AnalisesPorDefinicao (gui/tipos/principal.py);
-    a malha e o escoamento do CFD, que um programa de fora faz em segundo plano, pela MalhaCFD (gui/tipos/malha_cfd.py) e pela
-    EscoamentoCFD (gui/tipos/escoamento_cfd.py)."""
+    a malha, o escoamento e a erosão do CFD, que um programa de fora faz em segundo plano, pela MalhaCFD (gui/tipos/malha_cfd.py), pela
+    EscoamentoCFD (gui/tipos/escoamento_cfd.py) e pela ErosaoCFD (gui/tipos/erosao_cfd.py)."""
 
     def __init__(self, configuracoes: QSettings | None = None) -> None:
         super().__init__()
@@ -732,8 +734,7 @@ class MainWindow(AnalisesPorDefinicao, MalhaCFD, EscoamentoCFD, QMainWindow):
 
     def _mostrar_selecao(self) -> None:
         analise = self.selecionada()
-        self._estados.clear()   # a malha e o escoamento no disco: leem-se de novo
-        self._escoamentos.clear()
+        self._esquecer_disco()
         self._atualizar_acoes(analise)
         self._mostrar_propriedades(analise)
         self._mostrar_vistas(analise)
@@ -1418,6 +1419,7 @@ def _identidade_windows() -> None:
 
 def main() -> int:
     _identidade_windows()  # antes de qualquer janela
+    dividir_opengl()  # antes da aplicação
     app = QApplication(sys.argv)
     app.setApplicationName(TITULO)
     app.setOrganizationName(ORGANIZACAO)

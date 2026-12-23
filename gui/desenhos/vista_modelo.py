@@ -48,7 +48,7 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
-from core.cfd import cena_campos, desenho_campos
+from core.cfd import cena_campos, cena_erosao, desenho_campos
 from core.cfd import desenho as cfd_desenho
 from core.cfd.caso_cfd import Identidade
 from core.cfd.caso_escoamento import LAMINAR
@@ -72,6 +72,7 @@ from core.geometria.riser import EntradasRiser
 from core.geometria.rota import Rota, deflexoes, itens
 from gui.desenhos import cena as cena_qt
 from gui.desenhos import cores_campo, escala, svg_traco
+from gui.graficos.erosao_cfd import DadosDaErosao
 from gui.tipos import linhas_cfd
 from gui.vista3d.vista3d import Vista3D
 from gui.widgets import celulas
@@ -108,7 +109,8 @@ CAMPO_SECAO = "campo_secao"
 CAMPOS_CORTE = {"campo_velocidade": desenho_campos.VELOCIDADE, "campo_pressao": desenho_campos.PRESSAO}
 CAMPOS_3D = {"campo_tensao": cena_campos.TENSAO, "campo_pressao_3d": cena_campos.PRESSAO, "campo_y_mais": cena_campos.Y_MAIS}
 DO_CAMPO = ("campo_velocidade", "campo_pressao", CAMPO_SECAO, *CAMPOS_3D)
-DESENHOS_CFD = ("registro", "corte", "vista3d", *DA_MALHA, *DO_CAMPO)   # os da análise de CFD («ui.des.cfd.<chave>»)
+DA_EROSAO = MAPA_EROSAO, CAMINHOS = "mapa_erosao", "caminhos"           # os da areia (core/cfd/cena_erosao.py), em 3D
+DESENHOS_CFD = ("registro", "corte", "vista3d", *DA_MALHA, *DO_CAMPO, *DA_EROSAO)   # os da análise de CFD («ui.des.cfd.<chave>»)
 DESENHOS = {"rota": DESENHOS_ROTA, "riser": DESENHOS_RISER, "choke": DESENHOS_CHOKE, "cfd": DESENHOS_CFD}
 VISTA_3D = "vista3d"
 COR_ALVO_MALHA = "#f0b429"      # a parede-alvo na malha 3D: a cor da perda ali não compara nada
@@ -250,6 +252,7 @@ class VistaModelo(QWidget):
         self.cfd: tuple[ResultadoCFD | None, ErroEntrada | None, Callable[[Identidade], None] | None] | None = None
         # os campos do escoamento dela, lidos do disco só quando um desenho os pede; None = não há um que valha
         self.campos_fn: Callable[[], CamposDaMalha] | None = None
+        self.erosao: DadosDaErosao | None = None
         self.sem_desenho_tipo: str | None = None            # o tipo de análise mostrado que não tem desenho
         self.nota_extra: Chave | None = None                # a nota do componente que é o da base de outra análise
         self.cena = QGraphicsScene(self)
@@ -672,11 +675,11 @@ class VistaModelo(QWidget):
                     arranjo: dict[str, dict] | None = None,
                     ao_mudar_arranjo: Callable[[dict[str, dict]], None] | None = None,
                     ao_escolher_alvo: Callable[[Identidade], None] | None = None,
-                    campos_fn: Callable[[], CamposDaMalha] | None = None) -> None:
+                    campos_fn: Callable[[], CamposDaMalha] | None = None, erosao: DadosDaErosao | None = None) -> None:
         """A análise de CFD (os desenhos e as cenas de core/cfd/), pela caixa ao lado do título: os PONTOS QUENTES por cima da
         rota ou do riser, o CORTE em escala, a vista 3D dele e, quando a malha existe, o corte dela pelo eixo, a seção e a
         parede em 3D; com um escoamento calculado das entradas de agora (`campos_fn`, que o lê do disco), a velocidade, a
-        pressão, a tensão e o y⁺ em cores. O corte sai da conta: sem ela (`resultado` None), o título diz o motivo (`erro`)
+        pressão, a tensão e o y⁺ em cores; com a erosão calculada nele (`erosao`), o mapa dela e os caminhos das partículas. O corte sai da conta: sem ela (`resultado` None), o título diz o motivo (`erro`)
         ou convida a calcular. Um clique no número de um ponto quente chama `ao_escolher_alvo` com a identidade dele. O
         arranjo e `ao_mudar_arranjo` como na rota (os desenhos 2D num arranjo só)."""
         self.caso = None
@@ -687,7 +690,7 @@ class VistaModelo(QWidget):
         self.arranjo = arranjo_geo.validar(arranjo or {})
         self.ao_mudar_arranjo = ao_mudar_arranjo
         self.cfd = (resultado, erro, ao_escolher_alvo)
-        self.campos_fn = campos_fn
+        self.campos_fn, self.erosao = campos_fn, erosao
         self._desenhar_cfd()
 
     def _desenhar_cfd(self) -> None:
@@ -709,10 +712,11 @@ class VistaModelo(QWidget):
         disponiveis = tuple(d for d in DESENHOS["cfd"] if (registro is not None or d != "registro")
                             and (res.malha is not None or d not in DA_MALHA)
                             and (self.campos_fn is not None or d not in DO_CAMPO)
+                            and (self.erosao is not None or d not in DA_EROSAO)
                             and (res.fluido is None or res.fluido.modelo != LAMINAR or d != "campo_y_mais"))
         escolha = self.escolhas["cfd"] if self.escolhas["cfd"] in disponiveis else disponiveis[0]
         self._popular_escolha("cfd", disponiveis, escolha)
-        if escolha in DO_CAMPO:
+        if escolha in DO_CAMPO or escolha in DA_EROSAO:
             self._desenhar_campo(res, escolha)
             return
         taxas = {p.item: p.e_ly_mm_ano for p in res.registro if p.e_ly_mm_ano is not None}
@@ -772,18 +776,18 @@ class VistaModelo(QWidget):
         self.ajustar()
 
     def _desenhar_campo(self, res: ResultadoCFD, escolha: str) -> None:
-        """Um campo do escoamento, com a faixa de cores no próprio desenho: ela vai também no arquivo exportado."""
+        """Um campo do escoamento ou da erosão, com a faixa de cores no próprio desenho: ela vai também no arquivo exportado."""
         t = self.t
         try:
-            campos = self.campos_fn()
+            campos = self.campos_fn() if escolha in DO_CAMPO else None
+            cena = (cena_campos.cena_campo(res, campos, CAMPOS_3D[escolha]) if escolha in CAMPOS_3D
+                    else self._cena_da_erosao(res, escolha) if escolha in DA_EROSAO else None)
         except ErroEntrada as erro:
             self._sem_desenho(t("ui.des.erro", erro=texto_motivo(erro, t)))
             return
         alvo = linhas_cfd.nome_do_ponto(res.alvo, t)
         linhas: list[Linha] = [(t("ui.cfd.res.alvo"), alvo, "", None)]
-        cena = None
-        if escolha in CAMPOS_3D:
-            cena = cena_campos.cena_campo(res, campos, CAMPOS_3D[escolha])
+        if cena is not None:
             e = cena.escala
             linhas += [(t(e.chave + final), valor, e.unidade, cores_campo.cor_de(valor, e.minimo, e.maximo))
                        for final, valor in (("_minima", e.minimo), ("_maxima", e.maximo))]
@@ -802,6 +806,12 @@ class VistaModelo(QWidget):
         self.botao_restaurar.setEnabled(bool(self.arranjo))
         self._mostrar_3d(cena)
         self.ajustar()
+
+    def _cena_da_erosao(self, res: ResultadoCFD, escolha: str) -> cena3d.Cena3D:
+        """ErroEntrada quando os arquivos dela saíram do lugar."""
+        if escolha == CAMINHOS:
+            return cena_erosao.cena_caminhos(res, self.erosao.caminhos())
+        return cena_erosao.cena_mapa(res, *self.erosao.mapa(), self.erosao.gravada.numeros.pontos)
 
     def _ao_clicar_ponto(self, ident: str) -> None:
         """Um clique no número de um ponto quente. O aviso à janela principal espera o Qt sair do evento do mouse: ele
@@ -838,7 +848,7 @@ class VistaModelo(QWidget):
             return
         if self.cfd is not None:
             resultado, erro, ao_escolher = self.cfd
-            self.mostrar_cfd(resultado, erro, {}, self.ao_mudar_arranjo, ao_escolher, self.campos_fn)
+            self.mostrar_cfd(resultado, erro, {}, self.ao_mudar_arranjo, ao_escolher, self.campos_fn, self.erosao)
         elif self.riser is not None:
             self.mostrar_riser(*self.riser, {}, self.ao_mudar_arranjo)
         elif self.rota is not None and not isinstance(self.rota, ErroEntrada):

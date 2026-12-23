@@ -94,10 +94,10 @@ TEXTOS: dict[str, str] = {
     "ui.cfd.sim.monitor.tensao": "Variación de la tensión en el objetivo",
     "ui.cfd.sim.monitor.vazao": "Caudal en la salida contra el de la entrada",
     "ui.cfd.sim.nota": "La simulación corre en segundo plano: puede cerrar esta ventana y seguir trabajando. El avance aparece en la barra de "
-                       "estado y en la pestaña Gráficos, y el resultado, en el panel Mensajes. Detener guarda lo que ya se hizo.",
+                       "estado y en la pestaña Gráficos, y el resultado, en el panel Mensajes. Parar guarda lo que ya se hizo.",
     "ui.cfd.sim.apagar_titulo": "Borrar el flujo calculado",
-    "ui.cfd.sim.apagar_texto": "{nome} ya tiene un flujo en el disco: {resumo}. Esto lo borra. ¿Continuar? Para guardar los dos, duplique el "
-                               "análisis antes.",
+    "ui.cfd.sim.apagar_texto": "{nome} ya tiene un flujo en el disco: {resumo}. Esto lo borra, y también la erosión calculada en él. ¿Continuar? Para "
+                               "guardar los dos, duplique el análisis antes.",
     "ui.cfd.passo.preparar": "escribir los archivos del flujo",
     "ui.cfd.passo.dividir": "dividir la malla entre los procesos",
     "ui.cfd.passo.partir": "calcular el flujo de partida",

@@ -11,8 +11,8 @@ from core.cfd.caso_malha import CasoMalha
 from core.cfd.dominio import ResultadoCFD
 from core.cfd.projeto_malha import MEMORIA_GERAR, MEMORIA_RESOLVER
 from execucao import estado as em_disco
+from execucao import simular, simular_areia
 from execucao.estado import EstadoMalha
-from execucao import simular
 from execucao.gerar_malha import PASSOS
 from gui.widgets.formatacao import texto_motivo
 from idiomas import Tradutor
@@ -107,8 +107,8 @@ def no_disco(estado: EstadoMalha, t: Tradutor) -> Linhas:
 
 
 def passos_do_trabalho(passo: str) -> tuple[str, ...] | None:
-    """Os passos de que `passo` é um: os da geração ou os da simulação, que gera a malha antes quando precisa."""
-    return next((passos for passos in (PASSOS, simular.PASSOS) if passo in passos), None)
+    """Os passos de que `passo` é um: os da geração, os da simulação, que gera a malha antes quando precisa, ou os da areia."""
+    return next((passos for passos in (PASSOS, simular.PASSOS, simular_areia.PASSOS) if passo in passos), None)
 
 
 # ---- a geração --------------------------------------------------------------------------------------------------------

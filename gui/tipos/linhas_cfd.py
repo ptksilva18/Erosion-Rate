@@ -13,7 +13,7 @@ from core.cfd.linha_centro import RISER
 from core.cfd.recorte import Peca
 from core.dnv.riser import ResultadoRiser
 from core.geometria.rota import ItemRota
-from gui.tipos import linhas_escoamento, linhas_malha
+from gui.tipos import linhas_areia, linhas_escoamento, linhas_malha
 from gui.widgets.formatacao import nome_item_rota, unidade
 from idiomas import Tradutor
 
@@ -64,7 +64,7 @@ def entradas(e: CasoCFD, t: Tradutor) -> list[tuple[str, str]]:
             (t("ui.cfd.l_montante"), _em_diametros(e.l_montante_d, t)),
             (t("ui.cfd.l_jusante"), _em_diametros(e.l_jusante_d, t)),
             (t("ui.cfd.l_alvo"), _em_diametros(e.l_alvo_d, t)), *linhas_malha.entradas(e.malha, t),
-            *linhas_escoamento.entradas(e.escoamento, t)]
+            *linhas_escoamento.entradas(e.escoamento, t), *linhas_areia.entradas(e.areia, t)]
 
 
 def _componente_isolado(base: Analise | None) -> str | None:
@@ -102,6 +102,11 @@ def usa_sentido(base: Analise | None) -> bool:
     return base is not None and base.tipo == TIPO_RISER
 
 
+def usa_posicao(base: Analise | None) -> bool:
+    """A base é um componente sozinho: a análise de erosão não diz como ele está em relação à gravidade."""
+    return base is not None and base.tipo == TIPO_EROSAO
+
+
 def entradas_da_base(e: CasoCFD, base: Analise | None, t: Tradutor) -> list[tuple[str, str]]:
     """As entradas que só valem com certas bases; com as outras, a janela não as mostra e a conta não as usa."""
     linhas = []
@@ -115,6 +120,8 @@ def entradas_da_base(e: CasoCFD, base: Analise | None, t: Tradutor) -> list[tupl
         da_base = t("ui.cfd.cordao.da_base")
         linhas += [(t("ui.cfd.h_cordao"), da_base if e.h_cordao is None else f"{t.numero(e.h_cordao)} m"),
                    (t("ui.cfd.alfa_cordao"), da_base if e.alfa_cordao is None else f"{t.numero(e.alfa_cordao)} °")]
+    if usa_posicao(base):
+        linhas.append((t("ui.cfd.areia.posicao"), t(linhas_areia.CHAVES_POSICAO[e.areia.posicao])))
     return linhas
 
 

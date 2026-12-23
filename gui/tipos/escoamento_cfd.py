@@ -31,7 +31,7 @@ from execucao.simular import Alongada, Andamento, Pedido
 from gui.dialogs.cfd import JanelaCFD
 from gui.dialogs.cfd_escoamento import SituacaoSimulacao
 from gui.graficos.escoamento_cfd import DadosDoEscoamento
-from gui.servico_cfd import ESCOAMENTO, MEDIDA, Trabalho
+from gui.servico_cfd import AREIA, ESCOAMENTO, ESTUDO, MEDIDA, Trabalho
 from gui.tipos import linhas_escoamento, linhas_malha
 from gui.widgets import textos as tx
 from gui.widgets.formatacao import aviso_guardado, motivo_guardado, texto_motivo, textos_avisos
@@ -39,6 +39,7 @@ from gui.widgets.mensagens import AVISO, INFO
 from idiomas import Tradutor
 
 CONF_PROCESSOS = "cfd_processos"      # "" = o programa escolhe
+FALHOU = "ui.log.cfd.simulacao_falhou"
 INTERVALO = 1.0                       # as telas acompanham a simulação de tanto em tanto tempo [s]
 
 
@@ -100,7 +101,8 @@ class EscoamentoCFD:
         if conta is None:
             return None
         achado = self._que_vale(analise, conta)
-        return self._sendo_simulada(analise.id), None if achado is None else (str(achado[0]), achado[1].iteracao, achado[1].criada)
+        return (self._sendo_simulada(analise.id), None if achado is None else (str(achado[0]), achado[1].iteracao, achado[1].criada),
+                None if achado is None else self.chave_da_erosao(analise, conta))
 
     def _ler_campos(self, conta: ResultadoCFD, pasta: Path, gravado: EscoamentoGravado) -> CamposDaMalha:
         """ErroEntrada quando os arquivos saíram do lugar ou não se leem."""
@@ -172,8 +174,7 @@ class EscoamentoCFD:
                 informados=escolhidos is not None)
         conta = calculo.resultado
         if not rodando:                                  # a pasta pode ter mudado fora do programa
-            self._estados.pop(analise.id, None)
-            self._escoamentos.pop(analise.id, None)
+            self._esquecer_disco(analise.id)
         malha = self.estado_da_malha(analise, conta)
         lido = self.estado_do_escoamento(analise, conta)
         recado, instalado = self._recado_da_simulacao(ident, lido, rodando)
@@ -255,17 +256,17 @@ class EscoamentoCFD:
         return resposta == QMessageBox.StandardButton.Yes
 
     def _pode_apagar_escoamento(self, analise: Analise, conta: ResultadoCFD, destino: Path) -> bool:
-        """Sem um resultado em `destino`, sim; com um, o usuário decide."""
-        self._estados.pop(analise.id, None)
-        self._escoamentos.pop(analise.id, None)
+        """Sem um resultado em `destino`, sim; com um, o usuário decide. A erosão calculada nele sai junto: o texto da pergunta diz."""
+        self._esquecer_disco(analise.id)
         lido, malha = self.estado_do_escoamento(analise, conta), self.estado_da_malha(analise, conta)
         if lido.gravado is None or lido.gravado.numeros is None or malha.pasta != destino:
             return True
         return self._perguntar_apagar_escoamento(self.nome_analise(analise), linhas_escoamento.situacao(lido, self.t))
 
-    def _antes_de_rodar(self, ident: str | None) -> tuple[Analise, ResultadoCFD, Instalacao, Path] | None:
-        """O que uma simulação e uma medida precisam: a análise calculada, o projeto salvo, o solver e a pasta do caso. None quando falta
-        um deles (e o motivo já foi dito)."""
+    def _antes_de_rodar(self, ident: str | None, falhas: dict[str, ErroEntrada], chave_da_falha: str
+                        ) -> tuple[Analise, ResultadoCFD, Instalacao, Path] | None:
+        """O que uma simulação precisa, do escoamento ou da areia: a análise calculada, o projeto salvo, o solver e a pasta do caso. None
+        quando falta um deles, com o motivo já dito e, na falta do solver, guardado em `falhas`."""
         analise = self.analise(ident)
         calculo = self.calculo_valido(analise)
         if calculo is None or calculo.resultado.malha is None or self.servico_cfd.trabalho is not None:
@@ -273,12 +274,12 @@ class EscoamentoCFD:
         if self.caminho is None and not self.salvar_projeto_como():
             return None
         conta = calculo.resultado
-        self.falhas_escoamento.pop(analise.id, None)
+        falhas.pop(analise.id, None)
         try:
             instalacao = self.instalacao_cfd()
         except ErroEntrada as erro:
-            self.falhas_escoamento[analise.id] = erro
-            self._registrar_falha_escoamento(analise.id, self.nome_guardado(analise), erro)
+            falhas[analise.id] = erro
+            self._registrar_falha_da_simulacao(analise.id, self.nome_guardado(analise), erro, chave_da_falha)
             return None
         malha = self.estado_da_malha(analise, conta)
         # a malha que já serve fica onde está, também quando a pasta dos casos mudou depois dela
@@ -287,13 +288,16 @@ class EscoamentoCFD:
     def simular_escoamento(self, ident: str | None, do_zero: bool = False) -> bool:
         """O escoamento de uma análise calculada, em segundo plano; a malha antes, se a do disco não é a das entradas de agora. Devolve se
         começou."""
-        pronto = self._antes_de_rodar(ident)
+        pronto = self._antes_de_rodar(ident, self.falhas_escoamento, FALHOU)
         if pronto is None:
             return False
         analise, conta, instalacao, destino = pronto
         impressao = escrita_escoamento.impressao(conta)
         lido = self.estado_do_escoamento(analise, conta)
-        if (do_zero or lido.situacao != estado.ATUAL) and not self._pode_apagar_escoamento(analise, conta, destino):
+        if do_zero or lido.situacao != estado.ATUAL:
+            if not self._pode_apagar_escoamento(analise, conta, destino):
+                return False
+        elif not self._pode_apagar_erosao(analise, conta):          # o escoamento continua e muda: a erosão feita nele não fica
             return False
         nome, n = self.nome_guardado(analise), self.processos_cfd(conta)
         base = self.calculos[analise.depende_de[0]]
@@ -315,7 +319,7 @@ class EscoamentoCFD:
 
     def medir_processos(self, ident: str | None) -> bool:
         """Com quantos processos o solver anda mais depressa nesta máquina com a malha desta análise. Devolve se começou."""
-        pronto = self._antes_de_rodar(ident)
+        pronto = self._antes_de_rodar(ident, self.falhas_escoamento, FALHOU)
         if pronto is None:
             return False
         analise, conta, instalacao, destino = pronto
@@ -332,7 +336,9 @@ class EscoamentoCFD:
 
     # ---- enquanto ele roda ------------------------------------------------------------------------------------------------------------------
     def _trabalho_avisou(self, trabalho: Trabalho, aviso: Any) -> None:
-        if trabalho.tipo == MEDIDA:
+        if trabalho.tipo in (AREIA, ESTUDO):
+            self._erosao_avisou(trabalho, aviso)
+        elif trabalho.tipo == MEDIDA:
             self._medindo = aviso
             self._mostrar_trabalho()
         elif isinstance(aviso, Gerada):
@@ -381,8 +387,7 @@ class EscoamentoCFD:
     def _escoamento_acabou(self, trabalho: Trabalho) -> None:
         """Com ou sem resultado: a pasta do caso fica guardada no projeto, e as telas se refazem com o que há nela."""
         self.andamento, self._simulada = None, None
-        self._estados.pop(trabalho.ident, None)
-        self._escoamentos.pop(trabalho.ident, None)
+        self._esquecer_disco(trabalho.ident)
         analise = self._analise_do_trabalho(trabalho)
         if analise is not None and trabalho.pasta.is_dir():
             self._guardar_pasta(analise, trabalho, trabalho.pasta)
@@ -410,7 +415,7 @@ class EscoamentoCFD:
     def _escoamento_falhou(self, trabalho: Trabalho, erro: ErroEntrada) -> None:
         if self._analise_do_trabalho(trabalho) is not None:
             self.falhas_escoamento[trabalho.ident] = erro
-        self._registrar_falha_escoamento(trabalho.ident, trabalho.nome, erro)
+        self._registrar_falha_da_simulacao(trabalho.ident, trabalho.nome, erro, FALHOU)
         if trabalho.tipo == ESCOAMENTO:
             self._escoamento_acabou(trabalho)
         self._mostrar_trabalho()
@@ -422,8 +427,8 @@ class EscoamentoCFD:
             self._escoamento_acabou(trabalho)
         self._mostrar_trabalho()
 
-    def _registrar_falha_escoamento(self, ident: str, nome: Any, erro: ErroEntrada) -> None:
-        self.mensagens.erro(tx.chave("ui.log.cfd.simulacao_falhou", nome=nome, motivo=motivo_guardado(erro)), nome, ident)
+    def _registrar_falha_da_simulacao(self, ident: str, nome: Any, erro: ErroEntrada, chave: str) -> None:
+        self.mensagens.erro(tx.chave(chave, nome=nome, motivo=motivo_guardado(erro)), nome, ident)
         self._atualizar_janela_cfd()
 
     # ---- as linhas ----------------------------------------------------------------------------------------------------------------------------

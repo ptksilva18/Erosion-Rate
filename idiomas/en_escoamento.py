@@ -97,8 +97,8 @@ TEXTOS: dict[str, str] = {
     "ui.cfd.sim.nota": "The simulation runs in the background: you can close this window and keep working. The progress appears in the status "
                        "bar and on the Charts tab, and the result, in the Messages panel. Stop keeps what has already been done.",
     "ui.cfd.sim.apagar_titulo": "Delete the computed flow",
-    "ui.cfd.sim.apagar_texto": "{nome} already has a flow on disk: {resumo}. This deletes it. Continue? To keep both, duplicate the analysis "
-                               "first.",
+    "ui.cfd.sim.apagar_texto": "{nome} already has a flow on disk: {resumo}. This deletes it, and any erosion computed in it. Continue? To keep both, "
+                               "duplicate the analysis first.",
     "ui.cfd.passo.preparar": "write the flow files",
     "ui.cfd.passo.dividir": "divide the mesh among the processes",
     "ui.cfd.passo.partir": "compute the starting flow",

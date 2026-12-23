@@ -20,6 +20,7 @@ from PyQt6.QtWidgets import (
     QGroupBox,
     QHBoxLayout,
     QHeaderView,
+    QLabel,
     QPushButton,
     QTableWidget,
     QVBoxLayout,
@@ -271,21 +272,21 @@ class PaginasDoEscoamento:
             self.processos_fn(self.processos.value() if self.marca_processos.isChecked() else None)
             self.atualizar_simulacao()
 
-    def _calculada_com_malha(self) -> bool:
-        """A análise calculada com as entradas que estão na janela; sem malha, o motivo no recado."""
+    def _calculada_com_malha(self, recado: QLabel) -> bool:
+        """A análise calculada com as entradas que estão na janela; sem malha, o motivo em `recado`."""
         self.calcular()
         if self.calculo is None or self.calculo.erro is not None or self.calculo.resultado.malha is None:
-            self.texto_recado_simulacao.setText(self.situacao_fluido.text())
+            recado.setText(self.situacao_fluido.text())
             return False
         return True
 
     def _simular(self, do_zero: bool) -> None:
-        if self._calculada_com_malha() and self.simular_fn is not None:
+        if self._calculada_com_malha(self.texto_recado_simulacao) and self.simular_fn is not None:
             self.simular_fn(do_zero)
             self.atualizar_simulacao()
 
     def _medir(self) -> None:
-        if self._calculada_com_malha() and self.medir_fn is not None:
+        if self._calculada_com_malha(self.texto_recado_simulacao) and self.medir_fn is not None:
             self.medir_fn()
             self.atualizar_simulacao()
 

@@ -1,8 +1,9 @@
 """O TRABALHO DE FUNDO do CFD: um de cada vez, numa linha de execução à parte, e a janela continua a responder.
 
 É da janela principal, e não da janela da análise: fechar esta não para o trabalho. Quem começa um passa a função que o faz
-(execucao/gerar_malha.gerar, simular.simular, medir_processos.medir, prova.provar) com dois argumentos, `avisar` e `parar` (um Event).
-O que ela avisa é o nome de um passo ou outra coisa que só interessa a quem a chamou (um simular.Andamento), que sai no sinal `avisou`.
+(execucao/gerar_malha.gerar, simular.simular, medir_processos.medir, simular_areia.erodir, estudar_malha.estudar, prova.provar) com dois
+argumentos, `avisar` e `parar` (um Event). O que ela avisa é o nome de um passo ou outra coisa que só interessa a quem a chamou (um
+simular.Andamento), que sai no sinal `avisou`.
 Os sinais chegam na linha de execução da janela, e nunca depois de outro trabalho ter começado.
 """
 from __future__ import annotations
@@ -18,19 +19,19 @@ from PyQt6.QtCore import QEventLoop, QObject, pyqtSignal
 from core.dnv.avisos import ErroEntrada
 from execucao.erros import ErroExecucao, Parado
 
-MALHA, ESCOAMENTO, MEDIDA, PROVA = "malha", "escoamento", "medida", "prova"
+MALHA, ESCOAMENTO, MEDIDA, AREIA, ESTUDO, PROVA = "malha", "escoamento", "medida", "areia", "estudo", "prova"
 Funcao = Callable[[Callable[[Any], None], Event], Any]
 
 
 @dataclass(eq=False)
 class Trabalho:
-    tipo: str                         # MALHA, ESCOAMENTO, MEDIDA ou PROVA
+    tipo: str                         # MALHA, ESCOAMENTO, MEDIDA, AREIA, ESTUDO ou PROVA
     ident: str = ""                   # a análise, menos na PROVA
     nome: Any = ""                    # o nome dela, como texto guardado (gui/widgets/textos.py)
     projeto: Any = None               # o projeto aberto quando ele começou (core/projeto.Projeto)
     arquivo: Path | None = None       # e o arquivo dele
-    pasta: Path | None = None         # a do caso, num ESCOAMENTO
-    passo: str = ""                   # o passo em que ele está (gerar_malha.PASSOS, simular.PASSOS)
+    pasta: Path | None = None         # a do caso, menos numa MALHA e na PROVA
+    passo: str = ""                   # o passo em que ele está (gerar_malha.PASSOS, simular.PASSOS, simular_areia.PASSOS)
     parando: bool = False             # já se pediu para ele parar
 
 
@@ -85,8 +86,8 @@ class ServicoCFD(QObject):
             self.terminou.emit(trabalho, fim)
 
     def parar(self) -> None:
-        """Pede para parar. Quando ele para, sai o sinal `parou`, ou `terminou`: um escoamento parado grava a iteração em que está, e
-        ela é um resultado."""
+        """Pede para parar. Quando ele para, sai o sinal `parou`, ou `terminou`: um escoamento parado grava a iteração em que está, e a
+        areia guarda as rodadas inteiras; os dois são um resultado."""
         self._parar.set()
         if self.trabalho is not None and not self.trabalho.parando:
             self.trabalho.parando = True
