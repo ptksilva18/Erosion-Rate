@@ -206,13 +206,14 @@ def test_a_medida_inteira():
     assert n.media_alvo == pytest.approx(c.w[s.no_alvo[i.face]].sum() / s.areas[s.no_alvo].sum(), rel=TOL)
     assert (mapa.na_face * s.areas).sum() == pytest.approx(c.w.sum(), rel=TOL)
     assert n.estudo[-1].pico == n.pico.e_lm and n.estudo[-1].erro == pytest.approx(n.pico.erro, rel=1.0e-9)
-    # ao longo da linha: o maior e a média em volta de cada estação
+    # ao longo da linha: o maior e a média em volta de cada estação, os dois do disco; a média nunca passa do maior
     a = resultado_areia.ao_longo(s, mapa)
     assert a.maior.max() == n.pico.e_lm and (a.maior >= 0.0).all() and len(a.s) == sum(t.n_ao_longo for t in res.malha.tubos)
     lado = res.malha.secao.n_volta
     k = int(np.argmax(a.media))
     faces = slice(k * lado, (k + 1) * lado)
-    assert a.media[k] == pytest.approx((mapa.na_face[faces] * s.areas[faces]).sum() / s.areas[faces].sum(), rel=TOL)
+    assert a.media[k] == pytest.approx((mapa.no_disco[faces] * s.areas[faces]).sum() / s.areas[faces].sum(), rel=TOL)
+    assert (a.media <= a.maior * (1.0 + 1e-12)).all()
     assert a.s[k] == pytest.approx(s.lugares[0][faces].mean(), rel=1.0e-3)
 
 

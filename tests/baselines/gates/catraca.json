@@ -66,7 +66,7 @@
   "core/cfd/quinas.py": "79dda276ae022da29c25a001c7cc1de39e8f6087dba96b77f7c5cca1e6db2fa8",
   "core/cfd/recorte.py": "ea5455a9089cab6317aae6674669c00cb802dcbf2902adeb8dcffa68fb1da76f",
   "core/cfd/referencia.py": "a2f3aaa4efb05a68b515c7d9c157e8c189c37cc2119df14148eccf23579bd3de",
-  "core/cfd/resultado_areia.py": "b4fabf6382368ab2a57ddc80b20e105ca09fe775e760dd025863332dc6fd21e2",
+  "core/cfd/resultado_areia.py": "e457caad36ab18ba70147096dae20a749ae5411ed670aecf67015c207d16471a",
   "core/cfd/resultado_escoamento.py": "2417375d79568cf420874f35dc486922d18db37f465f6535cf2dab36475c1c89",
   "core/cfd/secao_malha.py": "261d855e57a988d045c90aaf37bd28a6392873e4a3a56ff8388943adc7bc423d",
   "core/cfd/superficie.py": "8ff69ae153d6f14078b5e885e8077c29d6b279893869b7f85f3702e64e557cd0",
@@ -1045,11 +1045,24 @@
    "novos": [],
    "retirados": [],
    "referencia_igual": true
+  },
+  {
+   "data": "2026-12-23",
+   "tipo": "PROVA",
+   "head_antes": "826691f",
+   "versao": 2,
+   "plataforma": "linux",
+   "mudados": [
+    "core/cfd/resultado_areia.py"
+   ],
+   "novos": [],
+   "retirados": [],
+   "referencia_igual": true
   }
  ],
  "plataformas": {
   "linux": {
-   "selo": "2d1cdd53dee91da195f0a054a0420a6a5e89d95926eba198a2ff979352fdb632",
+   "selo": "9dd345b0e23f23c73c2292ac241bd3a8b42061d2ff39217af0a5ba543e7a6699",
    "model_version": 2
   }
  },

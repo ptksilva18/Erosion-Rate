@@ -161,11 +161,11 @@ TEXTOS: dict[str, str] = {
     "ui.graf.cfd.sem_estudo_malha": "Este análisis no tiene un estudio de malla con las entradas de ahora. Se hace en la página Erosión "
                                     "de su ventana.",
     "ui.graf.cfd.erosao_eixo": "Pérdida [mm/ton]",
-    "ui.graf.cfd.erosao_maior": "Mayor alrededor del tubo, en el disco de la media",
+    "ui.graf.cfd.erosao_maior": "Mayor alrededor del tubo",
     "ui.graf.cfd.erosao_media": "Media alrededor del tubo",
     "ui.graf.cfd.erosao_empirica": "Modelo empírico, en el objetivo",
-    "ui.graf.cfd.erosao_ao_longo_texto": "El disco de la media tiene {d} D. La franja clara es el objetivo, y los números son los puntos "
-                                         "de mayor erosión.",
+    "ui.graf.cfd.erosao_ao_longo_texto": "Las dos líneas son de valores con la media en el disco de {d} D. La franja clara es el objetivo, y "
+                                         "los números son los puntos de mayor erosión.",
     "ui.graf.cfd.erosao_na_cega": "En la pierna ciega, fuera del gráfico: {pontos}.",
     "ui.graf.cfd.erosao_pico": "Pico: {pico} mm/ton, a {s} m de la entrada. Modelo empírico: {empirico} mm/ton. El pico es {vezes} veces "
                                "ese valor.",

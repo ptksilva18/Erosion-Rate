@@ -179,20 +179,21 @@ def ler(arquivo: Path, faces: int) -> MapaErosao:
 
 @dataclass(frozen=True)
 class AoLongo:
-    """Por célula ao longo da linha de centro, da entrada à saída, sem as pernas cegas."""
+    """Por célula ao longo da linha de centro, da entrada à saída, sem as pernas cegas. Os dois saem do mesmo mapa, o da média no disco: a média
+    em volta das perdas de cada face, num anel mais estreito que o disco, passaria do maior onde a erosão se junta numa linha fina."""
 
     s: np.ndarray                            # [m]
-    maior: np.ndarray                        # o maior valor em volta do tubo (no disco) [m/kg]
-    media: np.ndarray                        # a média em volta, na área (das faces) [m/kg]
+    maior: np.ndarray                        # o maior valor em volta do tubo [m/kg]
+    media: np.ndarray                        # a média em volta, na área [m/kg]
 
 
 def ao_longo(superficie: Superficie, mapa: MapaErosao) -> AoLongo:
     malha = superficie.malha
     n = malha.n_na_linha
-    no_disco, na_face, areas = (superficie.na_parede(v).lados[:n] for v in (mapa.no_disco, mapa.na_face, superficie.areas))
+    no_disco, areas = (superficie.na_parede(v).lados[:n] for v in (mapa.no_disco, superficie.areas))
     antes, s = 0.0, []
     for tubo in malha.tubos[:n]:
         s.append(antes + (tubo.estacoes[:-1] + tubo.estacoes[1:]) / 2.0)
         antes += float(tubo.estacoes[-1])
     return AoLongo(np.concatenate(s), np.concatenate([v.max(axis=1) for v in no_disco]),
-                   np.concatenate([(v * a).sum(axis=1) / a.sum(axis=1) for v, a in zip(na_face, areas)]))
+                   np.concatenate([(v * a).sum(axis=1) / a.sum(axis=1) for v, a in zip(no_disco, areas)]))

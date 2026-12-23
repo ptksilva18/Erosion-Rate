@@ -158,11 +158,11 @@ TEXTOS: dict[str, str] = {
                               "window.",
     "ui.graf.cfd.sem_estudo_malha": "This analysis has no mesh study with the current inputs. It is run on the Erosion page of its window.",
     "ui.graf.cfd.erosao_eixo": "Loss [mm/ton]",
-    "ui.graf.cfd.erosao_maior": "Highest around the pipe, over the averaging disc",
+    "ui.graf.cfd.erosao_maior": "Highest around the pipe",
     "ui.graf.cfd.erosao_media": "Average around the pipe",
     "ui.graf.cfd.erosao_empirica": "Empirical model, at the target",
-    "ui.graf.cfd.erosao_ao_longo_texto": "The averaging disc is {d} D wide. The light band is the target, and the numbers are the points "
-                                         "of highest erosion.",
+    "ui.graf.cfd.erosao_ao_longo_texto": "Both lines use values averaged over the {d} D disc. The light band is the target, and the numbers "
+                                         "are the points of highest erosion.",
     "ui.graf.cfd.erosao_na_cega": "In the blind leg, outside the chart: {pontos}.",
     "ui.graf.cfd.erosao_pico": "Peak: {pico} mm/ton, {s} m from the inlet. Empirical model: {empirico} mm/ton. The peak is {vezes} times "
                                "it.",
