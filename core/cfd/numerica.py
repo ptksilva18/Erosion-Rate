@@ -18,7 +18,9 @@ divergir (BUGS.md §42). A relaxação não muda o resultado convergido: nele, a
 A equação da pressão resolve-se por gradiente conjugado com um ciclo de multigrade como precondicionador: o multigrade sozinho perde
 força nas células compridas e finas da parede.
 
-O COMEÇO é o escoamento potencial na mesma malha (a velocidade que conserva a massa e não gira): poupa as primeiras iterações.
+O COMEÇO é o escoamento potencial na mesma malha (a velocidade que conserva a massa e não gira): poupa as primeiras iterações. A equação
+dele tem a mesma matriz da pressão e se resolve do mesmo jeito. Sem o multigrade, num corte de 84 diâmetros de comprimento, ela não
+convergia em 1000 iterações: o começo saía errado, depois de dez minutos (BUGS.md §43).
 
 A GRAVAÇÃO sai de PASSO em PASSO iterações (core/cfd/convergencia.py), com os campos em binário; o programa apaga as que já não servem
 enquanto o solver roda (execucao/simular.py). O solver conta esses passos por um número que ele guarda ao lado dos campos, e a divisão da
@@ -64,16 +66,19 @@ def solucao(caso: CasoEscoamento, modelo: str) -> dict[str, Any]:
     relaxacao = {campo: caso.relaxacao_u if campo == VELOCIDADE else caso.relaxacao_k for campo in transporte}
     # o alvo absoluto dos solvers lineares fica bem abaixo do resíduo pedido: quem manda é o relativo
     minimo = min(1.0e-10, caso.residuo * 1.0e-3)
-    multigrade = {"preconditioner": "GAMG", "smoother": "DIC", "nVcycles": 1, "tolerance": minimo, "relTol": 0.05}
     return {
         "solvers": {
-            "Phi": {"solver": "PCG", "preconditioner": "DIC", "tolerance": 1.0e-8, "relTol": 0.01},
-            PRESSAO: {"solver": "PCG", "preconditioner": multigrade, "tolerance": minimo, "relTol": 0.05},
+            "Phi": _conjugado(1.0e-8, 0.01), PRESSAO: _conjugado(minimo, 0.05),
             f'"({"|".join(transporte)})"': {"solver": "smoothSolver", "smoother": "symGaussSeidel", "tolerance": minimo * 0.1,
                                             "relTol": 0.1}},
         "potentialFlow": {"nNonOrthogonalCorrectors": 2},
         "SIMPLE": {"nNonOrthogonalCorrectors": 0, "consistent": True},
         "relaxationFactors": {"fields": {PRESSAO: caso.relaxacao_p}, "equations": relaxacao}}
+
+
+def _conjugado(tolerancia: float, relativa: float) -> dict[str, Any]:
+    ate = {"tolerance": tolerancia, "relTol": relativa}
+    return {"solver": "PCG", "preconditioner": {"preconditioner": "GAMG", "smoother": "DIC", "nVcycles": 1, **ate}, **ate}
 
 
 def controle(caso: CasoEscoamento, modelo: str, desde: int) -> dict[str, Any]:

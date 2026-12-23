@@ -163,6 +163,14 @@ def test_a_relaxacao_e_os_alvos_dos_solvers_lineares():
     assert numerica.solucao(CasoEscoamento(), LAMINAR)["relaxationFactors"]["equations"] == {"U": CasoEscoamento().relaxacao_u}
 
 
+def test_o_escoamento_de_partida_se_resolve_como_a_pressao():
+    """Sem o multigrade por baixo, a equação dele não convergia num corte comprido, e a conta partia de um escoamento errado (BUGS.md §43)."""
+    solvers = numerica.solucao(CasoEscoamento(), K_OMEGA_SST)["solvers"]
+    for nome in ("Phi", "p"):
+        assert solvers[nome]["solver"] == "PCG" and solvers[nome]["preconditioner"]["preconditioner"] == "GAMG"
+    assert solvers["Phi"]["relTol"] == 0.01 and solvers["p"]["relTol"] == 0.05
+
+
 @pytest.mark.parametrize("iteracoes, desde, ultima", [(3000, 0, 3000), (120, 0, 150), (120, 137, 287), (50, 50, 100)])
 def test_a_ultima_iteracao_e_uma_que_se_grava(iteracoes, desde, ultima):
     """O solver grava de 50 em 50 contadas de onde a corrida parte."""

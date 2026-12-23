@@ -40,7 +40,7 @@
   "core/cfd/malha_bloco.py": "57bdfe456e40833f521d9861cac5522948b5425ef3cd616378cb68dee16815cb",
   "core/cfd/malha_tubo.py": "6f6117d09a1bcb06172a105715b38687a902a78b20096221e87819a003680ac7",
   "core/cfd/monitores.py": "e23bc399ae079102658030001d343b9e06513d16d5e91e533aba16e53bce81be",
-  "core/cfd/numerica.py": "4a7a4d6a94736987830bad78b64975b154f70a4ca23538a5f5a9067cdce41d70",
+  "core/cfd/numerica.py": "123bb6d38e947b0485d59e4705aa7d7d22239da3163e76bea08bc0ee4590544c",
   "core/cfd/ordem_celulas.py": "53842959ede32436f7a0691418b73150a5d4cb2830052cc357cf5a0ce5afe6f7",
   "core/cfd/parede.py": "d45856084803f5455c77e5242bcfccad6a38e5c6fbc5d7524ede938fd759e2f3",
   "core/cfd/partida.py": "0b5c2d9d245d2c808dfccc0c681f3be270e0586adb15ded5c31a41b194ec804f",
@@ -929,15 +929,24 @@
    "numeros_diferentes": 8,
    "pior_relativa": 3.017767348568591e-16,
    "pior_ulps": 2
+  },
+  {
+   "data": "2026-12-23",
+   "tipo": "PROVA",
+   "head_antes": "f2b4436",
+   "versao": 2,
+   "plataforma": "linux",
+   "mudados": [
+    "core/cfd/numerica.py"
+   ],
+   "novos": [],
+   "retirados": [],
+   "referencia_igual": true
   }
  ],
  "plataformas": {
   "linux": {
-   "selo": "c9c2b7df30ddc1184b296b777e704bebce2997e1d3c744a4413944da6d10a941",
-   "model_version": 2
-  },
-  "win32": {
-   "selo": "c9c2b7df30ddc1184b296b777e704bebce2997e1d3c744a4413944da6d10a941",
+   "selo": "fc9a130fe496da350c10cf762a8bc24b6fc53d8bc6b205c0cb65de3598ed9849",
    "model_version": 2
   }
  },
