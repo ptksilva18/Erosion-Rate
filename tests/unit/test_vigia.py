@@ -10,11 +10,12 @@ from scripts import roda_suite
 
 @pytest.fixture
 def dormindo():
-    """Um processo que não faz nada, e que o teste não deixa para trás."""
-    processo = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(60)"])
-    yield processo
-    processo.kill()
-    processo.wait()
+    """Um processo que não faz nada, e que o teste não deixa para trás. Ele diz quando já é o que se pediu: antes disso o sistema ainda não
+    tem a linha de comando dele."""
+    with subprocess.Popen([sys.executable, "-c", "import time; print(flush=True); time.sleep(60)"], stdout=subprocess.PIPE) as processo:
+        processo.stdout.readline()
+        yield processo
+        processo.kill()
 
 
 def test_um_processo_que_sobrou_morre_e_diz_quem_era(dormindo):
