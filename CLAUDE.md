@@ -193,6 +193,7 @@ trajetórias em 3D, três gráficos e o relatório em PDF ou HTML (`gui/relatori
 norma no começo, e nada se ajusta aos ensaios; numa quina viva a aceleração do fluido é a do programa (`core/cfd/quinas.py`, `aceleracao.py`), com a
 malha apertada junto das bocas de um cone, e um aviso diz quando a areia chega pelo fundo do tubo (`areia_no_fundo.py`); a comparação com os ensaios da
 norma e de dois artigos, que passa do fator 2 e deixa o débito `CFD-RICOCHETE`; o escoamento de partida da F3 consertado num commit só dele; os manuais na edição 9 (pt) e 8 (en)
-(`docs/handoffs/HANDOFF_2026-12-23_cfd_f4.md`, o mais recente; as 21 leituras por confirmar); com ela, um
+(`docs/handoffs/HANDOFF_2026-12-23_cfd_f4.md`, o mais recente; o roteiro todo OK, as 21 leituras confirmadas e a suíte do Windows com 2154 passed + 12
+skipped; publicada pelo dono, GitHub `dbb2dde`); com ela, um
 aviso novo na curva com gás leve e devagar, em que a fórmula da norma dá dezenas de vezes menos que ensaios publicados (D-2026-12-23-3, BUGS.md §44,
-`core/dnv/parada_grao.py`; nenhuma conta muda; a leitura por confirmar).
+`core/dnv/parada_grao.py`; nenhuma conta muda; a leitura confirmada).

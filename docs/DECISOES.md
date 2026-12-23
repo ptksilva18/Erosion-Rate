@@ -1258,7 +1258,8 @@
 - **O que entra**: as abas Sand e Erosion; as partículas no escoamento parado, em rodadas, até o pico deixar de depender do acaso; a erosão em
   cada face, o mapa em 3D, os pontos de maior erosão com a razão para o modelo empírico da base, as trajetórias, três gráficos; o estudo de
   malha automático, com o índice de Roache; e o relatório em PDF ou HTML. Nenhum número que já existia muda.
-- **As leituras do programa — W5, a confirmar pelo dono**:
+- **As leituras do programa — CONFIRMADAS pelo dono** (2026-12-23, a Parte F de
+  `docs/sessions/ROTEIRO_VALIDACAO_UI_2026-12-23_cfd_f4_RESULTADO.md`):
   1. **Uma via só**: a areia não muda o escoamento, e um grão não vê o outro (C.2). O escoamento tem de estar calculado antes: o botão da
      erosão não o calcula sozinho.
   2. **De onde os grãos partem**: com o fluido, na mesma concentração em toda a seção da entrada e com a velocidade dele no lugar. Cada partícula leva a
@@ -1322,7 +1323,7 @@
 - **A palavra do dono** (na letra): «era de se esperar essa diferença... consegue ver com artigos? seria uma comparação válida» e «coloquei ambos na pasta
   Erosion Rate/Arquivos». O aviso em si é uma leitura do projeto.
 - **A decisão**: a conta segue a norma, sem mudar número nenhum, e a tela ganha um aviso.
-- **A leitura (W5, por confirmar)**: o aviso sai na curva, na carcaça de duto flexível e na galeria de choke quando o G é menor que 1 **e** um grão solto na velocidade
+- **A leitura, CONFIRMADA pelo dono** (2026-12-23, a leitura 22 de `docs/sessions/ROTEIRO_VALIDACAO_UI_2026-12-23_cfd_f4_RESULTADO.md`): o aviso sai na curva, na carcaça de duto flexível e na galeria de choke quando o G é menor que 1 **e** um grão solto na velocidade
   do escoamento, no fluido parado, anda mais de um diâmetro até o arrasto o parar (`core/dnv/parada_grao.py`, com o arrasto de Putnam). Ele diz por quanto a
   fórmula dividiu a erosão, quantos diâmetros o grão anda, e que o número pode estar muito abaixo do real. Nos casos do Apêndice E ele não sai em nenhum: o
   único com G < 1 é o caso 1 da Tabela E-4, em que o grão para em 0.66 diâmetro.

@@ -2,12 +2,12 @@
 
 ## Estado
 
-- O GitHub está em `decd439` (a F3, publicada pelo dono). O pacote `erosion-rate-2026-12-23-cfd-f4.bundle` (os 18 commits de `decd439` à ponta do ramo
-  `claude/project-thread-k1wonf`) espera o roteiro e o push dele. Ele leva também o RESULTADO da F3, byte a byte, e as 16 confirmações.
-- ⚠️ No PC do dono há uma cópia solta do RESULTADO da F3 em `docs\sessions\`: a parte 0 do roteiro a move para `arquivos\` antes do
-  `merge --ff-only`.
-- As 21 leituras da D-2026-12-23-2 e a da D-2026-12-23-3 estão POR CONFIRMAR (a parte F do roteiro).
-- A suíte: no Linux, `SUITE: PASS passed=2164 failed=0 errors=0 skipped=2`; no Windows, medida no computador do dono antes de entregar, `SUITE: PASS passed=2154 failed=0 errors=0 skipped=12`.
+- PUBLICADO pelo dono em 2026-12-23 (`push_gate.ps1`): o GitHub está em `dbb2dde`, conferido por fetch. Ele leva o pacote
+  `erosion-rate-2026-12-23-cfd-f4.bundle` (`decd439..60582bb`), o registro da catraca do Windows (`c457868`) e o RESULTADO do roteiro (`dbb2dde`).
+- LOCAL por cima, para o próximo pacote, que sai de `dbb2dde`: as confirmações.
+- As 21 leituras da D-2026-12-23-2 e a da D-2026-12-23-3 estão CONFIRMADAS, e todos os itens do roteiro vieram ok.
+- A suíte: Linux 2164 passed + 2 skipped; Windows 2154 passed + 12 skipped, no `status.json` do dono (`roteiro_cfd_f4`; no RESULTADO a linha ficou por
+  colar), igual à medida antes da entrega.
 - Débitos abertos, 6: `CHOKE-GEOMETRIA`, `NORMA-APENDICE-C` (em curso, com a F4 feita), `DES-ROTA-NUMEROS`, `CFD-SONDA-MALHA`,
   `CFD-ESCOAMENTO-NO-TEMPO` e `CFD-RICOCHETE`, o que nasceu aqui.
 - O critério do plano (o CFD dentro do fator 2 do medido) NÃO se cumpre em quatro dos oito ensaios comparados: para cima no E-2 e no de Solnordal, para baixo nos dois de
