@@ -19,6 +19,7 @@ from idiomas import LINGUAS, Tradutor
 from tests.unit.test_cfd_dominio import BASE, D, LINHA, MEIO_CORDAO, _cfd, _no, _riser, _rota
 
 R = 0.15    # a curva de 1.5 D
+X = 0.7     # onde o alvo começa: os 5 D da reciclagem e os 2 D de folga
 RAIZ3 = math.sqrt(3.0)
 
 
@@ -42,48 +43,49 @@ def _de(des, tipo):
 
 # ---- o corte, em escala -------------------------------------------------------------------------------------------
 def test_as_paredes_da_curva_isolada():
-    """Entra por 0.5 m em x, vira 90° em volta de (0.5, 0.15) e sai por 1 m: as paredes a D/2 = 0.05 m da linha de centro."""
+    """Entra por X = 0.7 m em x, vira 90° em volta de (X, 0.15) e sai por 1 m: as paredes a D/2 = 0.05 m da linha de centro."""
     des = desenho.desenhar_corte(_isolado("curva"))
-    for a, b in (((0.0, 0.05), (0.5, 0.05)), ((0.0, -0.05), (0.5, -0.05)), ((0.6, 0.15), (0.6, 1.15)),
-                 ((0.7, 0.15), (0.7, 1.15)), ((0.0, 0.05), (0.0, -0.05)), ((0.6, 1.15), (0.7, 1.15))):
+    for a, b in (((0.0, 0.05), (X, 0.05)), ((0.0, -0.05), (X, -0.05)), ((X + 0.1, 0.15), (X + 0.1, 1.15)),
+                 ((X + 0.2, 0.15), (X + 0.2, 1.15)), ((0.0, 0.05), (0.0, -0.05)), ((X + 0.1, 1.15), (X + 0.2, 1.15))):
         assert _tem_linha(des, a, b), (a, b)
     arcos = {round(p.raio, 12): p for p in _de(des, Arco)}
     assert sorted(arcos) == [0.10, 0.15, 0.20] and arcos[0.15].estilo == "eixo"
     for arco in arcos.values():
-        assert _perto(arco.centro, (0.5, 0.15)) and math.isclose(arco.fim - arco.inicio, math.pi / 2.0, rel_tol=1e-12)
-    assert _tem_linha(des, (0.5, 0.05), (0.5, -0.05), "trajetoria")   # o plano da reciclagem, a 5 D = 0.5 m da entrada
+        assert _perto(arco.centro, (X, 0.15)) and math.isclose(arco.fim - arco.inicio, math.pi / 2.0, rel_tol=1e-12)
+    assert _tem_linha(des, (0.5, 0.05), (0.5, -0.05), "trajetoria")   # o plano copiado, a 5 D = 0.5 m da entrada e 2 D antes do alvo
     # o impacto a α = 30° do começo da curva, no extradorso
     (marca,) = _de(des, Marca)
-    assert _perto(marca.ponto, (0.5 + 0.2 * 0.5, 0.15 - 0.2 * RAIZ3 / 2.0))
+    assert _perto(marca.ponto, (X + 0.2 * 0.5, 0.15 - 0.2 * RAIZ3 / 2.0))
     assert des.notas == ["des.nota.cfd_plano", "des.nota.cfd_cotas"]
 
 
 def test_as_paredes_do_te_cego_isolado():
-    """O nó a 0.5 + D/2 = 0.55 m: a parede do lado do ramal acaba no canto de montante (0.5) e volta no de jusante (0.6); a
-    outra e a perna cega vão ao fundo, 1 D depois da boca (0.7); o ramal sobe entre x = 0.5 e x = 0.6 até D/2 + 1 m do nó."""
+    """O nó a X + D/2: a parede do lado do ramal acaba no canto de montante (X) e volta no de jusante (X + D); a outra e a perna
+    cega vão ao fundo, 1 D depois da boca (X + 2·D); o ramal sobe entre x = X e x = X + D até D/2 + 1 m do nó."""
     des = desenho.desenhar_corte(_isolado("te_cego"))
-    for a, b in (((0.0, 0.05), (0.5, 0.05)), ((0.0, -0.05), (0.5, -0.05)), ((0.5, -0.05), (0.7, -0.05)), ((0.6, 0.05), (0.7, 0.05)),
-                 ((0.5, 0.05), (0.5, 1.05)), ((0.6, 0.05), (0.6, 1.05)), ((0.5, 1.05), (0.6, 1.05))):
+    for a, b in (((0.0, 0.05), (X, 0.05)), ((0.0, -0.05), (X, -0.05)), ((X, -0.05), (X + 0.2, -0.05)),
+                 ((X + 0.1, 0.05), (X + 0.2, 0.05)), ((X, 0.05), (X, 1.05)), ((X + 0.1, 0.05), (X + 0.1, 1.05)),
+                 ((X, 1.05), (X + 0.1, 1.05))):
         assert _tem_linha(des, a, b), (a, b)
-    assert _tem_linha(des, (0.7, 0.05), (0.7, -0.05), "erosao")      # o fundo cego, onde a areia bate
-    assert _perto(_de(des, Marca)[0].ponto, (0.7, 0.0))
+    assert _tem_linha(des, (X + 0.2, 0.05), (X + 0.2, -0.05), "erosao")      # o fundo cego, onde a areia bate
+    assert _perto(_de(des, Marca)[0].ponto, (X + 0.2, 0.0))
     (perna,) = [x for x in des.legenda if x.chave == "des.leg.cfd.perna"]
     assert math.isclose(perna.valor, D, rel_tol=1e-12)
 
 
 def test_o_cordao_da_solda_isolada():
-    """O cordão começa a 0.5 m e tem h = 2 mm no meio, a h/tan(30°) do pé: um arco em cada parede, para dentro do tubo."""
+    """O cordão começa em X e tem h = 2 mm no meio, a h/tan(30°) do pé: um arco em cada parede, para dentro do tubo."""
     des = desenho.desenhar_corte(_isolado("solda_face"))
     cordoes = _de(des, Poligono)
     assert len(cordoes) == 2
     for cordao, sinal in zip(cordoes, (1.0, -1.0)):
         x = [p[0] for p in cordao.pontos]
         altura = [D / 2.0 - sinal * p[1] for p in cordao.pontos]
-        assert math.isclose(min(x), 0.5, rel_tol=1e-12) and math.isclose(max(x), 0.5 + 2.0 * MEIO_CORDAO, rel_tol=1e-12)
+        assert math.isclose(min(x), X, rel_tol=1e-12) and math.isclose(max(x), X + 2.0 * MEIO_CORDAO, rel_tol=1e-12)
         assert min(altura) >= -1e-15 and math.isclose(max(altura), 0.002, rel_tol=1e-12)
         raio = 0.002 / (1.0 - math.cos(math.radians(60.0)))         # h = R·(1 − cos 60°)
         for a, h in zip(x, altura):                                  # no arco de centro (o meio, R − h acima da parede)
-            assert math.isclose(math.hypot(a - 0.5 - MEIO_CORDAO, h + raio - 0.002), raio, rel_tol=1e-9)
+            assert math.isclose(math.hypot(a - X - MEIO_CORDAO, h + raio - 0.002), raio, rel_tol=1e-9)
     legenda = {x.chave: x.valor for x in des.legenda}
     assert legenda["des.leg.cfd.h_cordao"] == 0.002 and legenda["des.leg.cfd.alfa_cordao"] == 60.0
 
@@ -94,9 +96,9 @@ def test_as_paredes_da_reducao():
     caso = res.caso
     cone = (caso.d - caso.d2) / 2.0 / math.tan(math.radians(caso.alfa_reducao))
     des = desenho.desenhar_corte(res)
-    fim = 0.5 + cone
+    fim = X + cone
     for sinal in (1.0, -1.0):
-        assert _tem_linha(des, (0.5, sinal * caso.d / 2.0), (fim, sinal * caso.d2 / 2.0))
+        assert _tem_linha(des, (X, sinal * caso.d / 2.0), (fim, sinal * caso.d2 / 2.0))
         assert _tem_linha(des, (fim, sinal * caso.d2 / 2.0), (fim + 1.0, sinal * caso.d2 / 2.0))
 
 
@@ -300,8 +302,8 @@ def test_a_cena_da_curva_tem_o_tamanho_verdadeiro():
     res = _isolado("curva")
     cena, linha = cena_cfd(res), res.dominio.linha
     vertices = [v for p in cena.pecas for v in p.malha.vertices]
-    # da entrada em x = −0.5 ao extradorso em x = R + D/2; da parede de baixo ao fim, em R + 1 m
-    assert math.isclose(min(v[0] for v in vertices), -0.5, rel_tol=1e-12)
+    # da entrada em x = −X ao extradorso em x = R + D/2; da parede de baixo ao fim, em R + 1 m
+    assert math.isclose(min(v[0] for v in vertices), -X, rel_tol=1e-12)
     assert math.isclose(max(v[0] for v in vertices), R + D / 2.0, rel_tol=1e-12)
     assert math.isclose(max(v[1] for v in vertices), R + 1.0, rel_tol=1e-12)
     assert math.isclose(max(v[2] for v in vertices), D / 2.0, rel_tol=1e-12)

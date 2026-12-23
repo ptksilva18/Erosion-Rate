@@ -67,7 +67,7 @@ def _anterior(tmp_path, monkeypatch) -> Path:
     ({"falha": "blockMesh"}, "erro.cfd.passo"), ({"falha": "checkMesh"}, "erro.cfd.passo"),
     ({"troca": ("Mesh OK.", "Failed 1 mesh checks.")}, "erro.cfd.malha_reprovada"),
     ({"troca": ("Mesh OK.", "")}, "erro.cfd.arquivo_do_solver"),
-    ({"troca": ("    points:           2170", "    points:           2171")}, "erro.cfd.malha_outra")])
+    ({"troca": ("    points:           3038", "    points:           3039")}, "erro.cfd.malha_outra")])
 def test_uma_falha_deixa_a_malha_anterior(tmp_path, monkeypatch, como, chave):
     """E, ao lado, os dicionários e os logs da que falhou, que a geração seguinte apaga."""
     destino = _anterior(tmp_path, monkeypatch)
@@ -156,14 +156,15 @@ def test_a_prova_de_uma_instalacao(monkeypatch):
     passos: list[str] = []
     gravada = prova.provar(IMITADA, passos.append, Event())
     assert tuple(passos) == gerar_malha.PASSOS
-    assert gravada.impressao == prova.malha_da_prova().impressao() and gravada.qualidade.celulas == 1872
+    # 208 células na seção e 13 ao longo: 7 nos 3 D a montante (1 D de reciclagem e 2 D de folga), 3 no alvo e 3 a jusante
+    assert gravada.impressao == prova.malha_da_prova().impressao() and gravada.qualidade.celulas == 208 * 13
 
 
 # ---- com o de verdade ------------------------------------------------------------------------------------------------------------
 @DE_VERDADE
 def test_a_prova_com_o_solver_de_verdade():
     gravada = prova.provar(SOLVER, lambda _nome: None, Event())
-    assert gravada.solver == "v2606" and gravada.qualidade.aprovada and gravada.qualidade.celulas == 1872
+    assert gravada.solver == "v2606" and gravada.qualidade.aprovada and gravada.qualidade.celulas == 208 * 13
 
 
 @DE_VERDADE

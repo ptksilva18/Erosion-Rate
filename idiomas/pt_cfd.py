@@ -44,9 +44,10 @@ TEXTOS: dict[str, str] = {
     "ui.cfd.n_tempos": "Constantes de tempo, N:",
     "ui.cfd.l_montante": "Comprimento a montante:",
     "ui.cfd.nota_montante": "Sem a marca \"informado\", o comprimento a montante é o maior de dois: a distância de "
-                            "reciclagem e a distância que a areia, solta parada, precisa para alcançar o escoamento, até a "
-                            "diferença de velocidade cair a e^(−N) do valor inicial. Reciclagem: a entrada copia o "
-                            "escoamento de um plano a essa distância dela, até ele não mudar mais.",
+                            "reciclagem com 2 diâmetros de folga, e a distância que a areia, solta parada, precisa para alcançar "
+                            "o escoamento, até a diferença de velocidade cair a e^(−N) do valor inicial. Reciclagem: a entrada "
+                            "copia o escoamento de um plano a essa distância dela, até ele não mudar mais. A folga separa o plano do "
+                            "primeiro componente, que já mexe no escoamento antes dele.",
     "ui.cfd.grupo.jusante": "A jusante do alvo",
     "ui.cfd.l_jusante": "Comprimento a jusante:",
     "ui.cfd.nota_jusante": "Sem a marca \"informado\", valem 10 diâmetros. É um ponto de partida: depois da simulação, "
@@ -85,8 +86,9 @@ TEXTOS: dict[str, str] = {
     "ui.cfd.sec.pecas": "Peças da geometria cortada: comprimento [m]",
     "ui.cfd.sec.conferencia": "Conferência",
     "ui.cfd.comp.reciclo": "Distância de reciclagem [m]",
+    "ui.cfd.comp.folga": "Folga entre o plano copiado e o primeiro componente [m]",
     "ui.cfd.comp.particula": "Distância para a areia alcançar o escoamento [m]",
-    "ui.cfd.comp.minimo": "Mínimo a montante, o maior dos dois [m]",
+    "ui.cfd.comp.minimo": "Mínimo a montante: a reciclagem com a folga ou a areia, o maior [m]",
     "ui.cfd.comp.pedido_montante": "Comprimento a montante informado [m]",
     "ui.cfd.comp.piso": "Mínimo a jusante [m]",
     "ui.cfd.comp.pedido_jusante": "Comprimento a jusante informado [m]",
@@ -166,7 +168,7 @@ TEXTOS: dict[str, str] = {
     "aviso.cfd.re_baixo": "O número de Reynolds do tubo ({valor}) está abaixo de {minimo}: o escoamento não é turbulento de "
                           "todo, e o comprimento de entrada usado para comparar não vale.",
     "aviso.cfd.montante_alongado": "O corte ficou {mais} m mais comprido a montante: nenhum componente pode ser cortado no meio, "
-                                   "e a reciclagem precisa de {reciclo} m de tubo reto na entrada, sem componente.",
+                                   "e a reciclagem precisa de {reto} m de tubo reto na entrada, sem componente.",
     "aviso.cfd.jusante_alongado": "O corte ficou {mais} m mais comprido a jusante: nenhum componente pode ser cortado no meio, "
                                   "e o último precisa do comprimento a jusante inteiro depois dele.",
     "aviso.cfd.isolado": "A base é um componente sozinho: o que vem antes e depois dele na linha não é conhecido. O corte usa "

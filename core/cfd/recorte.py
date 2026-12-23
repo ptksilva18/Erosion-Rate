@@ -5,14 +5,15 @@ Parte de [s0 − L_montante, s1 + L_jusante], com s0 e s1 as pontas do alvo (cor
 core/cfd/comprimentos.py, e se ALONGA até valer tudo isto:
 
   1. nenhum componente fica cortado no meio;
-  2. entre a entrada e o primeiro componente há pelo menos L_rec de tubo reto: a entrada reciclada copia o escoamento de um
-     plano L_rec adiante, e um componente entre os dois entraria na cópia;
+  2. entre a entrada e o primeiro componente há pelo menos L_reto de tubo reto: a entrada reciclada copia o escoamento de um
+     plano adiante, um componente entre os dois entraria na cópia, e um logo depois do plano já mexe nele
+     (core/cfd/comprimentos.py);
   3. entre o fim do último componente e a saída há pelo menos L_jusante.
 
 Alongar pode trazer mais um componente para dentro, e a conferência recomeça com ele. Encurtar, nunca.
 
 Onde a linha acaba antes, o corte segue com tubo reto do mesmo diâmetro, na direção da ponta (`extensao_montante` e
-`extensao_jusante`), com aviso. Num riser, que é curvo o tempo todo, a entrada ganha L_rec de tubo reto tangente à linha
+`extensao_jusante`), com aviso. Num riser, que é curvo o tempo todo, a entrada ganha L_reto de tubo reto tangente à linha
 (`reto_entrada`), porque a reciclagem precisa dele; o comprimento a montante pedido continua inteiro na curva real.
 
 O componente mais perto que ficou de fora, a montante, sai com a distância dele à entrada: a entrada reciclada dá o
@@ -90,13 +91,13 @@ class Dominio:
         return saida
 
 
-def _entrada(componentes: tuple[Componente, ...], a: float, reciclo: float) -> float:
+def _entrada(componentes: tuple[Componente, ...], a: float, reto: float) -> float:
     """O s da entrada, no s da base (negativo antes do começo dela): as regras 1 e 2."""
     while True:
         dentro = [c.s0 for c in componentes if c.s1 >= a]
-        if not dentro or not min(dentro) - reciclo < a:
+        if not dentro or not min(dentro) - reto < a:
             return a
-        a = min(dentro) - reciclo
+        a = min(dentro) - reto
 
 
 def _saida(componentes: tuple[Componente, ...], b: float, jusante: float) -> float:
@@ -108,9 +109,9 @@ def _saida(componentes: tuple[Componente, ...], b: float, jusante: float) -> flo
         b = max(dentro) + jusante
 
 
-def _reto_na_entrada(linha: LinhaCentro, a: float, extensao: float, reciclo: float, s0_alvo: float) -> float:
-    """O tubo reto que falta para haver L_rec de reta entre a entrada e o alvo, com `extensao` já posta antes de s = a."""
-    falta = reciclo - extensao
+def _reto_na_entrada(linha: LinhaCentro, a: float, extensao: float, reto: float, s0_alvo: float) -> float:
+    """O tubo reto que falta para haver L_reto de reta entre a entrada e o alvo, com `extensao` já posta antes de s = a."""
+    falta = reto - extensao
     if falta <= 0.0 or (a + falta <= s0_alvo and linha.so_retas(a, a + falta)):
         return 0.0
     return falta
@@ -130,12 +131,12 @@ def recortar(tracado: Tracado, alvo: PontoQuente, c: Comprimentos, isolado: bool
     linha = tracado.linha
     pedido0, pedido1 = alvo.s0 - c.l_montante, alvo.s1 + c.l_jusante
     # a reciclagem não pode ter o alvo no meio; no riser, quem a garante é o tubo reto posto na entrada
-    inicio = pedido0 if tracado.s_pontos else min(pedido0, alvo.s0 - c.l_reciclo)
-    a = _entrada(tracado.componentes, inicio, c.l_reciclo)
+    inicio = pedido0 if tracado.s_pontos else min(pedido0, alvo.s0 - c.l_reto)
+    a = _entrada(tracado.componentes, inicio, c.l_reto)
     b = _saida(tracado.componentes, pedido1, c.l_jusante)
     base0, base1 = max(a, 0.0), min(b, linha.comprimento)
     ext0, ext1 = base0 - a, b - base1
-    reto = _reto_na_entrada(linha, base0, ext0, c.l_reciclo, alvo.s0)
+    reto = _reto_na_entrada(linha, base0, ext0, c.l_reto, alvo.s0)
     ext0 += reto
     segmentos = linha.recortar(base0, base1)
     if ext0 > 0.0:
@@ -163,7 +164,7 @@ def recortar(tracado: Tracado, alvo: PontoQuente, c: Comprimentos, isolado: bool
     dominio = Dominio(nova, dentro, no_dominio(alvo.s0), no_dominio(alvo.s1), base0, base1, ext0, ext1,
                       reto, fora, distancia)
     # o comprimento a montante que traria o componente de fora para dentro, com a reciclagem antes dele
-    traz = None if fora is None else (alvo.s0 - fora.s0 + c.l_reciclo) / c.d
+    traz = None if fora is None else (alvo.s0 - fora.s0 + c.l_reto) / c.d
     return replace(dominio, avisos=_avisos(dominio, c, pedido0 - a, b - pedido1, isolado, traz))
 
 
@@ -173,7 +174,7 @@ def _avisos(dom: Dominio, c: Comprimentos, mais0: float, mais1: float, isolado: 
     montante que põe o componente de fora dentro do corte [D]."""
     avisos = []
     if mais0 > 0.0:
-        avisos.append(Aviso("aviso.cfd.montante_alongado", {"mais": mais0, "reciclo": c.l_reciclo}))
+        avisos.append(Aviso("aviso.cfd.montante_alongado", {"mais": mais0, "reto": c.l_reto}))
     if mais1 > 0.0:
         avisos.append(Aviso("aviso.cfd.jusante_alongado", {"mais": mais1}))
     if isolado:

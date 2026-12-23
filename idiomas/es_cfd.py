@@ -43,10 +43,11 @@ TEXTOS: dict[str, str] = {
     "ui.cfd.l_reciclo": "Distancia de reciclaje:",
     "ui.cfd.n_tempos": "Constantes de tiempo, N:",
     "ui.cfd.l_montante": "Longitud aguas arriba:",
-    "ui.cfd.nota_montante": "Sin la marca \"indicado\", la longitud aguas arriba es la mayor de dos: la distancia de reciclaje y la "
-                            "distancia que la arena, soltada en reposo, necesita para alcanzar el flujo, hasta que la "
-                            "diferencia de velocidad baje a e^(−N) de su valor inicial. Reciclaje: la entrada copia el flujo de "
-                            "un plano a esa distancia, hasta que deja de cambiar.",
+    "ui.cfd.nota_montante": "Sin la marca \"indicado\", la longitud aguas arriba es la mayor de dos: la distancia de reciclaje con 2 "
+                            "diámetros de holgura, y la distancia que la arena, soltada en reposo, necesita para alcanzar el "
+                            "flujo, hasta que la diferencia de velocidad baje a e^(−N) de su valor inicial. Reciclaje: la entrada "
+                            "copia el flujo de un plano a esa distancia, hasta que deja de cambiar. La holgura separa el plano del "
+                            "primer componente, que ya altera el flujo antes de él.",
     "ui.cfd.grupo.jusante": "Aguas abajo del objetivo",
     "ui.cfd.l_jusante": "Longitud aguas abajo:",
     "ui.cfd.nota_jusante": "Sin la marca \"indicado\", son 10 diámetros. Es un punto de partida: después de la simulación, "
@@ -85,8 +86,9 @@ TEXTOS: dict[str, str] = {
     "ui.cfd.sec.pecas": "Piezas de la geometría cortada: longitud [m]",
     "ui.cfd.sec.conferencia": "Comprobación",
     "ui.cfd.comp.reciclo": "Distancia de reciclaje [m]",
+    "ui.cfd.comp.folga": "Holgura entre el plano copiado y el primer componente [m]",
     "ui.cfd.comp.particula": "Distancia para que la arena alcance el flujo [m]",
-    "ui.cfd.comp.minimo": "Mínimo aguas arriba, el mayor de los dos [m]",
+    "ui.cfd.comp.minimo": "Mínimo aguas arriba: el reciclaje con la holgura o la arena, el mayor [m]",
     "ui.cfd.comp.pedido_montante": "Longitud aguas arriba indicada [m]",
     "ui.cfd.comp.piso": "Mínimo aguas abajo [m]",
     "ui.cfd.comp.pedido_jusante": "Longitud aguas abajo indicada [m]",
@@ -166,7 +168,7 @@ TEXTOS: dict[str, str] = {
     "aviso.cfd.re_baixo": "El número de Reynolds del tubo ({valor}) está por debajo de {minimo}: el flujo no es del todo "
                           "turbulento, y la longitud de entrada usada para comparar no vale.",
     "aviso.cfd.montante_alongado": "El corte quedó {mais} m más largo aguas arriba: ningún componente puede cortarse por la mitad, "
-                                   "y el reciclaje necesita {reciclo} m de tubo recto en la entrada, sin componentes.",
+                                   "y el reciclaje necesita {reto} m de tubo recto en la entrada, sin componentes.",
     "aviso.cfd.jusante_alongado": "El corte quedó {mais} m más largo aguas abajo: ningún componente puede cortarse por la mitad, y "
                                   "el último necesita la longitud aguas abajo entera después de él.",
     "aviso.cfd.isolado": "La base es un componente solo: lo que viene antes y después de él en la línea no se conoce. El corte usa "

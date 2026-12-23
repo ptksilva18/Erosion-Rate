@@ -44,10 +44,11 @@ TEXTOS: dict[str, str] = {
     "ui.cfd.l_reciclo": "Recycling distance:",
     "ui.cfd.n_tempos": "Time constants, N:",
     "ui.cfd.l_montante": "Upstream length:",
-    "ui.cfd.nota_montante": "Without \"given\" ticked, the upstream length is the larger of two: the recycling distance, and the "
-                            "distance the sand, released at rest, needs to catch up with the flow, until the velocity "
-                            "difference falls to e^(−N) of its initial value. Recycling: the inlet copies the flow from a "
-                            "plane at that distance from it, until the flow stops changing.",
+    "ui.cfd.nota_montante": "Without \"given\" ticked, the upstream length is the larger of two: the recycling distance plus a "
+                            "gap of 2 diameters, and the distance the sand, released at rest, needs to catch up with the flow, "
+                            "until the velocity difference falls to e^(−N) of its initial value. Recycling: the inlet copies the "
+                            "flow from a plane at that distance from it, until the flow stops changing. The gap keeps the plane "
+                            "away from the first component, which already disturbs the flow before it.",
     "ui.cfd.grupo.jusante": "Downstream of the target",
     "ui.cfd.l_jusante": "Downstream length:",
     "ui.cfd.nota_jusante": "Without \"given\" ticked, it is 10 diameters. This is a starting point: after the simulation, check "
@@ -86,8 +87,9 @@ TEXTOS: dict[str, str] = {
     "ui.cfd.sec.pecas": "Pieces of the cut geometry: length [m]",
     "ui.cfd.sec.conferencia": "Check",
     "ui.cfd.comp.reciclo": "Recycling distance [m]",
+    "ui.cfd.comp.folga": "Gap between the copied plane and the first component [m]",
     "ui.cfd.comp.particula": "Distance for the sand to catch up with the flow [m]",
-    "ui.cfd.comp.minimo": "Upstream minimum, the larger of the two [m]",
+    "ui.cfd.comp.minimo": "Upstream minimum: recycling with the gap, or the sand, the larger [m]",
     "ui.cfd.comp.pedido_montante": "Upstream length given [m]",
     "ui.cfd.comp.piso": "Downstream minimum [m]",
     "ui.cfd.comp.pedido_jusante": "Downstream length given [m]",
@@ -166,7 +168,7 @@ TEXTOS: dict[str, str] = {
     "aviso.cfd.re_baixo": "The Reynolds number of the pipe ({valor}) is below {minimo}: the flow is not fully turbulent, and the "
                           "entrance length used for comparison does not apply.",
     "aviso.cfd.montante_alongado": "The cut is {mais} m longer upstream: no component can be cut in the middle, and the "
-                                   "recycling needs {reciclo} m of straight pipe at the inlet, with no component.",
+                                   "recycling needs {reto} m of straight pipe at the inlet, with no component.",
     "aviso.cfd.jusante_alongado": "The cut is {mais} m longer downstream: no component can be cut in the middle, and the last "
                                   "one needs the whole downstream length after it.",
     "aviso.cfd.isolado": "The base is a single component: what comes before and after it in the line is not known. The cut uses "

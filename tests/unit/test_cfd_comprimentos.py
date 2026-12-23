@@ -77,7 +77,7 @@ def test_o_gas_a_mao():
     print(f"t1 {t1!r} · t2 {t2!r} · L_p {c.l_particula!r} m")
     assert math.isclose(c.re_p, 12500.0, rel_tol=1e-12) and math.isclose(c.tau, tau, rel_tol=1e-12)
     assert math.isclose(c.l_particula, 20.0 * (t1 + t2), rel_tol=1e-12)
-    assert c.l_minimo == c.l_montante == c.l_particula > c.l_reciclo == 0.5
+    assert c.l_minimo == c.l_montante == c.l_particula > c.l_reto > c.l_reciclo == 0.5
     assert math.isclose(c.re_d, 5.0e6, rel_tol=1e-12)
     assert math.isclose(c.l_desenvolvimento, 1.359 * 0.1 * 5.0e6 ** 0.25, rel_tol=1e-12)
     assert c.l_jusante == c.l_piso == 1.0 and c.avisos == ()
@@ -86,11 +86,14 @@ def test_o_gas_a_mao():
 def test_o_pedido_do_usuario_vale_e_o_curto_avisa():
     agua = dict(d=0.1, u=2.0, rho=1000.0, mu=1.0e-3, d_p=2.5e-4, rho_p=2650.0)
     c = cp.calcular(CasoCFD(), **agua)
-    assert c.l_minimo == c.l_reciclo == 0.5 > c.l_particula   # em água a areia alcança o fluido em milímetros
+    # em água a areia alcança o fluido em milímetros, e valem os 5 D da reciclagem com os 2 D de folga até o alvo
+    assert (c.l_reciclo, c.l_folga) == (0.5, 0.2) and c.l_minimo == c.l_montante == c.l_reto == 0.7 > c.l_particula
+    assert cp.calcular(CasoCFD(l_reciclo_d=8.0), **agua).l_minimo == pytest.approx(1.0, rel=1e-15)
     longo = cp.calcular(CasoCFD(l_montante_d=30.0, l_jusante_d=15.0), **agua)
     assert longo.l_montante == 3.0 and longo.l_jusante == 1.5 and longo.avisos == ()
-    curto = cp.calcular(CasoCFD(l_montante_d=2.0, l_jusante_d=4.0), **agua)
-    assert curto.l_montante == 0.2 and curto.l_jusante == 0.4
+    # os 5 D da reciclagem, sem a folga, já são um comprimento curto
+    curto = cp.calcular(CasoCFD(l_montante_d=5.0, l_jusante_d=4.0), **agua)
+    assert curto.l_montante == 0.5 and curto.l_jusante == 0.4
     assert [a.chave for a in curto.avisos] == ["aviso.cfd.montante_curto", "aviso.cfd.jusante_curto"]
     mais_constantes = cp.calcular(CasoCFD(n_tempos=50.0), **agua)
     assert mais_constantes.l_particula > c.l_particula

@@ -16,7 +16,7 @@
   "core/cfd/caso_malha.py": "4ff9a7df2d339770c65d9f5bd831344e14c20b1c7d8a159295012178f0e176f7",
   "core/cfd/cena.py": "879d28d3caf5ce8d516796e8263e148fb3148d2929d15b80975d2d4653ee1753",
   "core/cfd/cena_malha.py": "e628816af70c2365999999571215530e7dfa6d7fa5934a3a8b8a12b11f1fa445",
-  "core/cfd/comprimentos.py": "22d6b25cb60eb6f7f5e955bc87a0b968c7c81f84d37c04c750ae7296282716be",
+  "core/cfd/comprimentos.py": "f70e1a14624d18b0d58bb9ca64399467d58cd3cb9e1c225bb7bc21c481255103",
   "core/cfd/cordao.py": "86c35e219a27c810f3979e8cc526512f9bb7b55125947a29c8f6ca897cec4022",
   "core/cfd/desenho.py": "66b422f5fe770b1402cbc56f0161aa16b97d62ed78a05f43811cdeefe5121a06",
   "core/cfd/desenho_malha.py": "f7c2f4e7597fd10f31585df55485ec89473e5c63106cb089d98fd3a35fa767f4",
@@ -33,7 +33,7 @@
   "core/cfd/pernas.py": "36fd1ea9f0701a0c581103b9a1e93c4da13cdbff817a76d311cd89d3b8ce7c08",
   "core/cfd/projeto_malha.py": "6b35650cc4aa873fe79f5e4ac4a7857bea0dcce85f404f97ce62b7df17d912f2",
   "core/cfd/qualidade.py": "bc385ab82140521b32ea7bf6411b59886d1802bb85098e3102fc6b4bd2bae400",
-  "core/cfd/recorte.py": "73cde9adb990d42555ab1af50062a2517beb4cb0749ddd697ca7fd1e5f83ba29",
+  "core/cfd/recorte.py": "ea5455a9089cab6317aae6674669c00cb802dcbf2902adeb8dcffa68fb1da76f",
   "core/cfd/referencia.py": "b74b40d83ece11fc7c4f3bd9c0c696f068224fb5ab2a88f19acde5de352bc832",
   "core/cfd/secao_malha.py": "261d855e57a988d045c90aaf37bd28a6392873e4a3a56ff8388943adc7bc423d",
   "core/cfd/topologia.py": "cf5357dc79674de6ffe41354f94a0749cd9ee7e48bc45b4377fa9dc3599ba778",
@@ -799,15 +799,25 @@
    "numeros_diferentes": 8,
    "pior_relativa": 3.017767348568591e-16,
    "pior_ulps": 2
+  },
+  {
+   "data": "2026-12-23",
+   "tipo": "PROVA",
+   "head_antes": "360272e",
+   "versao": 2,
+   "plataforma": "linux",
+   "mudados": [
+    "core/cfd/comprimentos.py",
+    "core/cfd/recorte.py"
+   ],
+   "novos": [],
+   "retirados": [],
+   "referencia_igual": true
   }
  ],
  "plataformas": {
   "linux": {
-   "selo": "fde9ee903b7339f3a18a86fe13a5ab2694a6f80609ea9dde254ede37874714d5",
-   "model_version": 2
-  },
-  "win32": {
-   "selo": "fde9ee903b7339f3a18a86fe13a5ab2694a6f80609ea9dde254ede37874714d5",
+   "selo": "f72933cf28ff9f942e29deb0693862652226426695a17f69fc366c863c7e15f4",
    "model_version": 2
   }
  },

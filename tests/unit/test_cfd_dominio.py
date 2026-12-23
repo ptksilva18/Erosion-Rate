@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import copy
+import itertools
 import math
 
 import pytest
@@ -19,7 +20,8 @@ from core.geometria import riser as rg
 from core.geometria import rota as rotag
 
 TOL = 1e-12
-# água com areia: a partícula alcança o fluido em milímetros, e o mínimo a montante é a reciclagem (5 D = 0.5 m)
+# água com areia: a partícula alcança o fluido em milímetros, e o mínimo a montante é o da reciclagem: os 5 D dela e os 2 D de folga
+# até o alvo, 0.7 m
 BASE = Caso(componente="curva", d=0.1, v_ls=5.0, v_gs=0.0, rho_l=1000.0, mu_l=1.0e-3, d_p_um=250.0)
 D = 0.1
 
@@ -82,35 +84,34 @@ def test_o_lugar_do_impacto_na_curva_e_no_te():
 
 
 def test_o_corte_da_curva_com_tubo_reto_dos_dois_lados():
-    """O alvo é a 1.ª curva: 5 D antes, o arco, 10 D depois; nada mais cabe dentro, e nada foi posto."""
+    """O alvo é a 1.ª curva: 7 D antes, o arco, 10 D depois; nada mais cabe dentro, e nada foi posto."""
     rota, res = _rota(*LINHA)
     r = dominio.calcular(_cfd(("no", 2, "curva")), rota, res)
     dom = r.dominio
     assert [s.tipo for s in dom.linha.segmentos] == ["tubo", "curva", "tubo"]
-    assert math.isclose(dom.l_montante, 0.5, rel_tol=TOL) and math.isclose(dom.l_jusante, 1.0, rel_tol=TOL)
+    assert math.isclose(dom.l_montante, 0.7, rel_tol=TOL) and math.isclose(dom.l_jusante, 1.0, rel_tol=TOL)
     assert math.isclose(dom.l_alvo, ARCO_1, rel_tol=1e-10)
-    assert math.dist(dom.linha.ponto(0.0), (19.35, 0.0, 0.0)) <= 1e-12
+    assert math.dist(dom.linha.ponto(0.0), (19.15, 0.0, 0.0)) <= 1e-12
     assert math.dist(dom.linha.ponto(dom.linha.comprimento), (20.0, 1.15, 0.0)) <= 1e-12
     assert dom.extensao_montante == dom.extensao_jusante == dom.reto_entrada == 0.0
     assert (dom.fora.chave, dom.fora.numero) == ("solda_face", 1)
-    assert math.isclose(dom.distancia_fora, 19.35 - MEIO_CORDAO, rel_tol=TOL)
+    assert math.isclose(dom.distancia_fora, 19.15 - MEIO_CORDAO, rel_tol=TOL)
     assert r.menor_raio == dom.linha.segmentos[1].peca.raio_curva and _chaves(r) == []
 
 
 def test_o_corte_nunca_passa_no_meio_de_um_componente():
-    """Duas curvas a 0.8 m: a 2.ª é o alvo. A entrada cairia 0.5 m antes dela, dentro do trecho de 0.5 m entre as duas, e a
-    reciclagem não teria os 5 D retos com 0.5 m a montante: justo. Com 7 D pedidos, a 1.ª curva entra inteira, com 5 D
-    antes dela."""
+    """Duas curvas a 0.8 m, com 0.5 m de tubo reto entre as duas: a 2.ª é o alvo, e a entrada, 0.7 m antes dela, cairia dentro da
+    1.ª. Ela entra inteira, com os 5 D da reciclagem e os 2 D de folga antes dela."""
     nos = (_no(0, 0, 0), _no(10, 0, 0, "curva", 1.5), _no(10, 0.8, 0, "curva", 1.5), _no(20, 0.8, 0))
     rota, res = _rota(*nos)
-    r = dominio.calcular(_cfd(("no", 3, "curva"), l_montante_d=7.0), rota, res)
+    r = dominio.calcular(_cfd(("no", 3, "curva")), rota, res)
     dom = r.dominio
     assert [c.numero for c in dom.componentes] == [2, 3]
-    assert math.isclose(dom.componentes[0].s0, 0.5, rel_tol=1e-10)          # os 5 D da reciclagem
-    assert math.isclose(dom.l_montante, 0.5 + ARCO_1 + 0.5, rel_tol=1e-10)  # mais a curva e o trecho reto de 0.5 m
+    assert math.isclose(dom.componentes[0].s0, 0.7, rel_tol=1e-10)          # a reciclagem e a folga
+    assert math.isclose(dom.l_montante, 0.7 + ARCO_1 + 0.5, rel_tol=1e-10)  # mais a curva e o trecho reto de 0.5 m
     assert "montante_alongado" in _chaves(r)
     aviso = next(a for a in r.avisos if a.chave.endswith("montante_alongado"))
-    assert math.isclose(aviso.params["mais"], dom.l_montante - 0.7, rel_tol=1e-10)
+    assert math.isclose(aviso.params["mais"], dom.l_montante - 0.7, rel_tol=1e-10) and aviso.params["reto"] == 0.7
 
 
 def test_a_saida_fica_longe_do_ultimo_componente():
@@ -125,7 +126,7 @@ def test_a_saida_fica_longe_do_ultimo_componente():
 
 
 def test_a_linha_que_acaba_antes_segue_com_tubo_reto():
-    """A redução no fim (D2 = 0.05 m): o cone inteiro e 10·D de tubo de D2 depois dele; a solda no nó 1: 5 D antes do
+    """A redução no fim (D2 = 0.05 m): o cone inteiro e 10·D de tubo de D2 depois dele; a solda no nó 1: 7 D antes do
     pé do cordão, que começa meia largura antes do nó, e o alvo vai do cordão a 1 D depois dele."""
     nos = (_no(0, 0, 0, "solda_face"), _no(0, 20, 0, "reducao"))
     rota, res = _rota(*nos)
@@ -136,10 +137,10 @@ def test_a_linha_que_acaba_antes_segue_com_tubo_reto():
     assert _chaves(r) == ["extensao_jusante"]
     r = dominio.calcular(_cfd(("no", 1, "solda_face")), rota, res)
     primeiro = r.dominio.linha.segmentos[0]
-    assert primeiro.tipo == "extensao" and math.isclose(primeiro.comprimento, 0.5 + MEIO_CORDAO, rel_tol=TOL)
-    assert math.isclose(r.dominio.l_montante, 0.5, rel_tol=TOL)
+    assert primeiro.tipo == "extensao" and math.isclose(primeiro.comprimento, 0.7 + MEIO_CORDAO, rel_tol=TOL)
+    assert math.isclose(r.dominio.l_montante, 0.7, rel_tol=TOL)
     assert math.isclose(r.dominio.l_alvo, 2.0 * MEIO_CORDAO + D, rel_tol=TOL)
-    assert math.dist(r.dominio.linha.ponto(0.0), (0.0, -0.5 - MEIO_CORDAO, 0.0)) <= 1e-12
+    assert math.dist(r.dominio.linha.ponto(0.0), (0.0, -0.7 - MEIO_CORDAO, 0.0)) <= 1e-12
     assert math.dist(r.alvo.lugar, (0.0, -MEIO_CORDAO, 0.0)) <= 1e-12       # o pé do cordão, antes do começo da rota
     assert _chaves(r) == ["extensao_montante"]
 
@@ -161,17 +162,18 @@ def test_o_componente_de_fora_perto_demais_avisa_e_o_pedido_o_traz():
     r = dominio.calcular(_cfd(("no", 3, "te_cego")), rota, res)
     aviso = next(a for a in r.avisos if a.chave == "aviso.cfd.fora_perto")
     assert (aviso.params["componente"], aviso.params["n"]) == ("curva", 2)
-    assert math.isclose(aviso.params["distancia"], 2.0 - 0.15 - 0.05 - 0.5, rel_tol=1e-10)
+    assert math.isclose(aviso.params["distancia"], 2.0 - 0.15 - 0.05 - 0.7, rel_tol=1e-10)
     assert math.isclose(aviso.params["l_h"], 1.359 * 0.1 * 5.0e5 ** 0.25, rel_tol=TOL)
     dentro = dominio.calcular(_cfd(("no", 3, "te_cego"), l_montante_d=aviso.params["traz"]), rota, res)
     assert [c.numero for c in dentro.dominio.componentes] == [2, 3] and "fora_perto" not in _chaves(dentro)
 
 
 def test_um_pedido_menor_que_a_reciclagem_nao_poe_o_alvo_na_copia():
+    """Nem na folga depois dela: com 5 D pedidos, o plano copiado ficaria na boca do alvo."""
     rota, res = _rota(*LINHA)
-    for alvo in (("no", 2, "curva"), ("trecho", 1, "tubo_reto")):
-        r = dominio.calcular(_cfd(alvo, l_montante_d=1.0), rota, res)
-        assert math.isclose(r.dominio.l_montante, 0.5, rel_tol=1e-10), alvo
+    for alvo, pedido in itertools.product((("no", 2, "curva"), ("trecho", 1, "tubo_reto")), (1.0, 5.0)):
+        r = dominio.calcular(_cfd(alvo, l_montante_d=pedido), rota, res)
+        assert math.isclose(r.dominio.l_montante, 0.7, rel_tol=1e-10), alvo
         assert _chaves(r)[:2] == ["montante_curto", "montante_alongado"]
 
 
@@ -229,7 +231,7 @@ def test_o_corte_no_tdp_segue_pelo_fundo():
     a = res.perfil.catenaria.a
     meia = corda_reta(a, 0.1524) / 2.0
     dom = r.dominio
-    assert math.isclose(dom.extensao_montante, meia + 5.0 * 0.1524, rel_tol=1e-12) and dom.reto_entrada == 0.0
+    assert math.isclose(dom.extensao_montante, meia + 7.0 * 0.1524, rel_tol=1e-12) and dom.reto_entrada == 0.0
     assert math.isclose(dom.l_alvo, 2.0 * meia, rel_tol=1e-12)
     entrada = dom.linha.ponto(0.0)
     assert abs(entrada[2]) <= 1e-12 and entrada[0] > res.perfil.catenaria.alcance
@@ -241,8 +243,8 @@ def test_o_corte_no_meio_do_riser_ganha_o_tubo_reto_da_reciclagem():
     e, res = _riser()
     r = dominio.calcular(_cfd(("ponto", 12, "flexivel"), l_montante_d=20.0), e, res)
     dom = r.dominio
-    assert math.isclose(dom.reto_entrada, 5.0 * 0.1524, rel_tol=1e-12) and dom.extensao_montante == dom.reto_entrada
-    assert math.isclose(dom.l_montante, 25.0 * 0.1524, rel_tol=1e-10)   # os 20 D pedidos continuam na curva real
+    assert math.isclose(dom.reto_entrada, 7.0 * 0.1524, rel_tol=1e-12) and dom.extensao_montante == dom.reto_entrada
+    assert math.isclose(dom.l_montante, 27.0 * 0.1524, rel_tol=1e-10)   # os 20 D pedidos continuam na curva real
     assert _chaves(r) == ["reto_entrada"] and [p.tipo for p in dom.pecas()] == ["extensao", "riser"]
     # a emenda é tangente
     a, b = dom.linha.segmentos[0].peca, dom.linha.segmentos[1].peca
@@ -258,7 +260,7 @@ def test_cada_componente_isolado(componente, l_alvo):
     res = executor.calcular(caso)
     r = dominio.calcular(_cfd(), caso, res)
     assert len(r.registro) == 1 and r.alvo.e_ly_mm_ano == res.e_ly_mm_ano and r.alvo.motivo == "isolado"
-    assert math.isclose(r.dominio.l_montante, 0.5, rel_tol=1e-12) and math.isclose(r.dominio.l_jusante, 1.0, rel_tol=1e-10)
+    assert math.isclose(r.dominio.l_montante, 0.7, rel_tol=1e-12) and math.isclose(r.dominio.l_jusante, 1.0, rel_tol=1e-10)
     assert math.isclose(r.dominio.l_alvo, l_alvo, rel_tol=1e-12, abs_tol=1e-15)
     assert "isolado" in _chaves(r) and "extensao_montante" not in _chaves(r)
     tipos = [p.tipo for p in r.dominio.pecas()]

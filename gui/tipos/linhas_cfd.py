@@ -131,8 +131,8 @@ def resumo(res: ResultadoCFD, t: Tradutor) -> Linhas:
 
 def _comprimentos(res: ResultadoCFD, t: Tradutor) -> Linhas:
     c, dom = res.comprimentos, res.dominio
-    linhas: Linhas = [(t("ui.cfd.comp.reciclo"), c.l_reciclo), (t("ui.cfd.comp.particula"), c.l_particula),
-                      (t("ui.cfd.comp.minimo"), c.l_minimo)]
+    linhas: Linhas = [(t("ui.cfd.comp.reciclo"), c.l_reciclo), (t("ui.cfd.comp.folga"), c.l_folga),
+                      (t("ui.cfd.comp.particula"), c.l_particula), (t("ui.cfd.comp.minimo"), c.l_minimo)]
     if res.entradas.l_montante_d is not None:
         linhas.append((t("ui.cfd.comp.pedido_montante"), c.l_montante))
     linhas += [(t("ui.cfd.res.montante"), dom.l_montante), (t("ui.cfd.comp.piso"), c.l_piso)]
