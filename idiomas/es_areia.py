@@ -120,6 +120,7 @@ TEXTOS: dict[str, str] = {
     "ui.cfd.areia.num.lancadas": "Partículas lanzadas",
     "ui.cfd.areia.num.dentro": "Partículas que no salieron",
     "ui.cfd.areia.num.impactos": "Choques en toda la pared",
+    "ui.cfd.areia.num.no_fundo": "Partículas de más en el fondo del tubo que en el techo, antes del objetivo [%]",
     "ui.cfd.areia.num.disco": "Diámetro del disco de la media [mm]",
     "ui.cfd.areia.num.media": "Pérdida media en la pared del objetivo",
     "ui.cfd.areia.num.empirico": "Pérdida por el modelo empírico, en el objetivo",
@@ -204,6 +205,10 @@ TEXTOS: dict[str, str] = {
                                     "límite es {maximo} %; o la mitad de las partículas todavía da otro pico. Continúe el cálculo.",
     "aviso.cfd.restituicao": "Las restituciones son {normal} perpendicular a la pared y {paralela} a lo largo de ella. La referencia de "
                              "cálculo recomienda de {de} a {ate} y {referencia}.",
+    "aviso.cfd.areia_no_fundo": "El {parte} % de las partículas llega al objetivo por el fondo del tubo, a {v} m/s, con el fluido a {u} "
+                                "m/s. El rebote del cálculo, igual en todos los choques, no las levanta de nuevo, como hace la rugosidad "
+                                "de una pared real: la erosión puede salir varias veces menor que la de un ensayo. Compárela con la del "
+                                "modelo empírico.",
     "aviso.cfd.ricochetes": "El {parte} % de la erosión del pico viene de partículas que ya habían golpeado el objetivo. Ahí las "
                             "restituciones pesan tanto como el material, y el rebote del cálculo, igual en todos los choques, puede juntar "
                             "la arena en un lugar y dar varias veces lo que mide un ensayo. Compruebe cuánto cambia el pico con ellas.",

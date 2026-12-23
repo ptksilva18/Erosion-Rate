@@ -10,6 +10,7 @@
   "core/cfd/__init__.py": "054e39a7b53681287b737edd39129508a2cabc44e5a638aa00883066dabb321a",
   "core/cfd/aceleracao.py": "35ef42f6fc502dafd4455627c773ede67c097698b46fdf102ea4592458e00398",
   "core/cfd/alvo.py": "75e6cf98383e2f46cfad9fe14ff3924a9bf3618e804e7c9c4711f72def3ebd5d",
+  "core/cfd/areia_no_fundo.py": "23194be10907e4be5e9cfabf6429bfa336fcea2199a8164ecf6705fd9332a41e",
   "core/cfd/biarcos.py": "222126886ee4152adad17cc3210ef78a52beae695b902d29c697b27b8393aa3c",
   "core/cfd/camada_limite.py": "e8639c10fe4d6d4563f33995fa77d26c993d3546672d536d2ad1076faab7e669",
   "core/cfd/campos.py": "fedffff6439f777e0aa62a97a776af73e3d6608277a7a0f1d2994524ef444735",
@@ -66,7 +67,7 @@
   "core/cfd/quinas.py": "79dda276ae022da29c25a001c7cc1de39e8f6087dba96b77f7c5cca1e6db2fa8",
   "core/cfd/recorte.py": "ea5455a9089cab6317aae6674669c00cb802dcbf2902adeb8dcffa68fb1da76f",
   "core/cfd/referencia.py": "a2f3aaa4efb05a68b515c7d9c157e8c189c37cc2119df14148eccf23579bd3de",
-  "core/cfd/resultado_areia.py": "e457caad36ab18ba70147096dae20a749ae5411ed670aecf67015c207d16471a",
+  "core/cfd/resultado_areia.py": "b794289b442530ad4b3f7602046e84ffecfceeeb580200e34d567fd5e0042cd5",
   "core/cfd/resultado_escoamento.py": "2417375d79568cf420874f35dc486922d18db37f465f6535cf2dab36475c1c89",
   "core/cfd/secao_malha.py": "261d855e57a988d045c90aaf37bd28a6392873e4a3a56ff8388943adc7bc423d",
   "core/cfd/superficie.py": "8ff69ae153d6f14078b5e885e8077c29d6b279893869b7f85f3702e64e557cd0",
@@ -1058,11 +1059,26 @@
    "novos": [],
    "retirados": [],
    "referencia_igual": true
+  },
+  {
+   "data": "2026-12-23",
+   "tipo": "PROVA",
+   "head_antes": "505f616",
+   "versao": 2,
+   "plataforma": "linux",
+   "mudados": [
+    "core/cfd/resultado_areia.py"
+   ],
+   "novos": [
+    "core/cfd/areia_no_fundo.py"
+   ],
+   "retirados": [],
+   "referencia_igual": true
   }
  ],
  "plataformas": {
   "linux": {
-   "selo": "9dd345b0e23f23c73c2292ac241bd3a8b42061d2ff39217af0a5ba543e7a6699",
+   "selo": "b924d2d2f561bc0bc4df419626371e9ef0dd73eb93ae0686505d0e9e014154f1",
    "model_version": 2
   }
  },

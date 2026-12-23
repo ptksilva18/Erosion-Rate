@@ -118,6 +118,7 @@ TEXTOS: dict[str, str] = {
     "ui.cfd.areia.num.lancadas": "Particles released",
     "ui.cfd.areia.num.dentro": "Particles that did not leave",
     "ui.cfd.areia.num.impactos": "Impacts on the whole wall",
+    "ui.cfd.areia.num.no_fundo": "Particles in excess at the bottom of the pipe over the top, before the target [%]",
     "ui.cfd.areia.num.disco": "Diameter of the averaging disc [mm]",
     "ui.cfd.areia.num.media": "Average loss on the target wall",
     "ui.cfd.areia.num.empirico": "Loss by the empirical model, at the target",
@@ -201,6 +202,10 @@ TEXTOS: dict[str, str] = {
                                     "limit is {maximo} %; or half of the particles still give another peak. Continue the calculation.",
     "aviso.cfd.restituicao": "The restitutions are {normal} perpendicular to the wall and {paralela} along it. The calculation reference "
                              "recommends {de} to {ate} and {referencia}.",
+    "aviso.cfd.areia_no_fundo": "{parte} % of the particles reach the target along the bottom of the pipe, at {v} m/s, with the fluid at "
+                                "{u} m/s. The rebound of the calculation, the same at every impact, does not lift them again, as the "
+                                "roughness of a real wall does: the erosion can come out several times lower than that of a test. "
+                                "Compare it with that of the empirical model.",
     "aviso.cfd.ricochetes": "{parte} % of the erosion of the peak comes from particles that had already hit the target. There the "
                             "restitutions weigh as much as the material, and the rebound of the calculation, the same at every impact, can "
                             "gather the sand at one place and give several times what a test measures. Check how much the peak changes "

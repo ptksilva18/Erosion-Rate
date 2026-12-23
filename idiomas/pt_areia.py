@@ -116,6 +116,7 @@ TEXTOS: dict[str, str] = {
     "ui.cfd.areia.num.lancadas": "Partículas lançadas",
     "ui.cfd.areia.num.dentro": "Partículas que não saíram",
     "ui.cfd.areia.num.impactos": "Choques em toda a parede",
+    "ui.cfd.areia.num.no_fundo": "Partículas a mais no fundo do tubo que no teto, antes do alvo [%]",
     "ui.cfd.areia.num.disco": "Diâmetro do disco da média [mm]",
     "ui.cfd.areia.num.media": "Perda média na parede do alvo",
     "ui.cfd.areia.num.empirico": "Perda pelo modelo empírico, no alvo",
@@ -199,6 +200,9 @@ TEXTOS: dict[str, str] = {
                                     "{maximo} %; ou metade das partículas ainda dá outro pico. Continue a conta.",
     "aviso.cfd.restituicao": "As restituições são {normal} perpendicular à parede e {paralela} ao longo dela. A referência de cálculo "
                              "recomenda de {de} a {ate} e {referencia}.",
+    "aviso.cfd.areia_no_fundo": "{parte} % das partículas chegam ao alvo pelo fundo do tubo, a {v} m/s, com o fluido a {u} m/s. O ricochete "
+                                "da conta, igual em todo choque, não as levanta de novo, como faz a aspereza de uma parede de verdade: a "
+                                "erosão pode sair várias vezes menor que a de um ensaio. Compare-a com a do modelo empírico.",
     "aviso.cfd.ricochetes": "{parte} % da erosão do pico vêm de partículas que já tinham batido no alvo. As restituições pesam aí tanto "
                             "quanto o material, e o ricochete da conta, igual em todo choque, pode juntar a areia num lugar e dar várias "
                             "vezes o que um ensaio mede. Confira quanto o pico muda com elas.",

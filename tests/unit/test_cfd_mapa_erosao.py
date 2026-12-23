@@ -13,6 +13,7 @@ import pytest
 
 from core.cfd import caso_disco, conferencia_erosao, disco_erosao, erosao_disco, erosao_impacto, estudo_particulas, pontos_erosao
 from core.cfd import escrita_areia, estudo_malha, resultado_areia, superficie
+from core.cfd.areia_no_fundo import NoFundo
 from core.cfd.caso_areia import CasoAreia
 from core.cfd.caso_disco import ErroRegistro
 from core.cfd.dicionario import ErroFormato
@@ -243,7 +244,7 @@ def _numeros(**mudancas) -> NumerosDaErosao:
     ponto = {"primeiros": 0.8, "no_alvo": True, **{c: mudancas.pop(c) for c in ("primeiros", "no_alvo") if c in mudancas}}
     p = pontos_erosao.PontoErosao(1.0e-7, 0.03, 900, 1.5, 0.0, (0.0, 0.0, 0.0), na_perna_cega=False, angulo=20.0, velocidade=25.0, maior=0.01,
                                   **ponto)
-    base = {"lancadas": 100_000, "dentro": 0, "impactos": 90_000, "media_alvo": 1.0e-8, "pontos": (p,),
+    base = {"lancadas": 100_000, "dentro": 0, "impactos": 90_000, "media_alvo": 1.0e-8, "fundo": NoFundo(0.1, 9.0, 29.0), "pontos": (p,),
             "estudo": (Amostra(50_000, 1.02e-7, 0.04), Amostra(100_000, 1.0e-7, 0.03))}
     return NumerosDaErosao(**{**base, **mudancas})
 
@@ -253,10 +254,15 @@ def _numeros(**mudancas) -> NumerosDaErosao:
     ({}, {"erro_pct": 2.0}, True, ["areia_nao_assentou"]), ({}, {"e_normal": 0.8}, True, []), ({}, {"e_normal": 0.9}, True, []),
     ({}, {"e_normal": 0.91}, True, ["restituicao"]), ({}, {"e_paralela": 0.99}, True, ["restituicao"]), ({"primeiros": 0.5}, {}, True, []),
     ({"primeiros": 0.49}, {}, True, ["ricochetes"]), ({"no_alvo": False}, {}, True, ["pico_fora"]),
-    ({"pontos": (), "estudo": ()}, {}, True, [])])
+    ({"fundo": NoFundo(0.5, 9.0, 29.0)}, {}, True, []), ({"fundo": NoFundo(0.501, 9.0, 29.0)}, {}, True, ["areia_no_fundo"]),
+    # os dois dizem lados contrários do ensaio, e o do fundo é o que vale quando a areia vem por ele
+    ({"fundo": NoFundo(0.501, 9.0, 29.0), "primeiros": 0.0}, {}, True, ["areia_no_fundo"]),
+    ({"pontos": (), "estudo": (), "fundo": NoFundo(0.9, 9.0, 29.0)}, {}, True, []), ({"pontos": (), "estudo": ()}, {}, True, [])])
 def test_os_avisos_da_areia(numeros, areia, inteiro, chaves):
     saida = resultado_areia.avisos(_numeros(**numeros), CasoAreia(**areia), inteiro, 0.1)
     assert [a.chave.removeprefix("aviso.cfd.") for a in saida] == chaves
+    if chaves == ["areia_no_fundo"]:
+        assert saida[0].params == {"parte": pytest.approx(50.1), "v": 9.0, "u": 29.0}
 
 
 def test_a_areia_demais_para_o_fluido():

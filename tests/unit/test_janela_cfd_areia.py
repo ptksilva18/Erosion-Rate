@@ -12,6 +12,7 @@ import pytest
 from core import analises as an
 from core.cfd import cena_erosao, conferencia_erosao, erosao_disco, escrita_areia, estudo_malha, superficie, trajetorias
 from core.cfd import resultado_areia
+from core.cfd.areia_no_fundo import NoFundo
 from core.cfd.caso_areia import CasoAreia
 from core.cfd.caso_cfd import CasoCFD
 from core.cfd.caso_disco import PAROU
@@ -187,6 +188,11 @@ def test_da_janela_ao_resultado(j, qapp, monkeypatch, tmp_path):
     qapp.processEvents()
     esperadas = linhas.secoes(d, _gravado(j, analise), duplo)
     assert j.resultados.variavel.itemText(0) == t("ui.cfd.sec.erosao") == next(iter(esperadas))
+    # quanto da areia chega pelo fundo do tubo, em porcento, e o aviso que isso dá
+    no_fundo = replace(d, gravada=replace(g, numeros=replace(g.numeros, fundo=NoFundo(0.998, 8.7, 29.0))))
+    resumo = linhas.secoes(no_fundo, _gravado(j, analise), duplo)[t("ui.cfd.sec.erosao")]
+    assert (t("ui.cfd.areia.num.no_fundo"), 100.0 * 0.998) in resumo
+    assert sum(t("aviso.cfd.areia_no_fundo", parte=100.0 * 0.998, v=8.7, u=29.0) == texto for _rotulo, texto in resumo) == 1
     for nome, conteudo in esperadas.items():
         assert _secao(j, qapp, nome) == _exibidos(conteudo), nome
     grupo = t("ui.prop.grupo.resultados")
