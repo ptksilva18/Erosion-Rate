@@ -1195,8 +1195,8 @@
 - **O que entra**: o escoamento de um fluido só, incompressível e permanente, na malha da análise; as abas Flow e Simulate; o andamento
   na tela; parar, continuar e recomeçar; a medida do número de processos; a saída que se alonga quando há refluxo; seis desenhos e três
   gráficos do resultado; e as conferências dele. O teste do solver passa a simular também. Nenhum número da erosão muda.
-- **As leituras do programa — W5, a confirmar pelo dono** (a Parte F do roteiro
-  `docs/sessions/ROTEIRO_VALIDACAO_UI_2026-12-23_cfd_f3.md`):
+- **As leituras do programa — CONFIRMADAS pelo dono** (2026-12-23, a Parte F de
+  `docs/sessions/ROTEIRO_VALIDACAO_UI_2026-12-23_cfd_f3_RESULTADO.md`):
   1. **A areia passa para a F4**: o plano punha as partículas na F3. Elas só se conferem com a erosão por impacto e os ensaios do
      Apêndice E, e entram juntas na etapa seguinte. A tela e os manuais dizem que esta versão ainda não calcula a erosão por CFD.
   2. **O fluido**: um só, a mistura da análise de base, com a densidade e a viscosidade dela. Gotas, filme e golfada não estão nele.

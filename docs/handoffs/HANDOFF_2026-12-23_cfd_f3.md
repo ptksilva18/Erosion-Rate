@@ -2,11 +2,14 @@
 
 ## Estado
 
-- LOCAL, à espera do dono: o pacote `erosion-rate-2026-12-23-cfd-f3.bundle`, 9 commits a partir de `5c02e00`, com o RESULTADO e as
-  confirmações da F2; o último de código é `26b34dd`. O GitHub está em `5c02e00`.
-- Espera o dono: o roteiro `docs/sessions/ROTEIRO_VALIDACAO_UI_2026-12-23_cfd_f3.md`, com as leituras da D-2026-12-23-1 na Parte F, e o
-  `push_gate.ps1` dele. Depois: um commit de documentos que as marca CONFIRMADAS.
-- A suíte: Linux 1782 passed + 2 skipped; Windows 1772 passed + 12 skipped, medida no computador do dono antes da entrega.
+- PUBLICADO pelo dono em 2026-12-23 (`push_gate.ps1`): o GitHub está em `decd439`, conferido por fetch. Ele leva o pacote
+  `erosion-rate-2026-12-23-cfd-f3.bundle` (`5c02e00..eda9d3a`) e o registro da catraca do Windows (`decd439`).
+- LOCAIS por cima, para o próximo pacote, que sai de `decd439`: o RESULTADO do roteiro, byte a byte o que o dono mandou, e as
+  confirmações. ⚠️ No PC do dono há uma cópia do RESULTADO, fora do git, em `docs\sessions\`: a parte 0 do próximo roteiro a move
+  para `arquivos\` antes do `merge --ff-only`.
+- As 16 leituras da D-2026-12-23-1 estão CONFIRMADAS, e todos os itens do roteiro vieram ok.
+- A suíte: Linux 1782 passed + 2 skipped; Windows 1772 passed + 12 skipped, no `status.json` do dono (`roteiro_cfd_f3`; no RESULTADO a
+  linha ficou por colar), igual à medida antes da entrega.
 - Débitos abertos, 5: `CHOKE-GEOMETRIA`, `NORMA-APENDICE-C` (em curso), `DES-ROTA-NUMEROS`, `CFD-SONDA-MALHA` e `CFD-ESCOAMENTO-NO-TEMPO`
   (novo).
 
