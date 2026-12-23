@@ -85,15 +85,28 @@ def _contar(junit: Path) -> dict[str, int]:
     return c
 
 
-def _matar(pids: set[int]) -> int:
-    vivos = [psutil.Process(p) for p in pids if psutil.pid_exists(p)]
+def _vivos(processos: set[psutil.Process]) -> list[psutil.Process]:
+    """Os que ainda rodam. O Windows dá depressa o número de um processo que acabou a outro, que pode ser de outro programa: o psutil
+    compara também a hora em que cada um começou, e o que só tomou o número não conta nem morre."""
+    return [p for p in processos if p.is_running()]
+
+
+def _quem(processo: psutil.Process) -> str:
+    try:
+        return f"{processo.pid} {' '.join(processo.cmdline()) or processo.name()}"
+    except psutil.Error:
+        return f"{processo.pid} ?"
+
+
+def _matar(processos: set[psutil.Process]) -> int:
+    vivos = _vivos(processos)
     for proc in vivos:
         try:
             proc.kill()
         except psutil.Error:
             pass
     psutil.wait_procs(vivos, timeout=10)
-    return sum(1 for p in pids if psutil.pid_exists(p))
+    return len(_vivos(processos))
 
 
 def _coleta(saida: Path, comparar: Path | None) -> int:
@@ -152,7 +165,7 @@ def main() -> int:
             cmd += a.nos_pytest
         inicio_iso = dt.datetime.now().isoformat(timespec="seconds")
         inicio = time.monotonic()
-        descendentes: set[int] = set()
+        descendentes: set[psutil.Process] = set()
         limites = 0
         with open(saida / "log.txt", "w", encoding="utf-8") as log:
             log.write(" ".join(cmd) + "\n")
@@ -162,17 +175,18 @@ def main() -> int:
             pai = psutil.Process(proc.pid)
             while proc.poll() is None:
                 try:
-                    descendentes |= {c.pid for c in pai.children(recursive=True)}
+                    descendentes |= set(pai.children(recursive=True))
                 except psutil.Error:
                     pass
                 if time.monotonic() - inicio > a.limite:
                     limites = 1
-                    _matar(descendentes | {proc.pid})
+                    _matar(descendentes | {pai})
                     break
                 time.sleep(0.5)
             proc.wait()
         tempo = time.monotonic() - inicio
-        orfaos = {pid for pid in descendentes if psutil.pid_exists(pid)}
+        orfaos = set(_vivos(descendentes))
+        quem = sorted(_quem(p) for p in orfaos)          # antes de morrerem: depois não dizem mais o nome
         orfaos_depois = _matar(orfaos)
         c = _contar(saida / "junit.xml")
         texto_log = (saida / "log.txt").read_text(encoding="utf-8", errors="replace")
@@ -186,7 +200,7 @@ def main() -> int:
         status = {"linha": linha, "ok": ok, "modo": a.modo, "comando": cmd, "codigo_pytest": proc.returncode,
                   "paralelo": paralelo, "head": _head(), "inicio": inicio_iso,
                   "tempo_s": round(tempo, 1), **c, "quedas": quedas, "limites": limites,
-                  "orfaos_encontrados": len(orfaos), "orfaos_depois": orfaos_depois}
+                  "orfaos_encontrados": len(orfaos), "orfaos_depois": orfaos_depois, "orfaos": quem}
         (saida / "status.json").write_text(json.dumps(status, ensure_ascii=False, indent=1), encoding="utf-8")
         if not ok:
             print(texto_log[-4000:])
