@@ -197,6 +197,8 @@ def _correr(c: _Corrida, res: ResultadoCFD, malha: MalhaGravada, semente: dict[s
         pastas.apagar_processos(c.pasta)
     with suppress(OSError):
         pastas.apagar_iteracoes(c.pasta, [i for i in pastas.iteracoes(c.pasta) if i != iteracao])
+    with suppress(OSError):
+        pastas.apagar_erosao(c.pasta)                  # as partículas andaram no escoamento de antes
     return feito
 
 
@@ -342,13 +344,18 @@ def _medir(pasta: Path, res: ResultadoCFD, h: Historico, iteracao: int) -> resul
     return resultado.medir(lidos, res.fluido, res.comprimentos.l_reciclo, caso.rugosidade, h, convergencia.avaliar(h, caso))
 
 
+def saida_d(res: ResultadoCFD) -> float:
+    """O comprimento a jusante do alvo [D], o das entradas ou o que o programa escolheu."""
+    return res.comprimentos.l_jusante / res.caso.d if res.entradas.l_jusante_d is None else res.entradas.l_jusante_d
+
+
 def _alongar(c: _Corrida, res: ResultadoCFD, fim: EscoamentoGravado) -> tuple[ResultadoCFD, MalhaGravada, dict | None] | None:
     """(o domínio com a saída mais longe, a malha dele no disco, os campos de partida); None quando não há mais tentativas ou quando
     a malha mais comprida não se faz."""
     caso = res.entradas.escoamento
     if c.alongadas >= caso.saida_tentativas:
         return None
-    antes = res.comprimentos.l_jusante / res.caso.d if res.entradas.l_jusante_d is None else res.entradas.l_jusante_d
+    antes = saida_d(res)
     nova = c.pedido.alongar(antes + caso.saida_passo_d)
     if nova.malha is None:
         return None

@@ -232,6 +232,56 @@ def test_a_copia_para_medir(tmp_path):
     assert (copia / "tese.docx").exists()
 
 
+# ---- a areia -----------------------------------------------------------------------------------------------------------------------
+DA_EROSAO = ("erosao/erosao.json", "erosao/choques1.npz", "erosao/choques12.npz", "erosao/mapa.npz", "erosao/trajetorias.npz")
+
+
+def _com_erosao(pasta: Path) -> Path:
+    _com_escoamento(pasta)
+    for nome in (*DA_EROSAO, "areia/0/U", "areia/processors2/constant/polyMesh/faceProcAddressing", "areia/log.icoUncoupledKinematicParcelFoam"):
+        (pasta / nome).parent.mkdir(parents=True, exist_ok=True)
+        (pasta / nome).write_text(nome, "utf-8")
+    return pasta
+
+
+@pytest.mark.parametrize("nome, e", [
+    *((n, True) for n in (*DA_EROSAO, "erosao/erosao.json.new", "erosao/trajetorias.npz.new", "areia/0/U", "areia/processors2/0/U")),
+    *((n, False) for n in ("erosao/laudo.pdf", "erosao/choques.npz", "erosao/choques1.npz.bak", "erosao/sub/mapa.npz", "areias/x", "areia"))])
+def test_o_que_e_da_erosao(nome, e):
+    assert (pastas.DO_PROGRAMA.fullmatch(nome) is not None) == e
+
+
+def test_a_erosao_sai_com_o_escoamento_ou_sozinha(tmp_path):
+    pasta, antes = _com_erosao(tmp_path / "curva"), _arquivos(_com_escoamento(tmp_path / "sem"))
+    assert pastas.do_programa(pasta)
+    pastas.apagar_erosao(pasta)
+    assert _arquivos(pasta) == antes and "250/U" in antes
+    pastas.apagar_escoamento(_com_erosao(tmp_path / "outra"))
+    assert not [n for n in _arquivos(tmp_path / "outra") if n.startswith(("erosao/", "areia/", "250/"))]
+
+
+@pytest.mark.parametrize("liga", [True, False], ids=["ligados", "copiados"])
+def test_a_pasta_do_solver_da_areia(tmp_path, monkeypatch, liga):
+    """A malha e os campos da iteração que o grão não muda, com os nomes do instante zero; a velocidade, k e ω que ele encontra são outros
+    (core/cfd/fluido_do_grao.py). A pasta anterior sai, e os arquivos do caso ficam como estavam."""
+    if not liga:
+        def nao_deixa(*_args):
+            raise OSError("não suportado")
+        monkeypatch.setattr(pastas.os, "link", nao_deixa)
+    caso = _com_erosao(tmp_path / "curva")
+    antes = {n: (caso / n).read_text("utf-8") for n in _arquivos(caso) if not n.startswith("areia/")}
+    pasta = pastas.abrir_solver_da_areia(caso, 250)
+    assert pasta == caso / "areia"
+    assert _arquivos(pasta) == {*caso_disco.ARQUIVOS_DA_MALHA, "0/phi", "0/nut"}
+    assert (pasta / "0/nut").read_text("utf-8") == "250/nut" and _marca(pasta) == "malha"
+    assert (pasta / "0/nut").samefile(caso / "250/nut") == liga
+    (pasta / "log.icoUncoupledKinematicParcelFoam").write_text("o de agora", "utf-8")
+    pastas.fechar_solver_da_areia(caso)
+    pastas.fechar_solver_da_areia(caso)                                 # sem ela, nada
+    assert not pasta.exists() and (caso / "log.icoUncoupledKinematicParcelFoam").read_text("utf-8") == "o de agora"
+    assert {n: (caso / n).read_text("utf-8") for n in antes} == antes
+
+
 # ---- em que pé está -------------------------------------------------------------------------------------------------------------
 def test_em_que_pe_esta_a_malha(tmp_path):
     atual, outra = GRAVADA.impressao, "cd" * 32

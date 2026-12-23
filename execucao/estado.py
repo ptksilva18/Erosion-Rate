@@ -1,16 +1,18 @@
-"""EM QUE PÉ ESTÃO A MALHA E O ESCOAMENTO de uma análise no disco, comparados com os que as entradas de agora dão.
+"""EM QUE PÉ ESTÃO A MALHA, O ESCOAMENTO E A EROSÃO de uma análise no disco, comparados com os que as entradas de agora dão.
 
 Quem decide é a impressão digital (core/cfd/malha_bloco.Malha.impressao) gravada no registro da pasta: uma malha gerada com
 outras entradas continua lá, inteira, mas não é a desta análise como ela está, e a tela diz isso. O escoamento tem a dele
-(core/cfd/escrita_escoamento.py), e só vale com a malha que vale.
+(core/cfd/escrita_escoamento.py), e só vale com a malha que vale. A erosão tem duas: a dos choques, que só valem com o escoamento que vale,
+e a da medida; com os choques certos e outra medida basta medir de novo, sem o solver (core/cfd/resultado_areia.py).
 """
 from __future__ import annotations
 
 from dataclasses import dataclass
 from pathlib import Path
 
-from core.cfd import caso_disco
+from core.cfd import caso_disco, erosao_disco
 from core.cfd.caso_disco import EscoamentoGravado, ErroRegistro, MalhaGravada
+from core.cfd.erosao_disco import ErosaoGravada
 
 NAO_GERADA = "nao_gerada"
 ATUAL = "atual"                    # a das entradas de agora
@@ -68,3 +70,31 @@ def ler_escoamento(malha: EstadoMalha, impressao: str) -> EstadoEscoamento:
         return EstadoEscoamento(NAO_SIMULADO)
     vale = malha.situacao == ATUAL and gravado.impressao == impressao
     return EstadoEscoamento(ATUAL if vale else DE_OUTRAS, gravado)
+
+
+NAO_CALCULADA = "nao_calculada"    # e ATUAL, DE_OUTRAS e ILEGIVEL
+OUTRA_MEDIDA = "outra_medida"      # os choques valem, e o material ou o disco mudaram: falta medir de novo
+SITUACOES_EROSAO = (NAO_CALCULADA, ATUAL, OUTRA_MEDIDA, DE_OUTRAS, ILEGIVEL)
+
+
+@dataclass(frozen=True)
+class EstadoErosao:
+    situacao: str
+    gravada: ErosaoGravada | None = None
+    motivo: str = ""
+
+
+def ler_erosao(malha: EstadoMalha, escoamento: EstadoEscoamento, choques: str, medida: str) -> EstadoErosao:
+    """`choques` e `medida`: as impressões das entradas de agora."""
+    if escoamento.gravado is None:
+        return EstadoErosao(NAO_CALCULADA)
+    try:
+        gravada = erosao_disco.ler(malha.pasta)
+    except (OSError, ErroRegistro) as erro:
+        return EstadoErosao(ILEGIVEL, motivo=str(erro))
+    if gravada is None:
+        return EstadoErosao(NAO_CALCULADA)
+    if (escoamento.situacao != ATUAL or gravada.escoamento != erosao_disco.do_escoamento(escoamento.gravado)
+            or gravada.impressao != choques):
+        return EstadoErosao(DE_OUTRAS, gravada)
+    return EstadoErosao(ATUAL if gravada.medida == medida else OUTRA_MEDIDA, gravada)

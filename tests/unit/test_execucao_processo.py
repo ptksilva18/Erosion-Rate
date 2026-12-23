@@ -50,6 +50,14 @@ def test_a_saida_volta_e_fica_no_log(tmp_path):
     assert (pasta / "log.blockMesh").read_text("utf-8") == saida
 
 
+def test_o_solver_das_particulas_devolve_a_memoria_de_cada_campo(tmp_path):
+    """Só ele recebe o limite: um campo de mais de um megabyte é um bloco à parte, que volta ao Linux quando ele o desfaz."""
+    codigo = "import os; print(os.environ.get('MALLOC_MMAP_THRESHOLD_', 'nenhum'), os.environ['CASO'] != '')"
+    saidas = [processo.rodar(Imitada(), tmp_path, nome, "-c", codigo, parar=threading.Event()).split()
+              for nome in ("icoUncoupledKinematicParcelFoam", "simpleFoam")]
+    assert saidas == [["1048576", "True"], ["nenhum", "True"]]
+
+
 def test_a_falha_traz_o_codigo_e_o_fim_do_log(tmp_path):
     with pytest.raises(ErroExecucao) as erro:
         _rodar(tmp_path, "import sys\nfor i in range(40): print('linha', i, '\\n')\nsys.exit(3)")

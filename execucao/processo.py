@@ -11,6 +11,7 @@ from contextlib import contextmanager
 from pathlib import Path
 from threading import Event
 
+from core.cfd import escrita_areia
 from execucao.ambiente import Instalacao
 from execucao.arvore import Arvore
 from execucao.erros import ErroExecucao, Parado
@@ -18,6 +19,9 @@ from execucao.erros import ErroExecucao, Parado
 PASSO = 0.1                        # de quanto em quanto tempo se olha se é para parar [s]
 LINHAS_FINAIS = 12
 FALTA_DLL = 0xC0000135             # o Windows não achou uma DLL do executável: quase sempre, a do MS-MPI
+# o Linux só devolve a memória de um campo quando ele é um bloco à parte. O solver das partículas cria e desfaz vários campos por passo, e o
+# registro dos choques ocupa pedacinhos do lugar deles: com o limite que o sistema move sozinho, cada passo pede memória nova
+NA_MEMORIA = {escrita_areia.SOLVER: {"MALLOC_MMAP_THRESHOLD_": str(2 ** 20)}}
 JUNTOS = ("-fileHandler", "collated")      # os campos de todos os processos num arquivo só, e não um por processo
 
 
@@ -32,7 +36,7 @@ def aberto(instalacao: Instalacao, caso: Path, nome: str, *args: str, n: int = 1
     with (caso / f"log.{nome}").open("wb") as saida:
         try:
             arvore = Arvore([*instalacao.paralelo(n), str(instalacao.executavel(nome)), *args, *(("-parallel",) if n > 1 else ())],
-                            caso, instalacao.ambiente(caso, n), saida)
+                            caso, {**instalacao.ambiente(caso, n), **NA_MEMORIA.get(nome, {})}, saida)
         except OSError as erro:
             raise ErroExecucao("erro.cfd.nao_abre", utilitario=nome, motivo=str(erro)) from erro
         with arvore:

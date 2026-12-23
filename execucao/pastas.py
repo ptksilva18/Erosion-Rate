@@ -24,7 +24,7 @@ from functools import partial
 from pathlib import Path, PurePosixPath
 
 from core import disco
-from core.cfd import caso_disco, contorno, monitores
+from core.cfd import caso_disco, contorno, erosao_disco, monitores
 from core.cfd.caso_disco import ErroRegistro
 from execucao.erros import ErroExecucao
 
@@ -39,11 +39,13 @@ CAMPOS = "|".join((*contorno.CLASSES, "phi", "Phi", monitores.Y_MAIS, monitores.
 DA_ITERACAO = rf"[0-9]+/({CAMPOS}|{CONTADOR}/.+)"
 DA_MALHA = r"constant/polyMesh/(points|faces|owner|neighbour|boundary|sets/\w+|\w+ProcAddressing)"
 DOS_PROCESSOS = rf"processors?[0-9]+(_[0-9]+-[0-9]+)?/({DA_ITERACAO}|{DA_MALHA})"
+DA_EROSAO = (rf"{erosao_disco.PASTA}/(erosao\.json(\.new)?|choques[0-9]+\.npz|{re.escape(erosao_disco.MAPA)}"
+             rf"|{re.escape(erosao_disco.TRAJETORIAS)}(\.new)?)|{erosao_disco.PASTA_SOLVER}/.+")      # a segunda pasta é só do solver, e sai no fim
 DO_PROGRAMA = re.compile(
     rf"caso\.json(\.new)?|log\.[A-Za-z]+|system/(controlDict|fvSchemes|fvSolution|referenceBlocks|decomposeParDict)|{DA_MALHA}"
     r"|constant/(transportProperties|turbulenceProperties|decomposicao)|"
     rf"{monitores.PASTA}/({'|'.join((*monitores.LIDOS, monitores.Y_MAIS, monitores.TENSAO_PAREDE))})/[0-9]+/\w+\.dat"
-    rf"|{monitores.CONVERGIU}|{monitores.PARAR}|{DA_ITERACAO}|{DOS_PROCESSOS}")
+    rf"|{monitores.CONVERGIU}|{monitores.PARAR}|{DA_ITERACAO}|{DOS_PROCESSOS}|{DA_EROSAO}")
 
 
 # ---- onde -----------------------------------------------------------------------------------------------------------
@@ -52,7 +54,7 @@ def dos_casos(projeto: Path, escolhida: Path | None) -> Path:
     return (projeto.parent if escolhida is None else escolhida) / (projeto.stem + SUFIXO)
 
 
-def _so_ascii(nome: str) -> str:
+def so_ascii(nome: str) -> str:
     """O nome da análise como nome de pasta: letras sem acento, algarismos, «-» e «_»."""
     sem = unicodedata.normalize("NFKD", nome).encode("ascii", "ignore").decode("ascii")
     return re.sub(r"[^A-Za-z0-9-]+", "_", sem).strip("_")[:MAXIMO_NOME].rstrip("_")
@@ -65,12 +67,12 @@ def da_analise(casos: Path, nome: str, ident: str, gravada: Path | None) -> Path
     usuário o salva: se o programa caiu antes, e o nome da análise ou a língua mudou depois, só o identificador a encontra."""
     if gravada is not None and gravada.parent == casos:
         return gravada
-    final = _so_ascii(ident)[:8]
+    final = so_ascii(ident)[:8]
     if final and casos.is_dir():
         for pasta in sorted(casos.iterdir()):
             if (pasta.name == final or pasta.name.endswith("_" + final)) and pasta.is_dir() and do_programa(pasta):
                 return pasta
-    return casos / "_".join(parte for parte in (_so_ascii(nome), final) if parte)
+    return casos / "_".join(parte for parte in (so_ascii(nome), final) if parte)
 
 
 def para_gravar(pasta: Path, projeto: Path) -> str:
@@ -175,9 +177,13 @@ def abrir_copia(caso: Path) -> Path:
 
 
 def apagar_copia(caso: Path) -> None:
-    copia = ao_lado(caso, COPIA)
-    if copia.is_dir() and do_programa(copia):
-        _apagar(copia)
+    apagar_do_programa(ao_lado(caso, COPIA))
+
+
+def apagar_do_programa(pasta: Path) -> None:
+    """A pasta sai quando é do programa, com tudo o que há nela."""
+    if pasta.is_dir() and do_programa(pasta):
+        _apagar(pasta)
 
 
 # ---- o escoamento -------------------------------------------------------------------------------------------------------
@@ -202,8 +208,50 @@ def apagar_processos(pasta: Path) -> None:
 
 
 def apagar_escoamento(pasta: Path) -> None:
-    """Tudo o que uma corrida gravou sai; ficam a malha, os dicionários e os logs."""
-    _tirar([*dos_processos(pasta), *(pasta / str(i) for i in (0, *iteracoes(pasta))), pasta / monitores.PASTA])
+    """Tudo o que uma corrida gravou sai, e a erosão que saiu dela; ficam a malha, os dicionários e os logs."""
+    _tirar([*dos_processos(pasta), *(pasta / str(i) for i in (0, *iteracoes(pasta))), pasta / monitores.PASTA, *_da_erosao(pasta)])
+
+
+def _da_erosao(pasta: Path) -> list[Path]:
+    return [pasta / erosao_disco.PASTA, pasta / erosao_disco.PASTA_SOLVER]
+
+
+def apagar_erosao(pasta: Path) -> None:
+    """A erosão sai: as partículas andaram noutro escoamento, ou com outras entradas."""
+    _tirar(_da_erosao(pasta))
+
+
+# ---- a areia --------------------------------------------------------------------------------------------------------------------
+def abrir_solver_da_areia(caso: Path, iteracao: int) -> Path:
+    """A pasta em que as partículas correm, com a malha do caso e, no instante zero, os campos da iteração que o grão não muda; os outros são
+    os de core/cfd/fluido_do_grao.py. Os arquivos são os mesmos do caso, com outro nome (o solver só os lê); onde o disco não deixa, uma cópia."""
+    pasta = caso / erosao_disco.PASTA_SOLVER
+    _tirar([pasta])
+    for nome in ("system", "constant/polyMesh", "0"):
+        (pasta / nome).mkdir(parents=True)
+    for arquivo in caso_disco.ARQUIVOS_DA_MALHA:
+        _ligar(caso / arquivo, pasta / arquivo)
+    for nome in (contorno.NU_T, "phi"):
+        if (caso / str(iteracao) / nome).is_file():
+            _ligar(caso / str(iteracao) / nome, pasta / "0" / nome)
+    return pasta
+
+
+def _ligar(de: Path, para: Path) -> None:
+    try:
+        os.link(de, para)
+    except OSError:
+        shutil.copyfile(de, para)
+
+
+def fechar_solver_da_areia(caso: Path) -> None:
+    """Os logs do solver vão para junto dos outros do caso, e a pasta dele sai."""
+    pasta = caso / erosao_disco.PASTA_SOLVER
+    if pasta.is_dir():
+        for log in pasta.glob("log.*"):
+            with suppress(OSError):                             # um log aberto noutro programa não segura o resto
+                log.replace(caso / log.name)
+        _tirar([pasta])
 
 
 def apagar_contador(pasta: Path, iteracao: int) -> None:
