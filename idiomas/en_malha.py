@@ -28,6 +28,7 @@ TEXTOS: dict[str, str] = {
     "ui.cfd.malha.res.celulas": "Mesh cells",
     "ui.cfd.malha.res.h1": "Height of the first cell [mm]",
     "ui.cfd.malha.res.y_mais": "y⁺ at the centre of the first cell [-]",
+    "ui.cfd.malha.res.y_mais_estreito": "y⁺ of that cell at the narrowest place [-]",
     "ui.cfd.malha.res.sem_estimativa": "no estimate: the flow is not turbulent",
     "ui.cfd.malha.res.grao": "Height of the first cell, in grain diameters [-]",
     "ui.cfd.malha.res.camadas": "Layers near the wall",
@@ -139,6 +140,7 @@ TEXTOS: dict[str, str] = {
     "des.cfd.ramal": "branch side",
     "des.leg.cfd.h1": "Height of the first cell",
     "des.leg.cfd.y_mais": "y⁺ at the centre of the first cell",
+    "des.leg.cfd.y_mais_estreito": "y⁺ of that cell at the narrowest place",
     "des.leg.cfd.camadas": "Layers near the wall",
     "des.leg.cfd.espessura": "Thickness of the layers",
     "des.leg.cfd.volta": "Faces around the pipe",
@@ -179,8 +181,8 @@ TEXTOS: dict[str, str] = {
                                "first cell suits the wall law.",
     "aviso.cfd.malha_y_baixo": "The y⁺ of the first cell ({valor}) is below {minimo}: it lies before the logarithmic region, where "
                                "the wall law does not hold.",
-    "aviso.cfd.malha_y_alto": "The y⁺ of the first cell ({valor}) is above {teto}, where the logarithmic region ends in this pipe: "
-                              "the wall law does not hold there.",
+    "aviso.cfd.malha_y_alto": "The y⁺ of the first cell ({valor}) is above {teto}: at the narrowest place the logarithmic region "
+                              "ends before it, and the wall law does not hold.",
     "aviso.cfd.malha_grao_sem_y": "The first cell ({h} µm) and the grain ({d} µm) are of the same order of magnitude: the ratio is "
                                   "{razao}. The result may then be unphysical. Compare meshes with different heights.",
     "aviso.cfd.malha_grao": "The first cell ({h} µm) and the grain ({d} µm) are of the same order of magnitude: the ratio is "

@@ -12,7 +12,7 @@ from core.cfd.caso_malha import CasoMalha
 from core.dnv.avisos import ErroEntrada
 
 TOL = 1e-12
-AGUA = {"d": 0.1, "u": 5.0, "rho": 1000.0, "mu": 1.0e-3, "d_p": 250.0e-6}     # Re = 500 000
+AGUA = {"d": 0.1, "d_minimo": 0.1, "u": 5.0, "rho": 1000.0, "mu": 1.0e-3, "d_p": 250.0e-6}     # Re = 500 000
 
 
 def _mckeon(re):
@@ -61,6 +61,24 @@ def test_a_altura_que_da_o_y_mais_pedido():
     # a informada dá o y⁺ dela: a ida e a volta
     d = primeira_celula(y_mais=1.0, h1=c.h1, **AGUA)
     assert d.h1 == c.h1 and math.isclose(d.y_mais, 50.0, rel_tol=TOL)
+    assert not c.varia and c.y_mais_no_estreito == 50.0
+
+
+def test_o_y_mais_se_pede_no_tubo_mais_largo():
+    """De 100 para 50 mm, a mesma altura dá no estreito o y⁺ do atrito dele, com quatro vezes a velocidade e o dobro do Reynolds. O teto
+    é o do raio estreito: passa dele a altura cujo centro fica a mais de 0.12 raio da parede ali."""
+    dados = {**AGUA, "d_minimo": 0.05, "d_p": 1.0e-2}
+    c = primeira_celula(y_mais=50.0, h1=None, **dados)
+    assert c.varia and c.h1 == primeira_celula(y_mais=50.0, h1=None, **AGUA).h1
+    no_estreito = primeira_celula(y_mais=1.0, h1=c.h1, **{**dados, "d": 0.05, "u": 20.0})
+    assert no_estreito.re == 1.0e6 and math.isclose(c.y_mais_no_estreito, no_estreito.y_mais, rel_tol=TOL)
+    assert 180.0 < c.y_mais_no_estreito < 200.0
+    u_tau = 5.0 * math.sqrt(_mckeon(5.0e5) / 8.0)
+    assert math.isclose(c.y_mais_teto, 0.12 * 0.025 * u_tau * 1000.0 / 1.0e-3, rel_tol=TOL)
+    limite = 2.0 * 0.12 * 0.025                          # a altura cujo centro fica a 0.12 raio
+    for h1, avisa in ((limite * 0.999, False), (limite * 1.001, True)):
+        chaves = [a.chave for a in primeira_celula(y_mais=1.0, h1=h1, **dados).avisos]
+        assert ("aviso.cfd.malha_y_alto" in chaves) is avisa
 
 
 def _avisos(**mudancas):
@@ -88,7 +106,7 @@ def test_sem_turbulencia_a_altura_tem_de_ser_informada():
     assert erro.value.chave == "erro.cfd.malha_re_baixo" and erro.value.params["minimo"] == 4000.0
     c = primeira_celula(y_mais=50.0, h1=1.0e-4, **{**AGUA, "u": 0.0399})
     assert (c.h1, c.y_mais, c.atrito, c.u_tau, c.y_mais_teto) == (1.0e-4, None, None, None, None)
-    assert c.y_mais_de(1.0) is None and [a.chave for a in c.avisos] == ["aviso.cfd.malha_grao_sem_y"]
+    assert c.y_mais_de(1.0) is None and c.y_mais_no_estreito is None and [a.chave for a in c.avisos] == ["aviso.cfd.malha_grao_sem_y"]
 
 
 def test_o_aviso_do_grao():

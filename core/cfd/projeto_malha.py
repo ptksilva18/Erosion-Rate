@@ -1,9 +1,10 @@
 """O PROJETO DA MALHA: do domínio cortado (core/cfd/recorte.py) e das entradas (core/cfd/caso_malha.py) à malha estruturada
 (core/cfd/malha_bloco.py), com os tamanhos, o número de células e os avisos, sem rodar nada.
 
-O DIÂMETRO DE REFERÊNCIA é o menor da região do alvo, o do meio de um cordão de solda incluído: ali se escoa mais depressa, e é
-dele a altura da primeira célula, que fica a mesma na malha toda. As faces em volta do tubo são as que deixam o lado delas em
-`tamanho_alvo_d` diâmetros, no número múltiplo de 8 logo acima, o mesmo em todo o domínio.
+O DIÂMETRO DE REFERÊNCIA é o menor da região do alvo, o do meio de um cordão de solda incluído: é nele que os tamanhos do alvo se
+contam. As faces em volta do tubo são as que deixam o lado delas em `tamanho_alvo_d` diâmetros, no número múltiplo de 8 logo
+acima, o mesmo em todo o domínio. A ALTURA DA PRIMEIRA CÉLULA, a mesma na malha toda, sai do maior diâmetro do domínio, em que se
+escoa mais devagar (core/cfd/camada_limite.py diz por quê).
 
 AO LONGO do tubo: o alvo, com a margem dos dois lados, tem o tamanho dele; cada curva, cada cone e cada tê, o dos componentes; o
 resto, o do tubo (core/cfd/estacoes.py passa de um a outro sem salto). Num cone o tamanho conta-se na parede inclinada. Nenhuma
@@ -138,6 +139,12 @@ def _fixas(valores: Sequence[float], folga: float) -> list[float]:
     return [*saida, ordem[-1]]
 
 
+def _d_do_alvo(dom: Dominio) -> float:
+    """O diâmetro de referência (o docstring do módulo) [m]."""
+    no_alvo = [c.cordao.altura for c in dom.componentes if c.cordao is not None and c.s0 < dom.s1_alvo and c.s1 > dom.s0_alvo]
+    return min(min(seg.d0, seg.d1) for seg in dom.linha.recortar(dom.s0_alvo, dom.s1_alvo)) - 2.0 * max(no_alvo, default=0.0)
+
+
 def _secao(dom: Dominio, da_linha: Sequence[Perna], m: CasoMalha, celula: PrimeiraCelula) -> Secao:
     """A seção da malha, com as camadas no que cabe (o docstring do módulo)."""
     maximo = secao_malha.FRACAO_CAMADAS * min(perna.parede.menor_raio for perna in da_linha)
@@ -155,7 +162,7 @@ def _secao(dom: Dominio, da_linha: Sequence[Perna], m: CasoMalha, celula: Primei
     for f, zona in pontas:
         maximo = min(maximo, zona / (ALCANCE_QUINA * max(abs(x) for x in f)))
     n_volta = MULTIPLO * max(1, math.ceil(math.pi / (MULTIPLO * m.tamanho_alvo_d) - 1.0e-9))
-    secao = secao_malha.dimensionar(n_volta, celula.h1, m.crescimento, celula.d / 2.0, maximo, m.camadas)
+    secao = secao_malha.dimensionar(n_volta, celula.h1, m.crescimento, _d_do_alvo(dom) / 2.0, maximo, m.camadas)
     if secao is None:
         if m.camadas is not None:
             espessura = secao_malha.profundidades(celula.h1, m.crescimento, m.camadas)[-1]
@@ -204,12 +211,12 @@ def dimensionar(dom: Dominio, c: Comprimentos, m: CasoMalha, *, rho: float, mu: 
     fora = [k for k in dom.componentes if k.chave not in EM_BLOCOS]
     if fora:
         raise ErroEntrada("erro.cfd.malha_peca", componente=fora[0].chave)
-    no_alvo = [c.cordao.altura for c in dom.componentes if c.cordao is not None and c.s0 < dom.s1_alvo and c.s1 > dom.s0_alvo]
-    d_ref = min(min(seg.d0, seg.d1) for seg in dom.linha.recortar(dom.s0_alvo, dom.s1_alvo)) - 2.0 * max(no_alvo, default=0.0)
-    celula = camada_limite.primeira_celula(
-        y_mais=m.y_mais, h1=None if m.h1_um is None else m.h1_um * 1.0e-6, d=d_ref, u=c.u * (c.d / d_ref) ** 2, rho=rho,
-        mu=mu, d_p=d_p)
     da_linha = pernas(dom)
+    d_ref = _d_do_alvo(dom)
+    d_maximo = max(max(seg.d0, seg.d1) for seg in dom.linha.segmentos)
+    celula = camada_limite.primeira_celula(
+        y_mais=m.y_mais, h1=None if m.h1_um is None else m.h1_um * 1.0e-6, d=d_maximo,
+        d_minimo=2.0 * min(perna.parede.menor_raio for perna in da_linha), u=c.u * (c.d / d_maximo) ** 2, rho=rho, mu=mu, d_p=d_p)
     secao = _secao(dom, da_linha, m, celula)
     faixas, _encurtou = _faixas(dom, m, d_ref, celula.h1)
     no_cordao, das_soldas = _dos_cordoes(dom, faixas, m.crescimento)
@@ -244,7 +251,7 @@ def avisos(malha: Malha, m: CasoMalha, liso: bool) -> list[Aviso]:
     if face > ASPECTO_MAXIMO * malha.celula.h1:
         saida.append(Aviso("aviso.cfd.malha_aspecto_volta", {"face": face * 1.0e3, "razao": face / malha.celula.h1,
                                                              "maximo": ASPECTO_MAXIMO}))
-    if _faixas(malha.dominio, m, malha.celula.d, malha.celula.h1)[1]:
+    if _faixas(malha.dominio, m, _d_do_alvo(malha.dominio), malha.celula.h1)[1]:
         saida.append(Aviso("aviso.cfd.malha_aspecto", {"maior": ASPECTO_MAXIMO * malha.celula.h1 * 1.0e3,
                                                       "razao": ASPECTO_MAXIMO}))
     if not cabe_em_32_bits(malha.n_celulas):

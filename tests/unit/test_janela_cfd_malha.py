@@ -30,7 +30,7 @@ from gui.tipos.malha_cfd import CONF_INSTALACAO, CONF_PASTA
 from gui.widgets.formatacao import texto_motivo
 from gui.widgets.propriedades import LETRAS_NOME
 from idiomas import LINGUAS, Tradutor
-from tests.malha_casos import GROSSA
+from tests.malha_casos import GROSSA, caso
 from tests.solver_imitado import IMITADA, imitar
 from tests.unit.test_janela_analises import _abrir, _erosao, _exatos, _secao
 
@@ -110,6 +110,15 @@ def _gerada(j, qapp, tmp_path):
 
 
 # ---- as entradas --------------------------------------------------------------------------------------------------------------------
+def test_o_y_mais_dos_dois_lados_de_uma_reducao():
+    """A tabela dá o y⁺ pedido, o do tubo mais largo, e o do lugar mais estreito; num tubo de um diâmetro só, um."""
+    t = Tradutor("en")
+    linhas = dict(linhas_malha.prevista(caso("reducao"), t))
+    assert linhas[t("ui.cfd.malha.res.y_mais")] == 200.0
+    assert linhas[t("ui.cfd.malha.res.y_mais_estreito")] == caso("reducao").malha.celula.y_mais_no_estreito > 300.0
+    assert t("ui.cfd.malha.res.y_mais_estreito") not in dict(linhas_malha.prevista(caso("curva"), t))
+
+
 def test_a_pagina_da_malha(principal, qapp, solver):
     """O que a malha vai ter, na tabela, com as entradas da página; e cada marca «informado» troca uma escolha do programa."""
     j, t = principal, principal.t

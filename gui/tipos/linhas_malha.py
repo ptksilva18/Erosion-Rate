@@ -48,6 +48,7 @@ def prevista(res: ResultadoCFD, t: Tradutor) -> Linhas:
     return [(t("ui.cfd.malha.res.celulas"), str(malha.n_celulas)),
             (t("ui.cfd.malha.res.h1"), c.h1 * 1.0e3),
             (t("ui.cfd.malha.res.y_mais"), t("ui.cfd.malha.res.sem_estimativa") if c.y_mais is None else c.y_mais),
+            *([(t("ui.cfd.malha.res.y_mais_estreito"), c.y_mais_no_estreito)] if c.varia and c.y_mais is not None else []),
             (t("ui.cfd.malha.res.grao"), c.razao_grao),
             (t("ui.cfd.malha.res.camadas"), str(s.n_camadas)),
             (t("ui.cfd.malha.res.espessura"), s.espessura * 1.0e3),
@@ -64,7 +65,7 @@ def prevista(res: ResultadoCFD, t: Tradutor) -> Linhas:
 def nomes_da_prevista(t: Tradutor) -> list[str]:
     """Os nomes que `prevista` pode ter: dão a largura da tabela da janela."""
     return [t("ui.cfd.malha.res." + c) for c in (
-        "celulas", "h1", "y_mais", "grao", "camadas", "espessura", "volta", "ao_longo", "cega", "faces_alvo",
+        "celulas", "h1", "y_mais", "y_mais_estreito", "grao", "camadas", "espessura", "volta", "ao_longo", "cega", "faces_alvo",
         "lado_ao_longo", "lado_em_volta", "memoria_gerar", "memoria_resolver")]
 
 

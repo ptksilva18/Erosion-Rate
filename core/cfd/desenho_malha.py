@@ -81,6 +81,8 @@ def legenda(des: Desenho, malha: Malha) -> None:
     des.anotar("des.leg.cfd.h1", c.h1 * 1.0e3, "mm", "malha")
     if c.y_mais is not None:
         des.anotar("des.leg.cfd.y_mais", c.y_mais, "", "malha")
+        if c.varia:
+            des.anotar("des.leg.cfd.y_mais_estreito", c.y_mais_no_estreito, "", "malha")
     des.anotar("des.leg.cfd.camadas", s.n_camadas, "", "malha")
     des.anotar("des.leg.cfd.espessura", s.espessura * 1.0e3, "mm", "malha")
     des.anotar("des.leg.cfd.volta", s.n_volta, "", "malha")

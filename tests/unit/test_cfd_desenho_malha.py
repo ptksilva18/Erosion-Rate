@@ -114,6 +114,10 @@ def test_a_secao_mostra_cada_lado_uma_vez(nome):
     legenda = {x.chave: x.valor for x in des.legenda}
     assert legenda["des.leg.cfd.celulas"] == malha.n_celulas and legenda["des.leg.cfd.volta"] == volta
     assert legenda["des.leg.cfd.h1"] == malha.celula.h1 * 1e3 and legenda["des.leg.cfd.ao_longo"] == malha.n_ao_longo
+    # onde o diâmetro muda, o y⁺ do lugar mais estreito também
+    varia = malha.celula.d_minimo < malha.celula.d
+    assert legenda["des.leg.cfd.y_mais"] == malha.celula.y_mais
+    assert legenda.get("des.leg.cfd.y_mais_estreito") == (malha.celula.y_mais_no_estreito if varia else None)
 
 
 @pytest.mark.parametrize("nome, chave", [("curva", "des.cfd.extradorso"), ("te", "des.cfd.ramal"), ("te_45", "des.cfd.ramal"),

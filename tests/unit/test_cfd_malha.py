@@ -53,21 +53,21 @@ def test_a_razao_entre_celulas_vizinhas(nome):
     """Ao longo de cada linha da malha a razão entre um lado e o seguinte é no máximo o crescimento pedido (1.2), onde a parede é
     lisa. No começo de uma curva o lado do intradorso encolhe de uma vez para (R − D/2)/R do da linha de centro; junto de uma quina
     da parede (o pé do cordão, a ponta do cone, o canto da boca do tê) a linha anda para o lado. A razão local ali passa do
-    pedido: medida até 1.9, e 2.6 numa perna cega de 0.2 D."""
+    pedido: medida até 1.91, e 2.6 numa perna cega de 0.2 D."""
     res = caso(nome)
     razao = malha_util.maior_razao(res.malha)
     raios = [s.peca.raio(0.0) / res.caso.d for s in res.dominio.linha.segmentos]
     print(nome, razao, min(raios))
     if nome in ("tubo_reto", "riser", "solda_5"):
         assert razao <= 1.2 + 1e-9
-    limite = {"te_curto": 2.7}.get(nome, 1.9)
+    limite = {"te_curto": 2.7}.get(nome, 1.91)
     assert razao <= max(limite, 1.2 * min(raios) / (min(raios) - 0.5) if math.isfinite(min(raios)) else 0.0)
 
 
 # a Tabela 5 do manual técnico: as entradas iniciais, num tubo de 0.0978 m
 @pytest.mark.parametrize("componente, caso_, cfd, esperada", [
     ("tubo_reto", {}, {}, 1.20), ("curva", {"r": 5.0}, {}, 1.20), ("curva", {"r": 1.5}, {}, 1.51), ("curva", {"r": 0.8}, {}, 2.72),
-    ("reducao", {"alfa_reducao": 30.0}, {}, 1.47), ("reducao", {"alfa_reducao": 60.0}, {}, 1.81),
+    ("reducao", {"alfa_reducao": 30.0}, {}, 1.37), ("reducao", {"alfa_reducao": 60.0}, {}, 1.81),
     ("solda_face", {"h_solda": 0.003, "alfa_solda": 60.0}, {}, 1.67), ("te_cego", {}, {"perna_cega_d": 1.0}, 1.20),
     ("te_cego", {}, {"perna_cega_d": 0.2}, 2.18)])
 def test_a_razao_com_as_entradas_iniciais(componente, caso_, cfd, esperada):
@@ -184,13 +184,22 @@ def test_os_tres_tubos_do_te_se_encontram(nome):
 
 
 # ---- os tamanhos ---------------------------------------------------------------------------------------------------------------
-def test_o_diametro_da_estimativa_e_o_mais_estreito_do_alvo():
-    """Numa redução é D2, com a velocidade dele; numa solda, o do meio do cordão."""
-    c = caso("reducao").malha.celula
-    assert c.d == GAS.d2 and math.isclose(c.u, 29.3 * (GAS.d / GAS.d2) ** 2, rel_tol=1e-12)
-    c = caso("solda_face").malha.celula
-    assert math.isclose(c.d, GAS.d - 0.006, rel_tol=1e-15) and math.isclose(c.u, 29.3 * (GAS.d / c.d) ** 2, rel_tol=1e-12)
-    assert caso("curva").malha.celula.d == GAS.d and caso("curva").malha.celula.u == pytest.approx(29.3, rel=1e-14)
+def test_o_diametro_da_estimativa_e_o_mais_largo_do_dominio():
+    """O y⁺ pedido vale onde se escoa mais devagar: numa redução é D1, e não D2; numa solda é o tubo, e não o meio do cordão. O outro
+    lado, o mais estreito, dá o teto e o y⁺ que a tela mostra."""
+    for nome, d_minimo in (("reducao", GAS.d2), ("solda_face", GAS.d - 0.006), ("curva", GAS.d), ("te", GAS.d)):
+        c = caso(nome).malha.celula
+        assert c.d == GAS.d and c.u == pytest.approx(29.3, rel=1e-14) and c.y_mais == 200.0, nome
+        assert math.isclose(c.d_minimo, d_minimo, rel_tol=1e-15) and c.varia is (d_minimo != GAS.d), nome
+
+
+def test_a_malha_de_uma_reducao_deixa_o_tubo_de_antes_na_regiao_da_lei_de_parede():
+    """De 4 para 2 polegadas, com o y⁺ inicial: 50 no tubo de antes e perto de 190 no de depois, os dois dentro da região logarítmica.
+    A redução depois do alvo também conta."""
+    malha = isolado("reducao", CasoMalha(tamanho_alvo_d=0.1), caso={"d2": GAS.d / 2.0}).malha
+    assert malha.celula.y_mais == 50.0 and 180.0 < malha.celula.y_mais_no_estreito < 200.0
+    celula = caso("te_reducao").malha.celula
+    assert celula.d == GAS.d and math.isclose(celula.d_minimo, GAS.d2, rel_tol=1e-15)
 
 
 @pytest.mark.parametrize("lado, n", [(0.033, 96), (0.1, 32), (0.05, 64), (0.049, 72), (0.35, 16)])

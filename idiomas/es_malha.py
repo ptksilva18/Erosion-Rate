@@ -28,6 +28,7 @@ TEXTOS: dict[str, str] = {
     "ui.cfd.malha.res.celulas": "Celdas de la malla",
     "ui.cfd.malha.res.h1": "Altura de la primera celda [mm]",
     "ui.cfd.malha.res.y_mais": "y⁺ en el centro de la primera celda [-]",
+    "ui.cfd.malha.res.y_mais_estreito": "y⁺ de ella en el lugar más estrecho [-]",
     "ui.cfd.malha.res.sem_estimativa": "sin estimación: el flujo no es turbulento",
     "ui.cfd.malha.res.grao": "Altura de la primera celda, en diámetros del grano [-]",
     "ui.cfd.malha.res.camadas": "Capas junto a la pared",
@@ -139,6 +140,7 @@ TEXTOS: dict[str, str] = {
     "des.cfd.ramal": "lado del ramal",
     "des.leg.cfd.h1": "Altura de la primera celda",
     "des.leg.cfd.y_mais": "y⁺ en el centro de la primera celda",
+    "des.leg.cfd.y_mais_estreito": "y⁺ de ella en el lugar más estrecho",
     "des.leg.cfd.camadas": "Capas junto a la pared",
     "des.leg.cfd.espessura": "Espesor de las capas",
     "des.leg.cfd.volta": "Caras alrededor del tubo",
@@ -178,8 +180,8 @@ TEXTOS: dict[str, str] = {
                                "ninguna primera celda sirve para la ley de pared.",
     "aviso.cfd.malha_y_baixo": "El y⁺ de la primera celda ({valor}) es menor que {minimo}: queda antes de la región logarítmica, "
                                "donde la ley de pared no vale.",
-    "aviso.cfd.malha_y_alto": "El y⁺ de la primera celda ({valor}) pasa de {teto}, donde la región logarítmica acaba en este tubo: "
-                              "la ley de pared no vale allí.",
+    "aviso.cfd.malha_y_alto": "El y⁺ de la primera celda ({valor}) pasa de {teto}: en el lugar más estrecho la región logarítmica "
+                              "acaba antes de ella, y la ley de pared no vale.",
     "aviso.cfd.malha_grao_sem_y": "La primera celda ({h} µm) y el grano ({d} µm) son del mismo orden de magnitud: la razón es "
                                   "{razao}. Con eso el resultado puede no ser físico. Compare mallas con alturas diferentes.",
     "aviso.cfd.malha_grao": "La primera celda ({h} µm) y el grano ({d} µm) son del mismo orden de magnitud: la razón es {razao}. "

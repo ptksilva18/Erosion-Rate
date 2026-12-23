@@ -27,6 +27,7 @@ TEXTOS: dict[str, str] = {
     "ui.cfd.malha.res.celulas": "Células da malha",
     "ui.cfd.malha.res.h1": "Altura da primeira célula [mm]",
     "ui.cfd.malha.res.y_mais": "y⁺ no centro da primeira célula [-]",
+    "ui.cfd.malha.res.y_mais_estreito": "y⁺ dela no lugar mais estreito [-]",
     "ui.cfd.malha.res.sem_estimativa": "sem estimativa: o escoamento não é turbulento",
     "ui.cfd.malha.res.grao": "Altura da primeira célula, em diâmetros do grão [-]",
     "ui.cfd.malha.res.camadas": "Camadas junto à parede",
@@ -138,6 +139,7 @@ TEXTOS: dict[str, str] = {
     "des.cfd.ramal": "lado do ramal",
     "des.leg.cfd.h1": "Altura da primeira célula",
     "des.leg.cfd.y_mais": "y⁺ no centro da primeira célula",
+    "des.leg.cfd.y_mais_estreito": "y⁺ dela no lugar mais estreito",
     "des.leg.cfd.camadas": "Camadas junto à parede",
     "des.leg.cfd.espessura": "Espessura das camadas",
     "des.leg.cfd.volta": "Faces em volta do tubo",
@@ -177,8 +179,8 @@ TEXTOS: dict[str, str] = {
                                "nenhuma primeira célula serve à lei de parede.",
     "aviso.cfd.malha_y_baixo": "O y⁺ da primeira célula ({valor}) é menor que {minimo}: ela fica antes da região logarítmica, "
                                "onde a lei de parede não vale.",
-    "aviso.cfd.malha_y_alto": "O y⁺ da primeira célula ({valor}) passa de {teto}, onde a região logarítmica acaba neste tubo: a "
-                              "lei de parede não vale ali.",
+    "aviso.cfd.malha_y_alto": "O y⁺ da primeira célula ({valor}) passa de {teto}: no lugar mais estreito a região logarítmica acaba "
+                              "antes dela, e a lei de parede não vale.",
     "aviso.cfd.malha_grao_sem_y": "A primeira célula ({h} µm) e o grão ({d} µm) são da mesma ordem de grandeza: a razão é {razao}. "
                                   "Com isso o resultado pode não ser físico. Compare malhas com alturas diferentes.",
     "aviso.cfd.malha_grao": "A primeira célula ({h} µm) e o grão ({d} µm) são da mesma ordem de grandeza: a razão é {razao}. Com "
