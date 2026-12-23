@@ -13,7 +13,7 @@ import pytest
 
 import idiomas
 from core.cfd import alvo as cfd_alvo
-from core.cfd import linha_centro
+from core.cfd import cena_campos, desenho_campos, linha_centro
 from core.cfd.tracado import SENTIDOS
 from core.dnv import (
     agentes,
@@ -29,8 +29,8 @@ from core.dnv.executor import calcular
 from core.dnv.limites import TABELA_4_1
 from core.geometria import riser as riser_geo
 from core.geometria import secao_flexivel
-from execucao.gerar_malha import PASSOS
-from gui.desenhos.vista_modelo import DESENHOS_CFD, DESENHOS_RISER, DESENHOS_ROTA
+from execucao import gerar_malha, simular
+from gui.desenhos.vista_modelo import DESENHOS_CFD, DESENHOS_RISER, DESENHOS_ROTA, DO_CAMPO
 from gui.dialogs.erosao import DIGITADOS, DO_ENSAIO
 from gui.graficos.painel import TIPOS as TIPOS_GRAFICO
 from gui.tipos import linhas_malha
@@ -93,7 +93,11 @@ def _dinamicas() -> set[str]:
     chaves |= {f"ui.cfd.parede.{p}" for p in cfd_alvo.PAREDES.values()} | {f"ui.cfd.sentido.{s}" for s in SENTIDOS}
     chaves |= {f"ui.cfd.peca.{p}" for p in linha_centro.TIPOS} | {f"ui.des.cfd.{d}" for d in DESENHOS_CFD}
     # a malha do CFD: os passos da geração e o nome de cada medida dela
-    chaves |= {f"ui.cfd.passo.{p}" for p in PASSOS} | set(linhas_malha.nomes_da_prevista(lambda chave: chave))
+    chaves |= {f"ui.cfd.passo.{p}" for p in (*gerar_malha.PASSOS, *simular.PASSOS)} | set(linhas_malha.nomes_da_prevista(lambda chave: chave))
+    # o escoamento do CFD: o título de cada desenho e os extremos de cada campo
+    chaves |= {f"ui.des.titulo_cfd.{d}" for d in DO_CAMPO}
+    chaves |= {chave + fim for chave, _unidade in (*desenho_campos.NOMES.values(), *cena_campos.NOMES.values())
+               for fim in ("_minima", "_maxima")}
     for res in _resultados_de_todos():
         chaves |= {f"inter.{nome}" for nome in res.intermediarios}
     return chaves
@@ -120,10 +124,10 @@ def test_chave_repetida_entre_modulos_e_recusada():
         idiomas.juntar_tabelas({"ui.x": "1", "ui.y": "2"}, {"ui.x": "3"})
 
 
-@pytest.mark.parametrize("modulo", [idiomas.pt_analises, idiomas.pt_cfd, idiomas.pt_malha],
-                         ids=["analises", "cfd", "malha"])
+@pytest.mark.parametrize("modulo", [idiomas.pt_analises, idiomas.pt_cfd, idiomas.pt_malha, idiomas.pt_escoamento],
+                         ids=["analises", "cfd", "malha", "escoamento"])
 def test_toda_chave_das_analises_e_usada(modulo):
-    """Nenhum texto sobrando em idiomas/<língua>_analises.py, _cfd.py e _malha.py: toda chave deles está no código ou nas
+    """Nenhum texto sobrando em idiomas/<língua>_analises.py, _cfd.py, _malha.py e _escoamento.py: toda chave deles está no código ou nas
     tabelas do domínio (uma chave sem uso é um texto que ninguém confere)."""
     usadas = set(_literais()) | _dinamicas()
     sobrando = sorted(set(modulo.TEXTOS) - usadas)

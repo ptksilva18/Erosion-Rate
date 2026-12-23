@@ -16,12 +16,14 @@ import math
 from collections.abc import Callable
 from typing import Any
 
+import numpy as np
 from PyQt6.QtCore import QLineF, QPointF, QRectF, Qt
-from PyQt6.QtGui import QBrush, QColor, QPainterPath, QPainterPathStroker, QPen, QPolygonF, QTransform
+from PyQt6.QtGui import QBrush, QColor, QPainter, QPainterPath, QPainterPathStroker, QPaintEngine, QPen, QPolygonF, QTransform
 from PyQt6.QtWidgets import (
     QApplication,
     QGraphicsItem,
     QGraphicsLineItem,
+    QGraphicsPathItem,
     QGraphicsPolygonItem,
     QGraphicsScene,
     QGraphicsSceneMouseEvent,
@@ -34,8 +36,10 @@ from core.geometria.primitivas import (
     Cota,
     CotaAngulo,
     Desenho,
+    EscalaCores,
     Junta,
     Linha,
+    Mapa,
     Marca,
     Peca,
     Poligono,
@@ -44,6 +48,7 @@ from core.geometria.primitivas import (
     Tracado,
     Tubo,
 )
+from gui.desenhos import cores_campo
 from idiomas import Tradutor
 
 MM_POR_M = 1000.0
@@ -67,7 +72,9 @@ COR_ROTULO = "#1f2933"
 LARGURA_TUBO = 5.0      # px: o trecho da rota, grosso para a cor se ver
 FRACAO_SETA = 0.02     # o tamanho da ponta de seta e da marca, em fração da diagonal do desenho
 COR_CHAMADA = "#7b8794"  # a linha de chamada de um texto arrastado até o seu ponto
+LARGURA_EMENDA = 0.4     # px: o traço que fecha as emendas de um mapa de cores no SVG e no PDF
 FOLGA_TEXTO_PX = 5.0     # o afastamento do texto que se arrasta ao seu ponto, em pixels da tela
+FOLGA_NUMEROS_PX = 8.0   # entre dois números vizinhos da faixa de cores
 AoMover = Callable[[str, str, Any], None]  # (o tipo: "rotulo" ou "cota", o ident, o novo lugar)
 AoClicar = Callable[[str], None]            # (o ident do texto clicado)
 
@@ -119,8 +126,11 @@ def extensao(desenho: Desenho) -> float:
 
 
 def _pontos(peca: Peca) -> list[tuple[float, float]]:
-    if isinstance(peca, (Linha, Seta, Cota, Tubo)):
+    if isinstance(peca, (Linha, Seta, Cota, Tubo, EscalaCores)):
         return [peca.a, peca.b]
+    if isinstance(peca, Mapa):
+        cantos = peca.quadrilateros.reshape(-1, 2)
+        return [tuple(cantos.min(axis=0).tolist()), tuple(cantos.max(axis=0).tolist())]
     if isinstance(peca, (Junta, Rotulo)):
         return [peca.ponto]
     if isinstance(peca, (Arco, Circulo)):
@@ -146,11 +156,20 @@ def _ponta(cena: QGraphicsScene, de: QPointF, para: QPointF, tamanho: float, cor
     cena.addPolygon(QPolygonF([para, p1, p2]), _caneta_cor(cor), QBrush(QColor(cor)))
 
 
-def _texto(cena: QGraphicsScene, texto: str, onde: QPointF, cor: str) -> QGraphicsSimpleTextItem:
-    item = cena.addSimpleText(texto)
+class NumeroDaFaixa(QGraphicsSimpleTextItem):
+    """Um número da faixa de cores: só aparece quando há lugar para ele (acertar_numeros)."""
+
+
+def _por_texto(cena: QGraphicsScene, item: QGraphicsSimpleTextItem, onde: QPointF, cor: str) -> None:
     item.setBrush(QBrush(QColor(cor)))
     item.setFlag(QGraphicsItem.GraphicsItemFlag.ItemIgnoresTransformations, True)
     item.setPos(onde)
+    cena.addItem(item)
+
+
+def _texto(cena: QGraphicsScene, texto: str, onde: QPointF, cor: str) -> QGraphicsSimpleTextItem:
+    item = QGraphicsSimpleTextItem(texto)
+    _por_texto(cena, item, onde, cor)
     return item
 
 
@@ -220,6 +239,10 @@ def desenhar(cena: QGraphicsScene, desenho: Desenho, t: Tradutor, cores: dict[in
             for linha in peca.linhas:
                 caminho.addPolygon(QPolygonF([ponto(p) for p in linha]))
             cena.addPath(caminho, caneta(peca.estilo))
+        elif isinstance(peca, Mapa):
+            _mapa(cena, peca)
+        elif isinstance(peca, EscalaCores):
+            _escala_cores(cena, peca, t)
         elif isinstance(peca, Seta):
             a, b = ponto(peca.a), ponto(peca.b)
             cena.addLine(QLineF(a, b), _caneta_cor(COR_SETA, 2.0))
@@ -238,6 +261,68 @@ def desenhar(cena: QGraphicsScene, desenho: Desenho, t: Tradutor, cores: dict[in
         elif isinstance(peca, CotaAngulo):
             textos.append(_cota_angulo(cena, peca, tamanho, t))
     return textos
+
+
+class CorDoMapa(QGraphicsPathItem):
+    """As células de uma cor. Na tela e no PNG elas se pintam sem suavizar as bordas: cada pixel é de uma célula só, e a emenda de
+    duas não deixa ver o fundo. No SVG e no PDF quem suaviza é o programa que os abre, e um traço fino da mesma cor fecha a emenda."""
+
+    def paint(self, pintor: QPainter, opcao: Any, widget: Any = None) -> None:
+        motor = pintor.paintEngine()
+        if motor is not None and motor.type() == QPaintEngine.Type.Raster:
+            pintor.setRenderHint(QPainter.RenderHint.Antialiasing, False)
+            pintor.fillPath(self.path(), self.brush())
+            return
+        pintor.setPen(_caneta_cor(self.brush().color().name(), LARGURA_EMENDA))
+        pintor.setBrush(self.brush())
+        pintor.drawPath(self.path())
+
+
+def _mapa(cena: QGraphicsScene, mapa: Mapa) -> None:
+    cantos = mapa.quadrilateros * (MM_POR_M, -MM_POR_M)
+    niveis = cores_campo.niveis(mapa.valores, mapa.minimo, mapa.maximo)
+    for nivel in np.unique(niveis).tolist():
+        caminho = QPainterPath()
+        for a, b, c, d in cantos[niveis == nivel].tolist():
+            caminho.moveTo(*a)
+            for p in (b, c, d):
+                caminho.lineTo(*p)
+            caminho.closeSubpath()
+        item = CorDoMapa(caminho)
+        item.setPen(QPen(Qt.PenStyle.NoPen))
+        item.setBrush(QBrush(cores_campo.cor(nivel)))
+        cena.addItem(item)
+
+
+def _escala_cores(cena: QGraphicsScene, e: EscalaCores, t: Tradutor) -> None:
+    """A faixa de cores, com os números embaixo e a grandeza em cima."""
+    a, b = ponto(e.a), ponto(e.b)
+    caixa = QRectF(a.x(), a.y(), b.x() - a.x(), e.espessura * MM_POR_M)
+    cena.addRect(caixa, _caneta_cor(COR_ROTULO), QBrush(cores_campo.faixa(caixa)))
+    for fracao, valor in cores_campo.marcas(e.minimo, e.maximo):
+        x = caixa.left() + fracao * caixa.width()
+        cena.addLine(QLineF(x, caixa.bottom(), x, caixa.bottom() + caixa.height() / 4.0), _caneta_cor(COR_ROTULO))
+        item = NumeroDaFaixa(t.numero(valor) if isinstance(t, Tradutor) else repr(valor))
+        _por_texto(cena, item, QPointF(x, caixa.bottom()), COR_ROTULO)
+        item.setTransform(QTransform.fromTranslate(-item.boundingRect().width() / 2.0, FOLGA_TEXTO_PX))
+        _dica_exata(item, repr(valor))
+    nome = _texto(cena, f"{t(e.chave)} [{e.unidade}]" if e.unidade else t(e.chave), QPointF(caixa.center().x(), caixa.top()), COR_ROTULO)
+    nome.setTransform(QTransform.fromTranslate(-nome.boundingRect().width() / 2.0, -nome.boundingRect().height() - FOLGA_TEXTO_PX))
+
+
+def acertar_numeros(cena: QGraphicsScene, k: float) -> None:
+    """Deixa à vista só os números da faixa de cores que cabem lado a lado com `k` px por unidade da cena: todos, um sim e um não,
+    ou os dois extremos. O tamanho do texto não muda com a escala, e o espaço entre eles, sim."""
+    numeros = sorted((i for i in cena.items() if isinstance(i, NumeroDaFaixa)), key=lambda i: i.x())
+    ultimo = len(numeros) - 1
+
+    def cabem(passo: int) -> bool:
+        mostrados = numeros[::passo]
+        return all((b.x() - a.x()) * k >= (a.boundingRect().width() + b.boundingRect().width()) / 2.0 + FOLGA_NUMEROS_PX
+                   for a, b in zip(mostrados, mostrados[1:]))
+    passo = next((p for p in range(1, ultimo) if ultimo % p == 0 and cabem(p)), max(ultimo, 1))
+    for i, numero in enumerate(numeros):
+        numero.setVisible(i % passo == 0)
 
 
 def _cota(cena: QGraphicsScene, cota: Cota, tamanho: float, t: Tradutor) -> str:

@@ -16,7 +16,7 @@ from pathlib import Path
 from PyQt6.QtWidgets import QCheckBox, QFileDialog, QGroupBox, QHBoxLayout, QPushButton, QVBoxLayout, QWidget
 
 from core.dnv.avisos import ErroEntrada
-from execucao import ambiente
+from execucao import ambiente, prova
 from execucao.ambiente import Instalacao
 from gui.widgets.accessible_window import JanelaAcessivel, campo_escolha, rotulo_longo
 from gui.widgets.formatacao import texto_motivo
@@ -84,7 +84,7 @@ class JanelaAmbienteCFD(JanelaAcessivel):
         t = self.t
         moldura = QGroupBox(t("ui.cfd.amb.grupo.teste"))
         coluna = QVBoxLayout(moldura)
-        coluna.addWidget(rotulo_longo(t("ui.cfd.amb.nota_teste")))
+        coluna.addWidget(rotulo_longo(t("ui.cfd.amb.nota_teste", iteracoes=prova.ITERACOES)))
         self.botao_testar = QPushButton(t("ui.cfd.amb.testar"))
         self.botao_parar = QPushButton(t("ui.cfd.gerar.parar"))
         coluna.addLayout(self._botoes(self.botao_testar, self.botao_parar))

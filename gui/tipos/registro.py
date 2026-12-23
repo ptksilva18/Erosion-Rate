@@ -27,7 +27,7 @@ class Definicao:
     """`chave_tipo` e `chave_acao`: os textos da árvore e do menu; `entradas(objeto, t)`: as entradas já validadas, no
     Properties; `resultado(resultado, t)`: o resultado no Properties; `secoes(resultado, t)`: a aba Results;
     `aceita_base(caso)`: se uma análise de erosão serve de base (None: o tipo não tem base); `tipos_base`: os outros tipos
-    de análise que também servem; `desenho_proprio`: o Model mostra o desenho desta análise, e não o do componente da
+    de análise que também servem; `desenho_proprio`: o Model e o Charts mostram os desta análise, e não o componente da
     base; `entradas_da_base(objeto, base, t)`: as entradas que só valem com certas bases; `tem_grafico`: o tipo tem gráfico
     próprio na aba Charts (gui/graficos/painel.py); `cabecalhos`: os da tabela da aba Results."""
 
@@ -62,5 +62,5 @@ DEFINICOES: dict[str, Definicao] = {d.tipo: d for d in (
               linhas_cfd.entradas, linhas_cfd.resumo, linhas_cfd.secoes,
               aceita_base=lambda caso: caso.componente not in cfd_dominio.SEM_BASE,
               tipos_base=(an.TIPO_ROTA, an.TIPO_RISER), desenho_proprio=True,
-              entradas_da_base=linhas_cfd.entradas_da_base, tem_grafico=False),
+              entradas_da_base=linhas_cfd.entradas_da_base),
 )}

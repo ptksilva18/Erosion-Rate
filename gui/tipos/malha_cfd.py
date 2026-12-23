@@ -1,7 +1,8 @@
 """A MALHA DO CFD na janela principal: a instalação do solver e a pasta dos casos escolhidas nesta máquina, em que pé está a malha
 de cada análise no disco, e a geração dela em segundo plano (gui/servico_cfd.py), com o passo na barra de estado.
 
-Uma classe de mistura de gui/main.py (MainWindow): usa os métodos dela (as análises, o cálculo que vale, salvar, o Messages).
+Uma classe de mistura de gui/main.py (MainWindow): usa os métodos dela (as análises, o cálculo que vale, salvar, o Messages). O
+escoamento, que usa o mesmo serviço, a mesma instalação e a mesma pasta, está em gui/tipos/escoamento_cfd.py.
 Nada aqui é de uma máquina só: a instalação e a pasta dos casos ficam nas configurações do usuário, e não no projeto. No projeto
 fica só a pasta em que a malha de cada análise foi gravada (core/analises.Analise.pasta).
 """
@@ -13,20 +14,20 @@ from typing import Any
 
 from PyQt6.QtCore import Qt
 from PyQt6.QtGui import QAction, QGuiApplication
-from PyQt6.QtWidgets import QLabel, QMessageBox, QPushButton, QWidget
+from PyQt6.QtWidgets import QLabel, QMessageBox, QProgressDialog, QPushButton, QWidget
 
 from core import analises as an
 from core.analises import Analise
 from core.cfd.dominio import ResultadoCFD
 from core.dnv.avisos import ErroEntrada
-from execucao import ambiente, estado, gerar_malha, pastas, prova
+from execucao import ambiente, estado, gerar_malha, pastas, prova, simular
 from execucao.ambiente import Instalacao
 from execucao.erros import ErroExecucao
 from execucao.estado import EstadoMalha
 from gui.dialogs.ambiente_cfd import JanelaAmbienteCFD
 from gui.dialogs.cfd import JanelaCFD
 from gui.dialogs.cfd_malha import SituacaoGeracao
-from gui.servico_cfd import MALHA, PROVA, ServicoCFD, Trabalho
+from gui.servico_cfd import ESCOAMENTO, MALHA, MEDIDA, PROVA, ServicoCFD, Trabalho
 from gui.tipos import linhas_malha
 from gui.widgets import textos as tx
 from gui.widgets.formatacao import motivo_guardado, texto_motivo
@@ -55,6 +56,7 @@ class MalhaCFD:
         for peca in (self.texto_trabalho, self.botao_parar_trabalho):
             self.statusBar().addPermanentWidget(peca)
             peca.hide()
+        self._criar_escoamento_cfd()
 
     def _criar_acao_ambiente(self) -> None:
         self.acao_ambiente_cfd: QAction = self._acao(lambda: self.abrir_ambiente_cfd())
@@ -109,7 +111,7 @@ class MalhaCFD:
         self._atualizar_janela_cfd()
 
     def testar_instalacao(self, instalacao: Instalacao) -> None:
-        """A malha pequena da prova (execucao/prova.py), de ponta a ponta."""
+        """A malha pequena da prova e o escoamento nela (execucao/prova.py)."""
         nome = tx.chave("ui.cfd.amb.prova", versao=instalacao.nome)
         self._comecar(Trabalho(PROVA, nome=nome), lambda passo, parar: prova.provar(instalacao, passo, parar))
 
@@ -158,10 +160,11 @@ class MalhaCFD:
         janela.parar_fn = self.servico_cfd.parar
         janela.ambiente_fn = lambda: self.abrir_ambiente_cfd(janela)
         janela.abrir_url = self.abrir_url
+        self._ligar_escoamento(janela)
 
     def _atualizar_janela_cfd(self) -> None:
         if isinstance(self.dialogo_aberto, JanelaCFD):
-            self.dialogo_aberto.atualizar_geracao()
+            self.dialogo_aberto.atualizar_paginas()
 
     def _situacao_da_geracao(self, ident: str | None) -> SituacaoGeracao:
         t = self.t
@@ -213,6 +216,8 @@ class MalhaCFD:
             self._registrar_falha(analise.id, nome, erro)
             return False
         destino = self._destino(analise)
+        if not self._pode_apagar_escoamento(analise, calculo.resultado, destino):
+            return False
         if instalacao.versao != ambiente.VERSAO_PROVADA:
             self.mensagens.registrar(tx.chave("ui.log.cfd.outra_versao", versao=instalacao.nome,
                                               provada=f"v{ambiente.VERSAO_PROVADA}"), AVISO, nome, analise.id)
@@ -235,16 +240,24 @@ class MalhaCFD:
         """A barra de estado e as janelas abertas, com o passo de agora."""
         trabalho = self.servico_cfd.trabalho
         if trabalho is not None:
-            nome = tx.em(trabalho.nome, self.t)
-            passos = gerar_malha.PASSOS
-            self.texto_trabalho.setText(
-                self.t("ui.cfd.gerar.barra", nome=nome, i=passos.index(trabalho.passo) + 1, n=len(passos),
-                       passo=self.t("ui.cfd.passo." + trabalho.passo)) if trabalho.passo else str(nome))
+            self.texto_trabalho.setText(self._texto_da_barra(trabalho))
         self.texto_trabalho.setVisible(trabalho is not None)
         self.botao_parar_trabalho.setVisible(trabalho is not None)
         self._atualizar_janela_cfd()
         if self.janela_ambiente is not None:
             self.janela_ambiente.mostrar_ocupado(trabalho is not None)
+
+    def _texto_da_barra(self, trabalho: Trabalho) -> str:
+        t, nome = self.t, str(tx.em(trabalho.nome, self.t))
+        if trabalho.parando:
+            return t("ui.cfd.sim.barra_parando", nome=nome)
+        if trabalho.tipo == ESCOAMENTO and trabalho.passo == simular.RESOLVER and self.andamento is not None:
+            return t("ui.cfd.sim.barra", nome=nome, andamento=self._texto_do_andamento())
+        passos = linhas_malha.passos_do_trabalho(trabalho.passo)
+        if passos is None:
+            return nome
+        return t("ui.cfd.gerar.barra", nome=nome, i=passos.index(trabalho.passo) + 1, n=len(passos),
+                 passo=t("ui.cfd.passo." + trabalho.passo))
 
     # ---- como ele acabou ------------------------------------------------------------------------------------------------------
     def _analise_do_trabalho(self, trabalho: Trabalho) -> Analise | None:
@@ -254,27 +267,44 @@ class MalhaCFD:
 
     def _trabalho_terminou(self, trabalho: Trabalho, fim: Any) -> None:
         if trabalho.tipo == PROVA:
-            self._fim_da_prova(tx.chave("ui.cfd.amb.passou", versao=fim.solver, n=fim.qualidade.celulas))
+            self._fim_da_prova(tx.chave("ui.cfd.amb.passou", versao=fim.malha.solver, n=fim.malha.qualidade.celulas,
+                                        processos=fim.processos))
             return
-        self.mensagens.registrar(tx.chave("ui.log.cfd.gerada", nome=trabalho.nome, n=fim.malha.qualidade.celulas,
-                                          pasta=str(fim.pasta)), origem=trabalho.nome, id_origem=trabalho.ident)
-        if fim.guardada is not None:
-            self.mensagens.registrar(tx.chave("ui.log.cfd.guardada", pasta=str(fim.guardada)), AVISO, trabalho.nome,
-                                     trabalho.ident)
+        if trabalho.tipo == ESCOAMENTO:
+            self._simulacao_terminou(trabalho, fim)
+            return
+        if trabalho.tipo == MEDIDA:
+            self._medida_terminou(trabalho, fim)
+            return
+        self._registrar_malha(trabalho, fim)
         analise = self._analise_do_trabalho(trabalho)
         if analise is not None:
-            anterior = pastas.de_gravada(analise.pasta, self.caminho)
-            if anterior is not None and anterior != fim.pasta and anterior.is_dir():
-                self.mensagens.registrar(tx.chave("ui.log.cfd.anterior", pasta=str(anterior)), AVISO, trabalho.nome,
-                                         trabalho.ident)
-            analise.pasta = pastas.para_gravar(fim.pasta, self.caminho)
-            self._atualizar_titulo()
+            self._guardar_pasta(analise, trabalho, fim.pasta)
             self._mostrar_selecao()
         self._mostrar_trabalho()
+
+    def _registrar_malha(self, trabalho: Trabalho, gerada: gerar_malha.Gerada) -> None:
+        """Uma malha nova no disco: o Messages diz o tamanho e o lugar dela e, se for o caso, onde ficou guardada a anterior."""
+        self.mensagens.registrar(tx.chave("ui.log.cfd.gerada", nome=trabalho.nome, n=gerada.malha.qualidade.celulas,
+                                          pasta=str(gerada.pasta)), origem=trabalho.nome, id_origem=trabalho.ident)
+        if gerada.guardada is not None:
+            self.mensagens.registrar(tx.chave("ui.log.cfd.guardada", pasta=str(gerada.guardada)), AVISO, trabalho.nome,
+                                     trabalho.ident)
+
+    def _guardar_pasta(self, analise: Analise, trabalho: Trabalho, pasta: Path) -> None:
+        """O projeto passa a guardar a pasta do caso da análise."""
+        anterior = pastas.de_gravada(analise.pasta, self.caminho)
+        if anterior is not None and anterior != pasta and anterior.is_dir():
+            self.mensagens.registrar(tx.chave("ui.log.cfd.anterior", pasta=str(anterior)), AVISO, trabalho.nome, trabalho.ident)
+        analise.pasta = pastas.para_gravar(pasta, self.caminho)
+        self._atualizar_titulo()
 
     def _trabalho_falhou(self, trabalho: Trabalho, erro: ErroEntrada) -> None:
         if trabalho.tipo == PROVA:
             self._fim_da_prova(tx.chave("ui.cfd.amb.falhou", motivo=motivo_guardado(erro)), erro=True)
+            return
+        if trabalho.tipo in (ESCOAMENTO, MEDIDA):
+            self._escoamento_falhou(trabalho, erro)
             return
         if self._analise_do_trabalho(trabalho) is not None:
             self.falhas_malha[trabalho.ident] = erro
@@ -284,6 +314,9 @@ class MalhaCFD:
     def _trabalho_parou(self, trabalho: Trabalho) -> None:
         if trabalho.tipo == PROVA:
             self._fim_da_prova(tx.chave("ui.cfd.amb.parou"))
+            return
+        if trabalho.tipo in (ESCOAMENTO, MEDIDA):
+            self._escoamento_parou(trabalho)
             return
         self.mensagens.registrar(tx.chave("ui.log.cfd.parada", nome=trabalho.nome), origem=trabalho.nome,
                                  id_origem=trabalho.ident)
@@ -321,7 +354,14 @@ class MalhaCFD:
             return True
         if not self._perguntar_parar():
             return False
-        self.servico_cfd.encerrar()
+        self.servico_cfd.parar()
+        espera = QProgressDialog(self.t("ui.cfd.fechar_espera"), "", 0, 0, self)     # sem fim marcado, e
+        espera.setCancelButton(None)                                                 # sem como desistir: o pedido já foi feito
+        espera.setWindowTitle(self.t("ui.cfd.fechar_titulo"))
+        espera.setWindowModality(Qt.WindowModality.WindowModal)
+        espera.show()
+        self.servico_cfd.esperar()
+        espera.close()
         return True
 
     # ---- as linhas ----------------------------------------------------------------------------------------------------------

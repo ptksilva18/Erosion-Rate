@@ -21,7 +21,7 @@ from core.cfd.desenho_malha import desenhar_secao
 from core.cfd.desenho_malha_corte import desenhar_corte
 from core.dnv import executor
 from core.dnv.caso import Caso
-from execucao import ambiente, gerar_malha, prova
+from execucao import ambiente, gerar_malha, processadores, prova
 from execucao.ambiente import Instalacao
 from execucao.erros import ErroExecucao
 from gui.main import MainWindow
@@ -559,8 +559,9 @@ def test_testar_o_solver(principal, qapp, monkeypatch):
     espera.set()
     janela.botao_testar.click()
     _esperar(j, qapp)
-    n = prova.malha_da_prova().n_celulas
-    assert janela.texto_teste.text() == t("ui.cfd.amb.passou", versao="v2606", n=n) and not janela.botao_parar.isEnabled()
+    conta = prova.conta_da_prova()
+    n, processos = conta.malha.n_celulas, min(processadores.nucleos(), prova.PROCESSOS)
+    assert janela.texto_teste.text() == t("ui.cfd.amb.passou", versao="v2606", n=n, processos=processos) and not janela.botao_parar.isEnabled()
     imitar(monkeypatch, falha="checkMesh")
     janela.botao_testar.click()
     _esperar(j, qapp)

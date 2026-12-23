@@ -151,7 +151,7 @@ def test_sobre_uma_rota(janela_principal, qapp):
     assert j.propriedades.valor_exato(t("ui.prop.grupo.resultados"), t("ui.cfd.res.total")) == repr(dom.linha.comprimento)
     # a árvore e as abas: a análise debaixo da rota; sem gráfico próprio
     assert j.itens[analise.id].parent() is j.itens[rota.id]
-    assert j.graficos.situacao.text() == t("ui.graf.sem_grafico_tipo", tipo=t("ui.analise.tipo.cfd"))
+    assert j.graficos.situacao.text() == t("ui.graf.cfd.sem_escoamento")
 
 
 def test_os_desenhos_do_dominio(janela_principal, qapp):

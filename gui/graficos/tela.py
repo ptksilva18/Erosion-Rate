@@ -18,6 +18,7 @@ ESTILO = {"font.size": 9.0, "axes.titlesize": 9.0, "axes.labelsize": 9.0, "legen
           "xtick.labelsize": 8.5, "ytick.labelsize": 8.5}   # o texto da figura no tamanho do texto da tela
 MINIMO_ALTURA = 220   # o mínimo FUNCIONAL do gráfico (regra H): abaixo disso a figura não desenha os eixos
 MINIMO_LARGURA = 260
+DPI_TELA = 100        # o padrão do matplotlib, dito aqui: quem já o usa pode ter outro no arquivo de configuração dele
 DPI_EXPORTACAO = 200
 EXTENSOES = (".png", ".svg", ".pdf")
 # a ferramenta da barra → a chave do texto da dica
@@ -57,21 +58,27 @@ def exportar(figura: Figure, caminho: Path) -> None:
 
 
 class TelaGrafico(QWidget):
-    def __init__(self, t: Tradutor, parent: QWidget | None = None) -> None:
+    def __init__(self, t: Tradutor, parent: QWidget | None = None, com_barra: bool = True) -> None:
         super().__init__(parent)
-        self.figura = Figure(layout="constrained")
+        self.figura = Figure(layout="constrained", dpi=DPI_TELA)
         self.canvas = FigureCanvasQTAgg(self.figura)
         self.canvas.setMinimumSize(MINIMO_LARGURA, MINIMO_ALTURA)
-        self.barra = BarraGrafico(self.canvas, self, t)
+        self.barra = BarraGrafico(self.canvas, self, t) if com_barra else None
         coluna = QVBoxLayout(self)
         coluna.setContentsMargins(0, 0, 0, 0)
-        coluna.addWidget(self.barra)
+        if self.barra is not None:
+            coluna.addWidget(self.barra)
         coluna.addWidget(self.canvas, 1)
 
-    def eixos_novos(self):
+    def eixos_novos(self, n: int = 1):
+        """Uma figura vazia: um eixo ou, com `n` maior, tantos um embaixo do outro, com o mesmo eixo horizontal."""
         self.figura.clear()
         with matplotlib.rc_context(ESTILO):
-            return self.figura.add_subplot()
+            return self.figura.add_subplot() if n == 1 else self.figura.subplots(n, 1, sharex=True)
+
+    def mexendo(self) -> bool:
+        """O usuário está com o zoom ou o mover ligado: um gráfico que se refaz sozinho espera."""
+        return self.barra is not None and bool(self.barra.mode)
 
     def redesenhar(self) -> None:
         self.canvas.draw_idle()

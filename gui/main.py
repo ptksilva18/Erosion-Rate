@@ -78,6 +78,7 @@ from gui.dialogs.riser import linhas_situacao as linhas_situacao_riser
 from gui.dialogs.rota import JanelaRota, linhas_situacao
 from gui.dialogs.exemplo import JanelaExemplo
 from gui.graficos.painel import PainelGraficos
+from gui.tipos.escoamento_cfd import EscoamentoCFD
 from gui.tipos.malha_cfd import MalhaCFD
 from gui.tipos.principal import AnalisesPorDefinicao
 from gui.tipos.registro import DEFINICOES
@@ -185,10 +186,11 @@ class PainelResultados(QWidget):
         self.tabela.setColumnWidth(0, largura_coluna(self.tabela, 0))
 
 
-class MainWindow(AnalisesPorDefinicao, MalhaCFD, QMainWindow):
+class MainWindow(AnalisesPorDefinicao, MalhaCFD, EscoamentoCFD, QMainWindow):
     """A janela principal. As análises de gui/tipos/ (o ensaio de material, a areia pela sonda, a gestão de areia, o
     diagnóstico de choke, a preparação do CFD) entram pela classe de mistura AnalisesPorDefinicao (gui/tipos/principal.py);
-    a malha do CFD, que um programa de fora gera em segundo plano, pela MalhaCFD (gui/tipos/malha_cfd.py)."""
+    a malha e o escoamento do CFD, que um programa de fora faz em segundo plano, pela MalhaCFD (gui/tipos/malha_cfd.py) e pela
+    EscoamentoCFD (gui/tipos/escoamento_cfd.py)."""
 
     def __init__(self, configuracoes: QSettings | None = None) -> None:
         super().__init__()
@@ -452,8 +454,9 @@ class MainWindow(AnalisesPorDefinicao, MalhaCFD, QMainWindow):
         self.resizeDocks([self.dock_mensagens], [int(tamanho.height() * FRACAO_MENSAGENS)], Qt.Orientation.Vertical)
 
     def closeEvent(self, evento: QCloseEvent) -> None:  # noqa: N802 (nome do Qt)
-        # alterações não salvas: o usuário salvou, descartou ou desistiu de sair; uma malha no meio: parou-a ou desistiu
-        if not self.pode_descartar() or not self._pode_fechar_cfd():
+        # um trabalho do CFD no meio: o usuário o parou ou desistiu de sair; depois, as alterações não salvas (o trabalho que parou
+        # pode ter deixado uma): salvou, descartou ou desistiu
+        if not self._pode_fechar_cfd() or not self.pode_descartar():
             evento.ignore()
             return
         self.configuracoes.setValue("geometria", self.saveGeometry())
@@ -729,7 +732,8 @@ class MainWindow(AnalisesPorDefinicao, MalhaCFD, QMainWindow):
 
     def _mostrar_selecao(self) -> None:
         analise = self.selecionada()
-        self._estados.clear()   # a malha no disco: lê-se de novo
+        self._estados.clear()   # a malha e o escoamento no disco: leem-se de novo
+        self._escoamentos.clear()
         self._atualizar_acoes(analise)
         self._mostrar_propriedades(analise)
         self._mostrar_vistas(analise)
@@ -975,6 +979,8 @@ class MainWindow(AnalisesPorDefinicao, MalhaCFD, QMainWindow):
         if definida:   # e a língua: os textos das duas abas levam o nome do tipo e o da base; e o estado: sem conta, o erro
             chave += (self.t.lingua, tuple(self.nome_analise(self.analise(d)) for d in analise.depende_de),
                       self.estado(analise), repr(self.calculos[analise.id].erro) if analise.id in self.calculos else None)
+        if analise is not None and analise.tipo == an.TIPO_CFD:
+            chave += (self.chave_do_escoamento(analise, calculo.resultado if calculo is not None else None),)
         if chave != self._chave_vistas:
             self._chave_vistas = chave
             # os parâmetros da aba Charts que o usuário muda vão a ESTA análise (GRAF-PARAMETROS-PROJETO)

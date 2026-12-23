@@ -189,6 +189,35 @@ def test_texto_inteiro_dentro_da_folha(qapp, tmp_path: Path, qual: str, sufixo: 
     assert not sujos, f"{len(sujos)} pixels de tinta na borda, o primeiro em {sujos[0]}"
 
 
+def test_o_png_e_a_folha_do_svg(qapp, tmp_path: Path):
+    """No PNG o que tem o tamanho da tela (os textos, as setas) ocupa a mesma fração da folha que no SVG (BUGS.md §42). Antes, os 2400 px
+    da imagem eram a folha, e o texto saía com metade do tamanho. Uma placa de 60 por 40 px da tela, sem depender de fonte nenhuma."""
+    from PyQt6.QtCore import QRectF, Qt
+    from PyQt6.QtGui import QColor, QImage, QPen
+    from PyQt6.QtWidgets import QGraphicsItem, QGraphicsRectItem
+
+    from gui.desenhos.vista_modelo import LARGURA_PNG, LARGURA_SVG
+
+    vista = _vista(qapp, "choke")
+    placa = QGraphicsRectItem(QRectF(0.0, 0.0, 60.0, 40.0))
+    placa.setBrush(QColor("#ff00ff"))
+    placa.setPen(QPen(Qt.PenStyle.NoPen))
+    placa.setFlag(QGraphicsItem.GraphicsItemFlag.ItemIgnoresTransformations)
+    placa.setPos(vista.cena.itemsBoundingRect().center())
+    placa.setZValue(1.0e6)
+    vista.cena.addItem(placa)
+    vista.exportar(tmp_path / "d.png")
+    vista.exportar(tmp_path / "d.svg")
+    imagem = QImage(str(tmp_path / "d.png"))
+    assert max(imagem.width(), imagem.height()) == LARGURA_PNG
+    cor = QColor("#ff00ff").rgb()
+    linhas = [sum(imagem.pixel(x, y) == cor for x in range(imagem.width())) for y in range(imagem.height())]
+    razao = LARGURA_PNG / LARGURA_SVG
+    assert abs(max(linhas) - 60.0 * razao) <= 2.0 and abs(sum(n > 0 for n in linhas) - 40.0 * razao) <= 2.0
+    folha = [float(v) for v in re.search(r'viewBox="([^"]*)"', (tmp_path / "d.svg").read_text(encoding="utf-8")).group(1).split()]
+    assert imagem.width() / imagem.height() == pytest.approx(folha[2] / folha[3], abs=2.0 / LARGURA_PNG)
+
+
 # ---- o traço do SVG na escala do desenho (BUGS.md §27) ------------------------------------------------------------
 def _larguras_caneta() -> set[float]:
     """As larguras cosméticas das canetas dos desenhos (gui/desenhos/cena.py): as dos estilos, a do trecho da rota e

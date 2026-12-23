@@ -1,6 +1,6 @@
 """A janela da PREPARAÇÃO DO CFD (Tools → New CFD setup analysis…): a análise base (uma rota, um riser ou um componente), o
-ponto quente que se vai simular, os comprimentos do corte (core/cfd/dominio.py) e a malha (gui/dialogs/cfd_malha.py). As regras
-em gui/dialogs/analise.py.
+ponto quente que se vai simular, os comprimentos do corte (core/cfd/dominio.py), a malha (gui/dialogs/cfd_malha.py) e o escoamento
+(gui/dialogs/cfd_escoamento.py). As regras em gui/dialogs/analise.py.
 
 A lista dos pontos quentes sai da conta da base: com a base não calculada, ela só tem «o de maior perda» e o ponto já
 guardado, e o Calcular (que calcula a base antes) a preenche. Um ponto guardado que a base não tem mais continua na lista,
@@ -12,7 +12,7 @@ from typing import Any
 from PyQt6.QtWidgets import QCheckBox, QVBoxLayout, QWidget
 
 from core import analises as an
-from core.cfd import caso_cfd, caso_malha, dominio
+from core.cfd import caso_cfd, caso_escoamento, caso_malha, dominio
 from core.cfd.alvo import L_ALVO_RETO_D, MENOR_RAIO, PAREDES, PontoQuente
 from core.cfd.caso_cfd import CasoCFD, Identidade
 from core.cfd.comprimentos import L_JUSANTE_D
@@ -22,6 +22,7 @@ from core.dnv.caso import Caso
 from core.dnv.componentes.solda import ALFA_PADRAO_GRAUS
 from core.geometria.rota import NO
 from gui.dialogs.analise import NUMERO_MAIS_LARGO, JanelaAnalise
+from gui.dialogs.cfd_escoamento import PaginasDoEscoamento
 from gui.dialogs.cfd_malha import PaginasDaMalha
 from gui.tipos import linhas_cfd
 from gui.tipos.linhas_cfd import MAXIMO_NA_LISTA
@@ -38,7 +39,7 @@ OPCIONAIS = (("l_montante_d", "ui.cfd.l_montante", caso_cfd.L_RECICLO_D), ("l_ju
              ("l_alvo_d", "ui.cfd.l_alvo", L_ALVO_RETO_D))
 
 
-class JanelaCFD(PaginasDaMalha, JanelaAnalise):
+class JanelaCFD(PaginasDaMalha, PaginasDoEscoamento, JanelaAnalise):
     TIPO = an.TIPO_CFD
     TITULO = "ui.cfd.titulo"
     NOTA_BASE = "ui.cfd.nota_base"
@@ -57,7 +58,14 @@ class JanelaCFD(PaginasDaMalha, JanelaAnalise):
         self.adicionar_aba(self._pagina_comprimentos(), self.t("ui.cfd.aba.comprimentos"))
         self.adicionar_aba(self._pagina_malha(), self.t("ui.cfd.aba.malha"))
         self.adicionar_aba(self._pagina_geracao(), self.t("ui.cfd.aba.gerar"))
-        self.abas.currentChanged.connect(lambda _i: self.atualizar_geracao())
+        self.adicionar_aba(self._pagina_escoamento(), self.t("ui.cfd.aba.escoamento"))
+        self.adicionar_aba(self._pagina_simulacao(), self.t("ui.cfd.aba.simular"))
+        self.abas.currentChanged.connect(lambda _i: self.atualizar_paginas())
+
+    def atualizar_paginas(self) -> None:
+        """A página da geração ou a da simulação, a que estiver à vista, com o que há agora no disco e no trabalho de fundo."""
+        self.atualizar_geracao()
+        self.atualizar_simulacao()
 
     def _pagina_alvo(self) -> QWidget:
         pagina = QWidget()
@@ -197,8 +205,9 @@ class JanelaCFD(PaginasDaMalha, JanelaAnalise):
         return CasoCFD().para_dict()
 
     def preencher(self, entradas: dict[str, Any]) -> None:
-        entradas = caso_cfd.validar(entradas).para_dict()   # um projeto da etapa F1 não tem a malha nem as medidas: as iniciais
+        entradas = caso_cfd.validar(entradas).para_dict()   # um projeto de uma etapa anterior não tem todas: as iniciais
         self._preencher_malha(caso_malha.validar(entradas["malha"]))
+        self._preencher_escoamento(caso_escoamento.validar(entradas["escoamento"]))
         self.perna.setValue(entradas["perna_cega_d"])
         self.n_tempos.setValue(entradas["n_tempos"])
         self.l_reciclo.setValue(entradas["l_reciclo_d"])
@@ -215,7 +224,8 @@ class JanelaCFD(PaginasDaMalha, JanelaAnalise):
         alvo = self.alvo_escolhido()
         entradas = {"alvo": None if alvo is None else alvo.para_dict(), "n_tempos": self.valor(self.n_tempos),
                     "l_reciclo_d": self.valor(self.l_reciclo), "deflexao": self.valor(self.deflexao),
-                    "sentido": self.sentido.currentData(), "perna_cega_d": self.valor(self.perna), "malha": self._ler_malha()}
+                    "sentido": self.sentido.currentData(), "perna_cega_d": self.valor(self.perna), "malha": self._ler_malha(),
+                    "escoamento": self._ler_escoamento()}
         for nome, marca in self.marcas.items():
             entradas[nome] = self.valor(self.caixas[nome]) if marca.isChecked() else None
         return entradas
@@ -224,7 +234,8 @@ class JanelaCFD(PaginasDaMalha, JanelaAnalise):
         super().calcular()
         self._listar(self.alvo_escolhido())   # a base pode ter sido calculada agora
         self._mostrar_prevista()
-        self.atualizar_geracao()
+        self._mostrar_fluido()
+        self.atualizar_paginas()
 
     def linhas_resumo(self, resultado: dominio.ResultadoCFD, t: Tradutor) -> list[tuple[str, float | str]]:
         return linhas_cfd.resumo(resultado, t)

@@ -18,11 +18,13 @@
   Test, Probe, Sand management — o ensaio de material, a areia pela sonda e a gestão de areia (GRAFICOS_ANALISE: um
                 módulo por gráfico, com a mesma função `desenhar`); recebem o resultado da análise pela janela
                 principal (definir_analise)
+  CFD residuals, monitors, wall — o andamento e o resultado do escoamento da análise de CFD (gui/graficos/escoamento_cfd.py);
+                recebem os dados pela janela principal (definir_cfd), que os refaz enquanto o solver roda (atualizar_cfd)
 
 A caixa Chart lista só os gráficos que funcionam com o que a árvore selecionou (POR_SELECAO, D-2026-12-19-3): com
 uma análise de erosão, os quatro de caso; com uma rota, as barras e a validação; com um riser, os seus dois, os três
 de caso e a validação; com uma abertura de choke, os seus dois e a validação; com uma análise de GRAFICOS_ANALISE, o
-gráfico dela e a validação.
+gráfico dela e a validação; com uma análise de CFD, os três do escoamento e a validação.
 
 Toda conta é do domínio; aqui se lê a tela, pede-se o domínio e desenha-se. O texto abaixo do gráfico traz os
 números exatos (repr): o ponto de operação, a vida, quantos pontos a conta recusou. O gráfico se refaz depois de
@@ -67,12 +69,14 @@ from gui.graficos import barras_rota as grafico_barras_rota
 from gui.graficos import f_alfa as grafico_f_alfa
 from gui.graficos import choke as grafico_choke
 from gui.graficos import ensaio_material as grafico_ensaio
+from gui.graficos import escoamento_cfd as grafico_cfd
 from gui.graficos import gestao_areia as grafico_gestao
 from gui.graficos import riser as grafico_riser
 from gui.graficos import sensibilidade as grafico_sensibilidade
 from gui.graficos import sonda_inversa as grafico_sonda
 from gui.graficos import validacao as grafico_validacao
 from gui.graficos import vida as grafico_vida
+from gui.graficos.escoamento_cfd import DadosDoEscoamento
 from gui.graficos.tela import ESTILO, TelaGrafico
 from gui.widgets import campos_erosao as ce
 from gui.widgets.accessible_window import (
@@ -98,10 +102,10 @@ GRAFICOS_ANALISE: dict[str, tuple[str, Callable[..., str]]] = {
     an.TIPO_GESTAO: ("gestao_curva", grafico_gestao.desenhar),
 }
 TIPOS = ("sensibilidade", "vida", "f_alfa", "validacao", "rota", "riser_raio", "riser_perda", "choke_abertura",
-         "choke_vc", *(grafico for grafico, _ in GRAFICOS_ANALISE.values()))
+         "choke_vc", *(grafico for grafico, _ in GRAFICOS_ANALISE.values()), *grafico_cfd.GRAFICOS)
 # os que não dependem do caso de erosão selecionado
 SEM_CASO = {"validacao", "rota", "riser_raio", "riser_perda", "choke_abertura", "choke_vc",
-            *(grafico for grafico, _ in GRAFICOS_ANALISE.values())}
+            *(grafico for grafico, _ in GRAFICOS_ANALISE.values()), *grafico_cfd.GRAFICOS}
 # a caixa Chart lista só os gráficos que funcionam com o que a árvore selecionou (D-2026-12-19-3): uma análise de
 # erosão (ou nada), uma rota, um riser; a validação não depende do caso e vale sempre
 POR_SELECAO: dict[str, tuple[str, ...]] = {
@@ -109,6 +113,7 @@ POR_SELECAO: dict[str, tuple[str, ...]] = {
     "rota": ("rota", "validacao"),
     "riser": ("riser_raio", "riser_perda", "sensibilidade", "vida", "f_alfa", "validacao"),
     "choke": ("choke_abertura", "choke_vc", "validacao"),
+    "cfd": (*grafico_cfd.GRAFICOS, "validacao"),
     "sem_grafico": ("validacao",),   # um tipo de análise sem gráfico próprio
     **{tipo: (grafico, "validacao") for tipo, (grafico, _) in GRAFICOS_ANALISE.items()},
 }
@@ -134,6 +139,8 @@ class PainelGraficos(QWidget):
         # a abertura de choke selecionada: (as entradas guardadas, ou None se a análise as recusa; o resultado)
         self.choke: tuple[dict | None, Abertura | None] | None = None
         self.analise: Any = None                         # o resultado da análise de GRAFICOS_ANALISE selecionada
+        self.cfd: DadosDoEscoamento | None = None        # o escoamento da análise de CFD selecionada, ou
+        self.sem_cfd = ""                                # a chave do texto que diz por que não há um
         self.nome_tipo = ""                              # o nome, na tela, do tipo sem gráfico próprio ou sem conta
         self.selecao = "caso"                            # o que a árvore selecionou: uma chave de POR_SELECAO
         # os parâmetros que o USUÁRIO muda vão à análise selecionada (core/parametros_graficos.py); o que o programa
@@ -318,7 +325,7 @@ class PainelGraficos(QWidget):
         alinhar_formularios(*self._formularios)
         self._visibilidade()
         if self.resultado is not None or self.pontos or self.validacao or self.barras or self.riser is not None \
-                or self._choke_calculado() or self.analise is not None:
+                or self._choke_calculado() or self.analise is not None or self.cfd is not None:
             self.desenhar()
         elif self.caso is None:
             dica_exata(self.situacao, self._texto_sem_caso())
@@ -342,7 +349,7 @@ class PainelGraficos(QWidget):
         selecionada (BUGS.md §24)."""
         if self.selecao in GRAFICOS_ANALISE:
             return "ui.graf.sem_conta"
-        return {"riser": "ui.graf.sem_riser", "choke": "ui.graf.sem_choke",
+        return {"riser": "ui.graf.sem_riser", "choke": "ui.graf.sem_choke", "cfd": self.sem_cfd,
                 "sem_grafico": "ui.graf.sem_grafico_tipo"}.get(self.selecao, "ui.graf.sem_caso")
 
     def _texto_sem_caso(self) -> str:
@@ -421,6 +428,7 @@ class PainelGraficos(QWidget):
             self.riser = None
             self.choke = None
             self.analise = None
+            self.cfd = None
             self._selecionar("caso")
             self._preencher_campos()
             self._valores_iniciais()
@@ -438,11 +446,11 @@ class PainelGraficos(QWidget):
     # ---- o desenho ------------------------------------------------------------------------------
     def desenhar(self) -> None:
         t = TradutorDuplo(self.t)   # os textos com as casas da tela e, junto, o exato (a dica)
-        eixos = self.tela.eixos_novos()
+        tipo = self.tipo.currentData()
+        eixos = self.tela.eixos_novos(2 if tipo in (grafico_cfd.MONITORES, grafico_cfd.AO_LONGO) else 1)
         self.pontos = []
         self.validacao = []
         self.barras = []
-        tipo = self.tipo.currentData()
         if self.caso is None and tipo not in SEM_CASO:
             dica_exata(self.situacao, self._texto_sem_caso())
             self.tela.redesenhar()
@@ -460,6 +468,8 @@ class PainelGraficos(QWidget):
                     texto = self._choke_abertura(eixos)
                 elif tipo == "choke_vc":
                     texto = self._choke_vc(eixos)
+                elif tipo in grafico_cfd.GRAFICOS:
+                    texto = self._cfd(eixos, tipo)
                 elif tipo == "validacao":
                     texto = self._validacao(eixos)
                 elif tipo == "sensibilidade":
@@ -722,6 +732,42 @@ class PainelGraficos(QWidget):
             linhas.append(t(chave, v=v, dp=queda, p1=p1))
         linhas.append(t("ui.graf.choke.curva_nota", rho1=rho1, rho2=rho2, p1=p1))
         return juntar(linhas)
+
+    # ---- o escoamento do CFD ---------------------------------------------------------------------
+    def definir_cfd(self, dados: DadosDoEscoamento | None, sem: str = "ui.graf.cfd.sem_escoamento") -> None:
+        """A análise de CFD selecionada: `dados` do escoamento dela, o que está no disco ou o que o solver está fazendo; sem eles, `sem` é
+        a chave do texto que diz por quê. Vindo de outra de CFD, o gráfico escolhido fica; senão, abre nos resíduos."""
+        vinha_de_cfd = self.selecao == "cfd"
+        tipo_antes = self.tipo.currentData()   # antes de definir_caso trocar a lista da caixa
+        self.definir_caso(None, False)
+        self.cfd, self.sem_cfd = dados, sem
+        self._selecionar("cfd")
+        escolhido = tipo_antes if vinha_de_cfd and tipo_antes in POR_SELECAO["cfd"] else grafico_cfd.RESIDUOS
+        self.tipo.setCurrentIndex(self.tipo.findData(escolhido))
+        if dados is None:
+            dica_exata(self.situacao, self._texto_sem_caso())
+        else:
+            self.desenhar()
+
+    def atualizar_cfd(self, dados: DadosDoEscoamento) -> None:
+        """O solver andou: o gráfico à vista se refaz, menos com o zoom ou o mover ligado."""
+        if self.selecao != "cfd":
+            return
+        self.cfd = dados
+        if self.tipo.currentData() in (grafico_cfd.RESIDUOS, grafico_cfd.MONITORES) and self.isVisible() and not self.tela.mexendo():
+            self.desenhar()
+
+    def _cfd(self, eixos, tipo: str) -> str:
+        t = TradutorDuplo(self.t)   # os textos com as casas da tela e, junto, o exato (a dica)
+        if self.cfd is None:
+            return self._texto_sem_caso()
+        if tipo == grafico_cfd.RESIDUOS:
+            return grafico_cfd.residuos(eixos, self.cfd.caso, self.cfd.historico(), t)
+        if tipo == grafico_cfd.MONITORES:
+            return grafico_cfd.monitores(eixos, self.cfd.caso, self.cfd.rho, self.cfd.historico(), t)
+        if self.cfd.ao_longo is None:
+            return t("ui.graf.cfd.sem_resultado")
+        return grafico_cfd.ao_longo(eixos, self.cfd.ao_longo(), self.cfd.alvo, t)
 
     def ensaio(self, ponto: validacao.PontoValidacao) -> str:
         """O nome do ensaio na tela (sem o número da tabela da referência: regra 8)."""

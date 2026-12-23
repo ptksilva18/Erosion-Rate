@@ -48,13 +48,16 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
+from core.cfd import cena_campos, desenho_campos
 from core.cfd import desenho as cfd_desenho
 from core.cfd.caso_cfd import Identidade
+from core.cfd.caso_escoamento import LAMINAR
 from core.cfd.cena import cena_cfd
 from core.cfd.cena_malha import cena_malha
 from core.cfd.desenho_malha import desenhar_secao as desenhar_secao_da_malha
 from core.cfd.desenho_malha_corte import desenhar_corte as desenhar_corte_da_malha
 from core.cfd.dominio import ResultadoCFD
+from core.cfd.resultado_escoamento import CamposDaMalha
 from core.dnv.avisos import ErroEntrada
 from core.dnv.caso import Caso
 from core.geometria.desenho_componente import desenhar as desenhar_caso
@@ -68,7 +71,7 @@ from core.geometria.primitivas import Desenho
 from core.geometria.riser import EntradasRiser
 from core.geometria.rota import Rota, deflexoes, itens
 from gui.desenhos import cena as cena_qt
-from gui.desenhos import escala, svg_traco
+from gui.desenhos import cores_campo, escala, svg_traco
 from gui.tipos import linhas_cfd
 from gui.vista3d.vista3d import Vista3D
 from gui.widgets import celulas
@@ -86,7 +89,8 @@ LARGURA_PNG = 2400                # px da imagem exportada (o lado maior)
 # O SVG e o PDF (BUGS.md §25): os textos e as setas das cotas têm o tamanho da TELA (ItemIgnoresTransformations, em
 # px do dispositivo), não o do desenho. O SVG desenha-se numa folha de LARGURA_SVG unidades no lado maior (a ordem de
 # grandeza da vista na tela) e o PDF a RESOLUCAO_PDF pontos por polegada (a da tela): o texto fica na proporção que
-# tem na vista. Antes, o SVG tinha o tamanho da cena (a rota, o riser e o choke: dezenas de milhares de unidades, o
+# tem na vista. O PNG é a folha do SVG com LARGURA_PNG/LARGURA_SVG pontos da imagem por unidade: o mesmo desenho, com
+# os textos na mesma proporção (BUGS.md §42). Antes, o SVG tinha o tamanho da cena (a rota, o riser e o choke: dezenas de milhares de unidades, o
 # texto de 9 sumia) e o PDF saía a 1200 ppp (o padrão do QPdfWriter: o texto com 0.7 pt, invisível).
 LARGURA_SVG = 1200
 RESOLUCAO_PDF = 96
@@ -98,7 +102,13 @@ DESENHOS_RISER = ("perfil", "secao", "vista3d")  # os desenhos do riser (a caixa
 DESENHOS_ROTA = ("isometrico", "vista3d")          # os da rota («ui.des.rota.<chave>»)
 DESENHOS_CHOKE = ("corte", "vista3d")              # os da abertura de choke («ui.des.choke.<chave>»)
 DA_MALHA = MALHA_CORTE, MALHA_SECAO, MALHA_3D = "malha_corte", "malha_secao", "malha_3d"
-DESENHOS_CFD = ("registro", "corte", "vista3d", *DA_MALHA)   # os da análise de CFD («ui.des.cfd.<chave>»)
+# os do escoamento calculado: o desenho → o campo dele, no corte (core/cfd/desenho_campos.py) ou na parede em 3D
+# (core/cfd/cena_campos.py)
+CAMPO_SECAO = "campo_secao"
+CAMPOS_CORTE = {"campo_velocidade": desenho_campos.VELOCIDADE, "campo_pressao": desenho_campos.PRESSAO}
+CAMPOS_3D = {"campo_tensao": cena_campos.TENSAO, "campo_pressao_3d": cena_campos.PRESSAO, "campo_y_mais": cena_campos.Y_MAIS}
+DO_CAMPO = ("campo_velocidade", "campo_pressao", CAMPO_SECAO, *CAMPOS_3D)
+DESENHOS_CFD = ("registro", "corte", "vista3d", *DA_MALHA, *DO_CAMPO)   # os da análise de CFD («ui.des.cfd.<chave>»)
 DESENHOS = {"rota": DESENHOS_ROTA, "riser": DESENHOS_RISER, "choke": DESENHOS_CHOKE, "cfd": DESENHOS_CFD}
 VISTA_3D = "vista3d"
 COR_ALVO_MALHA = "#f0b429"      # a parede-alvo na malha 3D: a cor da perda ali não compara nada
@@ -151,6 +161,7 @@ class VistaDesenho(QGraphicsView):
         if passos:
             fator = FATOR_ZOOM ** passos
             self.scale(fator, fator)
+            self.acertar_numeros()
             self.ajustada = False
         evento.accept()
 
@@ -180,7 +191,12 @@ class VistaDesenho(QGraphicsView):
         lado = ESPACO_ARRASTE * max(caixa.width(), caixa.height())
         self.setSceneRect(caixa.adjusted(-lado, -lado, lado, lado))
         self.fitInView(caixa.adjusted(-folga, -folga, folga, folga), Qt.AspectRatioMode.KeepAspectRatio)
+        self.acertar_numeros()
         self.ajustada = True
+
+    def acertar_numeros(self) -> None:
+        """Os números da faixa de cores que cabem na escala de agora (gui/desenhos/cena.py)."""
+        cena_qt.acertar_numeros(self.scene(), self.transform().m11())
 
     def resizeEvent(self, evento: QResizeEvent) -> None:  # noqa: N802 (nome do Qt)
         super().resizeEvent(evento)   # sem ajuste: o centro fica (setResizeAnchor) e o zoom também
@@ -232,6 +248,8 @@ class VistaModelo(QWidget):
         self.choke: tuple[dict | ErroEntrada, Abertura | None] | None = None
         # a análise de CFD mostrada: (o resultado, o erro, quem recebe o ponto quente clicado); None = não é uma
         self.cfd: tuple[ResultadoCFD | None, ErroEntrada | None, Callable[[Identidade], None] | None] | None = None
+        # os campos do escoamento dela, lidos do disco só quando um desenho os pede; None = não há um que valha
+        self.campos_fn: Callable[[], CamposDaMalha] | None = None
         self.sem_desenho_tipo: str | None = None            # o tipo de análise mostrado que não tem desenho
         self.nota_extra: Chave | None = None                # a nota do componente que é o da base de outra análise
         self.cena = QGraphicsScene(self)
@@ -358,7 +376,8 @@ class VistaModelo(QWidget):
     def _notas_3d(self, cena: cena3d.Cena3D) -> list[str]:
         t = self.t
         # a ajuda dos gestos: o «Fit view» volta à linha inteira (a rota, o riser), ao choke inteiro ou ao alvo da malha
-        ajuda = {"choke": "ui.des3d.ajuda_choke", "cfd_malha": "ui.des3d.ajuda_malha"}.get(cena.tipo, "ui.des3d.ajuda")
+        ajuda = {"choke": "ui.des3d.ajuda_choke", "cfd_malha": "ui.des3d.ajuda_malha",
+                 "cfd_campo": "ui.des3d.ajuda_malha"}.get(cena.tipo, "ui.des3d.ajuda")
         return [t(chave, **dict(campos)) for chave, campos in cena.notas] + [t(ajuda)]
 
     # ---- o desenho ------------------------------------------------------------------------------
@@ -652,12 +671,14 @@ class VistaModelo(QWidget):
     def mostrar_cfd(self, resultado: ResultadoCFD | None, erro: ErroEntrada | None,
                     arranjo: dict[str, dict] | None = None,
                     ao_mudar_arranjo: Callable[[dict[str, dict]], None] | None = None,
-                    ao_escolher_alvo: Callable[[Identidade], None] | None = None) -> None:
+                    ao_escolher_alvo: Callable[[Identidade], None] | None = None,
+                    campos_fn: Callable[[], CamposDaMalha] | None = None) -> None:
         """A análise de CFD (os desenhos e as cenas de core/cfd/), pela caixa ao lado do título: os PONTOS QUENTES por cima da
         rota ou do riser, o CORTE em escala, a vista 3D dele e, quando a malha existe, o corte dela pelo eixo, a seção e a
-        parede em 3D. O corte sai da conta: sem ela (`resultado` None), o título diz o motivo (`erro`) ou convida a calcular.
-        Um clique no número de um ponto quente chama `ao_escolher_alvo` com a identidade dele. O arranjo e
-        `ao_mudar_arranjo` como na rota (os desenhos 2D num arranjo só)."""
+        parede em 3D; com um escoamento calculado das entradas de agora (`campos_fn`, que o lê do disco), a velocidade, a
+        pressão, a tensão e o y⁺ em cores. O corte sai da conta: sem ela (`resultado` None), o título diz o motivo (`erro`)
+        ou convida a calcular. Um clique no número de um ponto quente chama `ao_escolher_alvo` com a identidade dele. O
+        arranjo e `ao_mudar_arranjo` como na rota (os desenhos 2D num arranjo só)."""
         self.caso = None
         self.rota, self.resultado_rota = None, None
         self.riser = None
@@ -666,6 +687,7 @@ class VistaModelo(QWidget):
         self.arranjo = arranjo_geo.validar(arranjo or {})
         self.ao_mudar_arranjo = ao_mudar_arranjo
         self.cfd = (resultado, erro, ao_escolher_alvo)
+        self.campos_fn = campos_fn
         self._desenhar_cfd()
 
     def _desenhar_cfd(self) -> None:
@@ -685,9 +707,14 @@ class VistaModelo(QWidget):
             return
         registro = cfd_desenho.desenhar_registro(res)
         disponiveis = tuple(d for d in DESENHOS["cfd"] if (registro is not None or d != "registro")
-                            and (res.malha is not None or d not in DA_MALHA))
+                            and (res.malha is not None or d not in DA_MALHA)
+                            and (self.campos_fn is not None or d not in DO_CAMPO)
+                            and (res.fluido is None or res.fluido.modelo != LAMINAR or d != "campo_y_mais"))
         escolha = self.escolhas["cfd"] if self.escolhas["cfd"] in disponiveis else disponiveis[0]
         self._popular_escolha("cfd", disponiveis, escolha)
+        if escolha in DO_CAMPO:
+            self._desenhar_campo(res, escolha)
+            return
         taxas = {p.item: p.e_ly_mm_ano for p in res.registro if p.e_ly_mm_ano is not None}
         # com o MBR de projeto a perda é uma só para o riser inteiro (pintá-la diria que as posições diferem), e a cor de um
         # componente sozinho não compara nada
@@ -744,6 +771,38 @@ class VistaModelo(QWidget):
         self._mostrar_3d(cena)
         self.ajustar()
 
+    def _desenhar_campo(self, res: ResultadoCFD, escolha: str) -> None:
+        """Um campo do escoamento, com a faixa de cores no próprio desenho: ela vai também no arquivo exportado."""
+        t = self.t
+        try:
+            campos = self.campos_fn()
+        except ErroEntrada as erro:
+            self._sem_desenho(t("ui.des.erro", erro=texto_motivo(erro, t)))
+            return
+        alvo = linhas_cfd.nome_do_ponto(res.alvo, t)
+        linhas: list[Linha] = [(t("ui.cfd.res.alvo"), alvo, "", None)]
+        cena = None
+        if escolha in CAMPOS_3D:
+            cena = cena_campos.cena_campo(res, campos, CAMPOS_3D[escolha])
+            e = cena.escala
+            linhas += [(t(e.chave + final), valor, e.unidade, cores_campo.cor_de(valor, e.minimo, e.maximo))
+                       for final, valor in (("_minima", e.minimo), ("_maxima", e.maximo))]
+            self.desenho, self.cores = Desenho("cfd_campo"), {}
+        else:
+            desenho = (desenho_campos.desenhar_secao(res, campos) if escolha == CAMPO_SECAO
+                       else desenho_campos.desenhar_corte(res, campos, CAMPOS_CORTE[escolha]))
+            linhas += [(t(i.chave), i.valor, i.unidade, None) for i in desenho.legenda]
+            self.desenho = desenho
+            self.textos_cotas = cena_qt.desenhar(self.cena, desenho, t, {}, self.arranjo, self._ao_mover)
+        self.titulo.setText(t("ui.des.titulo_cfd." + escolha, alvo=alvo))
+        self._preencher_legenda(linhas)
+        self.notas.setText("\n".join([t(chave) for chave in self.desenho.notas] if cena is None else self._notas_3d(cena)))
+        self.botao_exportar.setEnabled(True)
+        self.botao_restaurar.setVisible(cena is None)
+        self.botao_restaurar.setEnabled(bool(self.arranjo))
+        self._mostrar_3d(cena)
+        self.ajustar()
+
     def _ao_clicar_ponto(self, ident: str) -> None:
         """Um clique no número de um ponto quente. O aviso à janela principal espera o Qt sair do evento do mouse: ele
         refaz a cena, e o texto que está a tratar o clique é destruído com ela."""
@@ -779,7 +838,7 @@ class VistaModelo(QWidget):
             return
         if self.cfd is not None:
             resultado, erro, ao_escolher = self.cfd
-            self.mostrar_cfd(resultado, erro, {}, self.ao_mudar_arranjo, ao_escolher)
+            self.mostrar_cfd(resultado, erro, {}, self.ao_mudar_arranjo, ao_escolher, self.campos_fn)
         elif self.riser is not None:
             self.mostrar_riser(*self.riser, {}, self.ao_mudar_arranjo)
         elif self.rota is not None and not isinstance(self.rota, ErroEntrada):
@@ -802,16 +861,24 @@ class VistaModelo(QWidget):
         if self.em_3d():
             self.vista3d.exportar(caminho)
             return
+        try:
+            self._exportar_cena(caminho)
+        finally:
+            self.vista.acertar_numeros()    # a folha tem outra escala que a tela
+
+    def _exportar_cena(self, caminho: Path) -> None:
         sufixo = caminho.suffix.lower()
         if sufixo == ".png":
-            fonte = self.area_exportada(lambda r: LARGURA_PNG / max(r.width(), r.height()))
+            fonte = self.area_exportada(lambda r: LARGURA_SVG / max(r.width(), r.height()))
             escala = LARGURA_PNG / max(fonte.width(), fonte.height())
             imagem = QImage(max(1, round(fonte.width() * escala)), max(1, round(fonte.height() * escala)),
                             QImage.Format.Format_ARGB32)
+            densidade = LARGURA_PNG / LARGURA_SVG      # como numa tela de alta densidade: o pintor desenha em unidades da folha
+            imagem.setDevicePixelRatio(densidade)
             imagem.fill(QColor("white"))
             pintor = QPainter(imagem)
             pintor.setRenderHint(QPainter.RenderHint.Antialiasing, True)
-            self.cena.render(pintor, QRectF(0, 0, imagem.width(), imagem.height()), fonte)
+            self.cena.render(pintor, QRectF(0, 0, imagem.width() / densidade, imagem.height() / densidade), fonte)
             pintor.end()
             if not imagem.save(str(caminho)):
                 raise OSError(str(caminho))
@@ -872,6 +939,7 @@ class VistaModelo(QWidget):
             if nova == area:
                 break
             area = nova
+        cena_qt.acertar_numeros(self.cena, escala_de(area))
         return area
 
 

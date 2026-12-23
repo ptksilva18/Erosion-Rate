@@ -5,6 +5,7 @@ import threading
 import time
 
 import pytest
+from PyQt6.QtCore import QTimer
 
 from execucao.erros import ErroExecucao, Parado
 from gui.servico_cfd import MALHA, ServicoCFD, Trabalho
@@ -15,7 +16,8 @@ class Ouvinte:
 
     def __init__(self, servico: ServicoCFD) -> None:
         self.ditos: list[tuple] = []
-        servico.andou.connect(lambda t: self._ouvir("andou", t.passo))
+        servico.andou.connect(lambda t: self._ouvir("andou", "a parar" if t.parando else t.passo))
+        servico.avisou.connect(lambda _t, aviso: self._ouvir("avisou", aviso))
         servico.terminou.connect(lambda _t, fim: self._ouvir("terminou", fim))
         servico.falhou.connect(lambda _t, erro: self._ouvir("falhou", erro.chave))
         servico.parou.connect(lambda _t: self._ouvir("parou", None))
@@ -46,9 +48,10 @@ def test_os_passos_e_o_fim(qapp):
     def funcao(passo, _parar):
         assert threading.current_thread() is not threading.main_thread()
         passo("blocos")
+        passo(3.5)                               # o que não é um passo só interessa a quem o pediu
         passo("pontos")
         return 7
-    assert _correr(qapp, funcao) == [("andou", "blocos"), ("andou", "pontos"), ("terminou", 7)]
+    assert _correr(qapp, funcao) == [("andou", "blocos"), ("avisou", 3.5), ("andou", "pontos"), ("terminou", 7)]
 
 
 def test_a_falha_e_o_defeito(qapp):
@@ -74,15 +77,16 @@ def test_parar_e_um_de_cada_vez(qapp):
         servico.comecar(Trabalho(MALHA, "b"), ate_mandarem)
     assert servico.trabalho is trabalho
     servico.parar()
+    servico.parar()                               # pedir de novo não muda nada
     _esperar(qapp, servico)
-    assert ouvinte.ditos == [("parou", None)]
+    assert ouvinte.ditos == [("andou", "a parar"), ("parou", None)]
     # o parar do primeiro não vale para o seguinte
     servico.comecar(Trabalho(MALHA, "b"), lambda _passo, parar: parar.is_set())
     _esperar(qapp, servico)
-    assert ouvinte.ditos == [("parou", None), ("terminou", False)]
+    assert ouvinte.ditos[2:] == [("terminou", False)]
 
 
-def test_encerrar_espera_o_trabalho_largar_os_arquivos(qapp):
+def test_esperar_o_trabalho_largar_os_arquivos_com_a_janela_viva(qapp):
     servico = ServicoCFD()
     largou = []
 
@@ -92,7 +96,12 @@ def test_encerrar_espera_o_trabalho_largar_os_arquivos(qapp):
         largou.append(True)
         raise Parado
     servico.comecar(Trabalho(MALHA), funcao)
-    servico.encerrar()
-    assert largou == [True]
-    _esperar(qapp, servico)
-    ServicoCFD().encerrar()                       # sem trabalho, nada a esperar
+    batidas = []
+    relogio = QTimer()
+    relogio.timeout.connect(lambda: batidas.append(True))
+    relogio.start(5)
+    QTimer.singleShot(20, servico.parar)
+    servico.esperar()
+    relogio.stop()
+    assert largou == [True] and servico.trabalho is None and batidas, "a janela ficou presa"
+    ServicoCFD().esperar()                        # sem trabalho, nada a esperar

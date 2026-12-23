@@ -23,11 +23,13 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 import numpy as np
-from PyQt6.QtCore import QEvent
-from PyQt6.QtGui import QColor, QFont, QOpenGLContext, QVector3D
+from PyQt6.QtCore import QEvent, QPointF, QRectF
+from PyQt6.QtGui import QColor, QFont, QOpenGLContext, QPainter, QVector3D
 from PyQt6.QtWidgets import QLabel, QSizePolicy, QStackedLayout, QWidget
 
-from core.geometria.cena3d import Cena3D
+from core.geometria.cena3d import Cena3D, Escala3D
+from core.geometria.grade3d import Grade3D
+from gui.desenhos import cores_campo
 from gui.desenhos.cena import COR_NEUTRA, COR_ROTULO
 from idiomas import Tradutor
 
@@ -39,11 +41,14 @@ COR_LINHA_GRADE = "#323f4b"
 OPACIDADE_LINHA_GRADE = 0.35   # as linhas da malha deixam ver a cor da face: numa malha fina elas cobriam o alvo inteiro
 COR_EIXOS = "#7b8794"
 COR_FUNDO = "#bcccdc"
+COR_PLACA = "#ffffff"        # atrás da faixa de cores: a cor do fundo da vista
 DIVISOES_FUNDO = 10          # as linhas da grade do fundo em cada direção
 ELEVACAO = math.degrees(math.atan(1.0 / math.sqrt(2.0)))   # 35.26°: a direção (−1, −1, 1) do isométrico
 AZIMUTE = 225.0
 FOLGA = 1.10                 # a vista ajustada deixa 10 % de folga em volta da esfera que contém a cena
 LUZ_AMBIENTE = 0.45          # a fração da cor que a face recebe mesmo de lado para a luz (o resto vem da lanterna)
+LARGURA_FAIXA, ALTURA_FAIXA, FOLGA_FAIXA = 420.0, 12.0, 5.0   # a faixa de cores de um campo, em pixels da tela, e
+FRACAO_FAIXA = 0.6           # a parte da largura da vista que ela ocupa, no máximo
 DESLOCAMENTO_TEXTO = (8.0, -6.0)   # px na tela (para a direita, para cima) do ponto ao canto do texto: fora da marca
 GESTOS_DO_USUARIO = frozenset({QEvent.Type.MouseButtonPress, QEvent.Type.Wheel, QEvent.Type.KeyPress})
 _GL: bool | None = None      # o OpenGL desta tela (conferido uma vez)
@@ -83,6 +88,7 @@ class DadosGL:
     grade_linhas: np.ndarray                   # (2L, 3): as linhas da malha, aos pares
     textos: list[tuple[tuple[float, float, float], str]] = field(default_factory=list)
     eixos: np.ndarray | None = None            # (6, 3): os três eixos aos pares
+    faixa: tuple[str, list[tuple[float, str]]] | None = None    # a das cores de um campo: (o nome dele, os números dela)
     centro: tuple[float, float, float] = (0.0, 0.0, 0.0)
     raio: float = 1.0                          # o raio da esfera em volta da caixa da cena, ou o do foco dela [m]
 
@@ -108,8 +114,7 @@ def dados(cena: Cena3D, cores: dict[int, str], t: Tradutor) -> DadosGL:
             pares += [a, b]
             cores_l += [c, c]
     triangulos = [g.vertices[g.faces] for g in cena.grades]
-    cores_g = [np.tile(rgba(cores.get(g.item, COR_GRADE) if g.item is not None else COR_GRADE), (len(g.faces), 1))
-               for g in cena.grades]
+    cores_g = [_cores_da_grade(g, cores, cena.escala) for g in cena.grades]
     linhas_g = [g.vertices[g.arestas].reshape(-1, 3) for g in cena.grades]
     textos = [(r.ponto, t(r.chave, **dict(r.campos))) for r in cena.rotulos]
     eixos = None
@@ -132,7 +137,22 @@ def dados(cena: Cena3D, cores: dict[int, str], t: Tradutor) -> DadosGL:
                    np.array([cor(m.item, COR_MARCA_SEM_ITEM) for m in cena.marcas], dtype=float).reshape(-1, 4),
                    np.concatenate([*triangulos, np.empty((0, 3, 3))]), np.concatenate([*cores_g, np.empty((0, 4))]),
                    np.concatenate([*linhas_g, np.empty((0, 3))]),
-                   textos, eixos, centro, raio if raio > 0.0 else 1.0)
+                   textos, eixos, _faixa(cena.escala, t), centro, raio if raio > 0.0 else 1.0)
+
+
+def _faixa(escala: Escala3D | None, t: Tradutor) -> tuple[str, list[tuple[float, str]]] | None:
+    if escala is None:
+        return None
+    nome = f"{t(escala.chave)} [{escala.unidade}]" if escala.unidade else t(escala.chave)
+    return nome, [(fracao, t.numero(valor)) for fracao, valor in cores_campo.marcas(escala.minimo, escala.maximo)]
+
+
+def _cores_da_grade(g: Grade3D, cores: dict[int, str], escala: Escala3D | None) -> np.ndarray:
+    """(M, 4): a do valor de cada triângulo ou, sem valores, a do item da grade."""
+    if g.valores is None or escala is None:
+        return np.tile(rgba(cores.get(g.item, COR_GRADE) if g.item is not None else COR_GRADE), (len(g.faces), 1))
+    tabela = np.column_stack([cores_campo.TABELA / 255.0, np.ones(cores_campo.N_CORES)])
+    return tabela[cores_campo.niveis(g.valores, escala.minimo, escala.maximo)]
 
 
 _SOMBRA = None
@@ -199,6 +219,60 @@ def _classe_texto():
     return _TEXTO
 
 
+_FAIXA = None
+
+
+def _classe_faixa():
+    """A faixa de cores por cima da vista, embaixo no meio, com o tamanho dela em pixels: gira-se o tubo e ela fica. Como o texto do
+    pyqtgraph, ela se pinta com o QPainter da vista, e sai na imagem exportada. A classe nasce na primeira vez (`_classe_texto`)."""
+    global _FAIXA
+    if _FAIXA is None:
+        from OpenGL import GL
+        from pyqtgraph.opengl.GLGraphicsItem import GLGraphicsItem
+
+        class Faixa(GLGraphicsItem):
+            def __init__(self, nome: str, marcas: list[tuple[float, str]]) -> None:
+                super().__init__()
+                self.nome, self.marcas = nome, marcas
+                self.setGLOptions({GL.GL_DEPTH_TEST: False, GL.GL_BLEND: True, GL.GL_CULL_FACE: False,
+                                   "glBlendFunc": (GL.GL_SRC_ALPHA, GL.GL_ONE_MINUS_SRC_ALPHA)})
+
+            def paint(self) -> None:
+                self.setupGLState()
+                vista = self.view()
+                pintor = QPainter(vista)
+                pintor.setRenderHints(QPainter.RenderHint.Antialiasing | QPainter.RenderHint.TextAntialiasing)
+                pintar_faixa(pintor, vista.width(), vista.height(), self.nome, self.marcas)
+                pintor.end()
+
+        _FAIXA = Faixa
+    return _FAIXA
+
+
+def pintar_faixa(pintor: QPainter, largura: int, altura: int, nome: str, marcas: list[tuple[float, str]]) -> None:
+    """`marcas`: (a fração da faixa, o número). Atrás dela vai uma placa branca: o tubo passa por baixo, e um texto escuro sobre uma cor
+    escura do campo não se lê."""
+    fonte = QFont()
+    fonte.setPointSize(9)
+    pintor.setFont(fonte)
+    medidas = pintor.fontMetrics()
+    comprimento = min(LARGURA_FAIXA, FRACAO_FAIXA * largura)
+    caixa = QRectF((largura - comprimento) / 2.0, altura - ALTURA_FAIXA - 2.0 * FOLGA_FAIXA - medidas.height(), comprimento,
+                   ALTURA_FAIXA)
+    textos = [(largura / 2.0, caixa.top() - FOLGA_FAIXA - medidas.descent(), nome)]
+    textos += [(caixa.left() + fracao * caixa.width(), caixa.bottom() + FOLGA_FAIXA + medidas.ascent(), numero) for fracao, numero in marcas]
+    placa = QRectF(caixa)
+    for x, y, texto in textos:
+        avanco = medidas.horizontalAdvance(texto)
+        placa = placa.united(QRectF(x - avanco / 2.0, y - medidas.ascent(), avanco, medidas.height()))
+    pintor.fillRect(placa.adjusted(-FOLGA_FAIXA, -FOLGA_FAIXA, FOLGA_FAIXA, FOLGA_FAIXA), QColor(COR_PLACA))
+    pintor.setPen(QColor(COR_ROTULO))
+    pintor.setBrush(cores_campo.faixa(caixa))
+    pintor.drawRect(caixa)
+    for x, y, texto in textos:
+        pintor.drawText(QPointF(x - medidas.horizontalAdvance(texto) / 2.0, y), texto)
+
+
 def distancia_ajustada(raio: float, fov_graus: float, largura: int, altura: int) -> float:
     """A distância da câmera que põe a esfera de raio `raio` inteira na vista: raio·FOLGA/sin(meio ângulo), com o
     MENOR dos dois meios ângulos (o fov do pyqtgraph é o horizontal; o vertical sai da proporção da vista)."""
@@ -261,6 +335,7 @@ class Vista3D(QWidget):
                                         smooth=False, shader=_sombra(),
                                         glOptions={GL.GL_DEPTH_TEST: True, GL.GL_BLEND: False, GL.GL_CULL_FACE: False,
                                                    GL.GL_POLYGON_OFFSET_FILL: True, "glPolygonOffset": (1.0, 1.0)}))
+        if len(d.grade_linhas):
             vista.addItem(gl.GLLinePlotItem(pos=d.grade_linhas, color=(*rgba(COR_LINHA_GRADE)[:3], OPACIDADE_LINHA_GRADE),
                                             width=1.0, mode="lines",
                                             glOptions={GL.GL_DEPTH_TEST: True, GL.GL_BLEND: True, GL.GL_CULL_FACE: False,
@@ -292,6 +367,8 @@ class Vista3D(QWidget):
         texto_ao_lado = _classe_texto()
         for ponto, texto in d.textos:
             vista.addItem(texto_ao_lado(pos=ponto, text=texto, color=QColor(COR_ROTULO), font=fonte))
+        if d.faixa is not None:
+            vista.addItem(_classe_faixa()(*d.faixa))
 
     def vigiar(self, gl: QWidget) -> None:
         """Acompanha a vista do OpenGL: enquanto ela está AJUSTADA (o «Ajustar» foi o último gesto), mudar de tamanho
