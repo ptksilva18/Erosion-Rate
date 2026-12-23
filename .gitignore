@@ -10,3 +10,6 @@ dist/
 # os oráculos, as fontes, os pacotes de referência, as medições e as saídas do vigia — só o LEIA-ME viaja
 arquivos/*
 !arquivos/LEIA-ME.txt
+# as simulações de quem roda o programa daqui: a pasta que o dono escolheu, e a que nasce ao lado de um projeto (<projeto>_cfd)
+/simulacoes_cfd/
+*_cfd/

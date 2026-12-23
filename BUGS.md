@@ -21,6 +21,14 @@
 | §32 | 2026-12-21 | os débitos fechados num pacote: a fonte no Windows | as réguas de texto medem com a fonte do programa; dois defeitos das réguas que só o Windows mostrou |
 | §33 | 2026-12-21 | os débitos fechados num pacote: as quatro análises novas | a areia seca × a saturada na capacidade; o riser que trocava de base em silêncio |
 | §34 | 2026-12-21 | os desvios E-3, E-4 e E-5 revistos | uma hipótese para a E-4 (a F(α) da edição anterior), à espera da fonte; nenhum conserto de código |
+| §35 | 2026-12-21 | a reconferência das decisões do dono | 21 leituras se sustentam e 6 ganham aviso, nota ou nome certo; nenhuma conta muda |
+| §36 | 2026-12-21 | o material do usuário na análise de erosão | o K e o n digitados, ou os de uma análise de ensaio do projeto |
+| §37 | 2026-12-21 | a causa dos desvios E-3, E-4 e E-5 | o Apêndice E sai da edição de 2007; nenhuma conta muda |
+| §38 | 2026-12-22 | a verificação das dez respostas | o que a tela calava, e o que a §37 dizia demais |
+| §39 | 2026-12-22 | a segunda verificação | o aviso que prometia o lado e não o dizia; a causa da E-4 dita como provada |
+| §40 | 2026-12-22 | a preparação do CFD (a etapa F1) | o que se conferiu e o que se achou |
+| §41 | 2026-12-22 | a malha do CFD (a etapa F2) | o que se conferiu e o que se achou |
+| §42 | 2026-12-23 | o escoamento do CFD (a etapa F3) | o tê que divergia; o plano copiado na boca do alvo (F1); a primeira célula pequena demais antes de uma redução (F2); a continuação no Windows |
 
 ## §1 — a fundação (2026-12-17)
 
@@ -1646,3 +1654,156 @@ A decisão: D-2026-12-22-4. O código: `core/cfd/` (os módulos da malha), `exec
   `test_o_alvo_da_solda_nao_entra_no_componente_seguinte`, `test_os_avisos_da_malha`,
   `test_o_aviso_da_celula_encurtada_e_so_do_que_o_alvo_nao_refina`, `test_o_que_a_janela_diz_da_instalacao_do_windows` e
   `test_a_impressao_ve_cada_numero_que_poe_os_pontos`.
+
+## §42 — 2026-12-23 — o escoamento do CFD (a etapa F3): o que se conferiu e o que se achou
+
+A decisão: D-2026-12-23-1. O código: `core/cfd/` (os módulos do escoamento), `execucao/simular.py`, `medir_processos.py`,
+`processadores.py`, `gui/tipos/escoamento_cfd.py`, `gui/dialogs/cfd_escoamento.py`, `gui/graficos/escoamento_cfd.py`.
+
+- **O que NÃO mudou**: número nenhum da erosão (a referência da catraca é idêntica, 684 linhas).
+- **O que as réguas refazem à mão**: o Mach da mistura e o modelo pelo Reynolds; a turbulência de partida; o peso dos resíduos e a
+  primeira iteração que converge; o lugar de cada célula e de cada face do solver na malha do programa; os números do resultado (o
+  atrito, o y⁺, as médias na área, a densidade) com campos inventados de que se sabe a resposta; o atrito do tubo rugoso; o escoamento
+  levado à malha com a saída mais longe; e os mapas de cores, face por face.
+- **Com o solver de verdade** (v2606, no Linux; `tests/unit/test_escoamento_de_verdade.py`): o tubo laminar dá 64/Re a menos de 0.3 %;
+  em paralelo o resultado é o de um processo só; parar e continuar com outro número de processos dá o mesmo; um tê com a saída curta
+  demais ganha comprimento. Sem o solver instalado, essas réguas se pulam.
+
+- **As geometrias simuladas de ponta a ponta** (`arquivos/261223_todas_as_geometrias.py` e `261223_criterios.txt`; 26 cortes, a Tabela 6 do
+  manual técnico): com os critérios de início, 19 param entre as iterações 350 e 900, com a queda de pressão a no máximo 0.26 % e a tensão no
+  alvo a no máximo 0.22 % da média do fim da corrida. Sete não param: em três os monitores ainda andam até ±0.23 %, e em quatro (uma
+  redução a 60°, dois tês seguidos, um tê de 120° e um de perna cega de 0.2 D) o escoamento não assenta.
+- **O atrito no trecho de entrada** (Tabela 7): no laminar, a 0.06 % de 64/Re com a malha mais fina; no turbulento, liso ou rugoso, de 5 a
+  8 % abaixo da referência com o y⁺ de 47 para cima, e 9.5 % abaixo em 28. Com quatro a cinco vezes mais células a diferença muda 0.03 %: ela é
+  do modelo de turbulência com a lei de parede, e não da malha (`arquivos/261223_confere_atrito_parte1.txt` e `parte2.txt`).
+
+**O que se achou e se consertou na sessão**
+
+1. **O tê que divergia** (`core/cfd/numerica.py`): com 330 048 células e as entradas de início, a pressão de um tê cego crescia de uma
+   iteração para a outra no canto da boca do ramal, a partir da iteração 60, e a velocidade passava de mil vezes a da entrada na 136. Numa face
+   inclinada em relação à reta entre os centros das células (até 48.6° no corte desse tê), uma parte do gradiente da pressão vem da
+   iteração anterior, e sem relaxar a pressão ela cresce. As provas, no mesmo caso (`arquivos/261223_variantes_te.txt`): sem essa parte
+   a conta anda; com ela limitada à metade, diverge na 202; com a convecção de primeira ordem, diverge na 158, e a convecção não é a
+   causa. O conserto: a pressão relaxada em 0.7, que não muda o resultado convergido, uma entrada nova da tela. Com ela esse tê anda sem
+   divergir; em 1600 iterações a queda de pressão ainda varia 0.5 % na janela, acima do 0.1 % pedido, e o programa o diz
+   (`arquivos/261223_mede_te.txt`).
+2. **Uma simulação que divergiu seguia até o máximo de iterações** (`execucao/simular.py`): o solver não para enquanto os números cabem no
+   computador, e o tê acima passou da iteração 1100 com velocidades de 10⁶⁵ m/s. O programa agora a para na primeira olhada em que a
+   velocidade passa de mil vezes a da entrada, e diz o que fazer.
+3. **O conselho errado da tela**: a nota mandava só diminuir a relaxação da velocidade, e nesse tê, sem relaxar a pressão, isso o fazia
+   divergir mais cedo (na iteração 35, com 0.5). O conselho agora é a da pressão e a da velocidade, a combinação medida.
+4. **O limite do gradiente da pressão**: limitado como o da convecção, ele deixava a queda de pressão de um tê de 5 a 7 % maior e
+   dependente da relaxação. Só o da convecção se limita.
+5. **Continuar «convergia» na hora** (`core/cfd/monitores.py`): os monitores da corrida anterior, parados, contavam na janela da nova.
+6. **Um monitor que não é um número** contava como parado: agora ele não satisfaz nenhum critério.
+7. **O solver continuava rodando depois de o programa ser morto**, no Linux: ele agora acaba junto. No Windows, a árvore de processos
+   inteira está presa ao programa.
+8. **As médias ao longo do tubo** pesavam pela área da face, e uma curva mostrava em cada ponta um salto que o escoamento não tem.
+9. **Os números da faixa de cores** encostavam uns nos outros com valores grandes (`gui/desenhos/cena.py`): só aparecem os que cabem.
+10. **Os avisos do solver se acumulavam na janela** quando desenhar demorava mais que o intervalo entre eles.
+11. **Uma simulação que chegou ao máximo de iterações** saía no Messages como informação: agora é um aviso. E, com a pressão ou a tensão
+    ainda andando, ela mostrava os números da última iteração sem dizer que os da seguinte seriam outros: agora ela diz, com quanto cada
+    uma ainda varia (`EscoamentoGravado.avisos`, `aviso.cfd.nao_assentou`).
+12. **Um registro com um monitor ou um resíduo de outro nome** derrubava a tela ao abrir a análise: agora ele se recusa com o motivo, como
+    os outros registros que não se leem (`core/cfd/caso_disco.py`).
+
+13. **O plano copiado na boca do alvo** (um erro da F1, `core/cfd/comprimentos.py` e `recorte.py`): o corte punha o alvo, ou o primeiro
+    componente, logo depois do plano de onde a entrada copia o escoamento. Um componente mexe no escoamento antes dele; a cópia devolvia
+    essa distorção à entrada, e a conta convergia noutro escoamento, sem outro sinal além do aviso do atrito. Era o caso do projeto de
+    exemplo, e de todo alvo em que a areia pede menos que os 5 D. A perturbação cai para montante como e^(−3.68·x/D), e a medida a segue
+    (`arquivos/261223_folga_reciclagem.txt`; gás a 29.3 m/s num tubo de 97.8 mm):
+
+    | geometria | folga | atrito na entrada | tensão no alvo | velocidade transversal no plano |
+    |---|---:|---:|---:|---:|
+    | curva de 1.75 D | 0 D | +35.16 % | +18.84 % | 11.50 % |
+    | curva de 1.75 D | 1 D | −5.95 % | −0.91 % | 0.27 % |
+    | curva de 1.75 D | 2 D | −6.24 % | −0.06 % | 0.02 % |
+    | curva de 1.75 D | 3 D | −6.24 % | referência | 0.00 % |
+    | curva de 0.8 D | 0 D | +85.94 % | +32.24 % | 30.64 % |
+    | curva de 0.8 D | 1 D | −5.01 % | −1.13 % | 0.58 % |
+    | curva de 0.8 D | 2 D | −6.24 % | −0.12 % | 0.03 % |
+    | curva de 0.8 D | 3 D | −6.24 % | referência | 0.00 % |
+    | redução a 30° | 0 D | −21.44 % | +7.67 % | 27.81 % |
+    | redução a 30° | 1 D | −6.28 % | 0.00 % | 0.02 % |
+    | redução a 30° | 2 D | −6.26 % | 0.00 % | 0.00 % |
+    | redução a 30° | 3 D | −6.25 % | referência | 0.00 % |
+    | cordão de 3 mm a 60° | 0 D | −24.49 % | +4.01 % | 19.61 % |
+    | cordão de 3 mm a 60° | 1 D | −6.27 % | +0.01 % | 0.00 % |
+    | cordão de 3 mm a 60° | 2 D | −6.27 % | +0.02 % | 0.00 % |
+    | cordão de 3 mm a 60° | 3 D | −6.27 % | referência | 0.00 % |
+    | tê de 90°, perna cega de 1 D | 0 D | +94.69 % | +12.41 % | 11.77 % |
+    | tê de 90°, perna cega de 1 D | 1 D | −4.79 % | −2.15 % | 0.93 % |
+    | tê de 90°, perna cega de 1 D | 2 D | −6.24 % | −0.14 % | 0.04 % |
+    | tê de 90°, perna cega de 1 D | 3 D | −6.24 % | referência | 0.00 % |
+
+    O conserto: FOLGA_D = 2 D de tubo reto depois do plano, no mínimo a montante e antes de cada componente que entra no corte.
+14. **No Windows, a simulação podia falhar quando a janela lia o registro no instante em que ele era gravado** (`core/disco.py`, novo): lá,
+    um arquivo aberto não troca de lugar, não muda de nome e não se apaga. Achado pela suíte rodada no computador do dono, uma vez em
+    quatro. Gravar o registro, trocar a malha e apagar pastas agora insistem por até 10 s; e uma corrida não começa com sobras de outra que
+    não se deixaram apagar, porque o solver partiria delas.
+
+15. **Continuar uma simulação parada numa iteração que não é múltipla de 50 perdia o resultado no fim, no Windows** (`execucao/simular.py`,
+    `core/cfd/convergencia.py`, `numerica.py`): o solver grava de 50 em 50 passos do contador DELE. No Linux, a divisão da malha leva o
+    contador da corrida anterior; no Windows, não, e ele recomeça. Numa continuação da iteração 62, o programa olhava as múltiplas de 50 e
+    o solver gravava na 112, na 162…: a conta convergiu na 1050, que não estava no disco, e 27 minutos de simulação se perderam com uma
+    mensagem que falava de gravar, e não de ler. Achado no computador do dono; as réguas não o viam porque o solver imitado contava como o do
+    Linux. Agora o contador se apaga antes de toda continuação, e tudo se conta de onde a corrida parte, nos dois sistemas; uma falha
+    depois de o solver ter gravado deixa o que ele gravou, para «Continuar»; e o solver imitado perde o contador, como o de lá.
+16. **A primeira célula pequena demais no tubo de antes de uma redução** (um erro da F2, `core/cfd/projeto_malha.py`,
+    `camada_limite.py`): a altura saía do y⁺ pedido no diâmetro mais estreito do alvo, e no tubo largo, onde a velocidade é menor, o y⁺
+    ficava abaixo de 30, fora da lei de parede, sem aviso antes de simular. No projeto de exemplo (100 para 50 mm, y⁺ 50 pedido): 12 na
+    entrada, 25 em média no alvo, e o atrito da entrada 16.1 % abaixo do de um tubo longo. Com o y⁺ pedido no mais
+    largo: 48 na entrada, 87 em média no alvo, e o atrito 8.2 % abaixo; a tensão média na parede do alvo passou de 605.0 para 516.8 Pa,
+    15 % menos: era o tamanho do erro.
+17. **O limite de cima do y⁺ calculado** (`core/cfd/resultado_escoamento.py`): ele saía do raio e da tensão da ENTRADA, e o y⁺ comparado é o
+    do alvo. Numa redução a tensão no alvo é maior que na entrada, e o aviso podia sair com o centro da célula ainda dentro dos 0.12 raio que
+    valem. Agora o limite é o da malha, no lugar mais estreito: o aviso do resultado sai quando o da malha sai, e só então. Achado na
+    leitura final do código, com o item 16 já feito.
+18. **A parede rugosa não era a de um tubo** (`core/cfd/contorno.py`): a lei de rugosidade do solver vem dos ensaios com grãos de areia iguais, e
+    a constante recomendada, 0.5, faz o grão valer 1.6 vezes o informado. Num tubo reto com Re = 5·10⁵, o atrito saiu a −13.1 %, +4.7 % e
+    +8.9 % do de Colebrook com 50, 200 e 500 µm (`arquivos/261223_atrito_cs05.txt`), e o do tubo liso fica entre −5.3 % e −6.0 % nas mesmas
+    malhas. A fórmula de Colebrook, na escala da parede, é a forma que o solver usa acima de ks⁺ = 90, com C = √8/(3.7·2.51) = 0.3046, e
+    nela só entra o produto Cs·Ks: escrever o Ks 10⁶ vezes maior e o Cs 10⁶ vezes menor a põe em todo o regime. Com isso, −5.6 %, −5.7 % e
+    −6.2 %, o desvio do tubo liso (`arquivos/261223_confere_atrito_parte2.txt`).
+19. **O texto do desenho exportado em PNG tinha metade do tamanho** (`gui/desenhos/vista_modelo.py`): a folha eram os 2400 px da imagem, e os
+    textos e as setas, que têm o tamanho da tela, saíam pequenos demais para ler num documento. Os campos do escoamento vão ao manual em
+    PNG, e ali se viu. O PNG agora é a folha do SVG com 2 px por unidade: a mesma proporção, para todo desenho 2D.
+20. **Os números da faixa de cores por cima do tubo, na vista 3D** (`gui/vista3d/vista3d.py`): o texto escuro sobre uma cor escura do campo não
+    se lia. Atrás da faixa vai uma placa branca.
+
+- **As réguas dos achados**: 1 e 4, `test_a_relaxacao_e_os_alvos_dos_solvers_lineares` e `test_so_o_gradiente_da_conveccao_e_limitado`; 2,
+  `test_uma_velocidade_sem_sentido_e_uma_conta_que_divergiu`; 5, `test_uma_corrida_retomada` e
+  `test_continuar_o_que_chegou_ao_maximo_faz_outras_tantas`; 6, `test_o_residuo_nao_e_um_numero`; 7,
+  `test_quando_o_programa_cai_os_processos_acabam`; 8, `test_ao_longo_do_tubo`; 9, `test_so_os_numeros_que_cabem`; 11,
+  `test_o_maximo_de_iteracoes`; 12, `test_os_numeros_vao_e_voltam`; 13, `test_a_entrada_nao_sente_o_alvo` (com o solver de verdade) e as
+  de `test_cfd_dominio.py`; 14, `tests/unit/test_disco.py`; 15,
+  `test_parar_guarda_onde_estava_e_continuar_parte_dali`, `test_uma_falha_depois_de_gravar_nao_joga_fora_o_que_o_solver_fez` e, com o solver de
+  verdade, `test_parar_e_continuar_da_o_mesmo`; 16, `test_o_diametro_da_estimativa_e_o_mais_largo_do_dominio` e
+  `test_o_y_mais_se_pede_no_tubo_mais_largo`; 17, `test_os_numeros`; 18,
+  `test_os_campos_de_cada_modelo` e, com o solver de verdade, `test_a_parede_rugosa_segue_colebrook`; 19,
+  `test_o_png_e_a_folha_do_svg`; 20, `test_a_faixa_da_vista_3d_se_le_sobre_o_tubo`.
+
+**O tê que não assenta, e por que o programa só avisa** (débito `CFD-ESCOAMENTO-NO-TEMPO`)
+
+- O tê de perna cega de 0.2 D das réguas (81 984 células, gás a 29.3 m/s) não converge com nenhuma de 17 numéricas: a pressão na entrada
+  varia de 13 % a mais de 100 % da média dela, do menor ao maior valor (`arquivos/261223_te_curto_variantes.txt`).
+- A mesma malha no tempo, de segunda ordem, com o mesmo modelo de turbulência (`arquivos/261223_te_curto_no_tempo.txt`): a pressão fica a
+  ±3 % da média até perto de 45 D/U, com a assimetria crescendo de 0.3 % da velocidade, em 30 D/U, até 78 %, em 60; de 55 a 90 D/U, ela vai
+  de −23 % a +57 % da média no tempo (676.5 m²/s²), e a tensão no alvo de −16 % a +17 %. O escoamento oscila; a iteração não é a causa.
+- A média das 500 últimas iterações da conta permanente é 773.7 m²/s², 14 % acima da do tempo: uma média de iterações não a substitui.
+- O tê de 120° das réguas também não converge com as relaxações iniciais (±6 % na pressão); com 0.9 na velocidade e na turbulência ele fica
+  a ±0.15 %, com o resíduo da pressão em 3·10⁻³ (`arquivos/261223_relaxacao.txt`).
+
+- **As iscas** (`arquivos/261223_iscas_escoamento.py`, com os `.txt` de 1 a 13): 160 defeitos, UM de cada vez numa CÓPIA do
+  repositório, desfeitos com o `sha256` conferido. Vinte e sete passaram na primeira vez sem régua nenhuma cair, e cada um ganhou a
+  dele: entre outros, a ordem de acabar que fica no disco quando o programa morre e os monitores daquela corrida, que faziam a seguinte
+  acabar na hora; as licenças que o programa de processos em paralelo pede no Linux; as células do mapa de cores suavizadas, que deixam
+  ver o fundo entre elas; os campos e o gráfico da simulação anterior na tela depois de outra; o motivo de uma falha que ficava com a
+  simulação seguinte; a malha que serve gerada outra vez quando a pasta dos casos muda; e o gráfico que se refaz com o zoom ligado. Os
+  160 derrubam ao menos uma régua.
+
+**O que se aprendeu do solver**
+
+- Duas simulações ao mesmo tempo, cada uma com todos os núcleos, andam cerca de 30 vezes mais devagar: por isso só um trabalho roda de
+  cada vez.
+- A divisão da malha por busca muda de uma corrida para a outra; a do programa é uma conta, e dá sempre a mesma.

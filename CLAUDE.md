@@ -176,5 +176,13 @@ solda, tê cego, flexível e riser, com cada ponto calculado pelo programa na su
 verificada pelo solver instalado no computador, sem terminal e em segundo plano (`execucao/`, uma camada nova sem interface), com os
 desenhos dela na Model e a janela Tools → CFD environment… (`gui/dialogs/ambiente_cfd.py`); nada no código é de um computador só, e
 um corte com sonda fica sem malha (`CFD-SONDA-MALHA`); os manuais na edição 7 (pt) e 6 (en)
-(`docs/handoffs/HANDOFF_2026-12-22_cfd_f2.md`, o mais recente; o roteiro OK, as 13 leituras confirmadas e a suíte do Windows com
-1451 passed + 7 skipped; publicada pelo dono, GitHub `5c02e00`).
+(`docs/handoffs/HANDOFF_2026-12-22_cfd_f2.md`; o roteiro OK, as 13 leituras confirmadas e a suíte do Windows com
+1451 passed + 7 skipped; publicada pelo dono, GitHub `5c02e00`); por cima, a etapa F3, o escoamento
+(D-2026-12-23-1, BUGS.md §42), sem mudar número nenhum da erosão: a simulação permanente do fluido da análise de base na malha, com o
+solver instalado, em paralelo e sem terminal (`execucao/simular.py`), a entrada que copia o escoamento de um plano adiante, a convergência
+pelos resíduos e pelos monitores, parar, continuar e recomeçar, a saída que se alonga quando há refluxo, os campos em cores na Model, os
+três gráficos na Charts e as conferências do resultado (`core/cfd/resultado_escoamento.py`); dois erros consertados, cada um num commit só
+dele: um da F1 (a folga de 2 D depois do plano copiado, `FOLGA_D`) e um da F2 (a primeira célula no tubo mais largo do corte,
+`camada_limite.py`); o arquivo que o Windows diz em uso (`core/disco.py`); a areia e a erosão por impacto ficam para a F4, e um escoamento
+que oscila é o débito `CFD-ESCOAMENTO-NO-TEMPO`; os manuais na edição 8 (pt) e 7 (en) (`docs/handoffs/HANDOFF_2026-12-23_cfd_f3.md`, o mais
+recente; o roteiro à espera do dono).

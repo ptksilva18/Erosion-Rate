@@ -8,7 +8,12 @@
 
 ## O placar
 
-2026-12-22 (a malha do CFD, a etapa F2, BUGS.md §41, D-2026-12-22-4) ·
+2026-12-23 (o escoamento do CFD, a etapa F3, BUGS.md §42, D-2026-12-23-1) ·
+`abertos = 5 (A:0 B:0 C:1 D:0 E:0 F:4) | fechados = 26 | sem data de medição = 0` — 4 + 1 nascido
+(`CFD-ESCOAMENTO-NO-TEMPO`) − 0 fechados = 5 (os achados da §42 nasceram e fecharam na sessão; o `NORMA-APENDICE-C` segue em
+curso).
+
+Antes: 2026-12-22 (a malha do CFD, a etapa F2, BUGS.md §41, D-2026-12-22-4) ·
 `abertos = 4 (A:0 B:0 C:1 D:0 E:0 F:3) | fechados = 26 | sem data de medição = 0` — 3 + 1 nascido (`CFD-SONDA-MALHA`) − 0
 fechados = 4 (os achados da §41 nasceram e fecharam na sessão; o `NORMA-APENDICE-C` segue em curso).
 
@@ -118,7 +123,8 @@ o número da descrição (vazia ⇒ conta como «sem data»).
 
 | ID | classe | aberto em | medido em | o que é (com o número) | onde (arquivo:linha) | a evidência (BUGS.md §) |
 |---|---|---|---|---|---|---|
+| `CFD-ESCOAMENTO-NO-TEMPO` | F | 2026-12-23 | 2026-12-23 | a simulação do CFD é permanente, e nem todo escoamento é: um tê cego de perna muito curta (0.2 D) oscila, e a conta não assenta. O programa mostra a última iteração e avisa (`aviso.cfd.nao_assentou`); a média no tempo pede a simulação no tempo, que é da F5 do plano | `execucao/simular.py`, `core/cfd/numerica.py` | §42 |
 | `CFD-SONDA-MALHA` | F | 2026-12-22 | 2026-12-22 | um corte do CFD com uma sonda intrusiva fica sem malha, com o motivo na tela (`erro.cfd.malha_peca`): a análise só tem o ângulo dela, e faltam a haste, a ponta e a profundidade; o corte e os comprimentos valem. As medidas entram com as do choke (a F5 do plano) | `core/cfd/projeto_malha.py:206` | §41 |
 | `CHOKE-GEOMETRIA` | F | 2026-12-19 | 2026-12-19 | o corte e a vista 3D do choke são um ESQUEMA de choke de gaiola, sem escala e sem cota (D-2026-12-19-9, leituras 1 a 3): a análise não pede o diâmetro da gaiola, as janelas, o curso do obturador nem o corpo; essas entradas entram com o CFD do choke (a F5 do plano da fase CFD) | `core/geometria/choke_corte.py`, `core/geometria/choke_3d.py` | §24 |
 | `DES-ROTA-NUMEROS` | C | 2026-12-22 | 2026-12-22 | no isométrico da rota exportado, os números dos nós 2 a 6 do exemplo ficam em parte por baixo da marca do componente que está neles (o do nó 1, sem componente, não); na tela o usuário pode arrastá-los. O desenho dos pontos quentes já os põe do outro lado da marca | `core/geometria/isometrico.py:82` | §40 |
-| `NORMA-APENDICE-C` | F | 2026-12-17 | 2026-12-22 | o Apêndice C (CFD), em curso na fase CFD: a F1 (os pontos quentes, a linha de centro, os comprimentos e o corte) e a F2 (a malha, gerada com o solver) estão no código (D-2026-12-22-3 e -4); faltam o escoamento, a areia e a erosão por impacto (F3 e F4) | `core/cfd/`, `execucao/` | §2.1, §40, §41 |
+| `NORMA-APENDICE-C` | F | 2026-12-17 | 2026-12-23 | o Apêndice C (CFD), em curso na fase CFD: a F1 (os pontos quentes, a linha de centro, os comprimentos e o corte), a F2 (a malha, gerada com o solver) e a F3 (o escoamento) estão no código (D-2026-12-22-3, -4 e D-2026-12-23-1); faltam a areia e a erosão por impacto (F4) | `core/cfd/`, `execucao/` | §2.1, §40, §41, §42 |

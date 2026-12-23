@@ -4,12 +4,12 @@
 
 | pasta | o que mora ali | a regra |
 |---|---|---|
-| `core/` | o DOMÍNIO: os modelos, as contas, o arquivo do projeto (`core/projeto.py`), as análises e o registro de tipos (`core/analises.py`), a versão do modelo | ⛔ nenhum import de interface (a régua `tests/unit/test_camadas.py` varre pela AST); vigiado pela catraca |
+| `core/` | o DOMÍNIO: os modelos, as contas, o arquivo do projeto (`core/projeto.py`), as análises e o registro de tipos (`core/analises.py`), a versão do modelo, o gesto de disco que insiste (`core/disco.py`) | ⛔ nenhum import de interface (a régua `tests/unit/test_camadas.py` varre pela AST); vigiado pela catraca |
 | `core/dnv/` | os modelos da DNV-RP-O501, UM assunto por módulo (ver «O domínio da erosão» abaixo) | cada equação com o número dela no docstring; avisos e erros como CHAVES (`core/dnv/avisos.py`), nunca texto |
-| `core/cfd/` | o CFD: os pontos quentes, a linha de centro exata, os comprimentos e o corte (ver «A preparação do CFD» abaixo), e a malha estruturada deles (ver «A malha do CFD») | ⛔ Qt, processo externo ou física nova da erosão aqui; vigiado pela catraca |
-| `execucao/` | o que roda FORA do programa (D-2026-12-22-4): a instalação do solver, os utilitários dele e as pastas dos casos no disco | ⛔ Qt e texto de tela aqui; ⛔ `core/` importar daqui (régua `test_camadas.py`); é o único lugar do código que chama o solver; os erros saem como `ErroExecucao` com chave |
+| `core/cfd/` | o CFD: os pontos quentes, a linha de centro exata, os comprimentos e o corte (ver «A preparação do CFD» abaixo), a malha estruturada deles (ver «A malha do CFD») e o escoamento nela (ver «O escoamento do CFD») | ⛔ Qt, processo externo ou física nova da erosão aqui; vigiado pela catraca |
+| `execucao/` | o que roda FORA do programa (D-2026-12-22-4): a instalação do solver, os utilitários dele, a simulação do escoamento e as pastas dos casos no disco | ⛔ Qt e texto de tela aqui; ⛔ `core/` importar daqui (régua `test_camadas.py`); é o único lugar do código que chama o solver; os erros saem como `ErroExecucao` com chave |
 | `core/geometria/` | os DESENHOS do componente como dados: primitivas (linha, arco, círculo, polígono, seta, marca, cota, cota de ângulo), em metros e radianos, uma legenda de chaves e as notas; um módulo por componente em `core/geometria/componentes/`, o despacho em `desenho_componente.py` | ⛔ Qt aqui (a tela só pinta); toda coordenada vem do `Caso` e da mesma geometria da norma, refeita à mão na régua `tests/unit/test_geometria.py`; o que não é cotado é esquemático e a nota diz |
-| `idiomas/` | os textos da tela em pt, en e es (`idiomas/pt.py`, `en.py`, `es.py`; os das análises por definição em `pt_analises.py`, `en_analises.py`, `es_analises.py`, os do CFD em `pt_cfd.py`, `en_cfd.py`, `es_cfd.py`, e os da malha em `pt_malha.py`, `en_malha.py`, `es_malha.py`, juntados por `juntar_tabelas`), uma chave por texto; `Tradutor` | ⛔ texto de tela fora daqui; ⛔ import de interface (régua `test_camadas.py`); as três línguas com as mesmas chaves e campos (régua `test_idiomas.py`); uma chave em dois módulos é recusada |
+| `idiomas/` | os textos da tela em pt, en e es (`idiomas/pt.py`, `en.py`, `es.py`; os das análises por definição em `pt_analises.py`, `en_analises.py`, `es_analises.py`, os do CFD em `pt_cfd.py`, `en_cfd.py`, `es_cfd.py`, os da malha em `pt_malha.py`, `en_malha.py`, `es_malha.py` e os do escoamento em `pt_escoamento.py`, `en_escoamento.py`, `es_escoamento.py`, juntados por `juntar_tabelas`), uma chave por texto; `Tradutor` | ⛔ texto de tela fora daqui; ⛔ import de interface (régua `test_camadas.py`); as três línguas com as mesmas chaves e campos (régua `test_idiomas.py`); uma chave em dois módulos é recusada |
 | `gui/` | a interface: `gui/main.py` (a janela principal), `gui/dialogs/` (as janelas), `gui/widgets/` (as peças partilhadas), `gui/desenhos/` (a cena do Qt que pinta um `Desenho` e a vista da aba Model), `gui/vista3d/` (a vista 3D da aba Model, sobre a cena de `core/geometria/cena3d.py`), `gui/graficos/` (a tela do matplotlib, um módulo por gráfico e o painel da aba Charts), `gui/tipos/` (o registro das análises por definição: as linhas do Properties e da Results de cada tipo, a janela e o que a janela principal faz igual para todas) | ⛔ conta de domínio aqui; uma peça partilhada existe UMA vez; os pontos de um gráfico vêm prontos do domínio (`core/dnv/sensibilidade.py`, `core/dnv/vida.py`) |
 | `scripts/` | os portões e as ferramentas: o vigia, o push gate, a catraca, o censo, o alcance, o acervo, o pré-portão, a varredura | ⛔ produto aqui |
 | `scripts/gates/` | as réguas numéricas de portão (`gate_*.py`, uma linha `nome = valor` por número, repr) | determinísticas |
@@ -217,6 +217,13 @@
   estado e o fim ao Messages. `Analise.pasta` guarda onde a malha está, FORA das entradas: gerar não desatualiza o cálculo. A
   falha de uma geração é do projeto e da análise dela, e sai ao trocar de projeto. A janela do ambiente é
   `gui/dialogs/ambiente_cfd.py`.
+- **O escoamento do CFD** (D-2026-12-23-1, BUGS.md §42): da mesma análise; as entradas dele são a chave «escoamento» das
+  entradas. As páginas Flow e Simulate são `gui/dialogs/cfd_escoamento.py`; as linhas, `gui/tipos/linhas_escoamento.py`; na
+  Charts, três gráficos (`gui/graficos/escoamento_cfd.py`: os resíduos e os monitores, que andam com a simulação, e a parede ao
+  longo do tubo); na Model, mais seis desenhos (a velocidade e a pressão no corte, a velocidade na seção, a tensão, a pressão e o
+  y⁺ na parede em 3D), com a barra de cores de `gui/desenhos/cores_campo.py`. A classe de mistura `EscoamentoCFD`
+  (`gui/tipos/escoamento_cfd.py`) pede o trabalho ao mesmo `gui/servico_cfd.py` da malha: um de cada vez. O número de processos é
+  DESTA máquina: fica nas configurações, fora do projeto, e a janela o mede quando o usuário pede.
 - **A erosão que o programa não lê** (BUGS.md §30): `MainWindow._mostrar_vistas` leva o erro das entradas
   (`analises.erro_das_entradas`) às abas Model e Charts, que o dizem; «nenhuma análise de erosão selecionada» é só
   para quando não há seleção.
@@ -319,7 +326,7 @@ a análise base calculada (rota, riser ou componente) + CasoCFD (caso_cfd.py: a 
   └─ dominio.py ── tracado.py ── linha_centro.py (a reta, o arco e a catenária pelo comprimento de arco)
        │                       └ biarcos.py (a linha pelos pontos do riser: os círculos pelos três pontos, unidos na tangente)
        ├─ alvo.py (o registro dos pontos quentes em ordem, o lugar do impacto e a região do alvo)
-       ├─ comprimentos.py (a montante: a reciclagem e a relaxação da areia; a jusante: o piso; cada termo com a origem)
+       ├─ comprimentos.py (a montante: a reciclagem com a folga e a relaxação da areia; a jusante: o piso; cada termo com a origem)
        └─ recorte.py (o corte que não parte componente, as extensões e o que ficou de fora)
   desenho.py (os pontos quentes sobre a base e o corte em escala) · cena.py (o 3D, com as peças de core/geometria/cena3d.py)
 ```
@@ -345,7 +352,8 @@ Dominio (o corte da F1) + CasoMalha (caso_malha.py: as entradas da malha, a leit
 
 execucao/gerar_malha.py: escrever → gerar os blocos → pôr os pontos no lugar → verificar → trocar pela anterior
   ├─ ambiente.py (achar e ler a instalação, montar o ambiente por sistema) · processo.py (rodar, parar, o log)
-  └─ pastas.py (onde ficam, de quem são, a troca) · estado.py (em que pé está no disco) · prova.py (o teste da instalação)
+  └─ pastas.py (onde ficam, de quem são, a troca; pelo core/disco.py, que insiste com o arquivo que o Windows diz em uso) ·
+     estado.py (em que pé está no disco) · prova.py (o teste da instalação)
 ```
 
 - O programa calcula TODO ponto; o gerador do solver só monta as células de um desenho de referência com as mesmas ligações, e
@@ -356,6 +364,36 @@ execucao/gerar_malha.py: escrever → gerar os blocos → pôr os pontos no luga
 - ⛔ Nada de um computador no código: a instalação se procura ou se aponta, a pasta se escolhe, e o tamanho da malha não tem
   limite pela memória. As réguas que usam o solver de verdade se pulam sozinhas onde ele não está; as outras usam um solver
   imitado (`tests/solver_imitado.py`).
+
+## O escoamento do CFD (`core/cfd/`, `execucao/`) — a etapa F3 do plano (D-2026-12-23-1)
+
+```
+Malha (a da F2) + CasoEscoamento (caso_escoamento.py: as entradas do escoamento, a leitura estrita)
+  └─ escrita_escoamento.py ── fluido.py (a mistura da base, o Reynolds, o Mach, o modelo de turbulência)
+       │                    ├─ contorno.py (a entrada reciclada, a parede, a saída)
+       │                    ├─ numerica.py (os esquemas, os solvers lineares, a relaxação, o controle) · monitores.py (o que se mede)
+       │                    ├─ decomposicao.py (as fatias ao longo do tubo, uma por processo)
+       │                    └─ partida.py (levar o escoamento de uma malha à de saída alongada)
+       └─ campos.py · dicionario.py (o formato de arquivo) · caso_disco.py (o registro da pasta, também pelo core/disco.py)
+  monitores.py (a leitura, enquanto o solver roda) → convergencia.py (os resíduos E os monitores)
+  ordem_celulas.py · faces_parede.py (de que tubo, estação e lugar é cada valor do disco)
+       → resultado_escoamento.py (os campos, os números, as conferências e os avisos)
+            → plano_corte.py · desenho_campos.py · cena_campos.py (os desenhos)
+
+execucao/simular.py: a malha de agora → preparar → dividir → partir → resolver (olhando os monitores) → juntar → medir
+  ├─ medir_processos.py · processadores.py (com quantos processos, medido nesta máquina) · relogio.py (o tempo por iteração)
+  └─ processo.py · arvore.py (o solver com os filhos dele: parar, ou o programa cair, acaba com todos)
+```
+
+- O solver roda sem parada própria: quem diz que convergiu é o programa, pelos arquivos dos monitores, de PASSO em PASSO iterações
+  contadas de onde a corrida parte (`convergencia.quando`). O resultado é o da PRIMEIRA em que os critérios valeram, por mais que o
+  solver tenha andado enquanto isso.
+- Uma corrida parada, que esgotou as iterações ou que o computador interrompeu continua da última gravação que se aproveita
+  (`estado.py`); outra entrada qualquer do escoamento ou da malha muda a impressão digital, e a corrida recomeça.
+- Uma conta que diverge para na hora, com a iteração e o log (`simular._divergiu`); com o fluido voltando pela saída, a saída se
+  alonga e a conta parte do que já havia.
+- Os campos do disco voltam ao tubo, à estação e ao lugar na seção pela ordem em que o gerador numera as células, conferida contra
+  o solver de verdade (`tests/unit/test_escoamento_de_verdade.py`).
 
 ## Os portões (o fluxo de uma mudança)
 

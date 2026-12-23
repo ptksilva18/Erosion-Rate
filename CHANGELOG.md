@@ -3,6 +3,22 @@
 > O registro público: uma linha por frente que entrou, no commit de docs que acompanha o código. A narrativa e os
 > números ficam nas sessões (`docs/sessions/`).
 
+## 2026-12-23
+- O corte da geometria do CFD deixa 2 D de tubo reto entre o plano que a entrada copia e o primeiro componente (D-2026-12-23-1, leitura
+  15; BUGS.md §42). O trecho a montante mínimo passa de 5 D a 7 D: sem essa folga, o escoamento que chegava ao alvo não era o de um tubo
+  longo. Uma malha gerada com o trecho mínimo aparece agora como de outras entradas: gere-a de novo.
+- A altura da primeira célula da malha sai do y⁺ pedido no tubo mais largo do corte, e não mais no lugar mais estreito do alvo
+  (D-2026-12-23-1, leitura 16; BUGS.md §42): numa redução, a célula ficava pequena demais para a lei de parede no tubo de antes dela. A
+  tela mostra o y⁺ dos dois lugares. As malhas de redução e de cordão de solda se geram de novo.
+- O escoamento do CFD (D-2026-12-23-1, BUGS.md §42): a janela «CFD setup» ganha as abas Flow e Simulate. O programa simula na malha da
+  análise o escoamento permanente do fluido dela (k-ω SST ou laminar), com a entrada reciclada, em segundo plano, com o solver de CFD
+  instalado no computador e sem terminal. O andamento aparece na janela, na barra de estado e nos gráficos; a simulação se para, se
+  continua e se recomeça; e o programa mede com quantos processos o computador anda mais depressa. A conta só converge com os resíduos
+  E os monitores; uma que diverge para sozinha, e uma que não assenta sai com o aviso. O resultado vem conferido (o atrito contra o de um
+  tubo longo, o y⁺, a densidade e o refluxo, com a saída que se alonga) em seis desenhos e três gráficos. A areia e a erosão por CFD são
+  da etapa seguinte. Nenhum número que já existia mudou (MODEL_VERSION 2).
+- O desenho 2D exportado em PNG sai com os textos no tamanho que eles têm na tela, como no SVG: antes, com metade dele (BUGS.md §42).
+
 ## 2026-12-22
 - A malha do CFD (D-2026-12-22-4, BUGS.md §41): a janela «CFD setup» ganha as abas Mesh e Generate. O programa calcula cada ponto de
   uma malha estruturada do corte (tubo reto, curva, redução, solda, tê cego, duto flexível e riser), com a parede na superfície

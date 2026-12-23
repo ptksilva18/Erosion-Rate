@@ -1115,7 +1115,8 @@
      ponto de riser, o arco 2·R·θ da maior corda reta que cabe no furo. Os dois comprimentos se editam.
   3. **O comprimento a montante**: o maior entre a distância de reciclagem, 5·D, e a distância para a areia alcançar o
      escoamento, com 5 constantes de tempo e o grão solto PARADO (o pior caso). Os 5·D não têm fonte publicada: são os que a F0
-     usou, ficam à vista e se editam.
+     usou, ficam à vista e se editam. **Corrigida pela D-2026-12-23-1 (leitura 15)**: aos 5·D somam-se 2·D de folga até o primeiro
+     componente.
   4. **O comprimento a jusante**: 10·D para todo componente, contados do último componente do corte. O plano previa um valor por
      tipo de componente; sem fonte que dê um por tipo, vale um só. É um ponto de partida: quem decide é o teste de refluxo.
   5. **O corte**: nunca passa no meio de um componente, e se alonga quando precisa. Onde a linha acaba, segue com tubo reto, com
@@ -1149,7 +1150,8 @@
 - **As leituras do programa — CONFIRMADAS pelo dono** (2026-12-22, a Parte F de
   `docs/sessions/ROTEIRO_VALIDACAO_UI_2026-12-22_cfd_f2_RESULTADO.md`):
   1. **A primeira célula**: a altura sai do y⁺ pedido no centro dela, 50 no começo, com o atrito de um tubo liso no diâmetro mais
-     estreito do alvo. A lei de parede vale de 30 a 0.12·R⁺; fora disso, aviso. A altura também se informa direto.
+     estreito do alvo. A lei de parede vale de 30 a 0.12·R⁺; fora disso, aviso. A altura também se informa direto. **Corrigida pela
+     D-2026-12-23-1 (leitura 16)**: o y⁺ se pede no diâmetro mais largo do corte.
   2. **O grão**: a norma pede cuidado quando a célula e o grão são «da mesma ordem» e não diz quanto; aqui é a razão entre os dois
      menor que 10, com aviso.
   3. **Os tamanhos iniciais**: 0.033·D na parede do alvo e mais 1·D para cada lado, para caberem três faces no disco de 0.1·D em que
@@ -1182,3 +1184,62 @@
   código a um computador; tirar do corte um componente sem malha para poder gerar o resto; o nome do solver fora dos lugares da
   leitura 13.
 - **Muda**: o débito `NORMA-APENDICE-C` diz a F2 feita; nasce `CFD-SONDA-MALHA`.
+
+## D-2026-12-23-1 — o escoamento do CFD: a terceira etapa da fase (F3) no código, com a simulação do fluido na malha
+
+- **O contexto**: a F2 (D-2026-12-22-4) põe a malha do ponto quente no disco. A F3 simula o escoamento nela, o de que a areia e a erosão
+  por impacto vão partir. A D3 (nenhuma biblioteca nova de licença GPL, e o solver só como processo externo), a D5 (a entrada reciclada e
+  a saída com teste de refluxo) e a D8 (a pasta dos resultados) do plano já estavam aceitas.
+- **A palavra do dono** (na letra): «Vamos para fase do CFD» (2026-12-22 09:45 UTC), e as duas da D-2026-12-22-4 sobre o computador, que
+  valem para o número de processos: nada no código é de um computador só.
+- **O que entra**: o escoamento de um fluido só, incompressível e permanente, na malha da análise; as abas Flow e Simulate; o andamento
+  na tela; parar, continuar e recomeçar; a medida do número de processos; a saída que se alonga quando há refluxo; seis desenhos e três
+  gráficos do resultado; e as conferências dele. O teste do solver passa a simular também. Nenhum número da erosão muda.
+- **As leituras do programa — W5, a confirmar pelo dono** (a Parte F do roteiro
+  `docs/sessions/ROTEIRO_VALIDACAO_UI_2026-12-23_cfd_f3.md`):
+  1. **A areia passa para a F4**: o plano punha as partículas na F3. Elas só se conferem com a erosão por impacto e os ensaios do
+     Apêndice E, e entram juntas na etapa seguinte. A tela e os manuais dizem que esta versão ainda não calcula a erosão por CFD.
+  2. **O fluido**: um só, a mistura da análise de base, com a densidade e a viscosidade dela. Gotas, filme e golfada não estão nele.
+  3. **O modelo de turbulência**: k-ω SST. O automático escolhe o laminar quando o Reynolds não passa de 2300 no diâmetro mais estreito
+     nem no mais largo; entre 2300 e 4000, aviso.
+  4. **A densidade constante**: a pressão absoluta é uma entrada que só serve para avisar. O Mach da mistura acima de 0.3 dá aviso antes
+     de simular, e a mudança de densidade pela pressão calculada, acima de 4.5 %, depois. Sem a pressão, o aviso é de que não se sabe.
+  5. **A entrada reciclada**: ela copia a velocidade e a turbulência do plano a 5 D adiante (a distância da D-2026-12-22-3). A saída tem
+     pressão zero, e tudo o que a tela mostra de pressão é a diferença para ela, sem o peso da coluna.
+  6. **A parede**: lisa no começo; a rugosidade se informa em grão de areia equivalente, o das tabelas de tubos comerciais, e o atrito segue
+     a fórmula de Colebrook em todo o regime. A lei de rugosidade que o solver traz foi tirada de grãos de areia iguais, e com a constante
+     recomendada dava 13 % a menos de atrito com 50 µm e 9 % a mais com 500 µm.
+  7. **Quando converge**: com o resíduo de toda equação abaixo de 1·10⁻³ (o da velocidade com o peso de cada componente) e, nas
+     últimas 100 iterações, a queda de pressão e a tensão média no alvo variando menos de 0.1 %, com a vazão da saída igual à da entrada a
+     menos disso. O programa olha de 50 em 50 iterações. Os valores de início saem das geometrias medidas (a Tabela 6 do manual técnico) e
+     se editam: quem decide são os monitores, e um resíduo mais apertado, de 1·10⁻⁴, deixaria um tê cego comum sem nunca convergir.
+  8. **A relaxação**: 0.7 na pressão, na velocidade e na turbulência. É um ponto de partida, editável.
+  9. **O máximo de iterações**: 3000 por corrida. Uma que chega a ele aparece como «não convergiu», em aviso, mostra o resultado que tem e
+     pode ser continuada. Se a pressão ou a tensão ainda andam mais que o limite, um aviso diz que os números são os de uma iteração.
+  10. **O refluxo**: o programa alonga a saída 5 D de cada vez, até 2 vezes, refaz a malha e continua; o comprimento novo passa a ser o da
+      análise, com a linha no Messages. Com zero vezes, ele só avisa.
+  11. **Os processos**: sem escolha, os núcleos físicos do computador. A medida fica com o menor número entre os mais rápidos. A escolha é
+      do computador, e não do projeto.
+  12. **O disco**: um escoamento por análise. Recomeçar do zero pergunta antes de apagar; uma malha nova apaga o escoamento da anterior;
+      a relaxação e os critérios não fazem o resultado ficar velho.
+  13. **O escoamento que oscila**: a simulação é permanente, e um tê de perna cega muito curta (0.2 D) não tem um escoamento permanente
+      nesta conta: na mesma malha, simulado no tempo, ele oscila também. O programa avisa e não inventa uma média. A simulação no tempo fica
+      para a F5, onde o plano já a tem, com o débito `CFD-ESCOAMENTO-NO-TEMPO`.
+  14. **As conferências**: o atrito no trecho de entrada a mais de 10 % do de um tubo longo, o y⁺ calculado fora da região logarítmica, a
+      densidade e o refluxo saem como avisos do resultado.
+  15. **A folga depois da reciclagem, que corrige a leitura 3 da D-2026-12-22-3**: entre o plano copiado e o primeiro componente ficam 2 D
+      de tubo reto; sem eles, o plano caía na boca do alvo quando a areia pedia menos que os 5 D, e o escoamento saía errado (a tensão numa
+      curva, 19 %; o atrito na entrada, 35 %). O trecho a montante mínimo passa de 5 D a 7 D. Os 2 D saem da conta de como a
+      perturbação de um componente cai para montante (0.06 % em 2 D) e da medida com o solver.
+  16. **A primeira célula sai do tubo mais largo, que corrige a leitura 1 da D-2026-12-22-4**: o y⁺ pedido vale no diâmetro mais largo do
+      corte, onde o fluido corre mais devagar, e não no mais estreito do alvo. A altura é uma só na malha toda, e o y⁺ cai perto de quatro
+      vezes quando o diâmetro dobra: pedido no estreito, ele ficava abaixo de 30, fora da lei de parede, no tubo de antes de toda redução
+      de mais de 1.3 para 1. No projeto de exemplo (de 100 para 50 mm), a simulação mostrou o atrito da entrada 16.1 % abaixo do de
+      um tubo longo; com a altura nova, 8.2 %, e a tensão média na parede do alvo passou de 605 para 517 Pa. O teto da faixa passa a ser
+      o do lugar mais estreito, e a tela mostra o y⁺ dos dois.
+- **O que PROÍBE**: mostrar como resultado de agora um escoamento de outras entradas; dizer que convergiu sem os dois critérios; amarrar o
+  número de processos ao projeto; o nome do solver fora dos lugares da D-2026-12-22-4 (leitura 13).
+- **Muda**: a leitura 3 da D-2026-12-22-3 (o trecho a montante mínimo, com a folga da leitura 15), e com ela o corte e a malha de quem
+  estava no mínimo; e a leitura 1 da D-2026-12-22-4 (a da primeira célula, pela leitura 16), e com ela a malha de toda redução e de todo
+  cordão de solda. A malha gerada antes, nesses casos, aparece como de outras entradas, e se gera de novo. O débito `NORMA-APENDICE-C`
+  diz a F3 feita; a areia e a erosão por impacto são da F4. Nasce o `CFD-ESCOAMENTO-NO-TEMPO`.
