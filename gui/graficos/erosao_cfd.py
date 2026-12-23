@@ -1,7 +1,7 @@
 """Os gráficos da EROSÃO POR IMPACTO da análise de CFD (a aba Charts e o relatório):
 
   ao longo     a maior perda em volta do tubo e a média em volta, da entrada à saída, com os pontos de maior erosão numerados, a perda do modelo
-               empírico no alvo e a faixa clara do alvo
+               empírico no alvo (só o número, na legenda, quando ela passa de EMPIRICO_LONGE vezes a maior do CFD) e a faixa clara do alvo
   partículas   o pico com cada vez mais partículas e o erro estatístico dele: um pico que não assentou mostra-se aqui
   malha        o pico nas malhas do estudo contra o tamanho relativo das células e, quando a conta de Roache vale, o valor para onde ele vai
 
@@ -26,6 +26,8 @@ from gui.widgets.celulas import TradutorDuplo, juntar
 AO_LONGO, PARTICULAS, MALHA = "cfd_erosao_ao_longo", "cfd_erosao_particulas", "cfd_erosao_malha"
 GRAFICOS = (AO_LONGO, PARTICULAS, MALHA)
 COR_MAIOR, COR_MEDIA, COR_EMPIRICO, COR_FAIXA, COR_EXTRAPOLADO = "#0072B2", "#E69F00", "#d7191c", "#abd9e9", "#009E73"
+EMPIRICO_LONGE = 3.0            # acima de tantas vezes a maior perda do CFD, a linha do empírico achataria as curvas: a escala fica com elas
+SOBRA_NO_ALTO = 1.15            # e o eixo acaba um pouco acima da maior perda, com lugar para o número do ponto
 
 
 @dataclass(frozen=True)
@@ -48,8 +50,12 @@ def ao_longo(eixos, d: DadosDaErosao, t: TradutorDuplo) -> str:
         eixos.axvline(dominio.s0_alvo, color=COR_FAIXA, linewidth=2.0)
     eixos.plot(a.s, saidas.mm_por_ton(a.maior), color=COR_MAIOR, linewidth=1.2, label=t("ui.graf.cfd.erosao_maior"))
     eixos.plot(a.s, saidas.mm_por_ton(a.media), color=COR_MEDIA, linewidth=1.2, linestyle="--", label=t("ui.graf.cfd.erosao_media"))
-    empirico = d.conta.alvo.e_lm_mm_ton
-    eixos.axhline(empirico, color=COR_EMPIRICO, linestyle=":", linewidth=1.5, label=t("ui.graf.cfd.erosao_empirica"))
+    empirico, maior = d.conta.alvo.e_lm_mm_ton, saidas.mm_por_ton(max([float(a.maior.max()), *(p.e_lm for p in d.gravada.numeros.pontos)]))
+    longe = 0.0 < EMPIRICO_LONGE * maior < empirico
+    if longe:
+        eixos.plot([], [], color=COR_EMPIRICO, linestyle=":", linewidth=1.5, label=t("ui.graf.cfd.erosao_empirica_longe", valor=empirico))
+    else:
+        eixos.axhline(empirico, color=COR_EMPIRICO, linestyle=":", linewidth=1.5, label=t("ui.graf.cfd.erosao_empirica"))
     linhas = [t("ui.graf.cfd.erosao_ao_longo_texto", d=d.conta.entradas.areia.disco_d)]
     na_cega = []
     for i, ponto in enumerate(d.gravada.numeros.pontos, start=1):
@@ -67,7 +73,7 @@ def ao_longo(eixos, d: DadosDaErosao, t: TradutorDuplo) -> str:
         valor = saidas.mm_por_ton(pico.e_lm)
         linhas.append(t("ui.graf.cfd.erosao_pico", pico=valor, s=pico.s, empirico=empirico, vezes=valor / empirico) if empirico > 0.0
                       else t("ui.graf.cfd.erosao_pico_so", pico=valor, s=pico.s))
-    eixos.set_ylim(0.0, None)
+    eixos.set_ylim(0.0, SOBRA_NO_ALTO * maior if longe else None)
     _nomes(eixos, t("ui.graf.cfd.s"), t)
     legenda.embaixo(eixos)
     return juntar(linhas)

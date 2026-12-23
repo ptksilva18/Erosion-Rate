@@ -102,8 +102,10 @@ def test_os_caminhos():
 # ---- ao longo do tubo ------------------------------------------------------------------------------------------------------------------------------------
 def test_a_erosao_ao_longo_do_tubo():
     d, eixos = _dados(), _eixos()
-    texto = graficos.ao_longo(eixos, d, T)
     a, numeros = resultado_areia.ao_longo(*d.mapa()), d.gravada.numeros
+    # a perda do empírico perto da do CFD: a linha dele cabe no gráfico (longe, ver test_o_empirico_longe_nao_achata_as_curvas)
+    d = replace(d, conta=replace(d.conta, alvo=replace(d.conta.alvo, e_lm_mm_ton=2.0 * saidas.mm_por_ton(numeros.pico.e_lm))))
+    texto = graficos.ao_longo(eixos, d, T)
     maior, media, empirico, *pontos = eixos.lines
     assert np.array_equal(maior.get_xdata(), a.s) and np.array_equal(maior.get_ydata(), saidas.mm_por_ton(a.maior))
     assert np.array_equal(media.get_ydata(), saidas.mm_por_ton(a.media)) and empirico.get_ydata()[0] == d.conta.alvo.e_lm_mm_ton

@@ -165,6 +165,7 @@ TEXTOS: dict[str, str] = {
     "ui.graf.cfd.erosao_maior": "Mayor alrededor del tubo",
     "ui.graf.cfd.erosao_media": "Media alrededor del tubo",
     "ui.graf.cfd.erosao_empirica": "Modelo empírico, en el objetivo",
+    "ui.graf.cfd.erosao_empirica_longe": "Modelo empírico, en el objetivo: {valor} mm/ton, por encima de este gráfico",
     "ui.graf.cfd.erosao_ao_longo_texto": "Las dos líneas son de valores con la media en el disco de {d} D. La franja clara es el objetivo, y "
                                          "los números son los puntos de mayor erosión.",
     "ui.graf.cfd.erosao_na_cega": "En la pierna ciega, fuera del gráfico: {pontos}.",

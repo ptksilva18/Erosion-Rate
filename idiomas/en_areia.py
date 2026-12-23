@@ -162,6 +162,7 @@ TEXTOS: dict[str, str] = {
     "ui.graf.cfd.erosao_maior": "Highest around the pipe",
     "ui.graf.cfd.erosao_media": "Average around the pipe",
     "ui.graf.cfd.erosao_empirica": "Empirical model, at the target",
+    "ui.graf.cfd.erosao_empirica_longe": "Empirical model, at the target: {valor} mm/ton, above this chart",
     "ui.graf.cfd.erosao_ao_longo_texto": "Both lines use values averaged over the {d} D disc. The light band is the target, and the numbers "
                                          "are the points of highest erosion.",
     "ui.graf.cfd.erosao_na_cega": "In the blind leg, outside the chart: {pontos}.",

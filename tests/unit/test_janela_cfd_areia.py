@@ -8,6 +8,7 @@ from dataclasses import replace
 from pathlib import Path
 
 import pytest
+from matplotlib.figure import Figure
 
 from core import analises as an
 from core.cfd import cena_erosao, conferencia_erosao, erosao_disco, escrita_areia, estudo_malha, superficie, trajetorias
@@ -436,6 +437,25 @@ def test_o_mapa_os_caminhos_e_os_graficos(j, qapp, monkeypatch, tmp_path, lingua
         assert texto and "⟦" not in texto and j.graficos.tipo.currentText() == t("ui.graf.tipo." + nome)
     assert t("ui.graf.cfd.sem_estudo_malha") == texto
     assert repr(saidas.mm_por_ton(d.gravada.numeros.pico.e_lm)) in _graficar(j, qapp, graficos.AO_LONGO)
+
+
+@pytest.mark.parametrize("vezes, na_escala", [(0.5, True), (2.9, True), (3.1, False), (17.0, False)])
+def test_o_empirico_longe_nao_achata_as_curvas(j, qapp, monkeypatch, tmp_path, vezes, na_escala):
+    """Com a perda do modelo empírico muito acima da do CFD, a escala fica com as curvas, e o valor dele vai na legenda."""
+    imitar(monkeypatch)
+    analise = _erodida(j, qapp, tmp_path)
+    d = _dados(j, analise, FOLGADO)
+    a = resultado_areia.ao_longo(*d.mapa())
+    maior = saidas.mm_por_ton(max([float(a.maior.max()), *(p.e_lm for p in d.gravada.numeros.pontos)]))
+    d = replace(d, conta=replace(d.conta, alvo=replace(d.conta.alvo, e_lm_mm_ton=vezes * maior)))
+    eixos, t = Figure().add_subplot(), TradutorDuplo(j.t)
+    texto = graficos.ao_longo(eixos, d, t)
+    baixo, alto = eixos.get_ylim()
+    nomes = eixos.get_legend_handles_labels()[1]
+    assert baixo == 0.0 and maior < alto and (vezes * maior < alto) == na_escala and alto < 3.5 * maior
+    assert (t("ui.graf.cfd.erosao_empirica") in nomes) is na_escala
+    assert (t("ui.graf.cfd.erosao_empirica_longe", valor=vezes * maior) in nomes) is not na_escala
+    assert repr(vezes * maior) in exato_de(texto)              # o texto de baixo diz sempre o número dele
 
 
 def test_sem_a_erosao_os_graficos_dizem_o_que_falta(j, qapp, monkeypatch, tmp_path):
