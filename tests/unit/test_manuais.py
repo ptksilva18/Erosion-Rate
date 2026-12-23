@@ -247,14 +247,35 @@ def _proibidas(tecnico: bool) -> dict[float, str]:
 
 
 _ANO_DA_OBRA = re.compile(r"^(\[\d+\] [^()]*)\((?:19|20)\d\d\)\.")
+# as tabelas das medições do próprio programa com o solver (D-2026-12-23-1): iterações, diferenças em % e fatores de atrito
+_TABELAS_DE_MEDIDAS = re.compile(r"^(?:Tabela|Table) (?:6|7|8) — ")
+
+
+def _sem_as_medidas(linhas: list[str]) -> list[str]:
+    """As linhas com as das tabelas de medidas em branco (a numeração fica): da legenda até acabar a tabela dela. Um «500»
+    ali é a iteração em que uma simulação parou, e um «0.01 %», a diferença medida: não são constantes de tabela nenhuma."""
+    saida, dentro = [], False
+    for linha in linhas:
+        if _TABELAS_DE_MEDIDAS.match(linha):
+            dentro = True
+        elif dentro and linha and not linha.startswith("|"):
+            dentro = False
+        saida.append("" if dentro and linha.startswith("|") else linha)
+    return saida
 
 
 @pytest.mark.parametrize("arquivo", [*TECNICOS, *USUARIOS], ids=lambda p: f"{p.parent.name}/{p.stem}")
 def test_nenhuma_constante_de_tabela_copiada(arquivo: Path):
-    """O ano de uma obra na Bibliografia («[9] Autor (2000).») é uma data, e sai antes da busca."""
-    proibidas = _proibidas(arquivo.name == "MANUAL_TECNICO.md")
+    """O ano de uma obra na Bibliografia («[9] Autor (2000).») é uma data, e sai antes da busca; as três tabelas de medidas
+    do programa com o solver também."""
+    tecnico = arquivo.name == "MANUAL_TECNICO.md"
+    proibidas = _proibidas(tecnico)
+    inteiras = arquivo.read_text(encoding="utf-8").splitlines()
+    linhas = _sem_as_medidas(inteiras)
+    fora = sum(a != b for a, b in zip(inteiras, linhas, strict=True))
+    assert fora == (28 + 18 + 22 if tecnico else 0), fora   # as Tabelas 6, 7 e 8, e nada mais
     achadas = []
-    for numero, linha in enumerate(arquivo.read_text(encoding="utf-8").splitlines(), start=1):
+    for numero, linha in enumerate(linhas, start=1):
         for m in _NUMERO.finditer(_ANO_DA_OBRA.sub(r"\1", linha)):
             valor = float(m.group(1)) * 10.0 ** int(m.group(2) or m.group(3) or 0)
             if valor in proibidas:

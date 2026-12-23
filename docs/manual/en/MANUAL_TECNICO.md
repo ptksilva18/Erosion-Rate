@@ -1,6 +1,6 @@
 # Erosion Rate — Technical manual
 
-Edition 6 — 2026-12-22
+Edition 7 — 2026-12-23
 
 ## Contents
 
@@ -30,6 +30,7 @@ Edition 6 — 2026-12-22
 - [22 Limitations](#22-limitations)
 - [23 CFD setup](#23-cfd-setup)
 - [24 CFD mesh](#24-cfd-mesh)
+- [25 CFD flow](#25-cfd-flow)
 - [Annex A (informative) Traceability matrix](#annex-a-informative-traceability-matrix)
 - [Bibliography](#bibliography)
 
@@ -40,17 +41,17 @@ piping components according to DNV-RP-O501. It is kept in the same repository as
 documentation commit that changes a calculation or a method. The user manual says what the screen shows; this one
 says how each number is calculated.
 
-This sixth edition cancels and replaces the fifth edition (2026-12-22). It is the English version of the seventh edition
-of the Portuguese technical manual (2026-12-22), with the same organization (ISO/IEC Directives, Part 2;
+This seventh edition cancels and replaces the sixth edition (2026-12-22). It is the English version of the eighth edition
+of the Portuguese technical manual (2026-12-23), with the same organization (ISO/IEC Directives, Part 2;
 D-2026-12-20-1 and D-2026-12-20-2): the same clauses, the same figures, tables and formulas with the same numbers, and
 the screen names in English. The changes from the previous edition are:
 
-- the CFD mesh (Clause 24): the height of the first cell (see 24.1), the section (see 24.2), the sizes along the line (see
-  24.3), the wall with the corners and the weld bead (see 24.4), the tee (see 24.5), the check (see 24.6) and what is
-  written to the disk (see 24.7);
-- in the CFD setup, the target of a weld, which is now the bead with a stretch of pipe (see 23.1), and the length of the
-  blind leg of the tee, which is now an input (see 23.2);
-- the functions and the tests of the mesh in Annex A, and three references in the Bibliography.
+- the CFD flow (Clause 25): the fluid and the turbulence model (see 25.1), the boundary conditions (see 25.2), the numerics (see 25.3),
+  the convergence (see 25.4), the run (see 25.5) and the checks (see 25.6);
+- in the cut geometry of the CFD, the gap of 2 $D$ between the plane that the inlet copies and the first component (see 23.3 and 23.4);
+- in the CFD mesh, the height of the first cell comes from the widest diameter of the domain, and no longer from the narrowest one of the
+  target (see 24.1); and what the case folder keeps, now with the flow as well (see 24.7);
+- the functions and the tests of the flow in Annex A, and seven references in the Bibliography.
 
 Erosion Rate is an independent project; it is not affiliated with, nor endorsed by, DNV or API.
 
@@ -106,12 +107,12 @@ redoes it by hand: the erosion response, the materials and the agents, the geome
 range of application, the component models (DNV-RP-O501, 4.5 to 4.12), the acceptable sand and the sand management, the
 minimum choke opening and the choke failure diagnosis, and the erosion parameters from tests; and the methods that do
 not come from the standard: the route, the flexible riser, the analysis chain, the case charts, the drawings, the 3D view,
-the CFD setup and its mesh. Clause 20 compares the program with the validation cases of the standard, and Clause 22 says what the
+the CFD setup, its mesh and its flow. Clause 20 compares the program with the validation cases of the standard, and Clause 22 says what the
 program does not do.
 
 The manual does not describe the use of the screen (that is the user manual). Of the erosion by CFD (DNV-RP-O501, Appendix
-C), it describes what already exists, the choice of the point and the cut of the geometry (Clause 23) and the mesh (Clause
-24); the rest comes with the next stages.
+C), it describes what already exists, the choice of the point and the cut of the geometry (Clause 23), the mesh (Clause 24) and
+the flow (Clause 25); the sand and the erosion come with the next stages.
 
 ## 2 Normative references
 
@@ -1074,8 +1075,8 @@ DNV-RP-O501, 4.7 (Figure 3) and the isometric of the route (Figure 4).
 The texts and the arrows of the dimensions have the size of the screen (they do not scale with the drawing). When
 exporting to SVG, the scene is drawn on a sheet of 1200 units on the longer side, and each stroke carries the pen width
 of the screen converted to the scale of the drawing (a reader that does not know the fixed-width stroke of the screen
-showed it too thin, or invisible in the riser profile: BUGS.md §27); to PDF, at 96 points per inch; to PNG, with
-2400 px on the longer side; and the exported area counts the texts at the scale of the sheet, repeating the
+showed it too thin, or invisible in the riser profile: BUGS.md §27); to PDF, at 96 points per inch; to PNG, the
+same sheet as the SVG with 2 px per unit, 2400 px on the longer side; and the exported area counts the texts at the scale of the sheet, repeating the
 calculation until it does not change (`VistaModelo.area_exportada`, BUGS.md §25).
 
 ### 19.1 Component drawing
@@ -1296,7 +1297,9 @@ digits, with the exact product of $C_{unit}$, and not with the rounded one (see 
   covers only pure erosion, DNV-RP-O501, 4.2).
 - It does not change the geometry with erosion: the life uses the initial geometry the whole time.
 - It does not calculate erosion in detail yet (CFD, DNV-RP-O501, Appendix C): the program chooses the point, cuts the
-  geometry (Clause 23) and makes the mesh (Clause 24); the flow, the sand and the erosion come in the next stages.
+  geometry (Clause 23), makes the mesh (Clause 24) and computes the flow (Clause 25); the sand and the erosion come in the next stages.
+- It does not simulate the gas and the liquid as two phases, nor the change of density of the gas: the flow is that of the mixture,
+  with constant density, and the program warns when it would change too much (see 25.1 and 25.6).
 - It does not make the mesh of a cut with a probe, whose dimensions it does not have, nor that of the waves of the carcass of a
   flexible pipe (Clause 24).
 - It does not check the numbers of a user-defined material (Clause 7) against a measurement: it does not know the angle nor
@@ -1381,12 +1384,19 @@ Eq. (16.6). None of them is sampled: only the screen takes points from them. The
 
 Code: `core/cfd/comprimentos.py`.
 
-**Upstream** of the target, the minimum is the larger of two terms: the recycling distance $L_{rec}$ and the distance $L_p$ in which
-the sand catches up with the flow.
+**Upstream** of the target, the minimum is the larger of two terms: the recycling distance $L_{rec}$ with a gap $L_f$, and the
+distance $L_p$ in which the sand catches up with the flow.
 
 The recycling: the inlet of the simulation copies the profile of a plane $L_{rec}$ further on, with the flow rate of the case imposed,
 until it stops changing. The initial value is $5\,D$. **No published source fixes this number**: it is a choice of this program, in
 sight and editable.
+
+The gap is the straight pipe between the copied plane and the first component. A component disturbs the flow before it. A plane copied
+there would hand that distortion back to the inlet, it would return to the plane with the flow, and the calculation would converge to a
+flow that is not that of a long pipe. The disturbance of the pressure in a pipe (the Laplace equation, with a zero normal derivative at
+the wall) is a sum of modes that fall upstream, at the distance $x$, as $e^{-2jx/D}$, with $j$ the zeros of the derivative of the Bessel
+functions. The slowest one to fall, the one that a bend causes, has $j = 1.8412$: 2.5 % of it is left at $1\,D$ and 0.06 % at $2\,D$. The
+gap is $L_f = 2\,D$, and Table 8 gives its measurement with the solver.
 
 The sand: let $w$ be the difference between the velocity of the flow and that of the particle, and $Re_p = \rho_m w\,d_p/\mu_m$. With
 the drag of Schiller and Naumann [4] up to $Re_p = 1000$,
@@ -1405,7 +1415,7 @@ t = \frac{1}{k}\left(\frac{1}{w_{final}} - \frac{1}{w_0}\right), \tag{23.9}$$
 
 until $Re_p = 1000$, where Eq. (23.8) goes on with what is left of $N$. The worst case is the particle released at rest, $w_0 = U_p$:
 
-$$L_p = U_p\,t,\qquad L_{upstream} = \max(L_{rec},\ L_p). \tag{23.10}$$
+$$L_p = U_p\,t,\qquad L_{upstream} = \max(L_{rec} + L_f,\ L_p). \tag{23.10}$$
 
 $L_p$ is an upper bound: the particle, slower than the flow the whole time, travels less than that. The initial $N$ is 5 ($e^{-5} =
 0.67\,\%$). The program has a single fluid, the mixture, in the erosion calculation and here.
@@ -1429,13 +1439,13 @@ The cut starts $L_{upstream}$ before the target, ends $L_{downstream}$ after it 
 never made shorter:
 
 1. no component is cut in the middle;
-2. between the inlet and the first component there is at least $L_{rec}$ of straight pipe: a component between the inlet and the plane
-   it copies would enter the copy;
+2. between the inlet and the first component there is at least $L_{rec} + L_f$ of straight pipe: a component between the inlet and the
+   plane it copies would enter the copy, and one right after the plane already disturbs it;
 3. between the end of the last component and the outlet there is at least $L_{downstream}$.
 
 Making it longer can bring one more component in, and the check starts again with it. Where the line ends before that, the cut goes on
 with straight pipe of the same diameter, in the direction of the end, with a warning. The riser is curved all the time: the inlet gets
-$L_{rec}$ of straight pipe tangent to it, and the upstream length asked for stays whole on the real curve. The nearest upstream
+$L_{rec} + L_f$ of straight pipe tangent to it, and the upstream length asked for stays whole on the real curve. The nearest upstream
 component left out comes with its distance to the inlet; at less than $L_h$, it goes with the warning `aviso.cfd.fora_perto`, which says
 the length that brings it in.
 
@@ -1445,7 +1455,7 @@ The dimensions of the probe are not asked for yet.
 
 ## 24 CFD mesh
 
-Reference: DNV-RP-O501, Appendix C, C.6 and C.10; D-2026-12-22-4 (to be confirmed by the owner).
+Reference: DNV-RP-O501, Appendix C, C.6 and C.10; D-2026-12-22-4.
 
 The mesh is structured, made only of hexahedra: one section, carried along the exact centre line of 23.2 in stations. The program
 calculates the place of every point. The block generator of the solver only builds the cells, from a reference drawing with the same
@@ -1466,8 +1476,9 @@ smooth pipe:
 
 $$y^+ = \frac{h_1}{2}\,\frac{\rho_m\,u_\tau}{\mu_m},\qquad u_\tau = U\sqrt{\lambda/8}, \tag{24.1}$$
 
-with $U$ the velocity at the narrowest diameter of the target region, the middle of a weld bead included. The same height holds in the
-whole mesh. The friction factor $\lambda$, that of Darcy, is the one of McKeon, Zagarola and Smits [7] for
+with $U$ the velocity at the widest diameter of the domain, where the flow is slowest. The same height holds in the whole mesh, and the
+$y^+$ is larger where the pipe is narrower: close to four times when the diameter halves. Asked for at the widest place, it does not fall
+below the value asked for in any straight run; the screen also shows that of the narrowest place. The friction factor $\lambda$, that of Darcy, is the one of McKeon, Zagarola and Smits [7] for
 $10\cdot10^3 \le Re \le 30\cdot10^6$, solved by iteration,
 
 $$\frac{1}{\sqrt\lambda} = 1.920\,\log_{10}\!\big(Re\sqrt\lambda\big) - 0.475 - \frac{7.04}{\big(Re\sqrt\lambda\big)^{0.55}}, \tag{24.2}$$
@@ -1480,7 +1491,9 @@ Below $Re = 4000$ the $y^+$ does not give the height, which must be given. It is
 pipe, and the real $y^+$ only comes from the simulation.
 
 **The range of the $y^+$.** The wall law assumes the centre of the cell in the logarithmic region: $y^+ \ge 30$ (Pope [9], chapter 7)
-and $y^+ \le 0.12\,R^+$, with $R^+ = \rho_m u_\tau D/(2\mu_m)$ [7]. Outside it, there is a warning. The initial value is 50.
+and $y^+ \le 0.12\,R^+$, with $R^+ = \rho_m u_\tau D/(2\mu_m)$ [7]. The upper limit is that of the narrowest place, the middle of a
+weld bead included: there the centre of the cell may not lie more than 0.12 radius from the wall. Outside the range, there is a warning.
+The initial value is 50.
 
 **The grain.** A first cell of the same order of magnitude as the grain gives a non-physical result (DNV-RP-O501, C.6). The standard
 does not say how much «the same order» is: here it is the ratio between the two below 10, either way. The warning gives the $y^+$ values
@@ -1593,7 +1606,7 @@ Table 5 — The largest ratio between two neighbouring cells along the pipe, wit
 | 5 D bend | 1.20 | where the size changes |
 | 1.5 D bend | 1.51 | at the start of the bend, on the inner side |
 | 0.8 D bend | 2.72 | at the start of the bend, on the inner side |
-| 30° reducer | 1.47 | at the corner of the cone |
+| 30° reducer | 1.37 | at the corner of the cone |
 | 60° reducer | 1.81 | at the corner of the cone |
 | 3 mm bead at 60° | 1.67 | at the foot of the bead |
 | 90° tee, 1 D blind leg | 1.20 | where the size changes |
@@ -1611,11 +1624,278 @@ Code: `execucao/pastas.py`, `estado.py`, `ambiente.py`, `processo.py`, `core/cfd
 The folder of a case has the dictionaries of the solver, the mesh, what each utility wrote and `caso.json`, the record of the program: the
 version of the solver, the measured quality and the fingerprint of the mesh (SHA-256 of everything that decides the place of the points).
 It is the fingerprint that says whether the mesh on disk is that of the current inputs. The project keeps only the path of the folder,
-relative to the project file when the folder is under the same folder.
+relative to the project file when the folder is under the same folder. The flow (Clause 25) stays in the same folder, with its record in the
+same file; a new mesh deletes it.
 
 The new mesh is made in a folder next to it and only takes the place of the previous one after it is checked. The program only writes in a
 folder that is new, empty or its own, and does not delete one that has files from elsewhere. The solver is a separate process, without a
 terminal, with an environment built by the program: no variable of another installation gets through.
+
+## 25 CFD flow
+
+Reference: DNV-RP-O501, Appendix C, C.1 to C.7; D-2026-12-23-1 (to be confirmed by the owner).
+
+The flow is that of a single fluid, incompressible and steady, on the mesh of Clause 24, solved by the solver installed on the
+computer. The program writes the whole case, follows the solver while it runs, decides when the calculation has converged and checks the
+result. Code: `core/cfd/caso_escoamento.py` (the inputs), `escrita_escoamento.py` (the files) and `execucao/simular.py` (the run).
+
+The sand is not in it yet: this version does not compute erosion by CFD. The flow is what the next stage starts from.
+
+### 25.1 Fluid and turbulence model
+
+Code: `core/cfd/fluido.py`.
+
+The fluid is the mixture of the erosion analysis below it, with its $\rho_m$ and $\mu_m$ (see 9.1), as the standard admits for a
+simulation of a single fluid (DNV-RP-O501, C.3 and C.7). The flow rate is also its own, and the average velocity at the inlet is $V_m$.
+
+The flow equation is the Reynolds-averaged Navier-Stokes one, with the k-ω SST model of Menter [10], in the 2003 form [11]. The
+«automatic» model looks at the Reynolds number at the narrowest and at the widest diameter of the domain: it is laminar when neither
+exceeds 2300, and turbulent in the other cases. Between 2300 and 4000 neither of the two describes the flow, and there is a warning.
+
+**The compressible fluid.** The solver treats the density as constant. In a homogeneous mixture with the gas fraction
+$\alpha_g = V_{gs}/V_m$, the speed of sound $c$ is that of Wood [12]:
+
+$$\frac{1}{\rho_m c^2} = \frac{\alpha_g}{K_g} + \frac{1-\alpha_g}{K_l},\qquad Ma = \frac{U}{c} \approx U\sqrt{\frac{\alpha_g\,\rho_m}{P}}, \tag{25.1}$$
+
+with $K_g$ and $K_l$ the bulk moduli of the gas and of the liquid, $P$ the absolute pressure and $U$ the average velocity at the
+narrowest diameter. The second form uses $K_g = P$, that of an ideal gas at constant temperature, and leaves the liquid out, because it is
+thousands of times less compressible. Without droplets to hold the temperature, $K_g = \gamma P$, and the real $Ma$ is $\sqrt\gamma$ times
+smaller: the calculation errs on the side of warning early. Above $Ma = 0.3$, the density changes by more than $Ma^2/2 = 4.5\,\%$ between
+the fluid that flows and the fluid that stops at the wall, and there is a warning. Without the pressure, the calculation is not made, and
+a warning says so.
+
+### 25.2 Boundary conditions
+
+Code: `core/cfd/contorno.py`.
+
+- **Inlet.** At each iteration it copies the velocity, the $k$ and the $\omega$ of the plane at the recycling distance ahead (see 23.3),
+  and the velocity is multiplied so that its average over the section is $V_m$. The flow reaches the target developed, without any
+  correlation. The point copied for each face is the one at the same place of the section: between the two planes there is only straight
+  pipe.
+- **Outlet.** Zero pressure: that of the solver is $p/\rho_m$, counted from the outlet and without the weight of the column of fluid,
+  which does not change the flow of a fluid of constant density. The fluid that tries to come back through the outlet enters at rest, and
+  the program counts it (see 25.5).
+- **Wall.** Zero velocity. With the k-ω SST, the wall law over the first cell, smooth or with the roughness $k_s$, in equivalent sand
+  grain. The roughness lowers the velocity near the wall by $\Delta U^+ = \frac{1}{\kappa}\ln(1 + C\,k_s^+)$, with
+  $k_s^+ = \rho_m u_\tau k_s/\mu_m$ and $C = \sqrt8/(3.7 \cdot 2.51) = 0.3046$: it is Colebrook's formula, Eq. (25.6), written on the scale of the wall.
+  The roughness law of the solver has this form only above 90; below, it follows the tests with equal sand grains, and with the constant it
+  recommends, 0.5, the friction came out 13 % below Colebrook's with $k_s$ = 0.05 mm and 9 % above it with 0.5 mm. As only the product of the
+  constant and the grain height enters the first form, the program writes a height $10^6$ times larger and a constant $10^6$ times smaller.
+
+The starting turbulence is that of the logarithmic region of a developed smooth pipe (Pope [9], chapter 7), at $0.1\,D$ from the wall:
+
+$$k = \frac{u_\tau^2}{\sqrt{C_\mu}},\qquad \omega = \frac{u_\tau}{\sqrt{C_\mu}\,\kappa\,(0.1\,D)},\qquad C_\mu = 0.09,\ \kappa = 0.41, \tag{25.2}$$
+
+with the $u_\tau$ of Eq. (24.1). It only decides where the calculation starts from.
+
+### 25.3 Numerics
+
+Code: `core/cfd/numerica.py`.
+
+- **The convection** is second order, because the standard asks for care with numerical diffusion (DNV-RP-O501, C.4 and C.5): each face
+  takes the value of the cell the fluid comes from, carried to the face with the gradient [13]. This gradient is limited, so that the
+  value carried does not go beyond those of the neighbouring cells [14].
+- **The other gradients** are those of Gauss, without a limit. With that of the pressure also limited, the pressure drop of a blind tee
+  became 5 to 7 % larger and changed by 2 % with the relaxation, and the residual of the pressure stopped at $4\cdot10^{-4}$.
+- **The pressure and the velocity** are coupled by SIMPLEC [15], with the pressure, the velocity and the turbulence relaxed, 0.7 at the
+  start. SIMPLEC does without the relaxation of the pressure in a mesh whose faces are perpendicular to the line between the centres of the
+  cells. On an inclined face, part of the gradient of the pressure comes from the previous iteration: in a blind tee of 330 048 cells, with
+  faces up to 48.6° away from that position, the calculation without this relaxation diverged in 136 iterations. In the converged result,
+  the previous pressure is the current one, and the relaxation does not change it.
+- **The start** is the potential flow on the same mesh.
+- **In parallel**, each process takes a slice of the pipe with the same number of stations; the division is a calculation, not a search,
+  and is the same on any computer (`core/cfd/decomposicao.py`).
+
+### 25.4 Convergence
+
+Code: `core/cfd/convergencia.py`, `monitores.py`.
+
+The calculation has converged when the residuals are below the limit **and** the monitors have settled. The program looks every 50
+iterations, counted from where the run starts: those at which the solver writes the fields. The result is that of the first one at which
+this happened.
+
+**The residuals.** The solver divides the residual $r$ of each equation by the size of its terms. That of a velocity component that hardly
+exists, such as the transverse ones in a straight pipe, is divided by almost nothing. For this reason each component is weighted by its
+size:
+
+$$R_i = r_i\,\frac{\max|U_i|}{\max_j \max|U_j|}, \tag{25.3}$$
+
+with the maxima taken over the domain. The largest of the last 10 iterations counts.
+
+**The monitors.** Over the window asked for, the pressure drop from the inlet to the outlet and the average shear stress on the target
+wall vary by less than the fraction asked for,
+
+$$\frac{\max M - \min M}{\max|M|} \le v, \tag{25.4}$$
+
+and the flow rate at the outlet is that of the inlet to within the same fraction $v$.
+
+**The initial values** come from simulating different geometries far beyond the stop and looking at where each criterion would stop. Table 6
+gives, for $10^{-3}$ on the residuals and $v = 0.1\,\%$ over 100 iterations, the iteration at which the calculation stops and by how much the
+pressure drop and the shear stress at the target differ there from the average of the last 100 iterations of the run. For the geometries that do
+not stop, the last two columns say how much the pressure and the shear stress still move around their average in those 100 iterations (±).
+
+Table 6 — Where the calculation stops with the initial criteria, and the difference from the continued run
+
+| geometry | cells | stops at iteration | pressure drop | shear at the target |
+|---|---:|---:|---:|---:|
+| straight pipe | 138368 | 450 | 0.00 % | +0.01 % |
+| 1.75 D bend | 85376 | 450 | −0.03 % | +0.01 % |
+| the same bend, $y^+ = 50$ | 111360 | 700 | 0.00 % | 0.00 % |
+| 0.8 D bend | 74336 | does not stop | ±0.08 % | ±0.01 % |
+| two 1.5 D bends in a row | 107456 | 500 | −0.02 % | −0.01 % |
+| 30° reducer | 70560 | 350 | −0.01 % | +0.01 % |
+| 60° reducer | 64448 | does not stop | ±0.09 % | ±1.30 % |
+| 3 mm bead at 60° | 81280 | 450 | −0.03 % | 0.00 % |
+| 3 mm bead at 5° | 81664 | 450 | −0.02 % | +0.01 % |
+| 3 mm bead at 90° | 83200 | 500 | 0.00 % | 0.00 % |
+| 20 mm bead at 60° | 81920 | does not stop | ±0.08 % | ±0.02 % |
+| 3 mm bead, target downstream of it | 81280 | 450 | −0.03 % | 0.00 % |
+| two beads in a row | 92160 | 450 | −0.03 % | 0.00 % |
+| 90° tee, 1 D blind leg | 95680 | 700 | −0.03 % | 0.00 % |
+| the same tee, $y^+ = 50$ | 131520 | 900 | +0.04 % | −0.01 % |
+| 45° tee, 1 D blind leg | 96096 | 600 | +0.14 % | −0.22 % |
+| 120° tee, 1 D blind leg | 100096 | does not stop | ±5.05 % | ±1.65 % |
+| 90° tee, 0.2 D blind leg | 81984 | does not stop | ±9.18 % | ±5.77 % |
+| two 90° tees in a row | 135424 | does not stop | ±1.24 % | ±0.02 % |
+| tee and bend, target at the tee | 107456 | 750 | +0.26 % | +0.01 % |
+| tee and bend, target at the bend | 106720 | 850 | +0.10 % | +0.01 % |
+| tee and reducer, target at the tee | 107008 | 700 | +0.03 % | +0.18 % |
+| bead, tee and bead, target at the tee | 145824 | does not stop | ±0.23 % | ±0.02 % |
+| flexible pipe, smooth bore | 143936 | 400 | 0.00 % | 0.00 % |
+| riser, at the touchdown point | 156000 | 400 | 0.00 % | 0.00 % |
+| riser that changes plane | 167232 | 400 | 0.00 % | 0.00 % |
+
+The gas is that of Table 5, with a $y^+$ four times that of the two rows that state it; the flexible pipe and the riser have their own fluid
+and size.
+
+The monitors decide. In the bend with $y^+ = 50$, all the residuals are already below $10^{-3}$ at iteration 350, with the pressure drop still
+moving by 3.3 %. With the monitors at 0.5 % instead of 0.1 %, the 0.8 D bend would stop at iteration 400, with the pressure drop 1.3 % below
+that of the end. And tightening the residuals improves nothing. At $5\cdot10^{-4}$, only the tee with the reducer stops at another iteration,
+750. At $10^{-4}$, the pipes, the bends, the reducers and the beads that stop still stop where they did, and five of the cuts with a tee never
+stop: their pressure residual stays between $1.5\cdot10^{-4}$ and $2.8\cdot10^{-3}$ however long the calculation goes on.
+
+Those that do not stop are of two kinds. The 0.8 D bend, the 20 mm bead and the tee between two beads still move a little, and an accepted
+variation of 0.2 % instead of 0.1 % would make them stop, between iterations 700 and 800. In the other four, not even the pressure residual
+falls to $10^{-3}$: the flow does not settle. In both cases the program goes on to the maximum number of iterations, says that the calculation
+did not converge, and warns how much the pressure and the shear stress still move.
+
+**A flow that does not settle.** The simulation looks for a flow that does not change in time, and not every flow is like that. The
+measured case is a 90° blind tee with a blind leg 0.2 D long beyond the branch mouth (gas at 29.3 m/s in a 97.8 mm pipe, 81 984 cells).
+With 17 different numerical set-ups (the relaxation, the gradient limit, the order of the convection, the pressure corrections), the
+inlet pressure kept moving, by 13 % to more than 100 % of its average from the lowest to the highest value. The same mesh, simulated in time
+with the same turbulence model, shows that the iteration is not the cause: the flow stays nearly symmetric until about 45 $D/V_m$, with the
+pressure within ±3 % of its average, and then the asymmetry grows by itself and the flow starts to swing from side to side. Between 55 and
+90 $D/V_m$, the inlet pressure went from −23 % to +57 % of its average in time, and the shear stress on the target from −16 % to +17 %. The
+average of the last five hundred iterations of the steady calculation was 14 % above that average in time: an average of iterations is not an
+average in time, and the program does not make one. It shows the last iteration, says that the calculation did not converge and warns how
+much the pressure and the shear stress are still moving (Annex A of the user manual, `aviso.cfd.nao_assentou`). With the initial blind
+leg, 1 D, the same tee converges.
+
+### 25.5 Run
+
+Code: `execucao/simular.py`, `core/cfd/partida.py`, `execucao/medir_processos.py`.
+
+- **Stopping and continuing.** Stop makes the solver write the iteration it is at. The fields of the processes are joined into one, and
+  the calculation goes on from them, also with another number of processes or another criterion. After a crash of the program or of the
+  computer, or a failure of the disk, it goes on from the last complete write.
+- **Whose result it is.** A fingerprint (SHA-256) of the mesh, the fluid, the velocity, the model, the roughness and the recycling distance
+  says whether the flow on the disk is that of the current inputs. The relaxation and the criteria are left out: they only change the way
+  the calculation goes and where it stops.
+- **The backflow.** If the calculation ends with the fluid coming back through the outlet, the outlet is too close to what disturbs the
+  flow. The program lengthens it, makes the mesh again, takes the fields to it (each new cell takes those of the previous cell at the same
+  place of the pipe) and goes on, until there is no backflow or up to the number of times asked for. The backflow is the share of the flow
+  rate that comes back: $(\sum|q| - \sum q)/2$ over the faces of the outlet, divided by the flow rate at the inlet.
+- **The number of processes.** Without a choice, it is the number of physical cores available to the program. The measurement makes the first
+  iterations with all of them, three quarters, half and one quarter, on a copy of the mesh, and keeps the smallest number among those that
+  tie to within 5 %.
+
+### 25.6 Checks of the flow
+
+Code: `core/cfd/resultado_escoamento.py`.
+
+**The friction** on the inlet stretch, between the inlet and the plane it copies from, against that of the developed pipe:
+
+$$\lambda = \frac{8\,\bar\tau}{\rho_m V_m^2}, \tag{25.5}$$
+
+with $\bar\tau$ the average shear stress on the wall of this stretch. The reference is $64/Re$ in laminar flow; Eq. (24.2) or Eq. (24.3)
+in smooth turbulent flow; and, with a rough wall, that of Colebrook [16], solved by iteration:
+
+$$\frac{1}{\sqrt\lambda} = -2\log_{10}\!\Big(\frac{k_s}{3.7\,D} + \frac{2.51}{Re\sqrt\lambda}\Big). \tag{25.6}$$
+
+Above a 10 % difference there is a warning. It is the proof that the recycled inlet has reached the developed flow and that the mesh at the
+wall serves the model. Table 7 gives the check in straight pipes.
+
+Table 7 — The friction factor of the inlet stretch against that of the developed pipe
+
+| $Re$ | model | $k_s$ [µm] | around × layers | $y^+$ | λ computed | λ reference | difference |
+|---:|---|---:|---:|---:|---:|---:|---:|
+| 500 | laminar | 0 | 32 × 4 | – | 0.128260 | 0.128000 | +0.20 % |
+| 500 | laminar | 0 | 64 × 5 | – | 0.128081 | 0.128000 | +0.06 % |
+| 2000 | laminar | 0 | 32 × 4 | – | 0.032068 | 0.032000 | +0.21 % |
+| 50000 | k-ω SST | 0 | 32 × 1 | 47.3 | 0.019632 | 0.021094 | −6.93 % |
+| 500000 | k-ω SST | 0 | 32 × 4 | 195.4 | 0.012660 | 0.013362 | −5.26 % |
+| 500000 | k-ω SST | 0 | 32 × 8 | 97.6 | 0.012558 | 0.013362 | −6.02 % |
+| 500000 | k-ω SST | 0 | 32 × 11 | 48.2 | 0.012378 | 0.013362 | −7.36 % |
+| 500000 | k-ω SST | 0 | 32 × 14 | 28.1 | 0.012087 | 0.013362 | −9.54 % |
+| 500000 | k-ω SST | 0 | 64 × 5 | 97.9 | 0.012554 | 0.013362 | −6.05 % |
+| 500000 | k-ω SST | 0 | 64 × 14 | 48.3 | 0.012375 | 0.013362 | −7.39 % |
+| 5000000 | k-ω SST | 0 | 32 × 15 | 196.4 | 0.008627 | 0.009198 | −6.21 % |
+| 500000 | k-ω SST | 50 | 32 × 8 | 112.4 | 0.016681 | 0.017663 | −5.56 % |
+| 500000 | k-ω SST | 200 | 32 × 4 | 259.6 | 0.022424 | 0.023789 | −5.74 % |
+| 500000 | k-ω SST | 500 | 32 × 1 | 580.5 | 0.028683 | 0.030562 | −6.15 % |
+| 500000 | k-ω SST | 500 | 32 × 4 | 292.8 | 0.028586 | 0.030562 | −6.46 % |
+| 500000 | k-ω SST | 500 | 32 × 11 | 72.8 | 0.028242 | 0.030562 | −7.59 % |
+
+In laminar flow, the difference is the error of the mesh, and it falls with it. In turbulent flow, smooth or rough, the solver stays below the
+reference: by 5 to 8 % with $y^+$ from 47 upwards, and by 9.5 % at 28, below the logarithmic region. The mesh is not the cause: with four to
+five times more cells and the same $y^+$, the difference changes by 0.03 %. It belongs to the turbulence model with the wall law, and it grows
+as the first cell gets closer to the wall. That is why the warning only comes above 10 %.
+
+**The gap** after the plane that the inlet copies (see 23.3): Table 8 repeats five geometries of Table 6 with the plane at 0, 1, 2 and 3 $D$
+from the component. The shear stress at the target is compared with that of the longest gap, and the cross velocity, the largest one off the
+pipe axis in the copied plane, is a fraction of the mean $V_m$.
+
+Table 8 — The flow with the copied plane further and further from the component
+
+| geometry | gap | friction at the inlet | shear at the target | cross velocity at the plane |
+|---|---:|---:|---:|---:|
+| 1.75 D bend | 0 D | +35.16 % | +18.84 % | 11.50 % |
+| 1.75 D bend | 1 D | −5.95 % | −0.91 % | 0.27 % |
+| 1.75 D bend | 2 D | −6.24 % | −0.06 % | 0.02 % |
+| 1.75 D bend | 3 D | −6.24 % | reference | 0.00 % |
+| 0.8 D bend | 0 D | +85.94 % | +32.24 % | 30.64 % |
+| 0.8 D bend | 1 D | −5.01 % | −1.13 % | 0.58 % |
+| 0.8 D bend | 2 D | −6.24 % | −0.12 % | 0.03 % |
+| 0.8 D bend | 3 D | −6.24 % | reference | 0.00 % |
+| 30° reducer | 0 D | −21.44 % | +7.67 % | 27.81 % |
+| 30° reducer | 1 D | −6.28 % | 0.00 % | 0.02 % |
+| 30° reducer | 2 D | −6.26 % | 0.00 % | 0.00 % |
+| 30° reducer | 3 D | −6.25 % | reference | 0.00 % |
+| 3 mm bead at 60° | 0 D | −24.49 % | +4.01 % | 19.61 % |
+| 3 mm bead at 60° | 1 D | −6.27 % | +0.01 % | 0.00 % |
+| 3 mm bead at 60° | 2 D | −6.27 % | +0.02 % | 0.00 % |
+| 3 mm bead at 60° | 3 D | −6.27 % | reference | 0.00 % |
+| 90° tee, 1 D blind leg | 0 D | +94.69 % | +12.41 % | 11.77 % |
+| 90° tee, 1 D blind leg | 1 D | −4.79 % | −2.15 % | 0.93 % |
+| 90° tee, 1 D blind leg | 2 D | −6.24 % | −0.14 % | 0.04 % |
+| 90° tee, 1 D blind leg | 3 D | −6.24 % | reference | 0.00 % |
+
+Without the gap, the friction at the inlet comes out from 24 % below to 95 % above that of a long pipe, and the shear stress at the target
+from 4 to 32 % above the one measured with $3\,D$. The calculation converges all the same, with no other sign than the friction warning. With
+$1\,D$, the difference in the shear stress is no more than 2.2 %; with $2\,D$, those of the program, it is no more than 0.14 %, and the
+friction does not change any more.
+
+**The $y^+$**, the average one computed on the target wall, against the limits of 24.1. The upper one is that of the mesh, $y \le 0.12\,R$ with
+the radius of the narrowest place, put on the scale of the computed $y^+$: $y^+_{max} = y^+ \cdot 0.12\,R/y$, with $y = h_1/2$.
+
+**The density.** With the computed pressure, the density of the mixture changes over the domain by
+
+$$\frac{\Delta\rho}{\rho} = \alpha_g\,\frac{p_{max} - p_{min}}{P}. \tag{25.7}$$
+
+Above 4.5 %, the same limit as that of the $Ma$, there is a warning.
+
+**The averages along the pipe**, in the chart, weigh each face by its size around the pipe. By area, in a bend the outer side, with longer
+faces, would count more, and the average would show at each end a jump that the flow does not have.
 
 ## Annex A (informative) Traceability matrix
 
@@ -1778,6 +2058,25 @@ Table A.3 — The methods that do not come from the standard: the function and t
 | reference drawing of the mesh | `core.cfd.referencia.ordem_dos_pontos` | `tests/unit/test_cfd_referencia.py::test_o_desenho_montado_e_a_malha` |
 | mesh check | `core.cfd.qualidade.conferir` | `tests/unit/test_cfd_arquivos.py::test_uma_malha_aprovada_por_ele_ainda_passa_pelos_limites` |
 | mesh generated with the solver | `execucao.gerar_malha.gerar` | `tests/unit/test_execucao_gerar.py::test_as_malhas_com_o_solver_de_verdade` |
+| fluid and turbulence model | `core.cfd.fluido.do_caso` | `tests/unit/test_cfd_escoamento.py::test_o_modelo_pelo_reynolds` |
+| Mach number of the mixture | `core.cfd.fluido.mach` | `tests/unit/test_cfd_escoamento.py::test_o_mach_da_mistura` |
+| starting turbulence | `core.cfd.contorno.partida` | `tests/unit/test_cfd_escoamento.py::test_a_turbulencia_de_partida` |
+| boundary conditions | `core.cfd.contorno.campos` | `tests/unit/test_cfd_escoamento.py::test_os_campos_de_cada_modelo` |
+| rough wall | `core.cfd.contorno.campos` | `tests/unit/test_escoamento_de_verdade.py::test_a_parede_rugosa_segue_colebrook` |
+| schemes of the numerics | `core.cfd.numerica.esquemas` | `tests/unit/test_cfd_escoamento.py::test_so_o_gradiente_da_conveccao_e_limitado` |
+| division among the processes | `core.cfd.decomposicao.processos` | `tests/unit/test_cfd_escoamento.py::test_cada_processo_leva_uma_fatia_do_tubo` |
+| residual weighted by the velocity | `core.cfd.convergencia.pesados` | `tests/unit/test_cfd_convergencia.py::test_o_residuo_de_cada_componente_pesa_pela_velocidade_dela` |
+| when the calculation has converged | `core.cfd.convergencia.quando` | `tests/unit/test_cfd_convergencia.py::test_quando_e_a_primeira_multipla_do_passo` |
+| numbers and friction of the flow | `core.cfd.resultado_escoamento.medir` | `tests/unit/test_cfd_campos.py::test_os_numeros` |
+| friction of the developed pipe | `core.cfd.resultado_escoamento.atrito_desenvolvido` | `tests/unit/test_cfd_campos.py::test_o_atrito_do_tubo_desenvolvido` |
+| density change over the domain | `core.cfd.resultado_escoamento.medir` | `tests/unit/test_cfd_campos.py::test_a_densidade_e_o_laminar` |
+| averages along the pipe | `core.cfd.resultado_escoamento.ao_longo` | `tests/unit/test_cfd_campos.py::test_ao_longo_do_tubo` |
+| fingerprint of the flow | `core.cfd.escrita_escoamento.impressao` | `tests/unit/test_cfd_escoamento.py::test_a_impressao_digital_do_escoamento` |
+| flow taken to another mesh | `core.cfd.partida.transportar` | `tests/unit/test_cfd_campos.py::test_levar_o_escoamento_a_malha_com_a_saida_mais_longe` |
+| outlet lengthened with backflow | `execucao.simular.simular` | `tests/unit/test_execucao_simular.py::test_com_refluxo_a_saida_se_alonga` |
+| best number of processes | `execucao.medir_processos.melhor` | `tests/unit/test_execucao_medir.py::test_o_melhor` |
+| laminar flow against 64/Re | `execucao.simular.simular` | `tests/unit/test_escoamento_de_verdade.py::test_o_laminar_tem_o_atrito_exato` |
+| the same flow in parallel | `execucao.simular.simular` | `tests/unit/test_escoamento_de_verdade.py::test_em_paralelo_da_o_mesmo` |
 
 ## Bibliography
 
@@ -1805,3 +2104,22 @@ Shah, R. K.; Aung, W. (ed.), *Handbook of Single-Phase Convective Heat Transfer*
 dem Gebiete des Ingenieurwesens*, 131. Springer.
 
 [9] Pope, S. B. (2000). *Turbulent Flows*. Cambridge University Press.
+
+[10] Menter, F. R. (1994). Two-equation eddy-viscosity turbulence models for engineering applications. *AIAA Journal*, 32(8),
+1598–1605.
+
+[11] Menter, F. R.; Kuntz, M.; Langtry, R. (2003). Ten years of industrial experience with the SST turbulence model. In: Hanjalić,
+K.; Nagano, Y.; Tummers, M. (ed.), *Turbulence, Heat and Mass Transfer 4*, 625–632. Begell House.
+
+[12] Wood, A. B. (1930). *A Textbook of Sound*. G. Bell and Sons.
+
+[13] Warming, R. F.; Beam, R. M. (1976). Upwind second-order difference schemes and applications in aerodynamic flows. *AIAA
+Journal*, 14(9), 1241–1249.
+
+[14] Barth, T. J.; Jespersen, D. C. (1989). The design and application of upwind schemes on unstructured meshes. AIAA Paper 89-0366.
+
+[15] Van Doormaal, J. P.; Raithby, G. D. (1984). Enhancements of the SIMPLE method for predicting incompressible fluid flows.
+*Numerical Heat Transfer*, 7(2), 147–163.
+
+[16] Colebrook, C. F. (1939). Turbulent flow in pipes, with particular reference to the transition region between the smooth and rough
+pipe laws. *Journal of the Institution of Civil Engineers*, 11(4), 133–156.

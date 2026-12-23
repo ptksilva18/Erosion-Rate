@@ -11,8 +11,9 @@ Uso (da raiz do repositório):
     python scripts/manual_figuras.py mensagens --lingua pt   # o apêndice das mensagens no manual do usuário
     python scripts/manual_figuras.py figuras --lingua pt     # figuras/<lingua>/*.svg e capturas/<lingua>/*.png
 
-`figuras` gera também a malha do exemplo, com o solver instalado: sem ele, as capturas da geração e do ambiente de CFD não se
-refazem, e ficam as que estão no repositório (o script diz isso).
+`figuras` gera também a malha do exemplo e simula o escoamento nela, com o solver instalado: sem ele, as capturas e os gráficos que
+saem dos dois não se refazem, e ficam os que estão no repositório (o script diz isso). A simulação leva uns vinte minutos; ela fica
+em PASTA_TMP, e a corrida da outra língua a aproveita.
 
 `exemplo` e `mensagens` são determinísticos: a régua tests/unit/test_manuais.py confere que o arquivo do exemplo e
 o bloco das mensagens são o que este script gera (um texto de tela mudado sem refazer o apêndice cai na régua).
@@ -23,7 +24,6 @@ from __future__ import annotations
 import argparse
 import os
 import re
-import shutil
 import sys
 import tempfile
 import time
@@ -35,9 +35,12 @@ if str(RAIZ) not in sys.path:
 
 from core import analises as an  # noqa: E402
 from core.cfd.caso_cfd import CasoCFD, Identidade  # noqa: E402
+from core.cfd.caso_disco import CONVERGIU  # noqa: E402
+from core.cfd.caso_escoamento import CasoEscoamento  # noqa: E402
 from core.dnv.caso import Caso  # noqa: E402
 from core.geometria.secao_flexivel import pilha_tipica  # noqa: E402
 from core.projeto import Projeto, texto  # noqa: E402
+from execucao import estado  # noqa: E402
 
 PASTA_MANUAL = RAIZ / "docs" / "manual"
 ARQUIVO_EXEMPLO = PASTA_MANUAL / "exemplos" / "projeto_exemplo.json"
@@ -61,7 +64,8 @@ DATA_SVG = re.compile(r"\n\s*<dc:date>[^<]*</dc:date>")
 PREFIXOS_MENSAGEM = ("aviso.", "erro.")
 TAMANHO_JANELA = (1920, 1040)   # a janela principal das capturas [px]: a tela declarada das réguas (conftest)
 LARGURAS_DOCKS = (380, 470)     # o dock Project e o dock Properties nas capturas [px]
-ESPERA_MALHA_S = 600.0          # a geração da malha do exemplo leva menos de um minuto [s]
+PASTA_TMP = Path(tempfile.gettempdir()) / "manual_figuras"      # com um nome fixo: a pasta da malha aparece nas capturas
+ESPERA_CFD_S = 7200.0           # o máximo para a malha e o escoamento do exemplo [s]
 ESPERA_3D_MS = 500              # a espera para a vista 3D tomar o tamanho e desenhar [ms]
 CASAS_TELA = 3                 # as casas decimais de fábrica da tela (D-2026-12-19-4)
 TAMANHO_GRAFICO_POL = (8.0, 5.0)  # os gráficos exportados [polegadas]
@@ -129,8 +133,9 @@ ENTRADAS_ENSAIO = {"pontos": [{"u_p": 20.0, "e": 3.1e-06}, {"u_p": 50.0, "e": 2.
 MATERIAL_EXEMPLO = {"material": "usuario", "mat_rho_t": 7750.0, "mat_ductilidade": "ductil", "mat_do_ensaio": True}
 # O diagnóstico de choke: dois sintomas que várias causas explicam.
 ENTRADAS_DIAGNOSTICO = {"sintomas": ["vazao_fechado", "vazao_maior"]}
-# A preparação do CFD sobre a Rota 1, com tudo automático: o alvo é o ponto de maior perda, a redução do nó 6.
-ENTRADAS_CFD = CasoCFD().para_dict()
+# A preparação do CFD sobre a Rota 1, com tudo automático: o alvo é o ponto de maior perda, a redução do nó 6. A pressão é a que dá os
+# 100 kg/m³ do gás da base a 60 °C, com a massa molar 20 e Z = 0.9: ρ·Z·R·T/M = 124.6 bara.
+ENTRADAS_CFD = CasoCFD(escoamento=CasoEscoamento(p_bara=125.0)).para_dict()
 
 
 def projeto_exemplo() -> Projeto:
@@ -234,6 +239,9 @@ GRAFICOS = {   # a análise → os gráficos dela na caixa Chart (gui/graficos/p
     ID_GESTAO: ("gestao_curva",),
     ID_ENSAIO: ("ensaio_curva",),
 }
+# os do escoamento do exemplo, que só existem depois de o solver o simular
+GRAFICOS_ESCOAMENTO = ("cfd_residuos", "cfd_monitores", "cfd_ao_longo")
+DESENHOS_ESCOAMENTO = ("campo_velocidade", "campo_pressao", "campo_secao", "campo_tensao")
 DESENHOS_ANALISE = {   # a análise → (o prefixo do arquivo, os desenhos da caixa ao lado do título)
     ID_ROTA: ("rota", ("isometrico", "vista3d")),
     ID_RISER: ("riser", ("perfil", "secao", "vista3d")),
@@ -250,7 +258,8 @@ DETALHES_JANELA = {
 }
 # a análise → as outras abas da janela dela que também se capturam (o índice da aba e o arquivo)
 ABAS_JANELA = {ID_GESTAO: ((1, "janela_gestao_risco.png"),),
-               ID_CFD: ((1, "janela_cfd_comprimentos.png"), (2, "janela_cfd_malha.png"))}
+               ID_CFD: ((1, "janela_cfd_comprimentos.png"), (2, "janela_cfd_malha.png"), (4, "janela_cfd_escoamento.png"))}
+GERAR, SIMULAR = 3, 5           # as abas da janela de CFD com a malha no disco e com a simulação
 # as janelas de entrada da rota e do riser nas capturas [px]: a largura em que as colunas das tabelas cabem sem
 # rolagem; as outras no tamanho em que abrem
 TAMANHO_DIALOGO = {ID_ROTA: (1100, 880), ID_RISER: (1100, 1300)}
@@ -304,14 +313,12 @@ def gerar_figuras(lingua: str) -> list[Path]:
         gravados.append(destino)
 
     # 2) a janela principal com o projeto de exemplo: as configurações num arquivo temporário (nunca as do usuário)
-    # (com um nome fixo: a pasta da malha aparece nas capturas)
-    pasta_tmp = Path(tempfile.gettempdir()) / "manual_figuras"
-    shutil.rmtree(pasta_tmp, ignore_errors=True)
-    pasta_tmp.mkdir()
-    projeto = pasta_tmp / "projeto_exemplo.json"
+    PASTA_TMP.mkdir(exist_ok=True)
+    projeto, configuracao = PASTA_TMP / "projeto_exemplo.json", PASTA_TMP / "config.ini"
+    configuracao.unlink(missing_ok=True)
     projeto.write_text(texto_exemplo(), encoding="utf-8", newline="\n")
     MainWindow._perguntar_descartar = lambda self: QMessageBox.StandardButton.Discard
-    janela = MainWindow(QSettings(str(pasta_tmp / "config.ini"), QSettings.Format.IniFormat))
+    janela = MainWindow(QSettings(str(configuracao), QSettings.Format.IniFormat))
     janela.definir_idioma(lingua)
     janela.definir_casas(CASAS_TELA)
     janela.resize(*TAMANHO_JANELA)
@@ -344,8 +351,9 @@ def gerar_figuras(lingua: str) -> list[Path]:
 
     # 3) os gráficos de cada análise, um por um, pela caixa Chart e o botão Draw (os que o usuário vê)
     painel = janela.graficos
-    janela.abas_centrais.setCurrentIndex(2)
-    for ident, tipos in GRAFICOS.items():
+
+    def graficar(ident: str, tipos: tuple[str, ...]) -> None:
+        janela.abas_centrais.setCurrentIndex(2)
         janela.selecionar(ident)
         app.processEvents()
         for tipo in tipos:
@@ -371,11 +379,14 @@ def gerar_figuras(lingua: str) -> list[Path]:
                                newline="\n")
             gravados.append(destino)
 
+    for ident, tipos in GRAFICOS.items():
+        graficar(ident, tipos)
+
     # 4) os desenhos da rota, do riser, do choke e do CFD: os 2D em SVG, os 3D em PNG
-    janela.abas_centrais.setCurrentIndex(0)
     modelo = janela.vista_modelo
 
     def desenhar(ident: str, prefixo: str, desenhos: tuple[str, ...]) -> None:
+        janela.abas_centrais.setCurrentIndex(0)
         janela.selecionar(ident)
         app.processEvents()
         for desenho in desenhos:
@@ -387,6 +398,8 @@ def gerar_figuras(lingua: str) -> list[Path]:
                 modelo.ajustar()
                 QTest.qWait(ESPERA_3D_MS)
                 destino = capturas / f"{prefixo}_{'3d' if desenho == 'vista3d' else desenho}.png"
+            elif desenho in DESENHOS_ESCOAMENTO:      # um mapa de cores tem dezenas de milhares de faces: em SVG passa de 1 MB
+                destino = capturas / f"{prefixo}_{desenho}.png"
             else:
                 destino = figuras / f"{prefixo}_{desenho}.svg"
             modelo.exportar(destino)
@@ -451,31 +464,43 @@ def gerar_figuras(lingua: str) -> list[Path]:
     dialogo.close()
     app.processEvents()
 
-    # 7) a malha do exemplo gerada pelo solver, a página Gerar com ela pronta e a janela do ambiente de CFD
+    # 7) a malha do exemplo gerada pelo solver e o escoamento nela, as páginas Gerar e Simular com os dois prontos, os gráficos e os campos
+    # do escoamento e a janela do ambiente de CFD
     if not janela.instalacoes_cfd():
-        print("o solver não foi achado: janela_cfd_gerar.png e janela_cfd_ambiente.png ficam como estão no repositório")
+        print("o solver não foi achado: as capturas e os gráficos da malha e do escoamento ficam como estão no repositório")
         return gravados
 
     def esperar_trabalho(que: str) -> None:
-        ate = time.monotonic() + ESPERA_MALHA_S
+        ate = time.monotonic() + ESPERA_CFD_S
         while janela.servico_cfd.trabalho is not None:
             if time.monotonic() > ate:
-                raise SystemExit(f"{que} não acabou em {ESPERA_MALHA_S} s")
+                raise SystemExit(f"{que} não acabou em {ESPERA_CFD_S} s")
             QTest.qWait(50)
 
+    def escoamento():
+        return janela.estado_do_escoamento(analise_cfd, janela.calculos[ID_CFD].resultado)
+
     janela.selecionar(ID_CFD)
-    if not janela.gerar_malha(ID_CFD):
-        raise SystemExit("a malha do exemplo não começou a ser gerada")
-    esperar_trabalho("a malha do exemplo")
-    if not analise_cfd.pasta:
-        raise SystemExit(f"a malha do exemplo não saiu: {janela.falhas_malha.get(ID_CFD)!r}")
+    if escoamento().situacao != estado.ATUAL or escoamento().gravado.fim != CONVERGIU:
+        # um escoamento de uma corrida anterior deste roteiro, com outra malha: a pasta é a de trabalho dele, e ninguém está ali para responder
+        janela._perguntar_apagar_escoamento = lambda *_o_que: True
+        if not janela.simular_escoamento(ID_CFD):
+            raise SystemExit("o escoamento do exemplo não começou")
+        esperar_trabalho("o escoamento do exemplo")
+    if escoamento().situacao != estado.ATUAL or escoamento().gravado.fim != CONVERGIU:
+        raise SystemExit(f"o escoamento do exemplo não saiu: {janela.falhas_escoamento.get(ID_CFD)!r} {escoamento()}")
+    print("o escoamento do exemplo:", escoamento().gravado)
     janela.editar_analise()
     app.processEvents()
     dialogo = janela.dialogo_aberto
-    dialogo.abas.setCurrentIndex(dialogo.abas.count() - 1)
-    capturar(dialogo, "janela_cfd_gerar.png")
+    for aba, nome in ((GERAR, "janela_cfd_gerar.png"), (SIMULAR, "janela_cfd_simular.png")):
+        dialogo.abas.setCurrentIndex(aba)
+        QTest.qWait(ESPERA_3D_MS)      # a página refaz a altura das notas, que quebram linha, em mais de uma volta de eventos
+        capturar(dialogo, nome)
     dialogo.close()
     app.processEvents()
+    graficar(ID_CFD, GRAFICOS_ESCOAMENTO)
+    desenhar(ID_CFD, "cfd", DESENHOS_ESCOAMENTO)
     janela.abrir_ambiente_cfd()
     app.processEvents()
     ambiente = janela.janela_ambiente

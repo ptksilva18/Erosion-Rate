@@ -1,6 +1,6 @@
 # Erosion Rate — Manual técnico
 
-Edição 7 — 2026-12-22
+Edição 8 — 2026-12-23
 
 ## Sumário
 
@@ -30,6 +30,7 @@ Edição 7 — 2026-12-22
 - [22 Limitações](#22-limitações)
 - [23 Preparação do CFD](#23-preparação-do-cfd)
 - [24 Malha do CFD](#24-malha-do-cfd)
+- [25 Escoamento do CFD](#25-escoamento-do-cfd)
 - [Anexo A (informativo) Matriz de rastreio](#anexo-a-informativo-matriz-de-rastreio)
 - [Bibliografia](#bibliografia)
 
@@ -40,15 +41,15 @@ em componentes de tubulação segundo a DNV-RP-O501. Ele é mantido no mesmo rep
 commit de documentação que muda uma conta ou um método. O manual do usuário diz o que a tela mostra; este diz como
 cada número é calculado.
 
-Esta 7.ª edição cancela e substitui a 6.ª edição (2026-12-22). A organização é a mesma, no estilo das Diretivas
+Esta 8.ª edição cancela e substitui a 7.ª edição (2026-12-22). A organização é a mesma, no estilo das Diretivas
 ISO/IEC, Parte 2 (D-2026-12-20-1). As mudanças em relação à edição anterior são:
 
-- a malha do CFD (Seção 24): a altura da primeira célula (ver 24.1), a seção (ver 24.2), os tamanhos ao longo da linha (ver
-  24.3), a parede com os cantos e o cordão da solda (ver 24.4), o tê (ver 24.5), a conferência (ver 24.6) e o que se grava no
-  disco (ver 24.7);
-- na preparação do CFD, o alvo de uma solda, que passa a ser o cordão com um trecho de tubo (ver 23.1), e o comprimento da perna
-  cega do tê, que passa a ser uma entrada (ver 23.2);
-- as funções e as réguas da malha no Anexo A, e três referências na Bibliografia.
+- o escoamento do CFD (Seção 25): o fluido e o modelo de turbulência (ver 25.1), as condições de contorno (ver 25.2), a numérica (ver
+  25.3), a convergência (ver 25.4), a corrida (ver 25.5) e a conferência (ver 25.6);
+- na geometria cortada do CFD, a folga de 2 $D$ entre o plano que a entrada copia e o primeiro componente (ver 23.3 e 23.4);
+- na malha do CFD, a altura da primeira célula sai do diâmetro mais largo do domínio, e não mais do mais estreito do alvo (ver 24.1); e
+  o que a pasta do caso guarda, agora também com o escoamento (ver 24.7);
+- as funções e as réguas do escoamento no Anexo A, e sete referências na Bibliografia.
 
 O Erosion Rate é um projeto independente; não é afiliado à DNV nem à API, nem endossado por elas.
 
@@ -99,11 +100,12 @@ com a seção e o número da equação na norma, o módulo do código que o calc
 componentes (DNV-RP-O501, 4.5 a 4.12), a areia aceitável e a gestão de areia, a abertura mínima de choke e o
 diagnóstico de falha dele e os parâmetros de erosão por ensaio; e os métodos
 que não vêm da norma: a rota, o riser flexível, a cadeia das análises, os gráficos de caso, os desenhos, a vista 3D, a
-preparação do CFD e a malha dele. A Seção 20 compara o programa com os casos de validação da norma, e a Seção 22 diz o que o programa não
+preparação do CFD, a malha e o escoamento dele. A Seção 20 compara o programa com os casos de validação da norma, e a Seção 22 diz o que o programa não
 faz.
 
 O manual não descreve o uso da tela (é o manual do usuário). Da erosão por CFD (DNV-RP-O501, Apêndice C), ele descreve o que
-já existe, a escolha do ponto e o corte da geometria (Seção 23) e a malha (Seção 24); o resto vem com as próximas etapas.
+já existe, a escolha do ponto e o corte da geometria (Seção 23), a malha (Seção 24) e o escoamento (Seção 25); a areia e a erosão vêm
+com as próximas etapas.
 
 ## 2 Referências normativas
 
@@ -1035,8 +1037,8 @@ Os desenhos do projeto de exemplo, gerados pelo próprio programa, estão no
 Os textos e as setas das cotas têm o tamanho da tela (não escalam com o desenho). Ao exportar em SVG, a cena é
 desenhada numa folha de 1200 unidades no lado maior, e cada traço leva a largura de caneta da tela convertida para a
 escala do desenho (um leitor que não conhece o traço de largura fixa da tela o mostrava fino demais, ou invisível no
-perfil do riser: BUGS.md §27); em PDF, a 96 pontos por polegada; em PNG, com 2400 px no lado maior; e a área exportada
-conta os textos na escala da folha, repetindo a conta até ela não mudar (`VistaModelo.area_exportada`, BUGS.md §25).
+perfil do riser: BUGS.md §27); em PDF, a 96 pontos por polegada; em PNG, a mesma folha do SVG com 2 px por unidade, 2400 px no lado maior; e
+a área exportada conta os textos na escala da folha, repetindo a conta até ela não mudar (`VistaModelo.area_exportada`, BUGS.md §25).
 
 ### 19.1 Desenho do componente
 
@@ -1247,7 +1249,9 @@ com o produto exato do $C_{unit}$, e não com o arredondado (ver 20.3).
   trata só a erosão pura, DNV-RP-O501, 4.2).
 - Não muda a geometria com a erosão: a vida usa a geometria inicial o tempo todo.
 - Não calcula ainda a erosão em detalhe (CFD, DNV-RP-O501, Apêndice C): o programa escolhe o ponto, corta a geometria
-  (Seção 23) e faz a malha (Seção 24); o escoamento, a areia e a erosão vêm nas próximas etapas.
+  (Seção 23), faz a malha (Seção 24) e calcula o escoamento (Seção 25); a areia e a erosão vêm nas próximas etapas.
+- Não simula o gás e o líquido como duas fases, nem a mudança de densidade do gás: o escoamento é o da mistura, com densidade
+  constante, e o programa avisa quando ela mudaria demais (ver 25.1 e 25.6).
 - Não faz a malha de um corte com uma sonda, de que não tem as medidas, nem a das ondas da carcaça de um duto flexível (Seção 24).
 - Não confere os números de um material do usuário (Seção 7) contra uma medição: não sabe o ângulo nem a areia do ensaio de
   onde vieram, e avisa em vez de corrigir.
@@ -1327,11 +1331,18 @@ Eq. (16.6). Nenhuma é amostrada: só a tela toma pontos delas. O $s$ das emenda
 
 Código: `core/cfd/comprimentos.py`.
 
-**A montante** do alvo, o mínimo é o maior de dois termos: a distância de reciclagem $L_{rec}$ e a distância $L_p$ em que a areia
-alcança o escoamento.
+**A montante** do alvo, o mínimo é o maior de dois termos: a distância de reciclagem $L_{rec}$ com uma folga $L_f$, e a distância $L_p$
+em que a areia alcança o escoamento.
 
 A reciclagem: a entrada da simulação copia o perfil de um plano $L_{rec}$ adiante, com a vazão do caso imposta, até ele não mudar
 mais. O valor inicial é $5\,D$. **Nenhuma fonte publicada fixa esse número**: é uma escolha deste programa, à vista e editável.
+
+A folga é o tubo reto entre o plano copiado e o primeiro componente. Um componente mexe no escoamento antes dele. Um plano copiado ali
+devolveria essa distorção à entrada, ela voltaria ao plano com o escoamento, e a conta convergiria num escoamento que não é o de um tubo
+longo. A perturbação da pressão num tubo (a equação de Laplace, com a derivada normal zero na parede) é uma soma de modos que caem para
+montante, à distância $x$, como $e^{-2jx/D}$, com $j$ os zeros da derivada das funções de Bessel. O que mais demora a cair, o que uma
+curva provoca, tem $j = 1.8412$: sobram 2.5 % dele em $1\,D$ e 0.06 % em $2\,D$. A folga é $L_f = 2\,D$, e a Tabela 8 traz a medida dela com
+o solver.
 
 A areia: seja $w$ a diferença entre a velocidade do escoamento e a da partícula, e $Re_p = \rho_m w\,d_p/\mu_m$. Com o arrasto de
 Schiller e Naumann [4] até $Re_p = 1000$,
@@ -1349,7 +1360,7 @@ t = \frac{1}{k}\left(\frac{1}{w_{final}} - \frac{1}{w_0}\right), \tag{23.9}$$
 
 até $Re_p = 1000$, onde a Eq. (23.8) continua com o que falta de $N$. O pior caso é a partícula solta parada, $w_0 = U_p$:
 
-$$L_p = U_p\,t,\qquad L_{montante} = \max(L_{rec},\ L_p). \tag{23.10}$$
+$$L_p = U_p\,t,\qquad L_{montante} = \max(L_{rec} + L_f,\ L_p). \tag{23.10}$$
 
 $L_p$ é um teto: a partícula, mais lenta que o escoamento o tempo todo, anda menos que isso. O $N$ inicial é 5 ($e^{-5} =
 0.67\,\%$). O programa tem um fluido só, a mistura, na conta da erosão e aqui.
@@ -1373,13 +1384,13 @@ O corte começa $L_{montante}$ antes do alvo, acaba $L_{jusante}$ depois dele e 
 encurta:
 
 1. nenhum componente fica cortado no meio;
-2. entre a entrada e o primeiro componente há pelo menos $L_{rec}$ de tubo reto: um componente entre a entrada e o plano que ela copia
-   entraria na cópia;
+2. entre a entrada e o primeiro componente há pelo menos $L_{rec} + L_f$ de tubo reto: um componente entre a entrada e o plano que ela
+   copia entraria na cópia, e um logo depois do plano já mexe nele;
 3. entre o fim do último componente e a saída há pelo menos $L_{jusante}$.
 
 Alongar pode trazer mais um componente para dentro, e a conferência recomeça com ele. Onde a linha acaba antes, o corte segue com tubo
-reto do mesmo diâmetro, na direção da ponta, com aviso. O riser é curvo o tempo todo: a entrada ganha $L_{rec}$ de tubo reto tangente a
-ele, e o comprimento a montante pedido continua inteiro na curva real. O componente a montante mais perto que ficou de fora sai com a
+reto do mesmo diâmetro, na direção da ponta, com aviso. O riser é curvo o tempo todo: a entrada ganha $L_{rec} + L_f$ de tubo reto
+tangente a ele, e o comprimento a montante pedido continua inteiro na curva real. O componente a montante mais perto que ficou de fora sai com a
 distância dele à entrada; a menos de $L_h$, vai com o aviso `aviso.cfd.fora_perto`, que diz o comprimento que o traz para dentro.
 
 **O que a análise de erosão não tem** é uma entrada da preparação: o comprimento da perna cega do tê, contado da boca do ramal,
@@ -1388,7 +1399,7 @@ não se pedem.
 
 ## 24 Malha do CFD
 
-Referência: DNV-RP-O501, Apêndice C, C.6 e C.10; D-2026-12-22-4 (a confirmar pelo dono).
+Referência: DNV-RP-O501, Apêndice C, C.6 e C.10; D-2026-12-22-4.
 
 A malha é estruturada, só de hexaedros: uma mesma seção, levada pela linha de centro exata de 23.2 em estações. O programa calcula o
 lugar de cada ponto. O gerador de blocos do solver só monta as células, a partir de um desenho de referência com as mesmas ligações e
@@ -1407,8 +1418,9 @@ O $y^+$ pedido é o do centro da primeira célula, a meia altura $h_1$ dela, com
 
 $$y^+ = \frac{h_1}{2}\,\frac{\rho_m\,u_\tau}{\mu_m},\qquad u_\tau = U\sqrt{\lambda/8}, \tag{24.1}$$
 
-com $U$ a velocidade no diâmetro mais estreito da região do alvo, o meio de um cordão de solda incluído. A mesma altura vale na
-malha toda. O fator de atrito $\lambda$, o de Darcy, é o de McKeon, Zagarola e Smits [7] para
+com $U$ a velocidade no diâmetro mais largo do domínio, onde se escoa mais devagar. A mesma altura vale na malha toda, e o $y^+$ é
+maior onde o tubo é mais estreito: perto de quatro vezes quando o diâmetro cai à metade. Pedido no lugar mais largo, ele não fica
+abaixo do valor pedido em nenhum trecho reto; a tela mostra também o do lugar mais estreito. O fator de atrito $\lambda$, o de Darcy, é o de McKeon, Zagarola e Smits [7] para
 $10\cdot10^3 \le Re \le 30\cdot10^6$, resolvido por iteração,
 
 $$\frac{1}{\sqrt\lambda} = 1.920\,\log_{10}\!\big(Re\sqrt\lambda\big) - 0.475 - \frac{7.04}{\big(Re\sqrt\lambda\big)^{0.55}}, \tag{24.2}$$
@@ -1421,7 +1433,8 @@ Abaixo de $Re = 4000$ o $y^+$ não diz a altura, e ela tem de ser informada. É 
 tubo, e o $y^+$ de verdade só sai da simulação.
 
 **A faixa do $y^+$.** A lei de parede supõe o centro da célula na região logarítmica: $y^+ \ge 30$ (Pope [9], capítulo 7) e
-$y^+ \le 0.12\,R^+$, com $R^+ = \rho_m u_\tau D/(2\mu_m)$ [7]. Fora dela, sai um aviso. O valor inicial é 50.
+$y^+ \le 0.12\,R^+$, com $R^+ = \rho_m u_\tau D/(2\mu_m)$ [7]. O limite de cima é o do lugar mais estreito, o meio de um cordão de
+solda incluído: ali o centro da célula não pode ficar a mais de 0.12 raio da parede. Fora da faixa, sai um aviso. O valor inicial é 50.
 
 **O grão.** Uma primeira célula da mesma ordem de grandeza do grão dá resultado não físico (DNV-RP-O501, C.6). A norma não diz
 quanto é «a mesma ordem»: aqui é a razão entre os dois menor que 10, para cima ou para baixo. O aviso diz os $y^+$ que tiram a célula
@@ -1532,7 +1545,7 @@ Tabela 5 — A maior razão entre duas células vizinhas ao longo do tubo, com $
 | curva de 5 D | 1.20 | nas passagens de tamanho |
 | curva de 1.5 D | 1.51 | no começo da curva, por dentro |
 | curva de 0.8 D | 2.72 | no começo da curva, por dentro |
-| redução a 30° | 1.47 | no canto do cone |
+| redução a 30° | 1.37 | no canto do cone |
 | redução a 60° | 1.81 | no canto do cone |
 | cordão de 3 mm a 60° | 1.67 | no pé do cordão |
 | tê de 90°, perna cega de 1 D | 1.20 | nas passagens de tamanho |
@@ -1550,11 +1563,268 @@ Código: `execucao/pastas.py`, `estado.py`, `ambiente.py`, `processo.py`, `core/
 A pasta de um caso tem os dicionários do solver, a malha, o que cada utilitário escreveu e o `caso.json`, o registro do programa: a
 versão do solver, a qualidade medida e a impressão digital da malha (SHA-256 de tudo o que decide o lugar dos pontos). É a impressão
 que diz se a malha no disco é a das entradas de agora. O projeto guarda só o caminho da pasta, relativo ao arquivo dele quando ela está
-debaixo da mesma pasta.
+debaixo da mesma pasta. O escoamento (Seção 25) fica na mesma pasta, com o registro dele no mesmo arquivo; uma malha nova o apaga.
 
 A malha nova se faz numa pasta ao lado e só toma o lugar da anterior depois de conferida. O programa só escreve numa pasta nova, vazia
 ou dele, e não apaga uma que tenha arquivos de outra origem. O solver é um processo à parte, sem terminal, com um ambiente montado
 pelo programa: nenhuma variável de outra instalação passa.
+
+## 25 Escoamento do CFD
+
+Referência: DNV-RP-O501, Apêndice C, C.1 a C.7; D-2026-12-23-1 (a confirmar pelo dono).
+
+O escoamento é o de um fluido só, incompressível e em regime permanente, na malha da Seção 24, resolvido pelo solver instalado no
+computador. O programa escreve o caso inteiro, acompanha o solver enquanto ele anda, decide quando a conta convergiu e confere o
+resultado. Código: `core/cfd/caso_escoamento.py` (as entradas), `escrita_escoamento.py` (os arquivos) e `execucao/simular.py` (a corrida).
+
+A areia ainda não está nela: esta versão não calcula erosão por CFD. O escoamento é o de que a próxima etapa parte.
+
+### 25.1 Fluido e modelo de turbulência
+
+Código: `core/cfd/fluido.py`.
+
+O fluido é a mistura da análise de erosão de baixo, com a $\rho_m$ e a $\mu_m$ dela (ver 9.1), como a norma admite para uma
+simulação de um fluido só (DNV-RP-O501, C.3 e C.7). A vazão é a dela, e a velocidade média na entrada é $V_m$.
+
+A equação do escoamento é a de Navier-Stokes em média de Reynolds, com o modelo k-ω SST de Menter [10], na forma de 2003 [11]. O
+modelo «automático» olha o número de Reynolds no diâmetro mais estreito e no mais largo do domínio: é laminar quando nenhum passa de
+2300, e turbulento nos outros casos. Entre 2300 e 4000 nenhum dos dois descreve o escoamento, e sai um aviso.
+
+**O fluido compressível.** O solver trata a densidade como constante. Numa mistura homogênea com a fração de gás
+$\alpha_g = V_{gs}/V_m$, a velocidade $c$ do som é a de Wood [12]:
+
+$$\frac{1}{\rho_m c^2} = \frac{\alpha_g}{K_g} + \frac{1-\alpha_g}{K_l},\qquad Ma = \frac{U}{c} \approx U\sqrt{\frac{\alpha_g\,\rho_m}{P}}, \tag{25.1}$$
+
+com $K_g$ e $K_l$ os módulos de compressão do gás e do líquido, $P$ a pressão absoluta e $U$ a velocidade média no diâmetro mais
+estreito. A segunda forma usa $K_g = P$, o de um gás ideal a temperatura constante, e deixa o líquido de fora, porque ele é milhares de
+vezes menos compressível. Sem gotas que segurem a temperatura, $K_g = \gamma P$, e o $Ma$ de verdade é $\sqrt\gamma$ vezes menor: a conta
+erra do lado de quem avisa cedo. Acima de $Ma = 0.3$, a densidade muda mais de $Ma^2/2 = 4.5\,\%$ entre o fluido que corre e o que para na
+parede, e sai um aviso. Sem a pressão, a conta não se faz, e um aviso o diz.
+
+### 25.2 Condições de contorno
+
+Código: `core/cfd/contorno.py`.
+
+- **Entrada.** A cada iteração ela copia a velocidade, o $k$ e o $\omega$ do plano que fica à distância de reciclagem adiante (ver
+  23.3), e a velocidade é multiplicada para a média dela na seção ser $V_m$. O escoamento chega ao alvo desenvolvido sem nenhuma
+  correlação. O ponto copiado de cada face é o do mesmo lugar da seção: entre os dois planos só há tubo reto.
+- **Saída.** Pressão zero: a do solver é $p/\rho_m$, contada da saída e sem o peso da coluna de fluido, que não muda o escoamento de um
+  fluido de densidade constante. O fluido que tenta voltar pela saída entra parado, e o programa o conta (ver 25.5).
+- **Parede.** Velocidade zero. Com o k-ω SST, a lei de parede sobre a primeira célula, lisa ou com a rugosidade $k_s$, em grão de areia
+  equivalente. A rugosidade abaixa a velocidade perto da parede de $\Delta U^+ = \frac{1}{\kappa}\ln(1 + C\,k_s^+)$, com
+  $k_s^+ = \rho_m u_\tau k_s/\mu_m$ e $C = \sqrt8/(3.7 \cdot 2.51) = 0.3046$: é a fórmula de Colebrook, Eq. (25.6), escrita na escala da parede. A lei
+  de rugosidade do solver tem essa forma só acima de 90; abaixo, ela segue os ensaios com grãos de areia iguais, e com a constante que ela
+  recomenda, 0.5, o atrito saía 13 % abaixo do de Colebrook com $k_s$ = 0.05 mm e 9 % acima com 0.5 mm. Como na primeira forma só entra o
+  produto da constante pela altura do grão, o programa escreve uma altura $10^6$ vezes maior e uma constante $10^6$ vezes menor.
+
+A turbulência de partida é a da região logarítmica de um tubo liso desenvolvido (Pope [9], capítulo 7), a $0.1\,D$ da parede:
+
+$$k = \frac{u_\tau^2}{\sqrt{C_\mu}},\qquad \omega = \frac{u_\tau}{\sqrt{C_\mu}\,\kappa\,(0.1\,D)},\qquad C_\mu = 0.09,\ \kappa = 0.41, \tag{25.2}$$
+
+com o $u_\tau$ da Eq. (24.1). Ela só decide por onde a conta começa.
+
+### 25.3 Numérica
+
+Código: `core/cfd/numerica.py`.
+
+- **A convecção** é de segunda ordem, porque a norma pede cuidado com a difusão numérica (DNV-RP-O501, C.4 e C.5): cada face toma o
+  valor da célula de onde o fluido vem, levado até ela com o gradiente [13]. Esse gradiente é limitado, para o valor levado não passar
+  dos das células vizinhas [14].
+- **Os outros gradientes** são os de Gauss, sem limite. Com o da pressão também limitado, a queda de pressão de um tê cego ficou de 5 a
+  7 % maior e mudou 2 % com a relaxação, e o resíduo da pressão parou em $4\cdot10^{-4}$.
+- **A pressão e a velocidade** se acoplam pelo SIMPLEC [15], com a pressão, a velocidade e a turbulência relaxadas, 0.7 no começo. O
+  SIMPLEC dispensa a relaxação da pressão numa malha de faces perpendiculares à reta entre os centros das células. Numa face inclinada,
+  parte do gradiente da pressão vem da iteração anterior: num tê cego de 330 048 células, com faces a até 48.6° dessa posição, a conta
+  sem essa relaxação divergiu em 136 iterações. No resultado convergido, a pressão de antes é a de agora, e a relaxação não o muda.
+- **O começo** é o escoamento potencial na mesma malha.
+- **Em paralelo**, cada processo leva uma fatia do tubo com o mesmo número de estações; a divisão é uma conta, e não uma busca, e se
+  repete igual em qualquer computador (`core/cfd/decomposicao.py`).
+
+### 25.4 Convergência
+
+Código: `core/cfd/convergencia.py`, `monitores.py`.
+
+A conta convergiu quando os resíduos estão embaixo do limite **e** os monitores pararam. O programa olha a cada 50 iterações, contadas
+de onde a corrida parte: são as em que o solver grava os campos. O resultado é o da primeira em que isso aconteceu.
+
+**Os resíduos.** O solver divide o resíduo $r$ de cada equação pelo tamanho dos termos dela. O de uma componente da velocidade que quase
+não existe, como as transversais num tubo reto, fica dividido por quase nada. Por isso cada componente pesa pelo tamanho dela:
+
+$$R_i = r_i\,\frac{\max|U_i|}{\max_j \max|U_j|}, \tag{25.3}$$
+
+com os máximos tomados no domínio. Vale o maior das últimas 10 iterações.
+
+**Os monitores.** Na janela pedida, a queda de pressão da entrada à saída e a tensão média na parede do alvo variam menos que a fração
+pedida,
+
+$$\frac{\max M - \min M}{\max|M|} \le v, \tag{25.4}$$
+
+e a vazão da saída é a da entrada a menos da mesma fração $v$.
+
+**Os valores de início** saem de simular geometrias diferentes muito além da parada e de olhar onde cada critério pararia. A Tabela 6 dá,
+para $10^{-3}$ nos resíduos e $v = 0.1\,\%$ em 100 iterações, a iteração em que a conta para e quanto a queda de pressão e a tensão no
+alvo diferem ali da média das últimas 100 iterações da corrida. Nas geometrias que não param, as duas últimas colunas dizem quanto a pressão e a
+tensão ainda andam em torno da média nessas 100 iterações (±).
+
+Tabela 6 — Onde a conta para com os critérios de início, e a diferença para a corrida continuada
+
+| geometria | células | para na iteração | queda de pressão | tensão no alvo |
+|---|---:|---:|---:|---:|
+| tubo reto | 138368 | 450 | 0.00 % | +0.01 % |
+| curva de 1.75 D | 85376 | 450 | −0.03 % | +0.01 % |
+| a mesma curva, $y^+ = 50$ | 111360 | 700 | 0.00 % | 0.00 % |
+| curva de 0.8 D | 74336 | não para | ±0.08 % | ±0.01 % |
+| duas curvas de 1.5 D seguidas | 107456 | 500 | −0.02 % | −0.01 % |
+| redução a 30° | 70560 | 350 | −0.01 % | +0.01 % |
+| redução a 60° | 64448 | não para | ±0.09 % | ±1.30 % |
+| cordão de 3 mm a 60° | 81280 | 450 | −0.03 % | 0.00 % |
+| cordão de 3 mm a 5° | 81664 | 450 | −0.02 % | +0.01 % |
+| cordão de 3 mm a 90° | 83200 | 500 | 0.00 % | 0.00 % |
+| cordão de 20 mm a 60° | 81920 | não para | ±0.08 % | ±0.02 % |
+| cordão de 3 mm, alvo a jusante dele | 81280 | 450 | −0.03 % | 0.00 % |
+| dois cordões seguidos | 92160 | 450 | −0.03 % | 0.00 % |
+| tê de 90°, perna cega de 1 D | 95680 | 700 | −0.03 % | 0.00 % |
+| o mesmo tê, $y^+ = 50$ | 131520 | 900 | +0.04 % | −0.01 % |
+| tê de 45°, perna cega de 1 D | 96096 | 600 | +0.14 % | −0.22 % |
+| tê de 120°, perna cega de 1 D | 100096 | não para | ±5.05 % | ±1.65 % |
+| tê de 90°, perna cega de 0.2 D | 81984 | não para | ±9.18 % | ±5.77 % |
+| dois tês de 90° seguidos | 135424 | não para | ±1.24 % | ±0.02 % |
+| tê e curva, alvo no tê | 107456 | 750 | +0.26 % | +0.01 % |
+| tê e curva, alvo na curva | 106720 | 850 | +0.10 % | +0.01 % |
+| tê e redução, alvo no tê | 107008 | 700 | +0.03 % | +0.18 % |
+| cordão, tê e cordão, alvo no tê | 145824 | não para | ±0.23 % | ±0.02 % |
+| duto flexível, furo liso | 143936 | 400 | 0.00 % | 0.00 % |
+| riser, no ponto de toque | 156000 | 400 | 0.00 % | 0.00 % |
+| riser que muda de plano | 167232 | 400 | 0.00 % | 0.00 % |
+
+O gás é o da Tabela 5, com o $y^+$ quatro vezes maior que o das duas linhas que o dizem; o duto flexível e o riser têm o fluido e o
+tamanho deles.
+
+Quem decide são os monitores. Na curva com $y^+ = 50$, os resíduos já estão todos abaixo de $10^{-3}$ na iteração 350, com a queda de
+pressão ainda a andar 3.3 %. Com os monitores a 0.5 % em vez de 0.1 %, a curva de 0.8 D pararia na iteração 400, com a queda de pressão
+1.3 % abaixo da do fim. E apertar os resíduos não melhora nada. A $5\cdot10^{-4}$, só o tê com a redução para noutra iteração, a 750. A
+$10^{-4}$, os tubos, as curvas, as reduções e os cordões que param continuam a parar onde paravam, e cinco dos cortes com um tê não param
+nunca: o resíduo da pressão deles fica entre $1.5\cdot10^{-4}$ e $2.8\cdot10^{-3}$ por mais que a conta ande.
+
+As que não param são de duas espécies. A curva de 0.8 D, o cordão de 20 mm e o tê entre dois cordões ainda andam pouco, e uma variação
+aceita de 0.2 % em vez de 0.1 % já os faria parar, entre as iterações 700 e 800. Nas outras quatro, nem o resíduo da pressão desce a
+$10^{-3}$: o escoamento não assenta. Nos dois casos o programa vai até o máximo de iterações, diz que a conta não convergiu e avisa quanto a
+pressão e a tensão ainda andam.
+
+**Um escoamento que não assenta.** A simulação procura um escoamento que não muda com o tempo, e nem todo escoamento é assim. O caso
+medido é um tê cego de 90° com a perna cega de 0.2 D além da boca do ramal (gás a 29.3 m/s num tubo de 97.8 mm, 81 984 células). Com
+17 numéricas diferentes (a relaxação, o limite do gradiente, a ordem da convecção, as correções da pressão), a pressão na entrada
+continuou andando, de 13 % a mais de 100 % da média dela, do menor ao maior valor. A mesma malha, simulada no tempo com o mesmo modelo de
+turbulência, mostra que não é a iteração: o escoamento fica quase simétrico até perto de 45 $D/V_m$, com a pressão a ±3 % da média, e depois a
+assimetria cresce sozinha e o escoamento passa a balançar de um lado para o outro. Entre 55 e 90 $D/V_m$, a pressão na entrada foi de −23 % a +57 % da média no
+tempo, e a tensão no alvo, de −16 % a +17 %. A média das últimas quinhentas iterações da conta permanente ficou 14 % acima dessa média no tempo:
+uma média de iterações não é uma média no tempo, e o programa não a faz. Ele mostra a última iteração, diz que a conta não convergiu e
+avisa quanto a pressão e a tensão ainda andam (Anexo A do manual do usuário, `aviso.cfd.nao_assentou`). Com a perna cega de 1 D, a do
+começo, o mesmo tê converge.
+
+### 25.5 Corrida
+
+Código: `execucao/simular.py`, `core/cfd/partida.py`, `execucao/medir_processos.py`.
+
+- **Parar e continuar.** Parar manda o solver gravar a iteração em que está. Os campos dos processos se juntam num só, e a conta
+  continua deles, também com outro número de processos ou outro critério. Depois de uma queda do programa ou do computador, ou
+  de uma falha do disco, ela continua da última gravação inteira.
+- **De quem é o resultado.** Uma impressão digital (SHA-256) da malha, do fluido, da velocidade, do modelo, da rugosidade e da distância de
+  reciclagem diz se o escoamento no disco é o das entradas de agora. A relaxação e os critérios ficam de fora: eles só mudam por onde a
+  conta passa e onde ela para.
+- **O refluxo.** Se a conta acaba com o fluido voltando pela saída, ela está perto demais do que perturba o escoamento. O programa a
+  alonga, refaz a malha, leva os campos para ela (cada célula nova toma os da célula de antes no mesmo lugar do tubo) e continua, até
+  não haver refluxo ou até o número pedido de vezes. O refluxo é a parte da vazão que volta: $(\sum|q| - \sum q)/2$ nas faces da saída,
+  sobre a vazão da entrada.
+- **O número de processos.** Sem escolha, são os núcleos físicos à disposição do programa. A medida faz as primeiras iterações com todos,
+  três quartos, metade e um quarto deles, numa cópia da malha, e fica com o menor número entre os que empatam a menos de 5 %.
+
+### 25.6 Conferência do escoamento
+
+Código: `core/cfd/resultado_escoamento.py`.
+
+**O atrito** no trecho de entrada, entre a entrada e o plano de onde ela copia, contra o do tubo desenvolvido:
+
+$$\lambda = \frac{8\,\bar\tau}{\rho_m V_m^2}, \tag{25.5}$$
+
+com $\bar\tau$ a tensão média na parede desse trecho. A referência é $64/Re$ no laminar; a Eq. (24.2) ou a Eq. (24.3) no turbulento liso;
+e, com a parede rugosa, a de Colebrook [16], resolvida por iteração:
+
+$$\frac{1}{\sqrt\lambda} = -2\log_{10}\!\Big(\frac{k_s}{3.7\,D} + \frac{2.51}{Re\sqrt\lambda}\Big). \tag{25.6}$$
+
+Acima de 10 % de diferença sai um aviso. É a prova de que a entrada reciclada chegou ao escoamento desenvolvido e de que a malha da
+parede serve ao modelo. A Tabela 7 traz a conferência em tubos retos.
+
+Tabela 7 — O fator de atrito no trecho de entrada contra o do tubo desenvolvido
+
+| $Re$ | modelo | $k_s$ [µm] | volta × camadas | $y^+$ | λ calculado | λ de referência | diferença |
+|---:|---|---:|---:|---:|---:|---:|---:|
+| 500 | laminar | 0 | 32 × 4 | – | 0.128260 | 0.128000 | +0.20 % |
+| 500 | laminar | 0 | 64 × 5 | – | 0.128081 | 0.128000 | +0.06 % |
+| 2000 | laminar | 0 | 32 × 4 | – | 0.032068 | 0.032000 | +0.21 % |
+| 50000 | k-ω SST | 0 | 32 × 1 | 47.3 | 0.019632 | 0.021094 | −6.93 % |
+| 500000 | k-ω SST | 0 | 32 × 4 | 195.4 | 0.012660 | 0.013362 | −5.26 % |
+| 500000 | k-ω SST | 0 | 32 × 8 | 97.6 | 0.012558 | 0.013362 | −6.02 % |
+| 500000 | k-ω SST | 0 | 32 × 11 | 48.2 | 0.012378 | 0.013362 | −7.36 % |
+| 500000 | k-ω SST | 0 | 32 × 14 | 28.1 | 0.012087 | 0.013362 | −9.54 % |
+| 500000 | k-ω SST | 0 | 64 × 5 | 97.9 | 0.012554 | 0.013362 | −6.05 % |
+| 500000 | k-ω SST | 0 | 64 × 14 | 48.3 | 0.012375 | 0.013362 | −7.39 % |
+| 5000000 | k-ω SST | 0 | 32 × 15 | 196.4 | 0.008627 | 0.009198 | −6.21 % |
+| 500000 | k-ω SST | 50 | 32 × 8 | 112.4 | 0.016681 | 0.017663 | −5.56 % |
+| 500000 | k-ω SST | 200 | 32 × 4 | 259.6 | 0.022424 | 0.023789 | −5.74 % |
+| 500000 | k-ω SST | 500 | 32 × 1 | 580.5 | 0.028683 | 0.030562 | −6.15 % |
+| 500000 | k-ω SST | 500 | 32 × 4 | 292.8 | 0.028586 | 0.030562 | −6.46 % |
+| 500000 | k-ω SST | 500 | 32 × 11 | 72.8 | 0.028242 | 0.030562 | −7.59 % |
+
+No laminar, a diferença é o erro da malha, e diminui com ela. No turbulento, liso ou rugoso, o solver fica abaixo da referência: de 5 a 8 %
+com o $y^+$ de 47 para cima, e 9.5 % em 28, abaixo da região logarítmica. A malha não é a causa: com quatro a cinco vezes mais células e o
+mesmo $y^+$, a diferença muda 0.03 %. Ela é do modelo de turbulência com a lei de parede, e cresce quando a primeira célula se aproxima da
+parede. Por isso o aviso só sai acima de 10 %.
+
+**A folga** depois do plano que a entrada copia (ver 23.3): a Tabela 8 repete cinco geometrias da Tabela 6 com o plano a 0, 1, 2 e 3 $D$ do
+componente. A tensão no alvo é comparada com a da maior folga, e a velocidade transversal, a maior fora do eixo do tubo no plano copiado, é
+uma fração da média $V_m$.
+
+Tabela 8 — O escoamento com o plano copiado cada vez mais longe do componente
+
+| geometria | folga | atrito na entrada | tensão no alvo | velocidade transversal no plano |
+|---|---:|---:|---:|---:|
+| curva de 1.75 D | 0 D | +35.16 % | +18.84 % | 11.50 % |
+| curva de 1.75 D | 1 D | −5.95 % | −0.91 % | 0.27 % |
+| curva de 1.75 D | 2 D | −6.24 % | −0.06 % | 0.02 % |
+| curva de 1.75 D | 3 D | −6.24 % | referência | 0.00 % |
+| curva de 0.8 D | 0 D | +85.94 % | +32.24 % | 30.64 % |
+| curva de 0.8 D | 1 D | −5.01 % | −1.13 % | 0.58 % |
+| curva de 0.8 D | 2 D | −6.24 % | −0.12 % | 0.03 % |
+| curva de 0.8 D | 3 D | −6.24 % | referência | 0.00 % |
+| redução a 30° | 0 D | −21.44 % | +7.67 % | 27.81 % |
+| redução a 30° | 1 D | −6.28 % | 0.00 % | 0.02 % |
+| redução a 30° | 2 D | −6.26 % | 0.00 % | 0.00 % |
+| redução a 30° | 3 D | −6.25 % | referência | 0.00 % |
+| cordão de 3 mm a 60° | 0 D | −24.49 % | +4.01 % | 19.61 % |
+| cordão de 3 mm a 60° | 1 D | −6.27 % | +0.01 % | 0.00 % |
+| cordão de 3 mm a 60° | 2 D | −6.27 % | +0.02 % | 0.00 % |
+| cordão de 3 mm a 60° | 3 D | −6.27 % | referência | 0.00 % |
+| tê de 90°, perna cega de 1 D | 0 D | +94.69 % | +12.41 % | 11.77 % |
+| tê de 90°, perna cega de 1 D | 1 D | −4.79 % | −2.15 % | 0.93 % |
+| tê de 90°, perna cega de 1 D | 2 D | −6.24 % | −0.14 % | 0.04 % |
+| tê de 90°, perna cega de 1 D | 3 D | −6.24 % | referência | 0.00 % |
+
+Sem a folga, o atrito na entrada sai de 24 % abaixo a 95 % acima do de um tubo longo, e a tensão no alvo, de 4 a 32 % acima da medida
+com $3\,D$. A conta converge assim mesmo, sem outro sinal além do aviso do atrito. Com $1\,D$, a diferença na tensão já não passa de 2.2 %; com
+$2\,D$, os do programa, não passa de 0.14 %, e o atrito não muda mais.
+
+**O $y^+$** médio calculado na parede do alvo, contra os limites de 24.1. O de cima é o da malha, $y \le 0.12\,R$ com o raio do lugar mais
+estreito, posto na escala do $y^+$ calculado: $y^+_{teto} = y^+ \cdot 0.12\,R/y$, com $y = h_1/2$.
+
+**A densidade.** Com a pressão calculada, a densidade da mistura muda no domínio
+
+$$\frac{\Delta\rho}{\rho} = \alpha_g\,\frac{p_{max} - p_{min}}{P}. \tag{25.7}$$
+
+Acima de 4.5 %, o mesmo limite do $Ma$, sai um aviso.
+
+**As médias ao longo do tubo**, no gráfico, pesam cada face pelo tamanho dela em volta do tubo. Pela área, numa curva o lado de fora, com
+faces mais compridas, contaria mais, e a média daria um salto em cada ponta que o escoamento não tem.
 
 ## Anexo A (informativo) Matriz de rastreio
 
@@ -1717,6 +1987,25 @@ Tabela A.3 — Os métodos que não vêm da norma: a função e a régua
 | desenho de referência da malha | `core.cfd.referencia.ordem_dos_pontos` | `tests/unit/test_cfd_referencia.py::test_o_desenho_montado_e_a_malha` |
 | conferência da malha | `core.cfd.qualidade.conferir` | `tests/unit/test_cfd_arquivos.py::test_uma_malha_aprovada_por_ele_ainda_passa_pelos_limites` |
 | malha gerada com o solver | `execucao.gerar_malha.gerar` | `tests/unit/test_execucao_gerar.py::test_as_malhas_com_o_solver_de_verdade` |
+| fluido e modelo de turbulência | `core.cfd.fluido.do_caso` | `tests/unit/test_cfd_escoamento.py::test_o_modelo_pelo_reynolds` |
+| número de Mach da mistura | `core.cfd.fluido.mach` | `tests/unit/test_cfd_escoamento.py::test_o_mach_da_mistura` |
+| turbulência de partida | `core.cfd.contorno.partida` | `tests/unit/test_cfd_escoamento.py::test_a_turbulencia_de_partida` |
+| condições de contorno | `core.cfd.contorno.campos` | `tests/unit/test_cfd_escoamento.py::test_os_campos_de_cada_modelo` |
+| parede rugosa | `core.cfd.contorno.campos` | `tests/unit/test_escoamento_de_verdade.py::test_a_parede_rugosa_segue_colebrook` |
+| esquemas da numérica | `core.cfd.numerica.esquemas` | `tests/unit/test_cfd_escoamento.py::test_so_o_gradiente_da_conveccao_e_limitado` |
+| divisão entre os processos | `core.cfd.decomposicao.processos` | `tests/unit/test_cfd_escoamento.py::test_cada_processo_leva_uma_fatia_do_tubo` |
+| resíduo com o peso da velocidade | `core.cfd.convergencia.pesados` | `tests/unit/test_cfd_convergencia.py::test_o_residuo_de_cada_componente_pesa_pela_velocidade_dela` |
+| quando a conta convergiu | `core.cfd.convergencia.quando` | `tests/unit/test_cfd_convergencia.py::test_quando_e_a_primeira_multipla_do_passo` |
+| números e atrito do escoamento | `core.cfd.resultado_escoamento.medir` | `tests/unit/test_cfd_campos.py::test_os_numeros` |
+| atrito do tubo desenvolvido | `core.cfd.resultado_escoamento.atrito_desenvolvido` | `tests/unit/test_cfd_campos.py::test_o_atrito_do_tubo_desenvolvido` |
+| mudança de densidade no domínio | `core.cfd.resultado_escoamento.medir` | `tests/unit/test_cfd_campos.py::test_a_densidade_e_o_laminar` |
+| médias ao longo do tubo | `core.cfd.resultado_escoamento.ao_longo` | `tests/unit/test_cfd_campos.py::test_ao_longo_do_tubo` |
+| impressão digital do escoamento | `core.cfd.escrita_escoamento.impressao` | `tests/unit/test_cfd_escoamento.py::test_a_impressao_digital_do_escoamento` |
+| escoamento levado a outra malha | `core.cfd.partida.transportar` | `tests/unit/test_cfd_campos.py::test_levar_o_escoamento_a_malha_com_a_saida_mais_longe` |
+| saída alongada com refluxo | `execucao.simular.simular` | `tests/unit/test_execucao_simular.py::test_com_refluxo_a_saida_se_alonga` |
+| melhor número de processos | `execucao.medir_processos.melhor` | `tests/unit/test_execucao_medir.py::test_o_melhor` |
+| escoamento laminar contra 64/Re | `execucao.simular.simular` | `tests/unit/test_escoamento_de_verdade.py::test_o_laminar_tem_o_atrito_exato` |
+| o mesmo escoamento em paralelo | `execucao.simular.simular` | `tests/unit/test_escoamento_de_verdade.py::test_em_paralelo_da_o_mesmo` |
 
 ## Bibliografia
 
@@ -1744,3 +2033,22 @@ Shah, R. K.; Aung, W. (ed.), *Handbook of Single-Phase Convective Heat Transfer*
 dem Gebiete des Ingenieurwesens*, 131. Springer.
 
 [9] Pope, S. B. (2000). *Turbulent Flows*. Cambridge University Press.
+
+[10] Menter, F. R. (1994). Two-equation eddy-viscosity turbulence models for engineering applications. *AIAA Journal*, 32(8),
+1598–1605.
+
+[11] Menter, F. R.; Kuntz, M.; Langtry, R. (2003). Ten years of industrial experience with the SST turbulence model. Em: Hanjalić,
+K.; Nagano, Y.; Tummers, M. (ed.), *Turbulence, Heat and Mass Transfer 4*, 625–632. Begell House.
+
+[12] Wood, A. B. (1930). *A Textbook of Sound*. G. Bell and Sons.
+
+[13] Warming, R. F.; Beam, R. M. (1976). Upwind second-order difference schemes and applications in aerodynamic flows. *AIAA
+Journal*, 14(9), 1241–1249.
+
+[14] Barth, T. J.; Jespersen, D. C. (1989). The design and application of upwind schemes on unstructured meshes. AIAA Paper 89-0366.
+
+[15] Van Doormaal, J. P.; Raithby, G. D. (1984). Enhancements of the SIMPLE method for predicting incompressible fluid flows.
+*Numerical Heat Transfer*, 7(2), 147–163.
+
+[16] Colebrook, C. F. (1939). Turbulent flow in pipes, with particular reference to the transition region between the smooth and rough
+pipe laws. *Journal of the Institution of Civil Engineers*, 11(4), 133–156.
