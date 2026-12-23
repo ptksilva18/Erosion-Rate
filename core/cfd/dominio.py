@@ -1,9 +1,10 @@
 """A conta da análise de CFD: da análise base calculada (uma rota, um riser ou um componente) ao domínio que se vai simular —
 o traçado, o registro dos pontos quentes, o alvo, os comprimentos e o corte — e à malha dele, dimensionada
-(core/cfd/projeto_malha.py). Nenhum programa externo: quem grava a malha é execucao/gerar_malha.py, a pedido.
+(core/cfd/projeto_malha.py), e ao fluido que corre nela (core/cfd/fluido.py). Nenhum programa externo: quem grava a malha é
+execucao/gerar_malha.py, e quem simula, execucao/simular.py, a pedido.
 
 Uma malha que não se faz (o domínio tem uma sonda, a primeira célula não cabe) não derruba a conta: o corte continua valendo,
-`malha` fica None, `sem_malha` diz o motivo e um aviso o repete.
+`malha` e `fluido` ficam None, `sem_malha` diz o motivo e um aviso o repete.
 
 O estado do escoamento é o da base, um só, como em toda a rota (core/dnv/rota.py): a velocidade, a densidade e a
 viscosidade da mistura no tubo de diâmetro D. A galeria de choke não serve de base: o domínio dela precisa das medidas da
@@ -16,10 +17,12 @@ from typing import Any
 
 from core.cfd import alvo as registro_alvo
 from core.cfd import comprimentos, cordao, projeto_malha, recorte, tracado
+from core.cfd import fluido as do_fluido
 from core.cfd.alvo import L_ALVO_RETO_D, PontoQuente
 from core.cfd.caso_cfd import CasoCFD
 from core.cfd.comprimentos import Comprimentos
 from core.cfd.cordao import SOLDAS
+from core.cfd.fluido import Fluido
 from core.cfd.malha_bloco import Malha
 from core.cfd.recorte import Dominio
 from core.cfd.tracado import Tracado
@@ -31,6 +34,7 @@ from core.dnv.rota import ResultadoRota
 
 SEM_BASE = ("choke_galeria",)
 FLEXIVEL = "flexivel"      # o componente com carcaça: a malha dele é a do furo liso, com aviso
+COM_PRESSAO = "black_oil"  # o modo do fluido em que a análise de erosão tem a pressão
 
 
 @dataclass
@@ -46,6 +50,7 @@ class ResultadoCFD:
     menor_raio: float                 # o menor raio da linha de centro no alvo [m]; infinito onde ela é reta
     malha: Malha | None
     sem_malha: ErroEntrada | None     # por que `malha` é None
+    fluido: Fluido | None             # o da simulação; None sem a malha
     avisos: list[Aviso]
 
 
@@ -93,12 +98,16 @@ def calcular(cfd: CasoCFD, objeto: Any, resultado: Any) -> ResultadoCFD:
         menor = dominio.linha.menor_raio(dominio.s0_alvo, dominio.s1_alvo)
     else:
         menor = dominio.linha.raio(dominio.s0_alvo)
-    malha, sem_malha = None, None
+    malha, sem_malha, fluido = None, None, None
     try:
         malha = projeto_malha.dimensionar(dominio, c, cfd.malha, rho=esc.rho_m, mu=esc.mu_m, d_p=caso.d_p_um * 1.0e-6)
         avisos += projeto_malha.avisos(malha, cfd.malha, caso.componente == FLEXIVEL)
+        raios = [(float(tubo.raios.min()), float(tubo.raios.max())) for tubo in malha.tubos]
+        fluido = do_fluido.do_caso(cfd.escoamento, esc, 2.0 * min(r[0] for r in raios), 2.0 * max(r[1] for r in raios),
+                                   caso.p_bara * do_fluido.PA_POR_BAR if caso.modo_fluido == COM_PRESSAO else None)
+        avisos += fluido.avisos
     except ErroEntrada as erro:
         sem_malha = erro
         avisos.append(Aviso("aviso.cfd.sem_malha", {"motivo": erro}))
     return ResultadoCFD(cfd, caso, caso if isolado else resultado, tr, registro, ponto, c, dominio, menor, malha, sem_malha,
-                        avisos)
+                        fluido, avisos)

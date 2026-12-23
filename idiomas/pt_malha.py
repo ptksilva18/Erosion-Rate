@@ -100,11 +100,12 @@ TEXTOS: dict[str, str] = {
     "ui.cfd.amb.sem_mpi": "O MS-MPI não foi encontrado. O solver não abre sem ele, nem sem cálculo em paralelo: instale-o com o "
                           "msmpisetup.exe da Microsoft.",
     "ui.cfd.amb.grupo.teste": "Teste",
-    "ui.cfd.amb.nota_teste": "O teste gera e verifica uma malha pequena numa pasta temporária, com os mesmos passos de uma malha "
-                             "de verdade.",
+    "ui.cfd.amb.nota_teste": "O teste gera e verifica uma malha pequena numa pasta temporária e simula nela {iteracoes} iterações, com "
+                             "os mesmos passos de um caso de verdade.",
     "ui.cfd.amb.testar": "Testar o solver",
     "ui.cfd.amb.testando": "Testando…",
-    "ui.cfd.amb.passou": "Teste aprovado: a {versao} gerou e verificou uma malha de {n} células.",
+    "ui.cfd.amb.passou": "Teste aprovado: a {versao} gerou e verificou uma malha de {n} células e simulou nela o escoamento, em "
+                          "{processos} processo(s).",
     "ui.cfd.amb.falhou": "O teste do solver falhou. {motivo}",
     "ui.cfd.amb.parou": "O teste do solver foi interrompido.",
     "ui.cfd.amb.prova": "Teste do solver {versao}",
@@ -235,7 +236,7 @@ TEXTOS: dict[str, str] = {
     "erro.cfd.pasta_alheia": "A pasta {pasta} tem arquivos que não são do programa, e ele não escreve nela. Mude a pasta dos "
                              "casos ou tire esses arquivos de lá.",
     "erro.cfd.indices_32": "A malha tem {n} milhões de células, e o solver instalado, com índices de 32 bits, não a abre.",
-    "erro.cfd.disco": "Não se conseguiu gravar em {pasta}: {motivo}",
+    "erro.cfd.disco": "Não se conseguiu ler ou gravar em {pasta}: {motivo}",
     "erro.cfd.memoria": "Faltou memória para pôr os pontos de uma malha de {n} milhões de células.",
     "erro.cfd.inesperado": "O programa falhou neste trabalho: {motivo}",
 }

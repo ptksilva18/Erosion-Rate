@@ -6,7 +6,7 @@ leva ao OpenGL como estão. Cada quadrilátero sai em dois triângulos; as linha
 """
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 import numpy as np
 
@@ -17,6 +17,7 @@ class Grade3D:
     faces: np.ndarray           # (M, 3): os números dos vértices de cada triângulo
     arestas: np.ndarray         # (K, 2): os das pontas de cada linha da malha, sem repetição
     item: int | None            # como o de core/geometria/cena3d.Peca3D: a tela tira dele a cor
+    valores: np.ndarray | None = None      # (M,): o de um campo do CFD em cada triângulo, que dá a cor dele
 
 
 def de_quadrilateros(vertices: np.ndarray, quadrilateros: np.ndarray, item: int | None) -> Grade3D:
@@ -25,6 +26,11 @@ def de_quadrilateros(vertices: np.ndarray, quadrilateros: np.ndarray, item: int 
     faces = np.concatenate([q[:, (0, 1, 2)], q[:, (0, 2, 3)]])
     lados = np.sort(np.concatenate([q[:, (i, (i + 1) % 4)] for i in range(4)]), axis=1)
     return Grade3D(np.asarray(vertices, dtype=float), faces, np.unique(lados, axis=0), item)
+
+
+def com_valores(grade: Grade3D, valores: np.ndarray) -> Grade3D:
+    """A mesma superfície, com o valor de cada quadrilátero no lugar das linhas da malha, que cobririam as cores."""
+    return replace(grade, arestas=np.empty((0, 2), dtype=np.int64), valores=np.concatenate([valores, valores]))
 
 
 def tubo(aneis: np.ndarray, item: int | None) -> Grade3D:

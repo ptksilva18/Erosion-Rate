@@ -5,7 +5,8 @@ Os estilos são nomes, não cores (a tela escolhe a cor): «parede» (a superfí
 de centro), «trajetoria» (o caminho de uma partícula), «tangente» (a reta de construção de um ângulo), «erosao» (a
 superfície que a norma indica como exposta), «carcaca» (a parede de carcaça intertravada, desenhada como símbolo),
 «componente» (um corpo sólido: o cordão de solda, o elemento da sonda, a gaiola do choke), «corte» (a faixa do que a
-análise de CFD corta), «malha» (as linhas da malha do CFD).
+análise de CFD corta), «malha» (as linhas da malha do CFD). Um `Mapa` leva os valores de um campo do CFD, e a `EscalaCores` diz
+que valor é cada cor dele; a tela escolhe as cores.
 
 As cotas levam a CHAVE do texto (idiomas/), o VALOR exato (a tela mostra em repr) e a unidade: só a entrada do
 modelo (ou o que sai dela por uma equação da norma) ganha cota; um trecho sem cota é esquemático.
@@ -13,6 +14,8 @@ modelo (ou o que sai dela por uma equação da norma) ganha cota; um trecho sem 
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+
+import numpy as np
 
 Ponto = tuple[float, float]
 
@@ -55,6 +58,30 @@ class Tracado:
 
     linhas: tuple[tuple[Ponto, ...], ...]
     estilo: str = "malha"
+
+
+@dataclass(frozen=True, eq=False)
+class Mapa:
+    """Um campo do CFD no papel: um quadrilátero por célula, com o valor dela e uma cor só."""
+
+    quadrilateros: np.ndarray            # (Q, 4, 2) [m], os cantos em volta de cada um
+    valores: np.ndarray                  # (Q,)
+    minimo: float                        # os valores das pontas da escala de cores
+    maximo: float
+
+
+@dataclass(frozen=True)
+class EscalaCores:
+    """A faixa de cores de um Mapa, de `a` (o mínimo) a `b` (o máximo), com `espessura` para a direita de a→b, os números embaixo
+    dela e a grandeza em cima."""
+
+    a: Ponto
+    b: Ponto
+    espessura: float
+    minimo: float
+    maximo: float
+    chave: str
+    unidade: str
 
 
 @dataclass(frozen=True)
@@ -152,7 +179,7 @@ class ItemLegenda:
     origem: str
 
 
-Peca = Linha | Arco | Circulo | Poligono | Tracado | Seta | Marca | Cota | CotaAngulo | Tubo | Junta | Rotulo
+Peca = Linha | Arco | Circulo | Poligono | Tracado | Mapa | EscalaCores | Seta | Marca | Cota | CotaAngulo | Tubo | Junta | Rotulo
 
 
 @dataclass

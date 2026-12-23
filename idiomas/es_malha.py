@@ -101,11 +101,12 @@ TEXTOS: dict[str, str] = {
     "ui.cfd.amb.sem_mpi": "No se encontró el MS-MPI. El solver no se abre sin él, ni siquiera sin cálculo en paralelo: instálelo "
                           "con el msmpisetup.exe de Microsoft.",
     "ui.cfd.amb.grupo.teste": "Prueba",
-    "ui.cfd.amb.nota_teste": "La prueba genera y verifica una malla pequeña en una carpeta temporal, con los mismos pasos de una "
-                             "malla de verdad.",
+    "ui.cfd.amb.nota_teste": "La prueba genera y verifica una malla pequeña en una carpeta temporal y simula en ella {iteracoes} "
+                             "iteraciones, con los mismos pasos de un caso de verdad.",
     "ui.cfd.amb.testar": "Probar el solver",
     "ui.cfd.amb.testando": "Probando…",
-    "ui.cfd.amb.passou": "Prueba aprobada: la {versao} generó y verificó una malla de {n} celdas.",
+    "ui.cfd.amb.passou": "Prueba aprobada: la {versao} generó y verificó una malla de {n} celdas y simuló en ella el flujo, en "
+                          "{processos} proceso(s).",
     "ui.cfd.amb.falhou": "La prueba del solver falló. {motivo}",
     "ui.cfd.amb.parou": "La prueba del solver se interrumpió.",
     "ui.cfd.amb.prova": "Prueba del solver {versao}",
@@ -238,7 +239,7 @@ TEXTOS: dict[str, str] = {
     "erro.cfd.pasta_alheia": "La carpeta {pasta} tiene archivos que no son del programa, y él no escribe en ella. Cambie la "
                              "carpeta de los casos o saque esos archivos de allí.",
     "erro.cfd.indices_32": "La malla tiene {n} millones de celdas, y el solver instalado, con índices de 32 bits, no la abre.",
-    "erro.cfd.disco": "No se pudo escribir en {pasta}: {motivo}",
+    "erro.cfd.disco": "No se pudo leer o escribir en {pasta}: {motivo}",
     "erro.cfd.memoria": "Faltó memoria para poner los puntos de una malla de {n} millones de celdas.",
     "erro.cfd.inesperado": "El programa falló en este trabajo: {motivo}",
 }

@@ -11,6 +11,8 @@ import pytest
 from core.cfd import caso_cfd, dominio
 from core.cfd.alvo import corda_reta
 from core.cfd.caso_cfd import CasoCFD, Identidade
+from core.cfd.caso_escoamento import CasoEscoamento
+from core.cfd.caso_malha import CasoMalha
 from core.dnv import executor
 from core.dnv import riser as riser_dnv
 from core.dnv import rota as rota_dnv
@@ -164,6 +166,8 @@ def test_o_componente_de_fora_perto_demais_avisa_e_o_pedido_o_traz():
     assert (aviso.params["componente"], aviso.params["n"]) == ("curva", 2)
     assert math.isclose(aviso.params["distancia"], 2.0 - 0.15 - 0.05 - 0.7, rel_tol=1e-10)
     assert math.isclose(aviso.params["l_h"], 1.359 * 0.1 * 5.0e5 ** 0.25, rel_tol=TOL)
+    # da boca do tê ao começo da curva, e mais a reciclagem com a folga antes dela
+    assert math.isclose(aviso.params["traz"], (2.0 - 0.15 - 0.05 + 0.15 * math.pi / 2.0 + 0.7) / 0.1, rel_tol=1e-10)
     dentro = dominio.calcular(_cfd(("no", 3, "te_cego"), l_montante_d=aviso.params["traz"]), rota, res)
     assert [c.numero for c in dentro.dominio.componentes] == [2, 3] and "fora_perto" not in _chaves(dentro)
 
@@ -290,7 +294,8 @@ def test_o_alvo_que_a_base_nao_tem_mais_e_recusado():
 
 def test_as_entradas_vao_e_voltam():
     cheio = CasoCFD(alvo=Identidade("no", 2, "curva"), l_montante_d=30.0, l_jusante_d=12.0, l_alvo_d=3.0, deflexao=45.0,
-                    sentido="descendo", n_tempos=7.0, l_reciclo_d=8.0)
+                    sentido="descendo", n_tempos=7.0, l_reciclo_d=8.0, malha=CasoMalha(y_mais=80.0),
+                    escoamento=CasoEscoamento(p_bara=85.0, iteracoes=500))
     for caso in (CasoCFD(), cheio):
         assert caso_cfd.validar(copy.deepcopy(caso.para_dict())) == caso
 
@@ -308,8 +313,10 @@ def test_as_entradas_erradas_sao_recusadas(campo, valor):
 
 def test_a_chave_a_mais_e_a_que_falta():
     bom = CasoCFD().para_dict()
-    with pytest.raises(ErroEntrada):
-        caso_cfd.validar({**bom, "malha": 1})
+    for parte in ("malha", "escoamento"):
+        with pytest.raises(ErroEntrada):
+            caso_cfd.validar({**bom, parte: 1})
+        assert caso_cfd.validar({chave: v for chave, v in bom.items() if chave != parte}) == CasoCFD()      # um projeto de antes dela
     bom.pop("sentido")
     with pytest.raises(ErroEntrada):
         caso_cfd.validar(bom)

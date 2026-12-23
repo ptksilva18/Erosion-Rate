@@ -44,14 +44,30 @@ def _lado_nomeado(malha: Malha, tubo: Tubo, k: int) -> tuple[Ponto3, str] | None
     return None if n is None else (vezes(-1.0, n), "des.cfd.extradorso")
 
 
+def no_papel_da_secao(tubo: Tubo, k: int) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Os pontos da estação k no papel, (pontos, 2) [m] a partir do eixo, e as duas direções dele."""
+    direita, cima = _papel(tubo, k)
+    p = tubo.secoes(slice(k, k + 1))[0] - np.array(tubo.varredura.em(float(tubo.estacoes[k]))[0])
+    return np.column_stack([p @ direita, p @ cima]), direita, cima
+
+
+def rotulo_do_lado(malha: Malha, i: int, k: int, direita: np.ndarray, cima: np.ndarray, raio: float) -> list[Rotulo]:
+    """O nome do lado de fora da curva ou do ramal do tê, junto da parede; nenhum num alvo reto."""
+    lado = _lado_nomeado(malha, malha.tubos[i], k)
+    if lado is None:
+        return []
+    longe = raio + 2.0 * FOLGA_TEXTO * raio
+    x, y = float(np.array(lado[0]) @ direita), float(np.array(lado[0]) @ cima)
+    return [Rotulo((longe * x, longe * y), lado[1], encaixe=((1.0 - x) / 2.0, (1.0 + y) / 2.0), ident="malha:lado")]
+
+
 def desenhar_secao(res: ResultadoCFD) -> Desenho:
     malha = res.malha
     s = malha.secao
     i, k = janela_malha.estacao_do_meio(malha)
     tubo = malha.tubos[i]
-    direita, cima = _papel(tubo, k)
-    p = tubo.secoes(slice(k, k + 1))[0] - np.array(tubo.varredura.em(float(tubo.estacoes[k]))[0])
-    pontos: list[Ponto] = [(float(x), float(y)) for x, y in np.column_stack([p @ direita, p @ cima])]
+    no_papel, direita, cima = no_papel_da_secao(tubo, k)
+    pontos: list[Ponto] = [(float(x), float(y)) for x, y in no_papel]
     volta, n_aneis = s.n_volta, s.n_aneis
 
     def linha(numeros: Iterable[int]) -> tuple[Ponto, ...]:
@@ -66,11 +82,7 @@ def desenhar_secao(res: ResultadoCFD) -> Desenho:
     raio = float(tubo.raios[k])
     des = Desenho("cfd_malha")
     des.add(Tracado(tuple(linhas)), Circulo((0.0, 0.0), raio, "parede"))
-    lado = _lado_nomeado(malha, tubo, k)
-    if lado is not None:
-        longe = raio + 2.0 * FOLGA_TEXTO * raio
-        x, y = float(np.array(lado[0]) @ direita), float(np.array(lado[0]) @ cima)
-        des.add(Rotulo((longe * x, longe * y), lado[1], encaixe=((1.0 - x) / 2.0, (1.0 + y) / 2.0), ident="malha:lado"))
+    des.add(*rotulo_do_lado(malha, i, k, direita, cima, raio))
     legenda(des, malha)
     des.notas += ["des.nota.cfd_malha_secao", "des.nota.cfd_malha_prevista"]
     return des

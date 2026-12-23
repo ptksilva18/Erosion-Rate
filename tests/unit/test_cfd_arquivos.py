@@ -5,17 +5,20 @@ from __future__ import annotations
 import json
 import math
 from dataclasses import replace
+from pathlib import Path
 
 import numpy as np
 import pytest
 
 from core.cfd import caso_disco, dicionario, qualidade, referencia
-from core.cfd.caso_disco import ErroRegistro, MalhaGravada
+from core.cfd.caso_disco import FINS, INTERROMPIDO, ErroRegistro, EscoamentoGravado, MalhaGravada
 from core.cfd.dicionario import ErroFormato
+from core.cfd.monitores import P_ENTRADA, TENSAO, VAZAO
 from core.cfd.qualidade import ErroRelatorio, Qualidade
 from core.dnv.avisos import ErroEntrada
 from tests import malha_util
 from tests.malha_casos import caso
+from tests.unit.test_cfd_campos import NUMEROS
 
 
 # ---- o dicionário --------------------------------------------------------------------------------------------------------
@@ -225,6 +228,80 @@ def test_um_registro_que_nao_e_o_do_programa(tmp_path, estraga):
     arquivo.write_text(estraga(json.loads(arquivo.read_text("utf-8"))), "utf-8")
     with pytest.raises(ErroRegistro):
         caso_disco.ler_registro(tmp_path)
+
+
+ESCOAMENTO = EscoamentoGravado("cd" * 32, "v2606", "2026-12-23T00:12:00+00:00", caso_disco.CONVERGIU, 400, (5.0e-4, 0.1, 100),
+                               ((10.0, 0.03), (20.0, 0.001)), NUMEROS)
+
+
+def test_uma_queda_no_meio_da_gravacao_nao_estraga_o_registro(tmp_path, monkeypatch):
+    """O registro novo se escreve ao lado do que vale, que só sai quando ele está inteiro: sem isso a pasta deixaria de ser do programa."""
+    caso_disco.escrever_registro(tmp_path, GRAVADA)
+
+    def pela_metade(self, corpo):
+        with self.open("wb") as saida:
+            saida.write(corpo[:10])
+        raise OSError("o disco encheu")
+    with monkeypatch.context() as m:
+        m.setattr(Path, "write_bytes", pela_metade)
+        with pytest.raises(OSError):
+            caso_disco.escrever_registro(tmp_path, None)
+    assert caso_disco.ler_registro(tmp_path) == GRAVADA
+    caso_disco.escrever_registro(tmp_path, None)                 # e a gravação seguinte passa por cima do que sobrou
+    assert caso_disco.ler_registro(tmp_path) is None and [p.name for p in tmp_path.iterdir()] == ["caso.json"]
+
+
+def test_o_registro_do_escoamento(tmp_path):
+    caso_disco.escrever_registro(tmp_path, GRAVADA)
+    assert caso_disco.ler_escoamento(tmp_path) is None
+    interrompido = replace(ESCOAMENTO, fim=INTERROMPIDO, iteracao=0, numeros=None, tentativas=())
+    for gravado in (*(replace(ESCOAMENTO, fim=fim) for fim in FINS if fim != INTERROMPIDO), interrompido):
+        caso_disco.escrever_registro(tmp_path, GRAVADA, gravado)
+        assert caso_disco.ler_escoamento(tmp_path) == gravado and caso_disco.ler_registro(tmp_path) == GRAVADA
+    # o registro de antes do escoamento existir: uma pasta com a malha, e só
+    arquivo = tmp_path / caso_disco.REGISTRO
+    bruto = json.loads(arquivo.read_text("utf-8"))
+    del bruto["escoamento"]
+    arquivo.write_text(json.dumps(bruto), "utf-8")
+    assert caso_disco.ler_escoamento(tmp_path) is None and caso_disco.ler_registro(tmp_path) == GRAVADA
+
+
+@pytest.mark.parametrize("muda", [
+    {"fim": "acabou"}, {"fim": INTERROMPIDO}, {"numeros": None}, {"numeros": {}}, {"iteracao": 1.5}, {"iteracao": True}, {"impressao": 3},
+    {"criada": "ontem"}, {"criada": "2026-12-23T00:12:00"}, {"criterios": [1.0, 2.0]}, {"criterios": None}, {"criterios": [1.0, 2.0, 3.5]},
+    {"tentativas": [1.0]}, {"tentativas": None}, {"solver": None}, None])
+def test_um_escoamento_que_nao_se_le(tmp_path, muda):
+    """O registro do escoamento estraga, e o da malha continua valendo; None: falta uma chave."""
+    caso_disco.escrever_registro(tmp_path, GRAVADA, ESCOAMENTO)
+    arquivo = tmp_path / caso_disco.REGISTRO
+    bruto = json.loads(arquivo.read_text("utf-8"))
+    if muda is None:
+        del bruto["escoamento"]["criterios"]
+    else:
+        bruto["escoamento"].update(muda)
+    arquivo.write_text(json.dumps(bruto), "utf-8")
+    with pytest.raises(ErroRegistro):
+        caso_disco.ler_escoamento(tmp_path)
+    assert caso_disco.ler_registro(tmp_path) == GRAVADA
+
+
+def test_o_aviso_de_que_nao_assentou():
+    """Numa conta que chegou ao fim das iterações, a pressão ou a tensão ainda variam mais que o limite com que ela foi julgada (0.1 %)."""
+    limpo = replace(NUMEROS, refluxo=0.0, atrito=0.020, densidade=None)
+
+    def avisos(fim, pressao, tensao, **mudancas):
+        numeros = replace(limpo, variacoes={P_ENTRADA: pressao, TENSAO: tensao, VAZAO: 0.5}, **mudancas)
+        return replace(ESCOAMENTO, fim=fim, numeros=numeros).avisos()
+
+    for pressao, tensao in ((0.0011, 0.0), (0.0, 0.0011), (0.08, 0.02)):
+        aviso, = avisos(caso_disco.ESGOTOU, pressao, tensao)
+        assert aviso.chave == "aviso.cfd.nao_assentou"
+        assert aviso.params == {"janela": 100, "pressao": 100.0 * pressao, "tensao": 100.0 * tensao}
+    assert avisos(caso_disco.ESGOTOU, 0.001, 0.001) == [], "só os resíduos faltaram: a situação já diz que não convergiu"
+    # parado pelo usuário no meio do caminho, ainda andar é o esperado; e, convergido, ele não anda
+    assert avisos(caso_disco.PAROU, 0.08, 0.02) == [] and avisos(caso_disco.CONVERGIU, 0.0005, 0.0005) == []
+    assert [a.chave for a in avisos(caso_disco.ESGOTOU, 0.08, 0.02, refluxo=0.03)] == ["aviso.cfd.nao_assentou", "aviso.cfd.refluxo"]
+    assert replace(ESCOAMENTO, fim=INTERROMPIDO, numeros=None).avisos() == []
 
 
 def test_os_dicionarios_do_caso(tmp_path):

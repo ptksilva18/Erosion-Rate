@@ -101,9 +101,19 @@ class Fundo:
     y1: float
 
 
+@dataclass(frozen=True)
+class Escala3D:
+    """Que valor é cada cor das grades que têm valores."""
+
+    minimo: float
+    maximo: float
+    chave: str
+    unidade: str
+
+
 @dataclass
 class Cena3D:
-    tipo: str                         # "rota", "riser", "choke", "cfd" ou "cfd_malha"
+    tipo: str                         # "rota", "riser", "choke", "cfd", "cfd_malha" ou "cfd_campo"
     diametro: float | None            # o diâmetro do tubo desenhado [m]; None = só a linha de centro
     pecas: list[Peca3D] = field(default_factory=list)
     linhas: list[Linha3D] = field(default_factory=list)
@@ -114,6 +124,7 @@ class Cena3D:
     notas: list[tuple[str, tuple[tuple[str, object], ...]]] = field(default_factory=list)
     grades: list[Grade3D] = field(default_factory=list)      # a malha do CFD (core/cfd/cena_malha.py)
     foco: tuple[Ponto3, float] | None = None    # o centro e o raio [m] do que a vista ajustada mostra; None = a cena inteira
+    escala: Escala3D | None = None              # a das cores, quando as grades levam um campo do CFD (core/cfd/cena_campos.py)
 
     def pontos(self) -> list[Ponto3]:
         """Os pontos que dão a caixa da cena (as malhas, as linhas, as marcas, os cantos do fundo; sem os eixos). De uma grade,

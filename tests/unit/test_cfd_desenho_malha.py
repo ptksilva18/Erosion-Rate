@@ -12,7 +12,8 @@ from core.cfd import secao_malha
 from core.cfd.cena_malha import cena_malha
 from core.cfd.desenho import FRACAO_SETA
 from core.cfd.desenho_malha import FOLGA_TEXTO, desenhar_secao
-from core.cfd.desenho_malha_corte import MARGEM_CORTE_D, desenhar_corte
+from core.cfd.desenho_malha_corte import desenhar_corte
+from core.cfd.plano_corte import MARGEM_CORTE_D
 from core.cfd.malha_bloco import PAREDE_ALVO
 from core.geometria import grade3d
 from core.geometria.primitivas import Circulo, Rotulo, Seta, Tracado

@@ -186,8 +186,8 @@ _CABECALHO = re.compile(rb"FoamFile\s*\{(.*?)\}", re.S)
 _CONTAGEM = re.compile(rb"(?:\s|//[^\n]*\n)*(\d+)\s*\(")
 
 
-def _abrir_lista(arquivo: Path) -> tuple[bytes, int, int, bool]:
-    """(os bytes, quantos elementos, onde o primeiro começa, se é binário)."""
+def _abrir_lista(arquivo: Path) -> tuple[bytes, int, int, str | None]:
+    """(os bytes, quantos elementos, onde o primeiro começa, a arquitetura dos binários; None num arquivo de texto)."""
     bruto = arquivo.read_bytes()
     cab = _CABECALHO.search(bruto)
     if cab is None:
@@ -199,13 +199,13 @@ def _abrir_lista(arquivo: Path) -> tuple[bytes, int, int, bool]:
     conta = _CONTAGEM.match(bruto, cab.end())
     if conta is None:
         raise ErroFormato(f"{arquivo.name}: sem a contagem da lista")
-    return bruto, int(conta.group(1)), conta.end(), binario
+    return bruto, int(conta.group(1)), conta.end(), campos["arch"] if binario else None
 
 
 def ler_vetores(arquivo: Path) -> np.ndarray:
     """Uma lista de vetores, como a dos pontos da malha: (N, 3)."""
-    bruto, n, inicio, binario = _abrir_lista(arquivo)
-    if binario:
+    bruto, n, inicio, arquitetura = _abrir_lista(arquivo)
+    if arquitetura is not None:
         fim = inicio + 24 * n
         if bruto[fim:fim + 1] != b")":
             raise ErroFormato(f"{arquivo.name}: a lista não tem os {n} vetores que diz")
@@ -215,6 +215,21 @@ def ler_vetores(arquivo: Path) -> np.ndarray:
     if len(valores) != 3 * n:
         raise ErroFormato(f"{arquivo.name}: a lista não tem os {n} vetores que diz")
     return valores.reshape(-1, 3)
+
+
+def ler_rotulos(arquivo: Path) -> np.ndarray:
+    """Uma lista de números inteiros, como a da célula de cada face (o arquivo «owner»)."""
+    bruto, n, inicio, arquitetura = _abrir_lista(arquivo)
+    if arquitetura is not None:
+        tipo = np.dtype("<i8" if "label=64" in arquitetura else "<i4")
+        fim = inicio + tipo.itemsize * n
+        if bruto[fim:fim + 1] != b")":
+            raise ErroFormato(f"{arquivo.name}: a lista não tem os {n} números que diz")
+        return np.frombuffer(bruto, dtype=tipo, count=n, offset=inicio).astype(np.int64)
+    valores = np.array(bruto[inicio:bruto.rindex(b")")].split(), dtype=np.int64)
+    if len(valores) != n:
+        raise ErroFormato(f"{arquivo.name}: a lista não tem os {n} números que diz")
+    return valores
 
 
 def escrever_vetores(arquivo: Path, valores: np.ndarray, classe: str, local: str) -> None:

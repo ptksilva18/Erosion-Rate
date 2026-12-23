@@ -101,11 +101,12 @@ TEXTOS: dict[str, str] = {
     "ui.cfd.amb.sem_mpi": "MS-MPI was not found. The solver does not open without it, not even without parallel calculation: "
                           "install it with msmpisetup.exe from Microsoft.",
     "ui.cfd.amb.grupo.teste": "Test",
-    "ui.cfd.amb.nota_teste": "The test generates and checks a small mesh in a temporary folder, with the same steps as a real "
-                             "mesh.",
+    "ui.cfd.amb.nota_teste": "The test generates and checks a small mesh in a temporary folder and simulates {iteracoes} iterations on "
+                             "it, with the same steps as a real case.",
     "ui.cfd.amb.testar": "Test the solver",
     "ui.cfd.amb.testando": "Testing…",
-    "ui.cfd.amb.passou": "Test passed: {versao} generated and checked a mesh of {n} cells.",
+    "ui.cfd.amb.passou": "Test passed: {versao} generated and checked a mesh of {n} cells and simulated the flow on it, in "
+                          "{processos} process(es).",
     "ui.cfd.amb.falhou": "The solver test failed. {motivo}",
     "ui.cfd.amb.parou": "The solver test was stopped.",
     "ui.cfd.amb.prova": "Test of the solver {versao}",
@@ -237,7 +238,7 @@ TEXTOS: dict[str, str] = {
     "erro.cfd.pasta_alheia": "The folder {pasta} has files that are not from the program, and it does not write there. Change the "
                              "case folder or move those files away.",
     "erro.cfd.indices_32": "The mesh has {n} million cells, and the installed solver, with 32-bit indices, cannot open it.",
-    "erro.cfd.disco": "Could not write in {pasta}: {motivo}",
+    "erro.cfd.disco": "Could not read or write in {pasta}: {motivo}",
     "erro.cfd.memoria": "Not enough memory to place the points of a mesh of {n} million cells.",
     "erro.cfd.inesperado": "The program failed in this job: {motivo}",
 }

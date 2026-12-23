@@ -106,3 +106,24 @@ def montar(lido: dict) -> tuple[np.ndarray, np.ndarray, dict[str, np.ndarray]]:
     _u, primeiro, qual = np.unique(np.round(todos * 1.0e7).astype(np.int64), axis=0, return_index=True, return_inverse=True)
     faces = {nome: np.array(regiao["faces"]) for nome, regiao in regioes(lido).items()}
     return todos[primeiro], qual.reshape(-1)[np.concatenate(celulas)], {n: vertices[f] for n, f in faces.items()}
+
+
+def faces_do_contorno(lido: dict) -> dict[str, tuple[np.ndarray, np.ndarray]]:
+    """Cada face das células que dá em cada região, na ordem em que o gerador de blocos as põe na malha: (a célula dela, a face da célula,
+    em FACES). Ele segue a lista das faces dos blocos de cada região, e em cada uma, as células dela."""
+    dos_blocos = [(rotulos, tamanho) for _forma, rotulos, tamanho, _grade, _razoes in blocos(lido)]
+    primeira = np.concatenate(([0], np.cumsum([np.prod(tamanho) for _r, tamanho in dos_blocos])))
+    # a face do bloco pelos quatro vértices dela → o bloco e a face, na ordem de FACES
+    qual = {frozenset(rotulos[v] for v in face): (b, f) for b, (rotulos, _t) in enumerate(dos_blocos) for f, face in enumerate(FACES.tolist())}
+    saida = {}
+    for nome, regiao in regioes(lido).items():
+        celulas, lados = [], []
+        for face in regiao["faces"]:
+            b, f = qual[frozenset(face)]
+            nx, ny, nz = dos_blocos[b][1]
+            numero = primeira[b] + np.arange(nx * ny * nz).reshape(nz, ny, nx)
+            da_face = (numero[0], numero[-1], numero[:, 0], numero[:, :, -1], numero[:, -1], numero[:, :, 0])[f].reshape(-1)
+            celulas.append(da_face)
+            lados.append(np.full(len(da_face), f))
+        saida[nome] = np.concatenate(celulas), np.concatenate(lados)
+    return saida

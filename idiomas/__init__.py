@@ -20,14 +20,17 @@ from idiomas import (
     en,
     en_analises,
     en_cfd,
+    en_escoamento,
     en_malha,
     es,
     es_analises,
     es_cfd,
+    es_escoamento,
     es_malha,
     pt,
     pt_analises,
     pt_cfd,
+    pt_escoamento,
     pt_malha,
 )
 from idiomas.numeros import NumeroTela, formatar
@@ -50,9 +53,9 @@ def juntar_tabelas(*tabelas: dict[str, str]) -> dict[str, str]:
 
 
 TEXTOS: dict[str, dict[str, str]] = {
-    "pt": juntar_tabelas(pt.TEXTOS, pt_analises.TEXTOS, pt_cfd.TEXTOS, pt_malha.TEXTOS),
-    "en": juntar_tabelas(en.TEXTOS, en_analises.TEXTOS, en_cfd.TEXTOS, en_malha.TEXTOS),
-    "es": juntar_tabelas(es.TEXTOS, es_analises.TEXTOS, es_cfd.TEXTOS, es_malha.TEXTOS),
+    "pt": juntar_tabelas(pt.TEXTOS, pt_analises.TEXTOS, pt_cfd.TEXTOS, pt_malha.TEXTOS, pt_escoamento.TEXTOS),
+    "en": juntar_tabelas(en.TEXTOS, en_analises.TEXTOS, en_cfd.TEXTOS, en_malha.TEXTOS, en_escoamento.TEXTOS),
+    "es": juntar_tabelas(es.TEXTOS, es_analises.TEXTOS, es_cfd.TEXTOS, es_malha.TEXTOS, es_escoamento.TEXTOS),
 }
 _TRADUZ_PARAMETRO = {"param": "param.", "material": "material.", "agente": "agente.", "componente": "componente."}
 

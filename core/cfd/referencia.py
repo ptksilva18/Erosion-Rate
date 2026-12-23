@@ -26,6 +26,7 @@ import numpy as np
 
 from core.cfd import esquadria, secao_malha
 from core.cfd.malha_bloco import ENTRADA, PAREDE, PAREDE_ALVO, REGIOES, SAIDA, Malha
+from core.cfd.malha_tubo import Tubo
 from core.cfd.secao_malha import Secao
 from core.cfd.topologia import Topologia
 
@@ -89,27 +90,36 @@ def _lugares(malha: Malha) -> list[_Lugar]:
     return [lugares[i] for i in range(len(malha.tubos))]
 
 
+def niveis(tubo: Tubo) -> list[int]:
+    """As estações do tubo em que o desenho tem uma camada de vértices: as pontas dele e as da parede-alvo."""
+    return sorted({0, tubo.alvo0, tubo.alvo1, tubo.n_ao_longo})
+
+
+def celulas_dos_blocos(s: Secao) -> list[tuple[int, int]]:
+    """As células de cada bloco da seção nas duas direções dela, na ordem dos quadriláteros de SECAO_REF."""
+    meio = s.n_lado // 2
+    return [(s.n_camadas, meio)] * 8 + [(s.n_transicao, meio)] * 8 + [(meio, meio)] * 4
+
+
 def dicionario_blocos(malha: Malha) -> dict:
     """O dicionário do gerador de blocos para o desenho."""
-    niveis = [sorted({0, tubo.alvo0, tubo.alvo1, tubo.n_ao_longo}) for tubo in malha.tubos]
-    topo = Topologia(SECAO_REF, [len(n) for n in niveis], malha.tes)
+    dos_tubos = [niveis(tubo) for tubo in malha.tubos]
+    topo = Topologia(SECAO_REF, [len(n) for n in dos_tubos], malha.tes)
     vertices = np.empty((topo.n_pontos, 3))
-    s = malha.secao
-    meio = s.n_lado // 2
-    na_secao = [(s.n_camadas, meio)] * 8 + [(s.n_transicao, meio)] * 8 + [(meio, meio)] * 4
+    celulas = celulas_dos_blocos(malha.secao)
     q = secao_malha.quadrilateros(SECAO_REF)
     blocos: list[str] = []
     faces: dict[str, list[str]] = {nome: [] for nome in REGIOES}
     for i, (tubo, lugar) in enumerate(zip(malha.tubos, _lugares(malha))):
         a, b = lugar.pontas(VERTICES_REF)
         plano = lugar.origem + VERTICES_REF[:, :1] * lugar.e1 + VERTICES_REF[:, 1:] * lugar.e2
-        for k, nivel in enumerate(niveis[i]):
+        for k, nivel in enumerate(dos_tubos[i]):
             parte = nivel / tubo.n_ao_longo
             vertices[topo.numeros(i, k)] = plano + (a + parte * (b - a))[:, None] * lugar.direcao
-        for k, (za, zb) in enumerate(zip(niveis[i], niveis[i][1:])):
+        for k, (za, zb) in enumerate(zip(dos_tubos[i], dos_tubos[i][1:])):
             antes, depois = topo.numeros(i, k), topo.numeros(i, k + 1)
             blocos += [f"hex ({_rotulos(antes[c])} {_rotulos(depois[c])}) ({nx} {ny} {zb - za}) simpleGrading (1 1 1)"
-                       for c, (nx, ny) in zip(q, na_secao)]
+                       for c, (nx, ny) in zip(q, celulas)]
             parede = PAREDE_ALVO if tubo.alvo0 <= za and zb <= tubo.alvo1 else PAREDE
             faces[parede] += [f"({antes[j]} {antes[(j + 1) % 8]} {depois[(j + 1) % 8]} {depois[j]})" for j in range(8)]
         if tubo.comeco is None:
@@ -142,7 +152,7 @@ def ordem_dos_pontos(malha: Malha, referencia: np.ndarray) -> np.ndarray:
         parte = (ao_longo[quais] - a) / (b - a)
         no_tubo = np.abs(parte - 0.5) <= 0.5 + FOLGA / tubo.n_ao_longo
         quais, parte = quais[no_tubo], parte[no_tubo]
-        achados = malha.topologia.numerar(i, _inteiro(parte * tubo.n_ao_longo), _na_secao(malha.secao, uv[quais]))
+        achados = malha.topologia.numerar(i, _inteiro(parte * tubo.n_ao_longo), na_secao(malha.secao, uv[quais]))
         if np.any((numero[quais] >= 0) & (numero[quais] != achados)):
             raise ValueError("um ponto do gerador com dois números")
         numero[quais] = achados
@@ -151,7 +161,7 @@ def ordem_dos_pontos(malha: Malha, referencia: np.ndarray) -> np.ndarray:
     return numero
 
 
-def _na_secao(s: Secao, uv: np.ndarray) -> np.ndarray:
+def na_secao(s: Secao, uv: np.ndarray) -> np.ndarray:
     """O número na seção (core/cfd/secao_malha.py) de cada ponto (n, 2) dos três quadrados."""
     n, volta = s.n_lado, s.n_volta
     x, y = uv.T
