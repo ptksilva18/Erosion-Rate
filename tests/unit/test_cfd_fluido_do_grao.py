@@ -7,7 +7,7 @@ import math
 import numpy as np
 import pytest
 
-from core.cfd import campos, dicionario, escrita_areia, fluido_do_grao, ordem_celulas, secao_malha, superficie
+from core.cfd import campos, dicionario, escrita_areia, fluido_do_grao, ordem_celulas, quinas, secao_malha, superficie
 from core.cfd.contorno import K, OMEGA
 from core.cfd.dominio import ResultadoCFD
 from core.cfd.malha_bloco import PAREDE, PAREDE_ALVO
@@ -72,15 +72,20 @@ class Escoamento:
         return fluido_do_grao.ver(self.res.malha, self.lugares, self.parede, self.velocidade, self.turbulencia, self.nu_w, NU, raio)
 
     def por_tubo(self, visto: fluido_do_grao.Visto):
-        """(a altura, a velocidade dos anéis na direção da coluna, a do lado da parede, o tubo) de cada tubo sem fundo."""
+        """(a altura, a velocidade dos anéis na direção da coluna, a do lado da parede, o tubo) de cada tubo sem fundo. A do lado da parede vem
+        sem as faces encostadas numa quina: a delas é a de core/cfd/quinas.py (tests/unit/test_cfd_quinas.py)."""
         arrumada, i = self.lugares.em_ordem(self.res.malha, visto.velocidade), 0
-        for tubo, altura, t, u in zip(self.res.malha.tubos, self.altura, self.ao_longo, arrumada):
+        lisas = [np.ones(altura[:, 0].shape, dtype=bool) for altura in self.altura]
+        for encontro in quinas.encontros(self.res.malha):
+            for x in (encontro.a, encontro.b):
+                lisas[x.tubo][x.camada, x.na_secao[x.na_secao < self.volta]] = False
+        for tubo, altura, t, u, lisa in zip(self.res.malha.tubos, self.altura, self.ao_longo, arrumada, lisas):
             n = tubo.n_ao_longo * self.volta
             na_face = visto.na_parede[i:i + n].reshape(-1, self.volta, 3)
             i += n
             if not tubo.cego:
                 dos_aneis = u[:, :self.aneis * self.volta].reshape(-1, self.aneis, self.volta, 3)
-                yield altura, (dos_aneis * t).sum(axis=3), dos_aneis, (na_face * t[:, 0]).sum(axis=2), na_face, u
+                yield altura, (dos_aneis * t).sum(axis=3), dos_aneis, (na_face * t[:, 0]).sum(axis=2)[lisa], na_face, u
 
 
 def _log(e_linha: float = E):
@@ -109,6 +114,7 @@ def test_o_centro_do_grao_ve_a_lei_logaritmica_na_altura_dele(nome, e_linha):
             assert np.abs(u - esperado).max() < TOL * esperado.max()
             assert np.abs(na_parede - _log(e_linha)(raio)).max() < TOL * esperado.max()
         assert np.allclose(visto.turbulencia[K], U_TAU ** 2 / math.sqrt(C_MU), rtol=TOL)
+        assert (visto.aceleracao is None) == (nome in ("curva", "tubo_reto"))
 
 
 def test_o_omega_e_o_da_altura_do_centro():

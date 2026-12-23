@@ -25,6 +25,9 @@ ABAIXO DO CENTRO DA PRIMEIRA CÉLULA, à altura y_c, onde o raio cabe dentro del
 A rugosidade entra por ν_w, que a traz. A parte da velocidade perpendicular à parede cai com y.
 
 O raio é um só, o do d50: os outros diâmetros ficam perto dele (C.8: o desvio padrão é um décimo).
+
+NUMA QUINA DA PAREDE o que o solver faria com este campo não serve em dois lugares: a velocidade na aresta (core/cfd/quinas.py) e a aceleração
+do fluido junto dela (core/cfd/aceleracao.py).
 """
 from __future__ import annotations
 
@@ -33,7 +36,8 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from core.cfd import secao_malha
+from core.cfd import aceleracao, quinas, secao_malha
+from core.cfd.aceleracao import Aceleracao
 from core.cfd.contorno import C_MU, K, KAPPA
 from core.cfd.malha_bloco import Malha, centro_das_celulas
 from core.cfd.ordem_celulas import Lugares
@@ -47,6 +51,7 @@ class Visto:
     turbulencia: dict[str, np.ndarray]       # k e ω das células; vazio num escoamento laminar
     na_parede: np.ndarray                    # (faces, 3): a velocidade em cada face, na ordem de core/cfd/superficie.py [m/s]
     gradiente: np.ndarray                    # (faces, 3): da célula para a face, por metro da distância entre os centros [1/s]
+    aceleracao: Aceleracao | None = None     # a do fluido; None onde a parede não tem quina, e o solver faz a conta dele
 
 
 @dataclass(frozen=True)
@@ -113,7 +118,7 @@ def ver(malha: Malha, lugares: Lugares, parede: Superficie, velocidade: np.ndarr
     aneis = malha.secao.n_aneis - 1
     arrumados = {nome: lugares.em_ordem(malha, valores) for nome, valores in {"": velocidade, **turbulencia}.items()}
     centro, normal, nut = (parede.na_parede(valores) for valores in (parede.centros, parede.normais, nu_w))
-    lados, fundos, d_lados, d_fundos = [], [], [], []                                # a velocidade nas faces, e o gradiente dela
+    lados, fundos, d_lados, d_fundos, alturas = [], [], [], [], []                   # a velocidade nas faces, e o gradiente dela
     for i, tubo in enumerate(malha.tubos):
         pontos = tubo.secoes()
         meio = sum(pontos[:, canto] for canto in q.T) / 4.0
@@ -146,11 +151,35 @@ def ver(malha: Malha, lugares: Lugares, parede: Superficie, velocidade: np.ndarr
             na_face = _deslocar(colunas_do_fundo.das(slice(volta)), na_face[::-1], raio, potencia=False)[::-1]
             d_fundos.append((fundos[-1] - no_tubo[""][-1]) / colunas_do_fundo.altura[0][:, None])
         lados.append(na_face.reshape(-1, 3))
+        alturas.append(colunas.altura[0])
         d_lados.append((lados[-1] - no_tubo[""][:, :volta].reshape(-1, 3)) / colunas.altura[0][:, None])
         for nome, valores in no_tubo.items():
             arrumados[nome][i] = valores
+    na_parede, gradiente, fluida = np.concatenate([*lados, *fundos]), np.concatenate([*d_lados, *d_fundos]), None
+    encontros = quinas.encontros(malha)
+    if encontros:
+        por_tubo = aceleracao.calcular(malha, parede, arrumados[""], na_parede, raio, encontros)
+        fluida = Aceleracao(lugares.no_solver(por_tubo.celulas), por_tubo.parede)
+        _nas_arestas(malha, parede, encontros, na_parede, gradiente, np.concatenate(alturas))
     prontos = {nome: lugares.no_solver(valores) for nome, valores in arrumados.items()}
-    return Visto(prontos.pop(""), prontos, np.concatenate([*lados, *fundos]), np.concatenate([*d_lados, *d_fundos]))
+    return Visto(prontos.pop(""), prontos, na_parede, gradiente, fluida)
+
+
+def _nas_arestas(malha: Malha, parede: Superficie, encontros: list[quinas.Encontro], na_parede: np.ndarray, gradiente: np.ndarray,
+                 altura: np.ndarray) -> None:
+    """Põe nas faces dos dois lados de cada quina a velocidade que não atravessa nenhuma das duas (core/cfd/quinas.py), e acerta o gradiente."""
+    volta = malha.secao.n_volta
+    comeco = np.cumsum([0, *(tubo.n_ao_longo * volta for tubo in malha.tubos)])
+    novas = []
+    for encontro in encontros:
+        a, b = (comeco[x.tubo] + x.camada * volta + x.na_secao[encontro.a.na_secao < volta] for x in (encontro.a, encontro.b))
+        vira = quinas.angulo(parede.normais[a], parede.normais[b]) > 0.0
+        a, b = a[vira], b[vira]
+        novas.append((a, b, quinas.sem_atravessar((na_parede[a] + na_parede[b]) / 2.0, parede.normais[a], parede.normais[b])))
+    for a, b, nova in novas:
+        for faces in (a, b):
+            gradiente[faces] += (nova - na_parede[faces]) / altura[faces][:, None]
+            na_parede[faces] = nova
 
 
 def _deslocar(colunas: _Colunas, valores: np.ndarray, raio: float, potencia: bool) -> np.ndarray:

@@ -11,7 +11,7 @@ from threading import Event
 import numpy as np
 import pytest
 
-from core.cfd import dicionario, dominio, erosao_disco, escrita_areia, faces_parede, impactos, injecao_areia, ordem_celulas, superficie, trajetorias
+from core.cfd import aceleracao, dicionario, dominio, erosao_disco, escrita_areia, faces_parede, impactos, injecao_areia, ordem_celulas, superficie, trajetorias
 from core.cfd.caso_areia import CasoAreia
 from core.cfd.caso_cfd import CasoCFD
 from core.cfd.caso_escoamento import CasoEscoamento
@@ -21,7 +21,7 @@ from core.cfd.injecao_areia import Partida
 from core.cfd.malha_bloco import PAREDE, PAREDE_ALVO
 from core.dnv import executor
 from execucao import processadores, simular, simular_areia
-from tests.malha_casos import GAS
+from tests.malha_casos import AGUA, GAS
 from tests.solver_imitado import instalacao_de_verdade
 
 SOLVER = instalacao_de_verdade()
@@ -164,3 +164,27 @@ def test_os_caminhos_passam_pelos_choques(pasta):
             longe.append(np.linalg.norm(de + parte[:, None] * ate - lugar, axis=1).min() / D)
     print(len(t), "caminhos,", len(longe), "choques, o mais longe a", max(longe), "D")
     assert len(t) == trajetorias.QUANTAS and len(longe) > len(t) and max(longe) < 1.001 * trajetorias.TOLERANCIA_D
+
+
+def test_numa_reducao_as_forcas_usam_a_aceleracao_do_programa(tmp_path, monkeypatch):
+    """Em água, com a aceleração do fluido trocada por uma para cima, igual em todo lugar, de 200 vezes a da gravidade: os grãos, que o peso leva ao
+    fundo, têm de ir para o alto (core/cfd/escrita_areia.py, os dois blocos que entregam o campo ao solver)."""
+    base = replace(AGUA, componente="reducao", d2=0.05, alfa_reducao=30.0)
+    conta = dominio.calcular(replace(CFD, areia=CasoAreia(particulas=N, rodadas=1, turbulencia=False)), base, executor.calcular(base))
+    simular.simular(simular.Pedido(conta, DOIS, False, lambda _l: conta), SOLVER, tmp_path / "caso", lambda _aviso: None, Event())
+    normais, do_programa = superficie.da_malha(conta.malha).normais, aceleracao.calcular
+    para_cima = np.array([0.0, 0.0, 2.0e3])
+
+    def trocada(*argumentos):
+        certa = do_programa(*argumentos)
+        return aceleracao.Aceleracao([np.broadcast_to(para_cima, a.shape).copy() for a in certa.celulas], np.broadcast_to(para_cima, certa.parede.shape).copy())
+
+    lado = {}
+    for nome in ("a do programa", "trocada"):
+        if nome == "trocada":
+            monkeypatch.setattr(aceleracao, "calcular", trocada)
+        simular_areia.erodir(simular_areia.Pedido(conta, DOIS, True), SOLVER, tmp_path / "caso", lambda _aviso: None, Event())
+        i = impactos.ler(erosao_disco.choques(tmp_path / "caso", 1))
+        lado[nome] = float(normais[i.face][_primeiros(i), 2].mean())
+    print(lado)
+    assert lado["a do programa"] < 0.0 and lado["trocada"] > 0.5

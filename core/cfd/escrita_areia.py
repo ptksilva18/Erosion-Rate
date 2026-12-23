@@ -44,7 +44,7 @@ from typing import Any
 
 import numpy as np
 
-from core.cfd import campos, contorno, decomposicao, dicionario, escrita_escoamento, gravidade, numerica, trajetorias
+from core.cfd import campos, contorno, decomposicao, dicionario, escrita_escoamento, gravidade, numerica, quinas, trajetorias
 from core.cfd.caso_areia import CasoAreia
 from core.cfd.caso_escoamento import LAMINAR
 from core.cfd.contorno import VELOCIDADE
@@ -53,13 +53,14 @@ from core.cfd.fluido_do_grao import Visto
 from core.cfd.impactos import CAMPOS
 from core.cfd.injecao_areia import Partida
 from core.cfd.malha_bloco import ENTRADA, PAREDE, PAREDE_ALVO, REGIOES, SAIDA
+from core.cfd.monitores import CAMPOS as DOS_CAMPOS
 from core.cfd.monitores import PARAR, UTILIDADES
 from core.cfd.ordem_celulas import Lugares
 from core.dnv import agentes, executor
 from core.dnv.caso import Caso
 from core.geometria.malha3d import Ponto3
 
-VERSAO = 2                                    # sobe quando as mesmas entradas passam a dar outros choques
+VERSAO = 3                                    # sobe quando as mesmas entradas passam a dar outros choques
 SOLVER = "icoUncoupledKinematicParcelFoam"    # o do solver que leva uma nuvem de partículas num escoamento parado
 CHOQUES = "impacts"                           # o nome do registro dos choques no disco
 LEVAS = 20
@@ -68,6 +69,8 @@ PASSOS_GRAVACAO = LEVAS * PASSOS_LEVA // 4   # o solver guarda os choques na mem
 TRAVESSIAS = 30.0                             # o tempo máximo de uma rodada, em tempos de travessia
 MASSA_VIRTUAL = 0.5
 MAXIMO_CHOQUES = 2_000_000_000                # os que o solver guarda de cada parede: todos
+ACELERACAO = "fluidAcceleration"              # a do fluido (core/cfd/aceleracao.py) no disco
+DO_SOLVER = "DUcDt"                           # o nome com que as forças do solver a procuram
 
 
 def densidade(caso: Caso) -> float:
@@ -146,7 +149,11 @@ def escrever_fluido(pasta: Path, visto: Visto, da_regiao: Mapping[str, np.ndarra
         classe, dimensoes = contorno.CLASSES[nome]
         corpo = {"dimensions": dimensoes, "boundaryField": {regiao: {"type": "zeroGradient"} for regiao in REGIOES}}
         gradientes = {regiao: visto.gradiente[quais] for regiao, quais in da_regiao.items()} if nome == VELOCIDADE else None
-        campos.escrever(pasta / "0" / nome, classe, corpo, valores, gradientes)
+        campos.escrever(pasta / "0" / nome, classe, corpo, valores, gradientes, gradiente=True)
+    if visto.aceleracao is not None:
+        corpo = {"dimensions": "[0 1 -2 0 0 0 0]", "boundaryField": {regiao: {"type": "zeroGradient"} for regiao in REGIOES}}
+        campos.escrever(pasta / "0" / ACELERACAO, "volVectorField", corpo, visto.aceleracao.celulas,
+                        {regiao: visto.aceleracao.parede[quais] for regiao, quais in da_regiao.items()})
 
 
 def _injecao(arquivo: Path, partida: Partida, quais: slice, rho: float) -> None:
@@ -163,7 +170,17 @@ def controle(res: ResultadoCFD, caminhos: bool = False) -> dict[str, Any]:
     return {"application": SOLVER, "startFrom": "startTime", "startTime": 0, "stopAt": "endTime", "endTime": n * dt, "deltaT": dt,
             "writeControl": "timeStep", "writeInterval": n if caminhos else PASSOS_GRAVACAO, "purgeWrite": 0 if caminhos else 1,
             "writeFormat": "binary", "writePrecision": 17, "writeCompression": "off", "timePrecision": 12, "runTimeModifiable": False,
-            "functions": {"stopNow": {"type": "abort", "libs": UTILIDADES, "file": f'"<case>/{PARAR}"', "action": "writeNow"}}}
+            "functions": {"stopNow": {"type": "abort", "libs": UTILIDADES, "file": f'"<case>/{PARAR}"', "action": "writeNow"},
+                          **(_aceleracao() if quinas.tem(res.malha) else {})}}
+
+
+def _aceleracao() -> dict[str, Any]:
+    """A aceleração do fluido que o programa calculou (core/cfd/aceleracao.py) no lugar da do solver. As forças dele procuram um campo com o
+    nome DO_SOLVER; sem ele, fazem a conta delas, e no fim do passo o jogam fora. O primeiro bloco lê o do disco, no começo; o segundo o põe
+    com esse nome no fim de cada passo, para o seguinte. No primeiro passo não há nenhuma partícula (`nuvem`)."""
+    return {"readAcceleration": {"type": "readFields", "libs": DOS_CAMPOS, "fields": f"({ACELERACAO})"},
+            "giveAcceleration": {"type": "reference", "libs": DOS_CAMPOS, "field": ACELERACAO, "refValue": "(0 0 0)", "result": DO_SOLVER,
+                                 "writeControl": "none"}}
 
 
 def choques() -> dict[str, Any]:

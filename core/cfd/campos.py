@@ -117,22 +117,24 @@ class _Leitor:
 
 
 def escrever(arquivo: Path, classe: str, corpo: dict[str, Any], dentro: np.ndarray | None = None,
-             gradientes: Mapping[str, np.ndarray] | None = None) -> None:
-    """O campo de `corpo` (core/cfd/contorno.py); com `dentro`, o valor de cada célula no lugar do que ele traz para todas. `gradientes`: só com
-    `dentro`, o de cada face das paredes que ele traz, perpendicular a ela e para fora do fluido, no lugar da condição de `corpo`."""
+             nas_faces: Mapping[str, np.ndarray] | None = None, gradiente: bool = False) -> None:
+    """O campo de `corpo` (core/cfd/contorno.py); com `dentro`, o valor de cada célula no lugar do que ele traz para todas. `nas_faces`: só com
+    `dentro`, o valor em cada face das paredes que ele traz, no lugar da condição de `corpo`; com `gradiente`, o gradiente do campo nela,
+    perpendicular a ela e para fora do fluido."""
     arquivo.parent.mkdir(parents=True, exist_ok=True)
     inicio = dicionario.cabecalho(classe, arquivo.name, arquivo.parent.name, binario=dentro is not None)
     if dentro is None:
         arquivo.write_bytes((inicio + dicionario.texto(corpo)).encode("ascii"))
         return
-    gradientes = gradientes or {}
-    contornos = {nome: valor for nome, valor in corpo["boundaryField"].items() if nome not in gradientes}
+    nas_faces = nas_faces or {}
+    contornos = {nome: valor for nome, valor in corpo["boundaryField"].items() if nome not in nas_faces}
+    condicao = "type fixedGradient;\ngradient " if gradiente else "type fixedValue;\nvalue "
     with arquivo.open("wb") as saida:
         saida.write((inicio + dicionario.texto({"dimensions": corpo["dimensions"]}) + "internalField   ").encode("ascii"))
         saida.write(_por_valor(dentro))
         saida.write(b"boundaryField\n{\n")
-        for nome, valores in gradientes.items():
-            saida.write(f"{nome}\n{{\ntype fixedGradient;\ngradient ".encode("ascii") + _por_valor(valores) + b"}\n")
+        for nome, valores in nas_faces.items():
+            saida.write(f"{nome}\n{{\n{condicao}".encode("ascii") + _por_valor(valores) + b"}\n")
         saida.write((dicionario.texto(contornos) + "}\n").encode("ascii"))
 
 

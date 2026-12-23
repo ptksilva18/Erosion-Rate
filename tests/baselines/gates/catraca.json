@@ -8,10 +8,11 @@
   "core/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
   "core/analises.py": "b297d5573eede92a02224a6fa8258aad06821c856036bc20634f57ba93ab5a33",
   "core/cfd/__init__.py": "054e39a7b53681287b737edd39129508a2cabc44e5a638aa00883066dabb321a",
+  "core/cfd/aceleracao.py": "35ef42f6fc502dafd4455627c773ede67c097698b46fdf102ea4592458e00398",
   "core/cfd/alvo.py": "75e6cf98383e2f46cfad9fe14ff3924a9bf3618e804e7c9c4711f72def3ebd5d",
   "core/cfd/biarcos.py": "222126886ee4152adad17cc3210ef78a52beae695b902d29c697b27b8393aa3c",
   "core/cfd/camada_limite.py": "e8639c10fe4d6d4563f33995fa77d26c993d3546672d536d2ad1076faab7e669",
-  "core/cfd/campos.py": "7d7bb62dcba759539cd04a129916c4c2bcc62b3487dc3a1264dfc966934abfdd",
+  "core/cfd/campos.py": "fedffff6439f777e0aa62a97a776af73e3d6608277a7a0f1d2994524ef444735",
   "core/cfd/caso_areia.py": "b51809e3877b80a8ec2ec5ec8f8ff862960d0f8defc49b41fda2375718813853",
   "core/cfd/caso_cfd.py": "5c95612c675408654e1da06303ba3b4db5f461c452a402479fdbdcf282d428a0",
   "core/cfd/caso_disco.py": "9b51b8f2a9f8754ffe3d7e053c3d06641774cab0694f8177ae0393651c8264d4",
@@ -36,7 +37,7 @@
   "core/cfd/dominio.py": "9bc51be2f52bd3d38623947a7e20391e03873e1aabcdaa75f638b92c9deb9094",
   "core/cfd/erosao_disco.py": "5887d5f7bde066587250a1a49fedf46eb34f74c53d484759787b4b1e0c54aab5",
   "core/cfd/erosao_impacto.py": "5b9b9ac90273330c90de67e8c3914c15d948f6078de37aba3e3929409a4c80e7",
-  "core/cfd/escrita_areia.py": "325583318b17411f711d52557ee066d1baef71cbb6dbb0c14b1f0359e467b87a",
+  "core/cfd/escrita_areia.py": "842a0a425dfeb372c1250829ece809506f07f0f3447b7fec2bfbe8d8cbd320c5",
   "core/cfd/escrita_escoamento.py": "4bd9704b372f7511d48dd40d529786a58e1277e91e57a1bdacca60e403827a45",
   "core/cfd/esquadria.py": "3b3927b28bac8f4f9f427d9cf62815c7cd08bf285911b8115057f39282e26066",
   "core/cfd/estacoes.py": "09fcc12e1db9e26e6ef2994cd7caf8ce50dcbbfd281f419ae3cc820df7e6f29a",
@@ -44,7 +45,7 @@
   "core/cfd/estudo_particulas.py": "bd7adb356050c2e16038f2c9f6a6fa8b3eff6736ff8bd8e73204b7fd46165a89",
   "core/cfd/faces_parede.py": "e678ec9db9add01bc41c58e2e067d3562a9f69d96b71f68eeff01ea013729c49",
   "core/cfd/fluido.py": "82c76cb42bed9f93c63715ccdc510ac5914d959a8e5ea9bd8ba7c36485b442e6",
-  "core/cfd/fluido_do_grao.py": "ed123d9752613fcd991ff964bf0aeb7fb742e2b6b7cc5a7cb41d5da181990524",
+  "core/cfd/fluido_do_grao.py": "b788c32209f3270e536ceae7141824e3425fce530be93d28b769a017d190d059",
   "core/cfd/gravidade.py": "d06587f4aa9b34464f74a6a89356b3c6c684a9321fb3587335452664feee2fc5",
   "core/cfd/impactos.py": "a5ad82d500fd3ee79aa8cc42e9f296df9772ed998d9579b9a2b919beab319a32",
   "core/cfd/injecao_areia.py": "78efc6ed1f309c7df7a2374a467aa246b78f33ed20bc62e09fdf37a28e1b1fcc",
@@ -62,6 +63,7 @@
   "core/cfd/pontos_erosao.py": "2fbb7edd22b531d017463f89bc66c7e3f7037bc1f5411c6c9cde52951c3ceb39",
   "core/cfd/projeto_malha.py": "69490347c5ceee53b09784946d7fc49a154478dd443ae95f1cacef0501a2fb7a",
   "core/cfd/qualidade.py": "bc385ab82140521b32ea7bf6411b59886d1802bb85098e3102fc6b4bd2bae400",
+  "core/cfd/quinas.py": "79dda276ae022da29c25a001c7cc1de39e8f6087dba96b77f7c5cca1e6db2fa8",
   "core/cfd/recorte.py": "ea5455a9089cab6317aae6674669c00cb802dcbf2902adeb8dcffa68fb1da76f",
   "core/cfd/referencia.py": "a2f3aaa4efb05a68b515c7d9c157e8c189c37cc2119df14148eccf23579bd3de",
   "core/cfd/resultado_areia.py": "b4fabf6382368ab2a57ddc80b20e105ca09fe775e760dd025863332dc6fd21e2",
@@ -1012,11 +1014,29 @@
    ],
    "retirados": [],
    "referencia_igual": true
+  },
+  {
+   "data": "2026-12-23",
+   "tipo": "PROVA",
+   "head_antes": "b019e04",
+   "versao": 2,
+   "plataforma": "linux",
+   "mudados": [
+    "core/cfd/campos.py",
+    "core/cfd/escrita_areia.py",
+    "core/cfd/fluido_do_grao.py"
+   ],
+   "novos": [
+    "core/cfd/aceleracao.py",
+    "core/cfd/quinas.py"
+   ],
+   "retirados": [],
+   "referencia_igual": true
   }
  ],
  "plataformas": {
   "linux": {
-   "selo": "44d2c838864c5f1363bf1cf7324f7963057f3a3b1a80bec3c0d817376cfd2e94",
+   "selo": "2d67e66d080a300728f6e6049197ff784e97cbb8f18119af1157f581499b3315",
    "model_version": 2
   }
  },
