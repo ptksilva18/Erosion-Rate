@@ -44,7 +44,7 @@ class MalhaCFD:
     def _criar_malha_cfd(self) -> None:
         """O serviço de fundo e o lugar dele na barra de estado."""
         self.servico_cfd = ServicoCFD(self)
-        self.servico_cfd.andou.connect(lambda _trabalho: self._mostrar_trabalho())
+        self.servico_cfd.andou.connect(self._trabalho_andou)
         self.servico_cfd.terminou.connect(self._trabalho_terminou)
         self.servico_cfd.falhou.connect(self._trabalho_falhou)
         self.servico_cfd.parou.connect(self._trabalho_parou)
@@ -269,8 +269,9 @@ class MalhaCFD:
         t, nome = self.t, str(tx.em(trabalho.nome, self.t))
         if trabalho.parando:
             return t("ui.cfd.sim.barra_parando", nome=nome)
-        if trabalho.tipo == ESCOAMENTO and trabalho.passo == simular.RESOLVER and self.andamento is not None:
-            return t("ui.cfd.sim.barra", nome=nome, andamento=self._texto_do_andamento())
+        # sem iteração nenhuma ainda, ou com a rodada por começar, a barra diz o passo
+        if trabalho.tipo == ESCOAMENTO and trabalho.passo == simular.RESOLVER and (andamento := self._texto_do_andamento()):
+            return t("ui.cfd.sim.barra", nome=nome, andamento=andamento)
         if trabalho.tipo in (AREIA, ESTUDO) and (andamento := self._texto_da_barra_da_erosao(trabalho)):
             return t("ui.cfd.sim.barra", nome=nome, andamento=andamento)
         passos = linhas_malha.passos_do_trabalho(trabalho.passo)

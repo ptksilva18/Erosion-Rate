@@ -253,6 +253,10 @@ class ErosaoCFD:
         return True
 
     # ---- enquanto ele roda -------------------------------------------------------------------------------------------------------------------
+    def _erosao_andou(self) -> None:
+        """Um passo novo: as partículas contadas até aqui são as da rodada de antes, ou da malha de antes."""
+        self.andamento_areia = None
+
     def _erosao_avisou(self, trabalho: Trabalho, aviso: Any) -> None:
         if isinstance(aviso, Gerada):
             self._registrar_malha(trabalho, aviso)
@@ -279,8 +283,8 @@ class ErosaoCFD:
         a = self.andamento_areia
         if trabalho.passo == simular_areia.LANCAR and a is not None:
             partes.append(t("ui.cfd.areia.barra", rodada=a.rodada, ultima=a.ultima, fora=a.fora, total=a.total))
-        elif trabalho.passo == simular.RESOLVER and self.andamento is not None:
-            partes.append(self._texto_do_andamento())
+        elif trabalho.passo == simular.RESOLVER and (iteracao := self._texto_do_andamento()):
+            partes.append(iteracao)
         else:
             return ""
         return ", ".join(partes)

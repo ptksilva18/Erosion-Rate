@@ -11,7 +11,7 @@ import pytest
 from matplotlib.figure import Figure
 
 from core import analises as an
-from core.cfd import cena_erosao, conferencia_erosao, erosao_disco, escrita_areia, estudo_malha, superficie, trajetorias
+from core.cfd import cena_erosao, conferencia_erosao, erosao_disco, escrita_areia, estudo_malha, monitores, superficie, trajetorias
 from core.cfd import resultado_areia
 from core.cfd.areia_no_fundo import NoFundo
 from core.cfd.caso_areia import CasoAreia
@@ -20,12 +20,14 @@ from core.cfd.caso_disco import PAROU
 from core.cfd.erosao_disco import ASSENTOU, ESGOTOU, ErosaoGravada
 from core.cfd.gravidade import DEITADO, ENTRA_SUBINDO
 from core.dnv.componentes import saidas
-from execucao import estudar_malha, simular_areia
+from execucao import estudar_malha, simular, simular_areia
+from gui import servico_cfd
 from gui.graficos import erosao_cfd as graficos
 from gui.graficos.erosao_cfd import DadosDaErosao
 from gui.main import MainWindow
 from gui.tipos import erosao_cfd as tela
 from gui.tipos import linhas_areia as linhas
+from gui.tipos import linhas_malha
 from gui.tipos.registro import DEFINICOES
 from gui.widgets.celulas import TradutorDuplo, exato_de
 from gui.widgets.formatacao import texto_motivo, textos_avisos
@@ -356,6 +358,31 @@ def test_outra_medida_nao_pede_o_solver(j, qapp, monkeypatch, tmp_path):
     g = _registro(j, analise)
     assert solver.chamadas == [] and j.perguntas == [] and g.lancadas == antes.lancadas and 0.0 < g.numeros.pico.e_lm < antes.numeros.pico.e_lm
     dialogo.reject()
+
+
+def test_a_barra_de_estado_no_comeco_de_cada_passo(j, qapp, monkeypatch, tmp_path):
+    """Quando um passo começa, a barra diz o passo: nem o andamento da rodada ou da malha de antes, nem um andamento vazio. O solver demora a
+    dar a primeira iteração, e avisa antes dela."""
+    t, vistos = j.t, []
+    imitar(monkeypatch)
+
+    def ao_andar(trabalho):
+        if trabalho.passo == simular.RESOLVER:
+            nenhuma = monitores.Leitura(_pasta(j, j.analise(trabalho.ident))).ler().ate(-1)
+            j._trabalho_avisou(trabalho, simular.Andamento(3000, nenhuma, None, None))
+        passos = linhas_malha.passos_do_trabalho(trabalho.passo)
+        vistos.append((trabalho.tipo, trabalho.passo, j.texto_trabalho.text(),
+                       t("ui.cfd.gerar.barra", nome=j.nome_analise(j.analise(trabalho.ident)), i=passos.index(trabalho.passo) + 1, n=len(passos),
+                         passo=t("ui.cfd.passo." + trabalho.passo))))
+
+    j.servico_cfd.andou.connect(ao_andar)
+    analise = _erodida(j, qapp, tmp_path, APERTADO)
+    assert j.estudar_malha(analise.id)
+    _esperar(j, qapp)
+    assert [x[1:3] for x in vistos] == [(x[1], x[3]) for x in vistos]
+    contados = {(tipo, passo): len([1 for x in vistos if x[:2] == (tipo, passo)]) for tipo, passo, _barra, _esperada in vistos}
+    assert contados[servico_cfd.ESCOAMENTO, simular.RESOLVER] == 1 and contados[servico_cfd.ESTUDO, simular.RESOLVER] == 2
+    assert contados[servico_cfd.AREIA, simular_areia.LANCAR] == 2 and contados[servico_cfd.ESTUDO, simular_areia.LANCAR] >= 2
 
 
 # ---- o estudo de malha -------------------------------------------------------------------------------------------------------------------------------------

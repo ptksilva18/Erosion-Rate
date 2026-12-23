@@ -335,6 +335,12 @@ class EscoamentoCFD:
         return True
 
     # ---- enquanto ele roda ------------------------------------------------------------------------------------------------------------------
+    def _trabalho_andou(self, trabalho: Trabalho) -> None:
+        """Um passo novo, ou a ordem de parar."""
+        if trabalho.tipo in (AREIA, ESTUDO) and not trabalho.parando:
+            self._erosao_andou()
+        self._mostrar_trabalho()
+
     def _trabalho_avisou(self, trabalho: Trabalho, aviso: Any) -> None:
         if trabalho.tipo in (AREIA, ESTUDO):
             self._erosao_avisou(trabalho, aviso)
