@@ -349,6 +349,20 @@
       "entradas": {
         "alfa_cordao": null,
         "alvo": null,
+        "areia": {
+          "courant": 0.3,
+          "disco_d": 0.1,
+          "e_normal": 0.85,
+          "e_paralela": 1.0,
+          "erro_pct": 5.0,
+          "espalhamento": 0.1,
+          "particulas": 200000,
+          "posicao": "deitado",
+          "razao_malha": 1.5,
+          "razao_primeira": 1.5,
+          "rodadas": 4,
+          "turbulencia": true
+        },
         "deflexao": 90.0,
         "escoamento": {
           "iteracoes": 3000,

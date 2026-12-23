@@ -1,6 +1,6 @@
 # Erosion Rate — Manual técnico
 
-Edição 8 — 2026-12-23
+Edição 9 — 2026-12-23
 
 ## Sumário
 
@@ -31,6 +31,7 @@ Edição 8 — 2026-12-23
 - [23 Preparação do CFD](#23-preparação-do-cfd)
 - [24 Malha do CFD](#24-malha-do-cfd)
 - [25 Escoamento do CFD](#25-escoamento-do-cfd)
+- [26 Areia e erosão por impacto do CFD](#26-areia-e-erosão-por-impacto-do-cfd)
 - [Anexo A (informativo) Matriz de rastreio](#anexo-a-informativo-matriz-de-rastreio)
 - [Bibliografia](#bibliografia)
 
@@ -41,15 +42,17 @@ em componentes de tubulação segundo a DNV-RP-O501. Ele é mantido no mesmo rep
 commit de documentação que muda uma conta ou um método. O manual do usuário diz o que a tela mostra; este diz como
 cada número é calculado.
 
-Esta 8.ª edição cancela e substitui a 7.ª edição (2026-12-22). A organização é a mesma, no estilo das Diretivas
+Esta 9.ª edição cancela e substitui a 8.ª edição (2026-12-23). A organização é a mesma, no estilo das Diretivas
 ISO/IEC, Parte 2 (D-2026-12-20-1). As mudanças em relação à edição anterior são:
 
-- o escoamento do CFD (Seção 25): o fluido e o modelo de turbulência (ver 25.1), as condições de contorno (ver 25.2), a numérica (ver
-  25.3), a convergência (ver 25.4), a corrida (ver 25.5) e a conferência (ver 25.6);
-- na geometria cortada do CFD, a folga de 2 $D$ entre o plano que a entrada copia e o primeiro componente (ver 23.3 e 23.4);
-- na malha do CFD, a altura da primeira célula sai do diâmetro mais largo do domínio, e não mais do mais estreito do alvo (ver 24.1); e
-  o que a pasta do caso guarda, agora também com o escoamento (ver 24.7);
-- as funções e as réguas do escoamento no Anexo A, e sete referências na Bibliografia.
+- a areia e a erosão por impacto do CFD (Seção 26): de onde os grãos partem (ver 26.1), o movimento (ver 26.2), o fluido junto da
+  parede (ver 26.3), o choque e a perda (ver 26.4), a medida num disco (ver 26.5), os estudos do número de grãos e da malha (ver 26.6 e 26.7),
+  a corrida (ver 26.8), quanto as entradas pesam (ver 26.9), a validação contra os ensaios da norma (ver 26.10) e o que a conta não inclui
+  (ver 26.11);
+- na fórmula das curvas, onde a correção do tamanho do grão desconta uma areia que bate (ver 12.4);
+- na malha do CFD, as células junto das bocas de um cone (ver 24.3) e, com elas, as linhas com redução das Tabelas 5, 6 e 8;
+- no escoamento do CFD, a solução do escoamento de partida (ver 25.3);
+- as funções e as réguas da erosão por impacto no Anexo A, e quinze referências na Bibliografia.
 
 O Erosion Rate é um projeto independente; não é afiliado à DNV nem à API, nem endossado por elas.
 
@@ -100,12 +103,11 @@ com a seção e o número da equação na norma, o módulo do código que o calc
 componentes (DNV-RP-O501, 4.5 a 4.12), a areia aceitável e a gestão de areia, a abertura mínima de choke e o
 diagnóstico de falha dele e os parâmetros de erosão por ensaio; e os métodos
 que não vêm da norma: a rota, o riser flexível, a cadeia das análises, os gráficos de caso, os desenhos, a vista 3D, a
-preparação do CFD, a malha e o escoamento dele. A Seção 20 compara o programa com os casos de validação da norma, e a Seção 22 diz o que o programa não
+preparação do CFD, a malha, o escoamento e a erosão por impacto dele. A Seção 20 compara o programa com os casos de validação da norma, e a Seção 22 diz o que o programa não
 faz.
 
-O manual não descreve o uso da tela (é o manual do usuário). Da erosão por CFD (DNV-RP-O501, Apêndice C), ele descreve o que
-já existe, a escolha do ponto e o corte da geometria (Seção 23), a malha (Seção 24) e o escoamento (Seção 25); a areia e a erosão vêm
-com as próximas etapas.
+O manual não descreve o uso da tela (é o manual do usuário). A erosão por CFD (DNV-RP-O501, Apêndice C) está em quatro seções: a escolha do
+ponto e o corte da geometria (Seção 23), a malha (Seção 24), o escoamento (Seção 25) e a areia (Seção 26).
 
 ## 2 Referências normativas
 
@@ -594,6 +596,11 @@ Referência: DNV-RP-O501, 4.7.
 4. A correção do tamanho da partícula:
    $$G = \begin{cases} \gamma/\gamma_c, & \gamma < \gamma_c\\ 1, & \gamma \ge \gamma_c\end{cases}
    \qquad \text{[Eq. 4.31]} \tag{12.12}$$
+   O $G$ desconta a areia que acompanha o fluido e bate menos na curva. Num gás leve e devagar o $A$ fica pequeno, e a Eq. (12.11) leva $\gamma_c$
+   a $0.1$ quando $A$ cai abaixo de 25: o $G$ divide a erosão por dezenas, embora o grão atravesse o tubo sem que o gás o desvie. Cinco ensaios
+   publicados com ar a 11, 15 e 19 m/s num cotovelo de 76.2 mm mediram de 13 a 65 vezes a erosão desta fórmula; os sete a 23 m/s ou mais, em que
+   $G = 1$, mediram de 0.8 a 2.1 vezes [30]. O programa segue a norma e avisa quando $G < 1$ e o grão, solto a $U_p$ no fluido parado, anda mais
+   de um diâmetro até parar (`core/dnv/parada_grao.py`, com o arrasto da Eq. (26.3));
 5. A área exposta:
    $$A_t = \frac{\pi D^2}{4\sin\alpha} = \frac{A_{pipe}}{\sin\alpha} \qquad \text{[Eq. 4.32]} \tag{12.13}$$
 6. $F(\alpha)$ pela função do material, com o $\alpha$ do passo 1;
@@ -1248,10 +1255,9 @@ com o produto exato do $C_{unit}$, e não com o arredondado (ver 20.3).
 - Não considera corrosão combinada, erosão por gotas, cavitação nem a corrosão acelerada pelo escoamento (a norma
   trata só a erosão pura, DNV-RP-O501, 4.2).
 - Não muda a geometria com a erosão: a vida usa a geometria inicial o tempo todo.
-- Não calcula ainda a erosão em detalhe (CFD, DNV-RP-O501, Apêndice C): o programa escolhe o ponto, corta a geometria
-  (Seção 23), faz a malha (Seção 24) e calcula o escoamento (Seção 25); a areia e a erosão vêm nas próximas etapas.
-- Não simula o gás e o líquido como duas fases, nem a mudança de densidade do gás: o escoamento é o da mistura, com densidade
-  constante, e o programa avisa quando ela mudaria demais (ver 25.1 e 25.6).
+- Não simula, no CFD, o gás e o líquido como duas fases, nem a mudança de densidade do gás: o escoamento é o da mistura, com densidade
+  constante, e o programa avisa quando ela mudaria demais (ver 25.1 e 25.6). O que a erosão por impacto deixa de fora está em 26.11.
+- Não simula no CFD um escoamento que muda com o tempo (ver 25.4).
 - Não faz a malha de um corte com uma sonda, de que não tem as medidas, nem a das ondas da carcaça de um duto flexível (Seção 24).
 - Não confere os números de um material do usuário (Seção 7) contra uma medição: não sabe o ângulo nem a areia do ensaio de
   onde vieram, e avisa em vez de corrigir.
@@ -1260,7 +1266,7 @@ com o produto exato do $C_{unit}$, e não com o arredondado (ver 20.3).
 
 ## 23 Preparação do CFD
 
-Referência: DNV-RP-O501, Apêndice C; D-2026-12-22-3 e D-2026-12-22-4 (a segunda, a confirmar pelo dono).
+Referência: DNV-RP-O501, Apêndice C; D-2026-12-22-3 e D-2026-12-22-4.
 
 A conta de erosão em detalhe, pela dinâmica dos fluidos computacional (CFD), vem em etapas. Esta seção é a da primeira: da
 análise base calculada (uma rota, um riser ou um componente) ao pedaço de geometria que se vai simular. Ela não tem física
@@ -1482,6 +1488,11 @@ Nenhuma célula mede na parede mais que $950\,h_1$: o verificador reprova uma ra
 ela (DNV-RP-O501, C.6). Quando o limite encurta o tamanho pedido, sai um aviso. Em volta do tubo o número de faces é um só, e acima do
 mesmo limite o aviso manda mudar as entradas.
 
+**Junto das duas bocas de um cone** a parede tem uma quina, e o fluido vira ali numa distância da ordem da que ele está dela (ver 26.3). A célula
+encostada na quina mede ao longo do tubo a altura $h_1$ da primeira célula, e as seguintes crescem a partir dela pela Eq. (24.5). Assim o estudo de malha
+(ver 26.7) refina também a quina. Nos pés de um cordão de solda não é preciso: com células dez vezes mais curtas ali, o pico da erosão foi o mesmo
+(ver 26.3).
+
 ### 24.4 Parede, cantos e cordão da solda
 
 Código: `core/cfd/parede.py`, `cordao.py`, `malha_tubo.py`.
@@ -1545,8 +1556,8 @@ Tabela 5 — A maior razão entre duas células vizinhas ao longo do tubo, com $
 | curva de 5 D | 1.20 | nas passagens de tamanho |
 | curva de 1.5 D | 1.51 | no começo da curva, por dentro |
 | curva de 0.8 D | 2.72 | no começo da curva, por dentro |
-| redução a 30° | 1.37 | no canto do cone |
-| redução a 60° | 1.81 | no canto do cone |
+| redução a 30° | 1.77 | no canto do cone |
+| redução a 60° | 1.97 | no canto do cone |
 | cordão de 3 mm a 60° | 1.67 | no pé do cordão |
 | tê de 90°, perna cega de 1 D | 1.20 | nas passagens de tamanho |
 | tê de 45°, perna cega de 1 D | 1.20 | nas passagens de tamanho |
@@ -1563,7 +1574,8 @@ Código: `execucao/pastas.py`, `estado.py`, `ambiente.py`, `processo.py`, `core/
 A pasta de um caso tem os dicionários do solver, a malha, o que cada utilitário escreveu e o `caso.json`, o registro do programa: a
 versão do solver, a qualidade medida e a impressão digital da malha (SHA-256 de tudo o que decide o lugar dos pontos). É a impressão
 que diz se a malha no disco é a das entradas de agora. O projeto guarda só o caminho da pasta, relativo ao arquivo dele quando ela está
-debaixo da mesma pasta. O escoamento (Seção 25) fica na mesma pasta, com o registro dele no mesmo arquivo; uma malha nova o apaga.
+debaixo da mesma pasta. O escoamento (Seção 25) fica na mesma pasta, com o registro dele no mesmo arquivo, e a
+erosão por impacto (Seção 26), numa pasta dentro dela; uma malha nova apaga os dois.
 
 A malha nova se faz numa pasta ao lado e só toma o lugar da anterior depois de conferida. O programa só escreve numa pasta nova, vazia
 ou dele, e não apaga uma que tenha arquivos de outra origem. O solver é um processo à parte, sem terminal, com um ambiente montado
@@ -1571,13 +1583,13 @@ pelo programa: nenhuma variável de outra instalação passa.
 
 ## 25 Escoamento do CFD
 
-Referência: DNV-RP-O501, Apêndice C, C.1 a C.7; D-2026-12-23-1 (a confirmar pelo dono).
+Referência: DNV-RP-O501, Apêndice C, C.1 a C.7; D-2026-12-23-1.
 
 O escoamento é o de um fluido só, incompressível e em regime permanente, na malha da Seção 24, resolvido pelo solver instalado no
 computador. O programa escreve o caso inteiro, acompanha o solver enquanto ele anda, decide quando a conta convergiu e confere o
 resultado. Código: `core/cfd/caso_escoamento.py` (as entradas), `escrita_escoamento.py` (os arquivos) e `execucao/simular.py` (a corrida).
 
-A areia ainda não está nela: esta versão não calcula erosão por CFD. O escoamento é o de que a próxima etapa parte.
+A areia não está nele: ela corre depois, com o escoamento já parado (Seção 26).
 
 ### 25.1 Fluido e modelo de turbulência
 
@@ -1636,7 +1648,9 @@ Código: `core/cfd/numerica.py`.
   SIMPLEC dispensa a relaxação da pressão numa malha de faces perpendiculares à reta entre os centros das células. Numa face inclinada,
   parte do gradiente da pressão vem da iteração anterior: num tê cego de 330 048 células, com faces a até 48.6° dessa posição, a conta
   sem essa relaxação divergiu em 136 iterações. No resultado convergido, a pressão de antes é a de agora, e a relaxação não o muda.
-- **O começo** é o escoamento potencial na mesma malha.
+- **O começo** é o escoamento potencial na mesma malha. A equação dele tem a matriz da pressão e se resolve como ela, por gradiente conjugado com
+  um ciclo de multigrade. Sem o multigrade, num corte de 84 $D$ de comprimento com 2.1 milhões de células, ela não convergia em 1000 iterações, e a
+  conta partia de um escoamento errado.
 - **Em paralelo**, cada processo leva uma fatia do tubo com o mesmo número de estações; a divisão é uma conta, e não uma busca, e se
   repete igual em qualquer computador (`core/cfd/decomposicao.py`).
 
@@ -1675,8 +1689,8 @@ Tabela 6 — Onde a conta para com os critérios de início, e a diferença para
 | a mesma curva, $y^+ = 50$ | 111360 | 700 | 0.00 % | 0.00 % |
 | curva de 0.8 D | 74336 | não para | ±0.08 % | ±0.01 % |
 | duas curvas de 1.5 D seguidas | 107456 | 500 | −0.02 % | −0.01 % |
-| redução a 30° | 70560 | 350 | −0.01 % | +0.01 % |
-| redução a 60° | 64448 | não para | ±0.09 % | ±1.30 % |
+| redução a 30° | 106176 | 400 | −0.01 % | +0.01 % |
+| redução a 60° | 89984 | 350 | −0.01 % | +0.03 % |
 | cordão de 3 mm a 60° | 81280 | 450 | −0.03 % | 0.00 % |
 | cordão de 3 mm a 5° | 81664 | 450 | −0.02 % | +0.01 % |
 | cordão de 3 mm a 90° | 83200 | 500 | 0.00 % | 0.00 % |
@@ -1691,7 +1705,7 @@ Tabela 6 — Onde a conta para com os critérios de início, e a diferença para
 | dois tês de 90° seguidos | 135424 | não para | ±1.24 % | ±0.02 % |
 | tê e curva, alvo no tê | 107456 | 750 | +0.26 % | +0.01 % |
 | tê e curva, alvo na curva | 106720 | 850 | +0.10 % | +0.01 % |
-| tê e redução, alvo no tê | 107008 | 700 | +0.03 % | +0.18 % |
+| tê e redução, alvo no tê | 149952 | 700 | +0.01 % | +0.03 % |
 | cordão, tê e cordão, alvo no tê | 145824 | não para | ±0.23 % | ±0.02 % |
 | duto flexível, furo liso | 143936 | 400 | 0.00 % | 0.00 % |
 | riser, no ponto de toque | 156000 | 400 | 0.00 % | 0.00 % |
@@ -1702,12 +1716,12 @@ tamanho deles.
 
 Quem decide são os monitores. Na curva com $y^+ = 50$, os resíduos já estão todos abaixo de $10^{-3}$ na iteração 350, com a queda de
 pressão ainda a andar 3.3 %. Com os monitores a 0.5 % em vez de 0.1 %, a curva de 0.8 D pararia na iteração 400, com a queda de pressão
-1.3 % abaixo da do fim. E apertar os resíduos não melhora nada. A $5\cdot10^{-4}$, só o tê com a redução para noutra iteração, a 750. A
+1.3 % abaixo da do fim. E apertar os resíduos não melhora nada. A $5\cdot10^{-4}$, todas as que param continuam a parar na mesma iteração. A
 $10^{-4}$, os tubos, as curvas, as reduções e os cordões que param continuam a parar onde paravam, e cinco dos cortes com um tê não param
 nunca: o resíduo da pressão deles fica entre $1.5\cdot10^{-4}$ e $2.8\cdot10^{-3}$ por mais que a conta ande.
 
 As que não param são de duas espécies. A curva de 0.8 D, o cordão de 20 mm e o tê entre dois cordões ainda andam pouco, e uma variação
-aceita de 0.2 % em vez de 0.1 % já os faria parar, entre as iterações 700 e 800. Nas outras quatro, nem o resíduo da pressão desce a
+aceita de 0.2 % em vez de 0.1 % já os faria parar, entre as iterações 700 e 800. Nas outras três, nem o resíduo da pressão desce a
 $10^{-3}$: o escoamento não assenta. Nos dois casos o programa vai até o máximo de iterações, diz que a conta não convergiu e avisa quanto a
 pressão e a tensão ainda andam.
 
@@ -1797,10 +1811,10 @@ Tabela 8 — O escoamento com o plano copiado cada vez mais longe do componente
 | curva de 0.8 D | 1 D | −5.01 % | −1.13 % | 0.58 % |
 | curva de 0.8 D | 2 D | −6.24 % | −0.12 % | 0.03 % |
 | curva de 0.8 D | 3 D | −6.24 % | referência | 0.00 % |
-| redução a 30° | 0 D | −21.44 % | +7.67 % | 27.81 % |
+| redução a 30° | 0 D | −23.57 % | +6.27 % | 16.60 % |
 | redução a 30° | 1 D | −6.28 % | 0.00 % | 0.02 % |
 | redução a 30° | 2 D | −6.26 % | 0.00 % | 0.00 % |
-| redução a 30° | 3 D | −6.25 % | referência | 0.00 % |
+| redução a 30° | 3 D | −6.26 % | referência | 0.00 % |
 | cordão de 3 mm a 60° | 0 D | −24.49 % | +4.01 % | 19.61 % |
 | cordão de 3 mm a 60° | 1 D | −6.27 % | +0.01 % | 0.00 % |
 | cordão de 3 mm a 60° | 2 D | −6.27 % | +0.02 % | 0.00 % |
@@ -1825,6 +1839,303 @@ Acima de 4.5 %, o mesmo limite do $Ma$, sai um aviso.
 
 **As médias ao longo do tubo**, no gráfico, pesam cada face pelo tamanho dela em volta do tubo. Pela área, numa curva o lado de fora, com
 faces mais compridas, contaria mais, e a média daria um salto em cada ponta que o escoamento não tem.
+
+## 26 Areia e erosão por impacto do CFD
+
+Referência: DNV-RP-O501, Apêndice C, C.2, C.3, C.4, C.6, C.8, C.9 e C.10; D-2026-12-23-2 (a confirmar pelo dono).
+
+No escoamento da Seção 25, parado, o solver leva uma amostra de grãos de areia, um a um, da entrada à saída, e registra cada choque com a
+parede. O programa escreve de onde cada grão parte, lê os choques, calcula com a Eq. 3.1 da norma o que cada um tira e mede a perda na
+parede. A areia não muda o escoamento, e um grão não vê o outro: a norma admite isso para as concentrações de uma produção de óleo e gás
+(DNV-RP-O501, C.2). Nenhum coeficiente é ajustado contra um ensaio.
+
+### 26.1 De onde os grãos partem
+
+Código: `core/cfd/injecao_areia.py`.
+
+A areia entra com o fluido, na mesma concentração em toda a seção. A chance de um grão partir de uma face da entrada é a parte da vazão que
+passa por ela; dentro da face, o lugar é uniforme na área; e a velocidade de partida é a do fluido ali. O comprimento a montante (ver 23.3)
+dá ao grão o caminho para chegar à velocidade dele.
+
+Os diâmetros seguem a distribuição normal em volta do $d_{50}$ (DNV-RP-O501, C.8), com o desvio padrão $\sigma$ das entradas:
+
+$$d = d_{50} + \sigma\,\Phi^{-1}(u),\qquad 0 < u < 1, \tag{26.1}$$
+
+com $\Phi$ a normal acumulada. A normal vai de menos a mais infinito, e um grão não: $u$ fica entre $\Phi(-6)$ e $\Phi(6)$, o que tira dois
+grãos em um bilhão. Todos levam a mesma **massa** de areia, e não o mesmo número de grãos: metade da massa está de cada lado do $d_{50}$, que é o que
+ele quer dizer numa análise granulométrica. O programa lança pelo menos 50 000 (DNV-RP-O501, C.8).
+
+Os quatro números de cada grão (a face, dois para o lugar nela, o diâmetro) não são sorteados. São os da sequência de Halton [17] nas bases 2,
+3, 5 e 7, que cobre a entrada por igual, sem os montes e os buracos do acaso. Qualquer começo dela já está bem espalhado: por isso uma
+rodada nova continua a sequência de onde a anterior parou, e a primeira metade dos grãos serve de estudo do número deles (ver 26.6).
+
+### 26.2 Movimento
+
+Código: `core/cfd/escrita_areia.py`, `gravidade.py`; o solver faz a conta.
+
+Cada grão é uma esfera de massa $m_p$ e densidade $\rho_p$, com a velocidade $\mathbf u_p$, no fluido de velocidade $\mathbf u$ [18]:
+
+$$\begin{aligned}
+m_p\frac{d\mathbf u_p}{dt} &= \frac{\pi d^2}{8}\,\rho_m C_D\,\lvert\mathbf u-\mathbf u_p\rvert(\mathbf u-\mathbf u_p)
++ m_p\Big(1-\frac{\rho_m}{\rho_p}\Big)\mathbf g \\
+&\quad + m_p\frac{\rho_m}{\rho_p}\frac{D\mathbf u}{Dt}
++ C_{vm}\,m_p\frac{\rho_m}{\rho_p}\Big(\frac{D\mathbf u}{Dt}-\frac{d\mathbf u_p}{dt}\Big),
+\end{aligned} \tag{26.2}$$
+
+o arrasto, o peso com o empuxo, o gradiente de pressão do escoamento e a massa virtual, com $C_{vm} = 1/2$, a da esfera. O coeficiente de arrasto é
+o do solver, com o Reynolds do grão, $Re_p = \rho_m\,\lvert\mathbf u-\mathbf u_p\rvert\,d/\mu_m$ [19, 20]:
+
+$$C_D = \frac{24}{Re_p}\Big(1+\frac{Re_p^{2/3}}{6}\Big)\ \ (Re_p \le 1000),\qquad C_D = 0.424\ \ (Re_p > 1000). \tag{26.3}$$
+
+- **A gravidade** é a normal, 9.80665 m/s². Uma rota e um riser têm o $z$ para cima; um componente sozinho não tem posição, e as entradas a
+  dizem.
+- **A turbulência** desvia os grãos [21]. A velocidade média do fluido ganha uma parte sorteada, em qualquer direção e com o tamanho de desvio
+  padrão $\sqrt{2k/3}$, que dura o tempo $k/\varepsilon$ do redemoinho ou o que o grão leva para atravessá-lo, o menor dos dois. Onde o passo
+  do grão é maior que esse tempo, o solver não a sorteia.
+- **O passo** leva o grão, no máximo, pela fração das entradas do tamanho da célula em que ele está; e ele para em cada face de célula que cruza.
+- **A forma do grão** só entra aqui pelo arrasto da esfera.
+- **A aceleração do fluido**, $D\mathbf u/Dt$, é a do solver, menos junto de uma quina viva da parede, onde é a do programa (ver 26.3).
+
+### 26.3 Fluido junto da parede
+
+Código: `core/cfd/fluido_do_grao.py`.
+
+O solver faz o **centro** do grão bater na parede. O centro de um grão de verdade para a meio diâmetro dela, $r = d_{50}/2$, onde o fluido já
+passa depressa; o do solver, encostado na parede, encontra um fluido parado. Num tubo deitado, o grão que o peso leva ao fundo quase para ali e
+bate milhares de vezes sem sair do lugar. No ensaio E-1 da norma, num corte de 84 $D$, 1 de 40 grãos saiu em 1.8 tempos de travessia; com a
+conta desta seção, saem todos em 2.5. Zhang, McLaury e Shirazi [22] acharam os dois lados disto num programa comercial de CFD: sem o choque
+a um raio da parede e sem o perfil da velocidade junto dela, aparecem choques que não existem.
+
+Aqui a malha fica como está, e com ela o lugar de cada choque. O que muda é o campo em que o grão anda: à altura $y$ em cima da parede, ele
+encontra o do escoamento à altura
+
+$$\eta(y) = y + r\Big(1-\frac{y}{Y}\Big), \tag{26.4}$$
+
+com $Y$ a altura do centro do último anel da seção (as camadas e a transição, ver 24.2): o raio inteiro na parede, e nada no núcleo, onde a velocidade
+muda pouco na distância de um raio. No fundo de uma perna cega, a mesma conta vale ao longo do tubo. Entre os centros de duas células, a velocidade
+segue o logaritmo da altura, e $k$ e $\omega$ o logaritmo dos dois; num escoamento laminar e na subcamada viscosa, tudo é linear.
+
+Abaixo do centro da primeira célula, à altura $y_c$, vale a lei de parede de que o solver tirou a tensão ali. Com $\nu_w$ a viscosidade
+turbulenta que ele pôs na face, que traz a rugosidade (ver 25.2),
+
+$$\frac{U(y)}{U(y_c)} = \min\Big[\Big(1+\frac{\nu_w}{\nu}\Big)\frac{y}{y_c},\ 1+\frac{\ln(y/y_c)}{\Lambda}\Big],\qquad
+\Lambda = \frac{\kappa\,y_c^+}{1+\nu_w/\nu},\qquad y_c^+ = \frac{C_\mu^{1/4}\sqrt{k}\,y_c}{\nu}: \tag{26.5}$$
+
+a subcamada viscosa com a tensão da face, e a região logarítmica. A parte da velocidade perpendicular à parede cai com $y$. O raio é o do $d_{50}$ para
+todos os grãos, que ficam perto dele (ver 26.1). Um grão com o raio maior que $Y$ não se calcula, e o programa diz isso.
+
+**Numa quina viva**, a boca de um cone, o pé de um cordão ou o canto da boca de um tê, o fluido junto da parede vira numa distância da ordem da altura
+$\eta$ em que o centro do grão está, muito menor que uma célula. Duas contas do solver erram ali, e o programa faz as dele
+(`core/cfd/quinas.py`, `aceleracao.py`):
+
+- no ponto da malha que está na quina, o solver dá a média das velocidades dos dois lados, que aponta para dentro de uma das paredes. As faces
+  encostadas na quina levam aqui a velocidade que não entra em nenhuma das duas;
+- a aceleração do fluido, $D\mathbf u/Dt$, de que saem as forças do gradiente de pressão e da massa virtual da Eq. (26.2), espalha-se por células
+  inteiras, e o grão que passa rente é jogado contra a parede antes da quina. Num gás essas forças quase não contam. Num líquido contam: na redução
+  do exemplo, com líquido e gás misturados, o pico ia de 0.0438 a 0.0359 mm/ton da malha mais grossa à mais fina, e a faixa gasta tinha a largura de uma célula.
+
+O programa calcula a aceleração com a regra do solver e multiplica, nas duas camadas de células de cada lado da quina, a parte perpendicular à parede
+que a quina lhe dá por $\sqrt{(4\ln 2/\pi)\,\eta/L}$, no máximo 1. O número sai do escoamento sem viscosidade que segue uma parede que vira um ângulo pequeno: à distância $x$
+da quina, o grão ganha contra a parede a velocidade $V\,(2/\pi)\arctan(\eta/\lvert x\rvert)$, e o desgaste, que vai com o quadrado dela, soma
+$(4\ln 2/\pi)\,\eta V^2$ ao longo da parede. A conta por células soma $LV^2$, com $L$ perto do comprimento de uma célula, e o fator iguala as duas. A aceleração que vem da
+curvatura da própria parede não muda. Num tubo, numa curva, num duto flexível ou num riser não há quina, e a conta é a do solver.
+
+Com isso e com a malha apertada junto das bocas (ver 24.3), o pico do exemplo é 0.0218, 0.0191 e 0.0179 mm/ton nas mesmas três malhas. O fluido também passa mais depressa junto de uma quina perfeita, e
+cada refino mostra mais um pouco disso: com células três vezes mais curtas ao longo do tubo só ali, os dois mais grossos sobem para 0.0264 e 0.0231, com 7 e 8 % de erro
+estatístico. Uma peça de verdade tem um raio na quina, que a análise não dá.
+
+Num cordão de solda, o pico não depende disso. Em gás, num cordão de 3 mm a 60°, ele fica no pé de montante, onde o grão bate a 45°: 0.0834 mm/ton com as 12
+células iguais de 24.4, e o mesmo com células dez vezes mais curtas no pé. Em água, com grãos de
+250 µm a 5 m/s, dá 0.000122 e 0.000127, com 4 % de erro estatístico em cada um.
+
+### 26.4 Choque e perda
+
+Código: `core/cfd/impactos.py`, `erosao_impacto.py`.
+
+O grão bate quando o centro dele chega à parede (ver 26.3). Com $U_n$ e $U_t$ as partes da velocidade contra a
+parede e ao longo dela, ele volta com
+
+$$U_n' = -e_\perp U_n,\qquad U_t' = e_\parallel U_t. \tag{26.6}$$
+
+Os valores iniciais, $e_\perp = 0.85$ e $e_\parallel = 1$, são os que a norma recomenda (DNV-RP-O501, C.8: a perpendicular de 0.8 a 0.9). Eles são entradas,
+porque pesam muito no resultado (ver 26.9).
+
+O choque do grão $p$, com a velocidade $U$ e o ângulo $\alpha = \arcsin(U_n/U)$ de antes dele, tira o volume de parede
+
+$$w = \frac{K\,U^n F(\alpha)}{\rho_t\,N}, \tag{26.7}$$
+
+por quilo de areia lançada, com $N$ os grãos lançados: é a Eq. 3.1 da norma, como ela recomenda para o CFD (DNV-RP-O501, C.9), com o $K$, o $n$, a $\rho_t$ e a $F(\alpha)$ da análise de
+base (ver 6.1 e 6.2). O fator de geometria da base não entra: a geometria está na conta. Outro material não pede outra simulação, porque os
+choques são os mesmos.
+
+### 26.5 Medida num disco
+
+Código: `core/cfd/disco_erosao.py`, `pontos_erosao.py`.
+
+A erosão numa face é a dos choques que caem nela. Com faces menores ela é de menos choques, e o maior valor da parede cresce sem parar com o
+refino, por acaso. A norma pede para olhar um ponto quente numa extensão de pelo menos 10 % da medida que governa a geometria (DNV-RP-O501, C.10). Aqui, a erosão num
+ponto $x$ da parede é a média no disco de raio $r$ em volta dele, de diâmetro $0.1\,D$ no começo:
+
+$$\bar E(x) = \frac{1}{A(x)}\sum_{\lvert x_i-x\rvert\le r} w_i,\qquad A(x) = \int_{\lvert y-x\rvert\le r} dA(y), \tag{26.8}$$
+
+com $x_i$ o lugar exato de cada choque e $A$ a área da parede dentro do disco, que numa parede curva ou perto de uma quina não é $\pi r^2$. A
+conta não depende de como as faces cortam a parede.
+
+O **erro estatístico** sai de cada grão, com todos os choques dele no disco: com $X_p$ a soma dos $w_i/A$ do grão $p$, o desvio padrão da
+soma de $N$ grãos independentes é
+
+$$s = \sqrt{\sum_p X_p^2 - \frac{1}{N}\Big(\sum_p X_p\Big)^2}. \tag{26.9}$$
+
+A sequência de Halton espalha os grãos melhor que o acaso, e o erro verdadeiro fica abaixo desse. No ensaio E-1, a dispersão entre 20 blocos seguidos e
+iguais de uma rodada de 50 000 grãos foi 0.75 do erro calculado, e em nenhum dos 60 lugares olhados passou dele.
+
+Um **ponto quente** é uma face cuja erosão no disco é a maior de todas a até meio diâmetro dela. Ficam os cinco maiores, e só os que têm pelo menos
+um décimo do primeiro. De cada um, o programa dá o que a norma manda perguntar (DNV-RP-O501, C.10): se vem de choques isolados (a parte da erosão que um
+grão só tirou), se é impacto direto ou areia que raspa (o ângulo e a velocidade médios, pesados por $w$) e quanto vem de grãos que ainda
+não tinham batido no alvo.
+
+A razão para o modelo empírico usa a $E_{L,m}$ da análise de base, com o fator de geometria dela, e só se dá nos pontos do alvo.
+
+### 26.6 Número de grãos
+
+Código: `core/cfd/estudo_particulas.py`, `execucao/simular_areia.py`.
+
+O pico com as primeiras $N/32$, $N/16$, …, $N/2$ e $N$ partículas é o estudo que a norma pede (DNV-RP-O501, C.8), e não custa outra simulação. O
+pico **assentou** quando o erro estatístico dele não passa do limite das entradas, 5 % no começo, e o pico com a metade dos grãos difere do
+de todos em até duas vezes isso. Enquanto ele não assenta, o programa lança outra rodada, até o máximo das entradas.
+
+Uma rodada acaba quando no máximo 0.1 % dos grãos ainda estão dentro do domínio, ou em 30 tempos de travessia; se passar disso, um aviso diz quantos ficaram. Cada
+rodada parte em 20 levas iguais ao longo de um tempo de travessia, para os processos em paralelo trabalharem por igual: num escoamento
+parado, a hora em que um grão parte não muda nada nele.
+
+### 26.7 Estudo de malha
+
+Código: `core/cfd/estudo_malha.py`, `execucao/estudar_malha.py`.
+
+A norma diz que ele é indispensável, com alturas diferentes da primeira célula (DNV-RP-O501, C.3): há casos em que a erosão depende muito da
+malha perto da parede, sobretudo quando a primeira célula e o grão são da mesma ordem (DNV-RP-O501, C.6). O programa repete a conta inteira em duas
+malhas mais grossas que a da análise. Em cada uma, os tamanhos das células e a altura da primeira são os da anterior vezes as razões das
+entradas, 1.5 e 1.5 no começo, e o crescimento das camadas passa de $g$ a $g^{1.5}$: as três são a mesma malha com outro passo.
+
+Com $\varphi_1$, $\varphi_2$ e $\varphi_3$ os picos da mais fina para a mais grossa, $N_i$ as células, $r_{21} = (N_1/N_2)^{1/3}$ e $r_{32} = (N_2/N_3)^{1/3}$, a conta é a de Roache [23], na
+forma de Celik e outros [24]:
+
+$$\begin{aligned}
+q &= \frac{1}{\ln r_{21}}\left\lvert \ln\frac{\varphi_3-\varphi_2}{\varphi_2-\varphi_1} + \ln\frac{r_{21}^q-1}{r_{32}^q-1}\right\rvert, \\
+\varphi_{ext} &= \frac{r_{21}^q\varphi_1-\varphi_2}{r_{21}^q-1},\qquad
+I = \frac{5}{4}\,\frac{1}{r_{21}^q-1}\left\lvert\frac{\varphi_2-\varphi_1}{\varphi_1}\right\rvert,
+\end{aligned} \tag{26.10}$$
+
+a ordem aparente, o valor para onde o pico vai e a incerteza da malha da análise. Ela só vale quando os três vão para o mesmo lado e cada vez
+menos, $0 < (\varphi_2-\varphi_1)/(\varphi_3-\varphi_2) < 1$. Nos outros casos, e quando a primeira célula muda de outro jeito que os tamanhos, o programa dá a dispersão,
+o maior pico menos o menor, sobre o da análise. Uma diferença entre as duas malhas mais finas menor que duas vezes o erro estatístico das duas
+juntas não se distingue do acaso, e ele diz isso. Quando nenhuma das três se distingue, nenhum aviso sai: ao pico faltam partículas, e não células.
+
+### 26.8 Corrida e registro
+
+Código: `execucao/simular_areia.py`, `core/cfd/erosao_disco.py`, `trajetorias.py`.
+
+- **O que fica no disco**, na pasta `erosao` do caso: os choques de cada rodada, o mapa, as trajetórias e o registro com os números. Duas
+  impressões digitais (SHA-256) dizem de quem ele é: uma dos choques, com o escoamento, a areia, as restituições, a dispersão, o passo e a gravidade; outra da
+  medida, com o material e o disco. Quando só a segunda muda, basta medir de novo.
+- **As trajetórias** são as dos primeiros duzentos grãos da sequência, numa corrida à parte. Para o desenho, saem os pontos a menos de $0.002\,D$ da
+  reta entre os que ficam [25]. Nenhuma conta as usa.
+- **A erosão só vale com o escoamento em que os grãos andaram**: simular o escoamento de novo a apaga.
+
+### 26.9 Quanto as entradas pesam
+
+A Tabela 9 muda uma entrada de cada vez no ensaio E-1 da norma (Tabela 3). Para as quinze contas caberem no tempo, o corte tem $8\,D$ de tubo antes da
+curva, e não os $72\,D$ que o grão pede (ver 23.3), e cada linha é uma malha só: os números valem uns contra os outros, e não contra o ensaio.
+
+Tabela 9 — O pico do ensaio E-1 com uma entrada mudada de cada vez
+
+| o que muda | pico [mm/ton] | erro estatístico | diferença | do primeiro choque |
+|---|---:|---:|---:|---:|
+| as entradas de início | 0.372 | 2.5 % | — | 26 % |
+| restituição ao longo da parede 0.9 | 0.273 | 2.1 % | −27 % | 36 % |
+| restituição ao longo da parede 0.8 | 0.218 | 2.4 % | −42 % | 46 % |
+| restituição ao longo da parede 0.6 | 0.177 | 2.2 % | −53 % | 51 % |
+| restituição perpendicular 0.9 | 0.354 | 1.8 % | −5 % | 27 % |
+| restituição perpendicular 0.8 | 0.389 | 2.4 % | +5 % | 25 % |
+| restituição perpendicular 0.5 | 0.538 | 1.6 % | +45 % | 15 % |
+| primeira célula de 1.09·$d_{50}$ | 0.367 | 2.5 % | −1 % | 26 % |
+| primeira célula de 3.63·$d_{50}$ | 0.371 | 2.4 % | 0 % | 25 % |
+| primeira célula de 9.99·$d_{50}$ | 0.361 | 2.5 % | −3 % | 26 % |
+| disco da média de 0.2 $D$ | 0.295 | 1.3 % | −21 % | 28 % |
+| disco da média de 0.3 $D$ | 0.248 | 0.9 % | −33 % | 30 % |
+| sem a dispersão pela turbulência | 0.376 | 2.4 % | +1 % | 25 % |
+| todos os grãos com o $d_{50}$ | 0.378 | 2.4 % | +2 % | 25 % |
+| passo de 0.1 da célula | 0.376 | 1.7 % | +1 % | 27 % |
+
+- **A restituição ao longo da parede é a entrada que mais pesa.** Três quartos do pico vêm de grãos que já tinham batido na curva, e cada choque leva a eles
+  a velocidade que o anterior deixou. A restituição perpendicular pesa pouco dentro da faixa da norma, de 0.8 a 0.9.
+- **A altura da primeira célula não muda o pico**, de um quinto do grão a dez grãos: a diferença cabe no erro estatístico. Sem o fluido do centro do
+  grão (ver 26.3), ele ia de 0.36 a 0.27 mm/ton nas mesmas malhas.
+- **O disco da média** é parte da definição do resultado: maior, ele junta ao pico a parede em volta, que perde menos.
+- A turbulência, o espalhamento dos diâmetros e o passo não mudam o pico além do erro estatístico neste caso. Num grão menor ou num líquido, a turbulência
+  pode pesar mais.
+
+### 26.10 Validação
+
+Cada ensaio medido passou pela cadeia inteira do programa: a malha, o escoamento, 50 000 partículas ou mais e o estudo de malha, com as entradas de
+início e sem ajustar nenhuma. A posição é a do ensaio: no E-1 o tubo desce de um choke; no E-2 há mais de $30\,D$ de tubo em pé, sem dizer o
+sentido, e aqui o fluido sobe; os outros da norma não dizem a posição, e ficam deitados. Ao lado dos da norma entram dois conjuntos publicados, os dois com ar num
+cotovelo de raio $1.5\,D$: o de Solnordal e outros [27], em alumínio, e o de Vieira e outros [30], em aço 316, com os ensaios de Kesana que eles
+citam. A Tabela 10 traz todos.
+
+Tabela 10 — O CFD contra os ensaios medidos, os picos em mm/ton
+
+| ensaio | medido | fórmula / medido | CFD | CFD / medido | malhas mais grossas | incerteza | célula / $d_{50}$ |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| E-1 | 0.208 | 1.23 | 0.336 ± 2.6 % | 1.61 | 0.338 · 0.325 | (4 %) | 0.182 |
+| E-2 | 0.0804 | 2.12 | 0.332 ± 2.0 % | **4.13** | 0.304 · 0.290 | (12 %) | 3.90 |
+| Solnordal [27], 80 m/s, 184 µm | 5.25 | 2.92 | 18.1 ± 2.3 % | **3.46** | 16.8 · 16.8 | (8 %) | 2.55 |
+| Vieira [30], 15 m/s, 150 µm | 0.153 | 0.02 | 0.113 ± 2.5 % | 0.74 | 0.102 · 0.0901 | 28 % | 13.6 |
+| Vieira [30], 23 m/s, 150 µm | 0.386 | 1.22 | 0.404 ± 2.3 % | 1.05 | 0.367 · 0.329 | 27 % | 9.27 |
+| Vieira [30], 27 m/s, 150 µm | 0.719 | 0.99 | 0.657 ± 2.2 % | 0.91 | 0.592 · 0.553 | (16 %) | 8.02 |
+| Kesana [30], 29 m/s, 150 µm | 0.683 | 1.26 | 0.202 ± 0.6 % | **0.30** | 0.223 · 0.220 | (11 %) | 7.52 |
+| Kesana [30], 34 m/s, 150 µm | 1.76 | 0.74 | 0.477 ± 0.6 % | **0.27** | 0.522 · 0.466 | (12 %) | 6.52 |
+
+«Fórmula» é a da análise de base, «CFD» é o pico na malha mais fina, com o erro estatístico, e «célula» é a altura da primeira. As razões em negrito saem do fator 2. A incerteza é a da malha; quando
+as três malhas não vão para um valor, vem no lugar dela a dispersão das três, entre parênteses (ver 26.7).
+
+- **4 dos 8 ensaios saem dentro do fator 2, e o CFD vai de 0.27 a 4.13 vezes o medido; as fórmulas da norma, nos mesmos ensaios, vão de 50 vezes menos que o medido a 2.92 vezes ele, com 5 dentro.** O critério é o fator 2, o que a norma admite como possível de alcançar num CFD de erosão (C.10).
+- **Os que passam dele para cima são o E-2 e o de Solnordal, e a causa mais provável é o ricochete.** O pico vem quase todo de grãos que já tinham batido na
+  curva (82 % num, 69 % no outro): com o ricochete igual em todo choque, a parede de fora os junta numa faixa estreita. Uma conta de retas, sem
+  fluido e com as mesmas entradas, dá 5.1 vezes o medido no E-2. No outro ensaio, os autores acharam o mesmo com o CFD deles: 4.0 vezes o medido com a parede
+  lisa, e 1.07 com uma rugosidade escolhida contra o próprio ensaio [27].
+- **Num tubo comprido e deitado, o mesmo ricochete erra para baixo.** Nos ensaios de Kesana, a conta tem mais de $150\,D$ de tubo antes do cotovelo, e mais de 99 % da
+  areia chega pelo fundo dele, a cerca de um terço da velocidade do ar: o CFD dá 0.30 e 0.27 vez o medido, e o programa avisa (ver 26.11). A equação da
+  erosão também pesa: com ela no CFD de Vieira e outros, os ensaios a 29 e 34 m/s dão 0.62 e 0.37 vez [30].
+- **A velocidade de partida conta num tubo curto.** No ensaio de Solnordal a areia vem de um tubo de 0.2 m, em que o ar anda a 21 m/s, e tem $25.8\,D$ para
+  acelerar antes do cotovelo, pouco para um grão de 184 µm. O programa solta os grãos com a velocidade do fluido, e eles batem a 77 m/s; numa conta à
+  parte, com eles soltos a 21 m/s, batem a 66 m/s, e o pico cai de 3.46 para 2.36 vezes o medido.
+- **Com gás leve e devagar, o CFD não tem o desconto do tamanho do grão** da fórmula das curvas (ver 12.4): no ensaio de 15 m/s com 150 µm, a fórmula dá
+  50 vezes menos que o medido, e o CFD, 0.74 vez ele.
+- **Um acerto aqui não prova cada parte da conta.** Vieira e outros puseram a equação de erosão da norma no CFD deles, e ela deu em média 36 % do medido com
+  a areia e o aço deles [30]. O ricochete liso erra para o outro lado, e um erro pode esconder o outro.
+- **A areia pesa no fluido** no E-2: 0.21 kg por kg de ar. Os choques entre os grãos, que a conta não tem, baixam o pico (ver 26.11).
+
+Nenhuma entrada mudou por causa destes ensaios. Um ricochete que muda com o ângulo e varia de um choque para o outro, com valores medidos fora de um ensaio
+de erosão, é o passo que falta.
+
+### 26.11 O que a conta não inclui
+
+- A parede não muda de forma enquanto se gasta. Uma perda grande muda o escoamento e os choques, e a taxa deixa de valer.
+- Os grãos não se quebram nem ficam mais redondos no caminho.
+- O raio do grão conta no fluido que ele encontra (ver 26.3), e não no lugar do choque: um grão grande bate um pouco antes de onde a conta o faz
+  bater.
+- O ricochete é o mesmo em qualquer ângulo e velocidade, e não tem acaso. Os ensaios com areia sobre metal mostram uma restituição que diminui com
+  o ângulo e varia de um choque para o outro [26], e a rugosidade da parede inclina a face que cada grão encontra [28]. Num cotovelo com ar, a parede lisa
+  erra muito a perda máxima e junta a areia num V que o ensaio não mostra; com a parede rugosa, a conta chega perto [27]. O que isso pesa aqui está em 26.10.
+- **A areia que o peso leva ao fundo de um tubo deitado fica lá.** Na parede lisa cada salto é mais baixo que o anterior, e o grão segue encostado, com a
+  velocidade do fluido dali. Uma parede áspera devolve grãos ao meio do tubo, e quanto mais áspera, mais eles se espalham pela seção [31]. O
+  componente seguinte gasta-se então menos na conta que num ensaio (ver 26.10). O programa conta os grãos que batem no quarto de baixo da seção, nos
+  $5\,D$ antes do alvo, menos os que batem no de cima, e avisa quando eles passam de metade dos lançados (`core/cfd/areia_no_fundo.py`).
+- Os grãos não batem uns nos outros nem mudam o escoamento. Num cotovelo, isso não muda o pico com 0.013 kg de areia por kg de fluido, e o pico cai cerca de 23 %
+  com 0.25 [29]. O programa avisa quando a areia passa de 0.1 kg por kg de fluido.
+- Um fluido só: com gás e líquido separados no tubo, a areia vai por outro caminho. Também ficam de fora a sustentação que o fluido faz num grão que passa rente à
+  parede e a rotação dele.
 
 ## Anexo A (informativo) Matriz de rastreio
 
@@ -1963,6 +2274,8 @@ Tabela A.3 — Os métodos que não vêm da norma: a função e a régua
 | material do usuário | `core.dnv.material_alvo.do_caso` | `tests/unit/test_material_usuario.py::test_a_conta_refeita_a_mao_com_um_material_que_a_biblioteca_nao_tem` |
 | material do usuário com o ensaio | `core.analises.ensaio_do_material` | `tests/unit/test_material_usuario.py::test_as_analises_de_baixo_usam_o_material_do_ensaio` |
 | curva contra a edição de 2007 | `core.dnv.executor.calcular` | `tests/unit/test_edicao_2007.py::test_na_curva_so_a_f_alfa_mudou` |
+| areia que não acompanha o fluido na curva | `core.dnv.componentes.curva.avisos_da_correcao` | `tests/unit/test_parada_grao.py::test_o_aviso_onde_a_formula_desconta_uma_areia_que_bate` |
+| distância de parada do grão | `core.dnv.parada_grao.distancia` | `tests/unit/test_parada_grao.py::test_a_distancia_e_a_da_integral` |
 | base das equações sem K | `core.dnv.base_empirica.avisos` | `tests/unit/test_base_empirica.py::test_um_material_que_nao_e_aco_nao_muda_o_numero_e_o_aviso_o_diz` |
 | ordem dos pontos quentes | `core.cfd.alvo.registrar` | `tests/unit/test_cfd_dominio.py::test_o_registro_da_rota_tem_todos_os_componentes_em_ordem` |
 | lugar esperado do impacto | `core.cfd.alvo.registrar` | `tests/unit/test_cfd_dominio.py::test_o_lugar_do_impacto_na_curva_e_no_te` |
@@ -2006,6 +2319,29 @@ Tabela A.3 — Os métodos que não vêm da norma: a função e a régua
 | melhor número de processos | `execucao.medir_processos.melhor` | `tests/unit/test_execucao_medir.py::test_o_melhor` |
 | escoamento laminar contra 64/Re | `execucao.simular.simular` | `tests/unit/test_escoamento_de_verdade.py::test_o_laminar_tem_o_atrito_exato` |
 | o mesmo escoamento em paralelo | `execucao.simular.simular` | `tests/unit/test_escoamento_de_verdade.py::test_em_paralelo_da_o_mesmo` |
+| de onde cada partícula parte | `core.cfd.injecao_areia.partir` | `tests/unit/test_cfd_areia.py::test_a_areia_entra_como_o_fluido` |
+| sequência de Halton | `core.cfd.injecao_areia.sequencia` | `tests/unit/test_cfd_areia.py::test_a_sequencia` |
+| diâmetros da distribuição normal | `core.cfd.injecao_areia.diametros` | `tests/unit/test_cfd_areia.py::test_os_diametros_da_normal` |
+| gravidade em cada posição | `core.cfd.gravidade.vetor` | `tests/unit/test_cfd_areia.py::test_a_gravidade_em_cada_posicao` |
+| nuvem de partículas do solver | `core.cfd.escrita_areia.nuvem` | `tests/unit/test_cfd_areia.py::test_a_nuvem` |
+| fluido que o centro do grão encontra | `core.cfd.fluido_do_grao.ver` | `tests/unit/test_cfd_fluido_do_grao.py::test_o_centro_do_grao_ve_a_lei_logaritmica_na_altura_dele` |
+| rebote na parede | `core.cfd.escrita_areia.nuvem` | `tests/unit/test_areia_de_verdade.py::test_o_rebote` |
+| lugar do primeiro choque | `execucao.simular_areia.erodir` | `tests/unit/test_areia_de_verdade.py::test_o_primeiro_choque_e_onde_a_reta_encontra_a_curva` |
+| os mesmos choques em paralelo | `core.cfd.impactos.ler_do_solver` | `tests/unit/test_areia_de_verdade.py::test_em_paralelo_sao_os_mesmos_choques` |
+| volume que um choque tira | `core.cfd.erosao_impacto.calcular` | `tests/unit/test_cfd_choques.py::test_um_choque_a_mao` |
+| resposta do material no CFD | `core.cfd.erosao_impacto.resposta` | `tests/unit/test_cfd_choques.py::test_a_resposta_e_a_da_analise_de_baixo` |
+| área da parede dentro do disco | `core.cfd.disco_erosao.areas` | `tests/unit/test_cfd_mapa_erosao.py::test_a_area_num_tubo` |
+| erosão média no disco | `core.cfd.disco_erosao.medir` | `tests/unit/test_cfd_mapa_erosao.py::test_a_erosao_num_disco_nao_depende_das_faces` |
+| erro estatístico da erosão | `core.cfd.disco_erosao.desvio` | `tests/unit/test_cfd_mapa_erosao.py::test_o_erro_estatistico_e_o_de_repetir_a_conta` |
+| pontos de maior erosão | `core.cfd.pontos_erosao.achar` | `tests/unit/test_cfd_mapa_erosao.py::test_os_pontos_quentes_sao_os_maiores_em_volta` |
+| estudo do número de partículas | `core.cfd.estudo_particulas.assentou` | `tests/unit/test_cfd_mapa_erosao.py::test_quando_o_pico_assentou` |
+| rodadas de partículas | `execucao.simular_areia.erodir` | `tests/unit/test_execucao_areia.py::test_as_rodadas_continuam_a_sequencia` |
+| malhas mais grossas do estudo | `core.cfd.estudo_malha.entradas` | `tests/unit/test_cfd_estudo_malha.py::test_as_malhas_mais_grossas` |
+| ordem e incerteza da malha (Roache) | `core.cfd.estudo_malha.roache` | `tests/unit/test_cfd_estudo_malha.py::test_o_exemplo_publicado` |
+| estudo de malha automático | `execucao.estudar_malha.estudar` | `tests/unit/test_execucao_areia.py::test_as_tres_malhas` |
+| impressão digital dos choques | `core.cfd.escrita_areia.impressao` | `tests/unit/test_cfd_areia.py::test_a_impressao_diz_o_que_muda_os_choques` |
+| trajetórias enxugadas (Douglas-Peucker) | `core.cfd.trajetorias.enxugar` | `tests/unit/test_cfd_estudo_malha.py::test_enxugar_uma_linha` |
+| erosão ao longo do tubo | `core.cfd.resultado_areia.ao_longo` | `tests/unit/test_cfd_desenho_erosao.py::test_a_erosao_ao_longo_do_tubo` |
 
 ## Bibliografia
 
@@ -2052,3 +2388,46 @@ Journal*, 14(9), 1241–1249.
 
 [16] Colebrook, C. F. (1939). Turbulent flow in pipes, with particular reference to the transition region between the smooth and rough
 pipe laws. *Journal of the Institution of Civil Engineers*, 11(4), 133–156.
+
+[17] Halton, J. H. (1960). On the efficiency of certain quasi-random sequences of points in evaluating multi-dimensional integrals.
+*Numerische Mathematik*, 2, 84–90.
+
+[18] Maxey, M. R.; Riley, J. J. (1983). Equation of motion for a small rigid sphere in a nonuniform flow. *Physics of Fluids*, 26(4),
+883–889.
+
+[19] Putnam, A. (1961). Integratable form of droplet drag coefficient. *ARS Journal*, 31(10), 1467–1468.
+
+[20] Amsden, A. A.; O'Rourke, P. J.; Butler, T. D. (1989). *KIVA-II: A computer program for chemically reactive flows with sprays*.
+Relatório LA-11560-MS, Los Alamos National Laboratory.
+
+[21] Gosman, A. D.; Ioannides, E. (1983). Aspects of computer simulation of liquid-fueled combustors. *Journal of Energy*, 7(6), 482–490.
+
+[22] Zhang, Y.; McLaury, B. S.; Shirazi, S. A. (2009). Improvements of particle near-wall velocity and erosion predictions using a
+commercial CFD code. *Journal of Fluids Engineering*, 131(3), 031303.
+
+[23] Roache, P. J. (1994). Perspective: a method for uniform reporting of grid refinement studies. *Journal of Fluids Engineering*, 116(3),
+405–413.
+
+[24] Celik, I. B.; Ghia, U.; Roache, P. J.; Freitas, C. J.; Coleman, H.; Raad, P. E. (2008). Procedure for estimation and reporting of
+uncertainty due to discretization in CFD applications. *Journal of Fluids Engineering*, 130(7), 078001.
+
+[25] Douglas, D. H.; Peucker, T. K. (1973). Algorithms for the reduction of the number of points required to represent a digitized line or its
+caricature. *Cartographica*, 10(2), 112–122.
+
+[26] Grant, G.; Tabakoff, W. (1975). Erosion prediction in turbomachinery resulting from environmental solid particles. *Journal of Aircraft*,
+12(5), 471–478.
+
+[27] Solnordal, C. B.; Wong, C. Y.; Boulanger, J. (2015). An experimental and numerical analysis of erosion caused by sand pneumatically
+conveyed through a standard pipe elbow. *Wear*, 336–337, 43–57.
+
+[28] Sommerfeld, M.; Huber, N. (1999). Experimental analysis and modelling of particle-wall collisions. *International Journal of Multiphase
+Flow*, 25(6–7), 1457–1489.
+
+[29] Duarte, C. A. R. (2015). *Numerical investigation of the erosion reduction in elbows promoted by a vortex chamber*. Dissertação de
+mestrado, Universidade Federal de Uberlândia.
+
+[30] Vieira, R. E.; Mansouri, A.; McLaury, B. S.; Shirazi, S. A. (2016). Experimental and computational study of erosion in elbows due to
+sand particles in air flow. *Powder Technology*, 288, 339–353.
+
+[31] Laín, S.; Sommerfeld, M.; Quintero, B. (2009). Numerical simulation of secondary flow in pneumatic conveying of solid particles in a
+horizontal circular pipe. *Brazilian Journal of Chemical Engineering*, 26(3), 583–594.

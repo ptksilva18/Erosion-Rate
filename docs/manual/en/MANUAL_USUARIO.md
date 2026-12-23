@@ -1,6 +1,6 @@
 # Erosion Rate — User manual
 
-Edition 7 — 2026-12-23
+Edition 8 — 2026-12-23
 
 ## Contents
 
@@ -30,6 +30,7 @@ Edition 7 — 2026-12-23
 - [22 CFD setup](#22-cfd-setup)
 - [23 CFD mesh](#23-cfd-mesh)
 - [24 CFD flow](#24-cfd-flow)
+- [25 CFD erosion](#25-cfd-erosion)
 - [Annex A (informative) Warnings and errors](#annex-a-informative-warnings-and-errors)
 
 ## Foreword
@@ -38,18 +39,20 @@ This document is the user manual of Erosion Rate, the program that calculates th
 piping components. It is kept in the same repository as the code, and every change to the screen updates its clause
 in the same documentation commit.
 
-This seventh edition cancels and replaces the sixth edition (2026-12-22). It is the English version of the eighth edition
+This eighth edition cancels and replaces the seventh edition (2026-12-23). It is the English version of the ninth edition
 of the Portuguese user manual (2026-12-23), with the same organization (ISO/IEC Directives, Part 2; D-2026-12-20-1 and
 D-2026-12-20-2), the same clauses, the same figures and tables, and the screen names in English. The changes from the
 previous edition are:
 
-- the simulation of the flow, the third stage of the detailed erosion calculation: its inputs, the progress on the screen, stopping and
-  continuing, the results, the drawings and the charts (Clause 24), with its warnings and errors (Annex A);
-- the test of the solver, in the CFD environment, which now also simulates a small flow (Clause 23);
-- the cut geometry leaves 2 diameters of straight pipe between the plane that the inlet copies and the first component (Clause 22): the
-  minimum upstream length goes from 5 to 7 diameters, and a mesh generated with the previous minimum is generated again;
-- the y⁺ of the first cell of the mesh is asked for in the widest pipe of the cut, and no longer at the narrowest place of the target
-  (Clause 23): the meshes of reducers and of weld beads are generated again.
+- the sand in the flow and the impact erosion, the fourth stage of the detailed erosion calculation: its inputs, the progress on the screen,
+  stopping and continuing, the map, the trajectories, the charts, the points of highest erosion, the mesh study and the report (Clause 25),
+  with its warnings and errors (Annex A);
+- the simulation of a very long cut geometry (the case found was 84 diameters long), which took minutes to start and started from a wrong
+  flow (Clause 24);
+- the cells of the mesh next to the two mouths of a reducer, shorter along the pipe (Clause 23): a mesh with a reducer generated before is
+  generated again;
+- the warning of the erosion analysis in a bend with light and slow gas, in which the formula of the reference gives tens of times less than
+  published tests (Annex A).
 
 Erosion Rate is an independent project; it is not affiliated with, nor endorsed by, DNV or API.
 
@@ -76,7 +79,7 @@ below it, that of a table above it. A clause of the technical manual is cited wi
 
 This manual describes the use of Erosion Rate through the screen: the installation, the main window, the window of
 each analysis type (the erosion of a component, the minimum choke opening, the route, the flexible riser, the sand rate
-from the probe, sand management, the material test, the choke failure diagnosis and the CFD setup, with the mesh and the flow), the Model,
+from the probe, sand management, the material test, the choke failure diagnosis and the CFD setup, with the mesh, the flow and the impact erosion), the Model,
 Results and Charts tabs, the project file, the CSV files, the export, and every warning and every error the screen can write (Annex A). It follows the example project, which has one analysis of each type (Clause 5).
 
 The manual does not describe the equations nor the calculation methods, which are in the technical manual.
@@ -86,7 +89,7 @@ The manual does not describe the equations nor the calculation methods, which ar
 The following document is referred to in the text in such a way that some or all of its content constitutes
 requirements of this manual.
 
-- Erosion Rate — Technical manual, 7th edition, 2026-12-23 ([`MANUAL_TECNICO.md`](MANUAL_TECNICO.md)).
+- Erosion Rate — Technical manual, 8th edition, 2026-12-23 ([`MANUAL_TECNICO.md`](MANUAL_TECNICO.md)).
 
 ## 3 Terms and definitions
 
@@ -115,13 +118,21 @@ them in order and cuts the geometry around one of them, the target (Clause 22).
 
 **3.8 mesh**: the cut geometry divided into cells, in which the simulation calculates the flow (Clause 23).
 
-**3.9 solver**: the CFD program, installed separately, that builds and checks the mesh (Clause 23) and computes the flow
-(Clause 24) at the request of Erosion Rate.
+**3.9 solver**: the CFD program, installed separately, that builds and checks the mesh (Clause 23), computes the flow
+(Clause 24) and follows the sand grains in it (Clause 25) at the request of Erosion Rate.
 
 **3.10 monitor**: a number of the flow that the program follows while the simulation runs, to know when it has stopped changing
 (Clause 24).
 
 **3.11 backflow**: the fluid that comes back in through the outlet of the cut geometry (Clause 24).
+
+**3.12 particle**: a sand grain of the simulation; the particles are a sample of the sand, and each one stands for many grains (Clause 25).
+
+**3.13 impact**: one hit of a particle on the wall, with its place, velocity and angle (Clause 25).
+
+**3.14 restitution**: the share of the velocity with which a particle comes back from an impact, against the wall and along it (Clause 25).
+
+**3.15 peak**: the largest erosion computed on the wall, averaged over the disc (Clause 25).
 
 ## 4 Installation and start-up
 
@@ -138,10 +149,10 @@ python -m venv .venv
 On Linux and macOS, `.venv/bin/python` instead of `.venv\Scripts\python.exe`. A project given on the command line
 opens directly: `.venv\Scripts\python.exe -m gui.main docs\manual\exemplos\projeto_exemplo.json`.
 
-The 3D view (Clauses 13 to 15 and 22 to 24) needs OpenGL; on a computer without it, the view says so in place of the image and
+The 3D view (Clauses 13 to 15 and 22 to 25) needs OpenGL; on a computer without it, the view says so in place of the image and
 the rest of the program works the same.
 
-Only the mesh and the flow of the CFD (Clauses 23 and 24) need another program installed, the solver. Without it, everything else works
+Only the mesh, the flow and the erosion of the CFD (Clauses 23 to 25) need another program installed, the solver. Without it, everything else works
 the same, the drawings and the numbers of the predicted mesh included.
 
 ## 5 Example project
@@ -167,7 +178,7 @@ Table 1 — The analyses of the example project
 | **Sand management 1** | on Erosion 1: a 3 mm allowance in 25 years; 2 m³ of sand accepted every 0.5 year | acceptable sand of 6.424 ton/year (6.424242424242424): the sand handling capacity is the limit |
 | **Material test 1** | three test velocities, 20, 50 and 200 m/s, with example losses | n = 2.475 (2.4747127470988723); K = 1.860e-09 (1.8601132440706026e-09) |
 | **Choke diagnosis 1** | two symptoms: flow passes with the choke closed and there is more flow than calculated | four causes explain both symptoms; one explains only one |
-| **CFD setup 1** | on Route 1, with the automatic target and lengths and the pressure of 125 bara | the target is the reducer at node 6; the cut geometry has 1.743 m (1.7433012701892248), 0.7 m before the cone and 1 m after it; the predicted mesh has 651456 cells; the flow is in Clause 24 |
+| **CFD setup 1** | on Route 1, with the automatic target and lengths and the pressure of 125 bara | the target is the reducer at node 6; the cut geometry has 1.743 m (1.7433012701892248), 0.7 m before the cone and 1 m after it; the predicted mesh has 734976 cells; the flow is in Clause 24, and the erosion, in Clause 25 |
 
 The bend example matches what the calculation reference prints (0.014 mm/ton and 0.0014 mm/year): with 3 decimal
 places the annual loss shows as 0.001; with **View → Decimal places → 4** it shows as 0.0014. The full table of the
@@ -227,8 +238,8 @@ numbers too.
   the divider to go back to the width of the text. When the language changes, the rows already written change
   language too (only an error message that comes from the operating system stays as it came). Every possible warning
   and error is in [Annex A](#annex-a-informative-warnings-and-errors).
-- **Status bar**: the open project and the unit system and, while a mesh is being generated or a flow is being
-  simulated, the progress, with the **Stop** button (Clauses 23 and 24).
+- **Status bar**: the open project and the unit system and, while a mesh is being generated, a flow is being
+  simulated or an erosion is being computed, the progress, with the **Stop** button (Clauses 23 to 25).
 - The window, the panels and their position come back as they were the last time.
 
 ## 7 Dialog windows
@@ -278,7 +289,7 @@ readable names, up to 64 characters), `tipo` (`erosao`, `rota`, `riser`, `choke_
 `gestao_areia`, `ensaio_material`, `choke_diagnostico`, `cfd`), `nome` (empty = the automatic one), `entradas` and
 `depende_de`. An earlier version of the program, which does not know the last five types, opens the file and shows these
 analyses as **Unknown type**, intact. A CFD setup with a generated mesh also has `pasta`, its place on the disk (Clause 23): the
-mesh and the flow do not go in the project file. An erosion analysis with the user-defined material (Clause 10) appears in an earlier
+mesh, the flow and the erosion do not go in the project file. An erosion analysis with the user-defined material (Clause 10) appears in an earlier
 version with the reason why its inputs are not read, also intact; the other erosion analyses are saved as before.
 
 ## 9 Language and decimal places
@@ -337,6 +348,11 @@ has four tabs:
   - with a brittle material, or with the user-defined material if it is not a steel, the program does not say to which side
     the number errs;
   - with an agent that erodes steel more or less than quartz, the warning says the side in a steel pipe.
+- **The bend with a light, slow gas**: the formula discounts the sand that follows the fluid and hits the bend less. With a low-pressure gas it
+  makes that discount also with grains that the gas does not turn, and the result can be tens of times below the real one. The number does not
+  change, and a warning says by how much the formula divided the erosion. Between the velocity at which it appears and a slightly higher one, the calculated
+  erosion can jump tens of times: the jump belongs to the formula, not to the sand. The warning also applies to the carcass of a flexible pipe and to
+  the choke gallery, which use the same formula.
 - **Fluid**: the mode — **Superficial velocities**, **Mass flow rates** or **Black oil model** — and the
   properties. The properties of an absent phase can stay unticked (the **given** mark); when one of a present phase
   is missing, the calculation says which is missing.
@@ -401,7 +417,7 @@ interpolated. The Chart box lists only the charts that work with the analysis se
 analysis (or none), the four below; with a route, the bars per component and the validation tests (Clause 14); with
 a riser, its two, the three case charts and the validation tests (Clause 15); with a choke opening, its two and the
 validation tests (Clause 13); with a sand rate from the probe, a sand management analysis or a material test, its own and
-the validation tests (Clauses 16 to 18); with a CFD setup, the three of the flow and the validation tests (Clause 24); with a choke
+the validation tests (Clauses 16 to 18); with a CFD setup, the three of the flow, the three of the erosion and the validation tests (Clauses 24 and 25); with a choke
 diagnosis, only the validation tests.
 
 ![Figure 4 — The Charts tab with the sensitivity of Erosion 1](../capturas/en/janela_principal_graficos.png)
@@ -911,9 +927,9 @@ separator, and a wrong line is given by its number in the file.
 
 It opens with **Tools → New CFD setup analysis…**. It chooses the point of the line where the erosion is highest (the **hot
 spot**) and cuts the geometry around it, with the straight pipe a simulation needs before and after. It is the first step of a
-detailed erosion calculation, by computational fluid dynamics (CFD). The second is the mesh (Clause 23), and the
-third, the flow (Clause 24), in the other tabs of the same window. **This version does not calculate the detailed erosion yet**: the
-sand and the erosion come in the next stages. Each setup is an analysis of the project and depends on ONE analysis, the base; it appears in the tree under it.
+detailed erosion calculation, by computational fluid dynamics (CFD). The second is the mesh (Clause 23), the
+third, the flow (Clause 24), and the fourth, the sand and the erosion (Clause 25), in the other tabs of the same window. Each setup is an
+analysis of the project and depends on ONE analysis, the base; it appears in the tree under it.
 The method is in the [technical manual, Clause 23](MANUAL_TECNICO.md#23-cfd-setup). Figure 35 shows the window with the
 example, and Figure 36 its second tab.
 
@@ -960,7 +976,7 @@ example, and Figure 36 its second tab.
   diameter, a reducer at 90°, a weld bead that closes the pipe and a riser profile that folds back on itself. The message says the
   node or the point.
 - **Model**: in the box next to the title, **Hot spots** (Figure 37), **Cut geometry** (Figure 38) and **3D view**
-  (Figure 39); the other drawings of the box are those of the mesh (Clause 23) and those of the flow (Clause 24). In the hot spots, the base appears with each point numbered in the order of the list, in the colour of its annual
+  (Figure 39); the other drawings of the box are those of the mesh (Clause 23), of the flow (Clause 24) and of the erosion (Clause 25). In the hot spots, the base appears with each point numbered in the order of the list, in the colour of its annual
   loss, the target in red and, in a wide band, the piece that is cut; **a click on a number makes it the target** and calculates
   the analysis again. Where the numbers do not fit, only some of the points have one. The cut geometry is at true scale, with the
   lengths along the centre line; the dashed blue line across the pipe is the plane from which the inlet copies the flow (in the
@@ -979,7 +995,8 @@ example, and Figure 36 its second tab.
 - **Results**: **Target and cut geometry**, **Hot spots, in order** (all of them), **Lengths** (each term, which one decided
   and, for comparison only, the entrance length of a pipe without recycling), **Pieces of the cut geometry**, **Check** (the
   expected place of the impact, the Reynolds numbers and the times of the grain), **Predicted mesh** and **Mesh on disk** (Clause
-  23), and **Fluid of the simulation** and **Flow on disk** (Clause 24). **Charts**: the three of the flow (Clause 24).
+  23), **Fluid of the simulation** and **Flow on disk** (Clause 24), and **Impact erosion**, one **point** at a time, and the two studies
+  (Clause 25). **Charts**: the three of the flow (Clause 24) and the three of the erosion (Clause 25).
 - **In the example**, with everything automatic on Route 1: the target is the reducer at node 6. The sand catches up with the
   flow in 0.307 m (0.3070257243130068), less than the 5 D of the recycling with the 2 D gap: the upstream length is 0.7 m. The target is the cone
   of 0.043 m (0.04330127018922192), the downstream length is 1 m, and the total is 1.743 m (1.7433012701892248). Two warnings about the cut: the
@@ -1007,7 +1024,8 @@ program. To generate it on the disk, it uses the solver installed on the compute
   those in the middle of the pipe.
 - **Faces on the target wall**: the side of the cells on the target wall, around and along the pipe. With the initial value, 0.033 D,
   three of them fit in the disc of 0.1 D over which the erosion of the hot spot is measured. The number of faces around is the same in
-  the whole mesh. **Fine mesh beyond the target** extends this size to both sides.
+  the whole mesh. **Fine mesh beyond the target** extends this size to both sides. Next to the two mouths of a reducer, the program
+  shortens the cells along the pipe down to the height of the first one: the edge is where the sand can wear most.
 - **Along the other bends, tees and reducers** and **Along the straight pipe and the riser**: the length of the cells outside the
   target. The program goes from one size to the other without a jump and shortens the cells that would be more than 950 times longer
   than the height of the first one, with a warning: the checker of the solver would fail the mesh.
@@ -1068,7 +1086,7 @@ write the case files, generate the blocks, put the points in place, check and st
 OpenFOAM® is a registered trademark of OpenCFD Ltd. Erosion Rate is not approved or endorsed by it, nor by Keysight Technologies, which
 releases OpenFOAM at www.openfoam.com.
 
-**In the example**, with everything automatic: the mesh has 651456 cells, 96 faces around the pipe and 234 cells along it. The first cell
+**In the example**, with everything automatic: the mesh has 734976 cells, 96 faces around the pipe and 264 cells along it. The first cell
 has 0.184 mm (0.18399599798557578), for a y⁺ of 50 in the 0.1 m pipe, which is 189.308 (189.30758398327885) in the 0.05 m one, and the 8
 layers add up to 3.036 mm (3.0357655736246434). One warning: the first cell and the grain, of 0.25 mm, are of the same order of
 magnitude; the ratio between the two is 0.736 (0.7359839919423031).
@@ -1077,8 +1095,8 @@ magnitude; the ratio between the two is 0.736 (0.7359839919423031).
 
 The simulation computes the flow on the mesh of Clause 23: the velocity, the pressure and the shear stress of the fluid on the wall.
 It belongs to the same analysis: the inputs are on the **Flow** tab of the **CFD setup** window (Figure 48), and the simulation, on the
-**Simulate** tab (Figure 49). The solver runs by itself, without a terminal, and the program shows the progress while it works. **This
-version does not put the sand in the flow yet**: the detailed erosion comes in the next stage. The method is in the
+**Simulate** tab (Figure 49). The solver runs by itself, without a terminal, and the program shows the progress while it works. The sand
+comes afterwards, in the finished flow (Clause 25). The method is in the
 [technical manual, Clause 25](MANUAL_TECNICO.md#25-cfd-flow).
 
 ![Figure 48 — The Flow tab of the CFD setup window with the example](../capturas/en/janela_cfd_escoamento.png)
@@ -1120,6 +1138,8 @@ version does not put the sand in the flow yet**: the detailed erosion comes in t
   **Continue** goes on from the last complete save. A simulation that diverges is discarded: the program goes back to what was there before it.
 - **Start over** deletes the flow that is on the disk and starts from the beginning, after asking. To keep both, duplicate the analysis
   first.
+- Continuing or starting over changes the flow, and an erosion already computed in it (Clause 25) no longer holds: the program asks before
+  deleting it.
 - **Flow of this analysis** says where it stands: not simulated yet; converged; not converged, because it reached the maximum or was
   stopped; interrupted; or simulated with other inputs (simulate it again). Changing an input that changes the mesh or the fluid takes the
   old result off the screen; changing the relaxation or the criteria does not.
@@ -1156,20 +1176,109 @@ version does not put the sand in the flow yet**: the detailed erosion comes in t
 
 **What to check before using a result**: that it converged; that the friction factor in the inlet pipe is close to that of a long pipe;
 that the y⁺ is in the region where the wall law holds; that there is no backflow; and that another mesh, a finer one, gives almost the
-same. The program does the first four and warns. The last one is yours: duplicate the analysis, make the **Faces on the target wall**
-smaller and compare.
+same. The program does the first four and warns. For the erosion, the last one is the mesh study, which it also does (Clause 25). For the flow
+alone, it is yours: duplicate the analysis, make the **Faces on the target wall** smaller and compare.
 
 **When it does not settle**: the simulation is steady, that is, it looks for a flow that does not change with time, and some have none. In a
 tee with a short blind leg, the fluid swings from one side to the other, and changing the relaxation does not make it stop. If **Continue**
 does not make the variation of the monitors fall, do not use the numbers: they change from one iteration to the next. The
 [technical manual, Clause 25.4](MANUAL_TECNICO.md#254-convergence) gives a measured case.
 
-**In the example**, the simulation converges at iteration 350. The pressure drop is 713 kPa, and the highest velocity, 76.3 m/s, at the
-corner where the cone meets the 0.05 m pipe, in which the average is 60 m/s. On the target wall, the average shear stress is 517 Pa and the
-average y⁺ is 87 (from 35 to 181). The friction factor of the inlet pipe, 0.01023, is 8.2 % below that of a long pipe, 0.01114, within the
+**In the example**, the simulation converges at iteration 350. The pressure drop is 703 kPa, and the highest velocity, 93.7 m/s, at the
+corner where the cone meets the 0.05 m pipe, in which the average is 60 m/s. On the target wall, the average shear stress is 518 Pa and the
+average y⁺ is 87 (from 27 to 188). The friction factor of the inlet pipe, 0.01023, is 8.2 % below that of a long pipe, 0.01114, within the
 10 % accepted, and nothing comes back through the outlet. There is one warning: between the highest pressure, at the start of the cone, and
-the lowest, at the corner at its end, the density of the mixture, two thirds of which is gas, would change by 7.5 %, above the 4.5 % up to
+the lowest, at the corner at its end, the density of the mixture, two thirds of which is gas, would change by 9.8 %, above the 4.5 % up to
 which a fluid of constant density still serves. The last digits change from one computer to another and with the number of processes.
+
+## 25 CFD erosion
+
+With the flow of Clause 24 computed, the program releases the sand grains in it, follows each one until it leaves, keeps each impact on the
+wall and adds up what the impacts remove. The result is the loss at each place of the wall, and not only at the point that the formulas of
+the base analysis predict. It belongs to the same analysis: the inputs are on the **Sand** tab of the **CFD setup** window (Figure 57), and
+the calculation, on the **Erosion** tab (Figure 58). The method is in the
+[technical manual, Clause 26](MANUAL_TECNICO.md#26-sand-and-impact-erosion-in-the-cfd).
+
+![Figure 57 — The Sand tab of the CFD setup window with the example](../capturas/en/janela_cfd_areia.png)
+
+The grain (d50 and density), the sand load and the wall material are those of the base analysis. The inputs of this tab come filled in:
+
+- **Particles per round**: each particle carries the same mass of sand. The minimum is 50000, that of the calculation reference.
+- **Maximum number of rounds** and **Statistical error of the peak, down to**: the program releases one round, measures and, if the largest
+  value still depends on chance, releases another. It stops when one standard deviation of the peak is below the limit and half of the
+  particles give the same peak as all of them.
+- **Spread of the diameter**: the grains have different diameters around the d50. Zero makes them all equal.
+- **Largest step, as a fraction of a cell**: how far a particle travels at a time.
+- **Turbulent dispersion**: the eddies of the flow deflect the grains. Without the mark, they follow only the mean velocity.
+- **Position of the component** (only when the base is the analysis of a single component, which does not have one): on which side the ground is. A route
+  and a riser already say it.
+- **Restitution perpendicular to the wall** and **Restitution along the wall**: the share of the velocity with which the grain comes back from
+  an impact. The starting values are those of the calculation reference. Where the sand hits more than once, as in a bend, the erosion depends
+  a lot on them. If you have the values measured for your sand and your wall, use them. Do not adjust them to make the calculation give the value
+  of an erosion test: such an adjustment only holds for that test.
+- **Diameter of the averaging disc**: the erosion at a point is the average over a disc around it, of 10 % of the pipe diameter or more. Over a
+  smaller place, it would depend on a few impacts.
+- **Mesh study**: how much each coarser mesh differs from the previous one, in the sizes and in the first cell.
+
+![Figure 58 — The Erosion tab with the calculation of the example done](../capturas/en/janela_cfd_erosao.png)
+
+**Compute the erosion** needs the flow (**Simulate** tab) and runs in the background, with the progress on the tab and in the status bar.
+
+- **Stop** keeps the rounds that have finished, and **Continue** releases more particles on top of them. **Start over** asks first and deletes
+  what is there.
+- Changing the averaging disc or the material of the base does not call for another simulation: the impacts are kept, and computing again takes
+  seconds. Changing the sand, the restitutions, the mesh or the flow does.
+- **Erosion of this analysis** says where it stands: not computed; the peak settled; the rounds ended or it was stopped before it settled;
+  computed with other inputs (compute it again).
+- **Points of highest erosion**: up to five, from the largest to the smallest, at least half a diameter apart. For each one, the table gives the
+  loss per tonne and per year, the statistical error, the ratio to the empirical model of the base analysis (only at the points on the target),
+  the place, how many impacts fell on the disc, and their average angle and velocity, weighted by what each one removed.
+- **Run the mesh study** repeats the whole calculation, from the mesh to the erosion, on two coarser meshes, in folders beside the one of this
+  analysis. The table puts the three peaks side by side. When they go towards a single value, the program calculates the uncertainty of the mesh;
+  when they do not, it gives the difference between the largest and the smallest. If that difference is within the statistical error, more cells would
+  not change the peak, and no warning comes out: for a surer number, ask for more particles. What has finished is not done again: after a stop, the study goes
+  on from where it was.
+- **Save report…** saves a PDF or an HTML page, in a single file: the result, the warnings, the drawings, the charts, what the calculation does
+  not include and all the inputs, from the analyses below to the sand.
+
+**The result** is also on the other tabs:
+
+- **Model**: **Erosion: wall map in 3D** (Figure 59), with the colour of the loss on each face and the points of highest erosion numbered, and
+  **Erosion: particle trajectories in 3D** (Figure 60), with the paths of 200 particles in the colour of their velocity.
+- **Charts**: **Erosion: along the pipe** (Figure 61), **Erosion: number of particles** (Figure 62) and **Erosion: mesh study** (Figure 63).
+  In the first one, the line of the empirical model shows only when it gives up to three times the highest CFD loss; above that, its value goes in the legend.
+- **Results** and **Properties**: the numbers of each point and of the two studies.
+
+![Figure 59 — The erosion map of the example](../capturas/en/cfd_mapa_erosao.png)
+
+![Figure 60 — The particle trajectories of the example](../capturas/en/cfd_caminhos.png)
+
+![Figure 61 — The erosion of the example along the pipe](../figuras/en/grafico_cfd_erosao_ao_longo.svg)
+
+![Figure 62 — The peak of the example against the number of particles](../figuras/en/grafico_cfd_erosao_particulas.svg)
+
+![Figure 63 — The peak of the example on the three meshes](../figuras/en/grafico_cfd_erosao_malha.svg)
+
+**What to check before using a result.** The program checks and warns: whether the flow converged, whether the peak settled, whether the mesh
+study was run and what it gave, whether the restitutions are those of the reference, whether more than half of the peak comes from grains that
+had already hit the target, whether the sand reaches the target along the bottom of the pipe, where it moves slowly and the calculation can give several
+times less than a test, whether it weighs more than 10 % of the fluid, and whether the peak fell outside the target, where the mesh is coarser. Two things are yours:
+
+- **Compare with a similar test, if there is one.** Even with both studies done, the models of the turbulence, of the rebound and of the
+  erosion have errors that no study shows. Against 8 measured tests on bends (technical manual, 26.10), this calculation gave from 0.27 to 4.13 times the measured value, with nothing adjusted: 4 within a factor of 2.
+- **Look at the CFD beside the empirical model**, and not in its place. Both are wrong by some amount: in the 17
+  comparisons with tests of the calculation reference (technical manual, Clause 20), the formulas of the base analysis give from 0.42 to
+  2.12 times the measured value. Where the CFD gives less, that alone is no reason to lower a margin.
+
+**In the example**, the peak settles in three rounds, with 600000 particles: 0.0179 mm/ton, with a statistical error of 5.0 %, or 0.00179 mm/year
+with the sand of the base. It is on the cone, 2 mm before its 0.05 m mouth, where 710 impacts fell in the disc, at 4.7° and 45 m/s on average, and the tab
+gives no warning. The three meshes give 0.0179, 0.0191 and 0.0218 mm/ton, from the finest to the coarsest: the uncertainty of the mesh is 3.3 %, and the
+difference between the two finest ones fits in the statistical error. The empirical model of the base gives 0.309 mm/ton, 17 times more. It takes three
+quarters of the sand, the grains that would meet the cone in a straight line, to hit it at 30° and 60 m/s; in this fluid, of 333 kg/m³, the
+grains turn with the flow and reach the wall almost along it and more slowly, or do not reach it at all. The tests that the program was compared with are
+of bends and of a probe, and none tells which of the two numbers is closer in a reducer: without a test, keep the larger one.
+
+The numbers change a little from one computer to another, within the statistical error.
 
 ## Annex A (informative) Warnings and errors
 
@@ -1187,8 +1296,15 @@ Table A.1 — The warnings and errors on screen, by key
 |---|---|
 | `aviso.agente_so_aco_usuario` | For {agente}, there is guidance on steel only: check that the user-defined material is a steel. |
 | `aviso.cfd.alem_da_curva` | The impact angle of the model ({alfa}°) is larger than the deflection of the bend: a particle that goes straight passes the bend and hits the pipe after it. The place of the impact was put at the end of the bend. |
+| `aviso.cfd.areia_carga` | The sand weighs {parte} % of the fluid. With this load the grains also hit one another, and the calculation does not include that: its peak tends to come out higher than the real one. |
+| `aviso.cfd.areia_dentro` | {n} particles ({parte} %) had not left the pipe at the end of the calculation. The impacts they would make are not in the erosion. |
+| `aviso.cfd.areia_escoamento` | The flow in which the particles travelled did not converge: the erosion is worth as much as it is. Continue the flow simulation and compute the erosion again. |
+| `aviso.cfd.areia_nao_assentou` | The erosion peak did not settle: with {n} particles, its statistical error is {erro} %, and the limit is {maximo} %; or half of the particles still give another peak. Continue the calculation. |
+| `aviso.cfd.areia_no_fundo` | {parte} % of the particles reach the target along the bottom of the pipe, at {v} m/s, with the fluid at {u} m/s. The rebound of the calculation, the same at every impact, does not lift them again, as the roughness of a real wall does: the erosion can come out several times lower than that of a test. Compare it with that of the empirical model. |
 | `aviso.cfd.atrito` | The friction factor computed in the inlet pipe ({calculado}) is {desvio} % away from the one of a long pipe ({tubo}), more than the {maximo} % accepted: the mesh near the wall is not suitable, or the calculation has not converged yet. |
 | `aviso.cfd.densidade` | The computed pressure difference would change the density of the fluid by {valor} %, more than the {maximo} % accepted: the simulation treats it as constant. |
+| `aviso.cfd.estudo_malha_nao_inteiro` | In the mesh study, the flow did not converge or the peak did not settle on mesh(es) {malhas}, counted from the finest: the comparison is worth less. |
+| `aviso.cfd.estudo_malha_parcial` | The mesh study is unfinished, with {n} of the three mesh(es). |
 | `aviso.cfd.extensao_jusante` | The line ends before the outlet of the cut: {valor} m of straight pipe were added after it. |
 | `aviso.cfd.extensao_montante` | The line starts after the inlet of the cut: {valor} m of straight pipe were added before it. |
 | `aviso.cfd.fora_perto` | {componente} (node {n}) was left out, {distancia} m before the inlet, closer than the entrance length of a turbulent flow ({l_h} m). The inlet gives the flow of a long straight pipe, without the disturbance of that component. With {traz} D upstream, it enters the cut. |
@@ -1204,6 +1320,7 @@ Table A.1 — The warnings and errors on screen, by key
 | `aviso.cfd.malha_grao_sem_teto` | The first cell ({h} µm) and the grain ({d} µm) are of the same order of magnitude: the ratio is {razao}. The result may then be unphysical. The cell would only leave this range with y⁺ above {acima}, beyond the end of the logarithmic region ({teto}), or below {abaixo}. Compare meshes with different heights. |
 | `aviso.cfd.malha_grao_sem_y` | The first cell ({h} µm) and the grain ({d} µm) are of the same order of magnitude: the ratio is {razao}. The result may then be unphysical. Compare meshes with different heights. |
 | `aviso.cfd.malha_lisa` | The mesh is that of a smooth bore with the inner diameter D: the carcass waves of the flexible pipe are not in it. |
+| `aviso.cfd.malha_nao_converge` | The mesh study does not show the peak going to a value: the difference between the meshes is {dispersao} %. Refine the mesh and repeat it, or take that difference as the uncertainty. |
 | `aviso.cfd.malha_re_alto` | The Reynolds number ({re}) is above {maximo}, the largest in the tests of the friction correlation: the y⁺ is an extrapolation. |
 | `aviso.cfd.malha_sem_log` | In this flow the logarithmic region ends at y⁺ = {teto}, before {minimo}, where it starts: no first cell suits the wall law. |
 | `aviso.cfd.malha_simetria` | The bends of the cut are not all in the same plane: the mesh is symmetric about the plane of the target bend and is rotated by up to {angulo}° relative to that of another one. |
@@ -1213,10 +1330,14 @@ Table A.1 — The warnings and errors on screen, by key
 | `aviso.cfd.montante_alongado` | The cut is {mais} m longer upstream: no component can be cut in the middle, and the recycling needs {reto} m of straight pipe at the inlet, with no component. |
 | `aviso.cfd.montante_curto` | The upstream length given ({valor} m) is below the minimum ({minimo} m): the flow or the sand may reach the target before they are settled. |
 | `aviso.cfd.nao_assentou` | The flow did not settle: over the last {janela} iterations, the pressure drop still varied by {pressao} % and the average shear stress on the target by {tensao} %. The numbers and the drawings are those of the last iteration, and the next one would give others. Continue the simulation. If the variation does not fall, the flow itself may oscillate, as in a tee with a short blind leg, and a steady simulation does not represent it. |
+| `aviso.cfd.pico_fora` | The point of highest erosion is off the target, {s} m from the inlet, where the mesh is coarser. Make an analysis with the target at that place. |
 | `aviso.cfd.raio_do_perfil` | The base calculation uses the design MBR ({mbr} m) for the whole line; the cut geometry follows the curve of the profile, with a radius of {r} m at the target. |
 | `aviso.cfd.re_baixo` | The Reynolds number of the pipe ({valor}) is below {minimo}: the flow is not fully turbulent, and the entrance length used for comparison does not apply. |
 | `aviso.cfd.refluxo` | The fluid comes back through the outlet: {parte} % of the flow rate. The outlet is too close to what disturbs the flow. Increase the downstream length or let the program lengthen it, on the Flow page. |
+| `aviso.cfd.restituicao` | The restitutions are {normal} perpendicular to the wall and {paralela} along it. The calculation reference recommends {de} to {ate} and {referencia}. |
 | `aviso.cfd.reto_entrada` | The riser is curved: {valor} m of straight pipe, tangent to it, were added at the inlet for the recycling. |
+| `aviso.cfd.ricochetes` | {parte} % of the erosion of the peak comes from particles that had already hit the target. There the restitutions weigh as much as the material, and the rebound of the calculation, the same at every impact, can gather the sand at one place and give several times what a test measures. Check how much the peak changes with them. |
+| `aviso.cfd.sem_estudo_malha` | The mesh study is missing. Without it, it is not known how much the erosion depends on the mesh, and the calculation reference calls it indispensable. |
 | `aviso.cfd.sem_mach` | It is not known whether the density of the fluid can be treated as constant, because the pressure is missing. Give it on the Flow page. |
 | `aviso.cfd.sem_malha` | This geometry has no mesh. {motivo} The cut and the lengths are still valid. |
 | `aviso.cfd.turbulento_re_baixo` | The Reynolds number drops to {re} and the model is the turbulent one: below {minimo} the turbulence is not developed yet, and neither it nor the laminar one describes the flow well. |
@@ -1225,6 +1346,7 @@ Table A.1 — The warnings and errors on screen, by key
 | `aviso.choke_exemplo` | Choke opening guidance is an example; adjust it to the choke vendor's recommendations. |
 | `aviso.choke_incerteza` | The choke gallery model is not more accurate than a factor of ±{fator!r} on the predicted erosion rate. |
 | `aviso.choke_vc_fora` | Throttling velocity {valor!r} m/s is above the guidance table ({maximo!r} m/s). |
+| `aviso.curva_correcao_grao` | The grain size correction divides the erosion of this bend by {reducao!r}, as if the sand followed the fluid. Here a grain travels {parada_d!r} diameters before it stops in the fluid, so it does hit the bend. In published tests with air and sand in this condition, the measured erosion was 13 to 65 times that of this formula: the number shown can be far below the real one. |
 | `aviso.diagnostico.nenhuma_explica_todos` | No single cause explains all the selected symptoms: there may be more than one failure. |
 | `aviso.diagnostico.vazoes_opostas` | Less and more flow than calculated are both selected: they are opposite symptoms. Check whether they are from the same opening and the same period. |
 | `aviso.ensaio.n_nao_positivo` | The fitted exponent is n = {n!r}: the loss does not grow with the velocity. Check the test data. |
@@ -1315,7 +1437,9 @@ Table A.1 — The warnings and errors on screen, by key
 | `erro.cfd.disco` | Could not read or write in {pasta}: {motivo} |
 | `erro.cfd.divergiu` | The flow diverged at iteration {iteracao}: the values grew without limit. Lower the relaxation of the pressure and of the velocity, on the Flow page, and start over. The text of the solver is in {log}. |
 | `erro.cfd.espaco` | The solver in {pasta} does not accept spaces in paths, and its etc/controlDict file lacks the switch that allows them: use folders without spaces in their names. |
+| `erro.cfd.estudo_sem_erosao` | On one of the meshes of the study the particles removed no wall, and there is no peak to compare. |
 | `erro.cfd.falta_dll` | The solver program {utilitario} did not open because a DLL is missing, almost always the MS-MPI one. See Tools → CFD environment… |
+| `erro.cfd.grao_grande` | The grain is too large for this pipe: its radius ({raio} µm) exceeds the distance between the wall and the core of the mesh ({altura} µm). The particle calculation assumes a small grain. |
 | `erro.cfd.indices_32` | The mesh has {n} million cells, and the installed solver, with 32-bit indices, cannot open it. |
 | `erro.cfd.inesperado` | The program failed in this job: {motivo} |
 | `erro.cfd.malha_aspecto` | The generated mesh has an aspect ratio of up to {valor}, above the limit of {maximo}. |
@@ -1339,13 +1463,17 @@ Table A.1 — The warnings and errors on screen, by key
 | `erro.cfd.memoria` | Not enough memory to place the points of a mesh of {n} million cells. |
 | `erro.cfd.nao_abre` | The solver program {utilitario} did not open: {motivo} |
 | `erro.cfd.nao_cabe` | The components of nodes {de} and {ate} do not fit in the run between them: {falta} m are missing. |
+| `erro.cfd.particulas_perdidas` | The solver did not release {n} particle(s): their starting point fell outside the mesh. The calculation is not valid. |
 | `erro.cfd.passo` | The solver program {utilitario} stopped with code {codigo}. The whole text is in {log}, and it ends like this: {final} |
 | `erro.cfd.pasta_alheia` | The folder {pasta} has files that are not from the program, and it does not write there. Change the case folder or move those files away. |
 | `erro.cfd.processos_demais` | {n} processes are too many for this mesh: it can be divided among up to {maximo}. |
 | `erro.cfd.raio_furo` | The bend radius of the centre line ({r} m) is not larger than half of the inner diameter (D = {d} m): no pipe has that shape. |
+| `erro.cfd.razoes_um` | The two ratios of the mesh study are 1, and the three meshes would be the same. Increase at least one. |
 | `erro.cfd.reducao_brusca` | The reducer with an angle of {alfa}° has no length: the cut geometry needs a cone, with an angle below 90°. |
 | `erro.cfd.riser_volta` | The riser profile folds back on itself at point {ponto}: no curve passes through it. |
 | `erro.cfd.sem_bash` | bash was not found, and the solver needs it on Linux. |
+| `erro.cfd.sem_erosao` | This analysis has no erosion computed with the current inputs. Compute it first. |
+| `erro.cfd.sem_escoamento` | This analysis has no flow computed with the current inputs. Simulate it first, on the Simulate page. |
 | `erro.cfd.sem_instalacao` | No OpenFOAM installation was found on this computer. Install it or point to its folder in Tools → CFD environment… |
 | `erro.cfd.sem_instalacao_em` | The folder {pasta} has no OpenFOAM installation that the program can use: the one from www.openfoam.com, in double precision. Point to another in Tools → CFD environment… |
 | `erro.cfd.sem_mpi` | The solver's mpirun program was not found, and without it the simulation only runs in 1 process. Install the solver's MPI or choose 1 process. |

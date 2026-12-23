@@ -11,9 +11,9 @@ Uso (da raiz do repositório):
     python scripts/manual_figuras.py mensagens --lingua pt   # o apêndice das mensagens no manual do usuário
     python scripts/manual_figuras.py figuras --lingua pt     # figuras/<lingua>/*.svg e capturas/<lingua>/*.png
 
-`figuras` gera também a malha do exemplo e simula o escoamento nela, com o solver instalado: sem ele, as capturas e os gráficos que
-saem dos dois não se refazem, e ficam os que estão no repositório (o script diz isso). A simulação leva uns vinte minutos; ela fica
-em PASTA_TMP, e a corrida da outra língua a aproveita.
+`figuras` gera também a malha do exemplo, simula o escoamento nela, lança a areia e faz o estudo de malha, com o solver instalado: sem ele, as
+capturas e os gráficos que saem disso não se refazem, e ficam os que estão no repositório (o script diz isso). A conta inteira leva uns
+quarenta minutos em quatro núcleos; ela fica em PASTA_TMP, e a corrida da outra língua a aproveita.
 
 `exemplo` e `mensagens` são determinísticos: a régua tests/unit/test_manuais.py confere que o arquivo do exemplo e
 o bloco das mensagens são o que este script gera (um texto de tela mudado sem refazer o apêndice cai na régua).
@@ -34,9 +34,12 @@ if str(RAIZ) not in sys.path:
     sys.path.insert(0, str(RAIZ))
 
 from core import analises as an  # noqa: E402
+from core.cfd.caso_areia import CasoAreia  # noqa: E402
 from core.cfd.caso_cfd import CasoCFD, Identidade  # noqa: E402
 from core.cfd.caso_disco import CONVERGIU  # noqa: E402
 from core.cfd.caso_escoamento import CasoEscoamento  # noqa: E402
+from core.cfd.erosao_disco import ASSENTOU  # noqa: E402
+from core.cfd.estudo_malha import MALHAS  # noqa: E402
 from core.dnv.caso import Caso  # noqa: E402
 from core.geometria.secao_flexivel import pilha_tipica  # noqa: E402
 from core.projeto import Projeto, texto  # noqa: E402
@@ -134,8 +137,9 @@ MATERIAL_EXEMPLO = {"material": "usuario", "mat_rho_t": 7750.0, "mat_ductilidade
 # O diagnóstico de choke: dois sintomas que várias causas explicam.
 ENTRADAS_DIAGNOSTICO = {"sintomas": ["vazao_fechado", "vazao_maior"]}
 # A preparação do CFD sobre a Rota 1, com tudo automático: o alvo é o ponto de maior perda, a redução do nó 6. A pressão é a que dá os
-# 100 kg/m³ do gás da base a 60 °C, com a massa molar 20 e Z = 0.9: ρ·Z·R·T/M = 124.6 bara.
-ENTRADAS_CFD = CasoCFD(escoamento=CasoEscoamento(p_bara=125.0)).para_dict()
+# 100 kg/m³ do gás da base a 60 °C, com a massa molar 20 e Z = 0.9: ρ·Z·R·T/M = 124.6 bara. Na redução a areia só raspa, e poucos grãos batem
+# no pico: com o quádruplo das partículas por rodada ele assenta dentro das quatro rodadas de início.
+ENTRADAS_CFD = CasoCFD(escoamento=CasoEscoamento(p_bara=125.0), areia=CasoAreia(particulas=200_000)).para_dict()
 
 
 def projeto_exemplo() -> Projeto:
@@ -241,7 +245,9 @@ GRAFICOS = {   # a análise → os gráficos dela na caixa Chart (gui/graficos/p
 }
 # os do escoamento do exemplo, que só existem depois de o solver o simular
 GRAFICOS_ESCOAMENTO = ("cfd_residuos", "cfd_monitores", "cfd_ao_longo")
+GRAFICOS_EROSAO = ("cfd_erosao_ao_longo", "cfd_erosao_particulas", "cfd_erosao_malha")
 DESENHOS_ESCOAMENTO = ("campo_velocidade", "campo_pressao", "campo_secao", "campo_tensao")
+DESENHOS_EROSAO = ("mapa_erosao", "caminhos")
 DESENHOS_ANALISE = {   # a análise → (o prefixo do arquivo, os desenhos da caixa ao lado do título)
     ID_ROTA: ("rota", ("isometrico", "vista3d")),
     ID_RISER: ("riser", ("perfil", "secao", "vista3d")),
@@ -258,8 +264,9 @@ DETALHES_JANELA = {
 }
 # a análise → as outras abas da janela dela que também se capturam (o índice da aba e o arquivo)
 ABAS_JANELA = {ID_GESTAO: ((1, "janela_gestao_risco.png"),),
-               ID_CFD: ((1, "janela_cfd_comprimentos.png"), (2, "janela_cfd_malha.png"), (4, "janela_cfd_escoamento.png"))}
-GERAR, SIMULAR = 3, 5           # as abas da janela de CFD com a malha no disco e com a simulação
+               ID_CFD: ((1, "janela_cfd_comprimentos.png"), (2, "janela_cfd_malha.png"), (4, "janela_cfd_escoamento.png"),
+                        (6, "janela_cfd_areia.png"))}
+GERAR, SIMULAR, EROSAO = 3, 5, 7        # as abas da janela de CFD com a malha no disco, com a simulação e com a erosão
 # as janelas de entrada da rota e do riser nas capturas [px]: a largura em que as colunas das tabelas cabem sem
 # rolagem; as outras no tamanho em que abrem
 TAMANHO_DIALOGO = {ID_ROTA: (1100, 880), ID_RISER: (1100, 1300)}
@@ -290,6 +297,7 @@ def gerar_figuras(lingua: str) -> list[Path]:
     from gui.desenhos.vista_modelo import VistaModelo
     from gui.graficos.tela import exportar as exportar_grafico
     from gui.main import MainWindow
+    from gui.vista3d.vista3d import dividir_opengl
     from idiomas import Tradutor
 
     figuras = PASTA_MANUAL / "figuras" / lingua
@@ -297,8 +305,11 @@ def gerar_figuras(lingua: str) -> list[Path]:
     figuras.mkdir(parents=True, exist_ok=True)
     capturas.mkdir(parents=True, exist_ok=True)
     gravados: list[Path] = []
+    dividir_opengl()
     app = QApplication.instance() or QApplication(sys.argv[:1])
-    # SVG com o texto como texto (editável) e sem a data da gravação (o arquivo só muda quando o desenho muda)
+    # o estilo da biblioteca, e não o de um matplotlibrc deste computador; SVG com o texto como texto (editável) e sem a data da
+    # gravação (o arquivo só muda quando o desenho muda)
+    matplotlib.rcdefaults()
     matplotlib.rcParams["svg.fonttype"] = "none"
     matplotlib.rcParams["svg.hashsalt"] = "erosion-rate-manual"
 
@@ -464,10 +475,10 @@ def gerar_figuras(lingua: str) -> list[Path]:
     dialogo.close()
     app.processEvents()
 
-    # 7) a malha do exemplo gerada pelo solver e o escoamento nela, as páginas Gerar e Simular com os dois prontos, os gráficos e os campos
-    # do escoamento e a janela do ambiente de CFD
+    # 7) a malha do exemplo gerada pelo solver, o escoamento nela, a areia nele e o estudo de malha; as páginas Gerar, Simular e Erosão com
+    # tudo pronto, os gráficos, os campos, o mapa e as trajetórias; e a janela do ambiente de CFD
     if not janela.instalacoes_cfd():
-        print("o solver não foi achado: as capturas e os gráficos da malha e do escoamento ficam como estão no repositório")
+        print("o solver não foi achado: as capturas e os gráficos da malha, do escoamento e da erosão ficam como estão no repositório")
         return gravados
 
     def esperar_trabalho(que: str) -> None:
@@ -490,17 +501,35 @@ def gerar_figuras(lingua: str) -> list[Path]:
     if escoamento().situacao != estado.ATUAL or escoamento().gravado.fim != CONVERGIU:
         raise SystemExit(f"o escoamento do exemplo não saiu: {janela.falhas_escoamento.get(ID_CFD)!r} {escoamento()}")
     print("o escoamento do exemplo:", escoamento().gravado)
+
+    def erosao():
+        return janela.dados_da_erosao(analise_cfd, janela.calculos[ID_CFD].resultado)
+
+    if erosao() is None or erosao().gravada.fim != ASSENTOU:
+        janela._perguntar_apagar_erosao = lambda *_o_que: True      # a de uma corrida anterior deste roteiro, com outras entradas
+        if not janela.calcular_erosao(ID_CFD):
+            raise SystemExit("a erosão do exemplo não começou")
+        esperar_trabalho("a erosão do exemplo")
+    if erosao() is None or erosao().gravada.fim != ASSENTOU:
+        raise SystemExit(f"a erosão do exemplo não saiu: {janela.falhas_erosao.get(ID_CFD)!r} {erosao()}")
+    if not erosao().estudo_atual or len(erosao().gravada.estudo.niveis) < MALHAS:
+        if not janela.estudar_malha(ID_CFD):
+            raise SystemExit("o estudo de malha do exemplo não começou")
+        esperar_trabalho("o estudo de malha do exemplo")
+    if not erosao().estudo_atual or len(erosao().gravada.estudo.niveis) < MALHAS:
+        raise SystemExit(f"o estudo de malha do exemplo não saiu: {janela.falhas_erosao.get(ID_CFD)!r}")
+    print("a erosão do exemplo:", erosao().gravada)
     janela.editar_analise()
     app.processEvents()
     dialogo = janela.dialogo_aberto
-    for aba, nome in ((GERAR, "janela_cfd_gerar.png"), (SIMULAR, "janela_cfd_simular.png")):
+    for aba, nome in ((GERAR, "janela_cfd_gerar.png"), (SIMULAR, "janela_cfd_simular.png"), (EROSAO, "janela_cfd_erosao.png")):
         dialogo.abas.setCurrentIndex(aba)
         QTest.qWait(ESPERA_3D_MS)      # a página refaz a altura das notas, que quebram linha, em mais de uma volta de eventos
         capturar(dialogo, nome)
     dialogo.close()
     app.processEvents()
-    graficar(ID_CFD, GRAFICOS_ESCOAMENTO)
-    desenhar(ID_CFD, "cfd", DESENHOS_ESCOAMENTO)
+    graficar(ID_CFD, (*GRAFICOS_ESCOAMENTO, *GRAFICOS_EROSAO))
+    desenhar(ID_CFD, "cfd", (*DESENHOS_ESCOAMENTO, *DESENHOS_EROSAO))
     janela.abrir_ambiente_cfd()
     app.processEvents()
     ambiente = janela.janela_ambiente

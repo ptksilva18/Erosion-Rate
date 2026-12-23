@@ -1,6 +1,6 @@
 # Erosion Rate — Technical manual
 
-Edition 7 — 2026-12-23
+Edition 8 — 2026-12-23
 
 ## Contents
 
@@ -31,6 +31,7 @@ Edition 7 — 2026-12-23
 - [23 CFD setup](#23-cfd-setup)
 - [24 CFD mesh](#24-cfd-mesh)
 - [25 CFD flow](#25-cfd-flow)
+- [26 Sand and impact erosion in the CFD](#26-sand-and-impact-erosion-in-the-cfd)
 - [Annex A (informative) Traceability matrix](#annex-a-informative-traceability-matrix)
 - [Bibliography](#bibliography)
 
@@ -41,17 +42,19 @@ piping components according to DNV-RP-O501. It is kept in the same repository as
 documentation commit that changes a calculation or a method. The user manual says what the screen shows; this one
 says how each number is calculated.
 
-This seventh edition cancels and replaces the sixth edition (2026-12-22). It is the English version of the eighth edition
+This eighth edition cancels and replaces the seventh edition (2026-12-23). It is the English version of the ninth edition
 of the Portuguese technical manual (2026-12-23), with the same organization (ISO/IEC Directives, Part 2;
 D-2026-12-20-1 and D-2026-12-20-2): the same clauses, the same figures, tables and formulas with the same numbers, and
 the screen names in English. The changes from the previous edition are:
 
-- the CFD flow (Clause 25): the fluid and the turbulence model (see 25.1), the boundary conditions (see 25.2), the numerics (see 25.3),
-  the convergence (see 25.4), the run (see 25.5) and the checks (see 25.6);
-- in the cut geometry of the CFD, the gap of 2 $D$ between the plane that the inlet copies and the first component (see 23.3 and 23.4);
-- in the CFD mesh, the height of the first cell comes from the widest diameter of the domain, and no longer from the narrowest one of the
-  target (see 24.1); and what the case folder keeps, now with the flow as well (see 24.7);
-- the functions and the tests of the flow in Annex A, and seven references in the Bibliography.
+- the sand and the impact erosion of the CFD (Clause 26): where the grains start (see 26.1), the motion (see 26.2), the fluid next to
+  the wall (see 26.3), the impact and the loss (see 26.4), the measurement over a disc (see 26.5), the studies of the number of grains and of the
+  mesh (see 26.6 and 26.7), the run (see 26.8), how much the inputs weigh (see 26.9), the validation against the tests of the standard (see
+  26.10) and what the calculation does not include (see 26.11);
+- in the bend formula, where the correction for the grain size discounts sand that does hit (see 12.4);
+- in the CFD mesh, the cells next to the mouths of a cone (see 24.3) and, with them, the rows with a reducer of Tables 5, 6 and 8;
+- in the CFD flow, the solution of the starting flow (see 25.3);
+- the functions and the tests of the impact erosion in Annex A, and fifteen references in the Bibliography.
 
 Erosion Rate is an independent project; it is not affiliated with, nor endorsed by, DNV or API.
 
@@ -107,12 +110,11 @@ redoes it by hand: the erosion response, the materials and the agents, the geome
 range of application, the component models (DNV-RP-O501, 4.5 to 4.12), the acceptable sand and the sand management, the
 minimum choke opening and the choke failure diagnosis, and the erosion parameters from tests; and the methods that do
 not come from the standard: the route, the flexible riser, the analysis chain, the case charts, the drawings, the 3D view,
-the CFD setup, its mesh and its flow. Clause 20 compares the program with the validation cases of the standard, and Clause 22 says what the
+the CFD setup, its mesh, its flow and its impact erosion. Clause 20 compares the program with the validation cases of the standard, and Clause 22 says what the
 program does not do.
 
-The manual does not describe the use of the screen (that is the user manual). Of the erosion by CFD (DNV-RP-O501, Appendix
-C), it describes what already exists, the choice of the point and the cut of the geometry (Clause 23), the mesh (Clause 24) and
-the flow (Clause 25); the sand and the erosion come with the next stages.
+The manual does not describe the use of the screen (that is the user manual). The erosion by CFD (DNV-RP-O501, Appendix C) is in four
+clauses: the choice of the point and the cut of the geometry (Clause 23), the mesh (Clause 24), the flow (Clause 25) and the sand (Clause 26).
 
 ## 2 Normative references
 
@@ -622,6 +624,11 @@ Reference: DNV-RP-O501, 4.7.
 4. The particle size correction:
    $$G = \begin{cases} \gamma/\gamma_c, & \gamma < \gamma_c\\ 1, & \gamma \ge \gamma_c\end{cases}
    \qquad \text{[Eq. 4.31]} \tag{12.12}$$
+   $G$ discounts the sand that follows the fluid and hits the bend less. In a light, slow gas $A$ is small, and Eq. (12.11) takes $\gamma_c$
+   to $0.1$ when $A$ falls below 25: $G$ divides the erosion by tens, although the grain crosses the pipe without the gas turning it. Five
+   published tests with air at 11, 15 and 19 m/s in a 76.2 mm elbow measured 13 to 65 times the erosion of this formula; the seven at 23 m/s or
+   more, in which $G = 1$, measured 0.8 to 2.1 times it [30]. The program follows the standard and warns when $G < 1$ and the grain, released
+   at $U_p$ in the fluid at rest, travels more than one diameter before it stops (`core/dnv/parada_grao.py`, with the drag of Eq. (26.3));
 5. The exposed area:
    $$A_t = \frac{\pi D^2}{4\sin\alpha} = \frac{A_{pipe}}{\sin\alpha} \qquad \text{[Eq. 4.32]} \tag{12.13}$$
 6. $F(\alpha)$ by the function of the material, with the $\alpha$ of step 1;
@@ -1296,10 +1303,10 @@ digits, with the exact product of $C_{unit}$, and not with the rounded one (see 
 - It does not consider combined corrosion, droplet erosion, cavitation nor flow-accelerated corrosion (the standard
   covers only pure erosion, DNV-RP-O501, 4.2).
 - It does not change the geometry with erosion: the life uses the initial geometry the whole time.
-- It does not calculate erosion in detail yet (CFD, DNV-RP-O501, Appendix C): the program chooses the point, cuts the
-  geometry (Clause 23), makes the mesh (Clause 24) and computes the flow (Clause 25); the sand and the erosion come in the next stages.
-- It does not simulate the gas and the liquid as two phases, nor the change of density of the gas: the flow is that of the mixture,
-  with constant density, and the program warns when it would change too much (see 25.1 and 25.6).
+- It does not simulate, in the CFD, the gas and the liquid as two phases, nor the change of density of the gas: the flow is that of the
+  mixture, with constant density, and the program warns when it would change too much (see 25.1 and 25.6). What the impact erosion leaves out is
+  in 26.11.
+- It does not simulate in the CFD a flow that changes with time (see 25.4).
 - It does not make the mesh of a cut with a probe, whose dimensions it does not have, nor that of the waves of the carcass of a
   flexible pipe (Clause 24).
 - It does not check the numbers of a user-defined material (Clause 7) against a measurement: it does not know the angle nor
@@ -1309,7 +1316,7 @@ digits, with the exact product of $C_{unit}$, and not with the rounded one (see 
 
 ## 23 CFD setup
 
-Reference: DNV-RP-O501, Appendix C; D-2026-12-22-3 and D-2026-12-22-4 (the second, to be confirmed by the owner).
+Reference: DNV-RP-O501, Appendix C; D-2026-12-22-3 and D-2026-12-22-4.
 
 The detailed erosion calculation, by computational fluid dynamics (CFD), comes in stages. This clause is that of the first one:
 from the calculated base analysis (a route, a riser or a component) to the piece of geometry to be simulated. It has no new
@@ -1543,6 +1550,11 @@ No cell measures more than $950\,h_1$ on the wall: the checker fails an aspect r
 (DNV-RP-O501, C.6). When the limit shortens the size asked for, there is a warning. Around the pipe the number of faces is a single one,
 and above the same limit the warning says to change the inputs.
 
+**Next to the two mouths of a cone** the wall has a sharp edge, and the fluid turns there over a distance of the order of its own distance from the wall
+(see 26.3). The cell that touches the edge measures the height $h_1$ of the first cell along the pipe, and the next ones grow from it by Eq. (24.5). The
+mesh study (see 26.7) thus refines the edge as well. The feet of a weld bead do not need this: with cells ten times shorter there, the peak of the
+erosion was the same (see 26.3).
+
 ### 24.4 Wall, corners and weld bead
 
 Code: `core/cfd/parede.py`, `cordao.py`, `malha_tubo.py`.
@@ -1606,8 +1618,8 @@ Table 5 — The largest ratio between two neighbouring cells along the pipe, wit
 | 5 D bend | 1.20 | where the size changes |
 | 1.5 D bend | 1.51 | at the start of the bend, on the inner side |
 | 0.8 D bend | 2.72 | at the start of the bend, on the inner side |
-| 30° reducer | 1.37 | at the corner of the cone |
-| 60° reducer | 1.81 | at the corner of the cone |
+| 30° reducer | 1.77 | at the corner of the cone |
+| 60° reducer | 1.97 | at the corner of the cone |
 | 3 mm bead at 60° | 1.67 | at the foot of the bead |
 | 90° tee, 1 D blind leg | 1.20 | where the size changes |
 | 45° tee, 1 D blind leg | 1.20 | where the size changes |
@@ -1625,7 +1637,7 @@ The folder of a case has the dictionaries of the solver, the mesh, what each uti
 version of the solver, the measured quality and the fingerprint of the mesh (SHA-256 of everything that decides the place of the points).
 It is the fingerprint that says whether the mesh on disk is that of the current inputs. The project keeps only the path of the folder,
 relative to the project file when the folder is under the same folder. The flow (Clause 25) stays in the same folder, with its record in the
-same file; a new mesh deletes it.
+same file, and the impact erosion (Clause 26), in a folder inside it; a new mesh deletes both.
 
 The new mesh is made in a folder next to it and only takes the place of the previous one after it is checked. The program only writes in a
 folder that is new, empty or its own, and does not delete one that has files from elsewhere. The solver is a separate process, without a
@@ -1633,13 +1645,13 @@ terminal, with an environment built by the program: no variable of another insta
 
 ## 25 CFD flow
 
-Reference: DNV-RP-O501, Appendix C, C.1 to C.7; D-2026-12-23-1 (to be confirmed by the owner).
+Reference: DNV-RP-O501, Appendix C, C.1 to C.7; D-2026-12-23-1.
 
 The flow is that of a single fluid, incompressible and steady, on the mesh of Clause 24, solved by the solver installed on the
 computer. The program writes the whole case, follows the solver while it runs, decides when the calculation has converged and checks the
 result. Code: `core/cfd/caso_escoamento.py` (the inputs), `escrita_escoamento.py` (the files) and `execucao/simular.py` (the run).
 
-The sand is not in it yet: this version does not compute erosion by CFD. The flow is what the next stage starts from.
+The sand is not in it: it runs afterwards, in the finished flow (Clause 26).
 
 ### 25.1 Fluid and turbulence model
 
@@ -1702,7 +1714,9 @@ Code: `core/cfd/numerica.py`.
   cells. On an inclined face, part of the gradient of the pressure comes from the previous iteration: in a blind tee of 330 048 cells, with
   faces up to 48.6° away from that position, the calculation without this relaxation diverged in 136 iterations. In the converged result,
   the previous pressure is the current one, and the relaxation does not change it.
-- **The start** is the potential flow on the same mesh.
+- **The start** is the potential flow on the same mesh. Its equation has the matrix of the pressure and is solved like it, by conjugate gradients
+  with one multigrid cycle. Without the multigrid, in a cut 84 $D$ long with 2.1 million cells, it did not converge in 1000 iterations, and the
+  calculation started from a wrong flow.
 - **In parallel**, each process takes a slice of the pipe with the same number of stations; the division is a calculation, not a search,
   and is the same on any computer (`core/cfd/decomposicao.py`).
 
@@ -1743,8 +1757,8 @@ Table 6 — Where the calculation stops with the initial criteria, and the diffe
 | the same bend, $y^+ = 50$ | 111360 | 700 | 0.00 % | 0.00 % |
 | 0.8 D bend | 74336 | does not stop | ±0.08 % | ±0.01 % |
 | two 1.5 D bends in a row | 107456 | 500 | −0.02 % | −0.01 % |
-| 30° reducer | 70560 | 350 | −0.01 % | +0.01 % |
-| 60° reducer | 64448 | does not stop | ±0.09 % | ±1.30 % |
+| 30° reducer | 106176 | 400 | −0.01 % | +0.01 % |
+| 60° reducer | 89984 | 350 | −0.01 % | +0.03 % |
 | 3 mm bead at 60° | 81280 | 450 | −0.03 % | 0.00 % |
 | 3 mm bead at 5° | 81664 | 450 | −0.02 % | +0.01 % |
 | 3 mm bead at 90° | 83200 | 500 | 0.00 % | 0.00 % |
@@ -1759,7 +1773,7 @@ Table 6 — Where the calculation stops with the initial criteria, and the diffe
 | two 90° tees in a row | 135424 | does not stop | ±1.24 % | ±0.02 % |
 | tee and bend, target at the tee | 107456 | 750 | +0.26 % | +0.01 % |
 | tee and bend, target at the bend | 106720 | 850 | +0.10 % | +0.01 % |
-| tee and reducer, target at the tee | 107008 | 700 | +0.03 % | +0.18 % |
+| tee and reducer, target at the tee | 149952 | 700 | +0.01 % | +0.03 % |
 | bead, tee and bead, target at the tee | 145824 | does not stop | ±0.23 % | ±0.02 % |
 | flexible pipe, smooth bore | 143936 | 400 | 0.00 % | 0.00 % |
 | riser, at the touchdown point | 156000 | 400 | 0.00 % | 0.00 % |
@@ -1770,12 +1784,12 @@ and size.
 
 The monitors decide. In the bend with $y^+ = 50$, all the residuals are already below $10^{-3}$ at iteration 350, with the pressure drop still
 moving by 3.3 %. With the monitors at 0.5 % instead of 0.1 %, the 0.8 D bend would stop at iteration 400, with the pressure drop 1.3 % below
-that of the end. And tightening the residuals improves nothing. At $5\cdot10^{-4}$, only the tee with the reducer stops at another iteration,
-750. At $10^{-4}$, the pipes, the bends, the reducers and the beads that stop still stop where they did, and five of the cuts with a tee never
+that of the end. And tightening the residuals improves nothing. At $5\cdot10^{-4}$, all those that stop still stop at the same iteration.
+At $10^{-4}$, the pipes, the bends, the reducers and the beads that stop still stop where they did, and five of the cuts with a tee never
 stop: their pressure residual stays between $1.5\cdot10^{-4}$ and $2.8\cdot10^{-3}$ however long the calculation goes on.
 
 Those that do not stop are of two kinds. The 0.8 D bend, the 20 mm bead and the tee between two beads still move a little, and an accepted
-variation of 0.2 % instead of 0.1 % would make them stop, between iterations 700 and 800. In the other four, not even the pressure residual
+variation of 0.2 % instead of 0.1 % would make them stop, between iterations 700 and 800. In the other three, not even the pressure residual
 falls to $10^{-3}$: the flow does not settle. In both cases the program goes on to the maximum number of iterations, says that the calculation
 did not converge, and warns how much the pressure and the shear stress still move.
 
@@ -1867,10 +1881,10 @@ Table 8 — The flow with the copied plane further and further from the componen
 | 0.8 D bend | 1 D | −5.01 % | −1.13 % | 0.58 % |
 | 0.8 D bend | 2 D | −6.24 % | −0.12 % | 0.03 % |
 | 0.8 D bend | 3 D | −6.24 % | reference | 0.00 % |
-| 30° reducer | 0 D | −21.44 % | +7.67 % | 27.81 % |
+| 30° reducer | 0 D | −23.57 % | +6.27 % | 16.60 % |
 | 30° reducer | 1 D | −6.28 % | 0.00 % | 0.02 % |
 | 30° reducer | 2 D | −6.26 % | 0.00 % | 0.00 % |
-| 30° reducer | 3 D | −6.25 % | reference | 0.00 % |
+| 30° reducer | 3 D | −6.26 % | reference | 0.00 % |
 | 3 mm bead at 60° | 0 D | −24.49 % | +4.01 % | 19.61 % |
 | 3 mm bead at 60° | 1 D | −6.27 % | +0.01 % | 0.00 % |
 | 3 mm bead at 60° | 2 D | −6.27 % | +0.02 % | 0.00 % |
@@ -1896,6 +1910,308 @@ Above 4.5 %, the same limit as that of the $Ma$, there is a warning.
 
 **The averages along the pipe**, in the chart, weigh each face by its size around the pipe. By area, in a bend the outer side, with longer
 faces, would count more, and the average would show at each end a jump that the flow does not have.
+
+## 26 Sand and impact erosion in the CFD
+
+Reference: DNV-RP-O501, Appendix C, C.2, C.3, C.4, C.6, C.8, C.9 and C.10; D-2026-12-23-2 (to be confirmed by the owner).
+
+In the flow of Clause 25, held still, the solver carries a sample of sand grains, one by one, from the inlet to the outlet, and records each
+impact on the wall. The program writes where each grain starts from, reads the impacts, calculates with Eq. 3.1 of the standard what each one
+removes and measures the loss on the wall. The sand does not change the flow, and one grain does not see another: the standard admits this for the
+concentrations of oil and gas production (DNV-RP-O501, C.2). No coefficient is adjusted to a test.
+
+### 26.1 Where the grains start from
+
+Code: `core/cfd/injecao_areia.py`.
+
+The sand enters with the fluid, at the same concentration over the whole section. The chance of a grain starting from a face of the inlet is the share
+of the flow rate that crosses it; within the face, the place is uniform over the area; and the starting velocity is that of the fluid there. The upstream length
+(see 23.3) gives the grain the way to reach its own velocity.
+
+The diameters follow the normal distribution around the $d_{50}$ (DNV-RP-O501, C.8), with the standard deviation $\sigma$ of the inputs:
+
+$$d = d_{50} + \sigma\,\Phi^{-1}(u),\qquad 0 < u < 1, \tag{26.1}$$
+
+with $\Phi$ the cumulative normal. The normal goes from minus to plus infinity, and a grain does not: $u$ stays between $\Phi(-6)$ and $\Phi(6)$, which leaves
+out two grains in a billion. They all carry the same **mass** of sand, and not the same number of grains: half of the mass is on each side of the $d_{50}$, which is
+what it means in a sieve analysis. The program releases at least 50 000 (DNV-RP-O501, C.8).
+
+The four numbers of each grain (the face, two for the place on it, the diameter) are not drawn at random. They are those of the Halton sequence [17] in
+bases 2, 3, 5 and 7, which covers the inlet evenly, without the clumps and gaps of chance. Any beginning of it is already well spread: this is why
+a new round goes on with the sequence from where the previous one stopped, and why the first half of the grains serves to study their number (see 26.6).
+
+### 26.2 Motion
+
+Code: `core/cfd/escrita_areia.py`, `gravidade.py`; the solver does the calculation.
+
+Each grain is a sphere of mass $m_p$ and density $\rho_p$, with the velocity $\mathbf u_p$, in the fluid of velocity $\mathbf u$ [18]:
+
+$$\begin{aligned}
+m_p\frac{d\mathbf u_p}{dt} &= \frac{\pi d^2}{8}\,\rho_m C_D\,\lvert\mathbf u-\mathbf u_p\rvert(\mathbf u-\mathbf u_p)
++ m_p\Big(1-\frac{\rho_m}{\rho_p}\Big)\mathbf g \\
+&\quad + m_p\frac{\rho_m}{\rho_p}\frac{D\mathbf u}{Dt}
++ C_{vm}\,m_p\frac{\rho_m}{\rho_p}\Big(\frac{D\mathbf u}{Dt}-\frac{d\mathbf u_p}{dt}\Big),
+\end{aligned} \tag{26.2}$$
+
+the drag, the weight with the buoyancy, the pressure gradient of the flow and the virtual mass, with $C_{vm} = 1/2$, that of a sphere. The drag coefficient is
+that of the solver, with the Reynolds number of the grain, $Re_p = \rho_m\,\lvert\mathbf u-\mathbf u_p\rvert\,d/\mu_m$ [19, 20]:
+
+$$C_D = \frac{24}{Re_p}\Big(1+\frac{Re_p^{2/3}}{6}\Big)\ \ (Re_p \le 1000),\qquad C_D = 0.424\ \ (Re_p > 1000). \tag{26.3}$$
+
+- **Gravity** is the standard one, 9.80665 m/s². A route and a riser have $z$ upwards; a single component has no position, and the inputs give it.
+- **Turbulence** deflects the grains [21]. The mean velocity of the fluid gains a random part, in any direction and with the size of standard deviation
+  $\sqrt{2k/3}$, which lasts for the time $k/\varepsilon$ of the eddy or the time the grain takes to cross it, whichever is shorter. Where the step of the
+  grain is longer than this time, the solver does not draw it.
+- **The step** carries the grain, at most, through the fraction given in the inputs of the size of the cell it is in; and it stops at each cell face it crosses.
+- **The shape of the grain** enters here only through the drag of the sphere.
+- **The acceleration of the fluid**, $D\mathbf u/Dt$, is that of the solver, except next to a sharp edge of the wall, where it is that of the program (see 26.3).
+
+### 26.3 Fluid next to the wall
+
+Code: `core/cfd/fluido_do_grao.py`.
+
+The solver makes the **centre** of the grain hit the wall. The centre of a real grain stops half a diameter away from it, $r = d_{50}/2$, where the
+fluid already moves fast; that of the solver, touching the wall, meets a fluid at rest. In a horizontal pipe, the grain that its weight takes to the bottom
+almost stops there and hits thousands of times without leaving the place. In the test E-1 of the standard, with a cut of 84 $D$, 1 of 40 grains
+left in 1.8 transit times; with the calculation of this subclause, all of them leave in 2.5. Zhang, McLaury and Shirazi [22] found both sides of this in a
+commercial CFD program: without the impact at one radius from the wall and without the velocity profile next to it, impacts appear that do not exist.
+
+Here the mesh stays as it is, and with it the place of each impact. What changes is the field in which the grain moves: at the height $y$ above the wall, it
+meets that of the flow at the height
+
+$$\eta(y) = y + r\Big(1-\frac{y}{Y}\Big), \tag{26.4}$$
+
+with $Y$ the height of the centre of the last ring of the section (the layers and the transition, see 24.2): the whole radius at the wall, and nothing in the
+core, where the velocity changes little over the distance of a radius. At the end of a blind leg, the same calculation holds along the pipe. Between the
+centres of two cells, the velocity follows the logarithm of the height, and $k$ and $\omega$ the logarithm of both; in a laminar flow and in the viscous
+sublayer, everything is linear.
+
+Below the centre of the first cell, at the height $y_c$, the wall law from which the solver took the stress there holds. With $\nu_w$ the turbulent
+viscosity that it put on the face, which carries the roughness (see 25.2),
+
+$$\frac{U(y)}{U(y_c)} = \min\Big[\Big(1+\frac{\nu_w}{\nu}\Big)\frac{y}{y_c},\ 1+\frac{\ln(y/y_c)}{\Lambda}\Big],\qquad
+\Lambda = \frac{\kappa\,y_c^+}{1+\nu_w/\nu},\qquad y_c^+ = \frac{C_\mu^{1/4}\sqrt{k}\,y_c}{\nu}: \tag{26.5}$$
+
+the viscous sublayer with the stress of the face, and the logarithmic region. The part of the velocity perpendicular to the wall falls with $y$. The radius is that of the
+$d_{50}$ for all the grains, which stay close to it (see 26.1). A grain with a radius larger than $Y$ is not calculated, and the program says so.
+
+**At a sharp edge**, the mouth of a cone, the foot of a bead or the corner of the mouth of a tee, the fluid next to the wall turns over a distance of the
+order of the height $\eta$ at which the centre of the grain is, much shorter than a cell. Two calculations of the solver go wrong there, and the
+program makes its own (`core/cfd/quinas.py`, `aceleracao.py`):
+
+- at the point of the mesh that is on the edge, the solver gives the mean of the velocities on the two sides, which points into one of the walls. The
+  faces that touch the edge take here the velocity that enters neither of them;
+- the acceleration of the fluid, $D\mathbf u/Dt$, which gives the forces of the pressure gradient and of the virtual mass in Eq. (26.2), spreads over
+  whole cells, and the grain that passes close to the wall is thrown against it before the edge. In a gas these forces hardly count. In a liquid they do:
+  in the reducer of the example, with liquid and gas mixed, the peak went from 0.0438 to 0.0359 mm/ton from the coarsest mesh to the finest, and the worn
+  band was one cell wide.
+
+The program calculates the acceleration with the rule of the solver and multiplies, in the two layers of cells on each side of the edge, the part
+perpendicular to the wall that the edge gives it by $\sqrt{(4\ln 2/\pi)\,\eta/L}$, at most 1. The number comes from the inviscid flow that follows a wall that turns
+through a small angle: at the distance $x$ from the edge, the grain gains against the wall the velocity $V\,(2/\pi)\arctan(\eta/\lvert x\rvert)$, and the wear, which goes with its square,
+adds up to $(4\ln 2/\pi)\,\eta V^2$ along the wall. The calculation by cells adds up to $LV^2$, with $L$ close to the length of one cell, and the factor makes the two equal. The
+acceleration that comes from the curvature of the wall itself does not change. In a pipe, a bend, a flexible pipe or a riser there is no edge, and the
+calculation is that of the solver.
+
+With this and with the mesh refined next to the mouths (see 24.3), the peak of the example is 0.0218, 0.0191 and 0.0179 mm/ton in the same three meshes. The fluid also
+moves faster next to a perfect edge, and each refinement shows a little more of it: with cells three times shorter along the pipe only there, the two coarser
+ones go up to 0.0264 and 0.0231, with a statistical error of 7 and 8 %. A real part has a radius at the edge, which the analysis does not give.
+
+In a weld bead, the peak does not depend on this. In gas, on a 3 mm bead at 60°, it is at the upstream foot, where the grain hits at 45°: 0.0834 mm/ton with
+the 12 equal cells of 24.4, and the same with cells ten times shorter at the foot. In water, with grains of
+250 µm at 5 m/s, it gives 0.000122 and 0.000127, with a statistical error of 4 % in each one.
+
+### 26.4 Impact and loss
+
+Code: `core/cfd/impactos.py`, `erosao_impacto.py`.
+
+The grain hits when its centre reaches the wall (see 26.3). With $U_n$ and $U_t$ the parts of the velocity against the wall
+and along it, it comes back with
+
+$$U_n' = -e_\perp U_n,\qquad U_t' = e_\parallel U_t. \tag{26.6}$$
+
+The starting values, $e_\perp = 0.85$ and $e_\parallel = 1$, are those the standard recommends (DNV-RP-O501, C.8: the perpendicular one from 0.8 to 0.9). They are
+inputs, because they weigh a lot in the result (see 26.9).
+
+The impact of the grain $p$, with the velocity $U$ and the angle $\alpha = \arcsin(U_n/U)$ from before it, removes the volume of wall
+
+$$w = \frac{K\,U^n F(\alpha)}{\rho_t\,N}, \tag{26.7}$$
+
+per kilogram of sand released, with $N$ the grains released: it is Eq. 3.1 of the standard, as it recommends for CFD (DNV-RP-O501, C.9), with the $K$, the $n$, the $\rho_t$ and the
+$F(\alpha)$ of the base analysis (see 6.1 and 6.2). The geometry factor of the base does not enter: the geometry is in the calculation. Another material does not
+call for another simulation, because the impacts are the same.
+
+### 26.5 Measure over a disc
+
+Code: `core/cfd/disco_erosao.py`, `pontos_erosao.py`.
+
+The erosion on a face is that of the impacts that fall on it. With smaller faces it is that of fewer impacts, and the largest value on the wall keeps growing with the
+refinement, by chance. The standard asks to look at a hot spot over an extent of at least 10 % of the size that governs the geometry (DNV-RP-O501, C.10). Here, the erosion at a
+point $x$ of the wall is the average over the disc of radius $r$ around it, with a diameter of $0.1\,D$ at the start:
+
+$$\bar E(x) = \frac{1}{A(x)}\sum_{\lvert x_i-x\rvert\le r} w_i,\qquad A(x) = \int_{\lvert y-x\rvert\le r} dA(y), \tag{26.8}$$
+
+with $x_i$ the exact place of each impact and $A$ the area of the wall within the disc, which on a curved wall or near a corner is not $\pi r^2$. The
+calculation does not depend on how the faces cut the wall.
+
+The **statistical error** comes from each grain, with all its impacts on the disc: with $X_p$ the sum of the $w_i/A$ of the grain $p$, the standard deviation of the
+sum of $N$ independent grains is
+
+$$s = \sqrt{\sum_p X_p^2 - \frac{1}{N}\Big(\sum_p X_p\Big)^2}. \tag{26.9}$$
+
+The Halton sequence spreads the grains better than chance, and the true error stays below this one. In the test E-1, the dispersion between 20 consecutive
+and equal blocks of a round of 50 000 grains was 0.75 of the calculated error, and at none of the 60 places looked at did it exceed it.
+
+A **hot spot** is a face whose erosion over the disc is the largest within half a diameter of it. The five largest are kept, and only those with at least
+a tenth of the first. For each one, the program gives what the standard says to ask (DNV-RP-O501, C.10): whether it comes from isolated impacts (the share of the erosion that a
+single grain removed), whether it is direct impact or scouring sand (the average angle and velocity, weighted by $w$) and how much comes from grains that had not
+yet hit the target.
+
+The ratio to the empirical model uses the $E_{L,m}$ of the base analysis, with its geometry factor, and is only given at the points on the target.
+
+### 26.6 Number of grains
+
+Code: `core/cfd/estudo_particulas.py`, `execucao/simular_areia.py`.
+
+The peak with the first $N/32$, $N/16$, …, $N/2$ and $N$ particles is the study that the standard asks for (DNV-RP-O501, C.8), and it does not cost another simulation. The
+peak has **settled** when its statistical error does not exceed the limit of the inputs, 5 % at the start, and the peak with half of the grains differs from that of all of
+them by up to twice this. While it does not settle, the program releases another round, up to the maximum of the inputs.
+
+A round ends when at most 0.1 % of the grains are still inside the domain, or at 30 transit times; if more remain, a warning says how many. Each
+round starts in 20 equal batches along one transit time, so that the parallel processes work evenly: in a still flow, the moment at which a grain starts
+changes nothing in it.
+
+### 26.7 Mesh study
+
+Code: `core/cfd/estudo_malha.py`, `execucao/estudar_malha.py`.
+
+The standard says that it is indispensable, with different heights of the first cell (DNV-RP-O501, C.3): there are cases in which the erosion depends a lot on the
+mesh near the wall, above all when the first cell and the grain are of the same order (DNV-RP-O501, C.6). The program repeats the whole calculation on two meshes
+coarser than that of the analysis. In each one, the cell sizes and the height of the first are those of the previous one times the ratios of the inputs,
+1.5 and 1.5 at the start, and the growth of the layers goes from $g$ to $g^{1.5}$: the three are the same mesh with another spacing.
+
+With $\varphi_1$, $\varphi_2$ and $\varphi_3$ the peaks from the finest to the coarsest, $N_i$ the cells, $r_{21} = (N_1/N_2)^{1/3}$ and $r_{32} = (N_2/N_3)^{1/3}$, the calculation is that of Roache [23], in
+the form of Celik and others [24]:
+
+$$\begin{aligned}
+q &= \frac{1}{\ln r_{21}}\left\lvert \ln\frac{\varphi_3-\varphi_2}{\varphi_2-\varphi_1} + \ln\frac{r_{21}^q-1}{r_{32}^q-1}\right\rvert, \\
+\varphi_{ext} &= \frac{r_{21}^q\varphi_1-\varphi_2}{r_{21}^q-1},\qquad
+I = \frac{5}{4}\,\frac{1}{r_{21}^q-1}\left\lvert\frac{\varphi_2-\varphi_1}{\varphi_1}\right\rvert,
+\end{aligned} \tag{26.10}$$
+
+the apparent order, the value the peak goes towards and the uncertainty of the mesh of the analysis. It only holds when the three go the same way and by less
+each time, $0 < (\varphi_2-\varphi_1)/(\varphi_3-\varphi_2) < 1$. In the other cases, and when the first cell changes in another way than the sizes, the program gives the
+dispersion, the largest peak minus the smallest, over that of the analysis. A difference between the two finest meshes smaller than twice the statistical error of
+the two together cannot be told from chance, and it says so. When none of the three can be told apart, no warning comes out: the peak needs more
+particles, not more cells.
+
+### 26.8 Run and record
+
+Code: `execucao/simular_areia.py`, `core/cfd/erosao_disco.py`, `trajetorias.py`.
+
+- **What stays on the disk**, in the `erosao` folder of the case: the impacts of each round, the map, the trajectories and the record with the numbers. Two
+  fingerprints (SHA-256) say whose it is: one of the impacts, with the flow, the sand, the restitutions, the dispersion, the step and the gravity; another of the
+  measure, with the material and the disc. When only the second changes, it is enough to measure again.
+- **The trajectories** are those of the first two hundred grains of the sequence, in a separate run. For the drawing, the points within $0.002\,D$ of the straight line between
+  the ones that stay are left out [25]. No calculation uses them.
+- **The erosion only holds with the flow in which the grains travelled**: simulating the flow again deletes it.
+
+### 26.9 How much the inputs weigh
+
+Table 9 changes one input at a time in test E-1 of the standard (Table 3). For the fifteen calculations to fit in the time, the cut has $8\,D$ of pipe before
+the bend, not the $72\,D$ that the grain asks for (see 23.3), and each row is one mesh only: the numbers hold against one another, not against the test.
+
+Table 9 — The peak of test E-1 with one input changed at a time
+
+| what changes | peak [mm/ton] | statistical error | difference | from first impacts |
+|---|---:|---:|---:|---:|
+| the initial inputs | 0.372 | 2.5 % | — | 26 % |
+| restitution along the wall 0.9 | 0.273 | 2.1 % | −27 % | 36 % |
+| restitution along the wall 0.8 | 0.218 | 2.4 % | −42 % | 46 % |
+| restitution along the wall 0.6 | 0.177 | 2.2 % | −53 % | 51 % |
+| perpendicular restitution 0.9 | 0.354 | 1.8 % | −5 % | 27 % |
+| perpendicular restitution 0.8 | 0.389 | 2.4 % | +5 % | 25 % |
+| perpendicular restitution 0.5 | 0.538 | 1.6 % | +45 % | 15 % |
+| first cell of 1.09·$d_{50}$ | 0.367 | 2.5 % | −1 % | 26 % |
+| first cell of 3.63·$d_{50}$ | 0.371 | 2.4 % | 0 % | 25 % |
+| first cell of 9.99·$d_{50}$ | 0.361 | 2.5 % | −3 % | 26 % |
+| averaging disc of 0.2 $D$ | 0.295 | 1.3 % | −21 % | 28 % |
+| averaging disc of 0.3 $D$ | 0.248 | 0.9 % | −33 % | 30 % |
+| without turbulent dispersion | 0.376 | 2.4 % | +1 % | 25 % |
+| every grain at the $d_{50}$ | 0.378 | 2.4 % | +2 % | 25 % |
+| step of 0.1 of a cell | 0.376 | 1.7 % | +1 % | 27 % |
+
+- **The restitution along the wall is the input that weighs the most.** Three quarters of the peak come from grains that had already hit the bend, and each
+  impact takes to them the velocity that the previous one left. The perpendicular restitution weighs little within the range of the standard, 0.8 to 0.9.
+- **The height of the first cell does not change the peak**, from a fifth of a grain to ten grains: the difference is within the statistical error. Without
+  the fluid at the centre of the grain (see 26.3), it went from 0.36 to 0.27 mm/ton on the same meshes.
+- **The averaging disc** is part of the definition of the result: a larger one adds to the peak the wall around it, which loses less.
+- The turbulence, the spread of the diameters and the step do not change the peak beyond the statistical error in this case. With a smaller grain or a
+  liquid, the turbulence can weigh more.
+
+### 26.10 Validation
+
+Each measured test went through the whole chain of the program: the mesh, the flow, 50 000 particles or more and the mesh study, with the initial
+inputs and without adjusting any. The position is that of the test: in E-1 the pipe comes down from a choke; in E-2 there are more than $30\,D$ of
+vertical pipe, with no direction given, and here the fluid goes up; the others of the standard give no position, and are horizontal. Beside those of the standard
+come two published sets, both with air in an elbow of radius $1.5\,D$: that of Solnordal and others [27], in aluminium, and that of Vieira and others [30], in 316 steel, with the
+tests of Kesana that they cite. Table 10 gives them all.
+
+Table 10 — The CFD against the measured tests, the peaks in mm/ton
+
+| test | measured | formula / test | CFD | CFD / test | coarser meshes | uncertainty | cell / $d_{50}$ |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| E-1 | 0.208 | 1.23 | 0.336 ± 2.6 % | 1.61 | 0.338 · 0.325 | (4 %) | 0.182 |
+| E-2 | 0.0804 | 2.12 | 0.332 ± 2.0 % | **4.13** | 0.304 · 0.290 | (12 %) | 3.90 |
+| Solnordal [27], 80 m/s, 184 µm | 5.25 | 2.92 | 18.1 ± 2.3 % | **3.46** | 16.8 · 16.8 | (8 %) | 2.55 |
+| Vieira [30], 15 m/s, 150 µm | 0.153 | 0.02 | 0.113 ± 2.5 % | 0.74 | 0.102 · 0.0901 | 28 % | 13.6 |
+| Vieira [30], 23 m/s, 150 µm | 0.386 | 1.22 | 0.404 ± 2.3 % | 1.05 | 0.367 · 0.329 | 27 % | 9.27 |
+| Vieira [30], 27 m/s, 150 µm | 0.719 | 0.99 | 0.657 ± 2.2 % | 0.91 | 0.592 · 0.553 | (16 %) | 8.02 |
+| Kesana [30], 29 m/s, 150 µm | 0.683 | 1.26 | 0.202 ± 0.6 % | **0.30** | 0.223 · 0.220 | (11 %) | 7.52 |
+| Kesana [30], 34 m/s, 150 µm | 1.76 | 0.74 | 0.477 ± 0.6 % | **0.27** | 0.522 · 0.466 | (12 %) | 6.52 |
+
+"Formula" is that of the base analysis, "CFD" is the peak on the finest mesh, with its statistical error, and "cell" is the height of the first one. The ratios are to the measured value, and those in bold are outside factor 2. The uncertainty is that
+of the mesh; when the three meshes do not go to one value, their spread stands in its place, in brackets (see 26.7).
+
+- **4 of the 8 tests come within the factor 2, and the CFD goes from 0.27 to 4.13 times the measured value; the formulas of the standard, on the same tests, go from 50 times less than the measured value to 2.92 times it, with 5 within it.** The criterion is the factor 2, which the standard admits as achievable in an erosion CFD (C.10).
+- **The tests above it are E-2 and that of Solnordal, and the most likely cause is the rebound.** Nearly all of the peak comes from grains that had already hit the
+  bend (82 % in one, 69 % in the other): with the same rebound at every impact, the outer wall gathers them in a narrow band. A straight-line calculation, with no
+  fluid and the same inputs, gives 5.1 times the measured value in E-2. In the other test, the authors found the same with their CFD: 4.0 times the measured value
+  with the smooth wall, and 1.07 with a roughness chosen against the test itself [27].
+- **In a long horizontal pipe, the same rebound errs downwards.** In the tests of Kesana, the calculation has more than $150\,D$ of pipe before the elbow, and more than
+  99 % of the sand arrives along its bottom, at about one third of the velocity of the air: the CFD gives 0.30 and 0.27 times the measured value, and the program warns (see
+  26.11). The erosion equation also counts: with it in the CFD of Vieira and others, the tests at 29 and 34 m/s give 0.62 and 0.37 times [30].
+- **The starting velocity counts in a short pipe.** In the test of Solnordal the sand comes from a 0.2 m pipe, where the air moves at 21 m/s, and has $25.8\,D$ to
+  accelerate before the elbow, little for a grain of 184 µm. The program releases the grains with the velocity of the fluid, and they hit at 77 m/s; in a separate
+  calculation, released at 21 m/s, they hit at 66 m/s, and the peak falls from 3.46 to 2.36 times the measured value.
+- **With a light, slow gas, the CFD does not have the grain-size discount** of the bend formula (see 12.4): in the test at 15 m/s with 150 µm, the formula gives
+  50 times less than the measured value, and the CFD, 0.74 times it.
+- **A match here does not prove each part of the calculation.** Vieira and others put the erosion equation of the standard in their CFD, and it gave on average 36 % of
+  the measured value with their sand and steel [30]. The smooth rebound errs to the other side, and one error can hide the other.
+- **The sand weighs on the fluid** in E-2: 0.21 kg per kg of air. The impacts between the grains, which the calculation does not have,
+  lower the peak (see 26.11).
+
+No input changed because of these tests. A rebound that changes with the angle and varies from one impact to the next, with values measured outside an
+erosion test, is the missing step.
+
+### 26.11 What the calculation does not include
+
+- The wall does not change shape as it wears. A large loss changes the flow and the impacts, and the rate no longer holds.
+- The grains do not break or become rounder on the way.
+- The radius of the grain counts in the fluid that it meets (see 26.3), and not in the place of the impact: a large grain hits a little before where the
+  calculation makes it hit.
+- The rebound is the same at any angle and velocity, and has no randomness. The tests with sand on metal show a restitution that falls with the angle and varies
+  from one impact to another [26], and the roughness of the wall tilts the face that each grain meets [28]. In an elbow with air, the smooth wall misses the
+  maximum loss by far and gathers the sand in a V that the test does not show; with the rough wall, the calculation comes close [27]. What this weighs here is in 26.10.
+- **The sand that the weight takes to the bottom of a horizontal pipe stays there.** On the smooth wall each hop is lower than the one before, and the grain
+  goes on close to the wall, with the velocity of the fluid there. A rough wall sends grains back to the middle of the pipe, and the rougher it is, the more
+  they spread over the section [31]. The next component then wears less in the calculation than in a test (see 26.10). The program counts the grains
+  that hit the bottom quarter of the section, in the $5\,D$ before the target, minus those that hit the top one, and warns when they exceed half of
+  those released (`core/cfd/areia_no_fundo.py`).
+- The grains do not hit one another and do not change the flow. In an elbow, this does not change the peak with 0.013 kg of sand per kg of fluid, and the peak falls about
+  23 % with 0.25 [29]. The program warns when the sand exceeds 0.1 kg per kg of fluid.
+- A single fluid: with gas and liquid separated in the pipe, the sand takes another path. The lift that the fluid makes on a grain passing close to the wall and its
+  rotation are also left out.
 
 ## Annex A (informative) Traceability matrix
 
@@ -2034,6 +2350,8 @@ Table A.3 — The methods that do not come from the standard: the function and t
 | user-defined material | `core.dnv.material_alvo.do_caso` | `tests/unit/test_material_usuario.py::test_a_conta_refeita_a_mao_com_um_material_que_a_biblioteca_nao_tem` |
 | user-defined material with the test | `core.analises.ensaio_do_material` | `tests/unit/test_material_usuario.py::test_as_analises_de_baixo_usam_o_material_do_ensaio` |
 | bend against the 2007 edition | `core.dnv.executor.calcular` | `tests/unit/test_edicao_2007.py::test_na_curva_so_a_f_alfa_mudou` |
+| sand that does not follow the fluid in the bend | `core.dnv.componentes.curva.avisos_da_correcao` | `tests/unit/test_parada_grao.py::test_o_aviso_onde_a_formula_desconta_uma_areia_que_bate` |
+| stopping distance of the grain | `core.dnv.parada_grao.distancia` | `tests/unit/test_parada_grao.py::test_a_distancia_e_a_da_integral` |
 | basis of the equations without K | `core.dnv.base_empirica.avisos` | `tests/unit/test_base_empirica.py::test_um_material_que_nao_e_aco_nao_muda_o_numero_e_o_aviso_o_diz` |
 | order of the hot spots | `core.cfd.alvo.registrar` | `tests/unit/test_cfd_dominio.py::test_o_registro_da_rota_tem_todos_os_componentes_em_ordem` |
 | expected place of the impact | `core.cfd.alvo.registrar` | `tests/unit/test_cfd_dominio.py::test_o_lugar_do_impacto_na_curva_e_no_te` |
@@ -2077,6 +2395,29 @@ Table A.3 — The methods that do not come from the standard: the function and t
 | best number of processes | `execucao.medir_processos.melhor` | `tests/unit/test_execucao_medir.py::test_o_melhor` |
 | laminar flow against 64/Re | `execucao.simular.simular` | `tests/unit/test_escoamento_de_verdade.py::test_o_laminar_tem_o_atrito_exato` |
 | the same flow in parallel | `execucao.simular.simular` | `tests/unit/test_escoamento_de_verdade.py::test_em_paralelo_da_o_mesmo` |
+| where each particle starts | `core.cfd.injecao_areia.partir` | `tests/unit/test_cfd_areia.py::test_a_areia_entra_como_o_fluido` |
+| Halton sequence | `core.cfd.injecao_areia.sequencia` | `tests/unit/test_cfd_areia.py::test_a_sequencia` |
+| diameters of the normal distribution | `core.cfd.injecao_areia.diametros` | `tests/unit/test_cfd_areia.py::test_os_diametros_da_normal` |
+| gravity in each position | `core.cfd.gravidade.vetor` | `tests/unit/test_cfd_areia.py::test_a_gravidade_em_cada_posicao` |
+| particle cloud of the solver | `core.cfd.escrita_areia.nuvem` | `tests/unit/test_cfd_areia.py::test_a_nuvem` |
+| fluid that the centre of the grain meets | `core.cfd.fluido_do_grao.ver` | `tests/unit/test_cfd_fluido_do_grao.py::test_o_centro_do_grao_ve_a_lei_logaritmica_na_altura_dele` |
+| rebound at the wall | `core.cfd.escrita_areia.nuvem` | `tests/unit/test_areia_de_verdade.py::test_o_rebote` |
+| place of the first impact | `execucao.simular_areia.erodir` | `tests/unit/test_areia_de_verdade.py::test_o_primeiro_choque_e_onde_a_reta_encontra_a_curva` |
+| the same impacts in parallel | `core.cfd.impactos.ler_do_solver` | `tests/unit/test_areia_de_verdade.py::test_em_paralelo_sao_os_mesmos_choques` |
+| volume removed by one impact | `core.cfd.erosao_impacto.calcular` | `tests/unit/test_cfd_choques.py::test_um_choque_a_mao` |
+| material response in the CFD | `core.cfd.erosao_impacto.resposta` | `tests/unit/test_cfd_choques.py::test_a_resposta_e_a_da_analise_de_baixo` |
+| wall area inside the disc | `core.cfd.disco_erosao.areas` | `tests/unit/test_cfd_mapa_erosao.py::test_a_area_num_tubo` |
+| average erosion over the disc | `core.cfd.disco_erosao.medir` | `tests/unit/test_cfd_mapa_erosao.py::test_a_erosao_num_disco_nao_depende_das_faces` |
+| statistical error of the erosion | `core.cfd.disco_erosao.desvio` | `tests/unit/test_cfd_mapa_erosao.py::test_o_erro_estatistico_e_o_de_repetir_a_conta` |
+| points of highest erosion | `core.cfd.pontos_erosao.achar` | `tests/unit/test_cfd_mapa_erosao.py::test_os_pontos_quentes_sao_os_maiores_em_volta` |
+| study of the number of particles | `core.cfd.estudo_particulas.assentou` | `tests/unit/test_cfd_mapa_erosao.py::test_quando_o_pico_assentou` |
+| rounds of particles | `execucao.simular_areia.erodir` | `tests/unit/test_execucao_areia.py::test_as_rodadas_continuam_a_sequencia` |
+| coarser meshes of the study | `core.cfd.estudo_malha.entradas` | `tests/unit/test_cfd_estudo_malha.py::test_as_malhas_mais_grossas` |
+| order and uncertainty of the mesh (Roache) | `core.cfd.estudo_malha.roache` | `tests/unit/test_cfd_estudo_malha.py::test_o_exemplo_publicado` |
+| automatic mesh study | `execucao.estudar_malha.estudar` | `tests/unit/test_execucao_areia.py::test_as_tres_malhas` |
+| fingerprint of the impacts | `core.cfd.escrita_areia.impressao` | `tests/unit/test_cfd_areia.py::test_a_impressao_diz_o_que_muda_os_choques` |
+| thinned trajectories (Douglas-Peucker) | `core.cfd.trajetorias.enxugar` | `tests/unit/test_cfd_estudo_malha.py::test_enxugar_uma_linha` |
+| erosion along the pipe | `core.cfd.resultado_areia.ao_longo` | `tests/unit/test_cfd_desenho_erosao.py::test_a_erosao_ao_longo_do_tubo` |
 
 ## Bibliography
 
@@ -2123,3 +2464,46 @@ Journal*, 14(9), 1241–1249.
 
 [16] Colebrook, C. F. (1939). Turbulent flow in pipes, with particular reference to the transition region between the smooth and rough
 pipe laws. *Journal of the Institution of Civil Engineers*, 11(4), 133–156.
+
+[17] Halton, J. H. (1960). On the efficiency of certain quasi-random sequences of points in evaluating multi-dimensional integrals.
+*Numerische Mathematik*, 2, 84–90.
+
+[18] Maxey, M. R.; Riley, J. J. (1983). Equation of motion for a small rigid sphere in a nonuniform flow. *Physics of Fluids*, 26(4),
+883–889.
+
+[19] Putnam, A. (1961). Integratable form of droplet drag coefficient. *ARS Journal*, 31(10), 1467–1468.
+
+[20] Amsden, A. A.; O'Rourke, P. J.; Butler, T. D. (1989). *KIVA-II: A computer program for chemically reactive flows with sprays*.
+Report LA-11560-MS, Los Alamos National Laboratory.
+
+[21] Gosman, A. D.; Ioannides, E. (1983). Aspects of computer simulation of liquid-fueled combustors. *Journal of Energy*, 7(6), 482–490.
+
+[22] Zhang, Y.; McLaury, B. S.; Shirazi, S. A. (2009). Improvements of particle near-wall velocity and erosion predictions using a
+commercial CFD code. *Journal of Fluids Engineering*, 131(3), 031303.
+
+[23] Roache, P. J. (1994). Perspective: a method for uniform reporting of grid refinement studies. *Journal of Fluids Engineering*, 116(3),
+405–413.
+
+[24] Celik, I. B.; Ghia, U.; Roache, P. J.; Freitas, C. J.; Coleman, H.; Raad, P. E. (2008). Procedure for estimation and reporting of
+uncertainty due to discretization in CFD applications. *Journal of Fluids Engineering*, 130(7), 078001.
+
+[25] Douglas, D. H.; Peucker, T. K. (1973). Algorithms for the reduction of the number of points required to represent a digitized line or its
+caricature. *Cartographica*, 10(2), 112–122.
+
+[26] Grant, G.; Tabakoff, W. (1975). Erosion prediction in turbomachinery resulting from environmental solid particles. *Journal of Aircraft*,
+12(5), 471–478.
+
+[27] Solnordal, C. B.; Wong, C. Y.; Boulanger, J. (2015). An experimental and numerical analysis of erosion caused by sand pneumatically
+conveyed through a standard pipe elbow. *Wear*, 336–337, 43–57.
+
+[28] Sommerfeld, M.; Huber, N. (1999). Experimental analysis and modelling of particle-wall collisions. *International Journal of Multiphase
+Flow*, 25(6–7), 1457–1489.
+
+[29] Duarte, C. A. R. (2015). *Numerical investigation of the erosion reduction in elbows promoted by a vortex chamber*. Master's
+dissertation, Universidade Federal de Uberlândia.
+
+[30] Vieira, R. E.; Mansouri, A.; McLaury, B. S.; Shirazi, S. A. (2016). Experimental and computational study of erosion in elbows due to
+sand particles in air flow. *Powder Technology*, 288, 339–353.
+
+[31] Laín, S.; Sommerfeld, M.; Quintero, B. (2009). Numerical simulation of secondary flow in pneumatic conveying of solid particles in a
+horizontal circular pipe. *Brazilian Journal of Chemical Engineering*, 26(3), 583–594.
