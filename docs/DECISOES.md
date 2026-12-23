@@ -1243,3 +1243,88 @@
   estava no mínimo; e a leitura 1 da D-2026-12-22-4 (a da primeira célula, pela leitura 16), e com ela a malha de toda redução e de todo
   cordão de solda. A malha gerada antes, nesses casos, aparece como de outras entradas, e se gera de novo. O débito `NORMA-APENDICE-C`
   diz a F3 feita; a areia e a erosão por impacto são da F4. Nasce o `CFD-ESCOAMENTO-NO-TEMPO`.
+
+## D-2026-12-23-2 — a areia e a erosão por impacto no CFD: a quarta etapa da fase (F4) no código
+
+- **O contexto**: a F3 (D-2026-12-23-1) põe o escoamento no disco. A F4 lança nele a areia, guarda cada choque na parede e calcula a erosão
+  com as equações da norma (Apêndice C, C.8 a C.10). O critério do plano: o pico do CFD contra o medido no Apêndice E, dentro do fator 2 da
+  C.10, com os estudos de malha e de partículas feitos, e sem ajustar coeficiente nenhum para acertar os ensaios.
+- **A palavra do dono** (na letra): «Vamos para fase do CFD» (2026-12-22 09:45 UTC); e, sobre o que diferencia um material dúctil de um
+  frágil no CFD: «hum... não seria os valores de restituição?» (2026-12-23 10:55 UTC). A resposta medida: na norma, quem separa os dois é a
+  F(α); as restituições são as mesmas, mas pesam muito no resultado, e por isso são entradas da tela. Sobre o critério que o E-2 não cumpre (BUGS.md
+  §43), à pergunta «No ensaio E-2 o CFD dá de 4 a 5 vezes o medido, fora do fator 2 do plano. Entregar a F4 assim, com aviso?», escolheu
+  «Entregar com o limite avisado» (2026-12-23 16:22 UTC), e escreveu: «era de se esperar essa diferença... consegue ver com artigos? seria uma
+  comparação válida» (16:23 UTC).
+- **O que entra**: as abas Sand e Erosion; as partículas no escoamento parado, em rodadas, até o pico deixar de depender do acaso; a erosão em
+  cada face, o mapa em 3D, os pontos de maior erosão com a razão para o modelo empírico da base, as trajetórias, três gráficos; o estudo de
+  malha automático, com o índice de Roache; e o relatório em PDF ou HTML. Nenhum número que já existia muda.
+- **As leituras do programa — W5, a confirmar pelo dono**:
+  1. **Uma via só**: a areia não muda o escoamento, e um grão não vê o outro (C.2). O escoamento tem de estar calculado antes: o botão da
+     erosão não o calcula sozinho.
+  2. **De onde os grãos partem**: com o fluido, na mesma concentração em toda a seção da entrada e com a velocidade dele no lugar. Cada partícula leva a
+     mesma massa de areia. Os diâmetros seguem a normal em volta do d50, com desvio de 0.1·d50 (C.8), cortada a 6 desvios.
+  3. **O mínimo de 50 000 partículas** (C.8) é o da tela: menos que isso, ela recusa. Os números que espalham os grãos são os da sequência de
+     Halton, e não sorteados: as partidas são sempre as mesmas, e uma rodada nova continua a anterior. O que se sorteia é a dispersão pela
+     turbulência, no solver.
+  4. **As duas restituições** partem dos valores da C.8: 1.0 ao longo da parede, e contra ela 0.85, o meio da faixa de 0.8 a 0.9. São entradas, com um
+     aviso quando saem deles, e nunca se ajustam a um ensaio.
+  5. **O grão junto da parede**: o solver faz bater o centro do grão, e não a superfície dele. O programa lhe dá, por isso, o fluido que o centro de
+     um grão de verdade encontra, a meio diâmetro da parede, pela lei de parede (Zhang, McLaury e Shirazi, 2009). O lugar do choque continua a ser o
+     do centro, e o raio é o do d50 para todos.
+  6. **A erosão de cada choque** é a da Eq. 3.1 com a F(α) e o material da análise de base (C.9), calculada pelo programa, sem o fator de geometria,
+     que é das fórmulas empíricas. Outro material não pede outra simulação.
+  7. **O disco**: a erosão num ponto é a média num disco de 0.1 D em volta dele, os 10 % da C.10. É uma entrada, e menos que isso a tela
+     recusa.
+  8. **Os pontos de maior erosão**: até cinco, a pelo menos 0.5 D um do outro, e só os que têm um décimo ou mais do primeiro.
+  9. **Quando o pico assentou**: um desvio padrão de no máximo 5 % do valor, e o pico com metade das partículas igual ao de todas a menos de
+     duas vezes isso. Enquanto não assenta, outra rodada, até quatro; a tela diz quando acabaram sem ele assentar.
+  10. **O fim de uma rodada**: quando no máximo uma partícula em mil ainda está dentro do tubo, ou em 30 tempos de travessia. As que ficam saem
+      num aviso.
+  11. **O estudo de malha**: duas malhas mais grossas, com as células e a primeira célula da parede 1.5 vez maiores em cada uma. Quando os três picos vão
+      para um valor, a incerteza é a de Roache, na forma de Celik e outros; quando não vão, o programa dá a diferença entre eles, e avisa se ela passa do que o
+      acaso explica. O que já acabou não se refaz.
+  12. **A razão CFD / empírico** usa a E_L,m da análise de base, com o fator de geometria dela, e só se dá nos pontos do alvo.
+  13. **Os ricochetes**: um aviso sai quando mais de metade do pico vem de grãos que já tinham batido no alvo. As restituições pesam aí tanto
+      quanto o material, e o ricochete da C.8, liso e igual em todo choque, junta a areia num lugar: a conta pode dar várias vezes o que um
+      ensaio mede (BUGS.md §43). O aviso diz isso, e o relatório também. Um ricochete que muda com o ângulo e tem acaso é o débito
+      `CFD-RICOCHETE`.
+  14. **A gravidade**: uma rota e um riser já dizem para onde é o chão; um componente sozinho pede a posição, e começa deitado.
+  15. **As trajetórias** aparecem na vista 3D que o programa já tem, e não num visualizador novo: as primeiras 200 partículas, na cor da velocidade.
+  16. **O relatório** sai em PDF ou numa página HTML de um arquivo só, com o resultado, os avisos, os desenhos, os gráficos, o que a conta
+      não inclui e todas as entradas.
+  17. **O disco do computador**: a erosão fica dentro da pasta do caso. Um escoamento novo, uma malha nova ou recomeçar do zero apagam-na, depois de
+      perguntar.
+  18. **A areia demais para o fluido**: acima de 0.1 kg de areia por kg de fluido, um aviso diz que a conta não inclui os choques entre os
+      grãos, e que o pico tende a sair maior que o real. Num cotovelo, eles não mudam o pico com 0.013 e o baixam cerca de 23 % com 0.25 (Duarte, 2015).
+  19. **Numa quina viva da parede** (a boca de um cone, o pé de um cordão, o canto de um tê), a aceleração do fluido que entra nas forças do grão sai do
+      programa, e não do solver: a dele se espalha por células inteiras e joga os grãos contra a parede antes da quina (BUGS.md §43). A virada ali é
+      a de um escoamento sem viscosidade que segue a parede, por uma fórmula de ângulos pequenos. A quina é perfeita: o raio de uma peça de verdade
+      não está na geometria.
+  20. **A malha junto das bocas de um cone** aperta-se ao longo do tubo até a altura da primeira célula, na mesma progressão. As malhas com uma redução
+      mudam (13 % mais células no exemplo dos manuais, de 40 a 50 % num corte curto), e uma gerada antes disto aparece como de outras entradas. Os pés de um cordão ficam como estavam, porque ali o
+      pico não muda com isso.
+  21. **A areia que corre pelo fundo do tubo**: um aviso sai quando mais de metade das partículas lançadas chega ao alvo pelo fundo (as que batem no
+      quarto de baixo da seção nos 5 D antes dele, menos as que batem no de cima). O ricochete liso não as levanta de novo, como a aspereza de
+      uma parede de verdade faz (Laín, Sommerfeld e Quintero, 2009), e a erosão pode sair várias vezes MENOR que a de um ensaio: 0.30 e 0.27 vez em
+      dois com 155 e 173 D de tubo deitado (BUGS.md §43). Ele toma o lugar do aviso da leitura 13, que diz o contrário.
+- **O que PROÍBE**: ajustar uma restituição, o K, o n ou qualquer outro número para o CFD acertar um ensaio; mostrar como de agora uma erosão de outras
+  entradas; dar o pico sem o erro estatístico dele; esconder que o estudo de malha falta ou não converge.
+- **Muda**: a partida do escoamento da F3 (um conserto à parte, BUGS.md §43). O débito `NORMA-APENDICE-C` diz a F4 feita e fica aberto até a F5
+  e as seguintes. A sonda no CFD (`CFD-SONDA-MALHA`) e o escoamento no tempo (`CFD-ESCOAMENTO-NO-TEMPO`) continuam abertos. Nasce o
+  `CFD-RICOCHETE`.
+
+## D-2026-12-23-3 — a curva com gás leve e devagar: o aviso da correção do tamanho do grão
+
+- **O contexto**: a comparação do CFD com os ensaios publicados, pedida pelo dono, mostrou um limite da fórmula da norma, e não do CFD. A Eq. 4.31 desconta
+  da curva a areia que acompanha o fluido e bate menos. Num gás leve e devagar o grupo A fica pequeno, e a Eq. 4.30 leva o diâmetro crítico ao teto de
+  0.1 D: o G divide a erosão por 8 a 50 com grãos que o gás não desvia. Cinco ensaios com ar a 11, 15 e 19 m/s num cotovelo de 76.2 mm (Vieira e outros, 2016)
+  mediram de 13 a 65 vezes a erosão da fórmula; os sete a 23 m/s ou mais, em que o G é 1, mediram de 0.8 a 2.1 vezes (BUGS.md §44).
+- **A palavra do dono** (na letra): «era de se esperar essa diferença... consegue ver com artigos? seria uma comparação válida» e «coloquei ambos na pasta
+  Erosion Rate/Arquivos». O aviso em si é uma leitura do projeto.
+- **A decisão**: a conta segue a norma, sem mudar número nenhum, e a tela ganha um aviso.
+- **A leitura (W5, por confirmar)**: o aviso sai na curva, na carcaça de duto flexível e na galeria de choke quando o G é menor que 1 **e** um grão solto na velocidade
+  do escoamento, no fluido parado, anda mais de um diâmetro até o arrasto o parar (`core/dnv/parada_grao.py`, com o arrasto de Putnam). Ele diz por quanto a
+  fórmula dividiu a erosão, quantos diâmetros o grão anda, e que o número pode estar muito abaixo do real. Nos casos do Apêndice E ele não sai em nenhum: o
+  único com G < 1 é o caso 1 da Tabela E-4, em que o grão para em 0.66 diâmetro.
+- **O que PROÍBE**: tirar o G da conta, limitá-lo ou trocá-lo por outro sem uma decisão do dono: a fórmula é a da norma, na edição de hoje e na de 2007.
+- **Supersede**: nada.

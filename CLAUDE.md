@@ -184,6 +184,15 @@ pelos resíduos e pelos monitores, parar, continuar e recomeçar, a saída que s
 três gráficos na Charts e as conferências do resultado (`core/cfd/resultado_escoamento.py`); dois erros consertados, cada um num commit só
 dele: um da F1 (a folga de 2 D depois do plano copiado, `FOLGA_D`) e um da F2 (a primeira célula no tubo mais largo do corte,
 `camada_limite.py`); o arquivo que o Windows diz em uso (`core/disco.py`); a areia e a erosão por impacto ficam para a F4, e um escoamento
-que oscila é o débito `CFD-ESCOAMENTO-NO-TEMPO`; os manuais na edição 8 (pt) e 7 (en) (`docs/handoffs/HANDOFF_2026-12-23_cfd_f3.md`, o mais
-recente; o roteiro todo OK, as 16 leituras confirmadas e a suíte do Windows com 1772 passed + 12 skipped; publicada pelo dono, GitHub
-`decd439`).
+que oscila é o débito `CFD-ESCOAMENTO-NO-TEMPO`; os manuais na edição 8 (pt) e 7 (en) (`docs/handoffs/HANDOFF_2026-12-23_cfd_f3.md`; o roteiro
+todo OK, as 16 leituras confirmadas e a suíte do Windows com 1772 passed + 12 skipped; publicada pelo dono, GitHub `decd439`); por cima, a
+etapa F4, a areia e a erosão por impacto (D-2026-12-23-2, BUGS.md §43), sem mudar número nenhum que já existia: os grãos lançados no
+escoamento calculado, em rodadas, até o pico assentar (`core/cfd/injecao_areia.py`, `execucao/simular_areia.py`), cada choque com a Eq. 3.1 e a
+média num disco com o erro estatístico, os pontos de maior erosão, o estudo de malha automático (`execucao/estudar_malha.py`), o mapa e as
+trajetórias em 3D, três gráficos e o relatório em PDF ou HTML (`gui/relatorio_cfd.py`); as duas restituições são entradas, com os valores da
+norma no começo, e nada se ajusta aos ensaios; numa quina viva a aceleração do fluido é a do programa (`core/cfd/quinas.py`, `aceleracao.py`), com a
+malha apertada junto das bocas de um cone, e um aviso diz quando a areia chega pelo fundo do tubo (`areia_no_fundo.py`); a comparação com os ensaios da
+norma e de dois artigos, que passa do fator 2 e deixa o débito `CFD-RICOCHETE`; o escoamento de partida da F3 consertado num commit só dele; os manuais na edição 9 (pt) e 8 (en)
+(`docs/handoffs/HANDOFF_2026-12-23_cfd_f4.md`, o mais recente; as 21 leituras por confirmar); com ela, um
+aviso novo na curva com gás leve e devagar, em que a fórmula da norma dá dezenas de vezes menos que ensaios publicados (D-2026-12-23-3, BUGS.md §44,
+`core/dnv/parada_grao.py`; nenhuma conta muda; a leitura por confirmar).

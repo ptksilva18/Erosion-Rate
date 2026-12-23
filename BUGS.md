@@ -1807,3 +1807,181 @@ A decisão: D-2026-12-23-1. O código: `core/cfd/` (os módulos do escoamento), 
 - Duas simulações ao mesmo tempo, cada uma com todos os núcleos, andam cerca de 30 vezes mais devagar: por isso só um trabalho roda de
   cada vez.
 - A divisão da malha por busca muda de uma corrida para a outra; a do programa é uma conta, e dá sempre a mesma.
+
+## §43 — 2026-12-23 — a areia e a erosão por impacto no CFD (a etapa F4): o que se conferiu e o que se achou
+
+A decisão: D-2026-12-23-2. O código: `core/cfd/` (`caso_areia.py`, `gravidade.py`, `injecao_areia.py`, `escrita_areia.py`, `impactos.py`,
+`superficie.py`, `fluido_do_grao.py`, `quinas.py`, `aceleracao.py`, `erosao_impacto.py`, `disco_erosao.py`, `pontos_erosao.py`, `estudo_particulas.py`, `areia_no_fundo.py`, `resultado_areia.py`, `estudo_malha.py`,
+`erosao_disco.py`, `conferencia_erosao.py`, `trajetorias.py`, `cena_erosao.py`), `execucao/simular_areia.py` e `estudar_malha.py`,
+`gui/dialogs/cfd_areia.py`, `gui/tipos/erosao_cfd.py` e `linhas_areia.py`, `gui/graficos/erosao_cfd.py`, `gui/relatorio_cfd.py`.
+
+- **O que NÃO mudou**: número nenhum da erosão que já existia (a referência da catraca é idêntica, 684 linhas).
+- **O que as réguas refazem à mão**: os termos da sequência de Halton e os diâmetros da normal; a posição e a velocidade de partida; o choque lido do
+  registro do solver, em série e em paralelo, levado à face certa; o K·Uⁿ·F(α)/ρ_t de cada um com as constantes escritas na régua; a área da
+  parede dentro de um disco, num plano e num cilindro; a média e o erro estatístico dela contra a conta direta; os pontos quentes; quando o pico assentou; e as três
+  contas de Roache, com um caso publicado por Celik e outros de que se sabe a resposta.
+- **Com o solver de verdade** (v2606, no Linux; `tests/unit/test_areia_de_verdade.py`): o que ele grava em cada choque, o rebote com as duas
+  restituições, o mesmo resultado em série e em paralelo, e as trajetórias. Sem o solver instalado, essas réguas se pulam.
+
+**A validação** (`arquivos/261223_valida_ensaios.py`): cada ensaio passa pela cadeia inteira do programa, com as entradas de início e sem ajustar nada, na
+posição do ensaio. A tabela inteira está no manual técnico (Tabela 10). O CFD sobre o medido:
+
+  - E-1: 1.61 vezes (0.336 contra 0.208 mm/ton; as três malhas a 4 %); a fórmula, 1.23.
+  - E-2: 4.13 vezes (0.332 contra 0.0804 mm/ton; as três malhas a 12 %); a fórmula, 2.12.
+  - Solnordal, 80 m/s, 184 µm: 3.46 vezes (18.1 contra 5.25 mm/ton; as três malhas a 8 %); a fórmula, 2.92.
+  - Vieira, 15 m/s, 150 µm: 0.74 vez (0.113 contra 0.153 mm/ton; índice de 28 %); a fórmula, 0.02.
+  - Vieira, 23 m/s, 150 µm: 1.05 vezes (0.404 contra 0.386 mm/ton; índice de 27 %); a fórmula, 1.22.
+  - Vieira, 27 m/s, 150 µm: 0.91 vez (0.657 contra 0.719 mm/ton; as três malhas a 16 %); a fórmula, 0.99.
+  - Kesana, 29 m/s, 150 µm: 0.30 vez (0.202 contra 0.683 mm/ton; as três malhas a 11 %); a fórmula, 1.26.
+  - Kesana, 34 m/s, 150 µm: 0.27 vez (0.477 contra 1.76 mm/ton; as três malhas a 12 %); a fórmula, 0.74.
+
+- **O critério do plano, o fator 2, não se cumpre em quatro ensaios**: para cima, no E-2 e no de Solnordal; para baixo, nos dois de Kesana. O dono escolheu entregar com o limite
+  avisado (2026-12-23 16:22 UTC, pelo E-2). Uma
+  conta de retas, sem fluido e sem o solver, com as mesmas restituições, dá 5.1 vezes o medido no E-2: o que sobra vem do ricochete igual em todo choque, que junta
+  a areia numa faixa, e não da malha nem do escoamento. Só os primeiros choques dão 0.74 vez o medido no E-2 e 1.07 no de Solnordal. Os autores deste acharam
+  4.0 vezes com a parede lisa deles.
+- **Num tubo comprido e deitado (os ensaios de Kesana), o mesmo ricochete erra para baixo**: mais de 99 % da areia chega ao cotovelo pelo fundo do tubo, a cerca de um terço da
+  velocidade do ar (o achado 24). Com a equação da norma no CFD deles, Vieira e outros têm 0.62 e 0.37 vez o medido nos de 29 e 34 m/s: parte da falta é
+  dela.
+- **A areia do ensaio de Solnordal chega ao cotovelo mais devagar que o ar**: ela vem de um tubo de 200 mm (21 m/s) e tem 25.8 D para acelerar. Solta a 21 m/s, numa
+  conta à parte com o mesmo escoamento, bate a 66 m/s em vez de 77, e dá 2.36 vezes o medido em vez de 3.46; solta parada, 2.32.
+- **Dois erros de sinal contrário podem esconder um ao outro**: no CFD de Vieira e outros, a equação da norma deu em média 36 % do medido com a areia e o aço
+  deles. Um número perto de 1 aqui não prova cada parte da conta.
+- **A posição do tubo pesa**: o E-1 deitado dava 1.06 vez o medido, e as três malhas não concordavam (dispersão de 32 %). A norma diz que o tubo dele
+  desce de um choke; descendo, dá 1.61, e as três malhas concordam. O E-2 deitado dá 4.81 vezes.
+- **Onde o escoamento não chegou aos resíduos pedidos** (o de Solnordal e o de 15 m/s de Vieira), o resíduo da pressão ficou em 0.003 a 0.005, com a pressão de entrada
+  parada a 0.1 % e a tensão na parede a 0.02 %: os números já não mudavam. O programa avisa assim mesmo.
+
+**O que se achou e se consertou na sessão**
+
+1. **O escoamento de partida num corte comprido** (um erro da F3, `core/cfd/numerica.py`, num commit só dele): o solver o calculava com um
+   método que leva a informação de célula em célula. Num corte de 84 diâmetros ele não acabava em 1000 iterações, levava minutos e entregava um
+   escoamento errado como partida. O resultado convergido não depende da partida, e por isso nenhum resultado gravado muda. Agora ele usa o mesmo
+   método da pressão, em várias malhas de uma vez.
+2. **Os grãos mal espalhados**: a primeira sequência experimentada deixava faixas vazias na entrada quando se juntavam as quatro coordenadas, e o pico
+   com metade das partículas diferia do de todas mais do que o erro estatístico dizia. A de Halton nas bases 2, 3, 5 e 7 não.
+3. **A primeira leva lançada duas vezes**: a hora de partida caía na fronteira entre dois passos, e o arredondamento a punha nos dois. Agora ela cai no meio
+   de um passo, e o programa recusa uma rodada em que o número de partículas lançadas não é o pedido.
+4. **Um diâmetro negativo**: com o espalhamento da norma, a cauda da normal chega a zero em dez desvios. O corte a 6 desvios, e o limite de 0.15 no
+   espalhamento, deixam o menor grão em um décimo do d50.
+5. **O estudo de malha refazia o que já tinha acabado** quando se continuava depois de parar: agora cada malha pronta se reconhece pela impressão
+   digital dela, e só o que falta se calcula.
+6. **O registro do solver se perdia quando a primeira rodada falhava**: a pasta da rodada se apaga, e o erro apontava para um arquivo que já não
+   existia. Agora ele vai para a pasta do caso, e a mensagem diz esse lugar.
+7. **O relatório parava quando faltava o arquivo das trajetórias ou o do mapa**: agora ele sai sem aquele desenho, com o motivo no lugar.
+8. **A segunda vista 3D do mesmo programa desenhava sem as linhas**: a biblioteca de desenho compila os programas da placa de vídeo uma vez por processo, e
+   eles só existiam na primeira vista. As vistas agora dividem os recursos (`gui/vista3d/vista3d.py`, `dividir_opengl`), o que se pede antes de criar
+   o aplicativo.
+9. **O pico ficava atrás do tubo na vista 3D**: ela agora abre virada para ele.
+10. **O PDF do relatório** cortava uma figura entre duas folhas.
+11. **O y⁺ pedido das malhas do estudo era multiplicado também** quando a primeira célula se dá pela altura, e não pelo y⁺: o número não se usava, mas mudava a
+    impressão digital, e a malha pronta não se reconhecia.
+12. **Uma face com número negativo** no registro de choques em paralelo entrava como a última da lista. Agora ela se recusa.
+13. **O grão que parava encostado na parede** (o defeito mais grave da etapa, achado pela validação num tubo comprido). O solver faz bater o CENTRO do
+    grão, e ali a velocidade do fluido é zero. Num tubo deitado, o grão que o peso leva ao fundo quase parava, e batia milhares de vezes sem sair do lugar:
+    no E-1 inteiro (84 D), 1 de 40 grãos saiu em 1.8 tempos de travessia, e a velocidade mediana dos choques era de 2 a 4 m/s. O centro de um grão de
+    verdade fica a meio diâmetro da parede, onde o fluido já passa depressa (Zhang, McLaury e Shirazi, 2009). Agora o solver das partículas recebe o
+    campo que esse centro encontra (`core/cfd/fluido_do_grao.py`), pela lei de parede que o escoamento usou: 200 de 200 saem em 2.5 tempos, com choques
+    de 16 a 26 m/s. O pico também deixou de depender da primeira célula. No E-1 com 8 D a montante, com ela de 0.18, 1.09, 3.63 e 9.99 diâmetros do grão:
+    0.372, 0.367, 0.371 e 0.361 mm/ton, contra 0.36, 0.347, 0.312 e 0.266 antes.
+14. **A velocidade na parede escrita como o valor dela**: o solver entende uma parede que traz a velocidade como uma parede que anda, e a soma no rebote.
+    O erro ia a 17 % da velocidade de volta, e quem o viu foi a régua do rebote com o solver de verdade. A velocidade vai agora como o gradiente dela.
+15. **A memória que crescia no Linux**: o solver das partículas guarda cada choque como texto, na memória, até gravar, e os textos pequenos partem os blocos que os
+    campos soltam a cada passo: de 4 a 12 bytes por célula e por passo que não voltavam. O programa o abre com o limite a partir do qual o
+    sistema devolve um bloco fixo em 1 MiB (`execucao/processo.NA_MEMORIA`), e a memória fica constante. E os choques vão para o disco a cada 15 passos, em
+    vez de só no fim.
+
+16. **A areia demais para o fluido passava calada**: a conta não tem os choques entre os grãos, e no E-2 há 0.21 kg de areia por kg de ar. A norma só olha a
+    concentração em volume (95 ppmV, abaixo dos 500 da Tabela 4-1), e por isso a análise de base não avisa. Agora um aviso sai acima de 0.1 kg por kg
+    (`aviso.cfd.areia_carga`), pelos números de Duarte (2015).
+17. **O aviso dos ricochetes dizia menos do que se mediu**: ele mandava ver o peso das restituições, sem dizer que o pico pode sair várias vezes o de um
+    ensaio. Agora diz, na tela e no relatório.
+18. **O aviso do estudo de malha mandava refinar sem razão**: no E-1 com o tubo descendo, as três malhas deram 0.336, 0.338 e 0.325 mm/ton, com 2.6 % de erro
+    estatístico cada uma. Elas não se distinguem, a conta de Roache não vale, e o aviso dizia para refinar a malha. Quando nenhuma das três se distingue
+    do acaso, ele não sai mais.
+19. **A fonte dos gráficos do manual** era a que o computador tivesse escolhida nas configurações da biblioteca de gráficos, e não a dela: os textos
+    dos SVG saíam noutra fonte. As figuras partem agora sempre das configurações de fábrica (`scripts/manual_figuras.py`).
+20. **A média em volta do tubo passava do maior valor** no gráfico ao longo do tubo: o maior era o da média no disco, e a média, a dos anéis de faces, que
+    numa faixa gasta mais fina que o disco é maior que ela. As duas linhas saem agora do mesmo mapa.
+21. **A quina viva da parede** (um erro da conta do solver, e não da F3): no exemplo do manual, uma redução com líquido e gás, o maior desgaste ficava numa faixa junto da boca
+    de jusante com a largura de uma célula, e o pico mudava com a malha: 0.0438, 0.0423 e 0.0359 mm/ton em 76 mil, 201 mil e 651 mil células. Duas causas, as duas provadas trocando uma
+    coisa de cada vez: no ponto da malha que está na quina a velocidade era a média das dos dois lados, e apontava para dentro da parede (12 m/s contra ela);
+    e a aceleração do fluido, u·∇u, que o solver calcula para as forças do gradiente de pressão e da massa virtual, espalha a virada por células
+    inteiras e joga na parede os grãos que passam rentes. O conserto: `core/cfd/quinas.py` (a velocidade das faces da quina não entra em nenhuma das duas paredes)
+    e `core/cfd/aceleracao.py` (a aceleração é a do programa, com a virada no peso que a parede sente; a conta por células dele é a do solver, a menos de 9.0e-10,
+    com o solver de verdade). Com ele, na mesma malha: 0.0184, 0.0177 e 0.0181 mm/ton. As curvas, os tubos retos, os flexíveis e os risers não têm quina, e
+    nada muda neles: nem os ensaios da norma nem os dos artigos.
+22. **A malha era grossa demais ao longo do tubo junto das bocas de um cone** (`core/cfd/projeto_malha.py`, da F2): com o conserto de cima, células três vezes mais curtas que a
+    primeira da parede davam 0.026 e 0.023 contra 0.018 nas duas mais grossas, porque o fluido passa mais depressa junto da quina, e as três malhas do estudo concordavam no valor de
+    baixo. A célula encostada na quina mede agora a altura da primeira: 0.0209 e 0.0195 nas duas mais grossas, com 7 e 8 % de erro estatístico. No pé de um
+    cordão de solda mediu-se o mesmo, e o pico não mudou: a malha dele ficou como estava.
+23. **Parar no Windows voltava antes de o último processo do solver acabar** (`execucao/arvore.py`, da F2, num commit só dele): a ordem de encerrar o
+    grupo não espera, e a pasta do caso ainda podia estar em uso. Agora ele conta os processos do grupo até não haver nenhum. Quem viu foi a
+    suíte no Windows, uma vez em quatro.
+24. **O aviso que dizia o contrário do que acontece num tubo deitado**: nos ensaios de Kesana a 29 e 34 m/s, com 155 e 173 D de tubo deitado antes do cotovelo, o CFD dá
+    0.30 e 0.27 vez o medido, e o aviso dos ricochetes dizia que a conta pode dar várias vezes MAIS. A causa está nos choques: nos 5 D antes do cotovelo, 99.8 e
+    99.4 % dos grãos batem no fundo do tubo, e nenhum no teto, a 8.9 e 11.9 m/s em média. O ricochete liso não os levanta de novo; uma parede áspera, sim (Laín,
+    Sommerfeld e Quintero, 2009). Agora o programa mede quanto da areia chega assim (`core/cfd/areia_no_fundo.py`), e acima de metade o aviso é esse, no lugar do outro.
+25. **O vigia da suíte podia encerrar um processo alheio** (`scripts/roda_suite.py`, num commit só dele): no fim da corrida ele mata os processos que a suíte deixou, e os
+    reconhecia só pelo número. O Windows dá depressa o número de um que acabou a outro, de qualquer programa. Uma suíte no computador do dono contou um
+    «órfão», sem dizer quem era. Agora ele guarda também a hora em que cada um começou, não toca no que só tomou o número, e o `status.json` diz quem sobrou.
+26. **O gráfico ao longo do tubo com as curvas achatadas** (`gui/graficos/erosao_cfd.py`, num commit só dele): no exemplo, a fórmula dá 17 vezes o pico do CFD, e a linha dela
+    esticava a escala até as duas curvas sumirem no eixo. Acima de três vezes a maior perda, a escala fica com elas, e a legenda traz o valor da fórmula.
+27. **A barra de estado vazia, ou com a rodada de antes** (`gui/tipos/{malha,escoamento,erosao}_cfd.py`, num commit só dele): o solver demora a dar a primeira iteração, e até lá
+    a barra dizia «CFD setup 1: » e, no estudo de malha, «mesh 2 of 3, », sem mais nada; no exemplo, por 16 s. No começo da segunda rodada ela ainda trazia, por meio
+    segundo, as partículas da primeira. Agora ela diz o passo até haver o que contar dele. Quem viu foi a leitura dos valores do roteiro no computador do dono.
+
+- **As réguas dos achados**: 1, `test_o_escoamento_de_partida_se_resolve_como_a_pressao`; 2, 4 e 12, as de `test_cfd_choques.py`; 3,
+  `test_execucao_areia.py`; 5, `test_cfd_estudo_malha.py` e `test_execucao_areia.py`; 6, `test_uma_falha_na_primeira_rodada`; 7 e 10,
+  `test_relatorio_cfd.py`; 8, `test_vista3d.py`; 9, `test_cfd_desenho_erosao.py`; 11, `test_cfd_estudo_malha.py`;
+  13, `test_cfd_fluido_do_grao.py` e `test_num_tubo_deitado_o_grao_segue_com_o_fluido`; 14, `test_o_rebote`; 15, `test_execucao_processo.py`; 16,
+  `test_a_areia_demais_para_o_fluido`; 17, `test_idiomas.py` (as três línguas com a mesma chave); 18,
+  `test_os_avisos_do_estudo`; 19, `test_figuras_svg_com_texto`; 20, `test_a_medida_inteira`; 21, `test_cfd_quinas.py` e
+  `test_numa_reducao_as_forcas_usam_a_aceleracao_do_programa`; 22, `test_a_celula_na_boca_de_um_cone_e_a_primeira_da_parede`; 23,
+  `test_parar_no_meio_encerra_todos_os_processos`; 24, `test_cfd_areia_no_fundo.py` e `test_os_avisos_da_areia`; 25,
+  `test_vigia.py`, que cai quando se conta só pelo número; 26, `test_o_empirico_longe_nao_achata_as_curvas`;
+  27, `test_a_barra_de_estado_no_comeco_de_cada_passo`.
+
+- **As iscas** (`arquivos/261223_iscas_areia.py`): 172 defeitos, UM de cada vez numa CÓPIA do repositório, desfeitos com o `sha256`
+  conferido. Quatorze passaram na primeira vez sem régua nenhuma cair, e cada um ganhou a dele: mais de cinco pontos de maior erosão; a razão da malha fora da
+  impressão digital do estudo; a conta que começava sem o escoamento de que precisa; uma trajetória que volta por onde veio, enxugada como uma reta; a
+  erosão velha que ficava no disco depois de outro escoamento; a rodada que esperava o tempo todo com as partículas já fora; a segunda rodada com as
+  mesmas partículas da primeira; a malha do estudo parada no meio, que contava como pronta; as faces do lado junto do fundo de uma perna cega; a viscosidade de uma face posta em outra; e, na aceleração junto de uma quina, as camadas
+  que se repartem entre duas quinas perto, o peso na face da parede, o gradiente perpendicular que é o da face, e o raio do grão que não chegava à conta.
+
+## §44 — 2026-12-23 — a curva com gás leve e devagar: a fórmula desconta uma areia que bate
+
+A decisão: D-2026-12-23-3. O código: `core/dnv/parada_grao.py` e `core/dnv/componentes/curva.py` (`avisos_da_correcao`). A régua:
+`tests/unit/test_parada_grao.py`. A medição: `arquivos/261223_correcao_grao_curva.py`.
+
+**Como apareceu.** Para comparar o CFD com ensaios publicados (§43), a fórmula da curva foi calculada nos doze ensaios que Vieira e outros (2016) dão para um
+cotovelo de 76.2 mm e raio 1.5 D, com ar a 1.2 kg/m³ e areia de 150 e 300 µm. Ela acerta sete e erra cinco, por dezenas de vezes:
+
+| ensaio | V_g [m/s] | d50 [µm] | A | G | fórmula [mm/ton] | medido [mm/ton] | medido / fórmula |
+|---|---|---|---|---|---|---|---|
+| V-4 | 11 | 300 | 14.6 | 0.039 | 0.00272 | 0.161 | 59 |
+| V-8 | 11 | 150 | 14.6 | 0.020 | 0.00136 | 0.0705 | 52 |
+| V-5 | 15 | 300 | 19.9 | 0.039 | 0.00610 | 0.393 | 64 |
+| V-9 | 15 | 150 | 19.9 | 0.020 | 0.00305 | 0.153 | 50 |
+| K-19 | 19 | 150 | 25.2 | 0.126 | 0.0361 | 0.476 | 13 |
+| V-6 | 23 | 300 | 30.5 | 1 | 0.470 | 0.971 | 2.1 |
+| V-10 | 23 | 150 | 30.5 | 1 | 0.470 | 0.386 | 0.82 |
+| V-7 | 27 | 300 | 35.9 | 1 | 0.714 | 1.39 | 1.9 |
+| V-11 | 27 | 150 | 35.9 | 1 | 0.714 | 0.719 | 1.0 |
+| K-29 | 29 | 150 | 38.5 | 1 | 0.860 | 0.683 | 0.79 |
+| K-33 | 33 | 150 | 43.8 | 1 | 1.20 | 1.20 | 1.0 |
+| K-34 | 34 | 150 | 45.2 | 1 | 1.30 | 1.76 | 1.4 |
+
+**A causa** é a Eq. 4.30, conferida na página da norma e igual à do programa: 1.88·ln(A) − 6.04 é zero em A = 24.85, e abaixo disso a norma manda γ_c = 0.1. Com
+γ = 0.0039 ou 0.0020, o G = γ/γ_c divide a erosão por 25 ou 51. No mesmo cotovelo com a areia de 300 µm, a fórmula vai de 0.0108 mm/ton a 18.7 m/s para 0.327 a 20 m/s: trinta
+vezes mais com 7 % mais de velocidade. Sem o G, os cinco ensaios ficariam entre 0.39 e 1.0 vez o medido, como os outros sete.
+
+**Por que o desconto não vale ali.** Ele é o de um grão que acompanha o fluido na curva. Solto na velocidade do ar, o grão desses ensaios anda de 9 a 32
+diâmetros do tubo até parar: atravessa a curva e bate. Em líquido, onde o G também desconta, ele para numa fração do diâmetro. O caso 1 da Tabela E-4, o único do Apêndice E
+com G < 1 (0.76), para em 0.66 diâmetro, e a fórmula o acerta por 1.5 vez.
+
+**O conserto**: nenhum número muda, porque a fórmula é a da norma. A tela avisa (o critério e o texto na D-2026-12-23-3), e o aviso segue para as análises que usam a curva: a rota, o
+riser, a carcaça, a galeria de choke, a gestão de areia. Nenhum caso da referência da catraca o ganha.
+
+**As iscas** (a R2, `arquivos/261223_iscas_areia.py`, `ta` a `th`): oito, uma por vez, todas pegas. A `tb`, que esticava a série do arco tangente até onde ela não vale, passou na
+primeira corrida: a régua não tinha um caso entre os dois extremos, e ganhou um.

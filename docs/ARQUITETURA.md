@@ -6,10 +6,10 @@
 |---|---|---|
 | `core/` | o DOMÍNIO: os modelos, as contas, o arquivo do projeto (`core/projeto.py`), as análises e o registro de tipos (`core/analises.py`), a versão do modelo, o gesto de disco que insiste (`core/disco.py`) | ⛔ nenhum import de interface (a régua `tests/unit/test_camadas.py` varre pela AST); vigiado pela catraca |
 | `core/dnv/` | os modelos da DNV-RP-O501, UM assunto por módulo (ver «O domínio da erosão» abaixo) | cada equação com o número dela no docstring; avisos e erros como CHAVES (`core/dnv/avisos.py`), nunca texto |
-| `core/cfd/` | o CFD: os pontos quentes, a linha de centro exata, os comprimentos e o corte (ver «A preparação do CFD» abaixo), a malha estruturada deles (ver «A malha do CFD») e o escoamento nela (ver «O escoamento do CFD») | ⛔ Qt, processo externo ou física nova da erosão aqui; vigiado pela catraca |
-| `execucao/` | o que roda FORA do programa (D-2026-12-22-4): a instalação do solver, os utilitários dele, a simulação do escoamento e as pastas dos casos no disco | ⛔ Qt e texto de tela aqui; ⛔ `core/` importar daqui (régua `test_camadas.py`); é o único lugar do código que chama o solver; os erros saem como `ErroExecucao` com chave |
+| `core/cfd/` | o CFD: os pontos quentes, a linha de centro exata, os comprimentos e o corte (ver «A preparação do CFD» abaixo), a malha estruturada deles (ver «A malha do CFD»), o escoamento nela (ver «O escoamento do CFD») e a areia nele, com a erosão por impacto (ver «A areia e a erosão do CFD») | ⛔ Qt ou processo externo aqui; a erosão de um choque é a de `core/dnv/` (a Eq. 3.1, a F(α), os materiais), chamada e não reescrita; vigiado pela catraca |
+| `execucao/` | o que roda FORA do programa (D-2026-12-22-4): a instalação do solver, os utilitários dele, a simulação do escoamento, a corrida das partículas, o estudo de malha e as pastas dos casos no disco | ⛔ Qt e texto de tela aqui; ⛔ `core/` importar daqui (régua `test_camadas.py`); é o único lugar do código que chama o solver; os erros saem como `ErroExecucao` com chave |
 | `core/geometria/` | os DESENHOS do componente como dados: primitivas (linha, arco, círculo, polígono, seta, marca, cota, cota de ângulo), em metros e radianos, uma legenda de chaves e as notas; um módulo por componente em `core/geometria/componentes/`, o despacho em `desenho_componente.py` | ⛔ Qt aqui (a tela só pinta); toda coordenada vem do `Caso` e da mesma geometria da norma, refeita à mão na régua `tests/unit/test_geometria.py`; o que não é cotado é esquemático e a nota diz |
-| `idiomas/` | os textos da tela em pt, en e es (`idiomas/pt.py`, `en.py`, `es.py`; os das análises por definição em `pt_analises.py`, `en_analises.py`, `es_analises.py`, os do CFD em `pt_cfd.py`, `en_cfd.py`, `es_cfd.py`, os da malha em `pt_malha.py`, `en_malha.py`, `es_malha.py` e os do escoamento em `pt_escoamento.py`, `en_escoamento.py`, `es_escoamento.py`, juntados por `juntar_tabelas`), uma chave por texto; `Tradutor` | ⛔ texto de tela fora daqui; ⛔ import de interface (régua `test_camadas.py`); as três línguas com as mesmas chaves e campos (régua `test_idiomas.py`); uma chave em dois módulos é recusada |
+| `idiomas/` | os textos da tela em pt, en e es (`idiomas/pt.py`, `en.py`, `es.py`; os das análises por definição em `pt_analises.py`, `en_analises.py`, `es_analises.py`, os do CFD em `pt_cfd.py`, `en_cfd.py`, `es_cfd.py`, os da malha em `pt_malha.py`, `en_malha.py`, `es_malha.py`, os do escoamento em `pt_escoamento.py`, `en_escoamento.py`, `es_escoamento.py` e os da areia e do relatório em `pt_areia.py`, `en_areia.py`, `es_areia.py`, juntados por `juntar_tabelas`), uma chave por texto; `Tradutor` | ⛔ texto de tela fora daqui; ⛔ import de interface (régua `test_camadas.py`); as três línguas com as mesmas chaves e campos (régua `test_idiomas.py`); uma chave em dois módulos é recusada |
 | `gui/` | a interface: `gui/main.py` (a janela principal), `gui/dialogs/` (as janelas), `gui/widgets/` (as peças partilhadas), `gui/desenhos/` (a cena do Qt que pinta um `Desenho` e a vista da aba Model), `gui/vista3d/` (a vista 3D da aba Model, sobre a cena de `core/geometria/cena3d.py`), `gui/graficos/` (a tela do matplotlib, um módulo por gráfico e o painel da aba Charts), `gui/tipos/` (o registro das análises por definição: as linhas do Properties e da Results de cada tipo, a janela e o que a janela principal faz igual para todas) | ⛔ conta de domínio aqui; uma peça partilhada existe UMA vez; os pontos de um gráfico vêm prontos do domínio (`core/dnv/sensibilidade.py`, `core/dnv/vida.py`) |
 | `scripts/` | os portões e as ferramentas: o vigia, o push gate, a catraca, o censo, o alcance, o acervo, o pré-portão, a varredura | ⛔ produto aqui |
 | `scripts/gates/` | as réguas numéricas de portão (`gate_*.py`, uma linha `nome = valor` por número, repr) | determinísticas |
@@ -224,6 +224,12 @@
   y⁺ na parede em 3D), com a barra de cores de `gui/desenhos/cores_campo.py`. A classe de mistura `EscoamentoCFD`
   (`gui/tipos/escoamento_cfd.py`) pede o trabalho ao mesmo `gui/servico_cfd.py` da malha: um de cada vez. O número de processos é
   DESTA máquina: fica nas configurações, fora do projeto, e a janela o mede quando o usuário pede.
+- **A areia e a erosão do CFD** (D-2026-12-23-2, BUGS.md §43): da mesma análise; as entradas dela são a chave «areia» das entradas. As
+  páginas Sand e Erosion são `gui/dialogs/cfd_areia.py`; as linhas, `gui/tipos/linhas_areia.py`; na Charts, três gráficos
+  (`gui/graficos/erosao_cfd.py`: a erosão ao longo do tubo, o pico com o número de partículas e o estudo de malha); na Model, mais dois
+  desenhos em 3D (o mapa da erosão com os pontos numerados e as trajetórias). A classe de mistura `ErosaoCFD` (`gui/tipos/erosao_cfd.py`)
+  pede os dois trabalhos, a erosão e o estudo, ao `gui/servico_cfd.py`. O mapa e as trajetórias só se leem do disco quando um desenho os
+  pede. O relatório (`gui/relatorio_cfd.py`) é uma página HTML com tudo dentro; o PDF sai dela.
 - **A erosão que o programa não lê** (BUGS.md §30): `MainWindow._mostrar_vistas` leva o erro das entradas
   (`analises.erro_das_entradas`) às abas Model e Charts, que o dizem; «nenhuma análise de erosão selecionada» é só
   para quando não há seleção.
@@ -280,6 +286,7 @@ Caso (caso.py: todas as entradas, unidades do usuário)
        └─ componentes/ ── tubo_reto (4.5) · solda (4.6) · curva (4.7) · te_cego (4.8) · reducao (4.9)
                           sonda (4.10) · flexivel (4.11) · choke_galeria (Tabela 4-5) · saidas (mm/ton, mm/ano, mm)
              usam: angulo.py (3.3, 3.4) · correcao_c2.py (4.25/4.53/4.59) · resposta.py (3.1, 3.2, 4.1–4.5)
+                   parada_grao.py (quanto um grão anda até parar: o aviso da curva com gás leve, D-2026-12-23-3)
                    constantes.py (cada constante com a origem) · resultado.py (Resultado, intermediários)
 ferramenta com janela própria: choke_abertura.py (Figura 4-8; gui/dialogs/choke.py)
                                choke_graficos.py (os degraus e a curva V_c × ΔP para a aba Charts, D-2026-12-19-9)
@@ -394,6 +401,41 @@ execucao/simular.py: a malha de agora → preparar → dividir → partir → re
   alonga e a conta parte do que já havia.
 - Os campos do disco voltam ao tubo, à estação e ao lugar na seção pela ordem em que o gerador numera as células, conferida contra
   o solver de verdade (`tests/unit/test_escoamento_de_verdade.py`).
+
+## A areia e a erosão do CFD (`core/cfd/`, `execucao/`) — a etapa F4 do plano (D-2026-12-23-2)
+
+```
+Escoamento gravado (o da F3) + CasoAreia (caso_areia.py: as entradas da areia, a leitura estrita)
+  └─ injecao_areia.py (de onde cada partícula parte: Halton, a vazão de cada face da entrada, a normal dos diâmetros)
+       └─ escrita_areia.py ── gravidade.py (para onde é o chão) · dicionario.py (o formato de arquivo)
+            (a nuvem, as levas, o controle, a impressão digital dos choques)
+  fluido_do_grao.py (o escoamento que o centro do grão encontra junto da parede: o campo que o solver das partículas lê)
+    ├─ quinas.py (onde a parede tem uma quina viva: as bocas de um cone, os pés de um cordão, as esquadrias de um tê)
+    └─ aceleracao.py (a aceleração do fluido, u·∇u, com a virada da quina no lugar certo; só nas malhas que têm uma)
+  impactos.py (do registro do solver a cada choque na face certa da malha do programa; superficie.py: a parede em faces)
+       → erosao_impacto.py (o que cada choque tira, com core/dnv/) → disco_erosao.py (a média no disco e o erro estatístico)
+            → pontos_erosao.py (os pontos de maior erosão) · estudo_particulas.py (quando o pico assentou)
+            · areia_no_fundo.py (quanto da areia chega ao alvo pelo fundo do tubo)
+            → resultado_areia.py (tudo junto, o mapa, os avisos) → erosao_disco.py (o registro da pasta)
+  estudo_malha.py (as malhas mais grossas, Roache) · conferencia_erosao.py (os avisos da erosão com o estudo)
+  trajetorias.py (os caminhos) · cena_erosao.py (os desenhos em 3D)
+
+execucao/simular_areia.py: semear → dividir → lançar (olhando quantas saíram) → medir → outra rodada, ou os caminhos
+execucao/estudar_malha.py: em cada malha mais grossa, a cadeia inteira: gerar_malha → simular → simular_areia
+```
+
+- As partículas de uma rodada são as seguintes da mesma sequência: juntar rodadas é ter lançado todas de uma vez, e a metade delas é o
+  estudo do número de partículas.
+- Os choques ficam no disco; o que se mede deles, não os muda. Duas impressões digitais separam as duas coisas: a dos choques
+  (`escrita_areia.impressao`) e a da medida (`resultado_areia.impressao`: o material e o disco).
+- O registro diz de que escoamento a erosão é. Um escoamento novo a apaga (`simular.py`); uma cópia que não bate não vale (`estado.py`).
+- O solver das partículas não lê os campos do escoamento: lê os de `fluido_do_grao.ver`. A velocidade na parede vai como o gradiente dela, porque
+  uma parede que traz a velocidade como valor ele trata como uma que anda (`escrita_areia.escrever_fluido`).
+- Numa malha com quina, as forças do gradiente de pressão e da massa virtual usam a aceleração de `aceleracao.py`: o solver a lê de um campo do
+  disco e a encontra com o nome que ele procura (`escrita_areia._aceleracao`). Sem quina, a conta é a dele.
+- As malhas mais grossas do estudo ficam em pastas ao lado da do caso (`.mesh2`, `.mesh3`), e o que já acabou nelas aproveita-se.
+- A ordem do que o solver grava, o rebote, o paralelo e as trajetórias conferem-se contra ele de verdade
+  (`tests/unit/test_areia_de_verdade.py`); o resto, com o solver imitado (`tests/areia_imitada.py`).
 
 ## Os portões (o fluxo de uma mudança)
 

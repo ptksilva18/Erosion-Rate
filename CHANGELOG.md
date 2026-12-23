@@ -4,6 +4,25 @@
 > números ficam nas sessões (`docs/sessions/`).
 
 ## 2026-12-23
+- A areia e a erosão por impacto no CFD (D-2026-12-23-2, BUGS.md §43): a janela «CFD setup» ganha as abas Sand e Erosion. O programa lança
+  as partículas no escoamento calculado, em rodadas, até o pico da erosão deixar de depender do acaso, guarda cada choque na parede e calcula a perda
+  com as equações da referência de cálculo. O resultado: o mapa e as trajetórias em 3D, até cinco pontos de maior erosão com a razão para o modelo empírico da
+  análise de base, três gráficos, o estudo de malha automático com a incerteza dela, e um relatório em PDF ou HTML. As duas restituições são
+  entradas, e nenhum número se ajusta aos ensaios. Com areia em gás a baixa pressão, o pico pode sair várias vezes o de um ensaio, por causa do
+  ricochete de parede lisa: a tela e o relatório avisam (débito `CFD-RICOCHETE`). Nenhum número que já existia mudou (MODEL_VERSION 2).
+- A curva com gás leve e devagar ganha um aviso (D-2026-12-23-3, BUGS.md §44): a correção do tamanho do grão da norma divide a erosão por
+  dezenas mesmo com grãos que o gás não desvia, e ensaios publicados com ar a 11, 15 e 19 m/s mediram de 13 a 65 vezes a fórmula. O aviso diz por
+  quanto ela dividiu; o número continua o da norma (MODEL_VERSION 2).
+- A simulação do escoamento num corte muito comprido parte de um escoamento certo (BUGS.md §43): antes, num de 84 diâmetros, o de partida não se
+  resolvia, e isso levava minutos.
+- A erosão por impacto avisa quando a areia chega ao alvo pelo fundo de um tubo deitado: o ricochete liso não a levanta, e a conta pode dar várias
+  vezes menos que um ensaio (D-2026-12-23-2, leitura 21; BUGS.md §43).
+- A malha de uma redução aperta-se ao longo do tubo junto das duas bocas do cone, até a altura da primeira célula (D-2026-12-23-2, leitura 20; BUGS.md
+  §43): o maior desgaste pode ficar ali, e a malha de antes o media por baixo. As malhas com uma redução se geram de novo, com mais células: 13 % no exemplo
+  dos manuais, de 40 a 50 % num corte curto.
+- Parar uma simulação no Windows só volta depois de o último processo do solver acabar (BUGS.md §43).
+- A barra de estado diz o passo do solver enquanto ele não dá a primeira iteração; antes ela ficava vazia (BUGS.md §43).
+- Os manuais: o português na edição 9 e o inglês na edição 8, com a areia, a erosão e a comparação com os ensaios medidos.
 - O corte da geometria do CFD deixa 2 D de tubo reto entre o plano que a entrada copia e o primeiro componente (D-2026-12-23-1, leitura
   15; BUGS.md §42). O trecho a montante mínimo passa de 5 D a 7 D: sem essa folga, o escoamento que chegava ao alvo não era o de um tubo
   longo. Uma malha gerada com o trecho mínimo aparece agora como de outras entradas: gere-a de novo.
