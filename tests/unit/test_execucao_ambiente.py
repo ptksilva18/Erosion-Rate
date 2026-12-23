@@ -3,6 +3,7 @@ Windows corre no Linux e a do Linux corre no Windows, menos o que lê o etc/bash
 from __future__ import annotations
 
 import os
+import shutil
 import sys
 from pathlib import Path
 
@@ -153,6 +154,55 @@ def test_a_pasta_do_mpi_sem_o_executavel_nao_serve(windows, monkeypatch, tmp_pat
     instalado.mkdir(parents=True)
     (instalado / "mpiexec.exe").write_bytes(b"")
     assert ambiente.pastas_do_mpi() == [instalado]
+
+
+def test_em_paralelo_no_windows(windows, monkeypatch, tmp_path):
+    """Pelo mpiexec, ache-se ele pela variável do instalador ou pela pasta dele; um processo só dispensa o programa."""
+    instalada = ambiente.em(_instalar(tmp_path / "OpenFOAM-v2606", NATIVA))
+    assert instalada.paralelo(1) == []
+    with pytest.raises(ErroExecucao) as erro:
+        instalada.paralelo(4)
+    assert erro.value.chave == "erro.cfd.sem_mpi_windows"
+    mpi = tmp_path / "mpi"
+    mpi.mkdir()
+    (mpi / "mpiexec.exe").write_bytes(b"")
+    monkeypatch.setenv("MSMPI_BIN", str(mpi))
+    assert instalada.paralelo(4) == [str(mpi / "mpiexec.exe"), "-n", "4"] and instalada.paralelo(1) == []
+
+
+@SEM_BASH
+def test_em_paralelo_no_linux(linux, monkeypatch, tmp_path):
+    """Pelo mpirun do ambiente da instalação, e não pelo primeiro do sistema."""
+    raiz = _instalar(tmp_path / "OpenFOAM-v2606", DO_LINUX)
+    do_mpi = tmp_path / "mpi da instalacao"
+    do_mpi.mkdir()
+    (do_mpi / "env").symlink_to(shutil.which("env"))            # é com ele que o programa lê o ambiente que o bashrc monta
+    with (raiz / "etc" / "bashrc").open("a", encoding="utf-8", newline="\n") as bashrc:
+        bashrc.write(f"export PATH='{do_mpi}'\n")
+    instalada = ambiente.em(raiz)
+    assert instalada.paralelo(1) == []
+    with pytest.raises(ErroExecucao) as erro:
+        instalada.paralelo(4)
+    assert erro.value.chave == "erro.cfd.sem_mpi"
+    (do_mpi / "mpirun").write_bytes(b"")
+    (do_mpi / "mpirun").chmod(0o755)
+    assert instalada.paralelo(4) == [str(do_mpi / "mpirun"), "-n", "4"]
+
+
+@SEM_BASH
+def test_o_ambiente_dos_processos_no_linux(linux, monkeypatch, tmp_path):
+    """As licenças do Open MPI: o usuário root, quando há mais de um processo; e mais processos que núcleos, só quando há."""
+    monkeypatch.setattr(ambiente.processadores, "nucleos", lambda: 4)
+    for nome in [n for n in os.environ if n.startswith(("OMPI_", "PRTE_"))]:
+        monkeypatch.delenv(nome)
+    instalada = ambiente.em(_instalar(tmp_path / "OpenFOAM-v2606", DO_LINUX))
+
+    def do_mpi(n: int) -> dict[str, str]:
+        return {k: v for k, v in instalada.ambiente(tmp_path / "caso", n).items() if k.startswith(("OMPI_", "PRTE_"))}
+
+    root = {"OMPI_ALLOW_RUN_AS_ROOT": "1", "OMPI_ALLOW_RUN_AS_ROOT_CONFIRM": "1"}
+    assert do_mpi(1) == {} and do_mpi(4) == root
+    assert do_mpi(5) == {**root, "OMPI_MCA_rmaps_base_oversubscribe": "1", "PRTE_MCA_rmaps_default_mapping_policy": ":oversubscribe"}
 
 
 @SEM_BASH

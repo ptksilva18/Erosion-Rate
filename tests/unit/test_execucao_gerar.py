@@ -11,7 +11,7 @@ import pytest
 
 from core.cfd import caso_disco, dicionario
 from core.dnv.avisos import ErroEntrada
-from execucao import estado, gerar_malha, processo, prova
+from execucao import estado, gerar_malha, processo, prova, simular
 from execucao.erros import ErroExecucao, Parado
 from tests import malha_util
 from tests.malha_casos import caso
@@ -23,7 +23,7 @@ DE_VERDADE = pytest.mark.skipif(SOLVER is None, reason="o solver, na versão pro
 
 def _gerar(destino: Path, malha=None, instalacao=IMITADA, parar: Event | None = None, ao_passo=None):
     passos: list[str] = []
-    gerada = gerar_malha.gerar(malha or prova.malha_da_prova(), instalacao, destino, ao_passo or passos.append, parar or Event())
+    gerada = gerar_malha.gerar(malha or prova.conta_da_prova().malha, instalacao, destino, ao_passo or passos.append, parar or Event())
     return gerada, passos
 
 
@@ -154,17 +154,27 @@ def test_uma_pasta_que_nao_e_do_programa(tmp_path, monkeypatch):
 def test_a_prova_de_uma_instalacao(monkeypatch):
     imitar(monkeypatch)
     passos: list[str] = []
-    gravada = prova.provar(IMITADA, passos.append, Event())
-    assert tuple(passos) == gerar_malha.PASSOS
+    monkeypatch.setattr(prova.processadores, "nucleos", lambda: 8)
+    provada = prova.provar(IMITADA, passos.append, Event())
+    assert tuple(passos) == (*gerar_malha.PASSOS, *simular.PASSOS)
     # 208 células na seção e 13 ao longo: 7 nos 3 D a montante (1 D de reciclagem e 2 D de folga), 3 no alvo e 3 a jusante
-    assert gravada.impressao == prova.malha_da_prova().impressao() and gravada.qualidade.celulas == 208 * 13
+    assert provada.malha.impressao == prova.conta_da_prova().malha.impressao() and provada.malha.qualidade.celulas == 208 * 13
+    assert (provada.iteracao, provada.processos) == (prova.ITERACOES, 2)
+
+
+def test_a_prova_numa_maquina_de_um_nucleo(monkeypatch):
+    solver = imitar(monkeypatch)
+    monkeypatch.setattr(prova.processadores, "nucleos", lambda: 1)
+    provada = prova.provar(IMITADA, lambda _passo: None, Event())
+    assert provada.processos == 1 and "decomposePar" not in [c[0] for c in solver.chamadas]
 
 
 # ---- com o de verdade ------------------------------------------------------------------------------------------------------------
 @DE_VERDADE
 def test_a_prova_com_o_solver_de_verdade():
-    gravada = prova.provar(SOLVER, lambda _nome: None, Event())
-    assert gravada.solver == "v2606" and gravada.qualidade.aprovada and gravada.qualidade.celulas == 208 * 13
+    provada = prova.provar(SOLVER, lambda _nome: None, Event())
+    assert provada.malha.solver == "v2606" and provada.malha.qualidade.aprovada and provada.malha.qualidade.celulas == 208 * 13
+    assert provada.iteracao == prova.ITERACOES
 
 
 @DE_VERDADE
@@ -212,7 +222,7 @@ def test_o_solver_de_verdade_reprova_uma_malha_estragada(tmp_path, monkeypatch):
 @DE_VERDADE
 def test_o_gerador_de_verdade_diz_o_que_nao_entendeu(tmp_path):
     (tmp_path / "system").mkdir()
-    caso_disco.escrever_sistema(tmp_path, prova.malha_da_prova())
+    caso_disco.escrever_sistema(tmp_path, prova.conta_da_prova().malha)
     (tmp_path / caso_disco.REFERENCIA).write_text("nada", "utf-8")
     with pytest.raises(ErroExecucao) as erro:
         processo.rodar(SOLVER, tmp_path, "blockMesh", "-dict", caso_disco.REFERENCIA, parar=Event())

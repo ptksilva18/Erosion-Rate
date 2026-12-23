@@ -9,5 +9,9 @@ class ErroExecucao(ErroEntrada):
     com a chave do texto e os campos, como o ErroEntrada: a tela o escreve do mesmo jeito."""
 
 
+class Divergiu(ErroExecucao):
+    """Os números da conta cresceram sem limite: o que ela gravou não serve para nada."""
+
+
 class Parado(Exception):
     """O usuário mandou parar."""

@@ -1,19 +1,32 @@
 """O SOLVER das réguas: o que há nesta máquina, para as que o usam de verdade, e um imitado, para as que correm em qualquer uma.
 
-O IMITADO faz o que o gerador de blocos e o verificador fazem com os arquivos da pasta: lê o dicionário dos blocos, grava os
-pontos (na ordem dele, embaralhada) e os outros arquivos da malha, e escreve um relatório com os números medidos aqui."""
+O IMITADO faz o que os utilitários fazem com os arquivos da pasta. O gerador de blocos lê o dicionário dos blocos e grava os pontos (na
+ordem dele, embaralhada), a célula de cada face das paredes e a lista delas; o verificador escreve um relatório com os números medidos
+aqui. O solver do escoamento anda umas iterações a cada olhada do programa: escreve as linhas dos monitores, grava os campos quando o
+controle manda e obedece aos arquivos que o mandam acabar. Como o de verdade, ele conta os passos da gravação pelo contador que
+achar ao lado dos campos de onde parte, e a divisão entre os processos não o leva. Os campos dele não são um escoamento: são contas do lugar de cada célula e de
+cada face (PRESSAO, TENSAO, …), para a régua saber que valor cada uma tem de ter na tela."""
 from __future__ import annotations
 
+import math
 import time
+from collections.abc import Callable
+from contextlib import contextmanager
+from dataclasses import dataclass
 from pathlib import Path
 from threading import Event
 
 import numpy as np
 
-from core.cfd import caso_disco, dicionario
-from execucao import ambiente, gerar_malha
+from core.cfd import caso_disco, dicionario, numerica
+from core.cfd.contorno import CLASSES, VELOCIDADE
+from core.cfd.malha_bloco import PAREDE, PAREDE_ALVO
+from core.cfd.monitores import (CONVERGIU, FAIXA, P_ENTRADA, PARAR, PASTA, RESIDUOS, TENSAO, TENSAO_PAREDE, VAZAO, VAZAO_ABS,
+                                VAZAO_ENTRADA, Y_MAIS)
+from execucao import ambiente, gerar_malha, medir_processos, simular
 from execucao.ambiente import Instalacao
 from execucao.erros import ErroExecucao, Parado
+from execucao.pastas import CONTADOR
 from tests import malha_util
 
 IMITADA = Instalacao(Path("/solver/OpenFOAM-v2606"), Path("/solver/OpenFOAM-v2606/platforms/linux64GccDPInt32Opt/bin"), 2606, 32, False)
@@ -46,24 +59,81 @@ def instalacao_de_verdade() -> Instalacao | None:
     return next((i for i in ambiente.procurar() if i.versao == ambiente.VERSAO_PROVADA), None)
 
 
+QUEDA = "#1  Foam::sigFpe::sigHandler(int)\n"          # o que o solver escreve quando para numa operação impossível
+
+
+# ---- os campos: um número por lugar [m] -------------------------------------------------------------------------------------
+def pressao(centros: np.ndarray) -> np.ndarray:
+    """p/ρ na célula [m²/s²]."""
+    return 40.0 - 7.0 * centros[:, 0] + 3.0 * centros[:, 1] + 11.0 * centros[:, 2]
+
+
+def velocidade(centros: np.ndarray) -> np.ndarray:
+    """[m/s]"""
+    return np.stack([20.0 + 2.0 * centros[:, 0], centros[:, 1], 5.0 * centros[:, 2]], axis=1)
+
+
+def tensao(centros: np.ndarray) -> np.ndarray:
+    """O módulo de τ/ρ na face [m²/s²]."""
+    return 1.0 + 0.1 * centros[:, 0] + 0.2 * centros[:, 1] - 0.3 * centros[:, 2]
+
+
+def y_mais(centros: np.ndarray) -> np.ndarray:
+    return 150.0 + 10.0 * centros[:, 0]
+
+
+@dataclass
+class Andar:
+    """Como o solver imitado anda. O que ele escreve em cada iteração i sai destas contas."""
+
+    por_olhada: int = 40                       # as iterações entre duas olhadas do programa
+    residuo: Callable[[int], float] = lambda i: 10.0 ** (-i / 40.0)
+    p_entrada: Callable[[int], float] = lambda i: 100.0 * (1.0 + math.exp(-i / 15.0))         # [m²/s²]
+    tensao: Callable[[int], float] = lambda i: 2.0 * (1.0 + math.exp(-i / 15.0))              # [m²/s²]
+    refluxo: Callable[[int], float] = lambda _i: 0.0          # a parte da vazão que volta pela saída
+    velocidade_maxima: Callable[[int], float] = lambda _i: 25.0
+    surdo: bool = False                        # não obedece aos arquivos que o mandam acabar
+    cai_em: int | None = None                  # sai com erro nesta iteração
+    demora: int = 0                            # as olhadas em que ele ainda se carrega, sem iteração nenhuma
+
+
+def _gravar_campo(arquivo: Path, classe: str, dentro: np.ndarray, paredes: dict[str, np.ndarray]) -> None:
+    def lista(valores: np.ndarray) -> bytes:
+        tipo = "vector" if valores.ndim == 2 else "scalar"
+        return f"nonuniform List<{tipo}>\n{len(valores)}\n(".encode() + np.ascontiguousarray(valores, "<f8").tobytes() + b");\n"
+
+    arquivo.parent.mkdir(parents=True, exist_ok=True)
+    corpo = [dicionario.cabecalho(classe, arquivo.name, arquivo.parent.name, binario=True).encode(),
+             b"dimensions [0 0 0 0 0 0 0];\ninternalField ", lista(dentro), b"boundaryField\n{\n"]
+    for nome, valores in paredes.items():
+        corpo += [f"{nome}\n{{\ntype calculated;\nvalue ".encode(), lista(valores), b"}\n"]
+    arquivo.write_bytes(b"".join([*corpo, b"}\n"]))
+
+
 class SolverImitado:
-    """O que entra no lugar de execucao/processo.rodar (`imitar`). `chamadas` guarda o que se pediu; `falha` é o utilitário que
-    sai com erro; `troca`, o que se troca no relatório; e, com `espera`, cada utilitário só acaba depois de ela ser ligada."""
+    """O que entra no lugar de execucao/processo.rodar e aberto (`imitar`). `chamadas` guarda o que se pediu, e `processos`, em quantos;
+    `falha` é o utilitário que sai com erro; `troca`, o que se troca no relatório; com `espera`, cada utilitário só acaba depois de ela
+    ser ligada; e `andar` diz o que o solver do escoamento faz."""
 
-    def __init__(self, falha: str = "", troca: tuple[str, str] | None = None, espera: Event | None = None) -> None:
+    def __init__(self, falha: str = "", troca: tuple[str, str] | None = None, espera: Event | None = None,
+                 andar: Andar | None = None) -> None:
         self.chamadas: list[tuple[str, ...]] = []
-        self.falha, self.troca, self.espera = falha, troca, espera
-        self._celulas = self._faces = None
+        self.processos: list[int] = []
+        self.falha, self.troca, self.espera, self.andar = falha, troca, espera, andar or Andar()
 
-    def rodar(self, _instalacao: Instalacao, caso: Path, nome: str, *args: str, parar) -> str:
+    def rodar(self, _instalacao: Instalacao, caso: Path, nome: str, *args: str, parar, n: int = 1) -> str:
         if parar.is_set():
             raise Parado
         self.chamadas.append((nome, *args))
+        self.processos.append(n)
         while self.espera is not None and not self.espera.is_set():
             if parar.is_set():
                 raise Parado
             time.sleep(0.005)
-        texto = self._gerar(caso, args[1]) if nome == "blockMesh" else self._verificar(caso)
+        fazer = {"blockMesh": lambda: self._gerar(caso, args[1]), "checkMesh": lambda: self._verificar(caso),
+                 "decomposePar": lambda: self._dividir(caso, args[1]), "potentialFoam": lambda: "End\n",
+                 "reconstructPar": lambda: self._juntar(caso, args[1])}
+        texto = fazer[nome]()
         (caso / f"log.{nome}").write_text(texto, "utf-8")
         if nome == self.falha:
             raise ErroExecucao("erro.cfd.passo", utilitario=nome, codigo="1", log=str(caso / f"log.{nome}"), final="o fim do log")
@@ -73,32 +143,40 @@ class SolverImitado:
         corpo = dicionario.ler(caso / blocos)
         pontos, celulas, _regioes = malha_util.montar(corpo)
         ordem = np.random.default_rng(3).permutation(len(pontos))
-        self._celulas = np.argsort(ordem)[celulas]
         pasta = caso / "constant/polyMesh"
         pasta.mkdir(parents=True)
         dicionario.escrever_vetores(pasta / "points", pontos[ordem], "vectorField", "constant/polyMesh")
         for arquivo in caso_disco.ARQUIVOS_DA_MALHA[1:]:
             (caso / arquivo).write_text("", "utf-8")
-        self._faces = {nome: self._quantas(corpo, regiao["faces"]) for nome, regiao in malha_util.regioes(corpo).items()}
+        donos = {nome: das_faces for nome, (das_faces, _lados) in malha_util.faces_do_contorno(corpo).items()}
+        regioes, primeira = [], 0
+        for nome, n in ((nome, len(d)) for nome, d in donos.items()):
+            regioes.append(f"{nome}\n{{\ntype patch;\nnFaces {n};\nstartFace {primeira};\n}}\n")
+            primeira += n
+        (pasta / "boundary").write_text(dicionario.cabecalho("polyBoundaryMesh", "boundary")
+                                        + f"{len(regioes)}\n(\n{''.join(regioes)})\n", "utf-8")
+        self._rotulos(pasta / "owner", np.concatenate(list(donos.values())))
+        self._rotulos(pasta / "faces", np.argsort(ordem)[celulas].ravel())
         return "End\n"
 
     @staticmethod
-    def _quantas(corpo: dict, faces: list) -> int:
-        """As faces de célula das faces de bloco: cada aresta tem a conta da direção dela no bloco de que ela é."""
-        divisao = {}
-        for _forma, v, conta, _grade, _razoes in malha_util.blocos(corpo):
-            for direcao, pares in enumerate((((0, 1), (3, 2), (4, 5), (7, 6)), ((0, 3), (1, 2), (4, 7), (5, 6)),
-                                             ((0, 4), (1, 5), (2, 6), (3, 7)))):
-                for a, b in pares:
-                    divisao[frozenset((v[a], v[b]))] = conta[direcao]
-        return sum(divisao[frozenset(f[:2])] * divisao[frozenset(f[1:3])] for f in faces)
+    def _rotulos(arquivo: Path, valores: np.ndarray) -> None:
+        arquivo.write_text(dicionario.cabecalho("labelList", arquivo.name) + f"{len(valores)}\n(\n"
+                           + "\n".join(map(str, valores.tolist())) + "\n)\n", "utf-8")
+
+    @staticmethod
+    def _os_oito(caso: Path) -> np.ndarray:
+        """Os oito pontos de cada célula. O programa não lê o arquivo «faces»: aqui ele os guarda."""
+        return dicionario.ler_rotulos(caso / "constant/polyMesh/faces").reshape(-1, 8)
 
     def _verificar(self, caso: Path) -> str:
         pontos = dicionario.ler_vetores(caso / caso_disco.PONTOS)
-        m = malha_util.medir(pontos, self._celulas)
-        regioes = "\n".join(f"    {n:<20}{q:<9}{q + 9:<11}ok (non-closed singly connected)" for n, q in self._faces.items())
+        celulas = self._os_oito(caso)
+        m = malha_util.medir(pontos, celulas)
+        regioes = "\n".join(f"    {nome:<20}{r['nFaces']:<9}{r['nFaces'] + 9:<11}ok (non-closed singly connected)"
+                            for nome, r in dicionario.ler_contorno(caso / "constant/polyMesh/boundary").items())
         texto = RELATORIO.format(
-            pontos=len(pontos), celulas=len(self._celulas), regioes=regioes, aspecto=float(m["aspecto"].max()),
+            pontos=len(pontos), celulas=len(celulas), regioes=regioes, aspecto=float(m["aspecto"].max()),
             menor=float(m["volumes"].min()), maior=float(m["volumes"].max()), volume=float(m["volumes"].sum()),
             nao_ortogonal=float(m["nao_ortogonal"].max()), media=float(m["nao_ortogonal"].mean()),
             distorcao=float(m["distorcao"].max()))
@@ -107,8 +185,126 @@ class SolverImitado:
             texto = texto.replace(*self.troca)
         return texto
 
+    # ---- o escoamento ---------------------------------------------------------------------------------------------------------
+    @staticmethod
+    def _dividir(caso: Path, desde: str) -> str:
+        n = dicionario.ler(caso / "system/decomposeParDict")["numberOfSubdomains"]
+        for pasta in ("constant/polyMesh", desde):
+            (caso / f"processors{n}" / pasta).mkdir(parents=True)
+        for nome in ("constant/polyMesh/points", f"{desde}/U"):
+            (caso / f"processors{n}" / nome).write_text("dividido", "utf-8")
+        return "End\n"
+
+    def _juntar(self, caso: Path, iteracao: str) -> str:
+        dos_processos = next(caso.glob("processors*"))
+        if (dos_processos / iteracao / "U").read_text("utf-8") != "gravado":
+            raise ErroExecucao("erro.cfd.passo", utilitario="reconstructPar", codigo="1", log="", final="a gravação está pela metade")
+        self.gravar(caso, int(iteracao), int(iteracao))
+        return "End\n"
+
+    def gravar(self, caso: Path, iteracao: int, passos: int) -> None:
+        """Os campos dela na pasta do caso, na ordem das células e das faces do solver, e o contador dos passos."""
+        pontos = dicionario.ler_vetores(caso / caso_disco.PONTOS)
+        donos = dicionario.ler_rotulos(caso / "constant/polyMesh/owner")
+        contorno = dicionario.ler_contorno(caso / "constant/polyMesh/boundary")
+        centros = pontos[self._os_oito(caso)].mean(axis=1)
+        das_faces = {nome: centros[donos[r["startFace"]:r["startFace"] + r["nFaces"]]]
+                     for nome, r in contorno.items() if nome in (PAREDE, PAREDE_ALVO)}
+        pasta, resolvidos = caso / str(iteracao), [p.name for p in (caso / "0").iterdir()]
+        (pasta / CONTADOR).mkdir(parents=True)
+        (pasta / CONTADOR / "time").write_text(dicionario.cabecalho("dictionary", "time") + f"index {passos};\n", "utf-8")
+        for nome in resolvidos:
+            valores = velocidade(centros) if nome == VELOCIDADE else pressao(centros)
+            _gravar_campo(pasta / nome, CLASSES[nome][0], valores, {})
+        _gravar_campo(pasta / TENSAO_PAREDE, "volVectorField", np.zeros_like(centros),
+                      {nome: tensao(c)[:, None] * np.array([0.6, 0.0, -0.8]) for nome, c in das_faces.items()})
+        if "k" in resolvidos:
+            _gravar_campo(pasta / Y_MAIS, "volScalarField", np.zeros(len(centros)), {n: y_mais(c) for n, c in das_faces.items()})
+
+    @contextmanager
+    def aberto(self, _instalacao: Instalacao, caso: Path, nome: str, *args: str, n: int = 1):
+        self.chamadas.append((nome, *args))
+        self.processos.append(n)
+        yield _SolverAndando(self, caso, n)
+
+
+class _SolverAndando:
+    """O solver do escoamento, que só anda quando o programa espera por ele."""
+
+    def __init__(self, solver: SolverImitado, caso: Path, n: int) -> None:
+        self.solver, self.caso, self.n, self.andar = solver, caso, n, solver.andar
+        self.controle = dicionario.ler(caso / "system/controlDict")
+        gravadas = [int(p.name) for p in caso.iterdir() if p.name.isdigit()]
+        self.i = self.desde = max(gravadas)                  # a partida, a pasta 0, existe sempre
+        contador = caso / str(self.desde) / CONTADOR / "time"
+        self.passos = dicionario.ler(contador)["index"] if n == 1 and contador.exists() else 0
+        self.log = caso / f"log.{numerica.RESOLVE}"
+        self.log.write_text("", "utf-8")
+        self.equacoes = ["Ux", "Uy", "Uz", "p"] + (["k", "omega"] if (caso / "0/k").exists() else [])
+        self.codigo: int | None = None
+        self.carregando = self.andar.demora
+
+    def esperar(self, _segundos: float) -> int | None:
+        time.sleep(0.001)
+        if self.carregando:
+            self.carregando -= 1
+            return None
+        if self.solver.espera is not None and not self.solver.espera.is_set():
+            return self.codigo
+        for _ in range(self.andar.por_olhada):
+            if self.codigo is not None:
+                break
+            self._iterar()
+        return self.codigo
+
+    def _iterar(self) -> None:
+        self.i, self.passos = self.i + 1, self.passos + 1
+        if self.i == self.andar.cai_em:
+            self.log.write_text(QUEDA, "utf-8")
+            self.codigo = 136
+            return
+        self._monitores()
+        ultima = self.i >= self.controle["endTime"]
+        parar = not self.andar.surdo and (self.caso / PARAR).exists()
+        if ultima or parar or self.passos % self.controle["writeInterval"] == 0:
+            self._gravar()
+        if ultima or parar or (not self.andar.surdo and (self.caso / CONVERGIU).exists()):
+            self.codigo = 0
+
+    def _gravar(self) -> None:
+        if self.n == 1:
+            self.solver.gravar(self.caso, self.i, self.passos)
+            return
+        pasta = self.caso / f"processors{self.n}" / str(self.i)
+        pasta.mkdir()
+        (pasta / "U").write_text("gravado", "utf-8")
+
+    def _monitores(self) -> None:
+        i, a = self.i, self.andar
+        volta, vazao = a.refluxo(i), 0.25
+        maior = a.velocidade_maxima(i)
+        colunas = {
+            RESIDUOS: ("solverInfo.dat", " ".join(f"{e}_initial {e}_final {e}_iters" for e in self.equacoes),
+                       " ".join(f"{a.residuo(i)!r} 1e-9 2" for _ in self.equacoes)),
+            FAIXA: ("fieldMinMax.dat", "min(U) max(U)", f"(0 0 -1) ({maior!r} {maior / 10.0!r} 2)"),
+            P_ENTRADA: ("surfaceFieldValue.dat", "areaAverage(p)", repr(a.p_entrada(i))),
+            TENSAO: ("surfaceFieldValue.dat", "areaAverage(wallShearStressMag)", repr(a.tensao(i))),
+            VAZAO_ENTRADA: ("surfaceFieldValue.dat", "sum(phi)", repr(-vazao)),
+            VAZAO: ("surfaceFieldValue.dat", "sum(phi)", repr(vazao)),
+            VAZAO_ABS: ("surfaceFieldValue.dat", "sumMag(phi)", repr(vazao * (1.0 + 2.0 * volta)))}
+        for nome, (arquivo, cabecalho, linha) in colunas.items():
+            onde = self.caso / PASTA / nome / str(self.desde) / arquivo
+            if not onde.exists():
+                onde.parent.mkdir(parents=True, exist_ok=True)
+                onde.write_text(f"# Time {cabecalho}\n", "utf-8")
+            with onde.open("a", encoding="utf-8") as saida:
+                saida.write(f"{i} {linha}\n")
+
 
 def imitar(monkeypatch, **como) -> SolverImitado:
     solver = SolverImitado(**como)
-    monkeypatch.setattr(gerar_malha, "rodar", solver.rodar)
+    for modulo in (gerar_malha, simular, medir_processos):
+        monkeypatch.setattr(modulo, "rodar", solver.rodar)
+    for modulo in (simular, medir_processos):
+        monkeypatch.setattr(modulo, "aberto", solver.aberto)
     return solver

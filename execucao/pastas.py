@@ -9,6 +9,8 @@ DE QUEM. O programa só escreve numa pasta nova, vazia ou dele: a que tem o regi
 A TROCA. A malha nova se faz numa pasta ao lado, com o final NOVA; só depois de pronta e conferida ela toma o lugar da
 anterior. Parar no meio, ou uma falha, deixa a anterior como estava. A anterior só se apaga quando tudo o que há nela é do
 programa; com um arquivo de outra origem lá dentro, ela fica ao lado, com outro nome.
+
+APAGAR E TROCAR insistem, no Windows, com um arquivo que outro tem aberto (core/disco.py).
 """
 from __future__ import annotations
 
@@ -16,18 +18,32 @@ import os
 import re
 import shutil
 import unicodedata
+from collections.abc import Iterable
+from contextlib import suppress
+from functools import partial
 from pathlib import Path, PurePosixPath
 
-from core.cfd import caso_disco
+from core import disco
+from core.cfd import caso_disco, contorno, monitores
 from core.cfd.caso_disco import ErroRegistro
 from execucao.erros import ErroExecucao
 
 SUFIXO = "_cfd"
 NOVA = ".new"
 ANTERIOR = ".old"
+COPIA = ".test"
 MAXIMO_NOME = 40
-DO_PROGRAMA = re.compile(r"caso\.json|log\.[A-Za-z]+|system/(controlDict|fvSchemes|fvSolution|referenceBlocks)"
-                         r"|constant/polyMesh/(points|faces|owner|neighbour|boundary|sets/\w+)")
+CONTADOR = "uniform"            # numa iteração, a pasta dos números do solver que não são campos, com o contador dos passos dele
+CAMPOS = "|".join((*contorno.CLASSES, "phi", "Phi", monitores.Y_MAIS, monitores.TENSAO_PAREDE, monitores.MODULO_TENSAO))
+# o que mora numa pasta de iteração, a do caso e a dos processos dele, e a malha
+DA_ITERACAO = rf"[0-9]+/({CAMPOS}|{CONTADOR}/.+)"
+DA_MALHA = r"constant/polyMesh/(points|faces|owner|neighbour|boundary|sets/\w+|\w+ProcAddressing)"
+DOS_PROCESSOS = rf"processors?[0-9]+(_[0-9]+-[0-9]+)?/({DA_ITERACAO}|{DA_MALHA})"
+DO_PROGRAMA = re.compile(
+    rf"caso\.json(\.new)?|log\.[A-Za-z]+|system/(controlDict|fvSchemes|fvSolution|referenceBlocks|decomposeParDict)|{DA_MALHA}"
+    r"|constant/(transportProperties|turbulenceProperties|decomposicao)|"
+    rf"{monitores.PASTA}/({'|'.join((*monitores.LIDOS, monitores.Y_MAIS, monitores.TENSAO_PAREDE))})/[0-9]+/\w+\.dat"
+    rf"|{monitores.CONVERGIU}|{monitores.PARAR}|{DA_ITERACAO}|{DOS_PROCESSOS}")
 
 
 # ---- onde -----------------------------------------------------------------------------------------------------------
@@ -43,10 +59,18 @@ def _so_ascii(nome: str) -> str:
 
 
 def da_analise(casos: Path, nome: str, ident: str, gravada: Path | None) -> Path:
-    """A pasta do caso: a que a análise já tem, se está em `casos`; senão, uma com o nome da análise."""
+    """A pasta do caso: a que a análise já tem, se está em `casos`; senão, uma com o nome da análise.
+
+    Uma pasta do programa com o identificador dela no fim do nome também é a que ela já tem. O projeto só passa a dizê-lo quando o
+    usuário o salva: se o programa caiu antes, e o nome da análise ou a língua mudou depois, só o identificador a encontra."""
     if gravada is not None and gravada.parent == casos:
         return gravada
-    return casos / "_".join(parte for parte in (_so_ascii(nome), _so_ascii(ident)[:8]) if parte)
+    final = _so_ascii(ident)[:8]
+    if final and casos.is_dir():
+        for pasta in sorted(casos.iterdir()):
+            if (pasta.name == final or pasta.name.endswith("_" + final)) and pasta.is_dir() and do_programa(pasta):
+                return pasta
+    return casos / "_".join(parte for parte in (_so_ascii(nome), final) if parte)
 
 
 def para_gravar(pasta: Path, projeto: Path) -> str:
@@ -99,7 +123,7 @@ def abrir_nova(destino: Path) -> Path:
     nova = ao_lado(destino, NOVA)
     exigir_livre(nova)
     if nova.exists() and not _apagar(nova):
-        nova.rename(_nome_livre(destino))
+        _renomear(nova, _nome_livre(destino))
     nova.mkdir(parents=True)
     caso_disco.escrever_registro(nova, None)
     return nova
@@ -111,12 +135,12 @@ def trocar(destino: Path) -> Path | None:
     if destino.exists():
         exigir_livre(destino)
         anterior = _nome_livre(destino)
-        destino.rename(anterior)
+        _renomear(destino, anterior)
     try:
-        nova.rename(destino)
+        _renomear(nova, destino)
     except OSError:
         if anterior is not None:
-            anterior.rename(destino)
+            _renomear(anterior, destino)
         raise
     return anterior if anterior is not None and not _apagar(anterior) else None
 
@@ -132,7 +156,85 @@ def deixar_so_os_logs(destino: Path) -> None:
     """A geração falhou: da pasta nova sai a malha, que ocupa espaço, e ficam os dicionários e os logs."""
     nova = ao_lado(destino, NOVA)
     if nova.is_dir() and do_programa(nova):
-        shutil.rmtree(nova / "constant", ignore_errors=True)
+        with suppress(OSError):
+            _tirar([nova / "constant"])
+
+
+def abrir_copia(caso: Path) -> Path:
+    """Uma pasta ao lado com uma cópia da malha de `caso`, para uma medida que não mexe nele (execucao/medir_processos.py)."""
+    copia = ao_lado(caso, COPIA)
+    exigir_livre(copia)
+    if copia.exists() and not _apagar(copia):
+        _renomear(copia, _nome_livre(caso))
+    copia.mkdir()
+    caso_disco.escrever_registro(copia, None)
+    for arquivo in caso_disco.ARQUIVOS_DA_MALHA:
+        (copia / arquivo).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(caso / arquivo, copia / arquivo)
+    return copia
+
+
+def apagar_copia(caso: Path) -> None:
+    copia = ao_lado(caso, COPIA)
+    if copia.is_dir() and do_programa(copia):
+        _apagar(copia)
+
+
+# ---- o escoamento -------------------------------------------------------------------------------------------------------
+# As que apagam dão OSError quando alguma coisa ficou, depois de tirar todo o resto: uma corrida não pode partir com sobras de outra.
+def iteracoes(pasta: Path) -> list[int]:
+    """As iterações gravadas em `pasta` (a do caso ou uma dos processos dele), em ordem, sem a de partida."""
+    return sorted(int(p.name) for p in pasta.iterdir() if p.name.isdigit() and p.name != "0" and p.is_dir())
+
+
+def dos_processos(pasta: Path) -> list[Path]:
+    return [p for p in pasta.glob("processor*") if p.is_dir()]
+
+
+def apagar_iteracoes(pasta: Path, quais: Iterable[int], espera: float | None = None) -> None:
+    """As pastas dessas iterações saem, a do caso e as dos processos."""
+    nomes = [str(n) for n in quais]
+    _tirar([onde / nome for onde in (pasta, *dos_processos(pasta)) for nome in nomes], espera)
+
+
+def apagar_processos(pasta: Path) -> None:
+    _tirar(dos_processos(pasta))
+
+
+def apagar_escoamento(pasta: Path) -> None:
+    """Tudo o que uma corrida gravou sai; ficam a malha, os dicionários e os logs."""
+    _tirar([*dos_processos(pasta), *(pasta / str(i) for i in (0, *iteracoes(pasta))), pasta / monitores.PASTA])
+
+
+def apagar_contador(pasta: Path, iteracao: int) -> None:
+    """O que o solver guarda ao lado dos campos de uma iteração para uma continuação: o contador dos passos (core/cfd/numerica.py)."""
+    _tirar([pasta / str(iteracao) / CONTADOR])
+
+
+def apagar_monitores(pasta: Path, desde: int) -> None:
+    """Os das corridas que partiram de `desde` ou de mais longe saem: eles são do que não vale mais (core/cfd/monitores.py)."""
+    _tirar([p for p in (pasta / monitores.PASTA).glob("*/*") if p.name.isdigit() and int(p.name) >= desde])
+
+
+# ---- os gestos ---------------------------------------------------------------------------------------------------------------
+def _renomear(de: Path, para: Path) -> None:
+    disco.insistir(partial(de.rename, para), disco.ESPERA)
+
+
+def _tirar(quais: list[Path], espera: float | None = None) -> None:
+    """Cada pasta sai, com tudo o que há nela; a que não existe já saiu. Uma que não se deixa apagar não segura as outras: no fim, o
+    OSError da primeira. `espera`: o prazo de cada uma [s]; sem ele, o de quem grava."""
+    falhas = []
+    for pasta in quais:
+        if not pasta.exists():
+            continue
+        try:
+            disco.insistir(partial(shutil.rmtree, pasta), disco.ESPERA if espera is None else espera)
+        except OSError as erro:
+            shutil.rmtree(pasta, ignore_errors=True)          # o que der, para o disco não ficar cheio de sobras
+            falhas.append(erro)
+    if falhas:
+        raise falhas[0]
 
 
 def _nome_livre(destino: Path) -> Path:
@@ -149,7 +251,7 @@ def _apagar(pasta: Path) -> bool:
     if any(DO_PROGRAMA.fullmatch(nome) is None for nome in arquivos):
         return False
     try:
-        shutil.rmtree(pasta)
+        disco.insistir(partial(shutil.rmtree, pasta), disco.ESPERA)
     except OSError:
         return False
     return True

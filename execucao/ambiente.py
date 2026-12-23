@@ -20,6 +20,9 @@ O AMBIENTE
   para todo utilitário, a não ser com a chave allowSpaceInFileName ligada: ela vai pela variável FOAM_CONTROLDICT, com o
   controlDict inteiro da instalação e só essa chave trocada. No Windows essa variável derruba a DLL principal ao carregar
   (0xC0000142, medido), e não se usa.
+
+EM PARALELO o solver roda pelo mpiexec do MS-MPI no Windows e pelo mpirun da instalação no Linux. O do Open MPI recusa mais processos que
+núcleos, e recusa o usuário root (o de um contêiner): as variáveis dele que aceitam os dois vão no ambiente; outro MPI não as lê.
 """
 from __future__ import annotations
 
@@ -32,6 +35,7 @@ import sys
 from dataclasses import dataclass
 from pathlib import Path
 
+from execucao import processadores
 from execucao.erros import ErroExecucao
 
 WINDOWS = sys.platform == "win32"
@@ -58,8 +62,22 @@ class Instalacao:
     def executavel(self, nome: str) -> Path:
         return self.binarios / (nome + (".exe" if self.nativa_windows else ""))
 
-    def ambiente(self, caso: Path) -> dict[str, str]:
-        """O ambiente de um utilitário que roda na pasta `caso`."""
+    def paralelo(self, n: int) -> list[str]:
+        """O que vem antes do executável para ele rodar em `n` processos. ErroExecucao quando falta o programa que os abre."""
+        if n == 1:
+            return []
+        if self.nativa_windows:
+            pastas = pastas_do_mpi()
+            if not pastas:
+                raise ErroExecucao("erro.cfd.sem_mpi_windows")
+            return [str(pastas[0] / "mpiexec.exe"), "-n", str(n)]
+        mpirun = shutil.which("mpirun", path=dict(_do_bashrc(self.raiz)).get("PATH"))
+        if mpirun is None:
+            raise ErroExecucao("erro.cfd.sem_mpi")
+        return [mpirun, "-n", str(n)]
+
+    def ambiente(self, caso: Path, n: int = 1) -> dict[str, str]:
+        """O ambiente de um utilitário que roda na pasta `caso`, em `n` processos."""
         if self.nativa_windows:
             env = _limpo()
             env.update(WM_PROJECT="OpenFOAM", WM_PROJECT_DIR=str(self.raiz), WM_PROJECT_VERSION=self.nome, FOAM_SIGFPE="1")
@@ -69,6 +87,10 @@ class Instalacao:
         env["FOAM_SIGFPE"] = "1"
         if any(c.isspace() for c in f"{caso}{self.raiz}"):
             env["FOAM_CONTROLDICT"] = _controle_com_espaco(self.raiz)
+        if n > 1:
+            env.update(OMPI_ALLOW_RUN_AS_ROOT="1", OMPI_ALLOW_RUN_AS_ROOT_CONFIRM="1")
+            if n > processadores.nucleos():
+                env.update(OMPI_MCA_rmaps_base_oversubscribe="1", PRTE_MCA_rmaps_default_mapping_policy=":oversubscribe")
         return env
 
 

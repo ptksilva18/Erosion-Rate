@@ -1,7 +1,8 @@
-"""EM QUE PÉ ESTÁ A MALHA de uma análise no disco, comparada com a que as entradas de agora dão.
+"""EM QUE PÉ ESTÃO A MALHA E O ESCOAMENTO de uma análise no disco, comparados com os que as entradas de agora dão.
 
 Quem decide é a impressão digital (core/cfd/malha_bloco.Malha.impressao) gravada no registro da pasta: uma malha gerada com
-outras entradas continua lá, inteira, mas não é a desta análise como ela está, e a tela diz isso.
+outras entradas continua lá, inteira, mas não é a desta análise como ela está, e a tela diz isso. O escoamento tem a dele
+(core/cfd/escrita_escoamento.py), e só vale com a malha que vale.
 """
 from __future__ import annotations
 
@@ -9,7 +10,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from core.cfd import caso_disco
-from core.cfd.caso_disco import ErroRegistro, MalhaGravada
+from core.cfd.caso_disco import EscoamentoGravado, ErroRegistro, MalhaGravada
 
 NAO_GERADA = "nao_gerada"
 ATUAL = "atual"                    # a das entradas de agora
@@ -42,3 +43,28 @@ def ler(pasta: Path | None, registrada: bool, impressao: str) -> EstadoMalha:
     if not inteira:
         return EstadoMalha(INCOMPLETA, pasta)
     return EstadoMalha(ATUAL if gravada.impressao == impressao else DE_OUTRAS, pasta, gravada)
+
+
+NAO_SIMULADO = "nao_simulado"      # e ATUAL, DE_OUTRAS e ILEGIVEL, como os da malha
+SITUACOES_ESCOAMENTO = (NAO_SIMULADO, ATUAL, DE_OUTRAS, ILEGIVEL)
+
+
+@dataclass(frozen=True)
+class EstadoEscoamento:
+    situacao: str
+    gravado: EscoamentoGravado | None = None
+    motivo: str = ""
+
+
+def ler_escoamento(malha: EstadoMalha, impressao: str) -> EstadoEscoamento:
+    """O escoamento da pasta de `malha`; `impressao`: a do escoamento das entradas de agora."""
+    if malha.gravada is None:
+        return EstadoEscoamento(NAO_SIMULADO)
+    try:
+        gravado = caso_disco.ler_escoamento(malha.pasta)
+    except (OSError, ErroRegistro) as erro:
+        return EstadoEscoamento(ILEGIVEL, motivo=str(erro))
+    if gravado is None:
+        return EstadoEscoamento(NAO_SIMULADO)
+    vale = malha.situacao == ATUAL and gravado.impressao == impressao
+    return EstadoEscoamento(ATUAL if vale else DE_OUTRAS, gravado)

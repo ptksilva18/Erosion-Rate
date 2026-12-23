@@ -42,6 +42,23 @@ def test_onde_ficam_os_casos(tmp_path):
     assert pastas.da_analise(casos, "novo", "0123", tmp_path / "x" / "velho_0123") == casos / "novo_0123"
 
 
+def test_o_identificador_acha_a_pasta(tmp_path):
+    """O programa caiu antes de o projeto guardar o caminho, e o nome da análise mudou: só o fim do nome diz de quem ela é."""
+    casos, ident = tmp_path / "p_cfd", "0123456789abcdef"
+    nova = casos / "novo_01234567"
+    assert pastas.da_analise(casos, "novo", ident, None) == nova                       # ainda não há pasta nenhuma
+    alheia = casos / "a_01234567"
+    alheia.mkdir(parents=True)                                                         # uma sem o registro do programa não é a dela
+    _caso(casos / "velho_89abcdef")                                                    # nem a de outra análise
+    _caso(casos / "velho_01234567.old1")                                               # nem uma que já foi trocada
+    assert pastas.da_analise(casos, "novo", ident, None) == nova
+    velha = _caso(casos / "velho_01234567")
+    assert pastas.da_analise(casos, "novo", ident, None) == velha
+    assert pastas.da_analise(casos, "novo", "", None) == casos / "novo"
+    sem_nome = _caso(tmp_path / "q_cfd" / "01234567")
+    assert pastas.da_analise(sem_nome.parent, "novo", ident, None) == sem_nome
+
+
 def test_o_caminho_gravado_no_projeto(tmp_path):
     projeto = tmp_path / "a" / "p.erosao"
     dentro, fora = tmp_path / "a" / "p_cfd" / "curva_01", tmp_path / "b" / "p_cfd" / "curva_01"
@@ -139,6 +156,80 @@ def test_descartar_e_deixar_so_os_logs(tmp_path):
     pastas.descartar(destino)
     pastas.deixar_so_os_logs(destino)
     assert (alheia / "constant").exists()                              # sem o registro do programa, não se mexe
+
+
+# ---- o escoamento -----------------------------------------------------------------------------------------------------------------
+DO_ESCOAMENTO = ("0/U", "0/uniform/time", "250/U", "250/p", "250/phi", "250/k", "250/omega", "250/nut", "250/yPlus", "250/wallShearStress",
+                 "250/wallShearStressMag", "250/uniform/functionObjects/functionObjectProperties", "constant/transportProperties",
+                 "constant/turbulenceProperties", "constant/decomposicao", "system/controlDict", "system/fvSchemes", "system/fvSolution",
+                 "system/decomposeParDict", "log.simpleFoam", "postProcessing/residuals/0/solverInfo.dat",
+                 "postProcessing/yPlus/0/yPlus.dat", "postProcessing/outletFlow/250/surfaceFieldValue.dat", "processors4/250/U",
+                 "processors4/250/uniform/time", "processors4/constant/polyMesh/points", "processors4/constant/polyMesh/cellProcAddressing",
+                 "processors4_0-3/250/U", "processor0/250/U", "CONVERGED", "STOP", "caso.json", "caso.json.new")
+
+
+def _com_escoamento(pasta: Path) -> Path:
+    _caso(pasta, marca="malha")
+    for nome in DO_ESCOAMENTO[:-2]:
+        (pasta / nome).parent.mkdir(parents=True, exist_ok=True)
+        (pasta / nome).write_text(nome, "utf-8")
+    return pasta
+
+
+def _arquivos(pasta: Path) -> set[str]:
+    return {p.relative_to(pasta).as_posix() for p in pasta.rglob("*") if p.is_file()}
+
+
+@pytest.mark.parametrize("nome", ["250/minhas notas.txt", "250/U.bak", "foto.png", "postProcessing/residuals/0/grafico.png", "constant/g",
+                                  "postProcessing/minha/0/x.dat", "processors4/leia.txt", "system/topoSetDict", "caso.json.velho",
+                                  "250a/U", "log.simple Foam", "VTK/caso.vtk", "processorx/250/U"])
+def test_o_que_nao_e_do_programa(nome):
+    assert pastas.DO_PROGRAMA.fullmatch(nome) is None
+
+
+def test_a_pasta_com_o_escoamento_e_toda_do_programa(tmp_path):
+    assert all(pastas.DO_PROGRAMA.fullmatch(nome) for nome in DO_ESCOAMENTO)
+    destino = _com_escoamento(tmp_path / "curva")
+    _caso(tmp_path / "curva.new", marca="nova")
+    assert pastas.trocar(destino) is None and [p.name for p in tmp_path.iterdir()] == ["curva"]
+
+
+def test_as_iteracoes_e_os_monitores(tmp_path):
+    pasta = _com_escoamento(tmp_path / "curva")
+    for nome in ("100/U", "processors4/100/U", "postProcessing/residuals/100/solverInfo.dat", "postProcessing/residuals/250/solverInfo.dat"):
+        (pasta / nome).parent.mkdir(parents=True, exist_ok=True)
+        (pasta / nome).write_text(nome, "utf-8")
+    assert pastas.iteracoes(pasta) == [100, 250] and pastas.iteracoes(pasta / "processors4") == [100, 250]
+    assert {p.name for p in pastas.dos_processos(pasta)} == {"processors4", "processors4_0-3", "processor0"}
+    pastas.apagar_monitores(pasta, 250)
+    assert {p.parent.name + "/" + p.name for p in (pasta / "postProcessing").glob("*/*")} == {"residuals/0", "residuals/100", "yPlus/0"}
+    pastas.apagar_iteracoes(pasta, [250])
+    assert pastas.iteracoes(pasta) == [100] and not any(p.name == "250" for p in pasta.rglob("*"))
+    pastas.apagar_processos(pasta)
+    assert not pastas.dos_processos(pasta) and (pasta / "100/U").exists()
+    pastas.apagar_escoamento(pasta)
+    assert _arquivos(pasta) == {*caso_disco.ARQUIVOS_DA_MALHA, "caso.json", "log.checkMesh", "log.simpleFoam", "CONVERGED", "STOP",
+                                *(n for n in DO_ESCOAMENTO if n.startswith(("constant/", "system/")))}
+    pastas.apagar_escoamento(pasta)                                    # sem nada para apagar, nada
+
+
+def test_a_copia_para_medir(tmp_path):
+    caso = _com_escoamento(tmp_path / "curva")
+    antes = _arquivos(caso)
+    copia = pastas.abrir_copia(caso)
+    assert copia == tmp_path / "curva.test" and _arquivos(copia) == {*caso_disco.ARQUIVOS_DA_MALHA, "caso.json"}
+    assert _marca(copia) == "malha" and caso_disco.ler_registro(copia) is None
+    (copia / "250").mkdir()
+    assert pastas.abrir_copia(caso) == copia and not (copia / "250").exists()          # a que sobrou de uma queda sai antes
+    pastas.apagar_copia(caso)
+    pastas.apagar_copia(caso)
+    assert _arquivos(caso) == antes and [p.name for p in tmp_path.iterdir()] == ["curva"]
+    copia.mkdir()
+    (copia / "tese.docx").write_text("x", "utf-8")
+    pastas.apagar_copia(caso)
+    with pytest.raises(ErroExecucao):
+        pastas.abrir_copia(caso)
+    assert (copia / "tese.docx").exists()
 
 
 # ---- em que pé está -------------------------------------------------------------------------------------------------------------

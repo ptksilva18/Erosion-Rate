@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import os
+import subprocess
 import sys
 import threading
 import time
@@ -9,25 +10,35 @@ from pathlib import Path
 
 import pytest
 
-from execucao import processo
+from execucao import arvore, processo
 from execucao.erros import ErroExecucao, Parado
+
+RAIZ = Path(__file__).resolve().parents[2]
+# no lugar do mpiexec: abre `n` vezes o que vem depois e espera por todos; e, no do mpirun, encerra-os quando o mandam acabar
+VARIOS = ("import signal, subprocess, sys\n"
+          "todos = [subprocess.Popen(sys.argv[2:]) for _ in range(int(sys.argv[1]))]\n"
+          "{repassa}sys.exit(max(p.wait() for p in todos))")
+REPASSA = "signal.signal(signal.SIGTERM, lambda *_: [p.terminate() for p in todos])\n"
 
 
 class Imitada:
     """No lugar de uma Instalacao: todo utilitário é o Python destas réguas."""
 
-    def __init__(self, executavel: str = sys.executable) -> None:
-        self._executavel = executavel
+    def __init__(self, executavel: str = sys.executable, repassa: str = "") -> None:
+        self._executavel, self._varios = executavel, VARIOS.format(repassa=repassa)
 
     def executavel(self, _nome: str) -> Path:
         return Path(self._executavel)
 
-    def ambiente(self, caso: Path) -> dict[str, str]:
+    def paralelo(self, n: int) -> list[str]:
+        return [] if n == 1 else [sys.executable, "-c", self._varios, str(n)]
+
+    def ambiente(self, caso: Path, _n: int = 1) -> dict[str, str]:
         return {**os.environ, "CASO": str(caso), "PYTHONIOENCODING": "utf-8"}
 
 
-def _rodar(caso: Path, codigo: str, parar: threading.Event | None = None, **outra) -> str:
-    return processo.rodar(Imitada(**outra), caso, "blockMesh", "-c", codigo, parar=parar or threading.Event())
+def _rodar(caso: Path, codigo: str, parar: threading.Event | None = None, n: int = 1, **outra) -> str:
+    return processo.rodar(Imitada(**outra), caso, "blockMesh", "-c", codigo, parar=parar or threading.Event(), n=n)
 
 
 def test_a_saida_volta_e_fica_no_log(tmp_path):
@@ -56,14 +67,8 @@ def test_o_que_nao_abre(tmp_path):
 
 def test_a_dll_que_falta(tmp_path, monkeypatch):
     """O Windows dá um código próprio; o Python o devolve sem sinal ou, conforme a versão, negativo."""
-    class Falso:
-        def __init__(self, *_a, **_k) -> None:
-            pass
-
-        def wait(self, _limite=None) -> int:
-            return codigo
-
-    monkeypatch.setattr(processo.subprocess, "Popen", Falso)
+    monkeypatch.setattr(arvore.subprocess.Popen, "wait", lambda _processo, _limite=None: codigo)
+    monkeypatch.setattr(arvore.Arvore, "encerrar", lambda _arvore: None)
     for codigo in (0xC0000135, 0xC0000135 - 2**32):
         with pytest.raises(ErroExecucao) as erro:
             _rodar(tmp_path, "")
@@ -82,29 +87,89 @@ def test_parar_antes_de_comecar(tmp_path):
     assert not list(tmp_path.iterdir())
 
 
-@pytest.mark.parametrize("teimoso", [False, pytest.param(True, marks=pytest.mark.skipif(
-    sys.platform == "win32", reason="no Windows, terminar já é à força"))])
-def test_parar_no_meio_encerra_o_processo(tmp_path, monkeypatch, teimoso):
-    monkeypatch.setattr(processo, "ESPERA", 0.3)
-    codigo = ("import os, pathlib, signal, time\n"
-              + ("signal.signal(signal.SIGTERM, signal.SIG_IGN)\n" if teimoso else "")
-              + "pathlib.Path('pid').write_text(str(os.getpid()))\ntime.sleep(60)")
+# ---- os processos que um abre ----------------------------------------------------------------------------------------------------------
+# cada um escreve o número dele e segura um arquivo aberto: no Windows, enquanto um vive, o arquivo dele não se apaga
+VIVER = ("import os, pathlib, signal, sys, time\n"
+         "{teima}preso = open(f'preso_{{os.getpid()}}', 'w')\n"
+         "pathlib.Path(f'novo_{{os.getpid()}}').write_text('x')\n"
+         "os.rename(f'novo_{{os.getpid()}}', f'vivo_{{os.getpid()}}')\ntime.sleep(60)")
+TEIMOSO = "signal.signal(signal.SIGTERM, signal.SIG_IGN)\n"
+SO_FORA_DO_WINDOWS = pytest.mark.skipif(sys.platform == "win32", reason="no Windows, terminar já é à força")
+
+
+def _vivos(caso: Path) -> list[int]:
+    return [int(p.name.removeprefix("vivo_")) for p in caso.glob("vivo_*")]
+
+
+def _esperar_os_vivos(caso: Path, quantos: int) -> None:
+    limite = time.monotonic() + 60.0
+    while len(_vivos(caso)) < quantos:
+        assert time.monotonic() < limite, "os processos não abriram"
+        time.sleep(0.01)
+
+
+def _conferir_que_acabaram(caso: Path, espera: float = 0.0) -> None:
+    for pid in _vivos(caso):
+        limite = time.monotonic() + espera
+        while _vive(caso, pid):
+            assert time.monotonic() < limite, f"o processo {pid} continua"
+            time.sleep(0.05)
+
+
+def _vive(caso: Path, pid: int) -> bool:
+    if sys.platform == "win32":
+        try:
+            (caso / f"preso_{pid}").unlink(missing_ok=True)
+        except PermissionError:
+            return True
+        return False
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    estado = Path(f"/proc/{pid}/stat")
+    return not (estado.exists() and estado.read_text().rsplit(")", 1)[1].split()[0] == "Z")    # um morto que ninguém recolheu
+
+
+@pytest.mark.parametrize("teima", ["", pytest.param(TEIMOSO, marks=SO_FORA_DO_WINDOWS)])
+@pytest.mark.parametrize("n", [1, 3])
+def test_parar_no_meio_encerra_todos_os_processos(tmp_path, monkeypatch, teima, n):
+    """Em paralelo há um que abre os outros: nenhum fica a calcular sozinho na pasta do caso."""
+    monkeypatch.setattr(arvore, "ESPERA", 0.3)
     parar = threading.Event()
-    pid = tmp_path / "pid"
 
     def mandar_parar() -> None:
-        while not (pid.exists() and pid.read_text()):
-            time.sleep(0.01)
+        _esperar_os_vivos(tmp_path, n)
         parar.set()
 
     linha = threading.Thread(target=mandar_parar, daemon=True)
     linha.start()
     inicio = time.monotonic()
     with pytest.raises(Parado):
-        _rodar(tmp_path, codigo, parar)
-    assert time.monotonic() - inicio < 30.0
+        _rodar(tmp_path, VIVER.format(teima=teima), parar, n=n)
+    assert time.monotonic() - inicio < 60.0
     linha.join()
+    assert len(_vivos(tmp_path)) == n
+    _conferir_que_acabaram(tmp_path)
     (tmp_path / "log.blockMesh").unlink()               # ninguém o tem aberto: no Windows, apagar falharia
-    if sys.platform != "win32":
-        with pytest.raises(ProcessLookupError):
-            os.kill(int(pid.read_text()), 0)
+
+
+@pytest.mark.parametrize("n", [1, 3])
+@pytest.mark.skipif(sys.platform not in ("linux", "win32"), reason="o sistema não tem como o fazer")
+def test_quando_o_programa_cai_os_processos_acabam(tmp_path, n):
+    """Um programa à parte abre o utilitário e morre sem fechar nada. O solver que ficasse escreveria na pasta que a corrida seguinte
+    vai usar."""
+    programa = ("import os, sys, time\nfrom pathlib import Path\nfrom execucao import processo\n"
+                "from tests.unit.test_execucao_processo import REPASSA, Imitada, _esperar_os_vivos\n"
+                "caso, codigo, n = Path(sys.argv[1]), sys.argv[2], int(sys.argv[3])\n"
+                "with processo.aberto(Imitada(repassa=REPASSA), caso, 'blockMesh', '-c', codigo, n=n):\n"
+                "    _esperar_os_vivos(caso, n)\n    os._exit(9)\n")
+    fim = subprocess.run([sys.executable, "-c", programa, str(tmp_path), VIVER.format(teima=""), str(n)], cwd=RAIZ, timeout=90)
+    assert fim.returncode == 9 and len(_vivos(tmp_path)) == n
+    _conferir_que_acabaram(tmp_path, espera=30.0)
+
+
+def test_varios_processos(tmp_path):
+    """O utilitário sabe que é um de vários, e a saída de todos vai ao mesmo log."""
+    saida = _rodar(tmp_path, "import sys; print(sys.argv[1:], flush=True)", n=3)
+    assert saida.splitlines() == ["['-parallel']"] * 3
