@@ -232,6 +232,53 @@ def ler_rotulos(arquivo: Path) -> np.ndarray:
     return valores
 
 
+def ler_lugares(arquivo: Path) -> np.ndarray:
+    """Onde está cada partícula de uma nuvem (o arquivo «positions» dela, em binário): (N, 3). Cada uma é uma linha «(x y z célula)»."""
+    bruto, n, inicio, arquitetura = _abrir_lista(arquivo)
+    if arquitetura is None:
+        raise ErroFormato(f"{arquivo.name}: não é binário")
+    linha = np.dtype([("abre", "S1"), ("lugar", "<f8", 3), ("celula", "<i8" if "label=64" in arquitetura else "<i4"), ("fecha", "S2")])
+    inicio += bruto[inicio:inicio + 1] == b"\n"
+    fim = inicio + n * linha.itemsize
+    if bruto[fim:fim + 1] != b")":
+        raise ErroFormato(f"{arquivo.name}: a nuvem não tem as {n} partículas que diz")
+    lidas = np.frombuffer(bruto, dtype=linha, count=n, offset=inicio)
+    if np.any(lidas["abre"] != b"(") or np.any(lidas["fecha"] != b")\n"):
+        raise ErroFormato(f"{arquivo.name}: outra forma de linha")
+    return lidas["lugar"].copy()
+
+
+_BLOCO = re.compile(rb"\s*(?://[^\n]*\n\s*)*(\d+)\s*\(")
+
+
+def ler_rotulos_dos_processos(arquivo: Path) -> list[np.ndarray]:
+    """O que `ler_rotulos` lê, de cada processo: com os campos de todos os processos num arquivo só, ele traz um bloco de bytes por
+    processo, e cada bloco é uma lista (a do primeiro, com o cabeçalho dela na frente)."""
+    bruto = arquivo.read_bytes()
+    cab = _CABECALHO.search(bruto)
+    if cab is None or b"decomposedBlockData" not in cab.group(1):
+        raise ErroFormato(f"{arquivo.name}: não é um arquivo de vários processos")
+    i, listas = cab.end(), []
+    while (bloco := _BLOCO.match(bruto, i)) is not None:
+        fim = bloco.end() + int(bloco.group(1))
+        corpo = bruto[bloco.end():fim]
+        if bruto[fim:fim + 1] != b")":
+            raise ErroFormato(f"{arquivo.name}: um bloco sem os bytes que diz")
+        if not listas:
+            dele = _CABECALHO.search(corpo)
+            campos = {} if dele is None else ler_texto(dele.group(1).decode("latin-1"))
+            if campos.get("format") != "binary" or campos.get("arch") not in ARQUITETURAS_LIDAS:
+                raise ErroFormato(f"{arquivo.name}: um bloco que não é binário, ou de outra arquitetura ({campos.get('arch')})")
+            tipo, corpo = np.dtype("<i8" if "label=64" in campos["arch"] else "<i4"), corpo[dele.end():]
+        conta = _CONTAGEM.match(corpo)
+        n = 0 if conta is None else int(conta.group(1))
+        if conta is None or corpo[conta.end() + tipo.itemsize * n:].strip() != b")":
+            raise ErroFormato(f"{arquivo.name}: um bloco sem a lista")
+        listas.append(np.frombuffer(corpo, dtype=tipo, count=n, offset=conta.end()).astype(np.int64))
+        i = fim + 1
+    return listas
+
+
 def escrever_vetores(arquivo: Path, valores: np.ndarray, classe: str, local: str) -> None:
     """A mesma lista, em binário."""
     corpo = np.ascontiguousarray(valores, dtype="<f8")

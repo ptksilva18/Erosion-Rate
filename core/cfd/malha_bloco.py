@@ -147,6 +147,16 @@ def razao_de_aspecto(hexaedros: np.ndarray) -> np.ndarray:
     return np.maximum(projetada.max(axis=1) / projetada.min(axis=1), projetada.sum(axis=1) / 6.0 / volume ** (2.0 / 3.0))
 
 
+def centro_das_celulas(hexaedros: np.ndarray) -> np.ndarray:
+    """O centro de cada célula (n, 8, 3), pela regra do solver: as pirâmides das seis faces até a média dos centros delas, cada uma com o centro a
+    três quartos da altura, pesadas pelo volume."""
+    faces = hexaedros[:, FACES_DO_HEXAEDRO]
+    centro, area = (x.reshape(-1, 6, 3) for x in centro_e_area(faces.reshape(-1, 4, 3)))
+    meio = centro.mean(axis=1, keepdims=True)
+    piramide = (area * (centro - meio)).sum(axis=2)
+    return (piramide[..., None] * (0.75 * centro + 0.25 * meio)).sum(axis=1) / piramide.sum(axis=1)[:, None]
+
+
 def centro_e_area(faces: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
     """O centro e o vetor área de cada face de quatro pontos (n, 4, 3), pela regra do solver: os quatro triângulos em volta da
     média dos vértices, o centro pesado pela área deles projetada na normal da face."""

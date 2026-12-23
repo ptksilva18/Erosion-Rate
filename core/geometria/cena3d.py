@@ -42,6 +42,8 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass, field
 
+import numpy as np
+
 from core.geometria import malha3d as m
 from core.geometria.grade3d import Grade3D
 from core.geometria.malha3d import Malha, Ponto3
@@ -73,6 +75,14 @@ class Linha3D:
 
     pontos: tuple[Ponto3, ...]
     item: int | None
+
+
+@dataclass(frozen=True)
+class Trilhas3D:
+    """Muitos pedaços de reta, cada um com um valor, que dá a cor dele na Escala3D da cena."""
+
+    pares: np.ndarray                  # (K, 2, 3): as duas pontas de cada um [m]
+    valores: np.ndarray                # (K,)
 
 
 @dataclass(frozen=True)
@@ -124,7 +134,10 @@ class Cena3D:
     notas: list[tuple[str, tuple[tuple[str, object], ...]]] = field(default_factory=list)
     grades: list[Grade3D] = field(default_factory=list)      # a malha do CFD (core/cfd/cena_malha.py)
     foco: tuple[Ponto3, float] | None = None    # o centro e o raio [m] do que a vista ajustada mostra; None = a cena inteira
-    escala: Escala3D | None = None              # a das cores, quando as grades levam um campo do CFD (core/cfd/cena_campos.py)
+    escala: Escala3D | None = None              # a das cores, quando as grades ou as trilhas levam um campo do CFD (core/cfd/cena_campos.py)
+    trilhas: Trilhas3D | None = None            # os caminhos das partículas (core/cfd/cena_erosao.py)
+    frente: Ponto3 | None = None                # a direção para onde olha o que não pode ficar escondido na vista ajustada; None = a de sempre
+    por_dentro: bool = False                    # as faces das grades voltadas para quem olha não se desenham: o tubo aberto
 
     def pontos(self) -> list[Ponto3]:
         """Os pontos que dão a caixa da cena (as malhas, as linhas, as marcas, os cantos do fundo; sem os eixos). De uma grade,
@@ -135,6 +148,8 @@ class Cena3D:
             saida.extend(peca.malha.vertices)
         for grade in self.grades:
             saida += [tuple(grade.vertices.min(axis=0).tolist()), tuple(grade.vertices.max(axis=0).tolist())]
+        if self.trilhas is not None:
+            saida += [tuple(getattr(self.trilhas.pares, qual)(axis=(0, 1)).tolist()) for qual in ("min", "max")]
         if self.fundo is not None:
             f = self.fundo
             saida += [(f.x0, f.y0, f.z), (f.x1, f.y1, f.z)]

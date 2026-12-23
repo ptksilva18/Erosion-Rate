@@ -15,7 +15,8 @@
   alfa_cordao   o ângulo entre a parede e o cordão, no pé dele [°]; None = o da análise de erosão de baixo
   malha         as entradas da malha (core/cfd/caso_malha.py)
   escoamento    as da simulação do escoamento (core/cfd/caso_escoamento.py)
-Um projeto gravado antes de existirem as cinco últimas não as tem, e `validar` põe as iniciais.
+  areia         as das partículas e da erosão (core/cfd/caso_areia.py)
+Um projeto gravado antes de existirem as seis últimas não as tem, e `validar` põe as iniciais.
 
 O registro dos pontos quentes e o corte saem da conta da base e não são gravados: como todo resultado do programa, valem
 na sessão (core/analises.py). Fica no arquivo a ESCOLHA do usuário.
@@ -25,7 +26,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
-from core.cfd import caso_escoamento, caso_malha
+from core.cfd import caso_areia, caso_escoamento, caso_malha
+from core.cfd.caso_areia import CasoAreia
 from core.cfd.caso_escoamento import CasoEscoamento
 from core.cfd.caso_malha import CasoMalha
 from core.cfd.tracado import SENTIDOS, SUBINDO
@@ -38,7 +40,7 @@ from core.geometria.rota import NO, TRECHO
 PONTO, COMPONENTE = "ponto", "componente"
 TIPOS_ALVO = (TRECHO, NO, PONTO, COMPONENTE)   # o trecho e o nó da rota, o ponto do riser, o componente isolado
 CHAVES = ("alvo", "n_tempos", "l_reciclo_d", "l_montante_d", "l_jusante_d", "l_alvo_d", "deflexao", "sentido",
-          "perna_cega_d", "h_cordao", "alfa_cordao", "malha", "escoamento")
+          "perna_cega_d", "h_cordao", "alfa_cordao", "malha", "escoamento", "areia")
 CHAVES_ALVO = ("tipo", "inicio", "componente")
 N_TEMPOS = 5.0          # e⁻⁵ = 0.67 %: a diferença de velocidade cai abaixo de 1 % (a decisão do plano)
 L_RECICLO_D = 5.0       # o que a F0 usou (D-2026-12-22-3); sem fonte publicada que fixe um valor: visível e editável
@@ -75,13 +77,15 @@ class CasoCFD:
     alfa_cordao: float | None = None
     malha: CasoMalha = CasoMalha()
     escoamento: CasoEscoamento = CasoEscoamento()
+    areia: CasoAreia = CasoAreia()
 
     def para_dict(self) -> dict[str, Any]:
         return {"alvo": None if self.alvo is None else self.alvo.para_dict(), "n_tempos": self.n_tempos,
                 "l_reciclo_d": self.l_reciclo_d, "l_montante_d": self.l_montante_d, "l_jusante_d": self.l_jusante_d,
                 "l_alvo_d": self.l_alvo_d, "deflexao": self.deflexao, "sentido": self.sentido,
                 "perna_cega_d": self.perna_cega_d, "h_cordao": self.h_cordao, "alfa_cordao": self.alfa_cordao,
-                "malha": self.malha.para_dict(), "escoamento": self.escoamento.para_dict()}
+                "malha": self.malha.para_dict(), "escoamento": self.escoamento.para_dict(),
+                "areia": self.areia.para_dict()}
 
 
 def _positivo(bruto: dict[str, Any], chave: str) -> float:
@@ -107,7 +111,7 @@ def validar(entradas: Any) -> CasoCFD:
     """As entradas guardadas (JSON) → CasoCFD, ou ErroEntrada com o campo e o motivo."""
     if isinstance(entradas, dict):
         entradas = {"perna_cega_d": PERNA_CEGA_D, "h_cordao": None, "alfa_cordao": None, "malha": CasoMalha().para_dict(),
-                    "escoamento": CasoEscoamento().para_dict(), **entradas}
+                    "escoamento": CasoEscoamento().para_dict(), "areia": CasoAreia().para_dict(), **entradas}
     bruto = en.exatas(entradas, CHAVES)
     opcionais = {c: None if bruto[c] is None else _positivo(bruto, c)
                  for c in ("l_montante_d", "l_jusante_d", "l_alvo_d", "alfa_cordao")}
@@ -125,4 +129,5 @@ def validar(entradas: Any) -> CasoCFD:
                    l_reciclo_d=_positivo(bruto, "l_reciclo_d"), deflexao=deflexao,
                    sentido=en.opcao(bruto, "sentido", SENTIDOS), perna_cega_d=perna, h_cordao=altura,
                    malha=caso_malha.validar(bruto["malha"]), escoamento=caso_escoamento.validar(bruto["escoamento"]),
+                   areia=caso_areia.validar(bruto["areia"]),
                    **opcionais)

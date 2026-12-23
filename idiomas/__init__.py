@@ -19,16 +19,19 @@ from typing import Any
 from idiomas import (
     en,
     en_analises,
+    en_areia,
     en_cfd,
     en_escoamento,
     en_malha,
     es,
     es_analises,
+    es_areia,
     es_cfd,
     es_escoamento,
     es_malha,
     pt,
     pt_analises,
+    pt_areia,
     pt_cfd,
     pt_escoamento,
     pt_malha,
@@ -53,9 +56,12 @@ def juntar_tabelas(*tabelas: dict[str, str]) -> dict[str, str]:
 
 
 TEXTOS: dict[str, dict[str, str]] = {
-    "pt": juntar_tabelas(pt.TEXTOS, pt_analises.TEXTOS, pt_cfd.TEXTOS, pt_malha.TEXTOS, pt_escoamento.TEXTOS),
-    "en": juntar_tabelas(en.TEXTOS, en_analises.TEXTOS, en_cfd.TEXTOS, en_malha.TEXTOS, en_escoamento.TEXTOS),
-    "es": juntar_tabelas(es.TEXTOS, es_analises.TEXTOS, es_cfd.TEXTOS, es_malha.TEXTOS, es_escoamento.TEXTOS),
+    "pt": juntar_tabelas(pt.TEXTOS, pt_analises.TEXTOS, pt_cfd.TEXTOS, pt_malha.TEXTOS, pt_escoamento.TEXTOS,
+                         pt_areia.TEXTOS),
+    "en": juntar_tabelas(en.TEXTOS, en_analises.TEXTOS, en_cfd.TEXTOS, en_malha.TEXTOS, en_escoamento.TEXTOS,
+                         en_areia.TEXTOS),
+    "es": juntar_tabelas(es.TEXTOS, es_analises.TEXTOS, es_cfd.TEXTOS, es_malha.TEXTOS, es_escoamento.TEXTOS,
+                         es_areia.TEXTOS),
 }
 _TRADUZ_PARAMETRO = {"param": "param.", "material": "material.", "agente": "agente.", "componente": "componente."}
 

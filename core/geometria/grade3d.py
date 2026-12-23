@@ -28,9 +28,13 @@ def de_quadrilateros(vertices: np.ndarray, quadrilateros: np.ndarray, item: int 
     return Grade3D(np.asarray(vertices, dtype=float), faces, np.unique(lados, axis=0), item)
 
 
+def sem_linhas(grade: Grade3D) -> Grade3D:
+    return replace(grade, arestas=np.empty((0, 2), dtype=np.int64))
+
+
 def com_valores(grade: Grade3D, valores: np.ndarray) -> Grade3D:
     """A mesma superfície, com o valor de cada quadrilátero no lugar das linhas da malha, que cobririam as cores."""
-    return replace(grade, arestas=np.empty((0, 2), dtype=np.int64), valores=np.concatenate([valores, valores]))
+    return replace(sem_linhas(grade), valores=np.concatenate([valores, valores]))
 
 
 def tubo(aneis: np.ndarray, item: int | None) -> Grade3D:

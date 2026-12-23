@@ -10,6 +10,7 @@ As células e as faces saem na ordem da malha gravada (core/cfd/malha_bloco.py);
 from __future__ import annotations
 
 import re
+from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -115,20 +116,29 @@ class _Leitor:
                 return
 
 
-def escrever(arquivo: Path, classe: str, corpo: dict[str, Any], dentro: np.ndarray | None = None) -> None:
-    """O campo de `corpo` (core/cfd/contorno.py); com `dentro`, o valor de cada célula no lugar do que ele traz para todas."""
+def escrever(arquivo: Path, classe: str, corpo: dict[str, Any], dentro: np.ndarray | None = None,
+             gradientes: Mapping[str, np.ndarray] | None = None) -> None:
+    """O campo de `corpo` (core/cfd/contorno.py); com `dentro`, o valor de cada célula no lugar do que ele traz para todas. `gradientes`: só com
+    `dentro`, o de cada face das paredes que ele traz, perpendicular a ela e para fora do fluido, no lugar da condição de `corpo`."""
     arquivo.parent.mkdir(parents=True, exist_ok=True)
     inicio = dicionario.cabecalho(classe, arquivo.name, arquivo.parent.name, binario=dentro is not None)
     if dentro is None:
         arquivo.write_bytes((inicio + dicionario.texto(corpo)).encode("ascii"))
         return
-    tipo = "vector" if dentro.ndim == 2 else "scalar"
-    resto = {chave: valor for chave, valor in corpo.items() if chave not in ("dimensions", "internalField")}
+    gradientes = gradientes or {}
+    contornos = {nome: valor for nome, valor in corpo["boundaryField"].items() if nome not in gradientes}
     with arquivo.open("wb") as saida:
-        saida.write((inicio + dicionario.texto({"dimensions": corpo["dimensions"]})
-                     + f"internalField   nonuniform List<{tipo}>\n{len(dentro)}\n(").encode("ascii"))
-        saida.write(np.ascontiguousarray(dentro, dtype="<f8").tobytes())
-        saida.write((")\n;\n" + dicionario.texto(resto)).encode("ascii"))
+        saida.write((inicio + dicionario.texto({"dimensions": corpo["dimensions"]}) + "internalField   ").encode("ascii"))
+        saida.write(_por_valor(dentro))
+        saida.write(b"boundaryField\n{\n")
+        for nome, valores in gradientes.items():
+            saida.write(f"{nome}\n{{\ntype fixedGradient;\ngradient ".encode("ascii") + _por_valor(valores) + b"}\n")
+        saida.write((dicionario.texto(contornos) + "}\n").encode("ascii"))
+
+
+def _por_valor(valores: np.ndarray) -> bytes:
+    tipo = "vector" if valores.ndim == 2 else "scalar"
+    return f"nonuniform List<{tipo}>\n{len(valores)}\n(".encode("ascii") + np.ascontiguousarray(valores, dtype="<f8").tobytes() + b")\n;\n"
 
 
 def ler(arquivo: Path) -> Campo:

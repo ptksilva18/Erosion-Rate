@@ -9,6 +9,7 @@ import numpy as np
 from core.cfd import cena_malha, janela_malha, secao_malha
 from core.cfd.dominio import ResultadoCFD
 from core.cfd.faces_parede import NaParede
+from core.cfd.janela_malha import Janela
 from core.cfd.resultado_escoamento import CamposDaMalha
 from core.geometria import grade3d
 from core.geometria.cena3d import Cena3D, Escala3D
@@ -25,22 +26,41 @@ def da_parede(campos: CamposDaMalha, campo: str) -> NaParede | None:
 
 
 def cena_campo(res: ResultadoCFD, campos: CamposDaMalha, campo: str, maximo: int = cena_malha.FACES_DESENHO) -> Cena3D:
-    malha, valores = res.malha, da_parede(campos, campo)
-    janela = janela_malha.em_volta_do_alvo(malha, max(1, maximo // malha.secao.n_volta))
-    cena = Cena3D("cfd_campo", res.caso.d)
-    faces, mostrados = secao_malha.quadrilateros(malha.secao), []
-    for t, a, b in [*janela.trechos(), *((c, 0, malha.tubos[c].n_ao_longo) for c in janela.cegas())]:
-        tubo = malha.tubos[t]
-        partes = [(grade3d.tubo(tubo.secoes(slice(a, b + 1), aneis=1), None), valores.lados[t][a:b].reshape(-1))]
-        if tubo.cego:
-            partes.append((grade3d.de_quadrilateros(tubo.secoes(slice(-1, None))[0], faces, None), valores.fundos[t]))
-        for grade, na_parte in partes:
-            cena.grades.append(grade3d.com_valores(grade, na_parte))
-            mostrados.append(na_parte)
-    todos = np.concatenate(mostrados)
-    cena.escala = Escala3D(float(todos.min()), float(todos.max()), *NOMES[campo])
-    cena_malha.por_o_resto(cena, res, janela)
-    cena.notas.insert(0, ("des3d.nota.cfd_campo", ()))
+    cena = cena_pintada(res, da_parede(campos, campo), *NOMES[campo], maximo)
     if campo == PRESSAO:
         cena.notas.append(("des.nota.cfd_pressao", ()))
     return cena
+
+
+def cena_pintada(res: ResultadoCFD, valores: NaParede, nome: str, unidade: str, maximo: int = cena_malha.FACES_DESENHO) -> Cena3D:
+    """A parede com um valor em cada face; `nome`: a chave do nome dele."""
+    cena, janela = cena_da_parede(res, maximo)
+    mostrados = []
+    for t, a, b in _partes(janela):
+        mostrados.append(valores.lados[t][a:b].reshape(-1))
+        if res.malha.tubos[t].cego:
+            mostrados.append(valores.fundos[t])
+    cena.grades = [grade3d.com_valores(grade, na_parte) for grade, na_parte in zip(cena.grades, mostrados)]
+    todos = np.concatenate(mostrados)
+    cena.escala = Escala3D(float(todos.min()), float(todos.max()), nome, unidade)
+    cena_malha.por_o_resto(cena, res, janela)
+    cena.notas.insert(0, ("des3d.nota.cfd_campo", ()))
+    return cena
+
+
+def cena_da_parede(res: ResultadoCFD, maximo: int) -> tuple[Cena3D, Janela]:
+    """A parede em volta do alvo sem cor nem linhas: uma grade para o lado de cada tubo e outra para cada fundo cego, na ordem de `_partes`."""
+    malha = res.malha
+    janela = janela_malha.em_volta_do_alvo(malha, max(1, maximo // malha.secao.n_volta))
+    cena, faces = Cena3D("cfd_campo", res.caso.d), secao_malha.quadrilateros(malha.secao)
+    for t, a, b in _partes(janela):
+        tubo = malha.tubos[t]
+        cena.grades.append(grade3d.sem_linhas(grade3d.tubo(tubo.secoes(slice(a, b + 1), aneis=1), None)))
+        if tubo.cego:
+            cena.grades.append(grade3d.sem_linhas(grade3d.de_quadrilateros(tubo.secoes(slice(-1, None))[0], faces, None)))
+    return cena, janela
+
+
+def _partes(janela: Janela) -> list[tuple[int, int, int]]:
+    """(o tubo, a primeira estação e a última) do que se desenha: a linha de centro e depois as pernas cegas."""
+    return [*janela.trechos(), *((c, 0, janela.malha.tubos[c].n_ao_longo) for c in janela.cegas())]
