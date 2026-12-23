@@ -61,7 +61,7 @@
   "core/cfd/pernas.py": "36fd1ea9f0701a0c581103b9a1e93c4da13cdbff817a76d311cd89d3b8ce7c08",
   "core/cfd/plano_corte.py": "2c97c5c97e661ae5fffbf6a8aba8a10b45f6fe0b2275d142f1f140580a98bf35",
   "core/cfd/pontos_erosao.py": "2fbb7edd22b531d017463f89bc66c7e3f7037bc1f5411c6c9cde52951c3ceb39",
-  "core/cfd/projeto_malha.py": "69490347c5ceee53b09784946d7fc49a154478dd443ae95f1cacef0501a2fb7a",
+  "core/cfd/projeto_malha.py": "5b6302952e3a55f6921dbd4d0087fecddc1cfa8c3625935de59a92ffe9714c45",
   "core/cfd/qualidade.py": "bc385ab82140521b32ea7bf6411b59886d1802bb85098e3102fc6b4bd2bae400",
   "core/cfd/quinas.py": "79dda276ae022da29c25a001c7cc1de39e8f6087dba96b77f7c5cca1e6db2fa8",
   "core/cfd/recorte.py": "ea5455a9089cab6317aae6674669c00cb802dcbf2902adeb8dcffa68fb1da76f",
@@ -1032,11 +1032,24 @@
    ],
    "retirados": [],
    "referencia_igual": true
+  },
+  {
+   "data": "2026-12-23",
+   "tipo": "PROVA",
+   "head_antes": "8e06139",
+   "versao": 2,
+   "plataforma": "linux",
+   "mudados": [
+    "core/cfd/projeto_malha.py"
+   ],
+   "novos": [],
+   "retirados": [],
+   "referencia_igual": true
   }
  ],
  "plataformas": {
   "linux": {
-   "selo": "2d67e66d080a300728f6e6049197ff784e97cbb8f18119af1157f581499b3315",
+   "selo": "2d1cdd53dee91da195f0a054a0420a6a5e89d95926eba198a2ff979352fdb632",
    "model_version": 2
   }
  },

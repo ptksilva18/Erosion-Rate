@@ -15,6 +15,11 @@ encurta o tamanho pedido, sai um aviso com o que valeu. O lado em volta do tubo 
 faces, um só na malha toda. O verificador não o vê (a conta dele é pelas direções x, y e z, e as células da parede estão
 giradas em relação a elas: um lado de 3773 vezes a altura passou, medido); acima do mesmo limite sai um aviso.
 
+NAS DUAS BOCAS DE UM CONE a parede tem uma quina, e o fluido vira junto dela numa distância da ordem da que ele está dela. Ao longo do
+tubo, a célula encostada na quina mede a altura da primeira célula, e as seguintes crescem na progressão da malha: os dois tamanhos diminuem
+juntos quando ela se refina. Os pés de um cordão de solda e os cantos da boca de um tê não têm isso: no cordão, células dez vezes mais curtas
+no pé não mudaram o pico da erosão (BUGS.md §43), e num tê é o tamanho pedido dele que as aperta.
+
 NUM TÊ CEGO a linha de centro se parte (core/cfd/pernas.py) e entra a perna cega, que tem o tamanho do tê; no nó ela começa com o
 tamanho que a linha tem ali, e no fundo, que é parede, a última célula mede no máximo a altura da primeira célula das outras
 paredes. As células do fundo são largas como a seção as faz, e ali o verificador vê a razão de aspecto: quando ela passa do limite
@@ -110,6 +115,12 @@ def _faixas(dom: Dominio, m: CasoMalha, d_ref: float, h1: float) -> tuple[list[F
         if c.s_no is not None:                          # num tê o tubo é reto, e o limite dele já está nas faixas do tubo
             saida.append(Faixa(c.s0, c.s1, m.tamanho_componentes_d * dom.linha.diametro(c.s_no)))
     return saida, encurtou
+
+
+def _das_bocas(dom: Dominio, h1: float, g: float) -> list[Faixa]:
+    """O tamanho junto das duas bocas de cada cone."""
+    tamanho = estacoes.tamanho_junto_da_parede(h1, g)
+    return [Faixa(s, s, tamanho) for i, seg in enumerate(dom.linha.segmentos) if seg.tipo == REDUCAO for s in dom.linha.s[i:i + 2]]
 
 
 def _dos_cordoes(dom: Dominio, faixas: Sequence[Faixa], g: float) -> tuple[int, list[Faixa]]:
@@ -219,6 +230,7 @@ def dimensionar(dom: Dominio, c: Comprimentos, m: CasoMalha, *, rho: float, mu: 
         d_minimo=2.0 * min(perna.parede.menor_raio for perna in da_linha), u=c.u * (c.d / d_maximo) ** 2, rho=rho, mu=mu, d_p=d_p)
     secao = _secao(dom, da_linha, m, celula)
     faixas, _encurtou = _faixas(dom, m, d_ref, celula.h1)
+    faixas += _das_bocas(dom, celula.h1, m.crescimento)
     no_cordao, das_soldas = _dos_cordoes(dom, faixas, m.crescimento)
     faixas += das_soldas
     n_ao_longo = estacoes.contar(faixas, m.crescimento, [0.0, dom.linha.comprimento])

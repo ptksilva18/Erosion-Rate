@@ -53,21 +53,21 @@ def test_a_razao_entre_celulas_vizinhas(nome):
     """Ao longo de cada linha da malha a razão entre um lado e o seguinte é no máximo o crescimento pedido (1.2), onde a parede é
     lisa. No começo de uma curva o lado do intradorso encolhe de uma vez para (R − D/2)/R do da linha de centro; junto de uma quina
     da parede (o pé do cordão, a ponta do cone, o canto da boca do tê) a linha anda para o lado. A razão local ali passa do
-    pedido: medida até 1.91, e 2.6 numa perna cega de 0.2 D."""
+    pedido: medida até 1.95, e 2.6 numa perna cega de 0.2 D."""
     res = caso(nome)
     razao = malha_util.maior_razao(res.malha)
     raios = [s.peca.raio(0.0) / res.caso.d for s in res.dominio.linha.segmentos]
     print(nome, razao, min(raios))
     if nome in ("tubo_reto", "riser", "solda_5"):
         assert razao <= 1.2 + 1e-9
-    limite = {"te_curto": 2.7}.get(nome, 1.91)
+    limite = {"te_curto": 2.7}.get(nome, 1.95)
     assert razao <= max(limite, 1.2 * min(raios) / (min(raios) - 0.5) if math.isfinite(min(raios)) else 0.0)
 
 
 # a Tabela 5 do manual técnico: as entradas iniciais, num tubo de 0.0978 m
 @pytest.mark.parametrize("componente, caso_, cfd, esperada", [
     ("tubo_reto", {}, {}, 1.20), ("curva", {"r": 5.0}, {}, 1.20), ("curva", {"r": 1.5}, {}, 1.51), ("curva", {"r": 0.8}, {}, 2.72),
-    ("reducao", {"alfa_reducao": 30.0}, {}, 1.37), ("reducao", {"alfa_reducao": 60.0}, {}, 1.81),
+    ("reducao", {"alfa_reducao": 30.0}, {}, 1.77), ("reducao", {"alfa_reducao": 60.0}, {}, 1.97),
     ("solda_face", {"h_solda": 0.003, "alfa_solda": 60.0}, {}, 1.67), ("te_cego", {}, {"perna_cega_d": 1.0}, 1.20),
     ("te_cego", {}, {"perna_cega_d": 0.2}, 2.18)])
 def test_a_razao_com_as_entradas_iniciais(componente, caso_, cfd, esperada):
@@ -77,6 +77,22 @@ def test_a_razao_com_as_entradas_iniciais(componente, caso_, cfd, esperada):
 
 def test_a_razao_no_te_de_45_graus():
     assert round(malha_util.maior_razao(rota(dobra(45.0), T2, CasoMalha()).malha), 2) == 1.20
+
+
+# as malhas do estudo (core/cfd/estudo_malha.py): a primeira célula cresce, e a da boca com ela
+@pytest.mark.parametrize("muda", [{}, {"y_mais": 100.0}, {"h1_um": 400.0}, {"crescimento": 1.1}])
+@pytest.mark.parametrize("alfa", [10.0, 30.0, 60.0])
+def test_a_celula_na_boca_de_um_cone_e_a_primeira_da_parede(alfa, muda):
+    """Dos dois lados de cada boca a célula avança ao longo do tubo a altura da primeira célula, ou um pouco menos (as células de um trecho
+    são um número inteiro), e a seguinte cresce no máximo o crescimento pedido."""
+    malha = isolado("reducao", replace(GROSSA, **muda), caso={"alfa_reducao": alfa}).malha
+    (tubo,), h1, g = malha.tubos, malha.secao.h1, malha.secao.crescimento
+    passos = np.diff(tubo.estacoes)
+    bocas = [int(np.flatnonzero(tubo.estacoes == s)[0]) for s in tubo.parede.quinas]
+    assert len(bocas) == 2
+    for k in bocas:
+        for perto, seguinte in ((passos[k - 1], passos[k - 2]), (passos[k], passos[k + 1])):
+            assert 0.9 * h1 < perto <= h1 * (1.0 + 1e-9) and perto <= seguinte <= g * perto * (1.0 + 1e-9)
 
 
 # ---- os volumes da geometria ----------------------------------------------------------------------------------------------
