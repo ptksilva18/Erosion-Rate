@@ -6,10 +6,10 @@
 |---|---|---|
 | `core/` | o DOMÍNIO: os modelos, as contas, o arquivo do projeto (`core/projeto.py`), as análises e o registro de tipos (`core/analises.py`), a versão do modelo, o gesto de disco que insiste (`core/disco.py`) | ⛔ nenhum import de interface (a régua `tests/unit/test_camadas.py` varre pela AST); vigiado pela catraca |
 | `core/dnv/` | os modelos da DNV-RP-O501, UM assunto por módulo (ver «O domínio da erosão» abaixo) | cada equação com o número dela no docstring; avisos e erros como CHAVES (`core/dnv/avisos.py`), nunca texto |
-| `core/cfd/` | o CFD: os pontos quentes, a linha de centro exata, os comprimentos e o corte (ver «A preparação do CFD» abaixo), a malha estruturada deles (ver «A malha do CFD»), o escoamento nela (ver «O escoamento do CFD») e a areia nele, com a erosão por impacto (ver «A areia e a erosão do CFD») | ⛔ Qt ou processo externo aqui; a erosão de um choque é a de `core/dnv/` (a Eq. 3.1, a F(α), os materiais), chamada e não reescrita; vigiado pela catraca |
-| `execucao/` | o que roda FORA do programa (D-2026-12-22-4): a instalação do solver, os utilitários dele, a simulação do escoamento, a corrida das partículas, o estudo de malha e as pastas dos casos no disco | ⛔ Qt e texto de tela aqui; ⛔ `core/` importar daqui (régua `test_camadas.py`); é o único lugar do código que chama o solver; os erros saem como `ErroExecucao` com chave |
+| `core/cfd/` | o CFD: os pontos quentes, a linha de centro exata, os comprimentos e o corte (ver «A preparação do CFD» abaixo), a malha estruturada deles (ver «A malha do CFD»), o escoamento nela, parado (ver «O escoamento do CFD») ou a mudar no tempo (ver «O escoamento no tempo do CFD»), e a areia nele, com a erosão por impacto (ver «A areia e a erosão do CFD») | ⛔ Qt ou processo externo aqui; a erosão de um choque é a de `core/dnv/` (a Eq. 3.1, a F(α), os materiais), chamada e não reescrita; vigiado pela catraca |
+| `execucao/` | o que roda FORA do programa (D-2026-12-22-4): a instalação do solver, os utilitários dele, a simulação do escoamento, também no tempo, a corrida das partículas, o estudo de malha e as pastas dos casos no disco | ⛔ Qt e texto de tela aqui; ⛔ `core/` importar daqui (régua `test_camadas.py`); é o único lugar do código que chama o solver; os erros saem como `ErroExecucao` com chave |
 | `core/geometria/` | os DESENHOS do componente como dados: primitivas (linha, arco, círculo, polígono, seta, marca, cota, cota de ângulo), em metros e radianos, uma legenda de chaves e as notas; um módulo por componente em `core/geometria/componentes/`, o despacho em `desenho_componente.py` | ⛔ Qt aqui (a tela só pinta); toda coordenada vem do `Caso` e da mesma geometria da norma, refeita à mão na régua `tests/unit/test_geometria.py`; o que não é cotado é esquemático e a nota diz |
-| `idiomas/` | os textos da tela em pt, en e es (`idiomas/pt.py`, `en.py`, `es.py`; os das análises por definição em `pt_analises.py`, `en_analises.py`, `es_analises.py`, os do CFD em `pt_cfd.py`, `en_cfd.py`, `es_cfd.py`, os da malha em `pt_malha.py`, `en_malha.py`, `es_malha.py`, os do escoamento em `pt_escoamento.py`, `en_escoamento.py`, `es_escoamento.py` e os da areia e do relatório em `pt_areia.py`, `en_areia.py`, `es_areia.py`, juntados por `juntar_tabelas`), uma chave por texto; `Tradutor` | ⛔ texto de tela fora daqui; ⛔ import de interface (régua `test_camadas.py`); as três línguas com as mesmas chaves e campos (régua `test_idiomas.py`); uma chave em dois módulos é recusada |
+| `idiomas/` | os textos da tela em pt, en e es (`idiomas/pt.py`, `en.py`, `es.py`; os das análises por definição em `pt_analises.py`, `en_analises.py`, `es_analises.py`, os do CFD em `pt_cfd.py`, `en_cfd.py`, `es_cfd.py`, os da malha em `pt_malha.py`, `en_malha.py`, `es_malha.py`, os do escoamento em `pt_escoamento.py`, `en_escoamento.py`, `es_escoamento.py`, os do escoamento no tempo em `pt_tempo.py`, `en_tempo.py`, `es_tempo.py` e os da areia e do relatório em `pt_areia.py`, `en_areia.py`, `es_areia.py`, juntados por `juntar_tabelas`), uma chave por texto; `Tradutor` | ⛔ texto de tela fora daqui; ⛔ import de interface (régua `test_camadas.py`); as três línguas com as mesmas chaves e campos (régua `test_idiomas.py`); uma chave em dois módulos é recusada |
 | `gui/` | a interface: `gui/main.py` (a janela principal), `gui/dialogs/` (as janelas), `gui/widgets/` (as peças partilhadas), `gui/desenhos/` (a cena do Qt que pinta um `Desenho` e a vista da aba Model), `gui/vista3d/` (a vista 3D da aba Model, sobre a cena de `core/geometria/cena3d.py`), `gui/graficos/` (a tela do matplotlib, um módulo por gráfico e o painel da aba Charts), `gui/tipos/` (o registro das análises por definição: as linhas do Properties e da Results de cada tipo, a janela e o que a janela principal faz igual para todas) | ⛔ conta de domínio aqui; uma peça partilhada existe UMA vez; os pontos de um gráfico vêm prontos do domínio (`core/dnv/sensibilidade.py`, `core/dnv/vida.py`) |
 | `scripts/` | os portões e as ferramentas: o vigia, o push gate, a catraca, o censo, o alcance, o acervo, o pré-portão, a varredura | ⛔ produto aqui |
 | `scripts/gates/` | as réguas numéricas de portão (`gate_*.py`, uma linha `nome = valor` por número, repr) | determinísticas |
@@ -230,6 +230,11 @@
   desenhos em 3D (o mapa da erosão com os pontos numerados e as trajetórias). A classe de mistura `ErosaoCFD` (`gui/tipos/erosao_cfd.py`)
   pede os dois trabalhos, a erosão e o estudo, ao `gui/servico_cfd.py`. O mapa e as trajetórias só se leem do disco quando um desenho os
   pede. O relatório (`gui/relatorio_cfd.py`) é uma página HTML com tudo dentro; o PDF sai dela.
+- **O escoamento no tempo do CFD** (D-2026-12-24-2, BUGS.md §46): da mesma análise; as entradas dele são a chave «tempo» das entradas. A página
+  In time é `gui/dialogs/cfd_tempo.py`; as linhas, `gui/tipos/linhas_tempo.py`; na Charts, um gráfico (`gui/graficos/tempo_cfd.py`: os dois monitores,
+  que andam com a simulação, com a média e a janela); na Model, mais três desenhos do corte pelo eixo (`gui/desenhos/vista_instantes.py`: a velocidade em
+  cada instante, com a barra de `barra_instantes.py`, a média e a oscilação), lidos do disco em segundo plano (`gui/leitor_instantes.py`). A classe de mistura
+  `TempoCFD` (`gui/tipos/tempo_cfd.py`) pede o trabalho ao `gui/servico_cfd.py`.
 - **A erosão que o programa não lê** (BUGS.md §30): `MainWindow._mostrar_vistas` leva o erro das entradas
   (`analises.erro_das_entradas`) às abas Model e Charts, que o dizem; «nenhuma análise de erosão selecionada» é só
   para quando não há seleção.
@@ -401,6 +406,34 @@ execucao/simular.py: a malha de agora → preparar → dividir → partir → re
   alonga e a conta parte do que já havia.
 - Os campos do disco voltam ao tubo, à estação e ao lugar na seção pela ordem em que o gerador numera as células, conferida contra
   o solver de verdade (`tests/unit/test_escoamento_de_verdade.py`).
+
+## O escoamento no tempo do CFD (`core/cfd/`, `execucao/`) — a etapa F5 do plano, primeira parte (D-2026-12-24-2)
+
+```
+Escoamento gravado (o da F3, convergido ou não) + CasoTempo (caso_tempo.py: as entradas, a leitura estrita)
+  └─ escrita_tempo.py ── numerica_no_tempo.py (os esquemas do permanente com a derivada no tempo, o passo pelo Courant, os quadros)
+       (a pasta no_tempo/ do caso: a malha por ligações, a última iteração do permanente como partida, o espaço que vai ocupar)
+  monitores.py (os mesmos do permanente, com o instante no lugar da iteração)
+  passagem.py (quanto o fluido leva para atravessar a geometria: o aviso do começo curto)
+       → media_no_tempo.py (o começo que sai, a média do resto e o erro dela)
+            → assentou_no_tempo.py (o primeiro quadro em que tudo se cumpre: o começo passou, os erros, a janela inteira)
+                 → tempo_disco.py (o registro da pasta, a impressão digital, os avisos)
+  instantes_corte.py (a velocidade no corte pelo eixo em cada quadro, a média e a oscilação)
+
+execucao/simular_tempo.py: preparar → dividir → resolver (olhando os monitores, apagando os quadros que saem da janela) → juntar → medir
+  └─ corrida_solver.py (o que esta corrida e a do permanente têm em comum)
+
+A areia nele:
+  execucao/meio_gravado.py (cada quadro da janela pronto para os grãos, com ∂u/∂t) → meio_disco.py
+    → trajetoria_no_tempo.py (os grãos de quadro em quadro; os instantes de partida; quem chega ao fim da janela volta ao começo)
+         → erro_da_janela.py (o pico em dez pedaços da janela) → resultado_areia.py
+```
+
+- Desligado, que é como uma análise começa, nada disto entra na conta: o permanente e a erosão nele ficam ao bit como eram.
+- O que decide o fim (o começo que nunca conta, a janela, o erro) não muda o escoamento: com outros valores a mesma corrida continua. O que o muda (o Courant, as voltas, a duração de um quadro) está na impressão digital.
+- Os quadros contam-se por um número inteiro, e o instante é o número vezes a duração: nenhuma soma de passos entra no nome deles.
+- Um permanente novo apaga o escoamento no tempo, e um escoamento no tempo novo ou continuado apaga a erosão feita nele. O registro da erosão diz de que escoamento ela é.
+- As réguas usam um solver imitado (`tests/solver_no_tempo.py`), que escreve os mesmos arquivos; o de verdade entra em `tests/unit/test_tempo_de_verdade.py`, contra a solução exata da partida de um tubo.
 
 ## A areia e a erosão do CFD (`core/cfd/`, `execucao/`) — a etapa F4 do plano (D-2026-12-23-2) e o ricochete (D-2026-12-24-1)
 

@@ -4,9 +4,16 @@
 > números ficam nas sessões (`docs/sessions/`).
 
 ## 2026-12-24
+- O escoamento que muda no tempo no CFD (D-2026-12-24-2, BUGS.md §46): a janela «CFD setup» ganha a página In time. Onde a simulação permanente não assenta, o programa continua dela no tempo, com o solver instalado, até as
+  médias da queda de pressão e da tensão no alvo se saberem com o erro pedido, e a areia anda no escoamento que muda, de instante em instante. Na tela: o gráfico dos dois monitores, a velocidade em
+  cada instante, a média e quanto ela oscila; e o erro do pico que vem do pedaço simulado. Medido num tê de perna cega curta: o permanente, que ali não assenta, dava um pico de erosão quase quatro vezes maior que o do
+  escoamento que muda. O projeto de exemplo ganha uma análise para isso. Desligado, que é como uma análise começa, nenhum número
+  muda, e nada do que já se calculou pede outro cálculo (MODEL_VERSION 2).
+- Os manuais: o português na edição 11 e o inglês na edição 10.
 - O ricochete da areia no CFD (D-2026-12-24-1, BUGS.md §45): a aba Sand ganha três modelos, com o de Grant e Tabakoff no começo, medido com areia de quartzo e com o acaso de cada
   choque; o de Forder e outros; e as duas restituições constantes, as de antes. Ganha também a aspereza da parede. As trajetórias são agora calculadas pelo próprio programa, em vários processos, no
-  escoamento já simulado: o solver faz só a malha e o escoamento. Nada se ajusta aos ensaios. Nos 14 ensaios medidos a conta vai de 0.20 a 2.08 vezes o medido, contra 0.05 a 4.13 da versão anterior, com 7 dentro do fator 2; onde dá menos, a causa mais provável é a
+  escoamento já simulado: o solver faz só a malha e o escoamento. Nada se ajusta aos ensaios. Nos 14 ensaios medidos a conta vai de 0.20 a 2.08 vezes o medido, contra 0.05 a 4.13 da versão anterior, com 7 dentro do fator 2;
+  onde dá menos, a causa mais provável é a
   equação da erosão, que não tem a forma do grão (manual técnico, 26.10). A erosão do CFD calculada antes aparece como de outras entradas: peça outro cálculo; a
   malha e o escoamento valem como estão. Nenhum número das fórmulas da norma mudou (MODEL_VERSION 2).
 - Três correções da erosão por impacto da versão anterior (BUGS.md §45): o espalhamento dos grãos pela turbulência, que saía com um terço da força devida e juntava a areia fina perto da parede; o choque, agora o da superfície do grão na

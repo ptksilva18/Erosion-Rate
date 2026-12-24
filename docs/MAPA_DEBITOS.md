@@ -8,7 +8,11 @@
 
 ## O placar
 
-2026-12-24 (o ricochete medido e as trajetórias do programa, BUGS.md §45, D-2026-12-24-1) ·
+2026-12-24 (o escoamento que muda no tempo, a etapa F5, primeira parte, BUGS.md §46, D-2026-12-24-2) ·
+`abertos = 4 (A:0 B:0 C:1 D:0 E:0 F:3) | fechados = 28 | sem data de medição = 0` — 5 + 0 nascidos − 1 fechado (`CFD-ESCOAMENTO-NO-TEMPO`) = 4
+(os achados da §46 nasceram e fecharam na sessão).
+
+Antes: 2026-12-24 (o ricochete medido e as trajetórias do programa, BUGS.md §45, D-2026-12-24-1) ·
 `abertos = 5 (A:0 B:0 C:1 D:0 E:0 F:4) | fechados = 27 | sem data de medição = 0` — 6 + 0 nascidos − 1 fechado (`CFD-RICOCHETE`) = 5
 (os achados da §45 nasceram e fecharam na sessão).
 
@@ -131,7 +135,6 @@ o número da descrição (vazia ⇒ conta como «sem data»).
 
 | ID | classe | aberto em | medido em | o que é (com o número) | onde (arquivo:linha) | a evidência (BUGS.md §) |
 |---|---|---|---|---|---|---|
-| `CFD-ESCOAMENTO-NO-TEMPO` | F | 2026-12-23 | 2026-12-23 | a simulação do CFD é permanente, e nem todo escoamento é: um tê cego de perna muito curta (0.2 D) oscila, e a conta não assenta. O programa mostra a última iteração e avisa (`aviso.cfd.nao_assentou`); a média no tempo pede a simulação no tempo, que é da F5 do plano | `execucao/simular.py`, `core/cfd/numerica.py` | §42 |
 | `CFD-SONDA-MALHA` | F | 2026-12-22 | 2026-12-22 | um corte do CFD com uma sonda intrusiva fica sem malha, com o motivo na tela (`erro.cfd.malha_peca`): a análise só tem o ângulo dela, e faltam a haste, a ponta e a profundidade; o corte e os comprimentos valem. As medidas entram com as do choke (a F5 do plano) | `core/cfd/projeto_malha.py:224` | §41 |
 | `CHOKE-GEOMETRIA` | F | 2026-12-19 | 2026-12-19 | o corte e a vista 3D do choke são um ESQUEMA de choke de gaiola, sem escala e sem cota (D-2026-12-19-9, leituras 1 a 3): a análise não pede o diâmetro da gaiola, as janelas, o curso do obturador nem o corpo; essas entradas entram com o CFD do choke (a F5 do plano da fase CFD) | `core/geometria/choke_corte.py`, `core/geometria/choke_3d.py` | §24 |
 | `DES-ROTA-NUMEROS` | C | 2026-12-22 | 2026-12-22 | no isométrico da rota exportado, os números dos nós 2 a 6 do exemplo ficam em parte por baixo da marca do componente que está neles (o do nó 1, sem componente, não); na tela o usuário pode arrastá-los. O desenho dos pontos quentes já os põe do outro lado da marca | `core/geometria/isometrico.py:82` | §40 |

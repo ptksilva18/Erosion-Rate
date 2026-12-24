@@ -2048,3 +2048,57 @@ Os achados:
 
 - **O que só o Windows mostrou**: a régua do botão Stop contava os processos que levam os grãos pelo número deles, e lá o Python de um ambiente virtual abre o de base com a mesma linha de comando: dois apareciam como três ou quatro. O
   programa estava certo; a régua conta agora as partes (`tests/unit/test_execucao_levar_graos.py`). As duas iscas dela, deixar os processos vivos e abrir duas vezes a mesma parte, caem.
+
+## §46 — 2026-12-24 — o escoamento que muda no tempo, e a areia nele (a etapa F5, primeira parte; o débito `CFD-ESCOAMENTO-NO-TEMPO`): o que se conferiu e o que se achou
+
+A decisão: D-2026-12-24-2. O código: `core/cfd/` (`caso_tempo.py`, `numerica_no_tempo.py`, `escrita_tempo.py`, `media_no_tempo.py`, `assentou_no_tempo.py`, `tempo_disco.py`, `trajetoria_no_tempo.py`, `erro_da_janela.py`,
+`instantes_corte.py`), `execucao/` (`simular_tempo.py`, `corrida_solver.py`, `meio_gravado.py`), `gui/dialogs/cfd_tempo.py`, `gui/tipos/tempo_cfd.py` e `linhas_tempo.py`, `gui/graficos/tempo_cfd.py`,
+`gui/leitor_instantes.py` e `gui/desenhos/vista_instantes.py`.
+
+- **O que NÃO mudou**: número nenhum da erosão pelas fórmulas da norma (a referência da catraca é idêntica), e nada do CFD com o escoamento no tempo desligado, que é como toda análise começa: a malha, o escoamento
+  permanente e a erosão nele ficam como estavam, ao bit (2 000 grãos no permanente do tê de perna curta, com o código da entrega do ricochete e com o novo: os choques, o mapa, as trajetórias e o registro têm o mesmo `sha256`).
+- **O que as réguas refazem à mão**: o corte do começo pela definição dele, tentando todos; a memória de um sinal autorregressivo contra a da teoria, (1 + φ)/(1 − φ); a média de um quadro de um sinal linear por partes contra a integral;
+  a corrida que acaba no primeiro quadro em que tudo se cumpre, e não antes; os números da média com passos de duração diferente; um grão num fluido que acelera por igual contra a solução exata; os instantes de partida, que
+  cobrem a janela por igual; o erro da janela pelos dez pedaços, e o aviso dele só com o acaso dos grãos em vinte mil sorteios; a areia num escoamento gravado que não muda, que dá os mesmos choques do permanente.
+- **Contra a solução exata, com o solver** (v2606, no Linux): um tubo laminar que parte com a mesma velocidade em toda a seção. A tensão na parede, instante a instante, segue a série de Bessel com até 0.3 % de diferença entre 0.5 e 8 D/U
+  (`tests/unit/test_tempo_de_verdade.py`). Um permanente já convergido fica como estava.
+- **O tê de perna cega de 0.2 D**, o caso que deixou o débito (§42), na malha de 81 984 células, a partir da iteração 800 do permanente: a oscilação leva perto de 45 D/U para nascer, e depois vem e vai em trechos de 20 a 30
+  D/U. De 50 a 170 D/U, a queda de pressão média,
+  dividida pela densidade, é de 678.0 m²/s², com erro de 2.13 %, e oscila 15.6 % em volta dela; a tensão no alvo é de 1.678 m²/s², com erro de 0.96 %, e oscila 7.1 %. Não há refluxo na saída. Com quatro processos, 1 D/U leva
+  de 11 a 12 s. Refeita a decisão de parar sobre os monitores gravados: com as entradas de início ela acaba em 150 D/U, com 680.1; com uma janela de 20 D/U e um erro de 2 %, em 93 D/U, com 624.
+- **O passo**: com o Courant em 1 e uma volta por passo (de 110 a 170 D/U), a queda de pressão média saiu 689, com 15.3 % de desvio padrão, e a tensão 1.68; com o Courant em 10 e três voltas (de 50 a 110 D/U), 652, 13.0 % e
+  1.65 (pressão dividida pela densidade, em m²/s²). As duas têm o mesmo espectro, com quase nada em períodos menores que 2 D/U: fica o Courant de 10, que é três vezes mais rápido.
+- **A areia** no mesmo tê: 20 000 grãos de quartzo de 280 µm. No permanente parado na iteração 800, o pico deu 0.699 mm/ton, com erro de 4.0 %, 99 % dele de grãos que já tinham ricocheteado, e 89 grãos não saíram do domínio.
+  No escoamento no tempo, de 70 a
+  170 D/U, deu 0.183 mm/ton, com erro de 7.9 %, noutro lugar da parede, 89 % dele do primeiro choque, e todos saíram: o permanente que não assenta erra aqui o pico quase quatro vezes. A média no alvo cai de 0.0298 para 0.0182 mm/ton.
+  Só com os grãos que partem em cada 20 D/U, o pico vai de 0.172 a 0.252, com erro de 15 a 17 % cada um, sempre no mesmo lugar. Com os instantes gravados a cada 0.2, 0.4 e 0.8 D/U: 0.183, 0.179 e 0.187 mm/ton, e a média no alvo,
+  0.0182, 0.0182 e 0.0178.
+
+Os achados, todos no que é novo, menos o 6, que já existia sem haver projeto que o mostrasse:
+
+1. **O escoamento quieto que ainda não acordou.** No tê, a oscilação nasce de um desvio pequeno e tarda dezenas de D/U a crescer: a primeira conta dava as médias por sabidas aos 5 D/U, com um erro pequeno e falso. Nenhuma
+   estatística sobre os
+   monitores vê o que ainda não aconteceu. Entrou o começo que nunca conta, uma entrada.
+2. **O trecho quieto no meio.** Depois de nascer, a oscilação vem e vai em trechos de 20 a 30 D/U. Com uma janela de 20 D/U, a conta parava aos 84 D/U num trecho quieto, com a queda de pressão 8 % abaixo da média longa e um
+   erro de 2 %. A janela de início
+   passou a 100 D/U, e um aviso novo diz quando a média só da janela se afasta da inteira.
+3. **A janela a que faltavam quadros.** Continuar com uma janela maior podia acabar com menos instantes do que os pedidos: os mais velhos já tinham saído do disco. A corrida espera agora a janela inteira.
+4. **O aviso que culpava o escoamento pelo acaso dos grãos.** O erro medido entre os pedaços da janela traz também o acaso dos grãos, e o aviso comparava-o inteiro com o erro pedido: com os grãos no limite dele, sairia em metade
+   das contas, mandando aumentar a janela sem motivo. Compara-se agora só a parte que os grãos não explicam. O mesmo aviso mandava à página Escoamento, e a janela é da página No tempo.
+5. **O escoamento parado que corria até o máximo.** O tubo laminar convergido, posto no tempo, já não mudava, mas ainda deslizava duas partes em cem mil, e a regra do corte punha o começo no fim da primeira metade para sempre: a conta
+   nunca acabava antes da duração máxima. Quando nenhum quadro da primeira metade em diante de um lugar se afasta da média mais que o erro pedido, o corte é esse lugar. Só o solver de verdade o mostrou.
+6. **Duas análises na mesma pasta de casos.** O fim do nome da pasta são os oito primeiros caracteres do identificador da análise, e os do projeto de exemplo, escritos à mão, começam todos por «exemplo-»: com a segunda
+   análise de CFD, a malha
+   dela tomava o lugar da simulação da primeira. Os identificadores que o programa dá são ao acaso, e não se repetem assim. Um que o programa não deu dá agora o começo do resumo dele (`execucao/pastas.py`). A pasta de uma
+   cópia do exemplo simulada
+   antes, de um projeto que não se gravou depois, deixa de se achar.
+7. **Dois nomes iguais no mesmo módulo** da tela: o gráfico dos monitores e o leitor dos instantes chamavam-se os dois `Leitura`, e o segundo calava o primeiro. O nome do segundo mudou.
+8. **O arranque que achatava o gráfico.** No primeiro passo o permanente passa a ter de ser um instante, e a pressão responde com um pico: no tê do exemplo, de −2.41 a 1.33 MPa em volta de uma queda de 64 kPa, durante centésimos de D/U.
+   A escala ia atrás dele, e a oscilação virava uma linha reta. A escala é agora a do que vem depois do primeiro D/U, e o texto do gráfico diz de quanto a quanto vai o que ficou fora dela.
+
+- **As réguas dos achados**: 1 e 2, `test_acaba_quando_as_duas_medias_se_sabem_e_a_janela_coube_depois_do_comeco` e `test_a_janela_que_nao_representa_a_media_avisa`; 3,
+  `test_uma_janela_maior_do_que_a_gravada_enche_se_com_os_novos`; 4, `test_so_o_acaso_dos_graos_quase_nunca_avisa` e `test_o_acaso_dos_graos_nao_se_diz_da_janela`; 5, `test_um_sinal_que_desliza_um_nada_conta_inteiro` e
+  `test_o_permanente_convergido_fica_como_esta`; 6, `test_duas_analises_nunca_tem_a_mesma_pasta`; 7, `test_da_janela_ao_resultado`; 8, `test_o_arranque_nao_achata_o_grafico`.
+- **As iscas** (R2): 35 defeitos postos um de cada vez numa cópia (`arquivos/261224_iscas_tempo.py`). Na primeira corrida três passaram por todas as réguas, e cada um ganhou a sua: a soma dos pares de covariâncias sem o
+  limite do par de antes (`test_a_memoria_e_a_da_definicao`), a derivada no tempo fora da aceleração do fluido (`test_a_derivada_no_tempo_soma_se_a_aceleracao`) e continuar uma corrida de outro permanente
+  (`test_de_outro_permanente_comeca_dele`). Na segunda caíram todos, um deles por não acabar (o relógio de um grão que nunca volta a zero).

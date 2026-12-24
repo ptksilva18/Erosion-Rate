@@ -1364,3 +1364,27 @@
   não se leu.
 - **Supersede**: na D-2026-12-23-2, as leituras 4 (as duas restituições passam a ser as do modelo constante), 5 (o choque é agora o da superfície do grão), 10 (o fim de uma
   rodada) e a parte das leituras 13 e 21 que diz que o ricochete é igual em todo choque; o que se sorteia no solver (leitura 3) sorteia-se no programa, com outro modelo da turbulência.
+
+## D-2026-12-24-2 — o escoamento que muda no tempo, e a areia nele
+
+- **O contexto**: na F3 (D-2026-12-23-1) o escoamento é o permanente, e o débito `CFD-ESCOAMENTO-NO-TEMPO` ficou aberto por um caso medido: um tê com a perna cega de 0.2 D não tem escoamento parado neste modelo (BUGS.md §42). A norma
+  aceita o permanente quando o que muda no tempo pesa pouco e pede o transiente quando pesa, sempre na saída de um choke (C.4).
+- **A palavra do dono** (na letra): «Vamos para fase do CFD» (2026-12-22), e, sobre a ordem, «vamos manter o plano atual das fases» (2026-12-23 22:55 UTC). No plano que ele aceitou, a F5 traz o transiente, o caminho compressível, a
+  sonda na malha e o choke; esta é a primeira parte dela.
+- **O que entra**: a aba **No tempo** da análise de CFD, com a simulação a continuar do permanente (`core/cfd/caso_tempo.py`, `numerica_no_tempo.py`, `execucao/simular_tempo.py`), o fim decidido pelo erro das médias
+  (`media_no_tempo.py`, `assentou_no_tempo.py`), a areia levada pelos instantes gravados (`trajetoria_no_tempo.py`, `execucao/meio_gravado.py`), o erro da janela (`erro_da_janela.py`), o gráfico dos dois monitores, e na Model o corte
+  instante a instante, a média e a oscilação.
+- **As leituras do programa — W5, a confirmar pelo dono**:
+  1. **O escoamento no tempo é uma escolha de cada análise**, na aba nova **No tempo**, e começa desligado: as análises já feitas ficam no permanente. A norma pede o transiente quando o que muda no tempo pesa (C.4).
+  2. **Ele parte da última iteração do permanente**, convergido ou não, na mesma malha e com o mesmo modelo de turbulência: o que se simula no tempo são as oscilações grandes, e as pequenas continuam no modelo.
+  3. **O tempo mede-se em D/U**, o que o fluido leva para andar um diâmetro do tubo da análise de base.
+  4. **O começo nunca conta**: 50 D/U de início. Uma oscilação que nasce sozinha demora a nascer, e nenhuma conta sobre os monitores distingue isso de um escoamento parado. No tê de perna cega de 0.2 D ela tardou perto de 45 D/U. Um aviso sai quando esse começo é menor do que o fluido leva para atravessar a geometria.
+  5. **A simulação acaba quando as médias se sabem**: a queda de pressão e a tensão na parede do alvo com erro de até 3 %, contando que valores seguidos se parecem, e uma janela inteira depois do começo. Um escoamento que ficou parado acaba assim que essa janela passa.
+  6. **O número de Courant começa em 10**, com três voltas em cada passo. Com o Courant em 1 as médias mudam 1.6 % e 0.4 %, menos que o erro delas, e a conta leva três vezes mais tempo.
+  7. **A janela em que a areia anda começa em 100 D/U**, com um instante gravado a cada 0.2 D/U. Entre dois instantes o escoamento varia em linha reta. O disco guarda só a janela. Um aviso sai quando a média só dela se afasta da média inteira mais que o erro pedido.
+  8. **Os grãos partem espalhados pela janela inteira**, e o que chega ao fim dela sem ter saído volta ao começo dela. É a conta certa quando a janela junta muitas oscilações, e o aviso da leitura 9 diz quando não.
+  9. **O erro da janela** é o do pico medido em dez pedaços dela, e um aviso sai quando a parte dele que o acaso dos grãos não explica passa do erro pedido para o pico. Lançar mais grãos não a tira; uma janela maior, sim.
+  10. **O estudo de malha** simula o escoamento no tempo em cada malha, com as mesmas entradas. Demora na mesma proporção, e a tela diz isso antes.
+  11. **O disco**: antes de começar, o programa compara o que vai ocupar com o espaço livre, e não começa se não couber.
+- **O que PROÍBE**: tirar a média de iterações do permanente em lugar da média no tempo; dizer que um escoamento assentou só porque os monitores ficaram parados dentro do começo que nunca conta.
+- **Fecha** o débito `CFD-ESCOAMENTO-NO-TEMPO`. O escoamento continua incompressível: o caminho compressível é a parte seguinte.
