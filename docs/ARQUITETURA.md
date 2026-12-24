@@ -395,6 +395,7 @@ Malha (a da F2) + CasoEscoamento (caso_escoamento.py: as entradas do escoamento,
 execucao/simular.py: a malha de agora → preparar → dividir → partir → resolver (olhando os monitores) → juntar → medir
   ├─ medir_processos.py · processadores.py (com quantos processos, medido nesta máquina) · relogio.py (o tempo por iteração)
   └─ processo.py · arvore.py (o solver com os filhos dele: parar, ou o programa cair, acaba com todos)
+       └─ grupo_windows.py (no Windows: o processo só anda depois de estar no grupo, e parar espera cada um acabar)
 ```
 
 - O solver roda sem parada própria: quem diz que convergiu é o programa, pelos arquivos dos monitores, de PASSO em PASSO iterações

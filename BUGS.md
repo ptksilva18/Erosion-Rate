@@ -2138,3 +2138,28 @@ Os achados, todos no que é novo, menos o 10 e o 11, que já existiam:
     inteira no Windows achou a régua. Ela confere agora os três casos (com turbulência, sem ela, e com a densidade), e a do espaço em disco também conta a densidade.
 
 **As iscas**: 37 defeitos postos um de cada vez numa cópia (`arquivos/261224_iscas_compressivel.py`). Na primeira corrida dois passaram por todas as réguas, e cada um ganhou a sua: a forma transônica do solver ligada (`test_cfd_compressivel.py`) e a pressão da entrada longe da pedida no tempo, sem aviso (`test_execucao_compressivel.py`). Com elas, caem todos.
+
+## §48 — 2026-12-24 — o push recusado no Windows: um processo que continuava depois do parar
+
+O portão do dono recusou o push do pacote dos três (o ricochete, o tempo e o fluido que se comprime): 1 de 2449 réguas caiu, `test_parar_no_meio_encerra_todos_os_processos[3-]`, com «o processo 15988 continua». O GitHub ficou em `dbb2dde`. A régua
+tinha razão: são dois defeitos do programa em `execucao/arvore.py`, no código desde a F3 (`2a0b1e4`), que está publicado. No Linux o caminho é outro, e não os tem.
+
+- **O processo que ficava fora do grupo.** No Windows, o que encerra o solver com os filhos é um grupo do sistema («job object»). O processo abria já a andar, e só depois entrava nele. Um filho que ele abrisse nesse intervalo ficava de fora, e o parar não
+  chegava a ele. O intervalo é curto, mas o Python passa a vez a outra linha de execução bem nesse lugar. Medido no computador do dono, com três processos: sem nada mais a correr, 1 de 566 paradas deixou um processo de pé pelos 60 s que ele tinha para viver; com quatro linhas do
+  programa a calcular, em 4 de 6 paradas os três ficaram de fora. Na tela, seria um solver a calcular sozinho depois do **Stop**, na pasta em que a simulação seguinte escreve.
+- **O parar que voltava cedo.** O programa dava a ordem e esperava a conta de processos do grupo chegar a zero. O sistema tira um processo dessa conta antes de ele acabar: em 258 de 258 paradas os três ainda estavam de pé quando o parar voltou, e em 1 de
+  outras 308 os arquivos deles ficaram presos mais 1 a 3 ms. O que a §43, item 23, dizia dessa conta estava errado.
+- **Qual dos dois derrubou o push** o registro da suíte não diz: a mensagem é a mesma. Os dois se consertaram.
+
+**O conserto**, em `execucao/grupo_windows.py` (novo): o processo abre suspenso, entra no grupo e só então anda, e nenhum filho pode abrir antes disso. No parar, o programa abre cada processo do grupo antes de dar a ordem e espera por ele próprio, e repete enquanto houver
+algum. Um que o sistema não deixe entrar no grupo não fica a andar sozinho.
+
+- **O achado da prova**: na primeira forma do conserto, o programa procurava a linha de execução a retomar entre as de todo o sistema, cerca de 5 300, uma chamada de cada vez. Sozinho, 0.08 s; com uma linha do programa a calcular, 70 s; com quatro, 372 s. Retoma-se
+  agora o processo inteiro numa chamada só.
+- **Medido no computador do dono**, com o código final: 469 paradas em quatro situações (sem nada mais a correr, 286; com quatro linhas a calcular, 36; com uma, 52; e com 0.3 s de atraso logo depois de abrir, 95). Nenhum processo ficou fora do
+  grupo, nenhum estava de pé quando o parar voltou e nenhum arquivo ficou preso. A suíte inteira na mesma cópia: 2453 passed + 12 skipped. O computador tinha outros programas a calcular ao mesmo tempo.
+- **As réguas novas** (`tests/unit/test_execucao_processo.py`): `test_nenhum_escapa_quando_o_programa_se_atrasa` (o programa para 0.3 s logo depois de abrir o processo) e `test_abrir_nao_espera_por_um_programa_ocupado`, nos dois sistemas; e, só no Windows,
+  `test_a_lista_do_grupo_cresce_ate_caberem_todos` e `test_o_que_nao_entra_no_grupo_nao_fica`.
+- **As iscas** (R2): as réguas novas sobre o código de antes, no computador do dono. `test_nenhum_escapa_quando_o_programa_se_atrasa` cai com um processo ainda de pé, que é o defeito. As duas só do Windows caem por falta do módulo novo, o que nada prova
+  sobre elas. `test_abrir_nao_espera_por_um_programa_ocupado` passa no código de antes, que não tinha a procura lenta: ela guarda contra a primeira forma do conserto, em que se mediu a demora.
+- **O que NÃO mudou**: número nenhum, tela nenhuma e texto nenhum. Os três roteiros que o dono fez, e as 32 leituras, valem como estão.

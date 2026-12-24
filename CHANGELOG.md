@@ -4,6 +4,8 @@
 > números ficam nas sessões (`docs/sessions/`).
 
 ## 2026-12-24
+- O parar no Windows (BUGS.md §48): um processo do solver podia continuar depois de o usuário parar a simulação, quando o programa estava ocupado no instante de o abrir. O processo só anda agora depois de estar no grupo que o encerra, e o parar só volta quando
+  cada um acabou. Achado pelo portão do push. Nenhum número e nenhuma tela mudam.
 - O fluido que se comprime no CFD (D-2026-12-24-3, BUGS.md §47): na página Flow, a densidade da mistura pode mudar com a pressão e a temperatura, com a energia do fluido na conta, no permanente e no tempo, e a areia sente a densidade
   de cada lugar. O programa diz antes de simular quando a vazão não passa num lugar mais depressa do que o som, e quando falta pouco. Na redução do projeto de exemplo a densidade muda 10.8 %: a queda de pressão sobe 6.8 %, e o pico da erosão fica dentro do acaso dos grãos. Desligado, que é como uma análise começa, nenhum número muda, e nada do que já se
   calculou pede outro cálculo (MODEL_VERSION 2).
