@@ -12,6 +12,15 @@ from core.cfd.erosao_disco import ErosaoGravada
 from core.cfd.tempo_disco import TempoGravado
 from core.dnv.avisos import Aviso
 
+# o que um escoamento no tempo mede por si, e de que ele tem o seu próprio aviso (core/cfd/tempo_disco.py)
+SO_DO_PERMANENTE = frozenset({"aviso.cfd.nao_assentou", "aviso.cfd.refluxo", "aviso.cfd.pressao_da_entrada"})
+
+
+def do_permanente(escoamento: EscoamentoGravado, tempo: TempoGravado | None) -> list[Aviso]:
+    """Os do escoamento permanente que valem para a erosão. Quando os grãos andaram no que muda no tempo, os números dela não são os da última
+    iteração, e o permanente é só a partida: ficam os da malha, do atrito, da densidade e do Mach, que o outro não mede de novo."""
+    return [a for a in escoamento.avisos() if tempo is None or a.chave not in SO_DO_PERMANENTE]
+
 
 def estudo_atual(res: ResultadoCFD, gravada: ErosaoGravada) -> bool:
     return gravada.estudo is not None and gravada.estudo.impressao == estudo_malha.impressao(

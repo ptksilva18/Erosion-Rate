@@ -14,7 +14,7 @@ import numpy as np
 import pytest
 from matplotlib.figure import Figure
 
-from core.cfd import assentou_no_tempo, campos, conferencia_erosao, escrita_tempo, instantes_corte, meio_disco, passagem, tempo_disco
+from core.cfd import assentou_no_tempo, campos, caso_disco, conferencia_erosao, escrita_tempo, instantes_corte, meio_disco, passagem, tempo_disco
 from core.cfd.caso_areia import CasoAreia
 from core.cfd.caso_cfd import CasoCFD
 from core.cfd.caso_disco import INTERROMPIDO, PAROU
@@ -356,6 +356,15 @@ def test_a_areia_anda_nele(j, qapp, monkeypatch, tmp_path, respostas):
                      t("ui.rel.limite.no_tempo")):
         assert esperado in pagina, esperado
     assert t("ui.rel.limite.permanente") not in pagina
+    # o permanente de onde ele partiu pode não ter assentado: isso está na seção dele, e não entre os avisos da erosão
+    pasta, permanente = j._que_vale(analise, _esperado(CASO))
+    andando = replace(permanente, fim=caso_disco.ESGOTOU, numeros=replace(permanente.numeros, variacoes=dict.fromkeys(permanente.numeros.variacoes, 0.2)))
+    dele, = textos_avisos([a for a in andando.avisos() if a.chave == "aviso.cfd.nao_assentou"], t)
+    dados = j.dados_da_erosao(analise, _esperado(CASO))
+    with monkeypatch.context() as m:
+        m.setattr(j, "_que_vale", lambda *_a: (pasta, andando))
+        assert dele not in j._conteudo_do_relatorio(analise, dados).avisos
+        assert dele in j._conteudo_do_relatorio(analise, replace(dados, tempo=None)).avisos
     # outra janela continua o escoamento e deixa a erosão sem ele: pergunta
     dialogo = _editar(j, qapp, analise, NO_TEMPO)
     dialogo.numeros_tempo["janela"].setValue(3.0)

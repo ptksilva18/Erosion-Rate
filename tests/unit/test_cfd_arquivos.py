@@ -10,7 +10,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from core.cfd import caso_disco, dicionario, qualidade, referencia
+from core.cfd import caso_disco, conferencia_erosao, dicionario, qualidade, referencia
 from core.cfd.caso_disco import FINS, INTERROMPIDO, ErroRegistro, EscoamentoGravado, MalhaGravada
 from core.cfd.dicionario import ErroFormato
 from core.cfd.monitores import P_ENTRADA, TENSAO, VAZAO
@@ -302,6 +302,23 @@ def test_o_aviso_de_que_nao_assentou():
     assert avisos(caso_disco.PAROU, 0.08, 0.02) == [] and avisos(caso_disco.CONVERGIU, 0.0005, 0.0005) == []
     assert [a.chave for a in avisos(caso_disco.ESGOTOU, 0.08, 0.02, refluxo=0.03)] == ["aviso.cfd.nao_assentou", "aviso.cfd.refluxo"]
     assert replace(ESCOAMENTO, fim=INTERROMPIDO, numeros=None).avisos() == []
+
+
+def test_o_que_o_permanente_diz_da_erosao():
+    """Num escoamento no tempo, o permanente é só a partida: que ele não assentou, o refluxo e a pressão dele não são os da erosão. Os da malha, do atrito
+    e da densidade ficam, porque o outro não os mede de novo."""
+    def chaves(tempo, **mudancas):
+        numeros = replace(NUMEROS, variacoes={P_ENTRADA: 0.08, TENSAO: 0.02, VAZAO: 0.5}, refluxo=0.03, **mudancas)
+        e = replace(ESCOAMENTO, fim=caso_disco.ESGOTOU, numeros=numeros)
+        return [a.chave.removeprefix("aviso.cfd.") for a in conferencia_erosao.do_permanente(e, tempo)]
+
+    no_tempo = object()             # só se pergunta se há um
+    com_densidade = {"atrito": 0.03, "densidade": 0.2}
+    assert chaves(None, **com_densidade) == ["nao_assentou", "refluxo", "atrito", "densidade"]
+    assert chaves(no_tempo, **com_densidade) == ["atrito", "densidade"]
+    com_mach = {"atrito": 0.020, "densidade": None, "mach": 1.2, "desvio_p": 0.5}
+    assert chaves(None, **com_mach) == ["nao_assentou", "refluxo", "transonico", "pressao_da_entrada"]
+    assert chaves(no_tempo, **com_mach) == ["transonico"]
 
 
 def test_os_dicionarios_do_caso(tmp_path):

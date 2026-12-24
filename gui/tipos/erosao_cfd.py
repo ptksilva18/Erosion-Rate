@@ -394,8 +394,8 @@ class ErosaoCFD:
         return relatorio_cfd.Conteudo(
             projeto=self._nome_projeto(), analise=self.nome_analise(analise), base=self.nome_analise(base), dados=dados,
             entradas_base=self._entradas_da_cadeia(base), entradas=self._entradas_do_tipo(analise, self.t),
-            avisos=textos_avisos([*conta.avisos, *escoamento.avisos(), *conferencia_erosao.avisos(conta, escoamento, dados.gravada, dados.tempo)],
-                                 self.t),
+            avisos=textos_avisos([*conta.avisos, *conferencia_erosao.do_permanente(escoamento, dados.tempo),
+                                  *conferencia_erosao.avisos(conta, escoamento, dados.gravada, dados.tempo)], self.t),
             erosao=self.secoes_da_erosao(analise, conta, t),
             malha=self.secoes_da_malha(analise, conta, t), escoamento={**self.secoes_do_escoamento(analise, conta, t), **self.secoes_do_tempo(analise, conta, t)},
             no_tempo=self.dados_no_tempo(analise, conta))

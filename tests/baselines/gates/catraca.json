@@ -26,7 +26,7 @@
   "core/cfd/cena_erosao.py": "df322e73a2b22cd34e5fac9df89d5f34d2cad02183f47fb852da24ed8d3ba6a9",
   "core/cfd/cena_malha.py": "5cba8aa72f3291d4505c6e7f5f71367b25316a25b7c2d0fdf460395a09159bc5",
   "core/cfd/comprimentos.py": "f70e1a14624d18b0d58bb9ca64399467d58cd3cb9e1c225bb7bc21c481255103",
-  "core/cfd/conferencia_erosao.py": "f15cc64cd81ce28934505911f95a0ce76b929465b2e89ff356da7622288e9bc8",
+  "core/cfd/conferencia_erosao.py": "85fed7a9cb909aabf5424fbea3557802eb4f8bd4f34532b3f05575325a679f0b",
   "core/cfd/contorno.py": "a90a2ada78edcb7f7bc0d83d1cce6bd3dc62e433f477f72b160a05851c42967a",
   "core/cfd/convergencia.py": "5618aa36e73162e0ae42bf473e491bae6fe95b395805224e9d340eb3ae6a510a",
   "core/cfd/cordao.py": "86c35e219a27c810f3979e8cc526512f9bb7b55125947a29c8f6ca897cec4022",
@@ -1278,11 +1278,24 @@
    "novos": [],
    "retirados": [],
    "referencia_igual": true
+  },
+  {
+   "data": "2026-12-24",
+   "tipo": "PROVA",
+   "head_antes": "c63524a",
+   "versao": 2,
+   "plataforma": "linux",
+   "mudados": [
+    "core/cfd/conferencia_erosao.py"
+   ],
+   "novos": [],
+   "retirados": [],
+   "referencia_igual": true
   }
  ],
  "plataformas": {
   "linux": {
-   "selo": "ce09fdf22e69f9fbc8edbd806a6e03ecba4fa554c58fcfba67ac6615d5dd7cc0",
+   "selo": "bfcfc0205476df3e10fc4a60fcad15fa6bc50788abd3ffc447ac41f3417ff083",
    "model_version": 2
   }
  },
