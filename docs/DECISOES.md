@@ -1341,7 +1341,9 @@
 - **O que entra**: a conta das trajetórias é do programa, em numpy, com os grãos divididos por vários processos (`core/cfd/trajetoria.py`, `execucao/levar_graos.py`); três modelos
   de ricochete e a aspereza da parede (`core/cfd/ricochete.py`), nas entradas da aba Sand. O solver continua a fazer a malha e o escoamento. A erosão calculada antes desta
   etapa aparece como de outras entradas, e pede outro cálculo; o escoamento e a malha servem como estão.
-- **As leituras do programa — W5, a confirmar pelo dono**:
+- **As leituras do programa — CONFIRMADAS pelo dono** (2026-12-24, a Parte F de
+  `docs/sessions/ROTEIRO_VALIDACAO_UI_2026-12-24_ricochete_RESULTADO.md`). As que lhe deixavam uma escolha, a 3 (o modelo de início) e a 5 (a aspereza
+  zero de início), ficam como estão:
   1. **Quem leva a areia é o programa.** O solver faz a malha e o escoamento, e a conta dos grãos corre em Python, sem compilar nada no computador de quem usa. Ele serve de conferência: com as
      mesmas restituições, as duas contas dão os mesmos choques.
   2. **O choque é o da superfície do grão na parede lisa**, com o centro a meio diâmetro dela: nem o do centro, nem o da face plana da malha.
@@ -1374,7 +1376,8 @@
 - **O que entra**: a aba **No tempo** da análise de CFD, com a simulação a continuar do permanente (`core/cfd/caso_tempo.py`, `numerica_no_tempo.py`, `execucao/simular_tempo.py`), o fim decidido pelo erro das médias
   (`media_no_tempo.py`, `assentou_no_tempo.py`), a areia levada pelos instantes gravados (`trajetoria_no_tempo.py`, `execucao/meio_gravado.py`), o erro da janela (`erro_da_janela.py`), o gráfico dos dois monitores, e na Model o corte
   instante a instante, a média e a oscilação.
-- **As leituras do programa — W5, a confirmar pelo dono**:
+- **As leituras do programa — CONFIRMADAS pelo dono** (2026-12-24, a Parte F de
+  `docs/sessions/ROTEIRO_VALIDACAO_UI_2026-12-24_cfd_tempo_RESULTADO.md`):
   1. **O escoamento no tempo é uma escolha de cada análise**, na aba nova **No tempo**, e começa desligado: as análises já feitas ficam no permanente. A norma pede o transiente quando o que muda no tempo pesa (C.4).
   2. **Ele parte da última iteração do permanente**, convergido ou não, na mesma malha e com o mesmo modelo de turbulência: o que se simula no tempo são as oscilações grandes, e as pequenas continuam no modelo.
   3. **O tempo mede-se em D/U**, o que o fluido leva para andar um diâmetro do tubo da análise de base.
@@ -1396,7 +1399,8 @@
 - **A palavra do dono** (na letra): «Vamos para fase do CFD» (2026-12-22), e, sobre a ordem, «vamos manter o plano atual das fases» (2026-12-23 22:55 UTC). No plano que ele aceitou, o caminho compressível é a segunda parte da F5.
 - **O que entra**: a opção **Muda com a pressão e a temperatura** na página **Escoamento** (`core/cfd/caso_escoamento.py`), com a equação de estado e a energia da mistura (`mistura_compressivel.py`), a conta em uma dimensão de onde a simulação parte
   (`em_uma_dimensao.py`, `partida_compressivel.py`), a numérica dela, no permanente e no tempo (`numerica_compressivel.py`, `numerica_compressivel_no_tempo.py`), e a densidade de cada lugar nos grãos (`meio_do_grao.py`, `trajetoria.py`).
-- **As leituras do programa — W5, a confirmar pelo dono**:
+- **As leituras do programa — CONFIRMADAS pelo dono** (2026-12-24, a Parte E de
+  `docs/sessions/ROTEIRO_VALIDACAO_UI_2026-12-24_cfd_compressivel_RESULTADO.md`):
   1. **A densidade que muda é uma escolha de cada análise**, e começa desligada: as análises já feitas ficam como estão. O aviso da densidade manda para ela.
   2. **Gás e líquido são um fluido só**, com a mesma velocidade e a mesma temperatura em cada lugar, e nada evapora nem condensa. O gás é ideal com o fator de compressibilidade da entrada, o que está na densidade do gás da análise de base, e o líquido não se comprime.
   3. **A pressão e a temperatura são as da entrada do corte**. Sem a marca «informado», valem as da análise de base, que só o black oil tem; sem elas, a análise diz qual falta e não simula. A densidade do gás continua a ser a da análise de base: a tela mostra a massa molar sobre o fator Z que as três dão, e fora de 10 a 100 kg/kmol sai um aviso.

@@ -3,7 +3,7 @@
 ## Estado
 
 - O GitHub está em `dbb2dde` (a F4, publicada pelo dono em 2026-12-23). O pacote desta parte sai dele e traz também o do ricochete e o do escoamento no tempo, que ainda não se publicaram: `erosion-rate-2026-12-24-cfd-compressivel.bundle`. O dono pode fazer os três roteiros de uma vez, com uma suíte e um push.
-- À espera do dono: o roteiro `docs/sessions/ROTEIRO_VALIDACAO_UI_2026-12-24_cfd_compressivel.md`, com as 10 leituras da D-2026-12-24-3 (W5), e o push pelo `push_gate.ps1`.
+- O roteiro voltou todo ok (`docs/sessions/ROTEIRO_VALIDACAO_UI_2026-12-24_cfd_compressivel_RESULTADO.md`), e as 10 leituras da D-2026-12-24-3 estão CONFIRMADAS. À espera do dono: o push pelo `push_gate.ps1` dos três juntos.
 - A suíte: no Linux, 2459 passed + 2 skipped; no Windows, no computador do dono, 2449 passed + 12 skipped, com os mesmos arquivos.
 - Débitos abertos, 4: `CHOKE-GEOMETRIA`, `NORMA-APENDICE-C` (em curso), `DES-ROTA-NUMEROS` e `CFD-SONDA-MALHA`.
 

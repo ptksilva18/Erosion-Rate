@@ -4,7 +4,7 @@
 
 - O GitHub está em `dbb2dde` (a F4, publicada pelo dono em 2026-12-23). O pacote desta etapa sai dele: `erosion-rate-2026-12-24-ricochete.bundle`, com as confirmações da F4
   (`2b60e52`) embaixo.
-- À espera do dono: o roteiro `docs/sessions/ROTEIRO_VALIDACAO_UI_2026-12-24_ricochete.md`, com as 11 leituras da D-2026-12-24-1 (W5), e o push pelo `push_gate.ps1`.
+- O roteiro voltou todo ok (`docs/sessions/ROTEIRO_VALIDACAO_UI_2026-12-24_ricochete_RESULTADO.md`), e as 11 leituras da D-2026-12-24-1 estão CONFIRMADAS. À espera do dono: o push pelo `push_gate.ps1`, com os outros dois, no pacote do que se comprime.
 - A suíte: no Linux, no commit `33b2760`, 2262 passed + 2 skipped; no Windows, no computador do dono, 2252 passed + 12 skipped, no mesmo commit.
 - Débitos abertos, 5: `CHOKE-GEOMETRIA`, `NORMA-APENDICE-C` (em curso), `DES-ROTA-NUMEROS`, `CFD-SONDA-MALHA` e `CFD-ESCOAMENTO-NO-TEMPO`. Fechou `CFD-RICOCHETE`.
 - O critério do plano, o fator 2 no E-1 e no E-2: o E-1 dá 0.92 vez o medido e o E-2, 2.08 ± 3.3 %, na beira. 7 dos 14 ensaios saem dentro dele; em 11 a conta dá menos que o medido, e a causa mais provável é a equação da erosão, que não tem a forma do grão. Falta aí um K e um n de cada par de areia e material. A parede áspera de um aço sem acabamento, medida em outro ensaio, também aproxima: com ela as constantes ficam em 10 dos 14 (manual técnico, Tabela 11).
