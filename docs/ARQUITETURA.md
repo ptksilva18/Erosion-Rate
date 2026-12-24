@@ -435,6 +435,27 @@ A areia nele:
 - Um permanente novo apaga o escoamento no tempo, e um escoamento no tempo novo ou continuado apaga a erosão feita nele. O registro da erosão diz de que escoamento ela é.
 - As réguas usam um solver imitado (`tests/solver_no_tempo.py`), que escreve os mesmos arquivos; o de verdade entra em `tests/unit/test_tempo_de_verdade.py`, contra a solução exata da partida de um tubo.
 
+## O fluido que se comprime no CFD (`core/cfd/`) — a etapa F5 do plano, segunda parte (D-2026-12-24-3)
+
+```
+CasoEscoamento.fluido = «compressivel» + a pressão e a temperatura da entrada + os calores específicos
+  └─ mistura_compressivel.py (a equação de estado, a energia, o som, a vazão que cabe numa área)
+       ├─ fluido.py (a mistura da análise, o que se recusa, o Mach do lugar mais estreito)
+       └─ em_uma_dimensao.py (o tubo com atrito e a área que muda, da entrada à saída)
+            └─ partida_compressivel.py (de onde a simulação parte, a pressão do som na saída, os avisos)
+  escrita_escoamento.py ── contorno.py + numerica_compressivel.py (o permanente: o gás, a energia, a relaxação da densidade)
+  escrita_tempo.py ─────── numerica_compressivel_no_tempo.py (no tempo: a saída que deixa o som sair)
+  monitores.py, convergencia.py (a pressão da entrada em Pa, a da saída, a energia, a vazão que não passa)
+  resultado_escoamento.py (a temperatura, o Mach, a densidade, a pressão da entrada contra a pedida)
+
+A areia: execucao/meio_gravado.py e simular_areia.py → meio_do_grao.py (ρ de cada célula) → trajetoria.py (ρ no lugar do grão)
+```
+
+- A densidade constante é como toda análise começa, e com ela os arquivos do solver, a impressão digital e a conta dos grãos são os de antes.
+- A pressão gravada pelo solver é a absoluta, em Pa; a do fluido de densidade constante é p/ρ, contada da saída. Quem lê um campo pergunta a `Fluido.por_pressao` quantos Pa vale uma unidade dele.
+- O programa manda na pressão da saída, e o que se cumpre é a da entrada. A vazão que não passa vê-se assim: a saída presa na velocidade do som e a entrada a subir.
+- As réguas usam o solver imitado de sempre; o de verdade entra em `tests/unit/test_compressivel_de_verdade.py`, contra o balanço de um tubo e um pulso de som.
+
 ## A areia e a erosão do CFD (`core/cfd/`, `execucao/`) — a etapa F4 do plano (D-2026-12-23-2) e o ricochete (D-2026-12-24-1)
 
 ```

@@ -18,8 +18,9 @@ erosion probe, flexible pipe carcass and choke gallery — following the recomme
   or a component where the erosion is highest, and the exact geometry cut around one of them, with the straight pipe before
   and after it. Then, a structured mesh of that geometry, calculated point by point, drawn on screen and generated on disk
   with an installed CFD solver (see below). Then, the steady flow in that mesh, simulated in the background with its progress
-  on screen, checked against the friction of a long pipe and drawn on the mesh. Where that flow does not settle, it can go on in time, until its
-  averages are known. Last, the sand: the program itself follows the particles in that flow, steady or changing, with
+  on screen, checked against the friction of a long pipe and drawn on the mesh. A gas that expands can have a density that
+  changes with the pressure and the temperature. Where that flow does not settle, it can go on in time, until its averages
+  are known. Last, the sand: the program itself follows the particles in that flow, steady or changing, with
   one of three published rebound models, keeps every impact on the wall and takes the erosion of each from the impact equations of the
   recommended practice, with the statistical error of the peak, an automatic mesh study, a 3D map, the trajectories and a PDF or HTML
   report. No coefficient is tuned to the tests; the comparison with them is in the technical manual (Clause 26): over

@@ -4,6 +4,10 @@
 > números ficam nas sessões (`docs/sessions/`).
 
 ## 2026-12-24
+- O fluido que se comprime no CFD (D-2026-12-24-3, BUGS.md §47): na página Flow, a densidade da mistura pode mudar com a pressão e a temperatura, com a energia do fluido na conta, no permanente e no tempo, e a areia sente a densidade
+  de cada lugar. O programa diz antes de simular quando a vazão não passa num lugar mais depressa do que o som, e quando falta pouco. Na redução do projeto de exemplo a densidade muda 10.8 %: a queda de pressão sobe 6.8 %, e o pico da erosão fica dentro do acaso dos grãos. Desligado, que é como uma análise começa, nenhum número muda, e nada do que já se
+  calculou pede outro cálculo (MODEL_VERSION 2).
+- Os manuais: o português na edição 12 e o inglês na edição 11.
 - O escoamento que muda no tempo no CFD (D-2026-12-24-2, BUGS.md §46): a janela «CFD setup» ganha a página In time. Onde a simulação permanente não assenta, o programa continua dela no tempo, com o solver instalado, até as
   médias da queda de pressão e da tensão no alvo se saberem com o erro pedido, e a areia anda no escoamento que muda, de instante em instante. Na tela: o gráfico dos dois monitores, a velocidade em
   cada instante, a média e quanto ela oscila; e o erro do pico que vem do pedaço simulado. Medido num tê de perna cega curta: o permanente, que ali não assenta, dava um pico de erosão quase quatro vezes maior que o do

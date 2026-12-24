@@ -8,7 +8,11 @@
 
 ## O placar
 
-2026-12-24 (o escoamento que muda no tempo, a etapa F5, primeira parte, BUGS.md §46, D-2026-12-24-2) ·
+2026-12-24 (o fluido que se comprime, a etapa F5, segunda parte, BUGS.md §47, D-2026-12-24-3) ·
+`abertos = 4 (A:0 B:0 C:1 D:0 E:0 F:3) | fechados = 28 | sem data de medição = 0` — 4 + 0 nascidos − 0 fechados = 4
+(os achados da §47 nasceram e fecharam na sessão).
+
+Antes: 2026-12-24 (o escoamento que muda no tempo, a etapa F5, primeira parte, BUGS.md §46, D-2026-12-24-2) ·
 `abertos = 4 (A:0 B:0 C:1 D:0 E:0 F:3) | fechados = 28 | sem data de medição = 0` — 5 + 0 nascidos − 1 fechado (`CFD-ESCOAMENTO-NO-TEMPO`) = 4
 (os achados da §46 nasceram e fecharam na sessão).
 

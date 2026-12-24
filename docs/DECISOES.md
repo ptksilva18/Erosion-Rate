@@ -1388,3 +1388,23 @@
   11. **O disco**: antes de começar, o programa compara o que vai ocupar com o espaço livre, e não começa se não couber.
 - **O que PROÍBE**: tirar a média de iterações do permanente em lugar da média no tempo; dizer que um escoamento assentou só porque os monitores ficaram parados dentro do começo que nunca conta.
 - **Fecha** o débito `CFD-ESCOAMENTO-NO-TEMPO`. O escoamento continua incompressível: o caminho compressível é a parte seguinte.
+
+## D-2026-12-24-3 — o fluido que se comprime no CFD
+
+- **O contexto**: até aqui a simulação trata a densidade como constante, e um aviso diz quando ela mudaria demais (D-2026-12-23-1). No projeto de exemplo ela mudaria 9.8 % entre o começo e o fim do cone. A norma admite a mistura como um fluido só, e pede
+  então as funções da pressão e da temperatura (C.7).
+- **A palavra do dono** (na letra): «Vamos para fase do CFD» (2026-12-22), e, sobre a ordem, «vamos manter o plano atual das fases» (2026-12-23 22:55 UTC). No plano que ele aceitou, o caminho compressível é a segunda parte da F5.
+- **O que entra**: a opção **Muda com a pressão e a temperatura** na página **Escoamento** (`core/cfd/caso_escoamento.py`), com a equação de estado e a energia da mistura (`mistura_compressivel.py`), a conta em uma dimensão de onde a simulação parte
+  (`em_uma_dimensao.py`, `partida_compressivel.py`), a numérica dela, no permanente e no tempo (`numerica_compressivel.py`, `numerica_compressivel_no_tempo.py`), e a densidade de cada lugar nos grãos (`meio_do_grao.py`, `trajetoria.py`).
+- **As leituras do programa — W5, a confirmar pelo dono**:
+  1. **A densidade que muda é uma escolha de cada análise**, e começa desligada: as análises já feitas ficam como estão. O aviso da densidade manda para ela.
+  2. **Gás e líquido são um fluido só**, com a mesma velocidade e a mesma temperatura em cada lugar, e nada evapora nem condensa. O gás é ideal com o fator de compressibilidade da entrada, o que está na densidade do gás da análise de base, e o líquido não se comprime.
+  3. **A pressão e a temperatura são as da entrada do corte**. Sem a marca «informado», valem as da análise de base, que só o black oil tem; sem elas, a análise diz qual falta e não simula. A densidade do gás continua a ser a da análise de base: a tela mostra a massa molar sobre o fator Z que as três dão, e fora de 10 a 100 kg/kmol sai um aviso.
+  4. **Os calores específicos do começo** são o do metano a 27 °C e a baixa pressão, 2230 J/(kg·K), e o da água, 4180. Os dois são entradas.
+  5. **A parede não troca calor**, e a viscosidade é a da análise em todo lugar.
+  6. **A pressão que se cumpre é a da entrada**: a da saída sai da conta.
+  7. **A vazão que não cabe** no lugar mais estreito à velocidade do som não se simula, e a mensagem diz quanto falta. Um aviso sai quando só o atrito da parede já deixa menos de 10 % de folga, e a simulação para sozinha quando a pressão da entrada passa da pedida e não para de subir.
+  8. **Acima da velocidade do som num lugar** (numa quina isso acontece com o tubo inteiro ainda abaixo dela) a simulação vale, e sai um aviso: o choque fica espalhado por algumas células.
+  9. **A areia sente a densidade de cada lugar**, e a fórmula de cada choque não muda.
+  10. **O peso do fluido** fica fora, como no de densidade constante. Quando a coluna de fluido do corte mudaria a densidade mais de 4.5 %, sai um aviso.
+- **O que PROÍBE**: simular uma vazão que não cabe no lugar mais estreito; ajustar a densidade ou a pressão da entrada para a conta convergir.

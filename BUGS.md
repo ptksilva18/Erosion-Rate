@@ -2102,3 +2102,39 @@ Os achados, todos no que é novo, menos o 6, que já existia sem haver projeto q
 - **As iscas** (R2): 35 defeitos postos um de cada vez numa cópia (`arquivos/261224_iscas_tempo.py`). Na primeira corrida três passaram por todas as réguas, e cada um ganhou a sua: a soma dos pares de covariâncias sem o
   limite do par de antes (`test_a_memoria_e_a_da_definicao`), a derivada no tempo fora da aceleração do fluido (`test_a_derivada_no_tempo_soma_se_a_aceleracao`) e continuar uma corrida de outro permanente
   (`test_de_outro_permanente_comeca_dele`). Na segunda caíram todos, um deles por não acabar (o relógio de um grão que nunca volta a zero).
+
+## §47 — 2026-12-24 — o fluido que se comprime no CFD (a etapa F5, segunda parte): o que se conferiu e o que se achou
+
+A decisão: D-2026-12-24-3. O código: `core/cfd/` (`mistura_compressivel.py`, `em_uma_dimensao.py`, `partida_compressivel.py`, `numerica_compressivel.py`, `numerica_compressivel_no_tempo.py`, e a densidade em `meio_do_grao.py` e `trajetoria.py`).
+
+- **O que NÃO mudou**: número nenhum da erosão pelas fórmulas da norma, e nada do CFD com a densidade constante, que é como toda análise começa (o caso que o solver recebe tem a mesma impressão digital: as simulações do projeto de exemplo, feitas antes desta parte, continuam a valer com o código novo).
+- **O que as réguas refazem à mão**: a densidade da entrada, que é a da mistura; o som como a derivada da pressão pela densidade a entropia constante; a garganta do gás ideal pela relação de áreas; um tubo com atrito contra a solução de Fanno, com e
+  sem líquido; a equação de Peng e Robinson com os números que o programa escreve no arquivo, contra a da mistura; a saída no tempo, que devolve a onda que só sai; a densidade que o grão sente, e quem segue o fluido, que fica espalhado como a massa dele.
+- **Contra soluções exatas, com o solver** (v2606, no Linux): um bocal sem atrito até Mach 0.97 (a entalpia total a 5e-5 de U²/2, a densidade gravada a 2.2e-6 da equação); um tubo com atrito a Mach 0.58 (o balanço das forças fecha a 0.2 %, a entalpia total
+  a 1.4e-4 de U²/2); um permanente convergido que a conta no tempo não mexe (a tensão a 5e-5, a pressão da entrada a 1.5e-6); e um pulso de som, que sai do corte (num tubo, 5 000 Pa de pulso chegam com 4 758 Pa à entrada, e dele sobram 218 Pa; com a pressão da saída fixa sobravam 3 996) (`tests/unit/test_compressivel_de_verdade.py`).
+- **O tê de perna cega curta do exemplo, com a densidade que muda, no tempo**: o permanente não assenta em 1 000 iterações, como com a densidade constante. No tempo, as médias assentam nos mesmos 150 D/U: a queda de pressão, 63 560 Pa, com erro de 2.8 % (com a densidade
+  constante, 64 195, com 2.6 %), e a tensão no alvo, 180.4 Pa, com erro de 1.3 % (182.6, com 1.3 %). A média da pressão na entrada fica a 0.13 % da pedida. O pico da erosão dá 0.0140 mm/ton, com erro de 4.7 % e 8.8 % entre os pedaços da
+  janela; com a densidade constante, 0.0143, com 4.7 % e 6.5 %. Neste tê, a 15 m/s, a densidade muda pouco, e as duas contas concordam dentro do erro delas (`arquivos/261224_te_que_comprime.py`).
+- **A redução do exemplo**: na malha de 734 976 células, com 125 bara e 60 °C na entrada, converge na iteração 350, como com a densidade constante. A queda de pressão vai de 703 a 750 kPa, a maior velocidade de 93.7 a 98.8 m/s, a densidade muda 10.8 % no corte e o
+  maior Mach é 0.44. O pico da erosão vai de 0.0311 mm/ton, com erro de 4.6 %, a 0.0296, com 4.7 %: a diferença é menor que o acaso dos grãos (`arquivos/261224_leituras_roteiro_compressivel.py`).
+
+Os achados, todos no que é novo, menos o 10 e o 11, que já existiam:
+
+1. **A forma transônica do solver diverge onde faria falta**: num tubo a Mach 0.35 e 0.58, com a relaxação da pressão de 0.03 a 0.7, e num bocal, também num gás ideal e com a convecção de primeira ordem. Devagar, a Mach 0.06, dá o mesmo que a outra. Fica a
+   outra, com a pressão relaxada em 0.3 e a densidade em 0.05. Num tê cego a Mach 0.2 as duas são precisas: com a da pressão em 0.7 a conta diverge na iteração 101, e sem a da densidade, na 235.
+2. **A partida com a pressão da entrada em todo lugar** quebrava num corte em que ela cai muito: o fluido passava pelo som a caminho da resposta. A conta em uma dimensão dá a partida.
+3. **A tolerância da pressão** multiplicada pela pressão da entrada: o resíduo do solver já é uma fração. Um tê caía na iteração 391; sem ela converge em 350.
+4. **A vazão que não passa** corria até o máximo com a pressão da entrada a subir sem fim. O programa vê e diz.
+5. **A pressão de dois instantes antes** gravada na partida no tempo: a versão usada do solver lê o arquivo duas vezes e depois não o acha. Grava-se só a de um instante antes.
+6. **A saída que deixa o som sair empurrava o escoamento**: a inclinação da pressão pelo atrito era tratada como uma onda, e a pressão da entrada parava 0.9 % acima da pedida num tubo com gás a 15 m/s. Com a inclinação do atrito na equação, 2.6e-7.
+7. **O gráfico dos resíduos** não tinha a energia, e cairia ao abrir; e a pasta das expressões do solver não estava entre as do programa, e uma pasta velha ficaria no disco.
+8. **Uma pressão e uma temperatura que não combinam com a densidade do gás** passavam sem uma palavra: com 125 bara digitados e uma densidade de 1.2 kg/m³, a simulação faria um gás que não existe. A tela mostra a massa molar sobre Z que as três dão, e um
+   aviso sai fora de 10 a 100 kg/kmol.
+9. **A coluna de fluido de um corte comprido e em pé** pode mudar a densidade só pelo peso, que a conta não tem: um aviso diz quanto.
+10. **Os tempos que não cabem um no outro** (a janela, o começo que nunca conta e a duração máxima) davam uma mensagem com o nome interno da entrada. Agora ela diz por extenso o que não cabe.
+11. **Duas listas do manual técnico saíam coladas** no Word e no PDF, nas duas línguas: uma fórmula em bloco no meio de um item acaba a lista, e o item seguinte ficava dentro do parágrafo de antes. As fórmulas vêm agora depois da lista, e uma régua
+    procura outras (`test_nenhuma_lista_se_parte_numa_formula`).
+12. **A régua do meio no disco não sabia do campo da densidade** (`tests/unit/test_execucao_levar_graos.py`): só aceitava a turbulência como o campo que pode faltar, e nenhuma gravava e lia de volta uma densidade que muda. O programa estava certo; a suíte
+    inteira no Windows achou a régua. Ela confere agora os três casos (com turbulência, sem ela, e com a densidade), e a do espaço em disco também conta a densidade.
+
+**As iscas**: 37 defeitos postos um de cada vez numa cópia (`arquivos/261224_iscas_compressivel.py`). Na primeira corrida dois passaram por todas as réguas, e cada um ganhou a sua: a forma transônica do solver ligada (`test_cfd_compressivel.py`) e a pressão da entrada longe da pedida no tempo, sem aviso (`test_execucao_compressivel.py`). Com elas, caem todos.
