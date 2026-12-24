@@ -248,7 +248,7 @@ def _proibidas(tecnico: bool) -> dict[float, str]:
 
 _ANO_DA_OBRA = re.compile(r"^(\[\d+\] [^()]*)\((?:19|20)\d\d\)\.")
 # as tabelas das medições do próprio programa com o solver (D-2026-12-23-1 e -2): iterações, diferenças em %, fatores de atrito e erosões
-_TABELAS_DE_MEDIDAS = re.compile(r"^(?:Tabela|Table) (?:6|7|8|9|10) — ")
+_TABELAS_DE_MEDIDAS = re.compile(r"^(?:Tabela|Table) (?:6|7|8|9|10|11) — ")
 
 
 def _sem_as_medidas(linhas: list[str]) -> list[str]:
@@ -266,14 +266,14 @@ def _sem_as_medidas(linhas: list[str]) -> list[str]:
 
 @pytest.mark.parametrize("arquivo", [*TECNICOS, *USUARIOS], ids=lambda p: f"{p.parent.name}/{p.stem}")
 def test_nenhuma_constante_de_tabela_copiada(arquivo: Path):
-    """O ano de uma obra na Bibliografia («[9] Autor (2000).») é uma data, e sai antes da busca; as cinco tabelas de medidas
+    """O ano de uma obra na Bibliografia («[9] Autor (2000).») é uma data, e sai antes da busca; as seis tabelas de medidas
     do programa com o solver também."""
     tecnico = arquivo.name == "MANUAL_TECNICO.md"
     proibidas = _proibidas(tecnico)
     inteiras = arquivo.read_text(encoding="utf-8").splitlines()
     linhas = _sem_as_medidas(inteiras)
     fora = sum(a != b for a, b in zip(inteiras, linhas, strict=True))
-    assert fora == (28 + 18 + 22 + 17 + 10 if tecnico else 0), fora   # as Tabelas 6 a 10, e nada mais
+    assert fora == (28 + 18 + 22 + 21 + 16 + 18 if tecnico else 0), fora   # as Tabelas 6 a 11, e nada mais
     achadas = []
     for numero, linha in enumerate(linhas, start=1):
         for m in _NUMERO.finditer(_ANO_DA_OBRA.sub(r"\1", linha)):

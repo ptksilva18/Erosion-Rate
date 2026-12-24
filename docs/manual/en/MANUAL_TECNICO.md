@@ -1,6 +1,6 @@
 # Erosion Rate — Technical manual
 
-Edition 8 — 2026-12-23
+Edition 9 — 2026-12-24
 
 ## Contents
 
@@ -42,19 +42,17 @@ piping components according to DNV-RP-O501. It is kept in the same repository as
 documentation commit that changes a calculation or a method. The user manual says what the screen shows; this one
 says how each number is calculated.
 
-This eighth edition cancels and replaces the seventh edition (2026-12-23). It is the English version of the ninth edition
-of the Portuguese technical manual (2026-12-23), with the same organization (ISO/IEC Directives, Part 2;
+This ninth edition cancels and replaces the eighth edition (2026-12-23). It is the English version of the tenth edition
+of the Portuguese technical manual (2026-12-24), with the same organization (ISO/IEC Directives, Part 2;
 D-2026-12-20-1 and D-2026-12-20-2): the same clauses, the same figures, tables and formulas with the same numbers, and
 the screen names in English. The changes from the previous edition are:
 
-- the sand and the impact erosion of the CFD (Clause 26): where the grains start (see 26.1), the motion (see 26.2), the fluid next to
-  the wall (see 26.3), the impact and the loss (see 26.4), the measurement over a disc (see 26.5), the studies of the number of grains and of the
-  mesh (see 26.6 and 26.7), the run (see 26.8), how much the inputs weigh (see 26.9), the validation against the tests of the standard (see
-  26.10) and what the calculation does not include (see 26.11);
-- in the bend formula, where the correction for the grain size discounts sand that does hit (see 12.4);
-- in the CFD mesh, the cells next to the mouths of a cone (see 24.3) and, with them, the rows with a reducer of Tables 5, 6 and 8;
-- in the CFD flow, the solution of the starting flow (see 25.3);
-- the functions and the tests of the impact erosion in Annex A, and fifteen references in the Bibliography.
+- the trajectories of the CFD grains, now calculated by the program itself: the motion and the turbulence that the grain meets (see 26.2), the
+  fluid next to the wall (see 26.3) and the impact of the surface of the grain on the smooth wall (see 26.4);
+- the three rebound models, the wall roughness and the sliding grain (see 26.4);
+- the statistical error (see 26.5), how much the inputs weigh (see 26.9), the validation, now with 14 tests (see 26.10), and what the calculation does not
+  include (see 26.11), with the calculations of Tables 9 and 10 done again and Table 11, a new one;
+- the functions and the tests of the trajectories in Annex A, and thirteen references in the Bibliography.
 
 Erosion Rate is an independent project; it is not affiliated with, nor endorsed by, DNV or API.
 
@@ -1913,11 +1911,11 @@ faces, would count more, and the average would show at each end a jump that the 
 
 ## 26 Sand and impact erosion in the CFD
 
-Reference: DNV-RP-O501, Appendix C, C.2, C.3, C.4, C.6, C.8, C.9 and C.10; D-2026-12-23-2 (to be confirmed by the owner).
+Reference: DNV-RP-O501, Appendix C, C.2, C.3, C.4, C.6, C.8, C.9 and C.10; D-2026-12-23-2; D-2026-12-24-1 (to be confirmed by the owner).
 
-In the flow of Clause 25, held still, the solver carries a sample of sand grains, one by one, from the inlet to the outlet, and records each
-impact on the wall. The program writes where each grain starts from, reads the impacts, calculates with Eq. 3.1 of the standard what each one
-removes and measures the loss on the wall. The sand does not change the flow, and one grain does not see another: the standard admits this for the
+In the flow of Clause 25, held still, the program carries a sample of sand grains, one by one, from the inlet to the outlet, and records each
+impact on the wall. With Eq. 3.1 of the standard it calculates what each impact removes, and it measures the loss on the wall. The solver only makes the mesh and the
+flow: the calculation of the grains is that of the program. The sand does not change the flow, and one grain does not see another: the standard admits this for the
 concentrations of oil and gas production (DNV-RP-O501, C.2). No coefficient is adjusted to a test.
 
 ### 26.1 Where the grains start from
@@ -1936,13 +1934,13 @@ with $\Phi$ the cumulative normal. The normal goes from minus to plus infinity, 
 out two grains in a billion. They all carry the same **mass** of sand, and not the same number of grains: half of the mass is on each side of the $d_{50}$, which is
 what it means in a sieve analysis. The program releases at least 50 000 (DNV-RP-O501, C.8).
 
-The four numbers of each grain (the face, two for the place on it, the diameter) are not drawn at random. They are those of the Halton sequence [17] in
+The four numbers with which each grain starts (the face, two for the place on it, the diameter) are not drawn at random. They are those of the Halton sequence [17] in
 bases 2, 3, 5 and 7, which covers the inlet evenly, without the clumps and gaps of chance. Any beginning of it is already well spread: this is why
 a new round goes on with the sequence from where the previous one stopped, and why the first half of the grains serves to study their number (see 26.6).
 
 ### 26.2 Motion
 
-Code: `core/cfd/escrita_areia.py`, `gravidade.py`; the solver does the calculation.
+Code: `core/cfd/trajetoria.py`, `flutuacao.py`, `gravidade.py`, `sorteio.py`.
 
 Each grain is a sphere of mass $m_p$ and density $\rho_p$, with the velocity $\mathbf u_p$, in the fluid of velocity $\mathbf u$ [18]:
 
@@ -1954,57 +1952,70 @@ m_p\frac{d\mathbf u_p}{dt} &= \frac{\pi d^2}{8}\,\rho_m C_D\,\lvert\mathbf u-\ma
 \end{aligned} \tag{26.2}$$
 
 the drag, the weight with the buoyancy, the pressure gradient of the flow and the virtual mass, with $C_{vm} = 1/2$, that of a sphere. The drag coefficient is
-that of the solver, with the Reynolds number of the grain, $Re_p = \rho_m\,\lvert\mathbf u-\mathbf u_p\rvert\,d/\mu_m$ [19, 20]:
+that of a smooth sphere, with the Reynolds number of the grain, $Re_p = \rho_m\,\lvert\mathbf u-\mathbf u_p\rvert\,d/\mu_m$ [19, 20]:
 
 $$C_D = \frac{24}{Re_p}\Big(1+\frac{Re_p^{2/3}}{6}\Big)\ \ (Re_p \le 1000),\qquad C_D = 0.424\ \ (Re_p > 1000). \tag{26.3}$$
 
 - **Gravity** is the standard one, 9.80665 m/s². A route and a riser have $z$ upwards; a single component has no position, and the inputs give it.
-- **Turbulence** deflects the grains [21]. The mean velocity of the fluid gains a random part, in any direction and with the size of standard deviation
-  $\sqrt{2k/3}$, which lasts for the time $k/\varepsilon$ of the eddy or the time the grain takes to cross it, whichever is shorter. Where the step of the
-  grain is longer than this time, the solver does not draw it.
-- **The step** carries the grain, at most, through the fraction given in the inputs of the size of the cell it is in; and it stops at each cell face it crosses.
+- **The step** takes the grain half of the way in a straight line, calculates the new velocity there, with the exact solution of Eq. (26.2) for the fluid and the drag
+  of that point, and makes the other half with it. The error falls with the square of the step. In each one, the grain moves at most through the fraction given in the inputs of the
+  size of the cell it is in, counting the velocity it is about to gain.
+- **The path in the mesh** is continuous: each cell is split into twelve tetrahedra, and the grain goes from one to the next through the face between them [35]. It does not get lost.
 - **The shape of the grain** enters here only through the drag of the sphere.
-- **The acceleration of the fluid**, $D\mathbf u/Dt$, is that of the solver, except next to a sharp edge of the wall, where it is that of the program (see 26.3).
+
+**Turbulence** deflects the grains. The velocity of the fluid that a grain meets is the mean plus $\mathbf u' = \sigma\,\mathbf s$, with $\sigma = \sqrt{2k/3}$ in each direction and
+$\mathbf s$ drawn from the normalized Langevin equation [38, 39]:
+
+$$\begin{aligned}
+d\mathbf s &= -\frac{\mathbf s}{T}\,dt + \sqrt{\frac{2}{T}}\;d\mathbf W + \frac{\nabla\sigma}{1+\tau_p/T}\,dt, \\
+T_\parallel &= \frac{T_L}{\sqrt{1+\zeta^2}},\qquad T_\perp = \frac{T_L}{\sqrt{1+4\,\zeta^2}},\qquad
+T_L = \frac{\sqrt{1.5\,C_\mu}}{2}\,\frac{k}{\varepsilon},\qquad \zeta = \frac{\lvert\mathbf w\rvert}{\sigma}.
+\end{aligned} \tag{26.4}$$
+
+- **The time** $T$ is the one in which the fluid around the grain forgets what it was. A grain that goes with the fluid has the time $T_L$ of the fluid. A grain with a mean velocity $\mathbf w$ relative to the
+  fluid crosses the eddies, and $T$ is shorter: $T_\parallel$ in the direction of $\mathbf w$ and $T_\perp$ sideways [40].
+- **The spreading.** A grain that follows the fluid spreads with the coefficient $\sigma^2 T_L$, and the eddy viscosity divided by it, the Schmidt number, is
+  $3\,C_\mu^{1/2}/\sqrt{1.5} = 0.73$; in the logarithmic region of a pipe, the direct simulation of the turbulence gives 0.84 [36].
+- **The drift**, the last part of Eq. (26.4), with $\tau_p$ the time in which the drag takes the grain to the velocity of the fluid, keeps the grains that follow the fluid evenly spread, like the fluid
+  [41]. Eddies drawn one by one [21], which the previous version used, do not have it, and gather the fine grains near the wall for no physical reason [42].
+- **The step** uses the exact solution of Eq. (26.4) with the values of the place [43]: the grain feels the mean of $\mathbf u'$ over the step. A grain that follows the fluid moves in steps of at most one tenth of
+  $T + \tau_p$. At an impact the part of $\mathbf s$ towards the wall comes back with the grain [44].
+
+Heavy sand does gather near the wall: it comes from where the turbulence stirs it and stays where it is stirred less. Where $\sigma$ is uniform and the stopping distance is short, Eq. (26.4) gives a concentration
+proportional to $1+\tau_p/T$, and the calculation of the program reproduces it.
+
+**Each random number belongs to one grain only**: it comes from its number in the sequence and from the number of the draw [34], and not from a queue. The path of a grain is the same to the last bit with
+any number of processes, and the calculation run again gives the same result.
+
+**Check against the solver.** It can also carry particles, with constant restitutions. Without turbulence and with the same rebound, all the grains hit the same face
+of the wall of a bend in both calculations, and 99 % of them less than $2.3\times10^{-4}\,D$ apart. With a shorter step, that of the solver, of first order, goes to that of the program.
 
 ### 26.3 Fluid next to the wall
 
-Code: `core/cfd/fluido_do_grao.py`.
+Code: `core/cfd/meio_do_grao.py`, `tetraedros.py`.
 
-The solver makes the **centre** of the grain hit the wall. The centre of a real grain stops half a diameter away from it, $r = d_{50}/2$, where the
-fluid already moves fast; that of the solver, touching the wall, meets a fluid at rest. In a horizontal pipe, the grain that its weight takes to the bottom
-almost stops there and hits thousands of times without leaving the place. In the test E-1 of the standard, with a cut of 84 $D$, 1 of 40 grains
-left in 1.8 transit times; with the calculation of this subclause, all of them leave in 2.5. Zhang, McLaury and Shirazi [22] found both sides of this in a
-commercial CFD program: without the impact at one radius from the wall and without the velocity profile next to it, impacts appear that do not exist.
+The centre of a grain stops one radius away from the wall, $r = d/2$, where the fluid already moves fast. This is the fluid it has to meet: a calculation that makes the centre
+hit the wall itself finds it at rest there, and in a horizontal pipe the grain that its weight takes to the bottom hardly leaves the place again. Zhang, McLaury and Shirazi [22] found
+this in a commercial CFD program: without the impact at one radius from the wall and without the velocity profile next to it, impacts appear that do not exist.
 
-Here the mesh stays as it is, and with it the place of each impact. What changes is the field in which the grain moves: at the height $y$ above the wall, it
-meets that of the flow at the height
-
-$$\eta(y) = y + r\Big(1-\frac{y}{Y}\Big), \tag{26.4}$$
-
-with $Y$ the height of the centre of the last ring of the section (the layers and the transition, see 24.2): the whole radius at the wall, and nothing in the
-core, where the velocity changes little over the distance of a radius. At the end of a blind leg, the same calculation holds along the pipe. Between the
-centres of two cells, the velocity follows the logarithm of the height, and $k$ and $\omega$ the logarithm of both; in a laminar flow and in the viscous
-sublayer, everything is linear.
-
-Below the centre of the first cell, at the height $y_c$, the wall law from which the solver took the stress there holds. With $\nu_w$ the turbulent
+Away from the wall, each field varies in a straight line between the value at the centre of the cell, which is that of the solver, and those at its corners, the means of the cells around them. Below
+the centre of the first cell, at the height $y_c$, the wall law from which the solver took the stress there holds. With $\nu_w$ the turbulent
 viscosity that it put on the face, which carries the roughness (see 25.2),
 
 $$\frac{U(y)}{U(y_c)} = \min\Big[\Big(1+\frac{\nu_w}{\nu}\Big)\frac{y}{y_c},\ 1+\frac{\ln(y/y_c)}{\Lambda}\Big],\qquad
 \Lambda = \frac{\kappa\,y_c^+}{1+\nu_w/\nu},\qquad y_c^+ = \frac{C_\mu^{1/4}\sqrt{k}\,y_c}{\nu}: \tag{26.5}$$
 
-the viscous sublayer with the stress of the face, and the logarithmic region. The part of the velocity perpendicular to the wall falls with $y$. The radius is that of the
-$d_{50}$ for all the grains, which stay close to it (see 26.1). A grain with a radius larger than $Y$ is not calculated, and the program says so.
+the viscous sublayer with the stress of the face, and the logarithmic region. The part of the velocity perpendicular to the wall falls with $y$, and in the cell at the corner between the wall of a blind leg
+and its end the product of the two laws holds. A grain with a radius larger than the wall layers and the transition (see 24.2) is not calculated, and the program says so.
 
 **At a sharp edge**, the mouth of a cone, the foot of a bead or the corner of the mouth of a tee, the fluid next to the wall turns over a distance of the
-order of the height $\eta$ at which the centre of the grain is, much shorter than a cell. Two calculations of the solver go wrong there, and the
-program makes its own (`core/cfd/quinas.py`, `aceleracao.py`):
+order of the height $\eta$ at which the centre of the grain is, much shorter than a cell. The calculation by cells goes wrong there twice, and the
+program corrects it (`core/cfd/quinas.py`, `aceleracao.py`):
 
-- at the point of the mesh that is on the edge, the solver gives the mean of the velocities on the two sides, which points into one of the walls. The
-  faces that touch the edge take here the velocity that enters neither of them;
+- at a corner of the mesh that is on the edge, the mean of the cells on the two sides gives a velocity that points into one of the walls. Each side takes the mean
+  of its own cells;
 - the acceleration of the fluid, $D\mathbf u/Dt$, which gives the forces of the pressure gradient and of the virtual mass in Eq. (26.2), spreads over
-  whole cells, and the grain that passes close to the wall is thrown against it before the edge. In a gas these forces hardly count. In a liquid they do:
-  in the reducer of the example, with liquid and gas mixed, the peak went from 0.0438 to 0.0359 mm/ton from the coarsest mesh to the finest, and the worn
-  band was one cell wide.
+  whole cells, and the grain that passes close to the wall is thrown against it before the edge. In a gas these forces hardly count. In a liquid they do.
 
 The program calculates the acceleration with the rule of the solver and multiplies, in the two layers of cells on each side of the edge, the part
 perpendicular to the wall that the edge gives it by $\sqrt{(4\ln 2/\pi)\,\eta/L}$, at most 1. The number comes from the inviscid flow that follows a wall that turns
@@ -2013,29 +2024,66 @@ adds up to $(4\ln 2/\pi)\,\eta V^2$ along the wall. The calculation by cells add
 acceleration that comes from the curvature of the wall itself does not change. In a pipe, a bend, a flexible pipe or a riser there is no edge, and the
 calculation is that of the solver.
 
-With this and with the mesh refined next to the mouths (see 24.3), the peak of the example is 0.0218, 0.0191 and 0.0179 mm/ton in the same three meshes. The fluid also
-moves faster next to a perfect edge, and each refinement shows a little more of it: with cells three times shorter along the pipe only there, the two coarser
-ones go up to 0.0264 and 0.0231, with a statistical error of 7 and 8 %. A real part has a radius at the edge, which the analysis does not give.
+With this and with the mesh refined next to the mouths (see 24.3), the peak of the example is 0.0366, 0.0355 and 0.0311 mm/ton in the three meshes, from the coarsest to the finest, with a
+statistical error of 4 to 5 %. The fluid also moves faster next to a perfect edge, and each refinement shows a little more of it: with cells three times shorter along the pipe only there, the
+two coarser ones go up to 0.0486 and 0.0411, with a statistical error of 5 and 4 %. Next to a perfect edge, the peak still depends on the mesh. A real part has a radius at the edge, which the analysis does
+not give.
 
-In a weld bead, the peak does not depend on this. In gas, on a 3 mm bead at 60°, it is at the upstream foot, where the grain hits at 45°: 0.0834 mm/ton with
-the 12 equal cells of 24.4, and the same with cells ten times shorter at the foot. In water, with grains of
-250 µm at 5 m/s, it gives 0.000122 and 0.000127, with a statistical error of 4 % in each one.
+In a weld bead, the peak does not change with this beyond the statistical error. In gas, on a 3 mm bead at 60°, it is at the start of the bead, on the side the fluid comes from, where the grain hits at about 41°: 0.0879 mm/ton
+with the 12 equal cells of 24.4, and 0.0878 with cells ten times shorter at the foot, with a statistical error of 4 % in each one. In water, with grains of 250 µm at 5 m/s, it gives 0.000145 and
+0.000133, with 4.3 and 4.5 %: the difference, of 8 %, is 1.3 times its own error.
 
 ### 26.4 Impact and loss
 
-Code: `core/cfd/impactos.py`, `erosao_impacto.py`.
+Code: `core/cfd/trajetoria.py`, `ricochete.py`, `impactos.py`, `erosao_impacto.py`.
 
-The grain hits when its centre reaches the wall (see 26.3). With $U_n$ and $U_t$ the parts of the velocity against the wall
-and along it, it comes back with
+The grain hits when its surface touches the wall: its centre is at $r$ from it. The wall is the smooth one, and not that of the flat faces of the mesh. In a tetrahedron with the corners $\mathbf x_i$, with the
+heights $y_i$ and the normals $\mathbf n_i$ of the wall under them, the height of the point $\sum\lambda_i\mathbf x_i$ is
 
-$$U_n' = -e_\perp U_n,\qquad U_t' = e_\parallel U_t. \tag{26.6}$$
+$$Y = \sum_i \lambda_i\,y_i + \frac{1}{2}\sum_{i<j} \lambda_i\lambda_j\,(\mathbf n_j-\mathbf n_i)\cdot(\mathbf x_j-\mathbf x_i), \tag{26.6}$$
 
-The starting values, $e_\perp = 0.85$ and $e_\parallel = 1$, are those the standard recommends (DNV-RP-O501, C.8: the perpendicular one from 0.8 to 0.9). They are
-inputs, because they weigh a lot in the result (see 26.9).
+the height above the flat face, plus how far the curved wall goes beyond it. Along a straight line it is a polynomial of the second degree, and the instant of the impact comes out exact. With $U_n$ and $U_t$ the parts
+of the velocity against the wall and along it, the grain comes back with
 
-The impact of the grain $p$, with the velocity $U$ and the angle $\alpha = \arcsin(U_n/U)$ from before it, removes the volume of wall
+$$U_n' = -e_\perp U_n,\qquad U_t' = e_\parallel U_t. \tag{26.7}$$
 
-$$w = \frac{K\,U^n F(\alpha)}{\rho_t\,N}, \tag{26.7}$$
+The two restitutions come from the **rebound model**, one of the inputs, with $\beta = \arcsin(U_n/U)$ the angle of the impact, in radians:
+
+- **Grant and Tabakoff** [26]: at each impact, $e_\perp$ and $e_\parallel$ are drawn from two normal distributions. The means and the standard deviations change with the angle, with the coefficients of
+  Tabakoff and Hamed [32]:
+
+$$\begin{aligned}
+\bar e_\perp &= 0.993-1.76\beta+1.56\beta^2-0.49\beta^3, & s_\perp &= 2.15\beta-5.02\beta^2+4.05\beta^3-1.085\beta^4,\\
+\bar e_\parallel &= 0.988-1.66\beta+2.11\beta^2-0.67\beta^3, & s_\parallel &= -0.0005+0.62\beta-0.535\beta^2+0.089\beta^3.
+\end{aligned} \tag{26.8}$$
+
+  They measured quartz sand of about 0.2 mm on an aluminium alloy, at some 76 m/s. Below 15°, where they did not measure, the loss along the wall, $1-\bar e_\parallel$, goes with $\tan\beta$ from
+  that at 15°: it is the law of friction, and without it a grain that only brushes the wall would lose velocity at each touch. Many publications swap the two directions; head on, the sand comes back with a fifth
+  of the velocity, and not with all of it.
+- **Forder, Thew and Harrison** [33], sand on AISI 4130 steel, without random draws:
+
+$$\begin{aligned}
+e_\perp &= 0.988-0.78\beta+0.19\beta^2-0.024\beta^3+0.027\beta^4,\\
+e_\parallel &= 1-0.78\beta+0.84\beta^2-0.21\beta^3+0.028\beta^4-0.022\beta^5.
+\end{aligned} \tag{26.9}$$
+
+- **Constant restitutions**: the two are those of the inputs, at every impact. The starting values, $e_\perp = 0.85$ and $e_\parallel = 1$, are those the standard recommends (DNV-RP-O501,
+  C.8: the perpendicular one from 0.8 to 0.9).
+
+A draw that would give more velocity than the grain brought, or that would put it through the wall, is made again.
+
+**The roughness of the wall** [28], zero at the start, tilts the facet the grain hits: its slope in each direction is a normal distribution of standard deviation $\tan\Delta\gamma$, and the facets that face the grain
+take more impacts, in the ratio of the area it sees. The rebound is that of the model, with the angle on the facet. Sommerfeld and Huber measured $\Delta\gamma = 3.7°$ with quartz of 100 µm on
+unfinished steel, and 2.6° on polished steel. The deviations of Eq. (26.8) already carry the roughness of the plate on which they were measured.
+
+**Grains that slide.** The grain that its weight or a bend presses against the wall makes shorter and shorter hops, infinitely many in a time that ends, and from then on moves along it. If each contact of this
+calculation were an impact, the loss would depend on the size of the step. So the contact after a hop that does not take the grain farther from the wall than the gap between the wall and the flat face of the mesh, or than a hundredth of the radius
+of the grain, only takes from it the velocity against the wall: it does not wear, and does not brake. The same goes for a contact at less than 0.1°. With 96 faces around the pipe the gap is 0.00027 of its diameter, and it falls with the square of the number
+of faces. The grain hits again when the wall turns more than 1° between one contact and the next, as at the mouth of a cone. On a rough wall no grain slides: each contact throws it up.
+
+The impact of the grain $p$, with the velocity $U$ and the angle $\alpha$ from before it to the mean wall, removes the volume of wall
+
+$$w = \frac{K\,U^n F(\alpha)}{\rho_t\,N}, \tag{26.10}$$
 
 per kilogram of sand released, with $N$ the grains released: it is Eq. 3.1 of the standard, as it recommends for CFD (DNV-RP-O501, C.9), with the $K$, the $n$, the $\rho_t$ and the
 $F(\alpha)$ of the base analysis (see 6.1 and 6.2). The geometry factor of the base does not enter: the geometry is in the calculation. Another material does not
@@ -2049,7 +2097,7 @@ The erosion on a face is that of the impacts that fall on it. With smaller faces
 refinement, by chance. The standard asks to look at a hot spot over an extent of at least 10 % of the size that governs the geometry (DNV-RP-O501, C.10). Here, the erosion at a
 point $x$ of the wall is the average over the disc of radius $r$ around it, with a diameter of $0.1\,D$ at the start:
 
-$$\bar E(x) = \frac{1}{A(x)}\sum_{\lvert x_i-x\rvert\le r} w_i,\qquad A(x) = \int_{\lvert y-x\rvert\le r} dA(y), \tag{26.8}$$
+$$\bar E(x) = \frac{1}{A(x)}\sum_{\lvert x_i-x\rvert\le r} w_i,\qquad A(x) = \int_{\lvert y-x\rvert\le r} dA(y), \tag{26.11}$$
 
 with $x_i$ the exact place of each impact and $A$ the area of the wall within the disc, which on a curved wall or near a corner is not $\pi r^2$. The
 calculation does not depend on how the faces cut the wall.
@@ -2057,10 +2105,10 @@ calculation does not depend on how the faces cut the wall.
 The **statistical error** comes from each grain, with all its impacts on the disc: with $X_p$ the sum of the $w_i/A$ of the grain $p$, the standard deviation of the
 sum of $N$ independent grains is
 
-$$s = \sqrt{\sum_p X_p^2 - \frac{1}{N}\Big(\sum_p X_p\Big)^2}. \tag{26.9}$$
+$$s = \sqrt{\sum_p X_p^2 - \frac{1}{N}\Big(\sum_p X_p\Big)^2}. \tag{26.12}$$
 
-The Halton sequence spreads the grains better than chance, and the true error stays below this one. In the test E-1, the dispersion between 20 consecutive
-and equal blocks of a round of 50 000 grains was 0.75 of the calculated error, and at none of the 60 places looked at did it exceed it.
+The Halton sequence spreads the start of the grains better than chance, but from there on the turbulence and the rebound of each one are drawn at random, and the calculation for independent grains holds. In the test E-1, the dispersion
+between 20 consecutive and equal blocks of a round of 50 000 grains was 0.99 of the calculated error, in the root mean square over 60 places where the erosion is at least half of the peak.
 
 A **hot spot** is a face whose erosion over the disc is the largest within half a diameter of it. The five largest are kept, and only those with at least
 a tenth of the first. For each one, the program gives what the standard says to ask (DNV-RP-O501, C.10): whether it comes from isolated impacts (the share of the erosion that a
@@ -2077,9 +2125,8 @@ The peak with the first $N/32$, $N/16$, …, $N/2$ and $N$ particles is the stud
 peak has **settled** when its statistical error does not exceed the limit of the inputs, 5 % at the start, and the peak with half of the grains differs from that of all of
 them by up to twice this. While it does not settle, the program releases another round, up to the maximum of the inputs.
 
-A round ends when at most 0.1 % of the grains are still inside the domain, or at 30 transit times; if more remain, a warning says how many. Each
-round starts in 20 equal batches along one transit time, so that the parallel processes work evenly: in a still flow, the moment at which a grain starts
-changes nothing in it.
+A round ends when all its grains have left. One that does not leave, caught in a corner without flow, is followed for 30 transit times, and a warning says how
+many stayed.
 
 ### 26.7 Mesh study
 
@@ -2097,7 +2144,7 @@ $$\begin{aligned}
 q &= \frac{1}{\ln r_{21}}\left\lvert \ln\frac{\varphi_3-\varphi_2}{\varphi_2-\varphi_1} + \ln\frac{r_{21}^q-1}{r_{32}^q-1}\right\rvert, \\
 \varphi_{ext} &= \frac{r_{21}^q\varphi_1-\varphi_2}{r_{21}^q-1},\qquad
 I = \frac{5}{4}\,\frac{1}{r_{21}^q-1}\left\lvert\frac{\varphi_2-\varphi_1}{\varphi_1}\right\rvert,
-\end{aligned} \tag{26.10}$$
+\end{aligned} \tag{26.13}$$
 
 the apparent order, the value the peak goes towards and the uncertainty of the mesh of the analysis. It only holds when the three go the same way and by less
 each time, $0 < (\varphi_2-\varphi_1)/(\varphi_3-\varphi_2) < 1$. In the other cases, and when the first cell changes in another way than the sizes, the program gives the
@@ -2107,10 +2154,11 @@ particles, not more cells.
 
 ### 26.8 Run and record
 
-Code: `execucao/simular_areia.py`, `core/cfd/erosao_disco.py`, `trajetorias.py`.
+Code: `execucao/simular_areia.py`, `levar_graos.py`, `core/cfd/lancamento.py`, `erosao_disco.py`, `trajetorias.py`.
 
+- **Several processes** carry the grains, each one with a part of the sequence. They all read the flow from the same files: the memory does not grow with their number.
 - **What stays on the disk**, in the `erosao` folder of the case: the impacts of each round, the map, the trajectories and the record with the numbers. Two
-  fingerprints (SHA-256) say whose it is: one of the impacts, with the flow, the sand, the restitutions, the dispersion, the step and the gravity; another of the
+  fingerprints (SHA-256) say whose it is: one of the impacts, with the flow, the sand, the rebound, the roughness, the dispersion, the step and the gravity; another of the
   measure, with the material and the disc. When only the second changes, it is enough to measure again.
 - **The trajectories** are those of the first two hundred grains of the sequence, in a separate run. For the drawing, the points within $0.002\,D$ of the straight line between
   the ones that stay are left out [25]. No calculation uses them.
@@ -2118,40 +2166,47 @@ Code: `execucao/simular_areia.py`, `core/cfd/erosao_disco.py`, `trajetorias.py`.
 
 ### 26.9 How much the inputs weigh
 
-Table 9 changes one input at a time in test E-1 of the standard (Table 3). For the fifteen calculations to fit in the time, the cut has $8\,D$ of pipe before
-the bend, not the $72\,D$ that the grain asks for (see 23.3), and each row is one mesh only: the numbers hold against one another, not against the test.
+Table 9 changes one input at a time in test E-1 of the standard (Table 3). For the nineteen calculations to fit in the time, the cut has $8\,D$ of pipe before
+the bend, not the $72\,D$ that the grain asks for (see 23.3), and each row is one mesh only: the numbers hold against one another, not against the test. The six
+rows that begin with "constant," start from the third, that of the model of constant restitutions.
 
 Table 9 — The peak of test E-1 with one input changed at a time
 
 | what changes | peak [mm/ton] | statistical error | difference | from first impacts |
 |---|---:|---:|---:|---:|
-| the initial inputs | 0.372 | 2.5 % | — | 26 % |
-| restitution along the wall 0.9 | 0.273 | 2.1 % | −27 % | 36 % |
-| restitution along the wall 0.8 | 0.218 | 2.4 % | −42 % | 46 % |
-| restitution along the wall 0.6 | 0.177 | 2.2 % | −53 % | 51 % |
-| perpendicular restitution 0.9 | 0.354 | 1.8 % | −5 % | 27 % |
-| perpendicular restitution 0.8 | 0.389 | 2.4 % | +5 % | 25 % |
-| perpendicular restitution 0.5 | 0.538 | 1.6 % | +45 % | 15 % |
-| first cell of 1.09·$d_{50}$ | 0.367 | 2.5 % | −1 % | 26 % |
-| first cell of 3.63·$d_{50}$ | 0.371 | 2.4 % | 0 % | 25 % |
-| first cell of 9.99·$d_{50}$ | 0.361 | 2.5 % | −3 % | 26 % |
-| averaging disc of 0.2 $D$ | 0.295 | 1.3 % | −21 % | 28 % |
-| averaging disc of 0.3 $D$ | 0.248 | 0.9 % | −33 % | 30 % |
-| without turbulent dispersion | 0.376 | 2.4 % | +1 % | 25 % |
-| every grain at the $d_{50}$ | 0.378 | 2.4 % | +2 % | 25 % |
-| step of 0.1 of a cell | 0.376 | 1.7 % | +1 % | 27 % |
+| the initial inputs | 0.219 | 2.1 % | — | 36 % |
+| Forder rebound | 0.268 | 2.0 % | +22 % | 34 % |
+| constant restitutions, 0.85 and 1 | 0.349 | 1.8 % | +59 % | 27 % |
+| constant, 0.9 along the wall | 0.264 | 2.1 % | +20 % | 35 % |
+| constant, 0.8 along the wall | 0.213 | 2.5 % | −3 % | 48 % |
+| constant, 0.6 along the wall | 0.170 | 2.2 % | −22 % | 50 % |
+| constant, 0.9 perpendicular | 0.340 | 1.9 % | +55 % | 27 % |
+| constant, 0.8 perpendicular | 0.359 | 1.8 % | +64 % | 26 % |
+| constant, 0.5 perpendicular | 0.401 | 2.2 % | +83 % | 20 % |
+| roughness of 2.6° | 0.220 | 2.1 % | 0 % | 37 % |
+| roughness of 3.7° | 0.204 | 2.2 % | −7 % | 40 % |
+| first cell of 1.09·$d_{50}$ | 0.216 | 2.2 % | −2 % | 41 % |
+| first cell of 3.63·$d_{50}$ | 0.213 | 2.1 % | −3 % | 34 % |
+| first cell of 9.99·$d_{50}$ | 0.217 | 2.1 % | −1 % | 39 % |
+| averaging disc of 0.2 $D$ | 0.176 | 1.2 % | −20 % | 44 % |
+| averaging disc of 0.3 $D$ | 0.149 | 0.9 % | −32 % | 51 % |
+| without turbulent dispersion | 0.220 | 2.1 % | 0 % | 40 % |
+| every grain at the $d_{50}$ | 0.220 | 2.1 % | 0 % | 37 % |
+| step of 0.1 of a cell | 0.218 | 2.1 % | −1 % | 35 % |
 
-- **The restitution along the wall is the input that weighs the most.** Three quarters of the peak come from grains that had already hit the bend, and each
-  impact takes to them the velocity that the previous one left. The perpendicular restitution weighs little within the range of the standard, 0.8 to 0.9.
-- **The height of the first cell does not change the peak**, from a fifth of a grain to ten grains: the difference is within the statistical error. Without
-  the fluid at the centre of the grain (see 26.3), it went from 0.36 to 0.27 mm/ton on the same meshes.
+- **The rebound model is the input that weighs the most.** With that of Forder the peak rises 22 %, and with the constant restitutions, 59 %. Nearly two thirds of the peak come
+  from grains that had already hit the bend, and each impact takes to them the velocity that the previous one left.
+- **In the constant model, the restitution along the wall weighs more than the perpendicular one.** From 1 to 0.9, 0.8 and 0.6, the peak falls 24 %, 39 % and 51 %. The perpendicular one
+  changes it by 3 % within the range of the standard, 0.8 to 0.9, and with 0.5 raises it 15 %.
+- **The roughness of the wall weighs little in this case:** that of 2.6° does not change the peak, and that of 3.7° lowers it 7 %, little more than the statistical error of the difference, 3 %.
+- **The height of the first cell does not change the peak**, from a fifth of a grain to ten grains: the difference is within the statistical error.
 - **The averaging disc** is part of the definition of the result: a larger one adds to the peak the wall around it, which loses less.
 - The turbulence, the spread of the diameters and the step do not change the peak beyond the statistical error in this case. With a smaller grain or a
   liquid, the turbulence can weigh more.
 
 ### 26.10 Validation
 
-Each measured test went through the whole chain of the program: the mesh, the flow, 50 000 particles or more and the mesh study, with the initial
+Each measured test went through the whole chain of the program: the mesh, the flow, 50 000 particles and the mesh study, with the initial
 inputs and without adjusting any. The position is that of the test: in E-1 the pipe comes down from a choke; in E-2 there are more than $30\,D$ of
 vertical pipe, with no direction given, and here the fluid goes up; the others of the standard give no position, and are horizontal. Beside those of the standard
 come two published sets, both with air in an elbow of radius $1.5\,D$: that of Solnordal and others [27], in aluminium, and that of Vieira and others [30], in 316 steel, with the
@@ -2161,53 +2216,93 @@ Table 10 — The CFD against the measured tests, the peaks in mm/ton
 
 | test | measured | formula / test | CFD | CFD / test | coarser meshes | uncertainty | cell / $d_{50}$ |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| E-1 | 0.208 | 1.23 | 0.336 ± 2.6 % | 1.61 | 0.338 · 0.325 | (4 %) | 0.182 |
-| E-2 | 0.0804 | 2.12 | 0.332 ± 2.0 % | **4.13** | 0.304 · 0.290 | (12 %) | 3.90 |
-| Solnordal [27], 80 m/s, 184 µm | 5.25 | 2.92 | 18.1 ± 2.3 % | **3.46** | 16.8 · 16.8 | (8 %) | 2.55 |
-| Vieira [30], 15 m/s, 150 µm | 0.153 | 0.02 | 0.113 ± 2.5 % | 0.74 | 0.102 · 0.0901 | 28 % | 13.6 |
-| Vieira [30], 23 m/s, 150 µm | 0.386 | 1.22 | 0.404 ± 2.3 % | 1.05 | 0.367 · 0.329 | 27 % | 9.27 |
-| Vieira [30], 27 m/s, 150 µm | 0.719 | 0.99 | 0.657 ± 2.2 % | 0.91 | 0.592 · 0.553 | (16 %) | 8.02 |
-| Kesana [30], 29 m/s, 150 µm | 0.683 | 1.26 | 0.202 ± 0.6 % | **0.30** | 0.223 · 0.220 | (11 %) | 7.52 |
-| Kesana [30], 34 m/s, 150 µm | 1.76 | 0.74 | 0.477 ± 0.6 % | **0.27** | 0.522 · 0.466 | (12 %) | 6.52 |
+| E-1 | 0.208 | 1.23 | 0.192 ± 3.1 % | 0.92 | 0.187 · 0.179 | 3 % | 0.182 |
+| E-2 | 0.0804 | 2.12 | 0.168 ± 3.3 % | **2.08** | 0.163 · 0.162 | (3 %) | 3.90 |
+| E-4, case 5 | 2.80 | 1.20 | 3.71 ± 3.7 % | 1.32 | 3.76 · 3.40 | (10 %) | 0.306 |
+| E-4, case 8 | 8.00 | 0.47 | 3.85 ± 4.3 % | **0.48** | 3.78 · 3.56 | 1 % | 0.320 |
+| Solnordal [27], 80 m/s, 184 µm | 5.25 | 2.92 | 9.92 ± 2.9 % | 1.89 | 9.83 · 9.21 | < 1 % | 2.55 |
+| Vieira [30], 11 m/s, 150 µm | 0.0705 | 0.02 | 0.0283 ± 3.5 % | **0.40** | 0.0271 · 0.0261 | (8 %) | 17.9 |
+| Vieira [30], 15 m/s, 150 µm | 0.153 | 0.02 | 0.0666 ± 3.3 % | **0.44** | 0.0668 · 0.0614 | (8 %) | 13.6 |
+| Vieira [30], 23 m/s, 150 µm | 0.386 | 1.22 | 0.241 ± 3.3 % | 0.62 | 0.215 · 0.209 | (13 %) | 9.27 |
+| Vieira [30], 27 m/s, 150 µm | 0.719 | 0.99 | 0.365 ± 3.2 % | 0.51 | 0.349 · 0.327 | 6 % | 8.02 |
+| Vieira [30], 27 m/s, 300 µm | 1.39 | 0.51 | 0.375 ± 3.1 % | **0.27** | 0.346 · 0.332 | (11 %) | 4.01 |
+| Kesana [30], 19 m/s, 150 µm | 0.476 | 0.08 | 0.0946 ± 1.7 % | **0.20** | 0.0984 · 0.123 | < 1 % | 11.0 |
+| Kesana [30], 29 m/s, 150 µm | 0.683 | 1.26 | 0.442 ± 1.8 % | 0.65 | 0.414 · 0.454 | (9 %) | 7.52 |
+| Kesana [30], 33 m/s, 150 µm | 1.20 | 1.00 | 0.665 ± 1.8 % | 0.55 | 0.677 · 0.686 | (3 %) | 6.70 |
+| Kesana [30], 34 m/s, 150 µm | 1.76 | 0.74 | 0.732 ± 1.9 % | **0.42** | 0.712 · 0.759 | (6 %) | 6.52 |
 
-"Formula" is that of the base analysis, "CFD" is the peak on the finest mesh, with its statistical error, and "cell" is the height of the first one. The ratios are to the measured value, and those in bold are outside factor 2. The uncertainty is that
-of the mesh; when the three meshes do not go to one value, their spread stands in its place, in brackets (see 26.7).
+"Formula" is that of the base analysis, "CFD" is the peak on the finest mesh, with its statistical error, and "cell" is the height of the first one. The ratios in bold are outside the factor 2. The uncertainty is that of the mesh; when
+the three meshes do not go to one value, their spread stands in its place, in brackets (see 26.7). In four of the tests (that of Solnordal, those of Vieira at 11 and at 15 m/s and that of Kesana at 19 m/s) the residual of the
+pressure stopped between 0.003 and 0.007, above the limit of 25.4, with the pressure drop and the stress on the target steady to within 0.11 %.
 
-- **4 of the 8 tests come within the factor 2, and the CFD goes from 0.27 to 4.13 times the measured value; the formulas of the standard, on the same tests, go from 50 times less than the measured value to 2.92 times it, with 5 within it.** The criterion is the factor 2, which the standard admits as achievable in an erosion CFD (C.10).
-- **The tests above it are E-2 and that of Solnordal, and the most likely cause is the rebound.** Nearly all of the peak comes from grains that had already hit the
-  bend (82 % in one, 69 % in the other): with the same rebound at every impact, the outer wall gathers them in a narrow band. A straight-line calculation, with no
-  fluid and the same inputs, gives 5.1 times the measured value in E-2. In the other test, the authors found the same with their CFD: 4.0 times the measured value
-  with the smooth wall, and 1.07 with a roughness chosen against the test itself [27].
-- **In a long horizontal pipe, the same rebound errs downwards.** In the tests of Kesana, the calculation has more than $150\,D$ of pipe before the elbow, and more than
-  99 % of the sand arrives along its bottom, at about one third of the velocity of the air: the CFD gives 0.30 and 0.27 times the measured value, and the program warns (see
-  26.11). The erosion equation also counts: with it in the CFD of Vieira and others, the tests at 29 and 34 m/s give 0.62 and 0.37 times [30].
-- **The starting velocity counts in a short pipe.** In the test of Solnordal the sand comes from a 0.2 m pipe, where the air moves at 21 m/s, and has $25.8\,D$ to
-  accelerate before the elbow, little for a grain of 184 µm. The program releases the grains with the velocity of the fluid, and they hit at 77 m/s; in a separate
-  calculation, released at 21 m/s, they hit at 66 m/s, and the peak falls from 3.46 to 2.36 times the measured value.
-- **With a light, slow gas, the CFD does not have the grain-size discount** of the bend formula (see 12.4): in the test at 15 m/s with 150 µm, the formula gives
-  50 times less than the measured value, and the CFD, 0.74 times it.
-- **A match here does not prove each part of the calculation.** Vieira and others put the erosion equation of the standard in their CFD, and it gave on average 36 % of
-  the measured value with their sand and steel [30]. The smooth rebound errs to the other side, and one error can hide the other.
-- **The sand weighs on the fluid** in E-2: 0.21 kg per kg of air. The impacts between the grains, which the calculation does not have,
-  lower the peak (see 26.11).
+Table 11 repeats the calculation with each rebound model of Eq. (26.7), on the finest mesh and with 20 000 particles; the columns with "3.7°" have the roughness of an unfinished steel.
 
-No input changed because of these tests. A rebound that changes with the angle and varies from one impact to the next, with values measured outside an
-erosion test, is the missing step.
+Table 11 — The CFD divided by the measured value, with each rebound model
+
+| test | Grant and Tabakoff | Forder | constant | Forder, 3.7° | constant, 3.7° |
+|---|---:|---:|---:|---:|---:|
+| E-1 | 0.92 | 1.01 | 1.38 | 1.43 | 1.60 |
+| E-2 | **2.08** | **2.67** | **4.10** | **2.84** | **3.32** |
+| E-4, case 5 | 1.32 | 1.62 | 1.89 | **2.14** | **2.17** |
+| E-4, case 8 | **0.48** | 0.64 | 0.82 | 0.86 | 0.91 |
+| Solnordal [27], 80 m/s, 184 µm | 1.89 | **2.34** | **3.37** | **2.12** | **2.74** |
+| Vieira [30], 11 m/s, 150 µm | **0.40** | **0.496** | 0.69 | 0.72 | 0.79 |
+| Vieira [30], 15 m/s, 150 µm | **0.44** | 0.58 | 0.81 | 0.80 | 0.90 |
+| Vieira [30], 23 m/s, 150 µm | 0.62 | 0.80 | 1.11 | 0.92 | 1.11 |
+| Vieira [30], 27 m/s, 150 µm | 0.51 | 0.64 | 0.92 | 0.81 | 0.90 |
+| Vieira [30], 27 m/s, 300 µm | **0.27** | **0.34** | **0.496** | **0.25** | **0.32** |
+| Kesana [30], 19 m/s, 150 µm | **0.20** | **0.25** | **0.015** | **0.46** | 0.57 |
+| Kesana [30], 29 m/s, 150 µm | 0.65 | 0.71 | **0.16** | 0.88 | 1.13 |
+| Kesana [30], 33 m/s, 150 µm | 0.55 | 0.60 | **0.20** | 0.71 | 0.90 |
+| Kesana [30], 34 m/s, 150 µm | **0.42** | **0.45** | **0.16** | 0.56 | 0.63 |
+| geometric mean | 0.61 | 0.74 | 0.59 | 0.91 | 1.06 |
+| within a factor of 2 | 7/14 | 8/14 | 7/14 | 9/14 | 10/14 |
+
+- **7 of the 14 tests come within the factor 2, and the CFD goes from 0.20 to 2.08 times the measured value, with a geometric mean of 0.61; the formulas of the standard, in the same tests, go from 0.019 to
+  2.92 times, with a mean of 0.51 and 8 within.** The criterion is the factor 2, which the standard admits as possible to reach in an erosion CFD (C.10). What separates the two is the scatter: about the
+  geometric mean of each one, the CFD is off by a factor of 1.9, and the formulas by 4.8.
+- **In 11 of the 14 the CFD gives less than was measured, and the most likely cause is the erosion equation.** Vieira and others did these calculations with another program and, among others, with the
+  equation of the standard and the rebound of Grant and Tabakoff [30]. In the nine tests of theirs that are in the table, their CFD gives from 0.28 to 0.62 times the measured value, and this one from 0.20 to 0.65: the ratio between the two
+  calculations goes from 0.72 to 1.28, with a geometric mean of 1.06. The flow, the trajectories and the rebound of the two agree. What both lack is a K and an n for their sand and their steel: with an
+  equation taken from direct impact tests with that pair, the same CFD of theirs exceeds the measured value by 50 % on average. Whoever has a test of their own sand on their own material can put it into the base analysis (see 14).
+- **The sharper sand removes more, and the equation does not know it.** At 27 m/s, the 300 µm sand of Vieira and others removed 1.9 times what the 150 µm sand did, and they put the difference down to the shape of the grains,
+  which are sharper [30]. In the calculation the two remove almost the same, 0.375 and 0.365 mm/ton: Eq. 3.1 has neither the shape nor the size of the grain. The test itself also scatters: three repeats with 300 µm at 15 m/s
+  went from 0.276 to 0.394 mm/ton.
+- **In a long, level pipe, the sand arrives along the bottom.** In the tests of Kesana the calculation has more than $110\,D$ of pipe before the elbow, and more than 99 % of the sand arrives along its bottom, at 0.47 times the
+  velocity of the air in the slowest test and at 0.60 to 0.64 times in the others. The CFD gives 0.20 times the measured value in the slowest and from 0.42 to 0.65 in the others, and the program warns about it (see 26.11).
+- **The three that exceed the measured value** are E-2, that of Solnordal and case 5 of Table E-4, with 43 %, 47 % and 61 % of the peak coming from grains that had already hit the bend. In E-2 the sand is heavy for the fluid,
+  0.21 kg per kg of air: the collisions between grains, which the calculation does not have, lower the peak (see 26.11).
+- **The starting velocity matters in a short pipe.** In the test of Solnordal the sand comes from a 0.2 m pipe, in which the air moves at 21 m/s, and has $25.8\,D$ to
+  speed up before the elbow, little for a 184 µm grain. The program releases the grains at the velocity of the fluid, and they hit at 69 m/s; in a separate
+  calculation, with them released at 21 m/s, they hit at 62 m/s, and the peak falls from 1.89 to 1.32 times the measured value.
+- **With a light, slow gas, the CFD does not have the reduction for grain size** of the bend formula (see 12.4): in the tests at 11 and 15 m/s with 150 µm, the formula gives
+  about 50 times less than was measured, and the CFD, 0.40 and 0.44 times it.
+- **Of the three rebound models, that of Forder came slightly closer to these tests.** With the constant restitutions, the CFD goes from 0.015 to 4.10 times the measured value, with 7 within the
+  factor 2: they load too much the wall where the bend gathers the sand, and do not lift it from the bottom of a level pipe. With the rebound of Forder, it goes from 0.25 to 2.67, with 8 within and a
+  geometric mean of 0.74, against 7 and 0.61 with that of Grant and Tabakoff, and it gives more erosion than the latter in all 14. The program starts with that of Grant and Tabakoff because it is the one that has the
+  measured scatter of each impact, a choice made before this comparison; changing it because of the comparison would be fitting the calculation to the tests. Whoever wants the safe side runs both and keeps the larger.
+- **With the roughness of an unfinished steel, the other two models come closer to each other and to the tests.** With 3.7° [28], the CFD with the constant restitutions goes from 0.32 to 3.32 times the measured value, with 10 within
+  the factor 2 and a geometric mean of 1.06; with the rebound of Forder, from 0.25 to 2.84, with 9 within and 0.91. The largest difference between the two falls from 17 times, with the smooth wall, to 1.3. It weighs more in a long
+  level pipe: each impact goes off to one side, and the sand does not stay at the bottom. In the tests of Kesana, the part of it that reaches the elbow along there falls from more than 99 % to between 7 and 18 %, and the constants go from
+  0.015 to 0.20 times the measured value up to 0.57 to 1.13. The table does not have the model of Grant and Tabakoff with it, because the scatter that they measured already holds that of their plate: adding another would count it twice. In a
+  pipe of unfinished steel, run also with one of the other two and this roughness, and keep the larger.
+- **A match here does not prove each part of the calculation.** A rebound that loads the wall too much and an equation that removes too little hide each other.
+
+No input changed because of these tests.
 
 ### 26.11 What the calculation does not include
 
 - The wall does not change shape as it wears. A large loss changes the flow and the impacts, and the rate no longer holds.
 - The grains do not break or become rounder on the way.
-- The radius of the grain counts in the fluid that it meets (see 26.3), and not in the place of the impact: a large grain hits a little before where the
-  calculation makes it hit.
-- The rebound is the same at any angle and velocity, and has no randomness. The tests with sand on metal show a restitution that falls with the angle and varies
-  from one impact to another [26], and the roughness of the wall tilts the face that each grain meets [28]. In an elbow with air, the smooth wall misses the
-  maximum loss by far and gathers the sand in a V that the test does not show; with the rough wall, the calculation comes close [27]. What this weighs here is in 26.10.
-- **The sand that the weight takes to the bottom of a horizontal pipe stays there.** On the smooth wall each hop is lower than the one before, and the grain
-  goes on close to the wall, with the velocity of the fluid there. A rough wall sends grains back to the middle of the pipe, and the rougher it is, the more
-  they spread over the section [31]. The next component then wears less in the calculation than in a test (see 26.10). The program counts the grains
-  that hit the bottom quarter of the section, in the $5\,D$ before the target, minus those that hit the top one, and warns when they exceed half of
-  those released (`core/cfd/areia_no_fundo.py`).
+- **The rebound is what we know least about.** The two measured models come from a few pairs of sand and metal, with a new, dry wall [32, 33]; your sand and your wall can give others. What
+  it weighs is in 26.9 and 26.10, and the program warns when more than half of the peak comes from grains that had already hit the target.
+- **In a liquid, the film between the grain and the wall cushions the impact**, and the calculation does not include it. With $St = \rho_p\,U\,d/(9\mu_m)$, a sphere does not come back from the wall when $St$ is below some 10, and only
+  above some five hundred does it come back close to what it would in air [37]. A grain of 250 µm at 5 m/s in water has $St$ near 370.
+- **Sand that slides along the wall wears nothing away in this calculation.** Eq. 3.1 of the standard is for impacts: a zero angle removes nothing. The abrasion of the sand that scrapes is left out, and where almost all the sand runs along the
+  bottom of a horizontal pipe the calculation gives less than a test (see 26.10). The program counts the grains that enter the target through the bottom quarter of the section, minus those that enter through the top one, and warns when they exceed half
+  of those released (`core/cfd/areia_no_fundo.py`). How much the rebound lifts them from the bottom changes with the model and with the roughness [31].
+- **The turbulence has the same strength in the three directions**, that of the energy $k$ of the flow model. Near a wall the real one is weaker towards it, and fine sand hits a little less than in the
+  calculation [42]. The part of the pressure and added-mass forces that changes in time, which weighs more in a liquid than in a gas, is also left out.
 - The grains do not hit one another and do not change the flow. In an elbow, this does not change the peak with 0.013 kg of sand per kg of fluid, and the peak falls about
   23 % with 0.25 [29]. The program warns when the sand exceeds 0.1 kg per kg of fluid.
 - A single fluid: with gas and liquid separated in the pipe, the sand takes another path. The lift that the fluid makes on a grain passing close to the wall and its
@@ -2399,11 +2494,23 @@ Table A.3 — The methods that do not come from the standard: the function and t
 | Halton sequence | `core.cfd.injecao_areia.sequencia` | `tests/unit/test_cfd_areia.py::test_a_sequencia` |
 | diameters of the normal distribution | `core.cfd.injecao_areia.diametros` | `tests/unit/test_cfd_areia.py::test_os_diametros_da_normal` |
 | gravity in each position | `core.cfd.gravidade.vetor` | `tests/unit/test_cfd_areia.py::test_a_gravidade_em_cada_posicao` |
-| particle cloud of the solver | `core.cfd.escrita_areia.nuvem` | `tests/unit/test_cfd_areia.py::test_a_nuvem` |
-| fluid that the centre of the grain meets | `core.cfd.fluido_do_grao.ver` | `tests/unit/test_cfd_fluido_do_grao.py::test_o_centro_do_grao_ve_a_lei_logaritmica_na_altura_dele` |
-| rebound at the wall | `core.cfd.escrita_areia.nuvem` | `tests/unit/test_areia_de_verdade.py::test_o_rebote` |
+| drag of a sphere | `core.cfd.trajetoria.arrasto` | `tests/unit/test_cfd_trajetoria.py::test_o_arrasto_de_uma_esfera` |
+| equation of motion of the grain | `core.cfd.trajetoria.Caminhada` | `tests/unit/test_cfd_trajetoria.py::test_a_equacao_do_movimento_com_o_passo_a_segunda_ordem` |
+| step of the Langevin equation | `core.cfd.flutuacao.passo` | `tests/unit/test_cfd_flutuacao.py::test_o_passo_tem_a_media_e_as_covariancias_da_solucao_exata` |
+| turbulent dispersion | `core.cfd.trajetoria.Caminhada` | `tests/unit/test_cfd_trajetoria.py::test_quem_segue_o_fluido_fica_espalhado_por_igual` |
+| random numbers (Philox) | `core.cfd.sorteio.philox` | `tests/unit/test_cfd_sorteio.py::test_os_valores_publicados` |
+| cells split into tetrahedra | `core.cfd.tetraedros.da_malha` | `tests/unit/test_cfd_tetraedros.py::test_do_outro_lado_de_cada_face_esta_o_que_tem_os_mesmos_pontos` |
+| height above the smooth wall | `core.cfd.meio_do_grao.montar` | `tests/unit/test_cfd_meio_do_grao.py::test_a_distancia_ate_a_parede_e_a_da_superficie_exata` |
+| wall law below the first cell | `core.cfd.meio_do_grao.lei` | `tests/unit/test_cfd_meio_do_grao.py::test_abaixo_do_centro_da_primeira_celula_vale_a_lei_logaritmica` |
+| Grant and Tabakoff rebound | `core.cfd.ricochete.medias` | `tests/unit/test_cfd_ricochete.py::test_os_polinomios_de_grant_e_tabakoff` |
+| Forder rebound | `core.cfd.ricochete.medias` | `tests/unit/test_cfd_ricochete.py::test_os_polinomios_de_forder` |
+| random draw of the rebound | `core.cfd.ricochete.restituicoes` | `tests/unit/test_cfd_ricochete.py::test_o_que_se_sorteia_tem_a_media_e_o_desvio_do_ensaio` |
+| roughness of the wall | `core.cfd.ricochete.voltar` | `tests/unit/test_cfd_ricochete.py::test_as_facetas_em_que_o_grao_bate` |
+| place and angle of each impact | `core.cfd.trajetoria.Caminhada` | `tests/unit/test_cfd_trajetoria.py::test_sem_fluido_o_grao_vai_em_linha_reta_de_um_choque_ao_outro` |
+| grain that slides along the wall | `core.cfd.trajetoria.Caminhada` | `tests/unit/test_cfd_trajetoria.py::test_o_desgaste_de_quem_escorrega_numa_curva_nao_depende_do_passo` |
+| rebound in a flow of the solver | `execucao.simular_areia.erodir` | `tests/unit/test_areia_de_verdade.py::test_o_rebote` |
 | place of the first impact | `execucao.simular_areia.erodir` | `tests/unit/test_areia_de_verdade.py::test_o_primeiro_choque_e_onde_a_reta_encontra_a_curva` |
-| the same impacts in parallel | `core.cfd.impactos.ler_do_solver` | `tests/unit/test_areia_de_verdade.py::test_em_paralelo_sao_os_mesmos_choques` |
+| the same impacts in several processes | `execucao.levar_graos.levar` | `tests/unit/test_execucao_levar_graos.py::test_os_choques_nao_dependem_de_quantos_processos_sao` |
 | volume removed by one impact | `core.cfd.erosao_impacto.calcular` | `tests/unit/test_cfd_choques.py::test_um_choque_a_mao` |
 | material response in the CFD | `core.cfd.erosao_impacto.resposta` | `tests/unit/test_cfd_choques.py::test_a_resposta_e_a_da_analise_de_baixo` |
 | wall area inside the disc | `core.cfd.disco_erosao.areas` | `tests/unit/test_cfd_mapa_erosao.py::test_a_area_num_tubo` |
@@ -2415,7 +2522,7 @@ Table A.3 — The methods that do not come from the standard: the function and t
 | coarser meshes of the study | `core.cfd.estudo_malha.entradas` | `tests/unit/test_cfd_estudo_malha.py::test_as_malhas_mais_grossas` |
 | order and uncertainty of the mesh (Roache) | `core.cfd.estudo_malha.roache` | `tests/unit/test_cfd_estudo_malha.py::test_o_exemplo_publicado` |
 | automatic mesh study | `execucao.estudar_malha.estudar` | `tests/unit/test_execucao_areia.py::test_as_tres_malhas` |
-| fingerprint of the impacts | `core.cfd.escrita_areia.impressao` | `tests/unit/test_cfd_areia.py::test_a_impressao_diz_o_que_muda_os_choques` |
+| fingerprint of the impacts | `core.cfd.lancamento.impressao` | `tests/unit/test_cfd_areia.py::test_a_impressao_diz_o_que_muda_os_choques` |
 | thinned trajectories (Douglas-Peucker) | `core.cfd.trajetorias.enxugar` | `tests/unit/test_cfd_estudo_malha.py::test_enxugar_uma_linha` |
 | erosion along the pipe | `core.cfd.resultado_areia.ao_longo` | `tests/unit/test_cfd_desenho_erosao.py::test_a_erosao_ao_longo_do_tubo` |
 
@@ -2507,3 +2614,39 @@ sand particles in air flow. *Powder Technology*, 288, 339–353.
 
 [31] Laín, S.; Sommerfeld, M.; Quintero, B. (2009). Numerical simulation of secondary flow in pneumatic conveying of solid particles in a
 horizontal circular pipe. *Brazilian Journal of Chemical Engineering*, 26(3), 583–594.
+
+[32] Tabakoff, W.; Hamed, A. (1977). *Aerodynamic effects on erosion in turbomachinery*. Report ARO 13653.1-E (AD-A046 639), University of Cincinnati.
+
+[33] Forder, A.; Thew, M.; Harrison, D. (1998). A numerical investigation of solid particle erosion experienced within oilfield control
+valves. *Wear*, 216(2), 184–193.
+
+[34] Salmon, J. K.; Moraes, M. A.; Dror, R. O.; Shaw, D. E. (2011). Parallel random numbers: as easy as 1, 2, 3. In: *Proceedings of 2011
+International Conference for High Performance Computing, Networking, Storage and Analysis (SC '11)*, article 16. ACM.
+
+[35] Macpherson, G. B.; Nordin, N.; Weller, H. G. (2009). Particle tracking in unstructured, arbitrary polyhedral meshes for use in CFD and
+molecular dynamics. *Communications in Numerical Methods in Engineering*, 25(3), 263–273.
+
+[36] Pirozzoli, S. (2023). Prandtl number effects on passive scalars in turbulent pipe flow. *Journal of Fluid Mechanics*, 965, A7.
+
+[37] Joseph, G. G.; Zenit, R.; Hunt, M. L.; Rosenwinkel, A. M. (2001). Particle–wall collisions in a viscous fluid. *Journal of Fluid
+Mechanics*, 433, 329–346.
+
+[38] Bocksell, T. L.; Loth, E. (2006). Stochastic modeling of particle diffusion in a turbulent boundary layer. *International Journal of
+Multiphase Flow*, 32(10–11), 1234–1253.
+
+[39] Dehbi, A. (2008). Turbulent particle dispersion in arbitrary wall-bounded geometries: a coupled CFD-Langevin-equation based approach.
+*International Journal of Multiphase Flow*, 34(9), 819–828.
+
+[40] Minier, J.-P.; Peirano, E. (2001). The pdf approach to turbulent polydispersed two-phase flows. *Physics Reports*, 352(1–3), 1–214.
+
+[41] Thomson, D. J. (1987). Criteria for the selection of stochastic models of particle trajectories in turbulent flows. *Journal of Fluid
+Mechanics*, 180, 529–556.
+
+[42] Mofakham, A. A.; Ahmadi, G. (2020). On random walk models for simulation of particle-laden turbulent flows. *International Journal of
+Multiphase Flow*, 122, 103157.
+
+[43] Gillespie, D. T. (1996). Exact numerical simulation of the Ornstein-Uhlenbeck process and its integral. *Physical Review E*, 54(2),
+2084–2091.
+
+[44] Wilson, J. D.; Flesch, T. K. (1993). Flow boundaries in random-flight dispersion models: enforcing the well-mixed condition. *Journal of
+Applied Meteorology*, 32(11), 1695–1707.

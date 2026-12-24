@@ -1,6 +1,6 @@
 # Erosion Rate — User manual
 
-Edition 8 — 2026-12-23
+Edition 9 — 2026-12-24
 
 ## Contents
 
@@ -39,20 +39,15 @@ This document is the user manual of Erosion Rate, the program that calculates th
 piping components. It is kept in the same repository as the code, and every change to the screen updates its clause
 in the same documentation commit.
 
-This eighth edition cancels and replaces the seventh edition (2026-12-23). It is the English version of the ninth edition
-of the Portuguese user manual (2026-12-23), with the same organization (ISO/IEC Directives, Part 2; D-2026-12-20-1 and
+This ninth edition cancels and replaces the eighth edition (2026-12-23). It is the English version of the tenth edition
+of the Portuguese user manual (2026-12-24), with the same organization (ISO/IEC Directives, Part 2; D-2026-12-20-1 and
 D-2026-12-20-2), the same clauses, the same figures and tables, and the screen names in English. The changes from the
 previous edition are:
 
-- the sand in the flow and the impact erosion, the fourth stage of the detailed erosion calculation: its inputs, the progress on the screen,
-  stopping and continuing, the map, the trajectories, the charts, the points of highest erosion, the mesh study and the report (Clause 25),
-  with its warnings and errors (Annex A);
-- the simulation of a very long cut geometry (the case found was 84 diameters long), which took minutes to start and started from a wrong
-  flow (Clause 24);
-- the cells of the mesh next to the two mouths of a reducer, shorter along the pipe (Clause 23): a mesh with a reducer generated before is
-  generated again;
-- the warning of the erosion analysis in a bend with light and slow gas, in which the formula of the reference gives tens of times less than
-  published tests (Annex A).
+- the rebound model and the wall roughness, two new inputs of the sand in the CFD, with the trajectories calculated by the program itself (Clause 25): an
+  erosion calculated before appears as being of other inputs, and asks for another calculation;
+- the numbers of the example in Clause 25, with the new calculation;
+- the warnings of the sand that arrives along the bottom of the pipe and of the peak made by rebounds, and two errors of the particle calculation (Annex A).
 
 Erosion Rate is an independent project; it is not affiliated with, nor endorsed by, DNV or API.
 
@@ -89,7 +84,7 @@ The manual does not describe the equations nor the calculation methods, which ar
 The following document is referred to in the text in such a way that some or all of its content constitutes
 requirements of this manual.
 
-- Erosion Rate — Technical manual, 8th edition, 2026-12-23 ([`MANUAL_TECNICO.md`](MANUAL_TECNICO.md)).
+- Erosion Rate — Technical manual, 9th edition, 2026-12-24 ([`MANUAL_TECNICO.md`](MANUAL_TECNICO.md)).
 
 ## 3 Terms and definitions
 
@@ -130,7 +125,8 @@ them in order and cuts the geometry around one of them, the target (Clause 22).
 
 **3.13 impact**: one hit of a particle on the wall, with its place, velocity and angle (Clause 25).
 
-**3.14 restitution**: the share of the velocity with which a particle comes back from an impact, against the wall and along it (Clause 25).
+**3.14 rebound**: how a particle comes back from an impact. The **restitutions** are the shares of the velocity it keeps, against the wall and
+along it (Clause 25).
 
 **3.15 peak**: the largest erosion computed on the wall, averaged over the disc (Clause 25).
 
@@ -1212,10 +1208,15 @@ The grain (d50 and density), the sand load and the wall material are those of th
 - **Turbulent dispersion**: the eddies of the flow deflect the grains. Without the mark, they follow only the mean velocity.
 - **Position of the component** (only when the base is the analysis of a single component, which does not have one): on which side the ground is. A route
   and a riser already say it.
-- **Restitution perpendicular to the wall** and **Restitution along the wall**: the share of the velocity with which the grain comes back from
-  an impact. The starting values are those of the calculation reference. Where the sand hits more than once, as in a bend, the erosion depends
-  a lot on them. If you have the values measured for your sand and your wall, use them. Do not adjust them to make the calculation give the value
-  of an erosion test: such an adjustment only holds for that test.
+- **Rebound model**: with what share of its velocity the grain comes back from an impact. **Measured, random (Grant and Tabakoff)**, that of a new analysis, changes with
+  the angle of the impact and varies from one impact to the next, as in the tests with sand on metal. **Measured, not random (Forder)** also changes with the angle. With
+  **Constant restitutions** two fields appear, one for the direction perpendicular to the wall and another for along it: they start with the values of the
+  calculation reference and hold at every impact. An analysis saved before the models existed keeps the constant ones, which were its own.
+- **Wall roughness, deviation of its slope**: tilts the wall at random at each impact. Zero is a smooth wall. On unfinished steel 3.7° has been
+  measured, and on polished steel, 2.6°. In a long level pipe it matters a great deal: with a smooth wall the sand stays at the bottom, and with a
+  rough one the impacts lift it. The [technical manual, Clause 26.10](MANUAL_TECNICO.md#2610-validation) has how much that changes.
+- Where the sand hits more than once, as in a bend, the erosion depends heavily on the rebound. If you have restitutions measured for your sand and your wall,
+  use them. Do not adjust them so that the calculation gives the value of an erosion test: such an adjustment only holds for that test.
 - **Diameter of the averaging disc**: the erosion at a point is the average over a disc around it, of 10 % of the pipe diameter or more. Over a
   smaller place, it would depend on a few impacts.
 - **Mesh study**: how much each coarser mesh differs from the previous one, in the sizes and in the first cell.
@@ -1227,7 +1228,7 @@ The grain (d50 and density), the sand load and the wall material are those of th
 - **Stop** keeps the rounds that have finished, and **Continue** releases more particles on top of them. **Start over** asks first and deletes
   what is there.
 - Changing the averaging disc or the material of the base does not call for another simulation: the impacts are kept, and computing again takes
-  seconds. Changing the sand, the restitutions, the mesh or the flow does.
+  seconds. Changing the sand, the rebound, the mesh or the flow does.
 - **Erosion of this analysis** says where it stands: not computed; the peak settled; the rounds ended or it was stopped before it settled;
   computed with other inputs (compute it again).
 - **Points of highest erosion**: up to five, from the largest to the smallest, at least half a diameter apart. For each one, the table gives the
@@ -1260,20 +1261,23 @@ The grain (d50 and density), the sand load and the wall material are those of th
 ![Figure 63 — The peak of the example on the three meshes](../figuras/en/grafico_cfd_erosao_malha.svg)
 
 **What to check before using a result.** The program checks and warns: whether the flow converged, whether the peak settled, whether the mesh
-study was run and what it gave, whether the restitutions are those of the reference, whether more than half of the peak comes from grains that
-had already hit the target, whether the sand reaches the target along the bottom of the pipe, where it moves slowly and the calculation can give several
+study was run and what it gave, whether the constant restitutions are those of the reference, whether more than half of the peak comes from grains that
+had already hit the target, whether the sand reaches the target along the bottom of the pipe, where the sand that slides without hopping wears nothing away in it and the calculation can give several
 times less than a test, whether it weighs more than 10 % of the fluid, and whether the peak fell outside the target, where the mesh is coarser. Two things are yours:
 
 - **Compare with a similar test, if there is one.** Even with both studies done, the models of the turbulence, of the rebound and of the
-  erosion have errors that no study shows. Against 8 measured tests on bends (technical manual, 26.10), this calculation gave from 0.27 to 4.13 times the measured value, with nothing adjusted: 4 within a factor of 2.
+  erosion have errors that no study shows. Against 14 measured tests on bends (technical manual, 26.10), this calculation
+  gave from 0.20 to 2.08 times the measured value, with nothing adjusted: 7 within a factor of 2, and 11 with the CFD below the measured value.
 - **Look at the CFD beside the empirical model**, and not in its place. Both are wrong by some amount: in the 17
   comparisons with tests of the calculation reference (technical manual, Clause 20), the formulas of the base analysis give from 0.42 to
   2.12 times the measured value. Where the CFD gives less, that alone is no reason to lower a margin.
 
-**In the example**, the peak settles in three rounds, with 600000 particles: 0.0179 mm/ton, with a statistical error of 5.0 %, or 0.00179 mm/year
-with the sand of the base. It is on the cone, 2 mm before its 0.05 m mouth, where 710 impacts fell in the disc, at 4.7° and 45 m/s on average, and the tab
-gives no warning. The three meshes give 0.0179, 0.0191 and 0.0218 mm/ton, from the finest to the coarsest: the uncertainty of the mesh is 3.3 %, and the
-difference between the two finest ones fits in the statistical error. The empirical model of the base gives 0.309 mm/ton, 17 times more. It takes three
+**In the example**, the peak settles in two rounds, with 400000 particles: 0.0311 mm/ton, with a statistical error of 4.6 %, or 0.00311 mm/year
+with the sand of the base. It is on the cone, half a millimetre from its 0.05 m mouth, where 826 impacts fell in the disc, at 4.0° and 49 m/s on average. The tab
+gives two warnings. The first: 55 % of the peak comes from particles that had already hit the target, and there the rebound counts as much as the material. The
+second: the three meshes give 0.0311, 0.0355 and 0.0366 mm/ton, from the finest to the coarsest, and do not go to a single value. The mouth of this cone is a
+sharp edge, and next to such an edge the peak still changes with the mesh, even by more than the 18 % between the three (technical manual, 26.3); a real part has
+a radius there, which the analysis does not give. The empirical model of the base gives 0.309 mm/ton, 10 times more. It takes three
 quarters of the sand, the grains that would meet the cone in a straight line, to hit it at 30° and 60 m/s; in this fluid, of 333 kg/m³, the
 grains turn with the flow and reach the wall almost along it and more slowly, or do not reach it at all. The tests that the program was compared with are
 of bends and of a probe, and none tells which of the two numbers is closer in a reducer: without a test, keep the larger one.
@@ -1300,7 +1304,7 @@ Table A.1 — The warnings and errors on screen, by key
 | `aviso.cfd.areia_dentro` | {n} particles ({parte} %) had not left the pipe at the end of the calculation. The impacts they would make are not in the erosion. |
 | `aviso.cfd.areia_escoamento` | The flow in which the particles travelled did not converge: the erosion is worth as much as it is. Continue the flow simulation and compute the erosion again. |
 | `aviso.cfd.areia_nao_assentou` | The erosion peak did not settle: with {n} particles, its statistical error is {erro} %, and the limit is {maximo} %; or half of the particles still give another peak. Continue the calculation. |
-| `aviso.cfd.areia_no_fundo` | {parte} % of the particles reach the target along the bottom of the pipe, at {v} m/s, with the fluid at {u} m/s. The rebound of the calculation, the same at every impact, does not lift them again, as the roughness of a real wall does: the erosion can come out several times lower than that of a test. Compare it with that of the empirical model. |
+| `aviso.cfd.areia_no_fundo` | {parte} % of the particles reach the target along the bottom of the pipe, at {v} m/s, with the fluid at {u} m/s. What they wear away there depends on how much the rebound lifts them from the wall, and sand that only scrapes does not count in the erosion: the calculation can give several times less than a test. Compare it with that of the empirical model, with another rebound model and with the roughness of your wall. |
 | `aviso.cfd.atrito` | The friction factor computed in the inlet pipe ({calculado}) is {desvio} % away from the one of a long pipe ({tubo}), more than the {maximo} % accepted: the mesh near the wall is not suitable, or the calculation has not converged yet. |
 | `aviso.cfd.densidade` | The computed pressure difference would change the density of the fluid by {valor} %, more than the {maximo} % accepted: the simulation treats it as constant. |
 | `aviso.cfd.estudo_malha_nao_inteiro` | In the mesh study, the flow did not converge or the peak did not settle on mesh(es) {malhas}, counted from the finest: the comparison is worth less. |
@@ -1336,7 +1340,7 @@ Table A.1 — The warnings and errors on screen, by key
 | `aviso.cfd.refluxo` | The fluid comes back through the outlet: {parte} % of the flow rate. The outlet is too close to what disturbs the flow. Increase the downstream length or let the program lengthen it, on the Flow page. |
 | `aviso.cfd.restituicao` | The restitutions are {normal} perpendicular to the wall and {paralela} along it. The calculation reference recommends {de} to {ate} and {referencia}. |
 | `aviso.cfd.reto_entrada` | The riser is curved: {valor} m of straight pipe, tangent to it, were added at the inlet for the recycling. |
-| `aviso.cfd.ricochetes` | {parte} % of the erosion of the peak comes from particles that had already hit the target. There the restitutions weigh as much as the material, and the rebound of the calculation, the same at every impact, can gather the sand at one place and give several times what a test measures. Check how much the peak changes with them. |
+| `aviso.cfd.ricochetes` | {parte} % of the erosion of the peak comes from particles that had already hit the target. There the rebound weighs as much as the material: from one model to another the peak can change by a factor of two or more. Check how much it changes with another rebound model. |
 | `aviso.cfd.sem_estudo_malha` | The mesh study is missing. Without it, it is not known how much the erosion depends on the mesh, and the calculation reference calls it indispensable. |
 | `aviso.cfd.sem_mach` | It is not known whether the density of the fluid can be treated as constant, because the pressure is missing. Give it on the Flow page. |
 | `aviso.cfd.sem_malha` | This geometry has no mesh. {motivo} The cut and the lengths are still valid. |
@@ -1440,6 +1444,8 @@ Table A.1 — The warnings and errors on screen, by key
 | `erro.cfd.estudo_sem_erosao` | On one of the meshes of the study the particles removed no wall, and there is no peak to compare. |
 | `erro.cfd.falta_dll` | The solver program {utilitario} did not open because a DLL is missing, almost always the MS-MPI one. See Tools → CFD environment… |
 | `erro.cfd.grao_grande` | The grain is too large for this pipe: its radius ({raio} µm) exceeds the distance between the wall and the core of the mesh ({altura} µm). The particle calculation assumes a small grain. |
+| `erro.cfd.graos` | The particle calculation stopped with code {codigo}. The whole text is in {log}, and it ends like this: {final} |
+| `erro.cfd.graos_nao_abre` | The particle calculation did not open: {motivo} |
 | `erro.cfd.indices_32` | The mesh has {n} million cells, and the installed solver, with 32-bit indices, cannot open it. |
 | `erro.cfd.inesperado` | The program failed in this job: {motivo} |
 | `erro.cfd.malha_aspecto` | The generated mesh has an aspect ratio of up to {valor}, above the limit of {maximo}. |
@@ -1463,7 +1469,6 @@ Table A.1 — The warnings and errors on screen, by key
 | `erro.cfd.memoria` | Not enough memory to place the points of a mesh of {n} million cells. |
 | `erro.cfd.nao_abre` | The solver program {utilitario} did not open: {motivo} |
 | `erro.cfd.nao_cabe` | The components of nodes {de} and {ate} do not fit in the run between them: {falta} m are missing. |
-| `erro.cfd.particulas_perdidas` | The solver did not release {n} particle(s): their starting point fell outside the mesh. The calculation is not valid. |
 | `erro.cfd.passo` | The solver program {utilitario} stopped with code {codigo}. The whole text is in {log}, and it ends like this: {final} |
 | `erro.cfd.pasta_alheia` | The folder {pasta} has files that are not from the program, and it does not write there. Change the case folder or move those files away. |
 | `erro.cfd.processos_demais` | {n} processes are too many for this mesh: it can be divided among up to {maximo}. |

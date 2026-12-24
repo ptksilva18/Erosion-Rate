@@ -350,6 +350,7 @@
         "alfa_cordao": null,
         "alvo": null,
         "areia": {
+          "aspereza": 0.0,
           "courant": 0.3,
           "disco_d": 0.1,
           "e_normal": 0.85,
@@ -360,6 +361,7 @@
           "posicao": "deitado",
           "razao_malha": 1.5,
           "razao_primeira": 1.5,
+          "ricochete": "grant_tabakoff",
           "rodadas": 4,
           "turbulencia": true
         },

@@ -1,6 +1,6 @@
 # Erosion Rate — Manual técnico
 
-Edição 9 — 2026-12-23
+Edição 10 — 2026-12-24
 
 ## Sumário
 
@@ -42,17 +42,15 @@ em componentes de tubulação segundo a DNV-RP-O501. Ele é mantido no mesmo rep
 commit de documentação que muda uma conta ou um método. O manual do usuário diz o que a tela mostra; este diz como
 cada número é calculado.
 
-Esta 9.ª edição cancela e substitui a 8.ª edição (2026-12-23). A organização é a mesma, no estilo das Diretivas
+Esta 10.ª edição cancela e substitui a 9.ª edição (2026-12-23). A organização é a mesma, no estilo das Diretivas
 ISO/IEC, Parte 2 (D-2026-12-20-1). As mudanças em relação à edição anterior são:
 
-- a areia e a erosão por impacto do CFD (Seção 26): de onde os grãos partem (ver 26.1), o movimento (ver 26.2), o fluido junto da
-  parede (ver 26.3), o choque e a perda (ver 26.4), a medida num disco (ver 26.5), os estudos do número de grãos e da malha (ver 26.6 e 26.7),
-  a corrida (ver 26.8), quanto as entradas pesam (ver 26.9), a validação contra os ensaios da norma (ver 26.10) e o que a conta não inclui
-  (ver 26.11);
-- na fórmula das curvas, onde a correção do tamanho do grão desconta uma areia que bate (ver 12.4);
-- na malha do CFD, as células junto das bocas de um cone (ver 24.3) e, com elas, as linhas com redução das Tabelas 5, 6 e 8;
-- no escoamento do CFD, a solução do escoamento de partida (ver 25.3);
-- as funções e as réguas da erosão por impacto no Anexo A, e quinze referências na Bibliografia.
+- as trajetórias dos grãos do CFD, agora calculadas pelo próprio programa: o movimento e a turbulência que o grão encontra (ver 26.2), o fluido
+  junto da parede (ver 26.3) e o choque da superfície do grão na parede lisa (ver 26.4);
+- os três modelos de ricochete, a aspereza da parede e o grão que escorrega (ver 26.4);
+- o erro estatístico (ver 26.5), quanto as entradas pesam (ver 26.9), a validação, agora com 14 ensaios (ver 26.10), e o que a conta não inclui (ver 26.11),
+  com as contas refeitas nas Tabelas 9 e 10 e a Tabela 11, nova;
+- as funções e as réguas das trajetórias no Anexo A, e treze referências na Bibliografia.
 
 O Erosion Rate é um projeto independente; não é afiliado à DNV nem à API, nem endossado por elas.
 
@@ -1842,11 +1840,11 @@ faces mais compridas, contaria mais, e a média daria um salto em cada ponta que
 
 ## 26 Areia e erosão por impacto do CFD
 
-Referência: DNV-RP-O501, Apêndice C, C.2, C.3, C.4, C.6, C.8, C.9 e C.10; D-2026-12-23-2 (a confirmar pelo dono).
+Referência: DNV-RP-O501, Apêndice C, C.2, C.3, C.4, C.6, C.8, C.9 e C.10; D-2026-12-23-2; D-2026-12-24-1 (a confirmar pelo dono).
 
-No escoamento da Seção 25, parado, o solver leva uma amostra de grãos de areia, um a um, da entrada à saída, e registra cada choque com a
-parede. O programa escreve de onde cada grão parte, lê os choques, calcula com a Eq. 3.1 da norma o que cada um tira e mede a perda na
-parede. A areia não muda o escoamento, e um grão não vê o outro: a norma admite isso para as concentrações de uma produção de óleo e gás
+No escoamento da Seção 25, parado, o programa leva uma amostra de grãos de areia, um a um, da entrada à saída, e registra cada choque com a
+parede. Com a Eq. 3.1 da norma ele calcula o que cada choque tira, e mede a perda na parede. O solver só faz a malha e o escoamento: a conta dos
+grãos é do programa. A areia não muda o escoamento, e um grão não vê o outro: a norma admite isso para as concentrações de uma produção de óleo e gás
 (DNV-RP-O501, C.2). Nenhum coeficiente é ajustado contra um ensaio.
 
 ### 26.1 De onde os grãos partem
@@ -1865,13 +1863,13 @@ com $\Phi$ a normal acumulada. A normal vai de menos a mais infinito, e um grão
 grãos em um bilhão. Todos levam a mesma **massa** de areia, e não o mesmo número de grãos: metade da massa está de cada lado do $d_{50}$, que é o que
 ele quer dizer numa análise granulométrica. O programa lança pelo menos 50 000 (DNV-RP-O501, C.8).
 
-Os quatro números de cada grão (a face, dois para o lugar nela, o diâmetro) não são sorteados. São os da sequência de Halton [17] nas bases 2,
+Os quatro números com que cada grão parte (a face, dois para o lugar nela, o diâmetro) não são sorteados. São os da sequência de Halton [17] nas bases 2,
 3, 5 e 7, que cobre a entrada por igual, sem os montes e os buracos do acaso. Qualquer começo dela já está bem espalhado: por isso uma
 rodada nova continua a sequência de onde a anterior parou, e a primeira metade dos grãos serve de estudo do número deles (ver 26.6).
 
 ### 26.2 Movimento
 
-Código: `core/cfd/escrita_areia.py`, `gravidade.py`; o solver faz a conta.
+Código: `core/cfd/trajetoria.py`, `flutuacao.py`, `gravidade.py`, `sorteio.py`.
 
 Cada grão é uma esfera de massa $m_p$ e densidade $\rho_p$, com a velocidade $\mathbf u_p$, no fluido de velocidade $\mathbf u$ [18]:
 
@@ -1883,56 +1881,71 @@ m_p\frac{d\mathbf u_p}{dt} &= \frac{\pi d^2}{8}\,\rho_m C_D\,\lvert\mathbf u-\ma
 \end{aligned} \tag{26.2}$$
 
 o arrasto, o peso com o empuxo, o gradiente de pressão do escoamento e a massa virtual, com $C_{vm} = 1/2$, a da esfera. O coeficiente de arrasto é
-o do solver, com o Reynolds do grão, $Re_p = \rho_m\,\lvert\mathbf u-\mathbf u_p\rvert\,d/\mu_m$ [19, 20]:
+o de uma esfera lisa, com o Reynolds do grão, $Re_p = \rho_m\,\lvert\mathbf u-\mathbf u_p\rvert\,d/\mu_m$ [19, 20]:
 
 $$C_D = \frac{24}{Re_p}\Big(1+\frac{Re_p^{2/3}}{6}\Big)\ \ (Re_p \le 1000),\qquad C_D = 0.424\ \ (Re_p > 1000). \tag{26.3}$$
 
 - **A gravidade** é a normal, 9.80665 m/s². Uma rota e um riser têm o $z$ para cima; um componente sozinho não tem posição, e as entradas a
   dizem.
-- **A turbulência** desvia os grãos [21]. A velocidade média do fluido ganha uma parte sorteada, em qualquer direção e com o tamanho de desvio
-  padrão $\sqrt{2k/3}$, que dura o tempo $k/\varepsilon$ do redemoinho ou o que o grão leva para atravessá-lo, o menor dos dois. Onde o passo
-  do grão é maior que esse tempo, o solver não a sorteia.
-- **O passo** leva o grão, no máximo, pela fração das entradas do tamanho da célula em que ele está; e ele para em cada face de célula que cruza.
+- **O passo** leva o grão por meio caminho em linha reta, calcula ali a velocidade nova, com a solução exata da Eq. (26.2) para o fluido e o arrasto
+  daquele ponto, e faz com ela a outra metade. O erro cai com o quadrado do passo. Em cada um, o grão anda no máximo a fração das entradas do tamanho
+  da célula em que está, contando com a velocidade que vai ganhar.
+- **O caminho na malha** é contínuo: cada célula divide-se em doze tetraedros, e o grão passa de um ao outro pela face que os separa [35]. Ele não se perde.
 - **A forma do grão** só entra aqui pelo arrasto da esfera.
-- **A aceleração do fluido**, $D\mathbf u/Dt$, é a do solver, menos junto de uma quina viva da parede, onde é a do programa (ver 26.3).
+
+**A turbulência** desvia os grãos. A velocidade do fluido que um grão encontra é a média mais $\mathbf u' = \sigma\,\mathbf s$, com $\sigma = \sqrt{2k/3}$ em cada direção e
+$\mathbf s$ sorteado pela equação de Langevin normalizada [38, 39]:
+
+$$\begin{aligned}
+d\mathbf s &= -\frac{\mathbf s}{T}\,dt + \sqrt{\frac{2}{T}}\;d\mathbf W + \frac{\nabla\sigma}{1+\tau_p/T}\,dt, \\
+T_\parallel &= \frac{T_L}{\sqrt{1+\zeta^2}},\qquad T_\perp = \frac{T_L}{\sqrt{1+4\,\zeta^2}},\qquad
+T_L = \frac{\sqrt{1.5\,C_\mu}}{2}\,\frac{k}{\varepsilon},\qquad \zeta = \frac{\lvert\mathbf w\rvert}{\sigma}.
+\end{aligned} \tag{26.4}$$
+
+- **O tempo** $T$ é aquele em que o fluido em volta do grão se esquece do que era. Quem anda com o fluido tem o tempo $T_L$ dele. Quem tem uma velocidade média $\mathbf w$ em relação ao fluido
+  atravessa os redemoinhos, e $T$ é mais curto: $T_\parallel$ na direção de $\mathbf w$ e $T_\perp$ de lado [40].
+- **O espalhamento.** Um grão que segue o fluido espalha-se com o coeficiente $\sigma^2 T_L$, e a viscosidade turbulenta dividida por ele, o número de Schmidt, é
+  $3\,C_\mu^{1/2}/\sqrt{1.5} = 0.73$; na região logarítmica de um tubo, a simulação direta da turbulência dá 0.84 [36].
+- **A deriva**, a última parte da Eq. (26.4), com $\tau_p$ o tempo em que o arrasto leva o grão à velocidade do fluido, faz com que os grãos que seguem o fluido fiquem espalhados por igual, como o fluido
+  [41]. Os redemoinhos sorteados um a um [21], que a versão anterior usava, não a têm, e juntam os grãos finos perto da parede sem motivo físico [42].
+- **O passo** usa a solução exata da Eq. (26.4) com os valores do lugar [43]: o grão sente a média de $\mathbf u'$ no passo. Quem segue o fluido anda em passos de no máximo um décimo de $T + \tau_p$. No choque
+  a parte de $\mathbf s$ contra a parede volta com o grão [44].
+
+A areia pesada junta-se de verdade perto da parede: ela vem de onde a turbulência a agita e fica onde a agita menos. Onde $\sigma$ é igual e o caminho de parada é curto, a Eq. (26.4) dá a concentração
+proporcional a $1+\tau_p/T$, e a conta do programa a repete.
+
+**Cada sorteio é de um grão só**: sai do número dele na sequência e do número da vez [34], e não de uma fila. O caminho de um grão é o mesmo ao bit com
+qualquer número de processos, e a conta repetida dá o mesmo resultado.
+
+**Conferência contra o solver.** Ele também sabe levar partículas, com restituições constantes. Sem turbulência e com o mesmo ricochete, todos os grãos bateram na mesma face
+da parede de uma curva nas duas contas, e 99 % deles a menos de $2.3\times10^{-4}\,D$ um do outro. Com o passo menor, a do solver, de primeira ordem, vai para a do programa.
 
 ### 26.3 Fluido junto da parede
 
-Código: `core/cfd/fluido_do_grao.py`.
+Código: `core/cfd/meio_do_grao.py`, `tetraedros.py`.
 
-O solver faz o **centro** do grão bater na parede. O centro de um grão de verdade para a meio diâmetro dela, $r = d_{50}/2$, onde o fluido já
-passa depressa; o do solver, encostado na parede, encontra um fluido parado. Num tubo deitado, o grão que o peso leva ao fundo quase para ali e
-bate milhares de vezes sem sair do lugar. No ensaio E-1 da norma, num corte de 84 $D$, 1 de 40 grãos saiu em 1.8 tempos de travessia; com a
-conta desta seção, saem todos em 2.5. Zhang, McLaury e Shirazi [22] acharam os dois lados disto num programa comercial de CFD: sem o choque
-a um raio da parede e sem o perfil da velocidade junto dela, aparecem choques que não existem.
+O centro de um grão para a um raio da parede, $r = d/2$, onde o fluido já passa depressa. É esse fluido que ele tem de encontrar: uma conta que faz o centro
+bater na própria parede o encontra parado ali, e num tubo deitado o grão que o peso leva ao fundo quase não sai mais do lugar. Zhang, McLaury e Shirazi [22] acharam isso
+num programa comercial de CFD: sem o choque a um raio da parede e sem o perfil da velocidade junto dela, aparecem choques que não existem.
 
-Aqui a malha fica como está, e com ela o lugar de cada choque. O que muda é o campo em que o grão anda: à altura $y$ em cima da parede, ele
-encontra o do escoamento à altura
-
-$$\eta(y) = y + r\Big(1-\frac{y}{Y}\Big), \tag{26.4}$$
-
-com $Y$ a altura do centro do último anel da seção (as camadas e a transição, ver 24.2): o raio inteiro na parede, e nada no núcleo, onde a velocidade
-muda pouco na distância de um raio. No fundo de uma perna cega, a mesma conta vale ao longo do tubo. Entre os centros de duas células, a velocidade
-segue o logaritmo da altura, e $k$ e $\omega$ o logaritmo dos dois; num escoamento laminar e na subcamada viscosa, tudo é linear.
-
-Abaixo do centro da primeira célula, à altura $y_c$, vale a lei de parede de que o solver tirou a tensão ali. Com $\nu_w$ a viscosidade
+Longe da parede, cada campo varia em linha reta entre o valor do centro da célula, que é o do solver, e os dos cantos dela, as médias das células em volta. Abaixo
+do centro da primeira célula, à altura $y_c$, vale a lei de parede de que o solver tirou a tensão ali. Com $\nu_w$ a viscosidade
 turbulenta que ele pôs na face, que traz a rugosidade (ver 25.2),
 
 $$\frac{U(y)}{U(y_c)} = \min\Big[\Big(1+\frac{\nu_w}{\nu}\Big)\frac{y}{y_c},\ 1+\frac{\ln(y/y_c)}{\Lambda}\Big],\qquad
 \Lambda = \frac{\kappa\,y_c^+}{1+\nu_w/\nu},\qquad y_c^+ = \frac{C_\mu^{1/4}\sqrt{k}\,y_c}{\nu}: \tag{26.5}$$
 
-a subcamada viscosa com a tensão da face, e a região logarítmica. A parte da velocidade perpendicular à parede cai com $y$. O raio é o do $d_{50}$ para
-todos os grãos, que ficam perto dele (ver 26.1). Um grão com o raio maior que $Y$ não se calcula, e o programa diz isso.
+a subcamada viscosa com a tensão da face, e a região logarítmica. A parte da velocidade perpendicular à parede cai com $y$, e na célula do canto entre a parede de uma perna cega
+e o fundo dela vale o produto das duas leis. Um grão com o raio maior que as camadas da parede e a transição (ver 24.2) não se calcula, e o programa diz isso.
 
 **Numa quina viva**, a boca de um cone, o pé de um cordão ou o canto da boca de um tê, o fluido junto da parede vira numa distância da ordem da altura
-$\eta$ em que o centro do grão está, muito menor que uma célula. Duas contas do solver erram ali, e o programa faz as dele
+$\eta$ em que o centro do grão está, muito menor que uma célula. A conta por células erra ali duas vezes, e o programa a corrige
 (`core/cfd/quinas.py`, `aceleracao.py`):
 
-- no ponto da malha que está na quina, o solver dá a média das velocidades dos dois lados, que aponta para dentro de uma das paredes. As faces
-  encostadas na quina levam aqui a velocidade que não entra em nenhuma das duas;
+- num canto da malha que está na quina, a média das células dos dois lados dá uma velocidade que aponta para dentro de uma das paredes. Cada lado fica com a média
+  das células dele;
 - a aceleração do fluido, $D\mathbf u/Dt$, de que saem as forças do gradiente de pressão e da massa virtual da Eq. (26.2), espalha-se por células
-  inteiras, e o grão que passa rente é jogado contra a parede antes da quina. Num gás essas forças quase não contam. Num líquido contam: na redução
-  do exemplo, com líquido e gás misturados, o pico ia de 0.0438 a 0.0359 mm/ton da malha mais grossa à mais fina, e a faixa gasta tinha a largura de uma célula.
+  inteiras, e o grão que passa rente é jogado contra a parede antes da quina. Num gás essas forças quase não contam. Num líquido contam.
 
 O programa calcula a aceleração com a regra do solver e multiplica, nas duas camadas de células de cada lado da quina, a parte perpendicular à parede
 que a quina lhe dá por $\sqrt{(4\ln 2/\pi)\,\eta/L}$, no máximo 1. O número sai do escoamento sem viscosidade que segue uma parede que vira um ângulo pequeno: à distância $x$
@@ -1940,29 +1953,65 @@ da quina, o grão ganha contra a parede a velocidade $V\,(2/\pi)\arctan(\eta/\lv
 $(4\ln 2/\pi)\,\eta V^2$ ao longo da parede. A conta por células soma $LV^2$, com $L$ perto do comprimento de uma célula, e o fator iguala as duas. A aceleração que vem da
 curvatura da própria parede não muda. Num tubo, numa curva, num duto flexível ou num riser não há quina, e a conta é a do solver.
 
-Com isso e com a malha apertada junto das bocas (ver 24.3), o pico do exemplo é 0.0218, 0.0191 e 0.0179 mm/ton nas mesmas três malhas. O fluido também passa mais depressa junto de uma quina perfeita, e
-cada refino mostra mais um pouco disso: com células três vezes mais curtas ao longo do tubo só ali, os dois mais grossos sobem para 0.0264 e 0.0231, com 7 e 8 % de erro
-estatístico. Uma peça de verdade tem um raio na quina, que a análise não dá.
+Com isso e com a malha apertada junto das bocas (ver 24.3), o pico do exemplo é 0.0366, 0.0355 e 0.0311 mm/ton nas três malhas, da mais grossa à mais fina, com 4 a 5 % de erro
+estatístico. O fluido também passa mais depressa junto de uma quina perfeita, e cada refino mostra mais um pouco disso: com células três vezes mais curtas ao longo do tubo só ali, os dois
+mais grossos sobem para 0.0486 e 0.0411, com 5 e 4 % de erro estatístico. Junto de uma quina perfeita, o pico ainda depende da malha. Uma peça de verdade tem um raio na quina, que a análise não dá.
 
-Num cordão de solda, o pico não depende disso. Em gás, num cordão de 3 mm a 60°, ele fica no pé de montante, onde o grão bate a 45°: 0.0834 mm/ton com as 12
-células iguais de 24.4, e o mesmo com células dez vezes mais curtas no pé. Em água, com grãos de
-250 µm a 5 m/s, dá 0.000122 e 0.000127, com 4 % de erro estatístico em cada um.
+Num cordão de solda, o pico não muda com isso além do erro estatístico. Em gás, num cordão de 3 mm a 60°, ele fica no começo do cordão, do lado de onde vem o fluido, onde o grão bate a cerca de 41°: 0.0879 mm/ton com as 12
+células iguais de 24.4, e 0.0878 com células dez vezes mais curtas no pé, com 4 % de erro estatístico em cada um. Em água, com grãos de 250 µm a 5 m/s, dá 0.000145 e
+0.000133, com 4.3 e 4.5 %: a diferença, de 8 %, é de 1.3 vezes o erro dela.
 
 ### 26.4 Choque e perda
 
-Código: `core/cfd/impactos.py`, `erosao_impacto.py`.
+Código: `core/cfd/trajetoria.py`, `ricochete.py`, `impactos.py`, `erosao_impacto.py`.
 
-O grão bate quando o centro dele chega à parede (ver 26.3). Com $U_n$ e $U_t$ as partes da velocidade contra a
-parede e ao longo dela, ele volta com
+O grão bate quando a superfície dele encosta na parede: o centro está a $r$ dela. A parede é a lisa, e não a de faces planas da malha. Num tetraedro de cantos $\mathbf x_i$, com as
+alturas $y_i$ e as normais $\mathbf n_i$ da parede embaixo deles, a altura do ponto $\sum\lambda_i\mathbf x_i$ é
 
-$$U_n' = -e_\perp U_n,\qquad U_t' = e_\parallel U_t. \tag{26.6}$$
+$$Y = \sum_i \lambda_i\,y_i + \frac{1}{2}\sum_{i<j} \lambda_i\lambda_j\,(\mathbf n_j-\mathbf n_i)\cdot(\mathbf x_j-\mathbf x_i), \tag{26.6}$$
 
-Os valores iniciais, $e_\perp = 0.85$ e $e_\parallel = 1$, são os que a norma recomenda (DNV-RP-O501, C.8: a perpendicular de 0.8 a 0.9). Eles são entradas,
-porque pesam muito no resultado (ver 26.9).
+a altura em cima da face plana, mais o quanto a parede curva passa dela. Numa reta ela é um polinômio do segundo grau, e o instante do choque sai exato. Com $U_n$ e $U_t$ as partes da
+velocidade contra a parede e ao longo dela, o grão volta com
 
-O choque do grão $p$, com a velocidade $U$ e o ângulo $\alpha = \arcsin(U_n/U)$ de antes dele, tira o volume de parede
+$$U_n' = -e_\perp U_n,\qquad U_t' = e_\parallel U_t. \tag{26.7}$$
 
-$$w = \frac{K\,U^n F(\alpha)}{\rho_t\,N}, \tag{26.7}$$
+As duas restituições vêm do **modelo do ricochete**, uma das entradas, com $\beta = \arcsin(U_n/U)$ o ângulo do choque, em radianos:
+
+- **Grant e Tabakoff** [26]: em cada choque, $e_\perp$ e $e_\parallel$ são sorteados de duas normais. As médias e os desvios padrão mudam com o ângulo, com os coeficientes de
+  Tabakoff e Hamed [32]:
+
+$$\begin{aligned}
+\bar e_\perp &= 0.993-1.76\beta+1.56\beta^2-0.49\beta^3, & s_\perp &= 2.15\beta-5.02\beta^2+4.05\beta^3-1.085\beta^4,\\
+\bar e_\parallel &= 0.988-1.66\beta+2.11\beta^2-0.67\beta^3, & s_\parallel &= -0.0005+0.62\beta-0.535\beta^2+0.089\beta^3.
+\end{aligned} \tag{26.8}$$
+
+  Eles mediram areia de quartzo de cerca de 0.2 mm numa liga de alumínio, a uns 76 m/s. Abaixo de 15°, onde não mediram, a perda ao longo da parede, $1-\bar e_\parallel$, vai com $\tan\beta$ a
+  partir da de 15°: é a lei do atrito, e sem ela um grão que só roça a parede perderia velocidade em cada toque. Muitas publicações trocam as duas direções; de frente, a areia volta com um quinto
+  da velocidade, e não com toda.
+- **Forder, Thew e Harrison** [33], areia em aço AISI 4130, sem sorteio:
+
+$$\begin{aligned}
+e_\perp &= 0.988-0.78\beta+0.19\beta^2-0.024\beta^3+0.027\beta^4,\\
+e_\parallel &= 1-0.78\beta+0.84\beta^2-0.21\beta^3+0.028\beta^4-0.022\beta^5.
+\end{aligned} \tag{26.9}$$
+
+- **Restituições constantes**: as duas são as das entradas, em todo choque. Os valores iniciais, $e_\perp = 0.85$ e $e_\parallel = 1$, são os que a norma recomenda (DNV-RP-O501,
+  C.8: a perpendicular de 0.8 a 0.9).
+
+Um sorteio que daria mais velocidade do que o grão trazia, ou que o poria através da parede, se refaz.
+
+**A aspereza da parede** [28], zero no começo, inclina a faceta em que o grão bate: a inclinação dela em cada direção é uma normal de desvio padrão $\tan\Delta\gamma$, e as facetas viradas para o grão
+recebem mais choques, na razão da área que ele vê. O ricochete é o do modelo, com o ângulo na faceta. Sommerfeld e Huber mediram $\Delta\gamma = 3.7°$ com quartzo de 100 µm em aço sem
+acabamento, e 2.6° em aço polido. Os desvios da Eq. (26.8) já trazem a aspereza da chapa em que foram medidos.
+
+**Quem escorrega.** O grão que o peso ou uma curva apertam contra a parede dá saltos cada vez menores, infinitos num tempo que acaba, e daí em diante anda encostado nela. Se cada contato dessa conta
+fosse um choque, a perda dependeria do tamanho do passo. Por isso o contato depois de um salto que não afasta o grão da parede mais que o vão entre ela e a face plana da malha, ou mais que um centésimo do raio
+dele, só lhe tira a velocidade contra a parede: não gasta, e não freia. O mesmo vale para um contato com menos de 0.1°. Numa volta de 96 faces o vão é de 0.00027 do diâmetro do tubo, e cai com o quadrado do número
+delas. O grão volta a bater quando a parede vira mais de 1° entre um contato e o outro, como na boca de um cone. Numa parede áspera ninguém escorrega: cada contato o joga para cima.
+
+O choque do grão $p$, com a velocidade $U$ e o ângulo $\alpha$ de antes dele em relação à parede média, tira o volume de parede
+
+$$w = \frac{K\,U^n F(\alpha)}{\rho_t\,N}, \tag{26.10}$$
 
 por quilo de areia lançada, com $N$ os grãos lançados: é a Eq. 3.1 da norma, como ela recomenda para o CFD (DNV-RP-O501, C.9), com o $K$, o $n$, a $\rho_t$ e a $F(\alpha)$ da análise de
 base (ver 6.1 e 6.2). O fator de geometria da base não entra: a geometria está na conta. Outro material não pede outra simulação, porque os
@@ -1976,7 +2025,7 @@ A erosão numa face é a dos choques que caem nela. Com faces menores ela é de 
 refino, por acaso. A norma pede para olhar um ponto quente numa extensão de pelo menos 10 % da medida que governa a geometria (DNV-RP-O501, C.10). Aqui, a erosão num
 ponto $x$ da parede é a média no disco de raio $r$ em volta dele, de diâmetro $0.1\,D$ no começo:
 
-$$\bar E(x) = \frac{1}{A(x)}\sum_{\lvert x_i-x\rvert\le r} w_i,\qquad A(x) = \int_{\lvert y-x\rvert\le r} dA(y), \tag{26.8}$$
+$$\bar E(x) = \frac{1}{A(x)}\sum_{\lvert x_i-x\rvert\le r} w_i,\qquad A(x) = \int_{\lvert y-x\rvert\le r} dA(y), \tag{26.11}$$
 
 com $x_i$ o lugar exato de cada choque e $A$ a área da parede dentro do disco, que numa parede curva ou perto de uma quina não é $\pi r^2$. A
 conta não depende de como as faces cortam a parede.
@@ -1984,10 +2033,10 @@ conta não depende de como as faces cortam a parede.
 O **erro estatístico** sai de cada grão, com todos os choques dele no disco: com $X_p$ a soma dos $w_i/A$ do grão $p$, o desvio padrão da
 soma de $N$ grãos independentes é
 
-$$s = \sqrt{\sum_p X_p^2 - \frac{1}{N}\Big(\sum_p X_p\Big)^2}. \tag{26.9}$$
+$$s = \sqrt{\sum_p X_p^2 - \frac{1}{N}\Big(\sum_p X_p\Big)^2}. \tag{26.12}$$
 
-A sequência de Halton espalha os grãos melhor que o acaso, e o erro verdadeiro fica abaixo desse. No ensaio E-1, a dispersão entre 20 blocos seguidos e
-iguais de uma rodada de 50 000 grãos foi 0.75 do erro calculado, e em nenhum dos 60 lugares olhados passou dele.
+A sequência de Halton espalha a partida dos grãos melhor que o acaso, mas daí em diante a turbulência e o ricochete de cada um são sorteados, e a conta de grãos independentes confere. No ensaio E-1, a dispersão entre
+20 blocos seguidos e iguais de uma rodada de 50 000 grãos foi 0.99 do erro calculado, na média quadrática de 60 lugares onde a erosão é pelo menos metade do pico.
 
 Um **ponto quente** é uma face cuja erosão no disco é a maior de todas a até meio diâmetro dela. Ficam os cinco maiores, e só os que têm pelo menos
 um décimo do primeiro. De cada um, o programa dá o que a norma manda perguntar (DNV-RP-O501, C.10): se vem de choques isolados (a parte da erosão que um
@@ -2004,9 +2053,8 @@ O pico com as primeiras $N/32$, $N/16$, …, $N/2$ e $N$ partículas é o estudo
 pico **assentou** quando o erro estatístico dele não passa do limite das entradas, 5 % no começo, e o pico com a metade dos grãos difere do
 de todos em até duas vezes isso. Enquanto ele não assenta, o programa lança outra rodada, até o máximo das entradas.
 
-Uma rodada acaba quando no máximo 0.1 % dos grãos ainda estão dentro do domínio, ou em 30 tempos de travessia; se passar disso, um aviso diz quantos ficaram. Cada
-rodada parte em 20 levas iguais ao longo de um tempo de travessia, para os processos em paralelo trabalharem por igual: num escoamento
-parado, a hora em que um grão parte não muda nada nele.
+Uma rodada acaba quando todos os grãos dela saíram. Um que não sai, preso num canto sem escoamento, segue-se por 30 tempos de travessia, e um aviso diz
+quantos ficaram.
 
 ### 26.7 Estudo de malha
 
@@ -2024,7 +2072,7 @@ $$\begin{aligned}
 q &= \frac{1}{\ln r_{21}}\left\lvert \ln\frac{\varphi_3-\varphi_2}{\varphi_2-\varphi_1} + \ln\frac{r_{21}^q-1}{r_{32}^q-1}\right\rvert, \\
 \varphi_{ext} &= \frac{r_{21}^q\varphi_1-\varphi_2}{r_{21}^q-1},\qquad
 I = \frac{5}{4}\,\frac{1}{r_{21}^q-1}\left\lvert\frac{\varphi_2-\varphi_1}{\varphi_1}\right\rvert,
-\end{aligned} \tag{26.10}$$
+\end{aligned} \tag{26.13}$$
 
 a ordem aparente, o valor para onde o pico vai e a incerteza da malha da análise. Ela só vale quando os três vão para o mesmo lado e cada vez
 menos, $0 < (\varphi_2-\varphi_1)/(\varphi_3-\varphi_2) < 1$. Nos outros casos, e quando a primeira célula muda de outro jeito que os tamanhos, o programa dá a dispersão,
@@ -2033,10 +2081,11 @@ juntas não se distingue do acaso, e ele diz isso. Quando nenhuma das três se d
 
 ### 26.8 Corrida e registro
 
-Código: `execucao/simular_areia.py`, `core/cfd/erosao_disco.py`, `trajetorias.py`.
+Código: `execucao/simular_areia.py`, `levar_graos.py`, `core/cfd/lancamento.py`, `erosao_disco.py`, `trajetorias.py`.
 
+- **Vários processos** levam os grãos, cada um com uma parte da sequência. Todos leem o escoamento dos mesmos arquivos: a memória não cresce com o número deles.
 - **O que fica no disco**, na pasta `erosao` do caso: os choques de cada rodada, o mapa, as trajetórias e o registro com os números. Duas
-  impressões digitais (SHA-256) dizem de quem ele é: uma dos choques, com o escoamento, a areia, as restituições, a dispersão, o passo e a gravidade; outra da
+  impressões digitais (SHA-256) dizem de quem ele é: uma dos choques, com o escoamento, a areia, o ricochete, a aspereza, a dispersão, o passo e a gravidade; outra da
   medida, com o material e o disco. Quando só a segunda muda, basta medir de novo.
 - **As trajetórias** são as dos primeiros duzentos grãos da sequência, numa corrida à parte. Para o desenho, saem os pontos a menos de $0.002\,D$ da
   reta entre os que ficam [25]. Nenhuma conta as usa.
@@ -2044,40 +2093,47 @@ Código: `execucao/simular_areia.py`, `core/cfd/erosao_disco.py`, `trajetorias.p
 
 ### 26.9 Quanto as entradas pesam
 
-A Tabela 9 muda uma entrada de cada vez no ensaio E-1 da norma (Tabela 3). Para as quinze contas caberem no tempo, o corte tem $8\,D$ de tubo antes da
-curva, e não os $72\,D$ que o grão pede (ver 23.3), e cada linha é uma malha só: os números valem uns contra os outros, e não contra o ensaio.
+A Tabela 9 muda uma entrada de cada vez no ensaio E-1 da norma (Tabela 3). Para as dezenove contas caberem no tempo, o corte tem $8\,D$ de tubo antes da
+curva, e não os $72\,D$ que o grão pede (ver 23.3), e cada linha é uma malha só: os números valem uns contra os outros, e não contra o ensaio. As seis linhas
+que começam por «constantes» partem da terceira, a do modelo de restituições constantes.
 
 Tabela 9 — O pico do ensaio E-1 com uma entrada mudada de cada vez
 
 | o que muda | pico [mm/ton] | erro estatístico | diferença | do primeiro choque |
 |---|---:|---:|---:|---:|
-| as entradas de início | 0.372 | 2.5 % | — | 26 % |
-| restituição ao longo da parede 0.9 | 0.273 | 2.1 % | −27 % | 36 % |
-| restituição ao longo da parede 0.8 | 0.218 | 2.4 % | −42 % | 46 % |
-| restituição ao longo da parede 0.6 | 0.177 | 2.2 % | −53 % | 51 % |
-| restituição perpendicular 0.9 | 0.354 | 1.8 % | −5 % | 27 % |
-| restituição perpendicular 0.8 | 0.389 | 2.4 % | +5 % | 25 % |
-| restituição perpendicular 0.5 | 0.538 | 1.6 % | +45 % | 15 % |
-| primeira célula de 1.09·$d_{50}$ | 0.367 | 2.5 % | −1 % | 26 % |
-| primeira célula de 3.63·$d_{50}$ | 0.371 | 2.4 % | 0 % | 25 % |
-| primeira célula de 9.99·$d_{50}$ | 0.361 | 2.5 % | −3 % | 26 % |
-| disco da média de 0.2 $D$ | 0.295 | 1.3 % | −21 % | 28 % |
-| disco da média de 0.3 $D$ | 0.248 | 0.9 % | −33 % | 30 % |
-| sem a dispersão pela turbulência | 0.376 | 2.4 % | +1 % | 25 % |
-| todos os grãos com o $d_{50}$ | 0.378 | 2.4 % | +2 % | 25 % |
-| passo de 0.1 da célula | 0.376 | 1.7 % | +1 % | 27 % |
+| as entradas de início | 0.219 | 2.1 % | — | 36 % |
+| ricochete de Forder | 0.268 | 2.0 % | +22 % | 34 % |
+| restituições constantes, 0.85 e 1 | 0.349 | 1.8 % | +59 % | 27 % |
+| constantes, 0.9 ao longo da parede | 0.264 | 2.1 % | +20 % | 35 % |
+| constantes, 0.8 ao longo da parede | 0.213 | 2.5 % | −3 % | 48 % |
+| constantes, 0.6 ao longo da parede | 0.170 | 2.2 % | −22 % | 50 % |
+| constantes, 0.9 perpendicular | 0.340 | 1.9 % | +55 % | 27 % |
+| constantes, 0.8 perpendicular | 0.359 | 1.8 % | +64 % | 26 % |
+| constantes, 0.5 perpendicular | 0.401 | 2.2 % | +83 % | 20 % |
+| aspereza de 2.6° | 0.220 | 2.1 % | 0 % | 37 % |
+| aspereza de 3.7° | 0.204 | 2.2 % | −7 % | 40 % |
+| primeira célula de 1.09·$d_{50}$ | 0.216 | 2.2 % | −2 % | 41 % |
+| primeira célula de 3.63·$d_{50}$ | 0.213 | 2.1 % | −3 % | 34 % |
+| primeira célula de 9.99·$d_{50}$ | 0.217 | 2.1 % | −1 % | 39 % |
+| disco da média de 0.2 $D$ | 0.176 | 1.2 % | −20 % | 44 % |
+| disco da média de 0.3 $D$ | 0.149 | 0.9 % | −32 % | 51 % |
+| sem a dispersão pela turbulência | 0.220 | 2.1 % | 0 % | 40 % |
+| todos os grãos com o $d_{50}$ | 0.220 | 2.1 % | 0 % | 37 % |
+| passo de 0.1 da célula | 0.218 | 2.1 % | −1 % | 35 % |
 
-- **A restituição ao longo da parede é a entrada que mais pesa.** Três quartos do pico vêm de grãos que já tinham batido na curva, e cada choque leva a eles
-  a velocidade que o anterior deixou. A restituição perpendicular pesa pouco dentro da faixa da norma, de 0.8 a 0.9.
-- **A altura da primeira célula não muda o pico**, de um quinto do grão a dez grãos: a diferença cabe no erro estatístico. Sem o fluido do centro do
-  grão (ver 26.3), ele ia de 0.36 a 0.27 mm/ton nas mesmas malhas.
+- **O modelo de ricochete é a entrada que mais pesa.** Com o de Forder o pico sobe 22 %, e com as restituições constantes, 59 %. Quase dois terços do pico vêm de
+  grãos que já tinham batido na curva, e cada choque leva a eles a velocidade que o anterior deixou.
+- **No modelo constante, a restituição ao longo da parede pesa mais que a perpendicular.** De 1 para 0.9, 0.8 e 0.6, o pico cai 24 %, 39 % e 51 %. A perpendicular
+  muda-o em 3 % dentro da faixa da norma, de 0.8 a 0.9, e com 0.5 sobe-o 15 %.
+- **A aspereza da parede pesa pouco neste caso:** a de 2.6° não muda o pico, e a de 3.7° baixa-o 7 %, pouco mais que o erro estatístico da diferença, de 3 %.
+- **A altura da primeira célula não muda o pico**, de um quinto do grão a dez grãos: a diferença cabe no erro estatístico.
 - **O disco da média** é parte da definição do resultado: maior, ele junta ao pico a parede em volta, que perde menos.
 - A turbulência, o espalhamento dos diâmetros e o passo não mudam o pico além do erro estatístico neste caso. Num grão menor ou num líquido, a turbulência
   pode pesar mais.
 
 ### 26.10 Validação
 
-Cada ensaio medido passou pela cadeia inteira do programa: a malha, o escoamento, 50 000 partículas ou mais e o estudo de malha, com as entradas de
+Cada ensaio medido passou pela cadeia inteira do programa: a malha, o escoamento, 50 000 partículas e o estudo de malha, com as entradas de
 início e sem ajustar nenhuma. A posição é a do ensaio: no E-1 o tubo desce de um choke; no E-2 há mais de $30\,D$ de tubo em pé, sem dizer o
 sentido, e aqui o fluido sobe; os outros da norma não dizem a posição, e ficam deitados. Ao lado dos da norma entram dois conjuntos publicados, os dois com ar num
 cotovelo de raio $1.5\,D$: o de Solnordal e outros [27], em alumínio, e o de Vieira e outros [30], em aço 316, com os ensaios de Kesana que eles
@@ -2087,51 +2143,93 @@ Tabela 10 — O CFD contra os ensaios medidos, os picos em mm/ton
 
 | ensaio | medido | fórmula / medido | CFD | CFD / medido | malhas mais grossas | incerteza | célula / $d_{50}$ |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| E-1 | 0.208 | 1.23 | 0.336 ± 2.6 % | 1.61 | 0.338 · 0.325 | (4 %) | 0.182 |
-| E-2 | 0.0804 | 2.12 | 0.332 ± 2.0 % | **4.13** | 0.304 · 0.290 | (12 %) | 3.90 |
-| Solnordal [27], 80 m/s, 184 µm | 5.25 | 2.92 | 18.1 ± 2.3 % | **3.46** | 16.8 · 16.8 | (8 %) | 2.55 |
-| Vieira [30], 15 m/s, 150 µm | 0.153 | 0.02 | 0.113 ± 2.5 % | 0.74 | 0.102 · 0.0901 | 28 % | 13.6 |
-| Vieira [30], 23 m/s, 150 µm | 0.386 | 1.22 | 0.404 ± 2.3 % | 1.05 | 0.367 · 0.329 | 27 % | 9.27 |
-| Vieira [30], 27 m/s, 150 µm | 0.719 | 0.99 | 0.657 ± 2.2 % | 0.91 | 0.592 · 0.553 | (16 %) | 8.02 |
-| Kesana [30], 29 m/s, 150 µm | 0.683 | 1.26 | 0.202 ± 0.6 % | **0.30** | 0.223 · 0.220 | (11 %) | 7.52 |
-| Kesana [30], 34 m/s, 150 µm | 1.76 | 0.74 | 0.477 ± 0.6 % | **0.27** | 0.522 · 0.466 | (12 %) | 6.52 |
+| E-1 | 0.208 | 1.23 | 0.192 ± 3.1 % | 0.92 | 0.187 · 0.179 | 3 % | 0.182 |
+| E-2 | 0.0804 | 2.12 | 0.168 ± 3.3 % | **2.08** | 0.163 · 0.162 | (3 %) | 3.90 |
+| E-4, caso 5 | 2.80 | 1.20 | 3.71 ± 3.7 % | 1.32 | 3.76 · 3.40 | (10 %) | 0.306 |
+| E-4, caso 8 | 8.00 | 0.47 | 3.85 ± 4.3 % | **0.48** | 3.78 · 3.56 | 1 % | 0.320 |
+| Solnordal [27], 80 m/s, 184 µm | 5.25 | 2.92 | 9.92 ± 2.9 % | 1.89 | 9.83 · 9.21 | < 1 % | 2.55 |
+| Vieira [30], 11 m/s, 150 µm | 0.0705 | 0.02 | 0.0283 ± 3.5 % | **0.40** | 0.0271 · 0.0261 | (8 %) | 17.9 |
+| Vieira [30], 15 m/s, 150 µm | 0.153 | 0.02 | 0.0666 ± 3.3 % | **0.44** | 0.0668 · 0.0614 | (8 %) | 13.6 |
+| Vieira [30], 23 m/s, 150 µm | 0.386 | 1.22 | 0.241 ± 3.3 % | 0.62 | 0.215 · 0.209 | (13 %) | 9.27 |
+| Vieira [30], 27 m/s, 150 µm | 0.719 | 0.99 | 0.365 ± 3.2 % | 0.51 | 0.349 · 0.327 | 6 % | 8.02 |
+| Vieira [30], 27 m/s, 300 µm | 1.39 | 0.51 | 0.375 ± 3.1 % | **0.27** | 0.346 · 0.332 | (11 %) | 4.01 |
+| Kesana [30], 19 m/s, 150 µm | 0.476 | 0.08 | 0.0946 ± 1.7 % | **0.20** | 0.0984 · 0.123 | < 1 % | 11.0 |
+| Kesana [30], 29 m/s, 150 µm | 0.683 | 1.26 | 0.442 ± 1.8 % | 0.65 | 0.414 · 0.454 | (9 %) | 7.52 |
+| Kesana [30], 33 m/s, 150 µm | 1.20 | 1.00 | 0.665 ± 1.8 % | 0.55 | 0.677 · 0.686 | (3 %) | 6.70 |
+| Kesana [30], 34 m/s, 150 µm | 1.76 | 0.74 | 0.732 ± 1.9 % | **0.42** | 0.712 · 0.759 | (6 %) | 6.52 |
 
 «Fórmula» é a da análise de base, «CFD» é o pico na malha mais fina, com o erro estatístico, e «célula» é a altura da primeira. As razões em negrito saem do fator 2. A incerteza é a da malha; quando
-as três malhas não vão para um valor, vem no lugar dela a dispersão das três, entre parênteses (ver 26.7).
+as três malhas não vão para um valor, vem no lugar dela a dispersão das três, entre parênteses (ver 26.7). Em quatro dos ensaios (o de Solnordal, os de Vieira a 11 e a 15 m/s e o de Kesana a 19 m/s) o resíduo da
+pressão parou entre 0.003 e 0.007, acima do limite de 25.4, com a queda de pressão e a tensão no alvo paradas a menos de 0.11 %.
 
-- **4 dos 8 ensaios saem dentro do fator 2, e o CFD vai de 0.27 a 4.13 vezes o medido; as fórmulas da norma, nos mesmos ensaios, vão de 50 vezes menos que o medido a 2.92 vezes ele, com 5 dentro.** O critério é o fator 2, o que a norma admite como possível de alcançar num CFD de erosão (C.10).
-- **Os que passam dele para cima são o E-2 e o de Solnordal, e a causa mais provável é o ricochete.** O pico vem quase todo de grãos que já tinham batido na
-  curva (82 % num, 69 % no outro): com o ricochete igual em todo choque, a parede de fora os junta numa faixa estreita. Uma conta de retas, sem
-  fluido e com as mesmas entradas, dá 5.1 vezes o medido no E-2. No outro ensaio, os autores acharam o mesmo com o CFD deles: 4.0 vezes o medido com a parede
-  lisa, e 1.07 com uma rugosidade escolhida contra o próprio ensaio [27].
-- **Num tubo comprido e deitado, o mesmo ricochete erra para baixo.** Nos ensaios de Kesana, a conta tem mais de $150\,D$ de tubo antes do cotovelo, e mais de 99 % da
-  areia chega pelo fundo dele, a cerca de um terço da velocidade do ar: o CFD dá 0.30 e 0.27 vez o medido, e o programa avisa (ver 26.11). A equação da
-  erosão também pesa: com ela no CFD de Vieira e outros, os ensaios a 29 e 34 m/s dão 0.62 e 0.37 vez [30].
+A Tabela 11 repete a conta com cada modelo de ricochete da Eq. (26.7), na malha mais fina e com 20 000 partículas; as colunas com «3.7°» têm a aspereza de um aço sem acabamento.
+
+Tabela 11 — O CFD dividido pelo medido, com cada modelo de ricochete
+
+| ensaio | Grant e Tabakoff | Forder | constantes | Forder, 3.7° | constantes, 3.7° |
+|---|---:|---:|---:|---:|---:|
+| E-1 | 0.92 | 1.01 | 1.38 | 1.43 | 1.60 |
+| E-2 | **2.08** | **2.67** | **4.10** | **2.84** | **3.32** |
+| E-4, caso 5 | 1.32 | 1.62 | 1.89 | **2.14** | **2.17** |
+| E-4, caso 8 | **0.48** | 0.64 | 0.82 | 0.86 | 0.91 |
+| Solnordal [27], 80 m/s, 184 µm | 1.89 | **2.34** | **3.37** | **2.12** | **2.74** |
+| Vieira [30], 11 m/s, 150 µm | **0.40** | **0.496** | 0.69 | 0.72 | 0.79 |
+| Vieira [30], 15 m/s, 150 µm | **0.44** | 0.58 | 0.81 | 0.80 | 0.90 |
+| Vieira [30], 23 m/s, 150 µm | 0.62 | 0.80 | 1.11 | 0.92 | 1.11 |
+| Vieira [30], 27 m/s, 150 µm | 0.51 | 0.64 | 0.92 | 0.81 | 0.90 |
+| Vieira [30], 27 m/s, 300 µm | **0.27** | **0.34** | **0.496** | **0.25** | **0.32** |
+| Kesana [30], 19 m/s, 150 µm | **0.20** | **0.25** | **0.015** | **0.46** | 0.57 |
+| Kesana [30], 29 m/s, 150 µm | 0.65 | 0.71 | **0.16** | 0.88 | 1.13 |
+| Kesana [30], 33 m/s, 150 µm | 0.55 | 0.60 | **0.20** | 0.71 | 0.90 |
+| Kesana [30], 34 m/s, 150 µm | **0.42** | **0.45** | **0.16** | 0.56 | 0.63 |
+| média geométrica | 0.61 | 0.74 | 0.59 | 0.91 | 1.06 |
+| dentro do fator 2 | 7/14 | 8/14 | 7/14 | 9/14 | 10/14 |
+
+- **7 dos 14 ensaios saem dentro do fator 2, e o CFD vai de 0.20 a 2.08 vezes o medido, com média geométrica de 0.61; as fórmulas da norma, nos mesmos ensaios, vão de 0.019 a
+  2.92 vezes, com média de 0.51 e 8 dentro.** O critério é o fator 2, o que a norma admite como possível de alcançar num CFD de erosão (C.10). O que separa as duas é o espalhamento: em volta da
+  média geométrica de cada uma, o CFD erra por um fator de 1.9, e as fórmulas, de 4.8.
+- **Em 11 dos 14 o CFD dá menos que o medido, e a causa mais provável é a equação da erosão.** Vieira e outros fizeram estas contas com outro programa e, entre outras, com a equação da norma e o
+  ricochete de Grant e Tabakoff [30]. Nos nove ensaios deles que estão na tabela, o CFD deles dá de 0.28 a 0.62 vezes o medido, e este, de 0.20 a 0.65: a razão entre as duas contas vai de 0.72 a 1.28,
+  com média geométrica de 1.06. O escoamento, as trajetórias e o ricochete das duas concordam. O que falta às duas é um K e um n para a areia e o aço deles: com uma equação tirada de ensaios diretos
+  com esse par, o mesmo CFD deles passa do medido, em média, em 50 %. Quem tem um ensaio da sua areia com o seu material pode pô-lo na análise de base (ver 14).
+- **A areia mais afiada gasta mais, e a equação não o sabe.** A 27 m/s, a areia de 300 µm de Vieira e outros gastou 1.9 vezes o que a de 150 µm, e eles põem a diferença na forma dos grãos, mais afiados
+  [30]. Na conta, as duas gastam quase o mesmo, 0.375 e 0.365 mm/ton: a Eq. 3.1 não tem a forma nem o tamanho do grão. O próprio ensaio também se espalha: três repetições com 300 µm a 15 m/s foram de 0.276 a
+  0.394 mm/ton.
+- **Num tubo comprido e deitado, a areia chega pelo fundo.** Nos ensaios de Kesana a conta tem mais de $110\,D$ de tubo antes do cotovelo, e mais de 99 % da areia chega pelo fundo dele, a 0.47 vez a velocidade do ar no
+  ensaio mais lento e a 0.60 a 0.64 vez nos outros. O CFD dá 0.20 vez o medido no mais lento e de 0.42 a 0.65 nos outros, e o programa avisa (ver 26.11).
+- **Os três que passam do medido** são o E-2, o de Solnordal e o caso 5 da Tabela E-4, com 43 %, 47 % e 61 % do pico vindo de grãos que já tinham batido na curva. No E-2 a areia pesa no fluido, 0.21 kg por kg
+  de ar: os choques entre os grãos, que a conta não tem, baixam o pico (ver 26.11).
 - **A velocidade de partida conta num tubo curto.** No ensaio de Solnordal a areia vem de um tubo de 0.2 m, em que o ar anda a 21 m/s, e tem $25.8\,D$ para
-  acelerar antes do cotovelo, pouco para um grão de 184 µm. O programa solta os grãos com a velocidade do fluido, e eles batem a 77 m/s; numa conta à
-  parte, com eles soltos a 21 m/s, batem a 66 m/s, e o pico cai de 3.46 para 2.36 vezes o medido.
-- **Com gás leve e devagar, o CFD não tem o desconto do tamanho do grão** da fórmula das curvas (ver 12.4): no ensaio de 15 m/s com 150 µm, a fórmula dá
-  50 vezes menos que o medido, e o CFD, 0.74 vez ele.
-- **Um acerto aqui não prova cada parte da conta.** Vieira e outros puseram a equação de erosão da norma no CFD deles, e ela deu em média 36 % do medido com
-  a areia e o aço deles [30]. O ricochete liso erra para o outro lado, e um erro pode esconder o outro.
-- **A areia pesa no fluido** no E-2: 0.21 kg por kg de ar. Os choques entre os grãos, que a conta não tem, baixam o pico (ver 26.11).
+  acelerar antes do cotovelo, pouco para um grão de 184 µm. O programa solta os grãos com a velocidade do fluido, e eles batem a 69 m/s; numa conta à
+  parte, com eles soltos a 21 m/s, batem a 62 m/s, e o pico cai de 1.89 para 1.32 vezes o medido.
+- **Com gás leve e devagar, o CFD não tem o desconto do tamanho do grão** da fórmula das curvas (ver 12.4): nos ensaios de 11 e 15 m/s com 150 µm, a fórmula dá
+  cerca de 50 vezes menos que o medido, e o CFD, 0.40 e 0.44 vez ele.
+- **Entre os três modelos de ricochete, o de Forder ficou um pouco mais perto destes ensaios.** Com as restituições constantes, o CFD vai de 0.015 a 4.10 vezes o medido, com 7 dentro do
+  fator 2: elas carregam demais a parede onde a curva junta a areia, e não a levantam do fundo de um tubo deitado. Com o ricochete de Forder, vai de 0.25 a 2.67, com 8 dentro e média
+  geométrica de 0.74, contra 7 e 0.61 com o de Grant e Tabakoff, e dá mais erosão que este em todos os 14. O programa começa com o de Grant e Tabakoff porque é o que traz o acaso medido de cada
+  choque, uma escolha feita antes desta comparação; trocá-lo por causa dela seria ajustar a conta aos ensaios. Quem quer o lado da segurança corre os dois e fica com o maior.
+- **Com a aspereza de um aço sem acabamento, os outros dois modelos ficam mais perto um do outro e dos ensaios.** Com 3.7° [28], o CFD com as restituições constantes vai de 0.32 a 3.32 vezes o medido, com 10 dentro
+  do fator 2 e média geométrica de 1.06; com o ricochete de Forder, de 0.25 a 2.84, com 9 dentro e 0.91. A maior diferença entre os dois cai de 17 vezes, com a parede lisa, para 1.3. Ela pesa mais num tubo comprido
+  e deitado: cada choque sai para um lado, e a areia não fica no fundo. Nos ensaios de Kesana, a parte dela que chega ao cotovelo por ali cai de mais de 99 % para 7 a 18 %, e as constantes passam de 0.015 a 0.20
+  vezes o medido para 0.57 a 1.13. A tabela não tem o modelo de Grant e Tabakoff com ela, porque os desvios que eles mediram já trazem a da chapa deles: somar outra contava-a duas vezes. Num tubo de aço sem acabamento,
+  corra também com um dos outros dois e esta aspereza, e fique com o maior.
+- **Um acerto aqui não prova cada parte da conta.** Um ricochete que carregue demais a parede e uma equação que tire de menos escondem-se um ao outro.
 
-Nenhuma entrada mudou por causa destes ensaios. Um ricochete que muda com o ângulo e varia de um choque para o outro, com valores medidos fora de um ensaio
-de erosão, é o passo que falta.
+Nenhuma entrada mudou por causa destes ensaios.
 
 ### 26.11 O que a conta não inclui
 
 - A parede não muda de forma enquanto se gasta. Uma perda grande muda o escoamento e os choques, e a taxa deixa de valer.
 - Os grãos não se quebram nem ficam mais redondos no caminho.
-- O raio do grão conta no fluido que ele encontra (ver 26.3), e não no lugar do choque: um grão grande bate um pouco antes de onde a conta o faz
-  bater.
-- O ricochete é o mesmo em qualquer ângulo e velocidade, e não tem acaso. Os ensaios com areia sobre metal mostram uma restituição que diminui com
-  o ângulo e varia de um choque para o outro [26], e a rugosidade da parede inclina a face que cada grão encontra [28]. Num cotovelo com ar, a parede lisa
-  erra muito a perda máxima e junta a areia num V que o ensaio não mostra; com a parede rugosa, a conta chega perto [27]. O que isso pesa aqui está em 26.10.
-- **A areia que o peso leva ao fundo de um tubo deitado fica lá.** Na parede lisa cada salto é mais baixo que o anterior, e o grão segue encostado, com a
-  velocidade do fluido dali. Uma parede áspera devolve grãos ao meio do tubo, e quanto mais áspera, mais eles se espalham pela seção [31]. O
-  componente seguinte gasta-se então menos na conta que num ensaio (ver 26.10). O programa conta os grãos que batem no quarto de baixo da seção, nos
-  $5\,D$ antes do alvo, menos os que batem no de cima, e avisa quando eles passam de metade dos lançados (`core/cfd/areia_no_fundo.py`).
+- **O ricochete é o que mais falta saber.** Os dois modelos medidos vêm de poucos pares de areia e metal, com a parede nova e seca [32, 33]; a sua areia e a sua parede podem dar outros. O que
+  ele pesa está em 26.9 e 26.10, e o programa avisa quando mais de metade do pico vem de grãos que já tinham batido no alvo.
+- **Num líquido, o filme entre o grão e a parede amortece o choque**, e a conta não o inclui. Com $St = \rho_p\,U\,d/(9\mu_m)$, uma esfera não volta da parede com $St$ abaixo de uns 10, e só acima de uns quinhentos volta
+  perto do que voltaria no ar [37]. Um grão de 250 µm a 5 m/s em água tem $St$ perto de 370.
+- **A areia que escorrega encostada na parede não gasta nada nesta conta.** A Eq. 3.1 da norma é a de choques: um ângulo zero não tira nada. A abrasão de quem raspa fica de fora, e onde quase toda a areia corre pelo
+  fundo de um tubo deitado a conta dá menos que um ensaio (ver 26.10). O programa conta os grãos que entram no alvo pelo quarto de baixo da seção, menos os que entram pelo de cima, e avisa quando eles passam de metade
+  dos lançados (`core/cfd/areia_no_fundo.py`). Quanto o ricochete os levanta do fundo muda com o modelo e com a aspereza [31].
+- **A turbulência tem a mesma força nas três direções**, a da energia $k$ do modelo do escoamento. Junto de uma parede a de verdade é mais fraca na direção dela, e a areia fina bate um pouco menos do que na conta [42]. A
+  parte que muda no tempo das forças de pressão e da massa virtual, que num líquido pesa mais do que num gás, também fica de fora.
 - Os grãos não batem uns nos outros nem mudam o escoamento. Num cotovelo, isso não muda o pico com 0.013 kg de areia por kg de fluido, e o pico cai cerca de 23 %
   com 0.25 [29]. O programa avisa quando a areia passa de 0.1 kg por kg de fluido.
 - Um fluido só: com gás e líquido separados no tubo, a areia vai por outro caminho. Também ficam de fora a sustentação que o fluido faz num grão que passa rente à
@@ -2323,11 +2421,23 @@ Tabela A.3 — Os métodos que não vêm da norma: a função e a régua
 | sequência de Halton | `core.cfd.injecao_areia.sequencia` | `tests/unit/test_cfd_areia.py::test_a_sequencia` |
 | diâmetros da distribuição normal | `core.cfd.injecao_areia.diametros` | `tests/unit/test_cfd_areia.py::test_os_diametros_da_normal` |
 | gravidade em cada posição | `core.cfd.gravidade.vetor` | `tests/unit/test_cfd_areia.py::test_a_gravidade_em_cada_posicao` |
-| nuvem de partículas do solver | `core.cfd.escrita_areia.nuvem` | `tests/unit/test_cfd_areia.py::test_a_nuvem` |
-| fluido que o centro do grão encontra | `core.cfd.fluido_do_grao.ver` | `tests/unit/test_cfd_fluido_do_grao.py::test_o_centro_do_grao_ve_a_lei_logaritmica_na_altura_dele` |
-| rebote na parede | `core.cfd.escrita_areia.nuvem` | `tests/unit/test_areia_de_verdade.py::test_o_rebote` |
+| arrasto de uma esfera | `core.cfd.trajetoria.arrasto` | `tests/unit/test_cfd_trajetoria.py::test_o_arrasto_de_uma_esfera` |
+| equação do movimento do grão | `core.cfd.trajetoria.Caminhada` | `tests/unit/test_cfd_trajetoria.py::test_a_equacao_do_movimento_com_o_passo_a_segunda_ordem` |
+| passo da equação de Langevin | `core.cfd.flutuacao.passo` | `tests/unit/test_cfd_flutuacao.py::test_o_passo_tem_a_media_e_as_covariancias_da_solucao_exata` |
+| dispersão pela turbulência | `core.cfd.trajetoria.Caminhada` | `tests/unit/test_cfd_trajetoria.py::test_quem_segue_o_fluido_fica_espalhado_por_igual` |
+| números sorteados (Philox) | `core.cfd.sorteio.philox` | `tests/unit/test_cfd_sorteio.py::test_os_valores_publicados` |
+| células cortadas em tetraedros | `core.cfd.tetraedros.da_malha` | `tests/unit/test_cfd_tetraedros.py::test_do_outro_lado_de_cada_face_esta_o_que_tem_os_mesmos_pontos` |
+| altura em cima da parede lisa | `core.cfd.meio_do_grao.montar` | `tests/unit/test_cfd_meio_do_grao.py::test_a_distancia_ate_a_parede_e_a_da_superficie_exata` |
+| lei de parede abaixo da primeira célula | `core.cfd.meio_do_grao.lei` | `tests/unit/test_cfd_meio_do_grao.py::test_abaixo_do_centro_da_primeira_celula_vale_a_lei_logaritmica` |
+| ricochete de Grant e Tabakoff | `core.cfd.ricochete.medias` | `tests/unit/test_cfd_ricochete.py::test_os_polinomios_de_grant_e_tabakoff` |
+| ricochete de Forder | `core.cfd.ricochete.medias` | `tests/unit/test_cfd_ricochete.py::test_os_polinomios_de_forder` |
+| sorteio do ricochete | `core.cfd.ricochete.restituicoes` | `tests/unit/test_cfd_ricochete.py::test_o_que_se_sorteia_tem_a_media_e_o_desvio_do_ensaio` |
+| aspereza da parede | `core.cfd.ricochete.voltar` | `tests/unit/test_cfd_ricochete.py::test_as_facetas_em_que_o_grao_bate` |
+| lugar e ângulo de cada choque | `core.cfd.trajetoria.Caminhada` | `tests/unit/test_cfd_trajetoria.py::test_sem_fluido_o_grao_vai_em_linha_reta_de_um_choque_ao_outro` |
+| grão que escorrega pela parede | `core.cfd.trajetoria.Caminhada` | `tests/unit/test_cfd_trajetoria.py::test_o_desgaste_de_quem_escorrega_numa_curva_nao_depende_do_passo` |
+| rebote num escoamento do solver | `execucao.simular_areia.erodir` | `tests/unit/test_areia_de_verdade.py::test_o_rebote` |
 | lugar do primeiro choque | `execucao.simular_areia.erodir` | `tests/unit/test_areia_de_verdade.py::test_o_primeiro_choque_e_onde_a_reta_encontra_a_curva` |
-| os mesmos choques em paralelo | `core.cfd.impactos.ler_do_solver` | `tests/unit/test_areia_de_verdade.py::test_em_paralelo_sao_os_mesmos_choques` |
+| os mesmos choques em vários processos | `execucao.levar_graos.levar` | `tests/unit/test_execucao_levar_graos.py::test_os_choques_nao_dependem_de_quantos_processos_sao` |
 | volume que um choque tira | `core.cfd.erosao_impacto.calcular` | `tests/unit/test_cfd_choques.py::test_um_choque_a_mao` |
 | resposta do material no CFD | `core.cfd.erosao_impacto.resposta` | `tests/unit/test_cfd_choques.py::test_a_resposta_e_a_da_analise_de_baixo` |
 | área da parede dentro do disco | `core.cfd.disco_erosao.areas` | `tests/unit/test_cfd_mapa_erosao.py::test_a_area_num_tubo` |
@@ -2339,7 +2449,7 @@ Tabela A.3 — Os métodos que não vêm da norma: a função e a régua
 | malhas mais grossas do estudo | `core.cfd.estudo_malha.entradas` | `tests/unit/test_cfd_estudo_malha.py::test_as_malhas_mais_grossas` |
 | ordem e incerteza da malha (Roache) | `core.cfd.estudo_malha.roache` | `tests/unit/test_cfd_estudo_malha.py::test_o_exemplo_publicado` |
 | estudo de malha automático | `execucao.estudar_malha.estudar` | `tests/unit/test_execucao_areia.py::test_as_tres_malhas` |
-| impressão digital dos choques | `core.cfd.escrita_areia.impressao` | `tests/unit/test_cfd_areia.py::test_a_impressao_diz_o_que_muda_os_choques` |
+| impressão digital dos choques | `core.cfd.lancamento.impressao` | `tests/unit/test_cfd_areia.py::test_a_impressao_diz_o_que_muda_os_choques` |
 | trajetórias enxugadas (Douglas-Peucker) | `core.cfd.trajetorias.enxugar` | `tests/unit/test_cfd_estudo_malha.py::test_enxugar_uma_linha` |
 | erosão ao longo do tubo | `core.cfd.resultado_areia.ao_longo` | `tests/unit/test_cfd_desenho_erosao.py::test_a_erosao_ao_longo_do_tubo` |
 
@@ -2431,3 +2541,39 @@ sand particles in air flow. *Powder Technology*, 288, 339–353.
 
 [31] Laín, S.; Sommerfeld, M.; Quintero, B. (2009). Numerical simulation of secondary flow in pneumatic conveying of solid particles in a
 horizontal circular pipe. *Brazilian Journal of Chemical Engineering*, 26(3), 583–594.
+
+[32] Tabakoff, W.; Hamed, A. (1977). *Aerodynamic effects on erosion in turbomachinery*. Relatório ARO 13653.1-E (AD-A046 639), University of Cincinnati.
+
+[33] Forder, A.; Thew, M.; Harrison, D. (1998). A numerical investigation of solid particle erosion experienced within oilfield control
+valves. *Wear*, 216(2), 184–193.
+
+[34] Salmon, J. K.; Moraes, M. A.; Dror, R. O.; Shaw, D. E. (2011). Parallel random numbers: as easy as 1, 2, 3. Em: *Proceedings of 2011
+International Conference for High Performance Computing, Networking, Storage and Analysis (SC '11)*, artigo 16. ACM.
+
+[35] Macpherson, G. B.; Nordin, N.; Weller, H. G. (2009). Particle tracking in unstructured, arbitrary polyhedral meshes for use in CFD and
+molecular dynamics. *Communications in Numerical Methods in Engineering*, 25(3), 263–273.
+
+[36] Pirozzoli, S. (2023). Prandtl number effects on passive scalars in turbulent pipe flow. *Journal of Fluid Mechanics*, 965, A7.
+
+[37] Joseph, G. G.; Zenit, R.; Hunt, M. L.; Rosenwinkel, A. M. (2001). Particle–wall collisions in a viscous fluid. *Journal of Fluid
+Mechanics*, 433, 329–346.
+
+[38] Bocksell, T. L.; Loth, E. (2006). Stochastic modeling of particle diffusion in a turbulent boundary layer. *International Journal of
+Multiphase Flow*, 32(10–11), 1234–1253.
+
+[39] Dehbi, A. (2008). Turbulent particle dispersion in arbitrary wall-bounded geometries: a coupled CFD-Langevin-equation based approach.
+*International Journal of Multiphase Flow*, 34(9), 819–828.
+
+[40] Minier, J.-P.; Peirano, E. (2001). The pdf approach to turbulent polydispersed two-phase flows. *Physics Reports*, 352(1–3), 1–214.
+
+[41] Thomson, D. J. (1987). Criteria for the selection of stochastic models of particle trajectories in turbulent flows. *Journal of Fluid
+Mechanics*, 180, 529–556.
+
+[42] Mofakham, A. A.; Ahmadi, G. (2020). On random walk models for simulation of particle-laden turbulent flows. *International Journal of
+Multiphase Flow*, 122, 103157.
+
+[43] Gillespie, D. T. (1996). Exact numerical simulation of the Ornstein-Uhlenbeck process and its integral. *Physical Review E*, 54(2),
+2084–2091.
+
+[44] Wilson, J. D.; Flesch, T. K. (1993). Flow boundaries in random-flight dispersion models: enforcing the well-mixed condition. *Journal of
+Applied Meteorology*, 32(11), 1695–1707.

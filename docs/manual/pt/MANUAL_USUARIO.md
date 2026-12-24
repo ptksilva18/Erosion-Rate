@@ -1,6 +1,6 @@
 # Erosion Rate — Manual do usuário
 
-Edição 9 — 2026-12-23
+Edição 10 — 2026-12-24
 
 ## Sumário
 
@@ -39,18 +39,13 @@ Este documento é o manual do usuário do Erosion Rate, o programa que calcula a
 em componentes de tubulação. Ele é mantido no mesmo repositório do código, e cada mudança da tela atualiza a seção
 dela no mesmo commit de documentação.
 
-Esta 9.ª edição cancela e substitui a 8.ª edição (2026-12-23). A organização é a mesma, no estilo das Diretivas
+Esta 10.ª edição cancela e substitui a 9.ª edição (2026-12-23). A organização é a mesma, no estilo das Diretivas
 ISO/IEC, Parte 2 (D-2026-12-20-1). As mudanças em relação à edição anterior são:
 
-- a areia no escoamento e a erosão por impacto, a quarta etapa da conta de erosão em detalhe: as entradas dela, o andamento na tela, parar e
-  continuar, o mapa, as trajetórias, os gráficos, os pontos de maior erosão, o estudo de malha e o relatório (Seção 25), com os avisos e erros
-  dela (Anexo A);
-- a simulação de uma geometria cortada muito comprida (o caso achado tinha 84 diâmetros), que levava minutos para partir e partia de um
-  escoamento errado (Seção 24);
-- as células da malha junto das duas bocas de uma redução, mais curtas ao longo do tubo (Seção 23): uma malha com redução gerada antes se gera
-  de novo;
-- o aviso da análise de erosão numa curva com gás leve e devagar, em que a fórmula da referência dá dezenas de vezes menos que ensaios
-  publicados (Anexo A).
+- o modelo do ricochete e a aspereza da parede, duas entradas novas da areia no CFD, com as trajetórias calculadas pelo próprio programa (Seção 25): uma
+  erosão calculada antes aparece como de outras entradas, e pede outro cálculo;
+- os números do exemplo na Seção 25, com a conta nova;
+- os avisos da areia que chega pelo fundo do tubo e do pico feito por ricochetes, e dois erros da conta das partículas (Anexo A).
 
 O Erosion Rate é um projeto independente; não é afiliado à DNV nem à API, nem endossado por elas.
 
@@ -87,7 +82,7 @@ O manual não descreve as equações nem os métodos de cálculo, que estão no 
 
 O documento a seguir é citado no texto de forma que parte ou todo o seu conteúdo constitui requisito deste manual.
 
-- Erosion Rate — Manual técnico, 9.ª edição, 2026-12-23 ([`MANUAL_TECNICO.md`](MANUAL_TECNICO.md)).
+- Erosion Rate — Manual técnico, 10.ª edição, 2026-12-24 ([`MANUAL_TECNICO.md`](MANUAL_TECNICO.md)).
 
 ## 3 Termos e definições
 
@@ -126,7 +121,8 @@ e corta a geometria em volta de um deles, o alvo (Seção 22).
 
 **3.13 choque**: uma batida de uma partícula na parede, com o lugar, a velocidade e o ângulo dela (Seção 25).
 
-**3.14 restituição**: a parte da velocidade com que uma partícula volta de um choque, contra a parede e ao longo dela (Seção 25).
+**3.14 ricochete**: a volta de uma partícula depois de um choque. As **restituições** são as partes da velocidade com que ela volta, contra a parede e
+ao longo dela (Seção 25).
 
 **3.15 pico**: a maior erosão calculada na parede, na média do disco (Seção 25).
 
@@ -1175,10 +1171,15 @@ O grão (d50 e densidade), a carga de areia e o material da parede são os da an
 - **Passo máximo, em partes de uma célula**: quanto uma partícula anda de cada vez.
 - **Dispersão pela turbulência**: os redemoinhos do escoamento desviam os grãos. Sem a marca, eles seguem só a velocidade média.
 - **Posição do componente** (só com a análise de um componente sozinho como base, que não a tem): para que lado fica o chão. Uma rota e um riser já o dizem.
-- **Restituição perpendicular à parede** e **Restituição ao longo da parede**: a parte da velocidade com que o grão volta de um choque. Os valores
-  iniciais são os da referência de cálculo. Onde a areia bate mais de uma vez, como numa curva, a erosão depende muito deles. Se tiver os
-  valores medidos para a sua areia e a sua parede, use-os. Não os ajuste para a conta dar o valor de um ensaio de erosão: um ajuste assim só
-  vale para aquele ensaio.
+- **Modelo do ricochete**: com que parte da velocidade o grão volta de um choque. **Medido, com sorteio (Grant e Tabakoff)**, o de uma análise nova, muda com
+  o ângulo do choque e varia de um choque para o outro, como nos ensaios com areia em metal. **Medido, sem sorteio (Forder)** também muda com o ângulo. Com
+  **Restituições constantes** aparecem dois campos, um para a direção perpendicular à parede e outro para ao longo dela: eles começam com os valores da
+  referência de cálculo e valem em todo choque. Uma análise gravada antes de haver os modelos fica com as constantes, que eram as dela.
+- **Aspereza da parede, desvio da inclinação dela**: inclina a parede ao acaso em cada choque. Zero é uma parede lisa. Em aço sem acabamento já se
+  mediram 3.7°, e em aço polido, 2.6°. Num tubo comprido e deitado ela conta muito: com a parede lisa a areia fica no fundo, e com a áspera os
+  choques levantam-na. O [manual técnico, Seção 26.10](MANUAL_TECNICO.md#2610-validação) traz quanto isso muda.
+- Onde a areia bate mais de uma vez, como numa curva, a erosão depende muito do ricochete. Se tiver restituições medidas para a sua areia e a sua parede,
+  use-as. Não as ajuste para a conta dar o valor de um ensaio de erosão: um ajuste assim só vale para aquele ensaio.
 - **Diâmetro do disco da média**: a erosão num ponto é a média num disco em volta dele, com 10 % do diâmetro do tubo ou mais. Num lugar menor,
   ela dependeria de poucos choques.
 - **Estudo de malha**: quanto cada malha mais grossa difere da anterior, nos tamanhos e na primeira célula.
@@ -1190,7 +1191,7 @@ O grão (d50 e densidade), a carga de areia e o material da parede são os da an
 - **Parar** guarda as rodadas que já acabaram, e **Continuar** lança mais partículas a partir delas. **Recomeçar do zero** pergunta antes e
   apaga o que há.
 - Mudar o disco da média ou o material da base não pede outra simulação: os choques estão guardados, e calcular de novo leva segundos.
-  Mudar a areia, as restituições, a malha ou o escoamento pede.
+  Mudar a areia, o ricochete, a malha ou o escoamento pede.
 - **Erosão desta análise** diz em que pé ela está: não calculada; o pico assentou; acabaram as rodadas ou foi parada sem ele assentar;
   calculada com outras entradas (calcule de novo).
 - **Pontos de maior erosão**: até cinco, do maior para o menor, a pelo menos meio diâmetro um do outro. De cada um, a tabela dá a perda por
@@ -1222,18 +1223,21 @@ O grão (d50 e densidade), a carga de areia e o material da parede são os da an
 ![Figura 63 — O pico do exemplo nas três malhas](../figuras/pt/grafico_cfd_erosao_malha.svg)
 
 **O que conferir antes de usar um resultado.** O programa confere e avisa: se o escoamento convergiu, se o pico assentou, se o estudo de
-malha foi feito e o que ele deu, se as restituições são as da referência, se mais de metade do pico vem de grãos que já tinham batido no alvo, se a
-areia chega ao alvo pelo fundo do tubo, onde anda devagar e a conta pode dar várias vezes menos que um ensaio, se ela pesa mais de 10 % do fluido, e se o pico caiu fora do alvo, onde a malha é mais grossa. Duas coisas são suas:
+malha foi feito e o que ele deu, se as restituições constantes são as da referência, se mais de metade do pico vem de grãos que já tinham batido no alvo, se a
+areia chega ao alvo pelo fundo do tubo, onde a conta pode dar várias vezes menos que um ensaio (a que escorrega pela parede sem saltar não gasta nada nela), se ela pesa mais de 10 % do fluido, e se o pico caiu fora do alvo, onde a malha é mais grossa. Duas coisas são suas:
 
 - **Compare com um ensaio parecido, se houver.** Mesmo com os dois estudos feitos, os modelos da turbulência, do ricochete e da erosão têm
-  erros que nenhum estudo mostra. Contra 8 ensaios medidos em curvas (manual técnico, 26.10), esta conta deu de 0.27 a 4.13 vezes o medido, sem ajustar nada: 4 dentro de um fator 2.
+  erros que nenhum estudo mostra. Contra 14 ensaios medidos em curvas (manual técnico, 26.10), esta conta
+  deu de 0.20 a 2.08 vezes o medido, sem ajustar nada: 7 dentro de um fator 2, e 11 com o CFD abaixo do medido.
 - **Olhe o CFD ao lado do modelo empírico**, e não no lugar dele. Os dois erram: nas 17 comparações com ensaios da referência de cálculo (manual
   técnico, Seção 20), as fórmulas da análise de base dão de 0.42 a 2.12 vezes o medido. Onde o CFD dá menos, isso sozinho não é razão para baixar uma margem.
 
-**No exemplo**, o pico assenta em três rodadas, com 600000 partículas: 0.0179 mm/ton, com 5.0 % de erro estatístico, ou 0.00179 mm/ano com
-a areia da base. Ele fica no cone, 2 mm antes da boca de 0.05 m, onde 710 choques caíram no disco, a 4.7° e 45 m/s em média, e a aba não dá
-aviso nenhum. As três malhas dão 0.0179, 0.0191 e 0.0218 mm/ton, da mais fina à mais grossa: a incerteza da malha é de 3.3 %, e a diferença entre as
-duas mais finas cabe no erro estatístico. O modelo empírico da base dá 0.309 mm/ton, 17 vezes mais. Ele supõe que três quartos da areia, os que
+**No exemplo**, o pico assenta em duas rodadas, com 400000 partículas: 0.0311 mm/ton, com 4.6 % de erro estatístico, ou 0.00311 mm/ano com
+a areia da base. Ele fica no cone, a meio milímetro da boca de 0.05 m, onde 826 choques caíram no disco, a 4.0° e 49 m/s em média. A aba dá dois
+avisos. O primeiro: 55 % do pico vêm de partículas que já tinham batido no alvo, e nele o ricochete pesa tanto quanto o material. O segundo: as três malhas
+dão 0.0311, 0.0355 e 0.0366 mm/ton, da mais fina à mais grossa, e não vão para um valor só. A boca deste cone é uma quina viva, e junto de uma quina assim o
+pico ainda muda com a malha, até mais que os 18 % entre as três (manual técnico, 26.3); uma peça de verdade tem ali um raio, que a análise não dá.
+O modelo empírico da base dá 0.309 mm/ton, 10 vezes mais. Ele supõe que três quartos da areia, os que
 seguindo em linha reta encontram o cone, batem nele a 30° e a 60 m/s; neste fluido, de 333 kg/m³, os grãos viram com o escoamento e chegam à parede rentes
 e mais devagar, ou nem chegam. Os ensaios com que o programa foi comparado são de curvas e de uma sonda, e nenhum diz qual dos dois números está mais
 perto numa redução: sem um ensaio, fique com o maior.
@@ -1260,7 +1264,7 @@ Tabela A.1 — Os avisos e os erros da tela, pela chave
 | `aviso.cfd.areia_dentro` | {n} partículas ({parte} %) ainda não tinham saído do tubo no fim da conta. Os choques que elas dariam não estão na erosão. |
 | `aviso.cfd.areia_escoamento` | O escoamento em que as partículas andaram não convergiu: a erosão vale tanto quanto ele. Continue a simulação do escoamento e calcule a erosão de novo. |
 | `aviso.cfd.areia_nao_assentou` | O pico da erosão não assentou: com {n} partículas, o erro estatístico dele é {erro} %, e o limite é {maximo} %; ou metade das partículas ainda dá outro pico. Continue a conta. |
-| `aviso.cfd.areia_no_fundo` | {parte} % das partículas chegam ao alvo pelo fundo do tubo, a {v} m/s, com o fluido a {u} m/s. O ricochete da conta, igual em todo choque, não as levanta de novo, como faz a aspereza de uma parede de verdade: a erosão pode sair várias vezes menor que a de um ensaio. Compare-a com a do modelo empírico. |
+| `aviso.cfd.areia_no_fundo` | {parte} % das partículas chegam ao alvo pelo fundo do tubo, a {v} m/s, com o fluido a {u} m/s. O que elas gastam ali depende de quanto o ricochete as levanta da parede, e a areia que só raspa não conta na erosão: a conta pode dar várias vezes menos que um ensaio. Compare-a com a do modelo empírico, com outro modelo de ricochete e com a aspereza da sua parede. |
 | `aviso.cfd.atrito` | O fator de atrito calculado no trecho de entrada ({calculado}) está a {desvio} % do de um tubo longo ({tubo}), mais que os {maximo} % aceitos: a malha junto à parede não serve, ou a conta ainda não convergiu. |
 | `aviso.cfd.densidade` | A diferença de pressão calculada mudaria a densidade do fluido em {valor} %, mais que os {maximo} % aceitos: a simulação a trata como constante. |
 | `aviso.cfd.estudo_malha_nao_inteiro` | No estudo de malha, o escoamento não convergiu ou o pico não assentou na(s) malha(s) {malhas}, contadas da mais fina: a comparação vale menos. |
@@ -1296,7 +1300,7 @@ Tabela A.1 — Os avisos e os erros da tela, pela chave
 | `aviso.cfd.refluxo` | O fluido volta pela saída: {parte} % da vazão. A saída está perto demais do que perturba o escoamento. Aumente o comprimento a jusante ou deixe o programa alongá-lo, na página Escoamento. |
 | `aviso.cfd.restituicao` | As restituições são {normal} perpendicular à parede e {paralela} ao longo dela. A referência de cálculo recomenda de {de} a {ate} e {referencia}. |
 | `aviso.cfd.reto_entrada` | O riser é curvo: {valor} m de tubo reto, tangente a ele, foram acrescentados na entrada, para a reciclagem. |
-| `aviso.cfd.ricochetes` | {parte} % da erosão do pico vêm de partículas que já tinham batido no alvo. As restituições pesam aí tanto quanto o material, e o ricochete da conta, igual em todo choque, pode juntar a areia num lugar e dar várias vezes o que um ensaio mede. Confira quanto o pico muda com elas. |
+| `aviso.cfd.ricochetes` | {parte} % da erosão do pico vêm de partículas que já tinham batido no alvo. O ricochete pesa aí tanto quanto o material: de um modelo para outro o pico pode mudar duas vezes ou mais. Confira quanto ele muda com outro modelo de ricochete. |
 | `aviso.cfd.sem_estudo_malha` | Falta o estudo de malha. Sem ele não se sabe quanto a erosão depende da malha, e a referência de cálculo o diz indispensável. |
 | `aviso.cfd.sem_mach` | Não se sabe se a densidade do fluido pode ser tratada como constante, porque falta a pressão. Informe-a na página Escoamento. |
 | `aviso.cfd.sem_malha` | Esta geometria não tem malha. {motivo} O corte e os comprimentos continuam valendo. |
@@ -1400,6 +1404,8 @@ Tabela A.1 — Os avisos e os erros da tela, pela chave
 | `erro.cfd.estudo_sem_erosao` | Numa das malhas do estudo as partículas não tiraram parede, e não há um pico para comparar. |
 | `erro.cfd.falta_dll` | O programa {utilitario} do solver não abriu porque falta uma DLL, quase sempre a do MS-MPI. Veja Ferramentas → Ambiente de CFD… |
 | `erro.cfd.grao_grande` | O grão é grande demais para este tubo: o raio dele ({raio} µm) passa da distância entre a parede e o núcleo da malha ({altura} µm). A conta das partículas supõe um grão pequeno. |
+| `erro.cfd.graos` | A conta das partículas parou com o código {codigo}. O texto inteiro está em {log}, e acaba assim: {final} |
+| `erro.cfd.graos_nao_abre` | A conta das partículas não abriu: {motivo} |
 | `erro.cfd.indices_32` | A malha tem {n} milhões de células, e o solver instalado, com índices de 32 bits, não a abre. |
 | `erro.cfd.inesperado` | O programa falhou neste trabalho: {motivo} |
 | `erro.cfd.malha_aspecto` | A malha gerada tem razão de aspecto de até {valor}, acima do limite de {maximo}. |
@@ -1423,7 +1429,6 @@ Tabela A.1 — Os avisos e os erros da tela, pela chave
 | `erro.cfd.memoria` | Faltou memória para pôr os pontos de uma malha de {n} milhões de células. |
 | `erro.cfd.nao_abre` | O programa {utilitario} do solver não abriu: {motivo} |
 | `erro.cfd.nao_cabe` | Os componentes dos nós {de} e {ate} não cabem no trecho entre eles: faltam {falta} m. |
-| `erro.cfd.particulas_perdidas` | O solver deixou de lançar {n} partícula(s): o ponto de partida delas caiu fora da malha. A conta não vale. |
 | `erro.cfd.passo` | O programa {utilitario} do solver parou com o código {codigo}. O texto inteiro está em {log}, e acaba assim: {final} |
 | `erro.cfd.pasta_alheia` | A pasta {pasta} tem arquivos que não são do programa, e ele não escreve nela. Mude a pasta dos casos ou tire esses arquivos de lá. |
 | `erro.cfd.processos_demais` | {n} processos são demais para esta malha: ela se divide em até {maximo}. |
