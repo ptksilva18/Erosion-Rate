@@ -1,6 +1,6 @@
 # Erosion Rate — Manual técnico
 
-Edição 11 — 2026-12-24
+Edição 12 — 2026-12-24
 
 ## Sumário
 
@@ -42,13 +42,13 @@ em componentes de tubulação segundo a DNV-RP-O501. Ele é mantido no mesmo rep
 commit de documentação que muda uma conta ou um método. O manual do usuário diz o que a tela mostra; este diz como
 cada número é calculado.
 
-Esta 11.ª edição cancela e substitui a 10.ª edição (2026-12-24). A organização é a mesma, no estilo das Diretivas
+Esta 12.ª edição cancela e substitui a 11.ª edição (2026-12-24). A organização é a mesma, no estilo das Diretivas
 ISO/IEC, Parte 2 (D-2026-12-20-1). As mudanças em relação à edição anterior são:
 
-- o escoamento do CFD no tempo, com o começo que não conta e quando ele acaba (ver 25.7);
-- os grãos num escoamento que muda e o erro da janela (ver 26.12);
-- o que saiu das limitações (ver 22) e o que a conta não inclui (ver 26.11);
-- as funções e as réguas novas no Anexo A, e quatro referências na Bibliografia.
+- o fluido do CFD que se comprime, com a energia, a velocidade do som e a vazão que não passa (ver 25.8);
+- a densidade que cada grão sente (ver 26.2);
+- o que saiu das limitações (ver 22);
+- as funções e as réguas novas no Anexo A, e cinco referências na Bibliografia.
 
 O Erosion Rate é um projeto independente; não é afiliado à DNV nem à API, nem endossado por elas.
 
@@ -1251,8 +1251,8 @@ com o produto exato do $C_{unit}$, e não com o arredondado (ver 20.3).
 - Não considera corrosão combinada, erosão por gotas, cavitação nem a corrosão acelerada pelo escoamento (a norma
   trata só a erosão pura, DNV-RP-O501, 4.2).
 - Não muda a geometria com a erosão: a vida usa a geometria inicial o tempo todo.
-- Não simula, no CFD, o gás e o líquido como duas fases, nem a mudança de densidade do gás: o escoamento é o da mistura, com densidade
-  constante, e o programa avisa quando ela mudaria demais (ver 25.1 e 25.6). O que a erosão por impacto deixa de fora está em 26.11.
+- Não simula, no CFD, o gás e o líquido como duas fases: o escoamento é o da mistura, com a densidade constante ou a que muda com a pressão e a temperatura
+  (ver 25.1 e 25.8). O que a erosão por impacto deixa de fora está em 26.11.
 - No CFD, um escoamento que muda no tempo só tem as oscilações grandes, com a turbulência no modelo, e um pedaço dele repete-se para a areia (ver 25.7 e
   26.12).
 - Não faz a malha de um corte com uma sonda, de que não tem as medidas, nem a das ondas da carcaça de um duto flexível (Seção 24).
@@ -1580,10 +1580,10 @@ pelo programa: nenhuma variável de outra instalação passa.
 
 ## 25 Escoamento do CFD
 
-Referência: DNV-RP-O501, Apêndice C, C.1 a C.7; D-2026-12-23-1.
+Referência: DNV-RP-O501, Apêndice C, C.1 a C.7; D-2026-12-23-1; D-2026-12-24-2 e D-2026-12-24-3 (a confirmar pelo dono).
 
-O escoamento é o de um fluido só, incompressível, na malha da Seção 24, resolvido pelo solver instalado no computador. Ele é calculado em regime
-permanente e, onde esse não assenta, também no tempo (ver 25.7). O programa escreve o caso inteiro, acompanha o solver enquanto ele anda, decide quando a conta convergiu e confere o
+O escoamento é o de um fluido só, na malha da Seção 24, resolvido pelo solver instalado no computador. A densidade dele é constante ou, a pedido, muda com a
+pressão e a temperatura (ver 25.8). Ele é calculado em regime permanente e, onde esse não assenta, também no tempo (ver 25.7). O programa escreve o caso inteiro, acompanha o solver enquanto ele anda, decide quando a conta convergiu e confere o
 resultado. Código: `core/cfd/caso_escoamento.py` (as entradas), `escrita_escoamento.py` (os arquivos) e `execucao/simular.py` (a corrida).
 
 A areia não está nele: ela corre depois, no escoamento já calculado (Seção 26).
@@ -1599,7 +1599,7 @@ A equação do escoamento é a de Navier-Stokes em média de Reynolds, com o mod
 modelo «automático» olha o número de Reynolds no diâmetro mais estreito e no mais largo do domínio: é laminar quando nenhum passa de
 2300, e turbulento nos outros casos. Entre 2300 e 4000 nenhum dos dois descreve o escoamento, e sai um aviso.
 
-**O fluido compressível.** O solver trata a densidade como constante. Numa mistura homogênea com a fração de gás
+**Quando a densidade constante não serve.** Numa mistura homogênea com a fração de gás
 $\alpha_g = V_{gs}/V_m$, a velocidade $c$ do som é a de Wood [12]:
 
 $$\frac{1}{\rho_m c^2} = \frac{\alpha_g}{K_g} + \frac{1-\alpha_g}{K_l},\qquad Ma = \frac{U}{c} \approx U\sqrt{\frac{\alpha_g\,\rho_m}{P}}, \tag{25.1}$$
@@ -1608,7 +1608,7 @@ com $K_g$ e $K_l$ os módulos de compressão do gás e do líquido, $P$ a press�
 estreito. A segunda forma usa $K_g = P$, o de um gás ideal a temperatura constante, e deixa o líquido de fora, porque ele é milhares de
 vezes menos compressível. Sem gotas que segurem a temperatura, $K_g = \gamma P$, e o $Ma$ de verdade é $\sqrt\gamma$ vezes menor: a conta
 erra do lado de quem avisa cedo. Acima de $Ma = 0.3$, a densidade muda mais de $Ma^2/2 = 4.5\,\%$ entre o fluido que corre e o que para na
-parede, e sai um aviso. Sem a pressão, a conta não se faz, e um aviso o diz.
+parede, e sai um aviso. Sem a pressão, a conta não se faz, e um aviso o diz. O que resolve é a densidade que muda (ver 25.8).
 
 ### 25.2 Condições de contorno
 
@@ -1887,9 +1887,80 @@ final (`tests/unit/test_tempo_de_verdade.py`).
 - com as entradas de início a simulação acaba em 150 $D/V_m$, com a queda de pressão a 0.3 % daquela média. Com uma janela de 20 $D/V_m$ ela acabaria num trecho quieto, 8 % abaixo;
 - com o Courant em 1 e uma volta por passo, a queda de pressão média muda 1.6 % e a tensão 0.4 %, menos que o erro delas, e a conta leva três vezes mais tempo: por isso o Courant começa em 10, com três voltas.
 
+### 25.8 Fluido que se comprime
+
+Código: `core/cfd/mistura_compressivel.py` (a equação de estado e a energia), `em_uma_dimensao.py` (a conta em uma dimensão), `partida_compressivel.py` (de onde a simulação parte), `numerica_compressivel.py` (o permanente)
+e `numerica_compressivel_no_tempo.py` (no tempo).
+
+Numa mistura com gás, a densidade segue a pressão, e o fluido acelera quando ela cai. Com a densidade constante isso não aparece, e um aviso o diz (ver 25.1). A pedido, a simulação leva a densidade em conta, no permanente e no
+tempo. Gás e líquido continuam a ser um fluido só, que é o que a norma admite, e o que ela pede para isso são as funções da pressão e da temperatura (DNV-RP-O501, C.7).
+
+**O estado.** A pressão $P_0$ e a temperatura $T_0$ da entrada, com a densidade do gás $\rho_g$, a do líquido $\rho_l$ e as velocidades da análise de base, dizem tudo. Gás e líquido andam à mesma velocidade e à mesma temperatura, e nada evapora
+nem condensa: a parte da massa que é gás, $x = \rho_g V_{gs}/(\rho_m V_m)$, não muda. O volume de um quilo da mistura é o do gás, ideal com o fator de compressibilidade da entrada, mais o do líquido, que não se comprime:
+
+$$\frac{1}{\rho} = \frac{R\,T}{P} + b,\qquad R = \frac{x\,P_0}{\rho_g T_0},\qquad b = \frac{1-x}{\rho_l}. \tag{25.11}$$
+
+Na entrada ela dá a $\rho_m$ da análise, exata. A pressão, a temperatura e a densidade do gás têm de ser do mesmo gás: a massa molar dele sobre o fator de compressibilidade, $M/Z = \rho_g R_u T_0/P_0$ com $R_u$ = 8314.46 J/(kmol·K),
+vai para a tela, e fora de 10 a 100 kg/kmol sai um aviso. Num gás natural ela fica entre a do metano a 1000 bar, com $Z$ perto de 1.5, e a do etano perto do ponto crítico, com 0.28. A energia, com o calor específico $c_p = x\,c_{p,g} + (1-x)\,c_l$ constante, e a velocidade do som saem dela sem mais hipóteses:
+
+$$h = c_p T + b\,P,\qquad c^2 = \gamma R\,T\left(1+\frac{b\,P}{R\,T}\right)^2,\qquad \gamma = \frac{c_p}{c_p-R}. \tag{25.12}$$
+
+O líquido segura a temperatura do gás. Com muito líquido $\gamma$ fica perto de 1, e $c$ é a de Wood a temperatura constante, a da Eq. (25.1); num gás sem líquido, é a de um gás ideal que não troca calor. A parede não deixa passar calor.
+
+**O peso do fluido** fica fora, como no de densidade constante. Ali ele não muda o escoamento; aqui muda, porque embaixo a pressão é maior. Entre o ponto mais baixo e o mais alto do corte, a uma altura $H$ um do outro, a densidade mudaria de
+$\rho_m g H (1-b\rho_m)/P_0$, e acima de 4.5 % sai um aviso. Numa mistura de 250 kg/m³ a 50 bar são menos de 0.5 % em 10 m.
+
+**O que o solver resolve.** A Eq. (25.11) é a de Noble e Abel. O solver não a traz com esse nome, mas a de Peng e Robinson [49] cai nela quando o fator acêntrico anula o termo que depende da temperatura e a temperatura crítica tende a zero, e
+o programa a escreve assim: a densidade gravada é a da Eq. (25.11) com erro de até $2.2\cdot10^{-6}$. Entra mais uma equação, a da entalpia, com o resíduo dela na convergência (ver 25.4). O trabalho da tensão viscosa dentro do fluido fica de
+fora: ele leva energia de um lado para o outro da seção, e não a tira nem a põe. A temperatura junto da parede sai por isso até $V^2/(2 c_p)$ abaixo da que teria, 2 K a 100 m/s com $c_p$ = 2260 J/(kg·K). A viscosidade é a da análise em todo lugar.
+
+**As condições de contorno.** Na entrada, a velocidade é a do plano de reciclagem, como em 25.2, e a temperatura também se copia dele, com a média levada a $T_0$. A pressão da entrada tem de ser $P_0$, e a que o escoamento gasta não se sabe antes:
+a pressão da saída anda, em cada iteração,
+
+$$P_s \leftarrow \max\big[P_s + 0.1\,(P_0 - \bar P_e),\ P_c\big], \tag{25.13}$$
+
+com $\bar P_e$ a média da entrada, até ela ser $P_0$. $P_c$ é a pressão em que o fluido sairia à velocidade do som: abaixo dela a saída não manda no escoamento.
+
+**A vazão que não passa.** Um gás só passa por um lugar até à velocidade do som. O programa confere isso três vezes:
+
+- **antes de tudo**, no lugar mais estreito, sem atrito: a vazão por área que ele pede contra a que cabe, com a energia e a entropia da entrada. Se não cabe, a simulação não se faz, e a mensagem diz os dois números;
+- **antes de simular**, com o atrito da parede, na conta em uma dimensão da Eq. (25.14), ao longo do corte. Se ela chega a $Ma = 1$, ou se a folga que sobra é menor que 10 %, sai um aviso: as curvas, os tês e as quinas gastam parte dela, e a
+  conta não os tem;
+- **durante a simulação**: com a saída presa em $P_c$ e a pressão da entrada acima de $P_0$ e a subir por 100 iterações seguidas, o programa para e diz que a vazão não passa.
+
+A conta em uma dimensão é a do tubo com atrito e com a área que muda, a de Fanno quando o fluido é um gás ideal e a área é uma só [50]:
+
+$$\frac{dP}{ds} = -\,\frac{\rho V^2}{1-Ma^2}\left[\Big(1+\frac{\beta V^2}{c_p}\Big)\frac{\lambda}{2D} - \frac{1}{A}\frac{dA}{ds}\right],\qquad \beta = \frac{R\,\rho}{P}, \tag{25.14}$$
+
+e os campos da simulação começam na pressão e na temperatura dela.
+
+**A numérica** é a de 25.3, com o SIMPLE [51] no lugar do SIMPLEC, a pressão relaxada em 0.3 e a densidade em 0.05. As duas fazem falta: num tê cego a Mach 0.2, com a da pressão em 0.7, ou sem a da densidade, a conta diverge. O resultado convergido não
+depende delas: nesse tê, com a da densidade em 0.3, a queda de pressão muda 0.004 %.
+
+**No tempo** (ver 25.7), a saída tem de deixar o som sair. Uma pressão fixa o devolveria, e entre ela e a entrada ele ficaria a ir e vir, com uma nota que é do corte e não da tubulação. A pressão da saída segue então a equação de uma onda que
+só sai [52], com uma correção que segura a média da entrada:
+
+$$\frac{\partial P}{\partial t} + (V_n + c)\Big(\frac{\partial P}{\partial n} - G\Big) = \frac{P_0-\bar P_e}{T_p}, \tag{25.15}$$
+
+com $V_n$ a velocidade que sai e $G$ a inclinação da pressão que o atrito põe ali, medida no permanente quando ele convergiu e tirada da Eq. (25.14) quando não. $T_p$ é o maior entre quatro vezes o tempo que o som leva da saída à entrada e 10 $D/V_m$.
+
+**Os grãos** (ver 26.2) sentem a densidade do lugar em que estão, no arrasto, no empuxo e no gradiente de pressão, e a lei de parede usa a viscosidade cinemática de lá.
+
+**A conferência do resultado** é a de 25.6, mais duas: a pressão da entrada, que tem de ter ficado a menos de 1 % da queda de $P_0$, e o maior número de Mach. Acima de 1 há um lugar em que o gás passa da velocidade do som e volta com um choque, que a malha
+espalha por algumas células. Isso acontece na volta de um canto com o tubo inteiro ainda subsônico.
+
+**Contra soluções exatas.**
+
+- **Um bocal sem atrito**, com a mistura (60 % da massa em gás, 50 bar, 320 K), até Mach 0.97 na garganta: a entalpia total $h + V^2/2$ fica constante a menos de $5\cdot10^{-5}$ da maior $V^2/2$.
+- **A conta em uma dimensão** num gás ideal, contra a solução de Fanno: de Mach 0.5 à velocidade do som, $\lambda L/D$ = 1.06906 e $P/P^*$ = 2.1381.
+- **Um tubo com atrito** a Mach 0.58, com o solver: a queda de pressão, seção a seção, é a do atrito, pela tensão calculada na parede, mais a do fluido que acelera porque se expande, a menos de 0.2 %, e a segunda é 38 % dela. A entalpia total muda
+  $1.4\cdot10^{-4}$ de $V^2/2$ (`tests/unit/test_compressivel_de_verdade.py`).
+- **O som que sai**: um pulso de 5000 Pa no meio de um tubo parte-se em dois, e a entrada, onde a velocidade está dada, devolve o que chega a ela (com 4758 Pa de altura). Depois de os dois chegarem à saída sobram 218 Pa, que são a correção da
+  média da entrada. Com uma pressão fixa na saída sobram 3996 Pa, e o tubo fica a soar.
+
 ## 26 Areia e erosão por impacto do CFD
 
-Referência: DNV-RP-O501, Apêndice C, C.2, C.3, C.4, C.6, C.8, C.9 e C.10; D-2026-12-23-2; D-2026-12-24-1; D-2026-12-24-2 (a confirmar pelo dono).
+Referência: DNV-RP-O501, Apêndice C, C.2, C.3, C.4, C.6, C.8, C.9 e C.10; D-2026-12-23-2; D-2026-12-24-1, D-2026-12-24-2 e D-2026-12-24-3 (a confirmar pelo dono).
 
 No escoamento da Seção 25, parado ou a mudar no tempo (ver 26.12), o programa leva uma amostra de grãos de areia, um a um, da entrada à saída, e registra cada choque com a
 parede. Com a Eq. 3.1 da norma ele calcula o que cada choque tira, e mede a perda na parede. O solver só faz a malha e o escoamento: a conta dos
@@ -1941,6 +2012,8 @@ $$C_D = \frac{24}{Re_p}\Big(1+\frac{Re_p^{2/3}}{6}\Big)\ \ (Re_p \le 1000),\qqua
   da célula em que está, contando com a velocidade que vai ganhar.
 - **O caminho na malha** é contínuo: cada célula divide-se em doze tetraedros, e o grão passa de um ao outro pela face que os separa [35]. Ele não se perde.
 - **A forma do grão** só entra aqui pelo arrasto da esfera.
+- **Num fluido que se comprime** (ver 25.8), a $\rho_m$ das Eqs. (26.2) e (26.3) é a do lugar do grão, a da Eq. (25.11) com a pressão e a temperatura dali. A deriva da Eq. (26.4) ganha
+  $\sigma\,\nabla(\ln\rho_m)/(1+\tau_p/T)$: os grãos que seguem o fluido ficam espalhados como a massa dele, mais onde ele é mais denso [53].
 
 **A turbulência** desvia os grãos. A velocidade do fluido que um grão encontra é a média mais $\mathbf u' = \sigma\,\mathbf s$, com $\sigma = \sqrt{2k/3}$ em cada direção e
 $\mathbf s$ sorteado pela equação de Langevin normalizada [38, 39]:
@@ -2027,25 +2100,27 @@ $$U_n' = -e_\perp U_n,\qquad U_t' = e_\parallel U_t. \tag{26.7}$$
 As duas restituições vêm do **modelo do ricochete**, uma das entradas, com $\beta = \arcsin(U_n/U)$ o ângulo do choque, em radianos:
 
 - **Grant e Tabakoff** [26]: em cada choque, $e_\perp$ e $e_\parallel$ são sorteados de duas normais. As médias e os desvios padrão mudam com o ângulo, com os coeficientes de
-  Tabakoff e Hamed [32]:
+  Tabakoff e Hamed [32], os da Eq. (26.8).
+  Eles mediram areia de quartzo de cerca de 0.2 mm numa liga de alumínio, a uns 76 m/s. Abaixo de 15°, onde não mediram, a perda ao longo da parede, $1-\bar e_\parallel$, vai com $\tan\beta$ a
+  partir da de 15°: é a lei do atrito, e sem ela um grão que só roça a parede perderia velocidade em cada toque. Muitas publicações trocam as duas direções; de frente, a areia volta com um quinto
+  da velocidade, e não com toda.
+- **Forder, Thew e Harrison** [33], areia em aço AISI 4130, sem sorteio, com as da Eq. (26.9).
+- **Restituições constantes**: as duas são as das entradas, em todo choque. Os valores iniciais, $e_\perp = 0.85$ e $e_\parallel = 1$, são os que a norma recomenda (DNV-RP-O501,
+  C.8: a perpendicular de 0.8 a 0.9).
+
+As médias e os desvios padrão de Grant e Tabakoff:
 
 $$\begin{aligned}
 \bar e_\perp &= 0.993-1.76\beta+1.56\beta^2-0.49\beta^3, & s_\perp &= 2.15\beta-5.02\beta^2+4.05\beta^3-1.085\beta^4,\\
 \bar e_\parallel &= 0.988-1.66\beta+2.11\beta^2-0.67\beta^3, & s_\parallel &= -0.0005+0.62\beta-0.535\beta^2+0.089\beta^3.
 \end{aligned} \tag{26.8}$$
 
-  Eles mediram areia de quartzo de cerca de 0.2 mm numa liga de alumínio, a uns 76 m/s. Abaixo de 15°, onde não mediram, a perda ao longo da parede, $1-\bar e_\parallel$, vai com $\tan\beta$ a
-  partir da de 15°: é a lei do atrito, e sem ela um grão que só roça a parede perderia velocidade em cada toque. Muitas publicações trocam as duas direções; de frente, a areia volta com um quinto
-  da velocidade, e não com toda.
-- **Forder, Thew e Harrison** [33], areia em aço AISI 4130, sem sorteio:
+As restituições de Forder, Thew e Harrison:
 
 $$\begin{aligned}
 e_\perp &= 0.988-0.78\beta+0.19\beta^2-0.024\beta^3+0.027\beta^4,\\
 e_\parallel &= 1-0.78\beta+0.84\beta^2-0.21\beta^3+0.028\beta^4-0.022\beta^5.
 \end{aligned} \tag{26.9}$$
-
-- **Restituições constantes**: as duas são as das entradas, em todo choque. Os valores iniciais, $e_\perp = 0.85$ e $e_\parallel = 1$, são os que a norma recomenda (DNV-RP-O501,
-  C.8: a perpendicular de 0.8 a 0.9).
 
 Um sorteio que daria mais velocidade do que o grão trazia, ou que o poria através da parede, se refaz.
 
@@ -2548,6 +2623,16 @@ Tabela A.3 — Os métodos que não vêm da norma: a função e a régua
 | grãos num escoamento que muda | `core.cfd.trajetoria_no_tempo.CaminhadaNoTempo` | `tests/unit/test_cfd_trajetoria_no_tempo.py::test_num_fluido_que_acelera` |
 | instantes de partida dos grãos (Weyl) | `core.cfd.trajetoria_no_tempo.partidas` | `tests/unit/test_cfd_trajetoria_no_tempo.py::test_os_instantes_de_partida_cobrem_a_janela` |
 | erro do pico pela janela | `core.cfd.erro_da_janela.medir` | `tests/unit/test_execucao_areia_no_tempo.py::test_o_erro_da_janela_e_o_dos_dez_pedacos` |
+| densidade, energia e som da mistura | `core.cfd.mistura_compressivel.Mistura.som` | `tests/unit/test_cfd_mistura_compressivel.py::test_a_energia_e_o_som_saem_da_equacao_de_estado` |
+| a mistura na equação de Peng e Robinson | `core.cfd.numerica_compressivel.propriedades` | `tests/unit/test_cfd_compressivel.py::test_a_equacao_do_solver_da_a_densidade_da_mistura` |
+| massa molar do gás sobre o fator de compressibilidade | `core.cfd.fluido.do_caso` | `tests/unit/test_cfd_mistura_compressivel.py::test_a_pressao_e_a_densidade_do_gas_tem_de_ser_do_mesmo_gas` |
+| vazão que cabe no lugar mais estreito | `core.cfd.mistura_compressivel.Mistura.vazao_maxima` | `tests/unit/test_cfd_mistura_compressivel.py::test_a_garganta_e_a_do_gas_ideal` |
+| escoamento em uma dimensão com atrito (Fanno) | `core.cfd.em_uma_dimensao.seguir` | `tests/unit/test_cfd_mistura_compressivel.py::test_um_tubo_com_atrito_e_o_de_fanno` |
+| folga até a velocidade do som | `core.cfd.partida_compressivel.avisos` | `tests/unit/test_cfd_mistura_compressivel.py::test_o_aviso_de_que_falta_pouco_para_o_som` |
+| peso da coluna de fluido | `core.cfd.partida_compressivel.pelo_peso` | `tests/unit/test_cfd_mistura_compressivel.py::test_o_aviso_do_peso_do_fluido` |
+| saída que deixa o som sair | `core.cfd.numerica_compressivel_no_tempo.saida` | `tests/unit/test_compressivel_de_verdade.py::test_o_som_sai_do_corte` |
+| balanço de um tubo com gás que se expande | `execucao.simular.simular` | `tests/unit/test_compressivel_de_verdade.py::test_o_balanco_de_um_tubo_perto_da_velocidade_do_som` |
+| densidade que o grão sente | `execucao.simular_areia.erodir` | `tests/unit/test_execucao_compressivel.py::test_a_areia_sente_a_densidade_do_lugar` |
 
 ## Bibliografia
 
@@ -2682,3 +2767,15 @@ Applied Meteorology*, 32(11), 1695–1707.
 [47] Geyer, C. J. (1992). Practical Markov chain Monte Carlo. *Statistical Science*, 7(4), 473–483.
 
 [48] Weyl, H. (1916). Über die Gleichverteilung von Zahlen mod. Eins. *Mathematische Annalen*, 77(3), 313–352.
+
+[49] Peng, D.-Y.; Robinson, D. B. (1976). A new two-constant equation of state. *Industrial & Engineering Chemistry Fundamentals*, 15(1), 59–64.
+
+[50] Shapiro, A. H. (1953). *The Dynamics and Thermodynamics of Compressible Fluid Flow*, vol. 1. New York: Ronald Press.
+
+[51] Patankar, S. V.; Spalding, D. B. (1972). A calculation procedure for heat, mass and momentum transfer in three-dimensional parabolic flows.
+*International Journal of Heat and Mass Transfer*, 15(10), 1787–1806.
+
+[52] Poinsot, T. J.; Lele, S. K. (1992). Boundary conditions for direct simulations of compressible viscous flows. *Journal of Computational
+Physics*, 101(1), 104–129.
+
+[53] Stohl, A.; Thomson, D. J. (1999). A density correction for Lagrangian particle dispersion models. *Boundary-Layer Meteorology*, 90(1), 155–167.

@@ -1,6 +1,6 @@
 # Erosion Rate — Technical manual
 
-Edition 10 — 2026-12-24
+Edition 11 — 2026-12-24
 
 ## Contents
 
@@ -42,15 +42,15 @@ piping components according to DNV-RP-O501. It is kept in the same repository as
 documentation commit that changes a calculation or a method. The user manual says what the screen shows; this one
 says how each number is calculated.
 
-This tenth edition cancels and replaces the ninth edition (2026-12-24). It is the English version of the eleventh edition
+This eleventh edition cancels and replaces the tenth edition (2026-12-24). It is the English version of the twelfth edition
 of the Portuguese technical manual (2026-12-24), with the same organization (ISO/IEC Directives, Part 2;
 D-2026-12-20-1 and D-2026-12-20-2): the same clauses, the same figures, tables and formulas with the same numbers, and
 the screen names in English. The changes from the previous edition are:
 
-- the CFD flow in time, with the start that does not count and when it ends (see 25.7);
-- the grains in a flow that changes and the error of the window (see 26.12);
-- what left the limitations (see 22) and what the calculation does not include (see 26.11);
-- the new functions and tests in Annex A, and four references in the Bibliography.
+- the CFD fluid that compresses, with the energy, the speed of sound and the flow that does not pass (see 25.8);
+- the density that each grain feels (see 26.2);
+- what left the limitations (see 22);
+- the new functions and tests in Annex A, and five references in the Bibliography.
 
 Erosion Rate is an independent project; it is not affiliated with, nor endorsed by, DNV or API.
 
@@ -1299,9 +1299,8 @@ digits, with the exact product of $C_{unit}$, and not with the rounded one (see 
 - It does not consider combined corrosion, droplet erosion, cavitation nor flow-accelerated corrosion (the standard
   covers only pure erosion, DNV-RP-O501, 4.2).
 - It does not change the geometry with erosion: the life uses the initial geometry the whole time.
-- It does not simulate, in the CFD, the gas and the liquid as two phases, nor the change of density of the gas: the flow is that of the
-  mixture, with constant density, and the program warns when it would change too much (see 25.1 and 25.6). What the impact erosion leaves out is
-  in 26.11.
+- It does not simulate, in the CFD, the gas and the liquid as two phases: the flow is that of the mixture, with a constant density or one that changes with
+  the pressure and the temperature (see 25.1 and 25.8). What the impact erosion leaves out is in 26.11.
 - In the CFD, a flow that changes in time has only the large oscillations, with the turbulence in the model, and a stretch of it repeats itself for the sand (see 25.7
   and 26.12).
 - It does not make the mesh of a cut with a probe, whose dimensions it does not have, nor that of the waves of the carcass of a
@@ -1642,10 +1641,10 @@ terminal, with an environment built by the program: no variable of another insta
 
 ## 25 CFD flow
 
-Reference: DNV-RP-O501, Appendix C, C.1 to C.7; D-2026-12-23-1.
+Reference: DNV-RP-O501, Appendix C, C.1 to C.7; D-2026-12-23-1; D-2026-12-24-2 and D-2026-12-24-3 (to be confirmed by the owner).
 
-The flow is that of a single fluid, incompressible, on the mesh of Clause 24, solved by the solver installed on the computer. It is calculated as a steady
-flow and, where that does not settle, also in time (see 25.7). The program writes the whole case, follows the solver while it runs, decides when the calculation has converged and checks the
+The flow is that of a single fluid, on the mesh of Clause 24, solved by the solver installed on the computer. Its density is constant or, on request, changes with
+the pressure and the temperature (see 25.8). It is calculated as a steady flow and, where that does not settle, also in time (see 25.7). The program writes the whole case, follows the solver while it runs, decides when the calculation has converged and checks the
 result. Code: `core/cfd/caso_escoamento.py` (the inputs), `escrita_escoamento.py` (the files) and `execucao/simular.py` (the run).
 
 The sand is not in it: it runs afterwards, in the flow already calculated (Clause 26).
@@ -1661,7 +1660,7 @@ The flow equation is the Reynolds-averaged Navier-Stokes one, with the k-ω SST 
 «automatic» model looks at the Reynolds number at the narrowest and at the widest diameter of the domain: it is laminar when neither
 exceeds 2300, and turbulent in the other cases. Between 2300 and 4000 neither of the two describes the flow, and there is a warning.
 
-**The compressible fluid.** The solver treats the density as constant. In a homogeneous mixture with the gas fraction
+**When the constant density does not serve.** In a homogeneous mixture with the gas fraction
 $\alpha_g = V_{gs}/V_m$, the speed of sound $c$ is that of Wood [12]:
 
 $$\frac{1}{\rho_m c^2} = \frac{\alpha_g}{K_g} + \frac{1-\alpha_g}{K_l},\qquad Ma = \frac{U}{c} \approx U\sqrt{\frac{\alpha_g\,\rho_m}{P}}, \tag{25.1}$$
@@ -1671,7 +1670,7 @@ narrowest diameter. The second form uses $K_g = P$, that of an ideal gas at cons
 thousands of times less compressible. Without droplets to hold the temperature, $K_g = \gamma P$, and the real $Ma$ is $\sqrt\gamma$ times
 smaller: the calculation errs on the side of warning early. Above $Ma = 0.3$, the density changes by more than $Ma^2/2 = 4.5\,\%$ between
 the fluid that flows and the fluid that stops at the wall, and there is a warning. Without the pressure, the calculation is not made, and
-a warning says so.
+a warning says so. What solves it is the density that changes (see 25.8).
 
 ### 25.2 Boundary conditions
 
@@ -1959,9 +1958,85 @@ the final one (`tests/unit/test_tempo_de_verdade.py`).
 - with a Courant number of 1 and one loop per step, the average pressure drop changes by 1.6 % and the stress by 0.4 %, less than their errors, and the calculation takes three times longer: this is why the Courant number starts at 10,
   with three loops.
 
+### 25.8 Fluid that compresses
+
+Code: `core/cfd/mistura_compressivel.py` (the equation of state and the energy), `em_uma_dimensao.py` (the one-dimensional calculation), `partida_compressivel.py` (where the simulation starts from), `numerica_compressivel.py` (the
+steady flow) and `numerica_compressivel_no_tempo.py` (in time).
+
+In a mixture with gas, the density follows the pressure, and the fluid speeds up when the pressure falls. With a constant density this does not appear, and a warning says so (see 25.1). On request, the simulation takes the change of density
+into account, in the steady flow and in time. Gas and liquid are still a single fluid, which is what the standard admits, and what it asks for is the functions of pressure and temperature (DNV-RP-O501, C.7).
+
+**The state.** The pressure $P_0$ and the temperature $T_0$ at the inlet, with the density of the gas $\rho_g$, that of the liquid $\rho_l$ and the velocities of the base analysis, say everything. Gas and liquid travel at the same velocity and at the
+same temperature, and nothing evaporates or condenses: the part of the mass that is gas, $x = \rho_g V_{gs}/(\rho_m V_m)$, does not change. The volume of one kilogram of the mixture is that of the gas, ideal with the compressibility factor of the
+inlet, plus that of the liquid, which does not compress:
+
+$$\frac{1}{\rho} = \frac{R\,T}{P} + b,\qquad R = \frac{x\,P_0}{\rho_g T_0},\qquad b = \frac{1-x}{\rho_l}. \tag{25.11}$$
+
+At the inlet it gives the $\rho_m$ of the analysis, exactly. The pressure, the temperature and the density of the gas have to belong to the same gas: its molar mass over the compressibility factor, $M/Z = \rho_g R_u T_0/P_0$ with
+$R_u$ = 8314.46 J/(kmol·K), goes to the screen, and outside 10 to 100 kg/kmol there is a warning. In a natural gas it lies between that of methane at 1000 bar, with $Z$ close to 1.5, and that of ethane near the critical point, with 0.28. The energy, with the specific heat $c_p = x\,c_{p,g} + (1-x)\,c_l$ constant, and the speed of sound come out of it with no further assumption:
+
+$$h = c_p T + b\,P,\qquad c^2 = \gamma R\,T\left(1+\frac{b\,P}{R\,T}\right)^2,\qquad \gamma = \frac{c_p}{c_p-R}. \tag{25.12}$$
+
+The liquid holds the temperature of the gas. With much liquid $\gamma$ stays close to 1, and $c$ is that of Wood at a constant temperature, the one of Eq. (25.1); in a gas without liquid, it is that of an ideal gas that exchanges no heat. The wall
+lets no heat through.
+
+**The weight of the fluid** is left out, as with a constant density. There it does not change the flow; here it does, because the pressure is higher below. Between the lowest and the highest point of the cut, at a height $H$ from each other, the density
+would change by $\rho_m g H (1-b\rho_m)/P_0$, and above 4.5 % there is a warning. In a mixture of 250 kg/m³ at 50 bar it is less than 0.5 % in 10 m.
+
+**What the solver solves.** Eq. (25.11) is that of Noble and Abel. The solver does not have it under that name, but the one of Peng and Robinson [49] becomes it when the acentric factor cancels the term that depends on the temperature and the critical
+temperature tends to zero, and the program writes it that way: the density saved is that of Eq. (25.11) with an error of up to $2.2\cdot10^{-6}$. One more equation comes in, that of the enthalpy, with its residual in the convergence (see 25.4). The
+work of the viscous stress inside the fluid is left out: it carries energy from one side of the cross section to the other, and neither adds nor removes any. The temperature next to the wall is therefore up to $V^2/(2 c_p)$ below what it would be, 2 K at
+100 m/s with $c_p$ = 2260 J/(kg·K). The viscosity is that of the analysis everywhere.
+
+**The boundary conditions.** At the inlet, the velocity is that of the recycling plane, as in 25.2, and the temperature is also copied from it, with its average brought to $T_0$. The pressure at the inlet has to be $P_0$, and what the flow
+spends is not known beforehand: the pressure at the outlet moves, in each iteration,
+
+$$P_s \leftarrow \max\big[P_s + 0.1\,(P_0 - \bar P_e),\ P_c\big], \tag{25.13}$$
+
+with $\bar P_e$ the average at the inlet, until it is $P_0$. $P_c$ is the pressure at which the fluid would leave at the speed of sound: below it the outlet does not control the flow.
+
+**The flow that does not pass.** A gas only goes through a place up to the speed of sound. The program checks this three times:
+
+- **before anything else**, at the narrowest place, without friction: the mass flow per area that it asks for against the one that fits, with the energy and the entropy of the inlet. If it does not fit, the simulation is not done, and the message gives
+  both numbers;
+- **before simulating**, with the friction of the wall, in the one-dimensional calculation of Eq. (25.14), along the cut. If it reaches $Ma = 1$, or if the margin left is less than 10 %, a warning comes out: the bends, the tees and the edges spend
+  part of it, and the calculation does not have them;
+- **during the simulation**: with the outlet stuck at $P_c$ and the pressure at the inlet above $P_0$ and rising for 100 iterations in a row, the program stops and says that the flow does not pass.
+
+The one-dimensional calculation is that of a pipe with friction and with an area that changes, that of Fanno when the fluid is an ideal gas and the area is a single one [50]:
+
+$$\frac{dP}{ds} = -\,\frac{\rho V^2}{1-Ma^2}\left[\Big(1+\frac{\beta V^2}{c_p}\Big)\frac{\lambda}{2D} - \frac{1}{A}\frac{dA}{ds}\right],\qquad \beta = \frac{R\,\rho}{P}, \tag{25.14}$$
+
+and the fields of the simulation start at its pressure and its temperature.
+
+**The numerics** are those of 25.3, with SIMPLE [51] in place of SIMPLEC, the pressure relaxed at 0.3 and the density at 0.05. Both are needed: in a blind tee at Mach 0.2, with that of the pressure at 0.7, or without that of the density, the calculation diverges. The
+converged result does not depend on them: in that tee, with that of the density at 0.3, the pressure drop changes by 0.004 %.
+
+**In time** (see 25.7), the outlet has to let the sound leave. A fixed pressure would send it back, and between it and the inlet the sound would go to and fro, with a note that belongs to the cut and not to the piping. The pressure at the outlet then
+follows the equation of a wave that only leaves [52], with a correction that holds the average at the inlet:
+
+$$\frac{\partial P}{\partial t} + (V_n + c)\Big(\frac{\partial P}{\partial n} - G\Big) = \frac{P_0-\bar P_e}{T_p}, \tag{25.15}$$
+
+with $V_n$ the velocity that leaves and $G$ the slope of the pressure that the friction puts there, measured in the steady flow when it converged and taken from Eq. (25.14) when it did not. $T_p$ is the larger of four times what the sound takes from the
+outlet to the inlet and 10 $D/V_m$.
+
+**The grains** (see 26.2) feel the density of the place where they are, in the drag, in the buoyancy and in the pressure gradient, and the law of the wall uses the kinematic viscosity there.
+
+**The check of the result** is that of 25.6, plus two: the pressure at the inlet, which has to have ended less than 1 % of the pressure drop away from $P_0$, and the largest Mach number. Above 1 there is a place where the gas goes past the speed of sound and
+comes back with a shock, which the mesh spreads over a few cells. This happens at the turn of a corner while the whole pipe is still subsonic.
+
+**Against exact solutions.**
+
+- **A nozzle without friction**, with the mixture (60 % of the mass in gas, 50 bar, 320 K), up to Mach 0.97 at the throat: the total enthalpy $h + V^2/2$ is constant within $5\cdot10^{-5}$ of the largest $V^2/2$.
+- **The one-dimensional calculation** in an ideal gas, against the solution of Fanno: from Mach 0.5 to the speed of sound, $\lambda L/D$ = 1.06906 and $P/P^*$ = 2.1381.
+- **A pipe with friction** at Mach 0.58, with the solver: the pressure drop, section by section, is that of the friction, from the stress calculated on the wall, plus that of the fluid that speeds up because it expands, within 0.2 %, and the second is 38 % of
+  it. The total enthalpy changes $1.4\cdot10^{-4}$ of $V^2/2$ (`tests/unit/test_compressivel_de_verdade.py`).
+- **The sound that leaves**: a pulse of 5000 Pa in the middle of a pipe splits in two, and the inlet, where the velocity is given, sends back the one that reaches it (4758 Pa high there). After both reach the outlet, 218 Pa are left, which are the correction of the
+  average at the inlet. With a fixed pressure at the outlet, 3996 Pa are left, and the pipe goes on ringing.
+
 ## 26 Sand and impact erosion in the CFD
 
-Reference: DNV-RP-O501, Appendix C, C.2, C.3, C.4, C.6, C.8, C.9 and C.10; D-2026-12-23-2; D-2026-12-24-1; D-2026-12-24-2 (to be confirmed by the owner).
+Reference: DNV-RP-O501, Appendix C, C.2, C.3, C.4, C.6, C.8, C.9 and C.10; D-2026-12-23-2; D-2026-12-24-1, D-2026-12-24-2 and D-2026-12-24-3 (to be confirmed by the owner).
 
 In the flow of Clause 25, held still or changing in time (see 26.12), the program carries a sample of sand grains, one by one, from the inlet to the outlet, and records each
 impact on the wall. With Eq. 3.1 of the standard it calculates what each impact removes, and it measures the loss on the wall. The solver only makes the mesh and the
@@ -2012,6 +2087,8 @@ $$C_D = \frac{24}{Re_p}\Big(1+\frac{Re_p^{2/3}}{6}\Big)\ \ (Re_p \le 1000),\qqua
   size of the cell it is in, counting the velocity it is about to gain.
 - **The path in the mesh** is continuous: each cell is split into twelve tetrahedra, and the grain goes from one to the next through the face between them [35]. It does not get lost.
 - **The shape of the grain** enters here only through the drag of the sphere.
+- **In a fluid that compresses** (see 25.8), the $\rho_m$ of Eqs. (26.2) and (26.3) is that of the place of the grain, the one of Eq. (25.11) with the pressure and the temperature there. The drift of Eq. (26.4) gains
+  $\sigma\,\nabla(\ln\rho_m)/(1+\tau_p/T)$: the grains that follow the fluid stay spread like its mass, more where it is denser [53].
 
 **Turbulence** deflects the grains. The velocity of the fluid that a grain meets is the mean plus $\mathbf u' = \sigma\,\mathbf s$, with $\sigma = \sqrt{2k/3}$ in each direction and
 $\mathbf s$ drawn from the normalized Langevin equation [38, 39]:
@@ -2100,25 +2177,27 @@ $$U_n' = -e_\perp U_n,\qquad U_t' = e_\parallel U_t. \tag{26.7}$$
 The two restitutions come from the **rebound model**, one of the inputs, with $\beta = \arcsin(U_n/U)$ the angle of the impact, in radians:
 
 - **Grant and Tabakoff** [26]: at each impact, $e_\perp$ and $e_\parallel$ are drawn from two normal distributions. The means and the standard deviations change with the angle, with the coefficients of
-  Tabakoff and Hamed [32]:
+  Tabakoff and Hamed [32], those of Eq. (26.8).
+  They measured quartz sand of about 0.2 mm on an aluminium alloy, at some 76 m/s. Below 15°, where they did not measure, the loss along the wall, $1-\bar e_\parallel$, goes with $\tan\beta$ from
+  that at 15°: it is the law of friction, and without it a grain that only brushes the wall would lose velocity at each touch. Many publications swap the two directions; head on, the sand comes back with a fifth
+  of the velocity, and not with all of it.
+- **Forder, Thew and Harrison** [33], sand on AISI 4130 steel, without random draws, with those of Eq. (26.9).
+- **Constant restitutions**: the two are those of the inputs, at every impact. The starting values, $e_\perp = 0.85$ and $e_\parallel = 1$, are those the standard recommends (DNV-RP-O501,
+  C.8: the perpendicular one from 0.8 to 0.9).
+
+The means and the standard deviations of Grant and Tabakoff:
 
 $$\begin{aligned}
 \bar e_\perp &= 0.993-1.76\beta+1.56\beta^2-0.49\beta^3, & s_\perp &= 2.15\beta-5.02\beta^2+4.05\beta^3-1.085\beta^4,\\
 \bar e_\parallel &= 0.988-1.66\beta+2.11\beta^2-0.67\beta^3, & s_\parallel &= -0.0005+0.62\beta-0.535\beta^2+0.089\beta^3.
 \end{aligned} \tag{26.8}$$
 
-  They measured quartz sand of about 0.2 mm on an aluminium alloy, at some 76 m/s. Below 15°, where they did not measure, the loss along the wall, $1-\bar e_\parallel$, goes with $\tan\beta$ from
-  that at 15°: it is the law of friction, and without it a grain that only brushes the wall would lose velocity at each touch. Many publications swap the two directions; head on, the sand comes back with a fifth
-  of the velocity, and not with all of it.
-- **Forder, Thew and Harrison** [33], sand on AISI 4130 steel, without random draws:
+The restitutions of Forder, Thew and Harrison:
 
 $$\begin{aligned}
 e_\perp &= 0.988-0.78\beta+0.19\beta^2-0.024\beta^3+0.027\beta^4,\\
 e_\parallel &= 1-0.78\beta+0.84\beta^2-0.21\beta^3+0.028\beta^4-0.022\beta^5.
 \end{aligned} \tag{26.9}$$
-
-- **Constant restitutions**: the two are those of the inputs, at every impact. The starting values, $e_\perp = 0.85$ and $e_\parallel = 1$, are those the standard recommends (DNV-RP-O501,
-  C.8: the perpendicular one from 0.8 to 0.9).
 
 A draw that would give more velocity than the grain brought, or that would put it through the wall, is made again.
 
@@ -2622,6 +2701,16 @@ Table A.3 — The methods that do not come from the standard: the function and t
 | grains in a flow that changes | `core.cfd.trajetoria_no_tempo.CaminhadaNoTempo` | `tests/unit/test_cfd_trajetoria_no_tempo.py::test_num_fluido_que_acelera` |
 | starting instants of the grains (Weyl) | `core.cfd.trajetoria_no_tempo.partidas` | `tests/unit/test_cfd_trajetoria_no_tempo.py::test_os_instantes_de_partida_cobrem_a_janela` |
 | error of the peak from the window | `core.cfd.erro_da_janela.medir` | `tests/unit/test_execucao_areia_no_tempo.py::test_o_erro_da_janela_e_o_dos_dez_pedacos` |
+| density, energy and sound of the mixture | `core.cfd.mistura_compressivel.Mistura.som` | `tests/unit/test_cfd_mistura_compressivel.py::test_a_energia_e_o_som_saem_da_equacao_de_estado` |
+| the mixture in the equation of Peng and Robinson | `core.cfd.numerica_compressivel.propriedades` | `tests/unit/test_cfd_compressivel.py::test_a_equacao_do_solver_da_a_densidade_da_mistura` |
+| molar mass of the gas over the compressibility factor | `core.cfd.fluido.do_caso` | `tests/unit/test_cfd_mistura_compressivel.py::test_a_pressao_e_a_densidade_do_gas_tem_de_ser_do_mesmo_gas` |
+| flow that fits in the narrowest place | `core.cfd.mistura_compressivel.Mistura.vazao_maxima` | `tests/unit/test_cfd_mistura_compressivel.py::test_a_garganta_e_a_do_gas_ideal` |
+| one-dimensional flow with friction (Fanno) | `core.cfd.em_uma_dimensao.seguir` | `tests/unit/test_cfd_mistura_compressivel.py::test_um_tubo_com_atrito_e_o_de_fanno` |
+| margin up to the speed of sound | `core.cfd.partida_compressivel.avisos` | `tests/unit/test_cfd_mistura_compressivel.py::test_o_aviso_de_que_falta_pouco_para_o_som` |
+| weight of the column of fluid | `core.cfd.partida_compressivel.pelo_peso` | `tests/unit/test_cfd_mistura_compressivel.py::test_o_aviso_do_peso_do_fluido` |
+| outlet that lets the sound leave | `core.cfd.numerica_compressivel_no_tempo.saida` | `tests/unit/test_compressivel_de_verdade.py::test_o_som_sai_do_corte` |
+| balance of a pipe with a gas that expands | `execucao.simular.simular` | `tests/unit/test_compressivel_de_verdade.py::test_o_balanco_de_um_tubo_perto_da_velocidade_do_som` |
+| density that the grain feels | `execucao.simular_areia.erodir` | `tests/unit/test_execucao_compressivel.py::test_a_areia_sente_a_densidade_do_lugar` |
 
 ## Bibliography
 
@@ -2756,3 +2845,15 @@ Applied Meteorology*, 32(11), 1695–1707.
 [47] Geyer, C. J. (1992). Practical Markov chain Monte Carlo. *Statistical Science*, 7(4), 473–483.
 
 [48] Weyl, H. (1916). Über die Gleichverteilung von Zahlen mod. Eins. *Mathematische Annalen*, 77(3), 313–352.
+
+[49] Peng, D.-Y.; Robinson, D. B. (1976). A new two-constant equation of state. *Industrial & Engineering Chemistry Fundamentals*, 15(1), 59–64.
+
+[50] Shapiro, A. H. (1953). *The Dynamics and Thermodynamics of Compressible Fluid Flow*, vol. 1. New York: Ronald Press.
+
+[51] Patankar, S. V.; Spalding, D. B. (1972). A calculation procedure for heat, mass and momentum transfer in three-dimensional parabolic flows.
+*International Journal of Heat and Mass Transfer*, 15(10), 1787–1806.
+
+[52] Poinsot, T. J.; Lele, S. K. (1992). Boundary conditions for direct simulations of compressible viscous flows. *Journal of Computational
+Physics*, 101(1), 104–129.
+
+[53] Stohl, A.; Thomson, D. J. (1999). A density correction for Lagrangian particle dispersion models. *Boundary-Layer Meteorology*, 90(1), 155–167.

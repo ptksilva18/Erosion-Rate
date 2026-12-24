@@ -1,6 +1,6 @@
 # Erosion Rate — User manual
 
-Edition 10 — 2026-12-24
+Edition 11 — 2026-12-24
 
 ## Contents
 
@@ -39,14 +39,13 @@ This document is the user manual of Erosion Rate, the program that calculates th
 piping components. It is kept in the same repository as the code, and every change to the screen updates its clause
 in the same documentation commit.
 
-This tenth edition cancels and replaces the ninth edition (2026-12-24). It is the English version of the eleventh edition
+This eleventh edition cancels and replaces the tenth edition (2026-12-24). It is the English version of the twelfth edition
 of the Portuguese user manual (2026-12-24), with the same organization (ISO/IEC Directives, Part 2; D-2026-12-20-1 and
 D-2026-12-20-2), the same clauses, the same figures and tables, and the screen names in English. The changes from the
 previous edition are:
 
-- the **In time** tab of the CFD, for a flow that does not settle in the steady simulation, with a chart and three drawings of it (Clause 24), and the sand that travels in it (Clause 25);
-- a new analysis in the example project, the tee with a short blind leg (Clause 5);
-- the warnings of the flow in time, in Annex A.
+- in the CFD, the density that changes with pressure and temperature, for a gas that expands (Clause 24), and the sand that feels it (Clause 25);
+- its warnings and errors, in Annex A.
 
 Erosion Rate is an independent project; it is not affiliated with, nor endorsed by, DNV or API.
 
@@ -1098,14 +1097,14 @@ comes afterwards, in the finished flow (Clause 25). The method is in the
 ![Figure 48 — The Flow tab of the CFD setup window with the example](../capturas/en/janela_cfd_escoamento.png)
 
 - **The fluid** is a single one, the mixture of the base analysis, with its density, viscosity and velocity. With gas and liquid
-  together, droplets, films and slugs are not in the simulation.
+  together, droplets, films and slugs are not in the simulation. **The density** can be constant or change with pressure and temperature (see
+  «A gas that expands», at the end of this clause).
 - **Turbulence model**: in the automatic one, the Reynolds number decides between the laminar and the turbulent flow, with the k-ω SST
   model.
 - **Wall roughness**: the size of the equivalent sand grain, the one in the roughness tables of commercial pipes. The friction follows
   Colebrook's formula. Zero is a smooth wall.
-- **Absolute pressure**: it does not change the flow. It is there to warn when the density of the gas would change too much, because the
-  simulation treats it as constant. Without the «given» mark, it is that of the base analysis, when it has one; without any, a warning
-  asks for the pressure.
+- **Absolute pressure**: with a constant density it does not change the flow. It is there to warn when the density of the gas would change too
+  much. Without the «given» mark, it is that of the base analysis, when it has one; without any, a warning asks for the pressure.
 - **When the simulation ends**: the program looks every 50 iterations, counted from where it starts. It converges when the **Residual of each equation** is below the
   limit and, over the **Window of the monitors**, the pressure drop, the average shear stress on the target wall and the flow rate at the
   outlet vary by less than the **Variation of the monitors**. It also stops at the **Maximum number of iterations**, and then it says that
@@ -1206,6 +1205,19 @@ axis: the **velocity at an instant**, with a slider that goes from one instant t
 **What to check**: that the averages settled; that the window in which the sand travels represents the whole average; and that there is no backflow. The program checks the three and warns. One is yours: a swing
 that comes and goes more slowly than everything that was simulated shows in no number. If the chart has a quiet stretch and a restless one, simulate long enough for each to appear several times.
 
+**A gas that expands.** A gas that loses pressure takes more room and travels faster, and the sand goes with it. When the warning that the density would change too much comes out, choose, in **The density**, **Changes with pressure and temperature**. The mesh is
+the same, the simulation starts to follow the energy of the fluid, and the sand feels the density of each place.
+
+- **Absolute pressure** and **Temperature** are those at the inlet of the cut. Without the mark «given», those of the base analysis apply, which only the black oil has. The density of the gas at the inlet is still that of the base analysis, and has to be the one
+  at that pressure and that temperature. To check it, the table gives the **Molar mass of the gas over the Z factor**: that of a natural gas lies between 10 and 100 kg/kmol, and outside there is a warning.
+- **Specific heat** of the gas and of the liquid, at constant pressure: the starting ones are that of methane near room temperature and at low pressure, and that of water. In a dense gas the real one can be much higher. With much liquid, that of the gas hardly
+  counts.
+- **The flow may not pass.** A gas does not go through a place faster than sound. If the analysis asks for more than fits in the narrowest place, it gives the two flows and does not simulate. If it is the friction that spends the pressure, a warning comes out
+  beforehand, and the simulation, which then has no answer, stops and says what pressure the inlet was going to. What solves it is a higher pressure, a lower flow rate or a larger diameter.
+- **Relaxation**: that of the pressure and that of the density belong to this fluid, and start low. If the simulation diverges, lower that of the density.
+- **The result** also brings, in **Flow on disk**: how much the density changes in the cut, the largest Mach number, the lowest and the highest temperature, the pressure at the outlet and how far that at the inlet ended from the one asked for.
+- **In time** works the same way, and the outlet lets the sound go through, which in a cut pipe would go to and fro.
+
 **In the example**, the analysis **CFD setup 2** is that tee. The steady simulation does not settle: in the last 100 of its 3000 iterations, the pressure drop still varies by 37 % and the stress on the target by 21 %. In time, the
 simulation ended at 150 D/U, which is 1 s of flow. The average pressure drop is 64.2 kPa, with an error of 2.6 %, and it oscillates 17 % about it; the average stress on the target is 183 Pa, with an error of 1.3 %, and it oscillates 7.7 %.
 The last iteration of the steady simulation gave 80.1 kPa, 25 % above that average: it was not an instant of the flow, nor the average of them.
@@ -1216,6 +1228,11 @@ average y⁺ is 87 (from 27 to 188). The friction factor of the inlet pipe, 0.01
 10 % accepted, and nothing comes back through the outlet. There is one warning: between the highest pressure, at the start of the cone, and
 the lowest, at the corner at its end, the density of the mixture, two thirds of which is gas, would change by 9.8 %, above the 4.5 % up to
 which a fluid of constant density still serves. The last digits change from one computer to another and with the number of processes.
+
+In that same analysis, with the density that changes, a pressure of 125 bara and 60 °C at the inlet, the simulation also converges at iteration 350. The density changes by 10.8 % in the cut, and the pressure drop
+goes up from 703 to 750 kPa: the gas that expands in the cone travels faster, up to 98.8 m/s. The average shear stress on the target wall hardly changes, 521 Pa. The temperature goes from 59.2 to 60.0 °C, because
+the liquid holds it, and the highest Mach number is 0.44, at that same corner. The erosion peak (Clause 25) goes from 0.0311 to 0.0296 mm/ton, with statistical errors of 4.6 % and 4.7 %: here the density that changes
+weighs less than the chance of the particles. It would weigh more with less pressure at the inlet or with a larger reduction.
 
 ## 25 CFD erosion
 
@@ -1340,7 +1357,8 @@ Table A.1 — The warnings and errors on screen, by key
 | `aviso.cfd.areia_nao_assentou` | The erosion peak did not settle: with {n} particles, its statistical error is {erro} %, and the limit is {maximo} %; or half of the particles still give another peak. Continue the calculation. |
 | `aviso.cfd.areia_no_fundo` | {parte} % of the particles reach the target along the bottom of the pipe, at {v} m/s, with the fluid at {u} m/s. What they wear away there depends on how much the rebound lifts them from the wall, and sand that only scrapes does not count in the erosion: the calculation can give several times less than a test. Compare it with that of the empirical model, with another rebound model and with the roughness of your wall. |
 | `aviso.cfd.atrito` | The friction factor computed in the inlet pipe ({calculado}) is {desvio} % away from the one of a long pipe ({tubo}), more than the {maximo} % accepted: the mesh near the wall is not suitable, or the calculation has not converged yet. |
-| `aviso.cfd.densidade` | The computed pressure difference would change the density of the fluid by {valor} %, more than the {maximo} % accepted: the simulation treats it as constant. |
+| `aviso.cfd.compressivel_sem_gas` | The fluid of the base analysis has no gas: its density does not change, and the simulation treats it as constant. |
+| `aviso.cfd.densidade` | The computed pressure difference would change the density of the fluid by {valor} %, more than the {maximo} % accepted: the simulation treats it as constant. The Flow page has the option in which it changes. |
 | `aviso.cfd.estudo_malha_nao_inteiro` | In the mesh study, the flow did not converge or the peak did not settle on mesh(es) {malhas}, counted from the finest: the comparison is worth less. |
 | `aviso.cfd.estudo_malha_parcial` | The mesh study is unfinished, with {n} of the three mesh(es). |
 | `aviso.cfd.extensao_jusante` | The line ends before the outlet of the cut: {valor} m of straight pipe were added after it. |
@@ -1351,7 +1369,7 @@ Table A.1 — The warnings and errors on screen, by key
 | `aviso.cfd.jusante_alongado` | The cut is {mais} m longer downstream: no component can be cut in the middle, and the last one needs the whole downstream length after it. |
 | `aviso.cfd.jusante_curto` | The downstream length given ({valor} m) is below the minimum ({minimo} m): the outlet may disturb the flow in the target. |
 | `aviso.cfd.laminar_re_alto` | The Reynolds number reaches {re} and the chosen model is the laminar one: above {maximo} the flow in a pipe is no longer laminar. |
-| `aviso.cfd.mach` | The Mach number of the mixture reaches {mach}, above {maximo}: the density of the fluid changes along the flow, and the simulation treats it as constant. |
+| `aviso.cfd.mach` | The Mach number of the mixture reaches {mach}, above {maximo}: the density of the fluid changes along the flow, and the simulation treats it as constant. The Flow page has the option in which it changes. |
 | `aviso.cfd.malha_64_bits` | The mesh has {n} million cells: it only opens in a solver with 64-bit indices. |
 | `aviso.cfd.malha_aspecto` | The cells were shortened along the pipe: on the wall they are at most {maior} mm long, {razao} times the height of the first one. If they were longer, the solver checker would reject the mesh. |
 | `aviso.cfd.malha_aspecto_volta` | The wall faces measure up to {face} mm around the pipe, {razao} times the height of the first cell, and the checker does not flag it. Above {maximo} times the result may be unphysical: reduce the target faces or increase the first cell. |
@@ -1366,10 +1384,14 @@ Table A.1 — The warnings and errors on screen, by key
 | `aviso.cfd.malha_simetria_te` | A tee and a bend of the cut are not in the same plane: the mesh is symmetric about the plane of the tee and is rotated by up to {angulo}° relative to that of the bend. |
 | `aviso.cfd.malha_y_alto` | The y⁺ of the first cell ({valor}) is above {teto}: at the narrowest place the logarithmic region ends before it, and the wall law does not hold. |
 | `aviso.cfd.malha_y_baixo` | The y⁺ of the first cell ({valor}) is below {minimo}: it lies before the logarithmic region, where the wall law does not hold. |
+| `aviso.cfd.massa_molar` | With this pressure and this temperature, the gas density of the base analysis gives a molar mass over the compressibility factor of {valor} kg/kmol. In a natural gas it lies between {minimo} and {maximo}: check the pressure, the temperature and the gas density. |
 | `aviso.cfd.montante_alongado` | The cut is {mais} m longer upstream: no component can be cut in the middle, and the recycling needs {reto} m of straight pipe at the inlet, with no component. |
 | `aviso.cfd.montante_curto` | The upstream length given ({valor} m) is below the minimum ({minimo} m): the flow or the sand may reach the target before they are settled. |
 | `aviso.cfd.nao_assentou` | The flow did not settle: over the last {janela} iterations, the pressure drop still varied by {pressao} % and the average shear stress on the target by {tensao} %. The numbers and the drawings are those of the last iteration, and the next one would give others. Continue the simulation. If the variation does not fall, the flow itself may oscillate, as in a tee with a short blind leg, and a steady simulation does not represent it. |
+| `aviso.cfd.perto_do_som` | The Mach number reaches {mach} with the wall friction alone, and at that place the flow rate could grow by {folga} % at most. Bends, tees and corners use up part of that margin, and the flow rate may not pass. |
+| `aviso.cfd.peso_do_fluido` | The weight of the fluid would change its density by {valor} % between the lowest and the highest point of the cut, more than the {maximo} % accepted, and the simulation does not take it into account. A cut that is shorter vertically reduces this difference. |
 | `aviso.cfd.pico_fora` | The point of highest erosion is off the target, {s} m from the inlet, where the mesh is coarser. Make an analysis with the target at that place. |
+| `aviso.cfd.pressao_da_entrada` | The pressure at the inlet ended {desvio} % away from the one asked for, more than {maximo} %: continue the simulation. |
 | `aviso.cfd.raio_do_perfil` | The base calculation uses the design MBR ({mbr} m) for the whole line; the cut geometry follows the curve of the profile, with a radius of {r} m at the target. |
 | `aviso.cfd.re_baixo` | The Reynolds number of the pipe ({valor}) is below {minimo}: the flow is not fully turbulent, and the entrance length used for comparison does not apply. |
 | `aviso.cfd.refluxo` | The fluid comes back through the outlet: {parte} % of the flow rate. The outlet is too close to what disturbs the flow. Increase the downstream length or let the program lengthen it, on the Flow page. |
@@ -1377,12 +1399,16 @@ Table A.1 — The warnings and errors on screen, by key
 | `aviso.cfd.reto_entrada` | The riser is curved: {valor} m of straight pipe, tangent to it, were added at the inlet for the recycling. |
 | `aviso.cfd.ricochetes` | {parte} % of the erosion of the peak comes from particles that had already hit the target. There the rebound weighs as much as the material: from one model to another the peak can change by a factor of two or more. Check how much it changes with another rebound model. |
 | `aviso.cfd.sem_estudo_malha` | The mesh study is missing. Without it, it is not known how much the erosion depends on the mesh, and the calculation reference calls it indispensable. |
+| `aviso.cfd.sem_fluido` | This flow is not simulated. {motivo} The cut and the lengths are still valid. |
 | `aviso.cfd.sem_mach` | It is not known whether the density of the fluid can be treated as constant, because the pressure is missing. Give it on the Flow page. |
 | `aviso.cfd.sem_malha` | This geometry has no mesh. {motivo} The cut and the lengths are still valid. |
+| `aviso.cfd.som_no_corte` | The gas would reach the speed of sound {s} m from the inlet of the cut, which is {comprimento} m long, with the wall friction alone: at this inlet pressure, the flow rate should not pass. Check the pressure, the flow rate and the diameters. |
 | `aviso.cfd.tempo_comeco` | The start that never counts lasts {comeco} D/U, and the fluid takes {passagem} D/U to go through the geometry: when the averages begin to count, there is still some of the starting flow near the outlet. Make this start longer, on the In time page. |
 | `aviso.cfd.tempo_janela` | The window in which the sand travels does not represent the flow well: in it, the average pressure drop is {pressao} % away from the whole average, and the stress on the target, {tensao} %, more than the {maximo} % asked for. The flow alternates more slowly than the window lasts. Make it longer, on the In time page, and continue the simulation. |
 | `aviso.cfd.tempo_nao_assentou` | The averages of the flow in time did not settle: the error is {pressao} % in the pressure drop and {tensao} % in the stress on the target, for at most {maximo} %, or the start has not passed yet. Continue the simulation, on the In time page. |
+| `aviso.cfd.tempo_pressao` | In time, the average pressure at the inlet ended {desvio} % away from the one asked for, more than {maximo} %: so did the density and the mass flow rate. Continue the simulation with a longer duration. |
 | `aviso.cfd.tempo_refluxo` | In time, the fluid comes back through the outlet: {parte} % of the flow rate, on average. The outlet is too close to what disturbs the flow. Increase the downstream length, on the Lengths page. |
+| `aviso.cfd.transonico` | The Mach number reaches {mach}: there is a place where the gas goes past the speed of sound, and its return to a lower velocity is a shock, which the mesh spreads over a few cells. |
 | `aviso.cfd.turbulento_re_baixo` | The Reynolds number drops to {re} and the model is the turbulent one: below {minimo} the turbulence is not developed yet, and neither it nor the laminar one describes the flow well. |
 | `aviso.cfd.y_calculado_alto` | The average y⁺ computed on the target wall ({valor}) is above {teto}, where the logarithmic region ends at the narrowest place. Decrease the height of the first cell. |
 | `aviso.cfd.y_calculado_baixo` | The average y⁺ computed on the target wall ({valor}) is lower than {minimo}: the first cell lies before the logarithmic region. Increase its height. |
@@ -1476,13 +1502,18 @@ Table A.1 — The warnings and errors on screen, by key
 | `erro.cfd.base_choke` | The choke gallery cannot be the base: the analysis does not have the dimensions of the cage. |
 | `erro.cfd.base_tipo` | The base must be a route, riser or erosion analysis of the project. |
 | `erro.cfd.bashrc` | The etc/bashrc file of the solver in {pasta} did not set up the environment: {motivo} |
+| `erro.cfd.compressivel_calor` | The specific heat of the mixture at constant pressure, {cp} J/(kg·K), is not above what the density of the gas requires, {r} J/(kg·K): check the gas density, the pressure, the temperature and the specific heats. |
+| `erro.cfd.compressivel_sem_pressao` | The pressure at the inlet is missing: with a density that changes, give it on the Flow page. |
+| `erro.cfd.compressivel_sem_temperatura` | The temperature at the inlet is missing: with a density that changes, give it on the Flow page. |
 | `erro.cfd.cordao_alto` | A weld bead of {h} mm closes the pipe (D = {d} m): the height must be less than half of D. |
 | `erro.cfd.disco` | Could not read or write in {pasta}: {motivo} |
 | `erro.cfd.divergiu` | The flow diverged at iteration {iteracao}: the values grew without limit. Lower the relaxation of the pressure and of the velocity, on the Flow page, and start over. The text of the solver is in {log}. |
 | `erro.cfd.divergiu_no_tempo` | The flow in time diverged at {instante} s: the values grew without limit. Lower the Courant number or raise the loops of each step, and start again. The solver's text is in {log}. |
+| `erro.cfd.entrada_sonica` | The fluid would already enter at {mach} times the speed of sound: the flow rate does not pass through this pipe at this pressure. |
 | `erro.cfd.espaco` | The solver in {pasta} does not accept spaces in paths, and its etc/controlDict file lacks the switch that allows them: use folders without spaces in their names. |
 | `erro.cfd.estudo_sem_erosao` | On one of the meshes of the study the particles removed no wall, and there is no peak to compare. |
 | `erro.cfd.falta_dll` | The solver program {utilitario} did not open because a DLL is missing, almost always the MS-MPI one. See Tools → CFD environment… |
+| `erro.cfd.garganta_sonica` | The flow rate does not pass at the narrowest place: it needs {pedida} times the flow rate per area of the inlet, and at the speed of sound only {cabe} fit. |
 | `erro.cfd.grao_grande` | The grain is too large for this pipe: its radius ({raio} µm) exceeds the distance between the wall and the core of the mesh ({altura} µm). The particle calculation assumes a small grain. |
 | `erro.cfd.graos` | The particle calculation stopped with code {codigo}. The whole text is in {log}, and it ends like this: {final} |
 | `erro.cfd.graos_nao_abre` | The particle calculation did not open: {motivo} |
@@ -1525,6 +1556,9 @@ Table A.1 — The warnings and errors on screen, by key
 | `erro.cfd.sem_instalacao_em` | The folder {pasta} has no OpenFOAM installation that the program can use: the one from www.openfoam.com, in double precision. Point to another in Tools → CFD environment… |
 | `erro.cfd.sem_mpi` | The solver's mpirun program was not found, and without it the simulation only runs in 1 process. Install the solver's MPI or choose 1 process. |
 | `erro.cfd.sem_mpi_windows` | MS-MPI was not found, and the solver does not run without it. Install it with Microsoft's msmpisetup.exe. |
+| `erro.cfd.tempo_janela` | The window in which the sand travels ({janela} D/U) has to be between two saved instants ({minimo} D/U) and the most the simulation advances ({maximo} D/U). |
+| `erro.cfd.tempo_nao_cabe` | The start that never counts ({descarte} D/U) and the window in which the sand travels ({janela} D/U) together are longer than the most the simulation advances ({duracao} D/U). |
+| `erro.cfd.vazao_nao_passa` | The flow rate does not pass through the cut: with the outlet already at the speed of sound, the inlet pressure rose to {entrada} bara, above the {pedida} bara asked for, and it was still rising at iteration {iteracao}. Raise the pressure or lower the flow rate. |
 | `erro.choke_unidade_desconhecida` | Unknown sand load unit: {chave}. |
 | `erro.componente_desconhecido` | Unknown component: {chave}. |
 | `erro.csv.cabecalho` | Line {linha}: the header must have the columns {esperado}. |

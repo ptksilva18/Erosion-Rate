@@ -540,6 +540,14 @@ def test_figuras_tabelas_e_formulas_numeradas_e_citadas(arquivo: Path):
         assert m.group(1) in org["numeros"], f"«{m.group(0)}» cita um anexo que não existe"
 
 
+@pytest.mark.parametrize("arquivo", _MANUAIS_ISO, ids=lambda p: f"{p.parent.name}-{p.stem}")
+def test_nenhuma_lista_se_parte_numa_formula(arquivo: Path):
+    """Uma fórmula em bloco na margem acaba a lista em que está: o resto do item vira um parágrafo, e o item seguinte cola nele («conta; - durante a
+    simulação», achado no PDF)."""
+    partidas = re.findall(r"\$\$\n\n {2,}(\S.{0,60})", arquivo.read_text(encoding="utf-8"))
+    assert not partidas, partidas
+
+
 def _esqueleto(arquivo: Path) -> dict:
     """O que não muda com a língua: os números das seções e das subseções, das figuras, das tabelas e das fórmulas, na
     ordem, e o nome do arquivo de cada imagem."""

@@ -1,6 +1,6 @@
 # Erosion Rate — Manual do usuário
 
-Edição 11 — 2026-12-24
+Edição 12 — 2026-12-24
 
 ## Sumário
 
@@ -39,12 +39,11 @@ Este documento é o manual do usuário do Erosion Rate, o programa que calcula a
 em componentes de tubulação. Ele é mantido no mesmo repositório do código, e cada mudança da tela atualiza a seção
 dela no mesmo commit de documentação.
 
-Esta 11.ª edição cancela e substitui a 10.ª edição (2026-12-24). A organização é a mesma, no estilo das Diretivas
+Esta 12.ª edição cancela e substitui a 11.ª edição (2026-12-24). A organização é a mesma, no estilo das Diretivas
 ISO/IEC, Parte 2 (D-2026-12-20-1). As mudanças em relação à edição anterior são:
 
-- a aba **No tempo** do CFD, para um escoamento que não assenta no permanente, com um gráfico e três desenhos dele (Seção 24), e a areia que anda nele (Seção 25);
-- uma análise nova no projeto de exemplo, o tê de perna cega curta (Seção 5);
-- os avisos do escoamento no tempo, no Anexo A.
+- no CFD, a densidade que muda com a pressão e a temperatura, para um gás que se expande (Seção 24), e a areia que a sente (Seção 25);
+- os avisos e os erros dela, no Anexo A.
 
 O Erosion Rate é um projeto independente; não é afiliado à DNV nem à API, nem endossado por elas.
 
@@ -1072,12 +1071,13 @@ no escoamento pronto (Seção 25). O método está no
 ![Figura 48 — A aba Escoamento da janela Preparação de CFD com o exemplo](../capturas/pt/janela_cfd_escoamento.png)
 
 - **O fluido** é um só, a mistura da análise de base, com a densidade, a viscosidade e a velocidade dela. Com gás e líquido
-  juntos, gotas, filmes e golfadas não estão na simulação.
+  juntos, gotas, filmes e golfadas não estão na simulação. **A densidade** pode ser constante ou mudar com a pressão e a temperatura (ver
+  «Um gás que se expande», no fim desta seção).
 - **Modelo de turbulência**: no automático, o número de Reynolds decide entre o escoamento laminar e o turbulento, com o modelo k-ω SST.
 - **Rugosidade da parede**: o tamanho do grão de areia equivalente, o das tabelas de rugosidade dos tubos comerciais. O atrito segue a fórmula
   de Colebrook. Zero é a parede lisa.
-- **Pressão absoluta**: ela não muda o escoamento. Serve para avisar quando a densidade do gás mudaria demais, porque a simulação a
-  trata como constante. Sem a marca «informado», vale a da análise de base, quando ela tem uma; sem nenhuma, um aviso pede a pressão.
+- **Pressão absoluta**: com a densidade constante ela não muda o escoamento. Serve para avisar quando a densidade do gás mudaria demais.
+  Sem a marca «informado», vale a da análise de base, quando ela tem uma; sem nenhuma, um aviso pede a pressão.
 - **Quando a simulação acaba**: o programa olha a cada 50 iterações, contadas de onde ela parte. Ela converge quando o **Resíduo de cada equação** está abaixo do
   limite e, na **Janela dos monitores**, a queda de pressão, a tensão média na parede do alvo e a vazão na saída variam menos que a
   **Variação dos monitores**. Ela para também no **Máximo de iterações**, e então diz que não convergiu.
@@ -1172,6 +1172,17 @@ eixo: a **velocidade num instante**, com uma barra que passa de um instante ao o
 **O que conferir**: que as médias assentaram; que a janela em que a areia anda representa a média inteira; e que não há refluxo. O programa confere as três e avisa. Uma é sua: um balanço
 que vem e vai mais devagar do que tudo o que se simulou não aparece em nenhum número. Se o gráfico tem um trecho quieto e outro agitado, simule o bastante para cada um deles aparecer várias vezes.
 
+**Um gás que se expande.** Um gás que perde pressão ocupa mais espaço e anda mais depressa, e a areia vai com ele. Quando sai o aviso de que a densidade mudaria demais, escolha, em **A densidade**, **Muda com a pressão e a temperatura**. A malha é a mesma, a
+simulação passa a levar a energia do fluido, e a areia sente a densidade de cada lugar.
+
+- **Pressão absoluta** e **Temperatura** são as da entrada do corte. Sem a marca «informado», valem as da análise de base, que só o black oil tem. A densidade do gás na entrada continua a ser a da análise de base, e tem de ser a daquela pressão e daquela temperatura. Para conferir, a tabela traz a **Massa molar do gás sobre o fator Z**: a de um gás natural fica de 10 a 100 kg/kmol, e fora disso sai um aviso.
+- **Calor específico** do gás e do líquido, a pressão constante: os do começo são o do metano perto da temperatura ambiente e a baixa pressão, e o da água. Num gás denso o de verdade pode ser bem maior. Com muito líquido, o do gás quase não pesa.
+- **A vazão pode não passar.** Um gás não passa por um lugar mais depressa do que o som. Se a análise pede mais do que cabe no lugar mais estreito, ela diz as duas vazões e não simula. Se é o atrito que gasta a pressão, sai um aviso antes, e a simulação, que não tem então resposta, para
+  e diz a que pressão a entrada ia. O que resolve é uma pressão maior, uma vazão menor ou um diâmetro maior.
+- **Relaxação**: a da pressão e a da densidade são próprias deste fluido, e começam baixas. Se a simulação diverge, diminua a da densidade.
+- **O resultado** traz a mais, em **Escoamento no disco**: quanto a densidade muda no corte, o maior número de Mach, a menor e a maior temperatura, a pressão na saída e quanto a da entrada ficou longe da pedida.
+- **No tempo** funciona igual, e a saída deixa passar o som, que num tubo cortado ficaria a ir e vir.
+
 **No exemplo**, a análise **Preparação de CFD 2** é esse tê. O permanente não assenta: nas últimas 100 das 3000 iterações, a queda de pressão ainda varia 37 % e a tensão no alvo, 21 %. No tempo, a simulação acabou em 150 D/U,
 que são 1 s de escoamento. A queda de pressão média é de 64.2 kPa, com erro de 2.6 %, e oscila 17 % em volta dela; a tensão média no alvo é de 183 Pa, com erro de 1.3 %, e oscila 7.7 %. A última iteração do permanente dava 80.1 kPa,
 25 % acima daquela média: não era um instante do escoamento, nem a média deles.
@@ -1182,6 +1193,11 @@ O fator de atrito do trecho de entrada, 0.01023, fica 8.2 % abaixo do de um tubo
 Sai um aviso: entre a maior pressão, no começo do cone, e a menor, no canto do fim dele, a densidade da mistura, que tem dois terços de
 gás, mudaria 9.8 %, acima dos 4.5 % em que um fluido de densidade constante ainda serve. Os últimos dígitos mudam de um computador para
 outro e com o número de processos.
+
+Nessa mesma análise, com a densidade que muda, a pressão de 125 bara e 60 °C na entrada, a simulação converge também na iteração 350. A densidade muda 10.8 % no corte, e a queda de pressão
+sobe de 703 para 750 kPa: o gás que se expande no cone anda mais depressa, até 98.8 m/s. A tensão média na parede do alvo quase não muda, 521 Pa. A temperatura vai de 59.2 a 60.0 °C, porque
+o líquido a segura, e o maior número de Mach é 0.44, nesse mesmo canto. O pico da erosão (Seção 25) passa de 0.0311 a 0.0296 mm/ton, com um erro estatístico de 4.6 % e de 4.7 %: aqui a densidade que muda pesa
+menos do que o acaso dos grãos. Pesaria mais com menos pressão na entrada ou com uma redução maior.
 
 ## 25 Erosão do CFD
 
@@ -1301,7 +1317,8 @@ Tabela A.1 — Os avisos e os erros da tela, pela chave
 | `aviso.cfd.areia_nao_assentou` | O pico da erosão não assentou: com {n} partículas, o erro estatístico dele é {erro} %, e o limite é {maximo} %; ou metade das partículas ainda dá outro pico. Continue a conta. |
 | `aviso.cfd.areia_no_fundo` | {parte} % das partículas chegam ao alvo pelo fundo do tubo, a {v} m/s, com o fluido a {u} m/s. O que elas gastam ali depende de quanto o ricochete as levanta da parede, e a areia que só raspa não conta na erosão: a conta pode dar várias vezes menos que um ensaio. Compare-a com a do modelo empírico, com outro modelo de ricochete e com a aspereza da sua parede. |
 | `aviso.cfd.atrito` | O fator de atrito calculado no trecho de entrada ({calculado}) está a {desvio} % do de um tubo longo ({tubo}), mais que os {maximo} % aceitos: a malha junto à parede não serve, ou a conta ainda não convergiu. |
-| `aviso.cfd.densidade` | A diferença de pressão calculada mudaria a densidade do fluido em {valor} %, mais que os {maximo} % aceitos: a simulação a trata como constante. |
+| `aviso.cfd.compressivel_sem_gas` | O fluido da análise de base não tem gás: a densidade dele não muda, e a simulação a trata como constante. |
+| `aviso.cfd.densidade` | A diferença de pressão calculada mudaria a densidade do fluido em {valor} %, mais que os {maximo} % aceitos: a simulação a trata como constante. Na página Escoamento há a opção em que ela muda. |
 | `aviso.cfd.estudo_malha_nao_inteiro` | No estudo de malha, o escoamento não convergiu ou o pico não assentou na(s) malha(s) {malhas}, contadas da mais fina: a comparação vale menos. |
 | `aviso.cfd.estudo_malha_parcial` | O estudo de malha está pela metade, com {n} malha(s) das três. |
 | `aviso.cfd.extensao_jusante` | A linha acaba antes da saída do corte: {valor} m de tubo reto foram acrescentados depois dela. |
@@ -1312,7 +1329,7 @@ Tabela A.1 — Os avisos e os erros da tela, pela chave
 | `aviso.cfd.jusante_alongado` | O corte ficou {mais} m mais comprido a jusante: nenhum componente pode ser cortado no meio, e o último precisa do comprimento a jusante inteiro depois dele. |
 | `aviso.cfd.jusante_curto` | O comprimento a jusante informado ({valor} m) é menor que o mínimo ({minimo} m): a saída pode mexer no escoamento do alvo. |
 | `aviso.cfd.laminar_re_alto` | O número de Reynolds chega a {re} e o modelo escolhido é o laminar: acima de {maximo} o escoamento num tubo deixa de ser laminar. |
-| `aviso.cfd.mach` | O número de Mach da mistura chega a {mach}, acima de {maximo}: a densidade do fluido muda ao longo do escoamento, e a simulação a trata como constante. |
+| `aviso.cfd.mach` | O número de Mach da mistura chega a {mach}, acima de {maximo}: a densidade do fluido muda ao longo do escoamento, e a simulação a trata como constante. Na página Escoamento há a opção em que ela muda. |
 | `aviso.cfd.malha_64_bits` | A malha tem {n} milhões de células: ela só abre num solver com índices de 64 bits. |
 | `aviso.cfd.malha_aspecto` | As células foram encurtadas ao longo do tubo: na parede, elas têm no máximo {maior} mm, {razao} vezes a altura da primeira. Mais compridas, o verificador do solver reprovaria a malha. |
 | `aviso.cfd.malha_aspecto_volta` | As faces da parede medem até {face} mm em volta do tubo, {razao} vezes a altura da primeira célula, e o verificador não acusa isso. Acima de {maximo} vezes o resultado pode não ser físico: diminua as faces do alvo ou aumente a primeira célula. |
@@ -1327,10 +1344,14 @@ Tabela A.1 — Os avisos e os erros da tela, pela chave
 | `aviso.cfd.malha_simetria_te` | Um tê e uma curva do corte não estão no mesmo plano: a malha é simétrica em relação ao plano do tê e fica girada até {angulo}° em relação ao da curva. |
 | `aviso.cfd.malha_y_alto` | O y⁺ da primeira célula ({valor}) passa de {teto}: no lugar mais estreito a região logarítmica acaba antes dela, e a lei de parede não vale. |
 | `aviso.cfd.malha_y_baixo` | O y⁺ da primeira célula ({valor}) é menor que {minimo}: ela fica antes da região logarítmica, onde a lei de parede não vale. |
+| `aviso.cfd.massa_molar` | Com esta pressão e esta temperatura, a densidade do gás da análise de base dá uma massa molar sobre o fator de compressibilidade de {valor} kg/kmol. Num gás natural ela fica entre {minimo} e {maximo}: confira a pressão, a temperatura e a densidade do gás. |
 | `aviso.cfd.montante_alongado` | O corte ficou {mais} m mais comprido a montante: nenhum componente pode ser cortado no meio, e a reciclagem precisa de {reto} m de tubo reto na entrada, sem componente. |
 | `aviso.cfd.montante_curto` | O comprimento a montante informado ({valor} m) é menor que o mínimo ({minimo} m): o escoamento ou a areia podem chegar ao alvo sem estar prontos. |
 | `aviso.cfd.nao_assentou` | O escoamento não assentou: nas últimas {janela} iterações, a queda de pressão ainda variou {pressao} % e a tensão média no alvo, {tensao} %. Os números e os desenhos são os da última iteração, e a seguinte daria outros. Continue a simulação. Se a variação não cair, o próprio escoamento pode oscilar, como num tê de perna cega curta, e uma simulação permanente não o representa. |
+| `aviso.cfd.perto_do_som` | O número de Mach chega a {mach} só com o atrito da parede, e nesse lugar a vazão poderia crescer no máximo {folga} %. As curvas, os tês e as quinas gastam parte dessa folga, e a vazão pode não passar. |
+| `aviso.cfd.peso_do_fluido` | O peso do fluido mudaria a densidade dele em {valor} % entre o ponto mais baixo e o mais alto do corte, mais que os {maximo} % aceitos, e a simulação não o conta. Um corte mais curto na vertical diminui essa diferença. |
 | `aviso.cfd.pico_fora` | O ponto de maior erosão está fora do alvo, a {s} m da entrada, onde a malha é mais grossa. Faça uma análise com o alvo nesse lugar. |
+| `aviso.cfd.pressao_da_entrada` | A pressão na entrada ficou {desvio} % longe da pedida, mais que {maximo} %: continue a simulação. |
 | `aviso.cfd.raio_do_perfil` | A conta da base usa o MBR de projeto ({mbr} m) na linha inteira; a geometria cortada segue a curva do perfil, com raio de {r} m no alvo. |
 | `aviso.cfd.re_baixo` | O número de Reynolds do tubo ({valor}) está abaixo de {minimo}: o escoamento não é turbulento de todo, e o comprimento de entrada usado para comparar não vale. |
 | `aviso.cfd.refluxo` | O fluido volta pela saída: {parte} % da vazão. A saída está perto demais do que perturba o escoamento. Aumente o comprimento a jusante ou deixe o programa alongá-lo, na página Escoamento. |
@@ -1338,12 +1359,16 @@ Tabela A.1 — Os avisos e os erros da tela, pela chave
 | `aviso.cfd.reto_entrada` | O riser é curvo: {valor} m de tubo reto, tangente a ele, foram acrescentados na entrada, para a reciclagem. |
 | `aviso.cfd.ricochetes` | {parte} % da erosão do pico vêm de partículas que já tinham batido no alvo. O ricochete pesa aí tanto quanto o material: de um modelo para outro o pico pode mudar duas vezes ou mais. Confira quanto ele muda com outro modelo de ricochete. |
 | `aviso.cfd.sem_estudo_malha` | Falta o estudo de malha. Sem ele não se sabe quanto a erosão depende da malha, e a referência de cálculo o diz indispensável. |
+| `aviso.cfd.sem_fluido` | Este escoamento não se simula. {motivo} O corte e os comprimentos continuam valendo. |
 | `aviso.cfd.sem_mach` | Não se sabe se a densidade do fluido pode ser tratada como constante, porque falta a pressão. Informe-a na página Escoamento. |
 | `aviso.cfd.sem_malha` | Esta geometria não tem malha. {motivo} O corte e os comprimentos continuam valendo. |
+| `aviso.cfd.som_no_corte` | O gás chegaria à velocidade do som a {s} m da entrada do corte, que tem {comprimento} m, só com o atrito da parede: com esta pressão na entrada, a vazão não deve passar. Confira a pressão, a vazão e os diâmetros. |
 | `aviso.cfd.tempo_comeco` | O começo que nunca conta dura {comeco} D/U, e o fluido leva {passagem} D/U para atravessar a geometria: quando as médias começam a contar, perto da saída ainda há do escoamento de partida. Aumente esse começo, na página No tempo. |
 | `aviso.cfd.tempo_janela` | A janela em que a areia anda não representa bem o escoamento: nela, a queda de pressão média está a {pressao} % da média inteira, e a tensão no alvo, a {tensao} %, mais que os {maximo} % pedidos. Ele alterna mais devagar do que a janela dura. Aumente-a, na página No tempo, e continue a simulação. |
 | `aviso.cfd.tempo_nao_assentou` | As médias do escoamento no tempo não assentaram: o erro é de {pressao} % na queda de pressão e de {tensao} % na tensão no alvo, para no máximo {maximo} %, ou o começo ainda não passou. Continue a simulação, na página No tempo. |
+| `aviso.cfd.tempo_pressao` | No tempo, a pressão média na entrada ficou {desvio} % longe da pedida, mais que {maximo} %: a densidade e a vazão em massa também ficaram. Continue a simulação com uma duração maior. |
 | `aviso.cfd.tempo_refluxo` | No tempo, o fluido volta pela saída: {parte} % da vazão, em média. A saída está perto demais do que perturba o escoamento. Aumente o comprimento a jusante, na página Comprimentos. |
+| `aviso.cfd.transonico` | O número de Mach chega a {mach}: há um lugar em que o gás passa da velocidade do som, e a volta dele a uma velocidade menor é um choque, que a malha espalha por algumas células. |
 | `aviso.cfd.turbulento_re_baixo` | O número de Reynolds desce a {re} e o modelo é o turbulento: abaixo de {minimo} a turbulência ainda não está desenvolvida, e nem ele nem o laminar descreve bem o escoamento. |
 | `aviso.cfd.y_calculado_alto` | O y⁺ médio calculado na parede do alvo ({valor}) passa de {teto}, onde a região logarítmica acaba no lugar mais estreito. Diminua a altura da primeira célula. |
 | `aviso.cfd.y_calculado_baixo` | O y⁺ médio calculado na parede do alvo ({valor}) é menor que {minimo}: a primeira célula fica antes da região logarítmica. Aumente a altura dela. |
@@ -1437,13 +1462,18 @@ Tabela A.1 — Os avisos e os erros da tela, pela chave
 | `erro.cfd.base_choke` | A galeria de choke não serve de base: a análise não tem as medidas da gaiola. |
 | `erro.cfd.base_tipo` | A base tem de ser uma análise de rota, de riser ou de erosão do projeto. |
 | `erro.cfd.bashrc` | O arquivo etc/bashrc do solver em {pasta} não montou o ambiente: {motivo} |
+| `erro.cfd.compressivel_calor` | O calor específico da mistura a pressão constante, {cp} J/(kg·K), não passa do que a densidade do gás pede, {r} J/(kg·K): confira a densidade do gás, a pressão, a temperatura e os calores específicos. |
+| `erro.cfd.compressivel_sem_pressao` | Falta a pressão na entrada: com a densidade que muda, informe-a na página Escoamento. |
+| `erro.cfd.compressivel_sem_temperatura` | Falta a temperatura na entrada: com a densidade que muda, informe-a na página Escoamento. |
 | `erro.cfd.cordao_alto` | Um cordão de solda de {h} mm fecha o tubo (D = {d} m): a altura tem de ser menor que metade de D. |
 | `erro.cfd.disco` | Não se conseguiu ler ou gravar em {pasta}: {motivo} |
 | `erro.cfd.divergiu` | O escoamento divergiu na iteração {iteracao}: os valores cresceram sem limite. Diminua a relaxação da pressão e da velocidade, na página Escoamento, e recomece. O texto do solver está em {log}. |
 | `erro.cfd.divergiu_no_tempo` | O escoamento no tempo divergiu em {instante} s: os valores cresceram sem limite. Diminua o número de Courant ou aumente as voltas de cada passo, e recomece. O texto do solver está em {log}. |
+| `erro.cfd.entrada_sonica` | O fluido já entraria a {mach} vezes a velocidade do som: a vazão não passa por este tubo a esta pressão. |
 | `erro.cfd.espaco` | O solver em {pasta} não aceita espaços nos caminhos, e o arquivo etc/controlDict dele não tem a chave que os permite: use pastas sem espaço no nome. |
 | `erro.cfd.estudo_sem_erosao` | Numa das malhas do estudo as partículas não tiraram parede, e não há um pico para comparar. |
 | `erro.cfd.falta_dll` | O programa {utilitario} do solver não abriu porque falta uma DLL, quase sempre a do MS-MPI. Veja Ferramentas → Ambiente de CFD… |
+| `erro.cfd.garganta_sonica` | A vazão não passa no lugar mais estreito: ele pede {pedida} vezes a vazão por área da entrada, e na velocidade do som cabem {cabe}. |
 | `erro.cfd.grao_grande` | O grão é grande demais para este tubo: o raio dele ({raio} µm) passa da distância entre a parede e o núcleo da malha ({altura} µm). A conta das partículas supõe um grão pequeno. |
 | `erro.cfd.graos` | A conta das partículas parou com o código {codigo}. O texto inteiro está em {log}, e acaba assim: {final} |
 | `erro.cfd.graos_nao_abre` | A conta das partículas não abriu: {motivo} |
@@ -1486,6 +1516,9 @@ Tabela A.1 — Os avisos e os erros da tela, pela chave
 | `erro.cfd.sem_instalacao_em` | A pasta {pasta} não tem uma instalação do OpenFOAM que o programa use: a de www.openfoam.com, de precisão dupla. Aponte outra em Ferramentas → Ambiente de CFD… |
 | `erro.cfd.sem_mpi` | O programa mpirun do solver não foi encontrado, e sem ele a simulação só roda em 1 processo. Instale o MPI do solver ou escolha 1 processo. |
 | `erro.cfd.sem_mpi_windows` | O MS-MPI não foi encontrado, e o solver não roda sem ele. Instale-o com o msmpisetup.exe da Microsoft. |
+| `erro.cfd.tempo_janela` | A janela em que a areia anda ({janela} D/U) tem de ficar entre dois instantes gravados ({minimo} D/U) e o máximo que a simulação avança ({maximo} D/U). |
+| `erro.cfd.tempo_nao_cabe` | O começo que nunca conta ({descarte} D/U) e a janela em que a areia anda ({janela} D/U), juntos, passam do máximo que a simulação avança ({duracao} D/U). |
+| `erro.cfd.vazao_nao_passa` | A vazão não passa pelo corte: com a saída já à velocidade do som, a pressão da entrada subiu a {entrada} bara, acima dos {pedida} bara pedidos, e continuava subindo na iteração {iteracao}. Aumente a pressão ou diminua a vazão. |
 | `erro.choke_unidade_desconhecida` | Unidade de carga de areia desconhecida: {chave}. |
 | `erro.componente_desconhecido` | Componente desconhecido: {chave}. |
 | `erro.csv.cabecalho` | Linha {linha}: o cabeçalho tem de ter as colunas {esperado}. |
