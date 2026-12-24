@@ -1,6 +1,6 @@
 # Erosion Rate — Manual técnico
 
-Edição 10 — 2026-12-24
+Edição 11 — 2026-12-24
 
 ## Sumário
 
@@ -42,15 +42,13 @@ em componentes de tubulação segundo a DNV-RP-O501. Ele é mantido no mesmo rep
 commit de documentação que muda uma conta ou um método. O manual do usuário diz o que a tela mostra; este diz como
 cada número é calculado.
 
-Esta 10.ª edição cancela e substitui a 9.ª edição (2026-12-23). A organização é a mesma, no estilo das Diretivas
+Esta 11.ª edição cancela e substitui a 10.ª edição (2026-12-24). A organização é a mesma, no estilo das Diretivas
 ISO/IEC, Parte 2 (D-2026-12-20-1). As mudanças em relação à edição anterior são:
 
-- as trajetórias dos grãos do CFD, agora calculadas pelo próprio programa: o movimento e a turbulência que o grão encontra (ver 26.2), o fluido
-  junto da parede (ver 26.3) e o choque da superfície do grão na parede lisa (ver 26.4);
-- os três modelos de ricochete, a aspereza da parede e o grão que escorrega (ver 26.4);
-- o erro estatístico (ver 26.5), quanto as entradas pesam (ver 26.9), a validação, agora com 14 ensaios (ver 26.10), e o que a conta não inclui (ver 26.11),
-  com as contas refeitas nas Tabelas 9 e 10 e a Tabela 11, nova;
-- as funções e as réguas das trajetórias no Anexo A, e treze referências na Bibliografia.
+- o escoamento do CFD no tempo, com o começo que não conta e quando ele acaba (ver 25.7);
+- os grãos num escoamento que muda e o erro da janela (ver 26.12);
+- o que saiu das limitações (ver 22) e o que a conta não inclui (ver 26.11);
+- as funções e as réguas novas no Anexo A, e quatro referências na Bibliografia.
 
 O Erosion Rate é um projeto independente; não é afiliado à DNV nem à API, nem endossado por elas.
 
@@ -1255,7 +1253,8 @@ com o produto exato do $C_{unit}$, e não com o arredondado (ver 20.3).
 - Não muda a geometria com a erosão: a vida usa a geometria inicial o tempo todo.
 - Não simula, no CFD, o gás e o líquido como duas fases, nem a mudança de densidade do gás: o escoamento é o da mistura, com densidade
   constante, e o programa avisa quando ela mudaria demais (ver 25.1 e 25.6). O que a erosão por impacto deixa de fora está em 26.11.
-- Não simula no CFD um escoamento que muda com o tempo (ver 25.4).
+- No CFD, um escoamento que muda no tempo só tem as oscilações grandes, com a turbulência no modelo, e um pedaço dele repete-se para a areia (ver 25.7 e
+  26.12).
 - Não faz a malha de um corte com uma sonda, de que não tem as medidas, nem a das ondas da carcaça de um duto flexível (Seção 24).
 - Não confere os números de um material do usuário (Seção 7) contra uma medição: não sabe o ângulo nem a areia do ensaio de
   onde vieram, e avisa em vez de corrigir.
@@ -1583,11 +1582,11 @@ pelo programa: nenhuma variável de outra instalação passa.
 
 Referência: DNV-RP-O501, Apêndice C, C.1 a C.7; D-2026-12-23-1.
 
-O escoamento é o de um fluido só, incompressível e em regime permanente, na malha da Seção 24, resolvido pelo solver instalado no
-computador. O programa escreve o caso inteiro, acompanha o solver enquanto ele anda, decide quando a conta convergiu e confere o
+O escoamento é o de um fluido só, incompressível, na malha da Seção 24, resolvido pelo solver instalado no computador. Ele é calculado em regime
+permanente e, onde esse não assenta, também no tempo (ver 25.7). O programa escreve o caso inteiro, acompanha o solver enquanto ele anda, decide quando a conta convergiu e confere o
 resultado. Código: `core/cfd/caso_escoamento.py` (as entradas), `escrita_escoamento.py` (os arquivos) e `execucao/simular.py` (a corrida).
 
-A areia não está nele: ela corre depois, com o escoamento já parado (Seção 26).
+A areia não está nele: ela corre depois, no escoamento já calculado (Seção 26).
 
 ### 25.1 Fluido e modelo de turbulência
 
@@ -1731,8 +1730,8 @@ turbulência, mostra que não é a iteração: o escoamento fica quase simétric
 assimetria cresce sozinha e o escoamento passa a balançar de um lado para o outro. Entre 55 e 90 $D/V_m$, a pressão na entrada foi de −23 % a +57 % da média no
 tempo, e a tensão no alvo, de −16 % a +17 %. A média das últimas quinhentas iterações da conta permanente ficou 14 % acima dessa média no tempo:
 uma média de iterações não é uma média no tempo, e o programa não a faz. Ele mostra a última iteração, diz que a conta não convergiu e
-avisa quanto a pressão e a tensão ainda andam (Anexo A do manual do usuário, `aviso.cfd.nao_assentou`). Com a perna cega de 1 D, a do
-começo, o mesmo tê converge.
+avisa quanto a pressão e a tensão ainda andam (Anexo A do manual do usuário, `aviso.cfd.nao_assentou`). A média de verdade é a do escoamento
+no tempo (ver 25.7). Com a perna cega de 1 D, a do começo, o mesmo tê converge.
 
 ### 25.5 Corrida
 
@@ -1838,11 +1837,61 @@ Acima de 4.5 %, o mesmo limite do $Ma$, sai um aviso.
 **As médias ao longo do tubo**, no gráfico, pesam cada face pelo tamanho dela em volta do tubo. Pela área, numa curva o lado de fora, com
 faces mais compridas, contaria mais, e a média daria um salto em cada ponta que o escoamento não tem.
 
+### 25.7 Escoamento no tempo
+
+Código: `core/cfd/caso_tempo.py`, `numerica_no_tempo.py`, `media_no_tempo.py`, `assentou_no_tempo.py`, `tempo_disco.py`, `execucao/simular_tempo.py`.
+
+Onde o permanente não assenta (ver 25.4), a simulação pode continuar no tempo, como a norma pede para um escoamento que muda (DNV-RP-O501, C.4). Ela parte da última iteração do permanente, convergido
+ou não, na mesma malha, com o mesmo fluido, o mesmo modelo de turbulência e as mesmas condições de contorno. O tempo mede-se em $D/V_m$, o que o fluido leva para andar um diâmetro do tubo da análise de base.
+
+- **No tempo**, a derivada é a de três níveis para trás, implícita e de segunda ordem, a que a norma recomenda para não somar uma difusão que o escoamento não tem. O passo muda para o maior número de
+  Courant do domínio, $Co = \tfrac12\sum_f\lvert q_f\rvert\,\Delta t/V$ com as vazões $q_f$ das faces de uma célula de volume $V$, não passar do pedido.
+- **A convecção** é a do permanente, inteira. **A pressão e a velocidade** se acoplam por voltas do PISO [45] dentro das do PIMPLE, sem relaxação. Com uma volta só, o Courant tem de ficar perto de 1.
+
+**O começo que não conta.** Uma oscilação que nasce sozinha demora a nascer: ela cresce de um desvio pequeno, e até lá os monitores ficam quase parados. Nenhuma conta sobre eles distingue isso de um escoamento
+assentado. Por isso o programa deixa de lado um começo fixo, uma entrada em $D/V_m$, e só depois dele procura as médias e a janela. Quem conhece o seu escoamento pode mudá-lo. Ele não deve ser menor do que o fluido leva para
+atravessar a geometria cortada, e um aviso o diz: com a mesma vazão em todo lugar, a passagem é, em $D/V_m$,
+
+$$t_P = \frac{1}{D}\int\Big(\frac{d(s)}{D}\Big)^2\,ds, \tag{25.8}$$
+
+com $d(s)$ o diâmetro ao longo da linha de centro, sem a perna cega de um tê (`core/cfd/passagem.py`).
+
+**Quando ela acaba.** O que assenta num escoamento que muda são as médias. O programa olha dois monitores, a queda de pressão da entrada à saída e a tensão média na parede do alvo, com um valor por quadro, a média dele no
+quadro. Do que vem depois do começo fixo, tira ainda o que se lembra do permanente: com $N$ valores $x_1 \dots x_N$, o corte $i$ é o que dá à média do resto o menor erro padrão (White [46]),
+
+$$i = \arg\min_{i\le N/2}\ \frac{\sum_{j>i}(x_j-\bar x_i)^2}{(N-i)^2}, \tag{25.9}$$
+
+e um mínimo no fim da primeira metade diz que o começo ainda não passou. Um escoamento que já parou e ainda desliza um nada também põe o mínimo ali: o corte é então o primeiro lugar da primeira metade depois do qual
+nenhum quadro se afasta da média deles mais que o erro pedido, se houver. Valores seguidos se parecem, e o erro da média do resto, com $n$ valores, conta isso:
+
+$$s_{\bar x}^2 = \frac{\gamma_0}{n}\Big(1+2\sum_{k\ge1}\frac{\gamma_k}{\gamma_0}\Big), \tag{25.10}$$
+
+com $\gamma_k$ a covariância entre dois valores a $k$ quadros um do outro. A soma para no primeiro par $\gamma_{2m}+\gamma_{2m+1}$ que não é positivo, com cada par limitado pelo de antes (Geyer [47]). A simulação acaba
+no primeiro quadro em que o começo dos dois monitores já passou, os dois erros são menores que o pedido e, depois do começo, já passou a janela inteira em que a areia vai andar. A janela são os
+últimos quadros gravados.
+
+**A janela representa o escoamento?** A areia só anda na janela, e as médias contam tudo depois do começo. O programa tira também a média de cada monitor só na janela, e avisa
+quando ela fica mais longe da outra do que o erro pedido e do que o erro da própria média: a areia andaria num pedaço mais agitado, ou mais quieto, que o escoamento inteiro. Todas estas médias, e o desvio padrão que diz quanto o
+monitor oscila, pesam cada passo do solver pela duração dele.
+
+**Parar e continuar** valem como no permanente (ver 25.5): a conta segue do último quadro inteiro, também com outra janela, outro erro pedido ou outro número de processos. O disco guarda os quadros da janela e mais uns poucos.
+
+**Contra uma solução exata.** Um tubo laminar em que o fluido parte com a mesma velocidade em toda a seção tem solução exata: a tensão na parede desce, numa série de Bessel, até a do escoamento desenvolvido. A simulação, em
+11 520 células e com tudo o que o programa usa (a malha, a entrada que copia o escoamento, os monitores), segue essa queda com até 0.3 % de diferença entre 0.5 e 8 $D/V_m$, enquanto a tensão vai de 1.84 a 1.01 vezes a
+final (`tests/unit/test_tempo_de_verdade.py`).
+
+**O tê de perna cega curta.** Com $L_B = 0.2\,D$ o permanente não assenta (ver 25.4). No tempo, em 81 984 células e a partir da iteração 800 dele:
+
+- a oscilação leva perto de 45 $D/V_m$ para nascer, e depois não para: vem e vai em trechos de 20 a 30 $D/V_m$. De 50 a 170 $D/V_m$ a queda de pressão oscila 15.6 % em volta da média dela, que se sabe com erro de 2.1 %, e a tensão no
+  alvo oscila 7.1 %, com erro de 1.0 %;
+- com as entradas de início a simulação acaba em 150 $D/V_m$, com a queda de pressão a 0.3 % daquela média. Com uma janela de 20 $D/V_m$ ela acabaria num trecho quieto, 8 % abaixo;
+- com o Courant em 1 e uma volta por passo, a queda de pressão média muda 1.6 % e a tensão 0.4 %, menos que o erro delas, e a conta leva três vezes mais tempo: por isso o Courant começa em 10, com três voltas.
+
 ## 26 Areia e erosão por impacto do CFD
 
-Referência: DNV-RP-O501, Apêndice C, C.2, C.3, C.4, C.6, C.8, C.9 e C.10; D-2026-12-23-2; D-2026-12-24-1 (a confirmar pelo dono).
+Referência: DNV-RP-O501, Apêndice C, C.2, C.3, C.4, C.6, C.8, C.9 e C.10; D-2026-12-23-2; D-2026-12-24-1; D-2026-12-24-2 (a confirmar pelo dono).
 
-No escoamento da Seção 25, parado, o programa leva uma amostra de grãos de areia, um a um, da entrada à saída, e registra cada choque com a
+No escoamento da Seção 25, parado ou a mudar no tempo (ver 26.12), o programa leva uma amostra de grãos de areia, um a um, da entrada à saída, e registra cada choque com a
 parede. Com a Eq. 3.1 da norma ele calcula o que cada choque tira, e mede a perda na parede. O solver só faz a malha e o escoamento: a conta dos
 grãos é do programa. A areia não muda o escoamento, e um grão não vê o outro: a norma admite isso para as concentrações de uma produção de óleo e gás
 (DNV-RP-O501, C.2). Nenhum coeficiente é ajustado contra um ensaio.
@@ -2229,11 +2278,48 @@ Nenhuma entrada mudou por causa destes ensaios.
   fundo de um tubo deitado a conta dá menos que um ensaio (ver 26.10). O programa conta os grãos que entram no alvo pelo quarto de baixo da seção, menos os que entram pelo de cima, e avisa quando eles passam de metade
   dos lançados (`core/cfd/areia_no_fundo.py`). Quanto o ricochete os levanta do fundo muda com o modelo e com a aspereza [31].
 - **A turbulência tem a mesma força nas três direções**, a da energia $k$ do modelo do escoamento. Junto de uma parede a de verdade é mais fraca na direção dela, e a areia fina bate um pouco menos do que na conta [42]. A
-  parte que muda no tempo das forças de pressão e da massa virtual, que num líquido pesa mais do que num gás, também fica de fora.
+  parte dessa turbulência nas forças de pressão e da massa virtual, que num líquido pesa mais do que num gás, também fica de fora; a das oscilações que o escoamento no tempo mostra entra (ver 26.12).
 - Os grãos não batem uns nos outros nem mudam o escoamento. Num cotovelo, isso não muda o pico com 0.013 kg de areia por kg de fluido, e o pico cai cerca de 23 %
   com 0.25 [29]. O programa avisa quando a areia passa de 0.1 kg por kg de fluido.
 - Um fluido só: com gás e líquido separados no tubo, a areia vai por outro caminho. Também ficam de fora a sustentação que o fluido faz num grão que passa rente à
   parede e a rotação dele.
+
+### 26.12 Grãos num escoamento que muda
+
+Código: `core/cfd/trajetoria_no_tempo.py`, `erro_da_janela.py`, `execucao/meio_gravado.py`.
+
+Com o escoamento no tempo (ver 25.7), o movimento, o choque e a medida são os mesmos, com os campos do instante em que cada grão está. Entre dois quadros gravados, a um tempo $\Delta$ um do outro, todo campo varia em
+linha reta, também a turbulência e a lei de parede. A aceleração do fluido (ver 26.2) ganha a parte que muda no tempo:
+
+$$\frac{D\mathbf u}{Dt} = \frac{\partial\mathbf u}{\partial t}+\mathbf u\cdot\nabla\mathbf u,\qquad \Big(\frac{\partial\mathbf u}{\partial t}\Big)_k = \frac{\mathbf u_{k+1}-\mathbf u_{k-1}}{2\,\Delta}, \tag{26.14}$$
+
+e, nas pontas da janela, a diferença para o quadro vizinho.
+
+A areia entra o tempo todo: os instantes de partida cobrem a janela por igual, pela sequência de Weyl [48] de passo $\sqrt2-1$. Um grão que chega ao fim da janela sem ter saído do domínio volta ao começo dela, porque a janela é um pedaço
+de um escoamento que se repete em média.
+
+**O erro da janela.** Os grãos que partem juntos encontram os mesmos redemoinhos, e lançar mais deles na mesma janela não tira esse erro. O programa corta a janela em dez pedaços iguais e mede o pico que cada
+um dá, o dos grãos que partiram nele, $x_1 \dots x_B$ com $B = 10$. O erro da média deles, em partes dela, é
+
+$$s_J = \frac{1}{\bar x}\sqrt{\frac{\sum_j(x_j-\bar x)^2}{B\,(B-1)}}, \tag{26.15}$$
+
+e já traz o acaso dos grãos. O que é do escoamento é o que sobra depois de tirar dele o erro estatístico do pico, $s$ (ver 26.5):
+
+$$s_E = \sqrt{\max(s_J^2-s^2,\ 0)}. \tag{26.16}$$
+
+Quando $s_E$ passa do erro pedido para o pico e de $s$, um aviso manda aumentar a janela. O segundo limite existe porque $s_J$, com dez pedaços, também tem um acaso, de um quarto dele para mais ou para menos: num escoamento que não
+mudasse, o aviso sairia uma vez em cada trinta. Um redemoinho que dure mais que um pedaço faz dois seguidos se parecerem, e o erro de verdade é então maior que este.
+
+**Contra o que se sabe.** Num fluido que acelera por igual em toda parte, a trajetória de um grão entre os quadros segue a solução exata; num escoamento gravado que não muda, os choques são os do permanente
+(`tests/unit/test_cfd_trajetoria_no_tempo.py`, `test_execucao_areia_no_tempo.py`).
+
+**No tê de perna cega curta** (ver 25.7), com 20 000 grãos de quartzo de 0.28 mm em gás a 29.3 m/s:
+
+- no permanente que não assentou, o pico é de 0.699 mm/ton, com erro de 4 %, e 99 % dele vêm de grãos que já tinham ricocheteado; 89 dos grãos não chegam a sair do domínio;
+- no escoamento no tempo, o pico é de 0.183 mm/ton, com erro de 8 %, noutro lugar da parede, e 89 % dele vêm do primeiro choque; todos os grãos saem. A média na parede do alvo cai de 0.030 para 0.018 mm/ton;
+- com os quadros a 0.4 e a 0.8 $D/V_m$ em vez de 0.2, o pico é de 0.179 e 0.187 mm/ton, no mesmo lugar: a diferença cabe no erro.
+
+As iterações de um permanente que não assenta não são instantes do escoamento, e a erosão numa delas pode sair muito longe da do escoamento que muda: aqui, quase quatro vezes acima.
 
 ## Anexo A (informativo) Matriz de rastreio
 
@@ -2452,6 +2538,16 @@ Tabela A.3 — Os métodos que não vêm da norma: a função e a régua
 | impressão digital dos choques | `core.cfd.lancamento.impressao` | `tests/unit/test_cfd_areia.py::test_a_impressao_diz_o_que_muda_os_choques` |
 | trajetórias enxugadas (Douglas-Peucker) | `core.cfd.trajetorias.enxugar` | `tests/unit/test_cfd_estudo_malha.py::test_enxugar_uma_linha` |
 | erosão ao longo do tubo | `core.cfd.resultado_areia.ao_longo` | `tests/unit/test_cfd_desenho_erosao.py::test_a_erosao_ao_longo_do_tubo` |
+| passo no tempo e esquema de segunda ordem | `core.cfd.numerica_no_tempo.controle` | `tests/unit/test_cfd_escoamento_no_tempo.py::test_a_corrida_grava_os_quadros_e_guarda_os_ultimos` |
+| passagem pela geometria cortada | `core.cfd.passagem.em_du` | `tests/unit/test_cfd_escoamento_no_tempo.py::test_a_passagem_e_o_volume_pela_vazao` |
+| começo que não conta (White) | `core.cfd.media_no_tempo.corte` | `tests/unit/test_cfd_media_no_tempo.py::test_o_corte_e_o_da_definicao` |
+| erro da média de um sinal (Geyer) | `core.cfd.media_no_tempo.memoria` | `tests/unit/test_cfd_media_no_tempo.py::test_a_memoria_e_a_da_teoria` |
+| quando as médias no tempo assentam | `core.cfd.assentou_no_tempo.avaliar` | `tests/unit/test_cfd_escoamento_no_tempo.py::test_acaba_quando_as_duas_medias_se_sabem_e_a_janela_coube_depois_do_comeco` |
+| médias, oscilação e desvio da janela | `execucao.simular_tempo.medir` | `tests/unit/test_execucao_simular_tempo.py::test_os_numeros_pesam_cada_passo_pela_duracao_dele` |
+| partida de um tubo laminar | `execucao.simular_tempo.simular` | `tests/unit/test_tempo_de_verdade.py::test_a_partida_de_um_tubo_laminar_segue_a_solucao_exata` |
+| grãos num escoamento que muda | `core.cfd.trajetoria_no_tempo.CaminhadaNoTempo` | `tests/unit/test_cfd_trajetoria_no_tempo.py::test_num_fluido_que_acelera` |
+| instantes de partida dos grãos (Weyl) | `core.cfd.trajetoria_no_tempo.partidas` | `tests/unit/test_cfd_trajetoria_no_tempo.py::test_os_instantes_de_partida_cobrem_a_janela` |
+| erro do pico pela janela | `core.cfd.erro_da_janela.medir` | `tests/unit/test_execucao_areia_no_tempo.py::test_o_erro_da_janela_e_o_dos_dez_pedacos` |
 
 ## Bibliografia
 
@@ -2577,3 +2673,12 @@ Multiphase Flow*, 122, 103157.
 
 [44] Wilson, J. D.; Flesch, T. K. (1993). Flow boundaries in random-flight dispersion models: enforcing the well-mixed condition. *Journal of
 Applied Meteorology*, 32(11), 1695–1707.
+
+[45] Issa, R. I. (1986). Solution of the implicitly discretised fluid flow equations by operator-splitting. *Journal of Computational Physics*,
+62(1), 40–65.
+
+[46] White, K. P. (1997). An effective truncation heuristic for bias reduction in simulation output. *Simulation*, 69(6), 323–334.
+
+[47] Geyer, C. J. (1992). Practical Markov chain Monte Carlo. *Statistical Science*, 7(4), 473–483.
+
+[48] Weyl, H. (1916). Über die Gleichverteilung von Zahlen mod. Eins. *Mathematische Annalen*, 77(3), 313–352.

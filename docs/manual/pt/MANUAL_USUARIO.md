@@ -1,6 +1,6 @@
 # Erosion Rate — Manual do usuário
 
-Edição 10 — 2026-12-24
+Edição 11 — 2026-12-24
 
 ## Sumário
 
@@ -39,13 +39,12 @@ Este documento é o manual do usuário do Erosion Rate, o programa que calcula a
 em componentes de tubulação. Ele é mantido no mesmo repositório do código, e cada mudança da tela atualiza a seção
 dela no mesmo commit de documentação.
 
-Esta 10.ª edição cancela e substitui a 9.ª edição (2026-12-23). A organização é a mesma, no estilo das Diretivas
+Esta 11.ª edição cancela e substitui a 10.ª edição (2026-12-24). A organização é a mesma, no estilo das Diretivas
 ISO/IEC, Parte 2 (D-2026-12-20-1). As mudanças em relação à edição anterior são:
 
-- o modelo do ricochete e a aspereza da parede, duas entradas novas da areia no CFD, com as trajetórias calculadas pelo próprio programa (Seção 25): uma
-  erosão calculada antes aparece como de outras entradas, e pede outro cálculo;
-- os números do exemplo na Seção 25, com a conta nova;
-- os avisos da areia que chega pelo fundo do tubo e do pico feito por ricochetes, e dois erros da conta das partículas (Anexo A).
+- a aba **No tempo** do CFD, para um escoamento que não assenta no permanente, com um gráfico e três desenhos dele (Seção 24), e a areia que anda nele (Seção 25);
+- uma análise nova no projeto de exemplo, o tê de perna cega curta (Seção 5);
+- os avisos do escoamento no tempo, no Anexo A.
 
 O Erosion Rate é um projeto independente; não é afiliado à DNV nem à API, nem endossado por elas.
 
@@ -171,6 +170,7 @@ Tabela 1 — As análises do projeto de exemplo
 | **Ensaio de material 1** | três velocidades de ensaio, 20, 50 e 200 m/s, com perdas de exemplo | n = 2.475 (2.4747127470988723); K = 1.860e-09 (1.8601132440706026e-09) |
 | **Diagnóstico de choke 1** | dois sintomas: passa vazão com o choke fechado e a vazão é maior que a calculada | quatro causas explicam os dois sintomas; uma explica um só |
 | **Preparação de CFD 1** | sobre a Rota 1, com o alvo e os comprimentos automáticos e a pressão de 125 bara | o alvo é a redução do nó 6; a geometria cortada tem 1.743 m (1.7433012701892248), 0.7 m antes do cone e 1 m depois; a malha prevista tem 734976 células; o escoamento está na Seção 24, e a erosão, na Seção 25 |
+| **Preparação de CFD 2** | sobre a Rota 1, com o alvo no tê do nó 3, a perna cega de 0.2 D, a malha mais grossa e o escoamento no tempo ligado | um escoamento que não assenta no permanente; a geometria cortada tem 1.8 m, 0.7 m antes do tê e 1 m depois; a malha prevista tem 49728 células; os números estão na Seção 24 |
 
 O exemplo da curva bate com o que a referência de cálculo imprime (0.014 mm/ton e 0.0014 mm/ano): com 3 casas a perda
 anual aparece como 0.001; em **Exibir → Casas decimais → 4** ela aparece como 0.0014. A tabela completa dos
@@ -1056,7 +1056,7 @@ arquivos do caso, gerar os blocos, pôr os pontos no lugar, verificar e guardar.
 OpenFOAM® é marca registrada da OpenCFD Ltd. O Erosion Rate não é aprovado nem endossado por ela, nem pela Keysight Technologies,
 que publica o OpenFOAM em www.openfoam.com.
 
-**No exemplo**, com tudo automático: a malha tem 734976 células, 96 faces em volta do tubo e 264 células ao longo dele. A primeira
+**No exemplo**, na análise **Preparação de CFD 1**, com tudo automático: a malha tem 734976 células, 96 faces em volta do tubo e 264 células ao longo dele. A primeira
 célula tem 0.184 mm (0.18399599798557578), para um y⁺ de 50 no tubo de 0.1 m. No de 0.05 m, com a mesma célula, o y⁺ é de 189.308
 (189.30758398327885). As 8 camadas somam 3.036 mm (3.0357655736246434). Um aviso: a primeira célula e o grão, de 0.25 mm, são da mesma ordem de grandeza; a razão
 entre os dois é 0.736 (0.7359839919423031).
@@ -1144,9 +1144,39 @@ sozinho, ela é sua: duplique a análise, diminua as **Faces na parede do alvo**
 **Quando ele não assenta**: a simulação é permanente, ou seja, procura um escoamento que não muda com o tempo, e alguns não o têm. Num tê
 de perna cega curta, o fluido balança de um lado para o outro, e mudar a relaxação não o faz parar. Se **Continuar** não faz a
 variação dos monitores cair, não use os números: eles mudam de uma iteração para a outra. O
-[manual técnico, Seção 25.4](MANUAL_TECNICO.md#254-convergência) traz um caso medido.
+[manual técnico, Seção 25.4](MANUAL_TECNICO.md#254-convergência) traz um caso medido. Siga para a aba **No tempo**.
 
-**No exemplo**, a simulação converge na iteração 350. A queda de pressão é de 703 kPa, e a maior velocidade, de 93.7 m/s, no canto em que o
+**Um escoamento que muda no tempo.** Quando o permanente não assenta, a aba **No tempo** (Figura 57) continua dele, agora no tempo, e a areia passa a andar no escoamento que muda. Marque **Escoamento da areia: muda no tempo**, e **Simular**.
+
+![Figura 57 — A aba No tempo com o tê do exemplo](../capturas/pt/janela_cfd_tempo.png)
+
+- **O tempo mede-se em D/U**, o que o fluido leva para andar um diâmetro do tubo. A aba diz quantos segundos são, quantos instantes a janela tem e quanto ela ocupa no disco.
+- **Janela em que a areia anda** e **Gravar o escoamento a cada**: o pedaço do escoamento que fica no disco para a areia, e de quanto em quanto. Uma janela maior junta mais oscilações.
+- **Erro das médias**: a simulação acaba quando a média da queda de pressão e a da tensão no alvo se sabem com esse erro, o começo já passou, e depois dele passou uma janela inteira.
+- **Começo que nunca conta**: as médias e a janela só se procuram depois dele. Um escoamento pode ficar quase parado por muito tempo e só depois começar a balançar. Ele também não deve ser menor do que o fluido leva para atravessar a geometria, que a aba mostra.
+- **Avançar, no máximo**: onde ela para se isso não acontecer. **Continuar** avança outro tanto.
+- **Maior número de Courant** e **Voltas em cada passo**: quanto menor o Courant, melhor a conta segue o que muda depressa, e mais ela demora. Com uma volta só, peça um perto de 1.
+- **O andamento** tem o gráfico dos dois monitores desde o começo, e a faixa clara é a janela em que a areia anda. Olhe-o antes de usar o resultado: se o balanço
+  ainda cresce no fim, aumente o começo que nunca conta e continue. No primeiro passo a pressão dá um pico, porque o permanente não é um instante do escoamento:
+  ele fica fora da escala, e o texto embaixo do gráfico diz de quanto a quanto vai.
+
+**O resultado** traz, em **Resultados**, a seção **Escoamento no tempo no disco**, com as médias, o erro de cada uma e quanto elas oscilam; em **Gráficos**, **Escoamento no tempo: monitores** (Figura 58); e em **Modelo**, três desenhos do corte pelo
+eixo: a **velocidade num instante**, com uma barra que passa de um instante ao outro (Figura 59), a **velocidade média** e **quanto a velocidade oscila** (Figura 60). A escala de cores é a mesma em todos os instantes.
+
+![Figura 58 — Os monitores do tê do exemplo, no tempo](../figuras/pt/grafico_cfd_no_tempo.svg)
+
+![Figura 59 — A velocidade no tê do exemplo num instante](../capturas/pt/cfd_tempo_instante.png)
+
+![Figura 60 — Quanto a velocidade oscila no tê do exemplo](../capturas/pt/cfd_tempo_oscilacao.png)
+
+**O que conferir**: que as médias assentaram; que a janela em que a areia anda representa a média inteira; e que não há refluxo. O programa confere as três e avisa. Uma é sua: um balanço
+que vem e vai mais devagar do que tudo o que se simulou não aparece em nenhum número. Se o gráfico tem um trecho quieto e outro agitado, simule o bastante para cada um deles aparecer várias vezes.
+
+**No exemplo**, a análise **Preparação de CFD 2** é esse tê. O permanente não assenta: nas últimas 100 das 3000 iterações, a queda de pressão ainda varia 37 % e a tensão no alvo, 21 %. No tempo, a simulação acabou em 150 D/U,
+que são 1 s de escoamento. A queda de pressão média é de 64.2 kPa, com erro de 2.6 %, e oscila 17 % em volta dela; a tensão média no alvo é de 183 Pa, com erro de 1.3 %, e oscila 7.7 %. A última iteração do permanente dava 80.1 kPa,
+25 % acima daquela média: não era um instante do escoamento, nem a média deles.
+
+Na análise **Preparação de CFD 1**, a simulação converge na iteração 350. A queda de pressão é de 703 kPa, e a maior velocidade, de 93.7 m/s, no canto em que o
 cone encontra o tubo de 0.05 m, onde a média é de 60 m/s. Na parede do alvo, a tensão média é de 518 Pa e o y⁺ médio, de 87 (de 27 a 188).
 O fator de atrito do trecho de entrada, 0.01023, fica 8.2 % abaixo do de um tubo longo, 0.01114, dentro dos 10 % aceitos, e não há refluxo.
 Sai um aviso: entre a maior pressão, no começo do cone, e a menor, no canto do fim dele, a densidade da mistura, que tem dois terços de
@@ -1157,10 +1187,10 @@ outro e com o número de processos.
 
 Com o escoamento da Seção 24 calculado, o programa lança nele os grãos de areia, segue cada um até ele sair, guarda cada choque na
 parede e soma o que os choques tiram. O resultado é a perda em cada lugar da parede, e não só no ponto que as fórmulas da análise de base
-preveem. A conta é da mesma análise: as entradas estão na aba **Areia** da janela **Preparação de CFD** (Figura 57), e o cálculo, na aba
-**Erosão** (Figura 58). O método está no [manual técnico, Seção 26](MANUAL_TECNICO.md#26-areia-e-erosão-por-impacto-do-cfd).
+preveem. A conta é da mesma análise: as entradas estão na aba **Areia** da janela **Preparação de CFD** (Figura 61), e o cálculo, na aba
+**Erosão** (Figura 62). O método está no [manual técnico, Seção 26](MANUAL_TECNICO.md#26-areia-e-erosão-por-impacto-do-cfd).
 
-![Figura 57 — A aba Areia da janela Preparação de CFD com o exemplo](../capturas/pt/janela_cfd_areia.png)
+![Figura 61 — A aba Areia da janela Preparação de CFD com o exemplo](../capturas/pt/janela_cfd_areia.png)
 
 O grão (d50 e densidade), a carga de areia e o material da parede são os da análise de base. As entradas desta aba já vêm preenchidas:
 
@@ -1184,10 +1214,14 @@ O grão (d50 e densidade), a carga de areia e o material da parede são os da an
   ela dependeria de poucos choques.
 - **Estudo de malha**: quanto cada malha mais grossa difere da anterior, nos tamanhos e na primeira célula.
 
-![Figura 58 — A aba Erosão com o cálculo do exemplo pronto](../capturas/pt/janela_cfd_erosao.png)
+![Figura 62 — A aba Erosão com o cálculo do exemplo pronto](../capturas/pt/janela_cfd_erosao.png)
 
 **Calcular a erosão** precisa do escoamento pronto (aba **Simular**) e roda em segundo plano, com o andamento na aba e na barra de estado.
 
+- **Com o escoamento no tempo ligado** (aba **No tempo**, Seção 24), os grãos andam nos instantes gravados da janela, e o cálculo precisa deles prontos. Cada
+  grão parte num instante dela, e quem chega ao fim sem ter saído volta ao começo. Os resultados dão mais um número, o **erro do pico, medido entre
+  os pedaços da janela**: quanto o pico muda de um pedaço dela para outro, com o acaso das partículas. O que passa desse acaso é do escoamento, e um aviso o diz:
+  mais partículas não o tiram; uma janela maior, sim.
 - **Parar** guarda as rodadas que já acabaram, e **Continuar** lança mais partículas a partir delas. **Recomeçar do zero** pergunta antes e
   apaga o que há.
 - Mudar o disco da média ou o material da base não pede outra simulação: os choques estão guardados, e calcular de novo leva segundos.
@@ -1200,27 +1234,28 @@ O grão (d50 e densidade), a carga de areia e o material da parede são os da an
 - **Fazer o estudo de malha** repete a conta inteira, da malha à erosão, em duas malhas mais grossas, em pastas ao lado da desta análise. A
   tabela põe os três picos lado a lado. Quando eles vão para um valor só, o programa calcula a incerteza da malha; quando não vão, diz a
   diferença entre o maior e o menor. Se essa diferença cabe no erro estatístico, mais células não mudariam o pico, e nenhum aviso sai: para um número mais certo,
-  peça mais partículas. O que já acabou não se refaz: depois de uma parada, o estudo continua de onde estava.
+  peça mais partículas. O que já acabou não se refaz: depois de uma parada, o estudo continua de onde estava. Com o escoamento no tempo ligado, ele o simula
+  também em cada malha, e demora na mesma proporção.
 - **Gravar relatório…** grava em PDF ou numa página HTML, num arquivo só: o resultado, os avisos, os desenhos, os gráficos, o que a conta não
   inclui e todas as entradas, das análises de baixo à areia.
 
 **O resultado** está também nas outras abas:
 
-- **Modelo**: **Erosão: mapa na parede em 3D** (Figura 59), com a cor da perda em cada face e os pontos de maior erosão numerados, e **Erosão:
-  trajetórias das partículas em 3D** (Figura 60), com os caminhos de 200 partículas na cor da velocidade delas.
-- **Gráficos**: **Erosão: ao longo do tubo** (Figura 61), **Erosão: número de partículas** (Figura 62) e **Erosão: estudo de malha** (Figura 63).
+- **Modelo**: **Erosão: mapa na parede em 3D** (Figura 63), com a cor da perda em cada face e os pontos de maior erosão numerados, e **Erosão:
+  trajetórias das partículas em 3D** (Figura 64), com os caminhos de 200 partículas na cor da velocidade delas.
+- **Gráficos**: **Erosão: ao longo do tubo** (Figura 65), **Erosão: número de partículas** (Figura 66) e **Erosão: estudo de malha** (Figura 67).
   No primeiro, a linha do modelo empírico só aparece quando ele dá até três vezes a maior perda do CFD; acima disso, o valor dele vai na legenda.
 - **Resultados** e **Propriedades**: os números de cada ponto e dos dois estudos.
 
-![Figura 59 — O mapa da erosão do exemplo](../capturas/pt/cfd_mapa_erosao.png)
+![Figura 63 — O mapa da erosão do exemplo](../capturas/pt/cfd_mapa_erosao.png)
 
-![Figura 60 — As trajetórias das partículas do exemplo](../capturas/pt/cfd_caminhos.png)
+![Figura 64 — As trajetórias das partículas do exemplo](../capturas/pt/cfd_caminhos.png)
 
-![Figura 61 — A erosão do exemplo ao longo do tubo](../figuras/pt/grafico_cfd_erosao_ao_longo.svg)
+![Figura 65 — A erosão do exemplo ao longo do tubo](../figuras/pt/grafico_cfd_erosao_ao_longo.svg)
 
-![Figura 62 — O pico do exemplo com o número de partículas](../figuras/pt/grafico_cfd_erosao_particulas.svg)
+![Figura 66 — O pico do exemplo com o número de partículas](../figuras/pt/grafico_cfd_erosao_particulas.svg)
 
-![Figura 63 — O pico do exemplo nas três malhas](../figuras/pt/grafico_cfd_erosao_malha.svg)
+![Figura 67 — O pico do exemplo nas três malhas](../figuras/pt/grafico_cfd_erosao_malha.svg)
 
 **O que conferir antes de usar um resultado.** O programa confere e avisa: se o escoamento convergiu, se o pico assentou, se o estudo de
 malha foi feito e o que ele deu, se as restituições constantes são as da referência, se mais de metade do pico vem de grãos que já tinham batido no alvo, se a
@@ -1232,7 +1267,7 @@ areia chega ao alvo pelo fundo do tubo, onde a conta pode dar várias vezes meno
 - **Olhe o CFD ao lado do modelo empírico**, e não no lugar dele. Os dois erram: nas 17 comparações com ensaios da referência de cálculo (manual
   técnico, Seção 20), as fórmulas da análise de base dão de 0.42 a 2.12 vezes o medido. Onde o CFD dá menos, isso sozinho não é razão para baixar uma margem.
 
-**No exemplo**, o pico assenta em duas rodadas, com 400000 partículas: 0.0311 mm/ton, com 4.6 % de erro estatístico, ou 0.00311 mm/ano com
+**No exemplo**, na análise **Preparação de CFD 1**, o pico assenta em duas rodadas, com 400000 partículas: 0.0311 mm/ton, com 4.6 % de erro estatístico, ou 0.00311 mm/ano com
 a areia da base. Ele fica no cone, a meio milímetro da boca de 0.05 m, onde 826 choques caíram no disco, a 4.0° e 49 m/s em média. A aba dá dois
 avisos. O primeiro: 55 % do pico vêm de partículas que já tinham batido no alvo, e nele o ricochete pesa tanto quanto o material. O segundo: as três malhas
 dão 0.0311, 0.0355 e 0.0366 mm/ton, da mais fina à mais grossa, e não vão para um valor só. A boca deste cone é uma quina viva, e junto de uma quina assim o
@@ -1273,6 +1308,7 @@ Tabela A.1 — Os avisos e os erros da tela, pela chave
 | `aviso.cfd.extensao_montante` | A linha começa depois da entrada do corte: {valor} m de tubo reto foram acrescentados antes dela. |
 | `aviso.cfd.fora_perto` | {componente} (nó {n}) ficou de fora, {distancia} m antes da entrada, mais perto que o comprimento de entrada de um escoamento turbulento ({l_h} m). A entrada dá o escoamento de um tubo reto longo, sem a perturbação desse componente. Com {traz} D a montante, ele entra no corte. |
 | `aviso.cfd.isolado` | A base é um componente sozinho: o que vem antes e depois dele na linha não é conhecido. O corte usa tubo reto dos dois lados. |
+| `aviso.cfd.janela_curta` | O pico muda cerca de {erro} % com o pedaço do escoamento no tempo em que as partículas andam, mais que os {maximo} % pedidos. Mais partículas não mudam isso: aumente a janela, na página No tempo, continue a simulação e refaça a erosão. |
 | `aviso.cfd.jusante_alongado` | O corte ficou {mais} m mais comprido a jusante: nenhum componente pode ser cortado no meio, e o último precisa do comprimento a jusante inteiro depois dele. |
 | `aviso.cfd.jusante_curto` | O comprimento a jusante informado ({valor} m) é menor que o mínimo ({minimo} m): a saída pode mexer no escoamento do alvo. |
 | `aviso.cfd.laminar_re_alto` | O número de Reynolds chega a {re} e o modelo escolhido é o laminar: acima de {maximo} o escoamento num tubo deixa de ser laminar. |
@@ -1304,6 +1340,10 @@ Tabela A.1 — Os avisos e os erros da tela, pela chave
 | `aviso.cfd.sem_estudo_malha` | Falta o estudo de malha. Sem ele não se sabe quanto a erosão depende da malha, e a referência de cálculo o diz indispensável. |
 | `aviso.cfd.sem_mach` | Não se sabe se a densidade do fluido pode ser tratada como constante, porque falta a pressão. Informe-a na página Escoamento. |
 | `aviso.cfd.sem_malha` | Esta geometria não tem malha. {motivo} O corte e os comprimentos continuam valendo. |
+| `aviso.cfd.tempo_comeco` | O começo que nunca conta dura {comeco} D/U, e o fluido leva {passagem} D/U para atravessar a geometria: quando as médias começam a contar, perto da saída ainda há do escoamento de partida. Aumente esse começo, na página No tempo. |
+| `aviso.cfd.tempo_janela` | A janela em que a areia anda não representa bem o escoamento: nela, a queda de pressão média está a {pressao} % da média inteira, e a tensão no alvo, a {tensao} %, mais que os {maximo} % pedidos. Ele alterna mais devagar do que a janela dura. Aumente-a, na página No tempo, e continue a simulação. |
+| `aviso.cfd.tempo_nao_assentou` | As médias do escoamento no tempo não assentaram: o erro é de {pressao} % na queda de pressão e de {tensao} % na tensão no alvo, para no máximo {maximo} %, ou o começo ainda não passou. Continue a simulação, na página No tempo. |
+| `aviso.cfd.tempo_refluxo` | No tempo, o fluido volta pela saída: {parte} % da vazão, em média. A saída está perto demais do que perturba o escoamento. Aumente o comprimento a jusante, na página Comprimentos. |
 | `aviso.cfd.turbulento_re_baixo` | O número de Reynolds desce a {re} e o modelo é o turbulento: abaixo de {minimo} a turbulência ainda não está desenvolvida, e nem ele nem o laminar descreve bem o escoamento. |
 | `aviso.cfd.y_calculado_alto` | O y⁺ médio calculado na parede do alvo ({valor}) passa de {teto}, onde a região logarítmica acaba no lugar mais estreito. Diminua a altura da primeira célula. |
 | `aviso.cfd.y_calculado_baixo` | O y⁺ médio calculado na parede do alvo ({valor}) é menor que {minimo}: a primeira célula fica antes da região logarítmica. Aumente a altura dela. |
@@ -1400,6 +1440,7 @@ Tabela A.1 — Os avisos e os erros da tela, pela chave
 | `erro.cfd.cordao_alto` | Um cordão de solda de {h} mm fecha o tubo (D = {d} m): a altura tem de ser menor que metade de D. |
 | `erro.cfd.disco` | Não se conseguiu ler ou gravar em {pasta}: {motivo} |
 | `erro.cfd.divergiu` | O escoamento divergiu na iteração {iteracao}: os valores cresceram sem limite. Diminua a relaxação da pressão e da velocidade, na página Escoamento, e recomece. O texto do solver está em {log}. |
+| `erro.cfd.divergiu_no_tempo` | O escoamento no tempo divergiu em {instante} s: os valores cresceram sem limite. Diminua o número de Courant ou aumente as voltas de cada passo, e recomece. O texto do solver está em {log}. |
 | `erro.cfd.espaco` | O solver em {pasta} não aceita espaços nos caminhos, e o arquivo etc/controlDict dele não tem a chave que os permite: use pastas sem espaço no nome. |
 | `erro.cfd.estudo_sem_erosao` | Numa das malhas do estudo as partículas não tiraram parede, e não há um pico para comparar. |
 | `erro.cfd.falta_dll` | O programa {utilitario} do solver não abriu porque falta uma DLL, quase sempre a do MS-MPI. Veja Ferramentas → Ambiente de CFD… |
@@ -1439,6 +1480,8 @@ Tabela A.1 — Os avisos e os erros da tela, pela chave
 | `erro.cfd.sem_bash` | O bash não foi encontrado, e o solver precisa dele no Linux. |
 | `erro.cfd.sem_erosao` | Esta análise não tem uma erosão calculada com as entradas de agora. Calcule-a antes. |
 | `erro.cfd.sem_escoamento` | Esta análise não tem um escoamento calculado com as entradas de agora. Simule-o antes, na página Simular. |
+| `erro.cfd.sem_escoamento_no_tempo` | O escoamento no tempo desta análise ainda não foi simulado, ou é de outras entradas. Simule-o antes de lançar as partículas. |
+| `erro.cfd.sem_espaco` | O disco de {pasta} tem {livre} GB livres, e este trabalho precisa de cerca de {precisa} GB enquanto corre. Libere espaço, escolha outra pasta para os casos ou, na página No tempo, peça uma janela menor ou grave o escoamento a intervalos maiores. |
 | `erro.cfd.sem_instalacao` | Nenhuma instalação do OpenFOAM foi encontrada neste computador. Instale-o ou aponte a pasta dele em Ferramentas → Ambiente de CFD… |
 | `erro.cfd.sem_instalacao_em` | A pasta {pasta} não tem uma instalação do OpenFOAM que o programa use: a de www.openfoam.com, de precisão dupla. Aponte outra em Ferramentas → Ambiente de CFD… |
 | `erro.cfd.sem_mpi` | O programa mpirun do solver não foi encontrado, e sem ele a simulação só roda em 1 processo. Instale o MPI do solver ou escolha 1 processo. |

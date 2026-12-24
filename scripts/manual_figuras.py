@@ -11,9 +11,9 @@ Uso (da raiz do repositório):
     python scripts/manual_figuras.py mensagens --lingua pt   # o apêndice das mensagens no manual do usuário
     python scripts/manual_figuras.py figuras --lingua pt     # figuras/<lingua>/*.svg e capturas/<lingua>/*.png
 
-`figuras` gera também a malha do exemplo, simula o escoamento nela, lança a areia e faz o estudo de malha, com o solver instalado: sem ele, as
-capturas e os gráficos que saem disso não se refazem, e ficam os que estão no repositório (o script diz isso). A conta inteira leva uns
-quarenta minutos em quatro núcleos; ela fica em PASTA_TMP, e a corrida da outra língua a aproveita.
+`figuras` gera também a malha do exemplo, simula o escoamento nela, lança a areia, faz o estudo de malha e simula o tê de perna curta no tempo, com o
+solver instalado: sem ele, as capturas e os gráficos que saem disso não se refazem, e ficam os que estão no repositório (o script diz isso). A conta
+inteira leva uns setenta minutos em quatro núcleos; ela fica em PASTA_TMP, e a corrida da outra língua a aproveita.
 
 `exemplo` e `mensagens` são determinísticos: a régua tests/unit/test_manuais.py confere que o arquivo do exemplo e
 o bloco das mensagens são o que este script gera (um texto de tela mudado sem refazer o apêndice cai na régua).
@@ -38,8 +38,11 @@ from core.cfd.caso_areia import CasoAreia  # noqa: E402
 from core.cfd.caso_cfd import CasoCFD, Identidade  # noqa: E402
 from core.cfd.caso_disco import CONVERGIU  # noqa: E402
 from core.cfd.caso_escoamento import CasoEscoamento  # noqa: E402
+from core.cfd.caso_malha import CasoMalha  # noqa: E402
+from core.cfd.caso_tempo import CasoTempo  # noqa: E402
 from core.cfd.erosao_disco import ASSENTOU  # noqa: E402
 from core.cfd.estudo_malha import MALHAS  # noqa: E402
+from core.cfd.tempo_disco import ASSENTOU as ASSENTOU_NO_TEMPO  # noqa: E402
 from core.dnv.caso import Caso  # noqa: E402
 from core.geometria.secao_flexivel import pilha_tipica  # noqa: E402
 from core.projeto import Projeto, texto  # noqa: E402
@@ -87,6 +90,7 @@ ID_GESTAO = "exemplo-8-gestao-de-areia"
 ID_ENSAIO = "exemplo-9-ensaio-de-material"
 ID_DIAGNOSTICO = "exemplo-10-diagnostico-de-choke"
 ID_CFD = "exemplo-11-preparacao-de-cfd"
+ID_CFD_TEMPO = "exemplo-12-te-no-tempo"
 
 # A análise 1 é o exemplo de cálculo da secção 4.7 da norma, as entradas do acervo
 # (tests/baselines/fixture/casos_dnv.json, «secao_4_7_exemplo»).
@@ -140,6 +144,10 @@ ENTRADAS_DIAGNOSTICO = {"sintomas": ["vazao_fechado", "vazao_maior"]}
 # 100 kg/m³ do gás da base a 60 °C, com a massa molar 20 e Z = 0.9: ρ·Z·R·T/M = 124.6 bara. Na redução a areia só raspa, e poucos grãos batem
 # no pico: com o quádruplo das partículas por rodada ele assenta dentro das quatro rodadas de início.
 ENTRADAS_CFD = CasoCFD(escoamento=CasoEscoamento(p_bara=125.0), areia=CasoAreia(particulas=200_000)).para_dict()
+# A mesma rota com o alvo no tê do nó 3, uma perna cega de 0.2 D e a malha grossa: um escoamento que não assenta no permanente e que se simula no tempo.
+ALVO_TE = Identidade("no", 3, "te_cego")
+ENTRADAS_CFD_TEMPO = CasoCFD(alvo=ALVO_TE, perna_cega_d=0.2, malha=CasoMalha(y_mais=200.0, tamanho_alvo_d=0.1, tamanho_componentes_d=0.15, tamanho_tubo_d=0.25),
+                             escoamento=CasoEscoamento(p_bara=125.0), tempo=CasoTempo(ligado=True)).para_dict()
 
 
 def projeto_exemplo() -> Projeto:
@@ -159,6 +167,7 @@ def projeto_exemplo() -> Projeto:
         an.Analise(id=ID_ENSAIO, tipo=an.TIPO_ENSAIO, entradas=ENTRADAS_ENSAIO),
         an.Analise(id=ID_DIAGNOSTICO, tipo=an.TIPO_DIAGNOSTICO, entradas=ENTRADAS_DIAGNOSTICO),
         an.Analise(id=ID_CFD, tipo=an.TIPO_CFD, entradas=ENTRADAS_CFD, depende_de=[ID_ROTA]),
+        an.Analise(id=ID_CFD_TEMPO, tipo=an.TIPO_CFD, entradas=ENTRADAS_CFD_TEMPO, depende_de=[ID_ROTA]),
     ]
     for analise in lista:   # cada uma tem de ser lida pelo programa como está (nada de exemplo quebrado)
         an.TIPOS[analise.tipo].validar(analise.entradas)
@@ -248,6 +257,8 @@ GRAFICOS_ESCOAMENTO = ("cfd_residuos", "cfd_monitores", "cfd_ao_longo")
 GRAFICOS_EROSAO = ("cfd_erosao_ao_longo", "cfd_erosao_particulas", "cfd_erosao_malha")
 DESENHOS_ESCOAMENTO = ("campo_velocidade", "campo_pressao", "campo_secao", "campo_tensao")
 DESENHOS_EROSAO = ("mapa_erosao", "caminhos")
+GRAFICOS_TEMPO = ("cfd_no_tempo",)
+DESENHOS_TEMPO = ("tempo_instante", "tempo_media", "tempo_oscilacao")
 DESENHOS_ANALISE = {   # a análise → (o prefixo do arquivo, os desenhos da caixa ao lado do título)
     ID_ROTA: ("rota", ("isometrico", "vista3d")),
     ID_RISER: ("riser", ("perfil", "secao", "vista3d")),
@@ -255,7 +266,6 @@ DESENHOS_ANALISE = {   # a análise → (o prefixo do arquivo, os desenhos da ca
     ID_CFD: ("cfd", ("registro", "corte", "vista3d", "malha_corte", "malha_secao", "malha_3d")),
 }
 # a malha de um tê, que a do exemplo não tem: a mesma análise com o alvo no nó 3 (os mesmos desenhos, com outro prefixo)
-ALVO_TE = Identidade("no", 3, "te_cego")
 DESENHOS_TE = ("malha_corte", "malha_3d")
 # a análise → os recortes de detalhe da janela dela (o widget e o arquivo), além da captura inteira: a janela da rota
 # tem a tabela dos nós e a dos resultados, que na captura inteira ficam pequenas (o pedido do dono, D-2026-12-20-2)
@@ -265,8 +275,8 @@ DETALHES_JANELA = {
 # a análise → as outras abas da janela dela que também se capturam (o índice da aba e o arquivo)
 ABAS_JANELA = {ID_GESTAO: ((1, "janela_gestao_risco.png"),),
                ID_CFD: ((1, "janela_cfd_comprimentos.png"), (2, "janela_cfd_malha.png"), (4, "janela_cfd_escoamento.png"),
-                        (6, "janela_cfd_areia.png"))}
-GERAR, SIMULAR, EROSAO = 3, 5, 7        # as abas da janela de CFD com a malha no disco, com a simulação e com a erosão
+                        (7, "janela_cfd_areia.png"))}
+GERAR, SIMULAR, NO_TEMPO, EROSAO = 3, 5, 6, 8      # as abas da janela de CFD com a malha no disco, com a simulação, com a do tempo e com a erosão
 # as janelas de entrada da rota e do riser nas capturas [px]: a largura em que as colunas das tabelas cabem sem
 # rolagem; as outras no tamanho em que abrem
 TAMANHO_DIALOGO = {ID_ROTA: (1100, 880), ID_RISER: (1100, 1300)}
@@ -409,7 +419,7 @@ def gerar_figuras(lingua: str) -> list[Path]:
                 modelo.ajustar()
                 QTest.qWait(ESPERA_3D_MS)
                 destino = capturas / f"{prefixo}_{'3d' if desenho == 'vista3d' else desenho}.png"
-            elif desenho in DESENHOS_ESCOAMENTO:      # um mapa de cores tem dezenas de milhares de faces: em SVG passa de 1 MB
+            elif desenho in (*DESENHOS_ESCOAMENTO, *DESENHOS_TEMPO):      # um mapa de cores tem dezenas de milhares de faces: em SVG passa de 1 MB
                 destino = capturas / f"{prefixo}_{desenho}.png"
             else:
                 destino = figuras / f"{prefixo}_{desenho}.svg"
@@ -530,6 +540,42 @@ def gerar_figuras(lingua: str) -> list[Path]:
     app.processEvents()
     graficar(ID_CFD, (*GRAFICOS_ESCOAMENTO, *GRAFICOS_EROSAO))
     desenhar(ID_CFD, "cfd", (*DESENHOS_ESCOAMENTO, *DESENHOS_EROSAO))
+
+    # 8) o tê de perna curta: o permanente, que não assenta, e o escoamento dele no tempo
+    analise_tempo = janela.analise(ID_CFD_TEMPO)
+
+    def no_tempo():
+        return janela.estado_do_tempo(analise_tempo, janela.calculos[ID_CFD_TEMPO].resultado)
+
+    janela.selecionar(ID_CFD_TEMPO)
+    if no_tempo().situacao != estado.ATUAL or no_tempo().gravado.fim != ASSENTOU_NO_TEMPO:
+        janela._perguntar_apagar_escoamento = janela._perguntar_apagar_tempo = lambda *_o_que: True
+        if janela.estado_do_escoamento(analise_tempo, janela.calculos[ID_CFD_TEMPO].resultado).situacao != estado.ATUAL:
+            if not janela.simular_escoamento(ID_CFD_TEMPO):
+                raise SystemExit("o escoamento permanente do tê do exemplo não começou")
+            esperar_trabalho("o escoamento permanente do tê do exemplo")
+        if not janela.simular_no_tempo(ID_CFD_TEMPO):
+            raise SystemExit("o escoamento no tempo do exemplo não começou")
+        esperar_trabalho("o escoamento no tempo do exemplo")
+    if no_tempo().situacao != estado.ATUAL or no_tempo().gravado.fim != ASSENTOU_NO_TEMPO:
+        raise SystemExit(f"o escoamento no tempo do exemplo não saiu: {no_tempo()}")
+    print("o escoamento no tempo do exemplo:", no_tempo().gravado)
+    janela.editar_analise()
+    app.processEvents()
+    dialogo = janela.dialogo_aberto
+    dialogo.abas.setCurrentIndex(NO_TEMPO)
+    QTest.qWait(ESPERA_3D_MS)
+    capturar(dialogo, "janela_cfd_tempo.png")
+    dialogo.close()
+    app.processEvents()
+    graficar(ID_CFD_TEMPO, GRAFICOS_TEMPO)
+    ate = time.monotonic() + ESPERA_CFD_S
+    modelo.escolha_desenho.setCurrentIndex(modelo.escolha_desenho.findData(DESENHOS_TEMPO[0]))
+    while modelo.instantes is None:                    # lidos do disco em segundo plano
+        if time.monotonic() > ate:
+            raise SystemExit("os instantes do exemplo não se leram")
+        QTest.qWait(50)
+    desenhar(ID_CFD_TEMPO, "cfd", DESENHOS_TEMPO)
     janela.abrir_ambiente_cfd()
     app.processEvents()
     ambiente = janela.janela_ambiente

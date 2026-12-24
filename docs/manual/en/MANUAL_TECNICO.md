@@ -1,6 +1,6 @@
 # Erosion Rate — Technical manual
 
-Edition 9 — 2026-12-24
+Edition 10 — 2026-12-24
 
 ## Contents
 
@@ -42,17 +42,15 @@ piping components according to DNV-RP-O501. It is kept in the same repository as
 documentation commit that changes a calculation or a method. The user manual says what the screen shows; this one
 says how each number is calculated.
 
-This ninth edition cancels and replaces the eighth edition (2026-12-23). It is the English version of the tenth edition
+This tenth edition cancels and replaces the ninth edition (2026-12-24). It is the English version of the eleventh edition
 of the Portuguese technical manual (2026-12-24), with the same organization (ISO/IEC Directives, Part 2;
 D-2026-12-20-1 and D-2026-12-20-2): the same clauses, the same figures, tables and formulas with the same numbers, and
 the screen names in English. The changes from the previous edition are:
 
-- the trajectories of the CFD grains, now calculated by the program itself: the motion and the turbulence that the grain meets (see 26.2), the
-  fluid next to the wall (see 26.3) and the impact of the surface of the grain on the smooth wall (see 26.4);
-- the three rebound models, the wall roughness and the sliding grain (see 26.4);
-- the statistical error (see 26.5), how much the inputs weigh (see 26.9), the validation, now with 14 tests (see 26.10), and what the calculation does not
-  include (see 26.11), with the calculations of Tables 9 and 10 done again and Table 11, a new one;
-- the functions and the tests of the trajectories in Annex A, and thirteen references in the Bibliography.
+- the CFD flow in time, with the start that does not count and when it ends (see 25.7);
+- the grains in a flow that changes and the error of the window (see 26.12);
+- what left the limitations (see 22) and what the calculation does not include (see 26.11);
+- the new functions and tests in Annex A, and four references in the Bibliography.
 
 Erosion Rate is an independent project; it is not affiliated with, nor endorsed by, DNV or API.
 
@@ -1304,7 +1302,8 @@ digits, with the exact product of $C_{unit}$, and not with the rounded one (see 
 - It does not simulate, in the CFD, the gas and the liquid as two phases, nor the change of density of the gas: the flow is that of the
   mixture, with constant density, and the program warns when it would change too much (see 25.1 and 25.6). What the impact erosion leaves out is
   in 26.11.
-- It does not simulate in the CFD a flow that changes with time (see 25.4).
+- In the CFD, a flow that changes in time has only the large oscillations, with the turbulence in the model, and a stretch of it repeats itself for the sand (see 25.7
+  and 26.12).
 - It does not make the mesh of a cut with a probe, whose dimensions it does not have, nor that of the waves of the carcass of a
   flexible pipe (Clause 24).
 - It does not check the numbers of a user-defined material (Clause 7) against a measurement: it does not know the angle nor
@@ -1645,11 +1644,11 @@ terminal, with an environment built by the program: no variable of another insta
 
 Reference: DNV-RP-O501, Appendix C, C.1 to C.7; D-2026-12-23-1.
 
-The flow is that of a single fluid, incompressible and steady, on the mesh of Clause 24, solved by the solver installed on the
-computer. The program writes the whole case, follows the solver while it runs, decides when the calculation has converged and checks the
+The flow is that of a single fluid, incompressible, on the mesh of Clause 24, solved by the solver installed on the computer. It is calculated as a steady
+flow and, where that does not settle, also in time (see 25.7). The program writes the whole case, follows the solver while it runs, decides when the calculation has converged and checks the
 result. Code: `core/cfd/caso_escoamento.py` (the inputs), `escrita_escoamento.py` (the files) and `execucao/simular.py` (the run).
 
-The sand is not in it: it runs afterwards, in the finished flow (Clause 26).
+The sand is not in it: it runs afterwards, in the flow already calculated (Clause 26).
 
 ### 25.1 Fluid and turbulence model
 
@@ -1800,8 +1799,8 @@ pressure within ±3 % of its average, and then the asymmetry grows by itself and
 90 $D/V_m$, the inlet pressure went from −23 % to +57 % of its average in time, and the shear stress on the target from −16 % to +17 %. The
 average of the last five hundred iterations of the steady calculation was 14 % above that average in time: an average of iterations is not an
 average in time, and the program does not make one. It shows the last iteration, says that the calculation did not converge and warns how
-much the pressure and the shear stress are still moving (Annex A of the user manual, `aviso.cfd.nao_assentou`). With the initial blind
-leg, 1 D, the same tee converges.
+much the pressure and the shear stress are still moving (Annex A of the user manual, `aviso.cfd.nao_assentou`). The true average is that of the
+flow in time (see 25.7). With the initial blind leg, 1 D, the same tee converges.
 
 ### 25.5 Run
 
@@ -1909,11 +1908,62 @@ Above 4.5 %, the same limit as that of the $Ma$, there is a warning.
 **The averages along the pipe**, in the chart, weigh each face by its size around the pipe. By area, in a bend the outer side, with longer
 faces, would count more, and the average would show at each end a jump that the flow does not have.
 
+### 25.7 Flow in time
+
+Code: `core/cfd/caso_tempo.py`, `numerica_no_tempo.py`, `media_no_tempo.py`, `assentou_no_tempo.py`, `tempo_disco.py`, `execucao/simular_tempo.py`.
+
+Where the steady simulation does not settle (see 25.4), it can go on in time, as the standard asks of a flow that changes (DNV-RP-O501, C.4). It starts from the last iteration of the steady one, converged
+or not, on the same mesh, with the same fluid, the same turbulence model and the same boundary conditions. Time is measured in $D/V_m$, what the fluid takes to travel one diameter of the pipe of the base analysis.
+
+- **In time**, the derivative is the implicit backward one of three levels and second order, the one that the standard recommends so as not to add a diffusion that the flow does not have. The step changes so that the largest Courant
+  number of the domain, $Co = \tfrac12\sum_f\lvert q_f\rvert\,\Delta t/V$ with the flow rates $q_f$ of the faces of a cell of volume $V$, does not go over the one asked for.
+- **Convection** is that of the steady simulation, unchanged. **Pressure and velocity** are coupled by PISO loops [45] inside the PIMPLE ones, without relaxation. With a single loop, the Courant number has to stay near 1.
+
+**The start that does not count.** An oscillation that is born on its own takes time to be born: it grows from a small deviation, and until then the monitors stay almost still. No calculation on them tells this from a flow that
+has settled. So the program leaves aside a fixed start, an input in $D/V_m$, and only after it looks for the averages and the window. Those who know their flow may change it. It should not be shorter than the time the fluid takes to
+go through the cut geometry, and a warning says so: with the same flow rate everywhere, the passage is, in $D/V_m$,
+
+$$t_P = \frac{1}{D}\int\Big(\frac{d(s)}{D}\Big)^2\,ds, \tag{25.8}$$
+
+with $d(s)$ the diameter along the centreline, without the blind leg of a tee (`core/cfd/passagem.py`).
+
+**When it ends.** What settles in a flow that changes are the averages. The program follows two monitors, the pressure drop from inlet to outlet and the average shear stress on the wall of the target, with one value for each frame, their average over
+the frame. From what comes after the fixed start it also takes away what still remembers the steady flow: with $N$ values $x_1 \dots x_N$, the cut $i$ is the one that gives the average of the rest the smallest standard error (White [46]),
+
+$$i = \arg\min_{i\le N/2}\ \frac{\sum_{j>i}(x_j-\bar x_i)^2}{(N-i)^2}, \tag{25.9}$$
+
+and a minimum at the end of the first half says that the start is not over yet. A flow that has already stopped and still creeps by nothing also puts the minimum there: the cut is then the first place of the first half after which no
+frame is farther from their average than the requested error, if there is one. Consecutive values are alike, and the error of the average of the rest, with $n$ values, counts that:
+
+$$s_{\bar x}^2 = \frac{\gamma_0}{n}\Big(1+2\sum_{k\ge1}\frac{\gamma_k}{\gamma_0}\Big), \tag{25.10}$$
+
+with $\gamma_k$ the covariance between two values $k$ frames apart. The sum stops at the first pair $\gamma_{2m}+\gamma_{2m+1}$ that is not positive, with each pair limited by the one before it (Geyer [47]). The simulation ends
+at the first frame in which the start of both monitors is over, both errors are smaller than the one asked for and, after the start, the whole window in which the sand will travel has gone by. The window is the
+last frames written.
+
+**Does the window represent the flow?** The sand travels only in the window, and the averages count everything after the start. The program also takes the average of each monitor in the window alone, and
+warns when it is farther from the other than the requested error and than the error of the average itself: the sand would travel in a stretch more restless, or quieter, than the whole flow. All these averages, and the standard deviation that says how much the
+monitor oscillates, weigh each step of the solver by its duration.
+
+**Stopping and continuing** work as in the steady simulation (see 25.5): the calculation goes on from the last whole frame, also with another window, another error or another number of processes. The disk keeps the frames of the window and a few more.
+
+**Against an exact solution.** A laminar pipe in which the fluid starts with the same velocity over the whole section has an exact solution: the wall stress falls, along a Bessel series, to that of the developed flow. The simulation, on
+11 520 cells and with everything that the program uses (the mesh, the inlet that copies the flow, the monitors), follows that fall with up to 0.3 % of difference between 0.5 and 8 $D/V_m$, while the stress goes from 1.84 to 1.01 times
+the final one (`tests/unit/test_tempo_de_verdade.py`).
+
+**The tee with a short blind leg.** With $L_B = 0.2\,D$ the steady simulation does not settle (see 25.4). In time, on 81 984 cells and starting from its iteration 800:
+
+- the oscillation takes close to 45 $D/V_m$ to be born, and after that it does not stop: it comes and goes in stretches of 20 to 30 $D/V_m$. From 50 to 170 $D/V_m$ the pressure drop oscillates 15.6 % about its average, which is known with an
+  error of 2.1 %, and the stress on the target oscillates 7.1 %, with an error of 1.0 %;
+- with the starting inputs the simulation ends at 150 $D/V_m$, with the pressure drop 0.3 % from that average. With a window of 20 $D/V_m$ it would end in a quiet stretch, 8 % below it;
+- with a Courant number of 1 and one loop per step, the average pressure drop changes by 1.6 % and the stress by 0.4 %, less than their errors, and the calculation takes three times longer: this is why the Courant number starts at 10,
+  with three loops.
+
 ## 26 Sand and impact erosion in the CFD
 
-Reference: DNV-RP-O501, Appendix C, C.2, C.3, C.4, C.6, C.8, C.9 and C.10; D-2026-12-23-2; D-2026-12-24-1 (to be confirmed by the owner).
+Reference: DNV-RP-O501, Appendix C, C.2, C.3, C.4, C.6, C.8, C.9 and C.10; D-2026-12-23-2; D-2026-12-24-1; D-2026-12-24-2 (to be confirmed by the owner).
 
-In the flow of Clause 25, held still, the program carries a sample of sand grains, one by one, from the inlet to the outlet, and records each
+In the flow of Clause 25, held still or changing in time (see 26.12), the program carries a sample of sand grains, one by one, from the inlet to the outlet, and records each
 impact on the wall. With Eq. 3.1 of the standard it calculates what each impact removes, and it measures the loss on the wall. The solver only makes the mesh and the
 flow: the calculation of the grains is that of the program. The sand does not change the flow, and one grain does not see another: the standard admits this for the
 concentrations of oil and gas production (DNV-RP-O501, C.2). No coefficient is adjusted to a test.
@@ -2302,11 +2352,48 @@ No input changed because of these tests.
   bottom of a horizontal pipe the calculation gives less than a test (see 26.10). The program counts the grains that enter the target through the bottom quarter of the section, minus those that enter through the top one, and warns when they exceed half
   of those released (`core/cfd/areia_no_fundo.py`). How much the rebound lifts them from the bottom changes with the model and with the roughness [31].
 - **The turbulence has the same strength in the three directions**, that of the energy $k$ of the flow model. Near a wall the real one is weaker towards it, and fine sand hits a little less than in the
-  calculation [42]. The part of the pressure and added-mass forces that changes in time, which weighs more in a liquid than in a gas, is also left out.
+  calculation [42]. The part of that turbulence in the pressure and added-mass forces, which weighs more in a liquid than in a gas, is also left out; that of the oscillations that the flow in time shows is in (see 26.12).
 - The grains do not hit one another and do not change the flow. In an elbow, this does not change the peak with 0.013 kg of sand per kg of fluid, and the peak falls about
   23 % with 0.25 [29]. The program warns when the sand exceeds 0.1 kg per kg of fluid.
 - A single fluid: with gas and liquid separated in the pipe, the sand takes another path. The lift that the fluid makes on a grain passing close to the wall and its
   rotation are also left out.
+
+### 26.12 Grains in a flow that changes
+
+Code: `core/cfd/trajetoria_no_tempo.py`, `erro_da_janela.py`, `execucao/meio_gravado.py`.
+
+With the flow in time (see 25.7), the motion, the impact and the measurement are the same, with the fields of the instant in which each grain is. Between two written frames, a time $\Delta$ apart, every field varies in
+a straight line, the turbulence and the wall law too. The acceleration of the fluid (see 26.2) gains the part that changes in time:
+
+$$\frac{D\mathbf u}{Dt} = \frac{\partial\mathbf u}{\partial t}+\mathbf u\cdot\nabla\mathbf u,\qquad \Big(\frac{\partial\mathbf u}{\partial t}\Big)_k = \frac{\mathbf u_{k+1}-\mathbf u_{k-1}}{2\,\Delta}, \tag{26.14}$$
+
+and, at the ends of the window, the difference to the neighbouring frame.
+
+Sand enters all the time: the starting instants cover the window evenly, by the Weyl sequence [48] of step $\sqrt2-1$. A grain that reaches the end of the window without having left the domain goes back to its beginning, because the window is a piece
+of a flow that repeats itself on average.
+
+**The error of the window.** Grains that start together meet the same eddies, and releasing more of them in the same window does not take this error away. The program cuts the window into ten equal pieces and measures the peak that each
+one gives, that of the grains that started in it, $x_1 \dots x_B$ with $B = 10$. The error of their average, as a fraction of it, is
+
+$$s_J = \frac{1}{\bar x}\sqrt{\frac{\sum_j(x_j-\bar x)^2}{B\,(B-1)}}, \tag{26.15}$$
+
+and it already carries the randomness of the grains. What belongs to the flow is what is left after taking from it the statistical error of the peak, $s$ (see 26.5):
+
+$$s_E = \sqrt{\max(s_J^2-s^2,\ 0)}. \tag{26.16}$$
+
+When $s_E$ goes over the error asked for the peak and over $s$, a warning says to increase the window. The second limit exists because $s_J$, with ten pieces, has a randomness of its own, of a quarter of it either way: in a flow that did not
+change, the warning would come out once in every thirty. An eddy that lasts longer than a piece makes two consecutive ones alike, and the true error is then larger than this one.
+
+**Against what is known.** In a fluid that accelerates equally everywhere, the path of a grain between the frames follows the exact solution; in a recorded flow that does not change, the impacts are those of the steady one
+(`tests/unit/test_cfd_trajetoria_no_tempo.py`, `test_execucao_areia_no_tempo.py`).
+
+**In the tee with a short blind leg** (see 25.7), with 20 000 quartz grains of 0.28 mm in gas at 29.3 m/s:
+
+- in the steady flow that did not settle, the peak is 0.699 mm/ton, with an error of 4 %, and 99 % of it comes from grains that had already rebounded; 89 of the grains never leave the domain;
+- in the flow in time, the peak is 0.183 mm/ton, with an error of 8 %, at another place of the wall, and 89 % of it comes from the first impact; all the grains leave. The average on the target wall falls from 0.030 to 0.018 mm/ton;
+- with the frames 0.4 and 0.8 $D/V_m$ apart instead of 0.2, the peak is 0.179 and 0.187 mm/ton, at the same place: the difference is within the error.
+
+The iterations of a steady simulation that does not settle are not instants of the flow, and the erosion in one of them can come out very far from that of the flow that changes: here, almost four times above it.
 
 ## Annex A (informative) Traceability matrix
 
@@ -2525,6 +2612,16 @@ Table A.3 — The methods that do not come from the standard: the function and t
 | fingerprint of the impacts | `core.cfd.lancamento.impressao` | `tests/unit/test_cfd_areia.py::test_a_impressao_diz_o_que_muda_os_choques` |
 | thinned trajectories (Douglas-Peucker) | `core.cfd.trajetorias.enxugar` | `tests/unit/test_cfd_estudo_malha.py::test_enxugar_uma_linha` |
 | erosion along the pipe | `core.cfd.resultado_areia.ao_longo` | `tests/unit/test_cfd_desenho_erosao.py::test_a_erosao_ao_longo_do_tubo` |
+| time step and second-order scheme | `core.cfd.numerica_no_tempo.controle` | `tests/unit/test_cfd_escoamento_no_tempo.py::test_a_corrida_grava_os_quadros_e_guarda_os_ultimos` |
+| passage through the cut geometry | `core.cfd.passagem.em_du` | `tests/unit/test_cfd_escoamento_no_tempo.py::test_a_passagem_e_o_volume_pela_vazao` |
+| start that does not count (White) | `core.cfd.media_no_tempo.corte` | `tests/unit/test_cfd_media_no_tempo.py::test_o_corte_e_o_da_definicao` |
+| error of the average of a signal (Geyer) | `core.cfd.media_no_tempo.memoria` | `tests/unit/test_cfd_media_no_tempo.py::test_a_memoria_e_a_da_teoria` |
+| when the averages in time settle | `core.cfd.assentou_no_tempo.avaliar` | `tests/unit/test_cfd_escoamento_no_tempo.py::test_acaba_quando_as_duas_medias_se_sabem_e_a_janela_coube_depois_do_comeco` |
+| averages, oscillation and deviation of the window | `execucao.simular_tempo.medir` | `tests/unit/test_execucao_simular_tempo.py::test_os_numeros_pesam_cada_passo_pela_duracao_dele` |
+| start-up of a laminar pipe | `execucao.simular_tempo.simular` | `tests/unit/test_tempo_de_verdade.py::test_a_partida_de_um_tubo_laminar_segue_a_solucao_exata` |
+| grains in a flow that changes | `core.cfd.trajetoria_no_tempo.CaminhadaNoTempo` | `tests/unit/test_cfd_trajetoria_no_tempo.py::test_num_fluido_que_acelera` |
+| starting instants of the grains (Weyl) | `core.cfd.trajetoria_no_tempo.partidas` | `tests/unit/test_cfd_trajetoria_no_tempo.py::test_os_instantes_de_partida_cobrem_a_janela` |
+| error of the peak from the window | `core.cfd.erro_da_janela.medir` | `tests/unit/test_execucao_areia_no_tempo.py::test_o_erro_da_janela_e_o_dos_dez_pedacos` |
 
 ## Bibliography
 
@@ -2650,3 +2747,12 @@ Multiphase Flow*, 122, 103157.
 
 [44] Wilson, J. D.; Flesch, T. K. (1993). Flow boundaries in random-flight dispersion models: enforcing the well-mixed condition. *Journal of
 Applied Meteorology*, 32(11), 1695–1707.
+
+[45] Issa, R. I. (1986). Solution of the implicitly discretised fluid flow equations by operator-splitting. *Journal of Computational Physics*,
+62(1), 40–65.
+
+[46] White, K. P. (1997). An effective truncation heuristic for bias reduction in simulation output. *Simulation*, 69(6), 323–334.
+
+[47] Geyer, C. J. (1992). Practical Markov chain Monte Carlo. *Statistical Science*, 7(4), 473–483.
+
+[48] Weyl, H. (1916). Über die Gleichverteilung von Zahlen mod. Eins. *Mathematische Annalen*, 77(3), 313–352.

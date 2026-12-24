@@ -397,9 +397,94 @@
         },
         "n_tempos": 5.0,
         "perna_cega_d": 1.0,
-        "sentido": "subindo"
+        "sentido": "subindo",
+        "tempo": {
+          "courant": 10.0,
+          "descarte": 50.0,
+          "duracao": 300.0,
+          "erro_pct": 3.0,
+          "janela": 100.0,
+          "ligado": false,
+          "quadro": 0.2,
+          "voltas": 3
+        }
       },
       "id": "exemplo-11-preparacao-de-cfd",
+      "nome": "",
+      "tipo": "cfd"
+    },
+    {
+      "depende_de": [
+        "exemplo-2-rota"
+      ],
+      "entradas": {
+        "alfa_cordao": null,
+        "alvo": {
+          "componente": "te_cego",
+          "inicio": 3,
+          "tipo": "no"
+        },
+        "areia": {
+          "aspereza": 0.0,
+          "courant": 0.3,
+          "disco_d": 0.1,
+          "e_normal": 0.85,
+          "e_paralela": 1.0,
+          "erro_pct": 5.0,
+          "espalhamento": 0.1,
+          "particulas": 50000,
+          "posicao": "deitado",
+          "razao_malha": 1.5,
+          "razao_primeira": 1.5,
+          "ricochete": "grant_tabakoff",
+          "rodadas": 4,
+          "turbulencia": true
+        },
+        "deflexao": 90.0,
+        "escoamento": {
+          "iteracoes": 3000,
+          "janela": 100,
+          "modelo": "automatico",
+          "p_bara": 125.0,
+          "relaxacao_k": 0.7,
+          "relaxacao_p": 0.7,
+          "relaxacao_u": 0.7,
+          "residuo": 0.001,
+          "rugosidade_um": 0.0,
+          "saida_passo_d": 5.0,
+          "saida_tentativas": 2,
+          "variacao_pct": 0.1
+        },
+        "h_cordao": null,
+        "l_alvo_d": null,
+        "l_jusante_d": null,
+        "l_montante_d": null,
+        "l_reciclo_d": 5.0,
+        "malha": {
+          "camadas": null,
+          "crescimento": 1.2,
+          "h1_um": null,
+          "margem_d": 1.0,
+          "tamanho_alvo_d": 0.1,
+          "tamanho_componentes_d": 0.15,
+          "tamanho_tubo_d": 0.25,
+          "y_mais": 200.0
+        },
+        "n_tempos": 5.0,
+        "perna_cega_d": 0.2,
+        "sentido": "subindo",
+        "tempo": {
+          "courant": 10.0,
+          "descarte": 50.0,
+          "duracao": 300.0,
+          "erro_pct": 3.0,
+          "janela": 100.0,
+          "ligado": true,
+          "quadro": 0.2,
+          "voltas": 3
+        }
+      },
+      "id": "exemplo-12-te-no-tempo",
       "nome": "",
       "tipo": "cfd"
     }
