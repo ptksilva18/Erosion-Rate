@@ -12,7 +12,8 @@ Cada um é um arquivo em postProcessing/<nome>/<iteração em que a corrida come
 linhas da anterior depois da retomada (o que ela fez e não gravou) não valem, nem antes de a nova escrever a primeira dela.
 
 NUM FLUIDO QUE SE COMPRIME a pressão do solver é a absoluta, em Pa, e a da saída anda (core/cfd/contorno.py): ela também se mede, e a «pressão na entrada» que
-se lê é a diferença entre as duas. A tensão sai em Pa e a vazão em kg/s.
+se lê é a diferença entre as duas. A tensão sai em Pa e a vazão em kg/s. Medem-se também a menor e a maior pressão do domínio: o solver corta a que sai da
+faixa da conta (core/cfd/numerica_compressivel.py) sem que nenhum outro monitor o mostre. Um caso de antes dessa medida não a tem.
 
 NUMA CONTA NO TEMPO (core/cfd/numerica_no_tempo.py) os arquivos são os mesmos, com o instante, em segundos, no lugar da iteração.
 """
@@ -33,7 +34,7 @@ PASTA = "postProcessing"
 RESIDUOS, FAIXA, P_ENTRADA, TENSAO, VAZAO_ENTRADA, VAZAO, VAZAO_ABS = LIDOS = (
     "residuals", "velocityRange", "inletPressure", "targetShear", "inletFlow", "outletFlow", "outletFlowAbs")
 Y_MAIS, TENSAO_PAREDE, MODULO_TENSAO = "yPlus", "wallShearStress", "wallShearStressMag"    # os campos que o solver grava
-P_SAIDA = "outletPressure"                  # só num fluido que se comprime
+P_SAIDA, FAIXA_P = "outletPressure", "pressureRange"       # só num fluido que se comprime
 CONVERGIU, PARAR = "CONVERGED", "STOP"      # os arquivos que mandam o solver acabar (execucao/simular.py)
 CAMPOS, UTILIDADES = "(fieldFunctionObjects)", "(utilityFunctionObjects)"     # as bibliotecas do solver
 
@@ -53,7 +54,9 @@ def funcoes(equacoes: Iterable[str], comprime: bool = False) -> dict[str, Any]:
         FAIXA: {"type": "fieldMinMax", "libs": CAMPOS, "mode": "component", "location": False, "fields": f"({VELOCIDADE})",
                 "writeControl": "timeStep", "writeInterval": 1, "log": False},
         P_ENTRADA: _na_regiao(ENTRADA, PRESSAO, "areaAverage"),
-        **({P_SAIDA: _na_regiao(SAIDA, PRESSAO, "areaAverage")} if comprime else {}),
+        **({P_SAIDA: _na_regiao(SAIDA, PRESSAO, "areaAverage"),
+            FAIXA_P: {"type": "fieldMinMax", "libs": CAMPOS, "location": False, "fields": f"({PRESSAO})", "writeControl": "timeStep",
+                      "writeInterval": 1, "log": False}} if comprime else {}),
         TENSAO_PAREDE: {"type": "wallShearStress", "libs": CAMPOS, **a_cada},
         MODULO_TENSAO: {"type": "mag", "libs": CAMPOS, "field": TENSAO_PAREDE, "result": MODULO_TENSAO, **a_cada},
         TENSAO: _na_regiao(PAREDE_ALVO, MODULO_TENSAO, "areaAverage"),
@@ -88,6 +91,7 @@ class Historico:
     vazao: np.ndarray                      # a da saída [m³/s]
     refluxo: np.ndarray                    # o que volta pela saída, em partes da vazão da entrada [-]
     p_absoluta: np.ndarray | None = None   # a da entrada, num fluido que se comprime [Pa]
+    faixa_p: np.ndarray | None = None      # (n, 2): a menor e a maior do domínio, idem [Pa]; nan onde não se mediram
 
     def __len__(self) -> int:
         return len(self.iteracao)
@@ -97,7 +101,7 @@ class Historico:
         n = int(np.searchsorted(self.iteracao, iteracao, side="right"))
         return Historico(self.iteracao[:n], {nome: r[:n] for nome, r in self.residuos.items()}, self.velocidade[:n],
                          self.p_entrada[:n], self.tensao[:n], self.vazao_entrada[:n], self.vazao[:n], self.refluxo[:n],
-                         None if self.p_absoluta is None else self.p_absoluta[:n])
+                         *(None if p is None else p[:n] for p in (self.p_absoluta, self.faixa_p)))
 
 
 @dataclass
@@ -128,7 +132,12 @@ class Leitura:
         p, tensao, entra, sai, modulos, *na_saida = (np.array([float(linha[1]) for linha in valores[nome][1]])
                                                      for nome in (P_ENTRADA, TENSAO, VAZAO_ENTRADA, VAZAO, VAZAO_ABS, *lidos[len(LIDOS):]))
         return Historico(np.array(comuns, dtype=np.int64 if self.numero is int else float), residuos, np.abs(faixas).max(axis=1),
-                         p - na_saida[0] if comprime else p, tensao, -entra, sai, (modulos - sai) / 2.0 / -entra, p if comprime else None)
+                         p - na_saida[0] if comprime else p, tensao, -entra, sai, (modulos - sai) / 2.0 / -entra,
+                         *((p, self._faixa_p(comuns)) if comprime else (None, None)))
+
+    def _faixa_p(self, comuns: list[float]) -> np.ndarray:
+        linhas = self._tabela(FAIXA_P)[1]
+        return np.array([[float(x) for x in linhas[i][1:3]] if i in linhas else [np.nan, np.nan] for i in comuns]).reshape(-1, 2)
 
     def _tabela(self, nome: str) -> tuple[list[str], dict[float, list[str]]]:
         """O cabeçalho e as linhas que valem, das pastas de todas as corridas."""

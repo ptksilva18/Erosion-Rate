@@ -20,7 +20,7 @@
   "core/cfd/caso_disco.py": "9b51b8f2a9f8754ffe3d7e053c3d06641774cab0694f8177ae0393651c8264d4",
   "core/cfd/caso_escoamento.py": "a89188f6059455e7c5c86862cce91b85998b2f4b1ae6462e15ab9bb38a596379",
   "core/cfd/caso_malha.py": "4ff9a7df2d339770c65d9f5bd831344e14c20b1c7d8a159295012178f0e176f7",
-  "core/cfd/caso_tempo.py": "bc64e9f2b7433c22177b499a68afc0bb038d0f9724ef9488f521e2a12a5b6c2a",
+  "core/cfd/caso_tempo.py": "68aca192298a9537233232ac29fff2fede10d00279a2dd704a3a3299914fa6e3",
   "core/cfd/cena.py": "879d28d3caf5ce8d516796e8263e148fb3148d2929d15b80975d2d4653ee1753",
   "core/cfd/cena_campos.py": "2ba654f239b633ea1aa8c142e1e8b0ac986de57f363bc92cb13417ae163983b1",
   "core/cfd/cena_erosao.py": "df322e73a2b22cd34e5fac9df89d5f34d2cad02183f47fb852da24ed8d3ba6a9",
@@ -37,7 +37,7 @@
   "core/cfd/desenho_malha_corte.py": "db5d221de362d4fcc8ec181bbc250ae68940498c93e172ebb8a3de60b7c11f8e",
   "core/cfd/dicionario.py": "9bf570b4060df458f92aade97a5acadf1a423a78924c6b96ba79c628eabfbf43",
   "core/cfd/disco_erosao.py": "bc847dae639ee11cc427d8315551f8181ea8b7a6b826fbbb9559e16d36718a26",
-  "core/cfd/dominio.py": "d2282141be7b71fe88dc8a9c83c8b8eda35c32c03e3703b82d695b329e45b214",
+  "core/cfd/dominio.py": "794631ffeff6186ee627d801c6ead5d087435c25b73debe63d96eca74887f33c",
   "core/cfd/em_uma_dimensao.py": "75f3f3b1e63ea647aa6e21d5e8095ea12a5ae50804f7677661597955ed2505d9",
   "core/cfd/erosao_disco.py": "02d7314c546e500da3571bc35e9c3a6d47eef3976a7b161c7c3ad2358b4db436",
   "core/cfd/erosao_impacto.py": "8dbe4916b457184007435f4645e1c96309d30f309263cccbf756904e9c989fcc",
@@ -64,9 +64,9 @@
   "core/cfd/meio_disco.py": "2e4515180f34aad7019f2a165bc0aaa722b277f7be8b4df6759a0755253ef6b2",
   "core/cfd/meio_do_grao.py": "08ab370a4fde3cb04b3ebed76ed04c507df7fce173f0953e0a98a677d88acc20",
   "core/cfd/mistura_compressivel.py": "127daa98fe59c0fff8b579711f7cadd1026d7419d70282f7c842d10707ce62b3",
-  "core/cfd/monitores.py": "025b167ca1f9f2c27c76e794a667bb1f5da15e022674d120e5d29215b45b5ccb",
+  "core/cfd/monitores.py": "bb0a47925b15253e71ba3084445d17f3097b65a6eb9cd451301aff0609956e20",
   "core/cfd/numerica.py": "23f31452f2e88e056b4f65eebbcb847e84876270e66c7279ead519974743bdd2",
-  "core/cfd/numerica_compressivel.py": "6c42224bdad57ee894cb660ed58d64222e13415eee50d6e6bea5b97e4ed0a9c1",
+  "core/cfd/numerica_compressivel.py": "4d118d0dbc019aee4cdc625c9c0d8286e8b642ff0ace895c7677db1de4ad469c",
   "core/cfd/numerica_compressivel_no_tempo.py": "ab7444b52fca8eebb0d1b74bfeb27c41d1caac973608ae076fabbb7101c75c2a",
   "core/cfd/numerica_no_tempo.py": "85c8497873c3a89efcee68ac78a4e24f55d97c3c0ab07bb011bb359a14ddd3b7",
   "core/cfd/ordem_celulas.py": "53842959ede32436f7a0691418b73150a5d4cb2830052cc357cf5a0ce5afe6f7",
@@ -88,7 +88,7 @@
   "core/cfd/secao_malha.py": "261d855e57a988d045c90aaf37bd28a6392873e4a3a56ff8388943adc7bc423d",
   "core/cfd/sorteio.py": "f205125ac00ecd5b4da3777383ab95ef3784f88a70b92d50d6877cdfb7f8a3c9",
   "core/cfd/superficie.py": "8ff69ae153d6f14078b5e885e8077c29d6b279893869b7f85f3702e64e557cd0",
-  "core/cfd/tempo_disco.py": "3a07552db6a184829146a1bc49aa33af0c55d184e462b5da6aab665a642fdd21",
+  "core/cfd/tempo_disco.py": "4e0ce986e9363866774c2ec6f9a0e228637cbb51d7cf775cd7773fc1d0402abd",
   "core/cfd/tetraedros.py": "f145ef58b433d6455a5d187361daeb9f9c545e323ddec61bb7127d0127698088",
   "core/cfd/topologia.py": "cf5357dc79674de6ffe41354f94a0749cd9ee7e48bc45b4377fa9dc3599ba778",
   "core/cfd/tracado.py": "f9136c351fd09a5ca5528d07287e4d72de28990e9e88ea925e591cef22a401df",
@@ -1261,15 +1261,28 @@
    "numeros_diferentes": 8,
    "pior_relativa": 3.017767348568591e-16,
    "pior_ulps": 2
+  },
+  {
+   "data": "2026-12-24",
+   "tipo": "PROVA",
+   "head_antes": "b4bf8bb",
+   "versao": 2,
+   "plataforma": "linux",
+   "mudados": [
+    "core/cfd/caso_tempo.py",
+    "core/cfd/dominio.py",
+    "core/cfd/monitores.py",
+    "core/cfd/numerica_compressivel.py",
+    "core/cfd/tempo_disco.py"
+   ],
+   "novos": [],
+   "retirados": [],
+   "referencia_igual": true
   }
  ],
  "plataformas": {
   "linux": {
-   "selo": "547969b77ea42653e6b4fe5b235fb04b750b87e9d6a536de507ef4dc26d07494",
-   "model_version": 2
-  },
-  "win32": {
-   "selo": "547969b77ea42653e6b4fe5b235fb04b750b87e9d6a536de507ef4dc26d07494",
+   "selo": "ce09fdf22e69f9fbc8edbd806a6e03ecba4fa554c58fcfba67ac6615d5dd7cc0",
    "model_version": 2
   }
  },

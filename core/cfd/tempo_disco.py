@@ -54,6 +54,7 @@ class NumerosNoTempo:
     tensao: MediaGravada             # a da parede do alvo
     refluxo: float                   # a média do que volta pela saída, em partes da vazão
     desvio_p: float | None = None    # a média da pressão da entrada menos a do caso, em partes dela; None num fluido que não se comprime
+    cortada: float | None = None     # a parte do tempo em que o solver cortou a pressão em algum lugar (numerica_compressivel.cortada); None: idem, ou não medida
 
 
 @dataclass(frozen=True)
@@ -89,6 +90,8 @@ class TempoGravado:
             saida.append(Aviso("aviso.cfd.tempo_refluxo", {"parte": 100.0 * n.refluxo}))
         if n.desvio_p is not None and abs(n.desvio_p) > DESVIO_P:
             saida.append(Aviso("aviso.cfd.tempo_pressao", {"desvio": 100.0 * n.desvio_p, "maximo": 100.0 * DESVIO_P}))
+        if n.cortada:
+            saida.append(Aviso("aviso.cfd.tempo_pressao_cortada", {"parte": 100.0 * n.cortada}))
         return saida
 
 
@@ -146,9 +149,8 @@ def ler(caso: Path) -> TempoGravado | None:
 
 def _numeros(bruto: dict[str, Any]) -> NumerosNoTempo:
     medias = {nome: MediaGravada(*(numero(bruto[nome][c]) for c in ("media", "erro", "desvio", "janela"))) for nome in ("queda", "tensao")}
-    desvio = bruto.get("desvio_p")                           # um registro de antes dele não o tem
-    return NumerosNoTempo(*(numero(bruto[c]) for c in ("ate", "comeco")), **medias, refluxo=numero(bruto["refluxo"]),
-                          desvio_p=None if desvio is None else numero(desvio))
+    opcionais = {c: None if bruto.get(c) is None else numero(bruto[c]) for c in ("desvio_p", "cortada")}         # um registro de antes deles não os tem
+    return NumerosNoTempo(*(numero(bruto[c]) for c in ("ate", "comeco")), **medias, refluxo=numero(bruto["refluxo"]), **opcionais)
 
 
 def _recusar(constante: str) -> None:

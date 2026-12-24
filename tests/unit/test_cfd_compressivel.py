@@ -94,7 +94,8 @@ def test_os_solvers_e_o_que_eles_medem():
     c, incompressivel = numerica_compressivel.controle(CasoEscoamento(), K_OMEGA_SST, 0), numerica.controle(CasoEscoamento(), K_OMEGA_SST, 0)
     assert (c["application"], incompressivel["application"]) == ("rhoSimpleFoam", "simpleFoam")
     assert c["functions"]["residuals"]["fields"] == "(U p h k omega)"
-    assert set(c["functions"]) - set(incompressivel["functions"]) == {"outletPressure"} and c["functions"]["outletPressure"]["name"] == SAIDA
+    assert set(c["functions"]) - set(incompressivel["functions"]) == {"outletPressure", "pressureRange"}
+    assert c["functions"]["outletPressure"]["name"] == SAIDA and c["functions"]["pressureRange"]["fields"] == "(p)"
     como = (10.0, 1.0e-6, 0.4, 1.0e-3, 221)
     t, sem = no_tempo.controle(LAMINAR, *como), numerica_no_tempo.controle(LAMINAR, *como)
     assert (t["application"], sem["application"]) == ("rhoPimpleFoam", "pimpleFoam") and "outletPressure" in t["functions"]

@@ -20,6 +20,9 @@ escoamento de partida, e um aviso o diz.
 A JANELA é também o menor pedaço de que as médias saem, e por isso não é curta: no mesmo tê o balanço vem e vai, em trechos de 20 a 30 D/U, e uma corrida que
 acabasse assim que o erro parecesse pequeno acabaria num trecho quieto. Com 20 D/U ela parava com a queda de pressão 8 % abaixo da de uma corrida longa; com
 100, dentro do erro das médias (BUGS.md §46).
+
+O COURANT de um fluido que SE COMPRIME tem um aviso acima de COURANT_COMPRIME: num choke a meia abertura com o jato a Mach 0.5, com 40 a pressão saiu da faixa da
+conta várias vezes e a simulação divergiu; com 20 e com 10 ela não saiu nenhuma vez (BUGS.md §49).
 """
 from __future__ import annotations
 
@@ -34,6 +37,7 @@ from core.dnv.avisos import ErroEntrada
 FAIXAS = {"courant": (0.1, 100.0), "quadro": (0.001, 10.0), "janela": (0.01, 10_000.0), "erro_pct": (0.01, 50.0),
           "descarte": (0.0, 1.0e6), "duracao": (0.01, 1.0e6)}
 VOLTAS = (1, 50)
+COURANT_COMPRIME = 20.0
 CHAVES = ("ligado", "voltas", *FAIXAS)
 
 

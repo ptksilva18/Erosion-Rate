@@ -117,6 +117,11 @@ TEXTOS: dict[str, str] = {
     "aviso.cfd.tempo_pressao": "No tempo, a pressão média na entrada ficou {desvio} % longe da pedida, mais que {maximo} %: a densidade "
                                "e a vazão em massa também ficaram. "
                                "Continue a simulação com uma duração maior.",
+    "aviso.cfd.tempo_pressao_cortada": "No tempo, a simulação teve de cortar a pressão em algum lugar da malha, em {parte} % do tempo que conta: ali ela saiu da "
+                                       "faixa que a simulação aceita, e o escoamento e a erosão desses instantes não são de confiança. Baixe o maior número de "
+                                       "Courant, na página No tempo, e simule de novo.",
+    "aviso.cfd.tempo_courant": "O maior número de Courant é {courant}, e o fluido se comprime: acima de {maximo}, a pressão pode sair da faixa que a "
+                               "simulação aceita em alguns lugares, e a simulação divergir depois de muito tempo de cálculo. Baixe-o, na página No tempo.",
     "erro.cfd.tempo_janela": "A janela em que a areia anda ({janela} D/U) tem de ficar entre dois instantes gravados ({minimo} D/U) e o máximo que a simulação avança "
                              "({maximo} D/U).",
     "erro.cfd.tempo_nao_cabe": "O começo que nunca conta ({descarte} D/U) e a janela em que a areia anda ({janela} D/U), juntos, passam do máximo que a simulação avança "

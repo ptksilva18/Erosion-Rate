@@ -2,17 +2,18 @@
 o solver que se chama, o que se lê da pressão absoluta, e a vazão que não passa. Com o de verdade, em test_compressivel_de_verdade.py."""
 from __future__ import annotations
 
+import shutil
 from dataclasses import replace
 from threading import Event
 
 import numpy as np
 import pytest
 
-from core.cfd import caso_disco, dominio, escrita_tempo, meio_do_grao, partida_compressivel, resultado_escoamento, tempo_disco
+from core.cfd import assentou_no_tempo, caso_disco, dominio, escrita_tempo, meio_do_grao, monitores, partida_compressivel, resultado_escoamento, tempo_disco
 from core.cfd import campos as dos_campos
 from core.cfd.caso_areia import CasoAreia
 from core.cfd.caso_disco import CONVERGIU
-from core.cfd.caso_escoamento import COMPRESSIVEL, CasoEscoamento
+from core.cfd.caso_escoamento import COMPRESSIVEL, INCOMPRESSIVEL, CasoEscoamento
 from core.cfd.caso_tempo import CasoTempo
 from core.cfd.contorno import PRESSAO, TEMPERATURA
 from core.cfd.dominio import ResultadoCFD
@@ -112,11 +113,53 @@ def test_no_tempo(tmp_path, monkeypatch):
     [aviso] = [a for a in fim.avisos() if a.chave == "aviso.cfd.tempo_pressao"]
     assert aviso.params == pytest.approx({"desvio": 2.0, "maximo": 1.0})
     assert not any(a.chave == "aviso.cfd.tempo_pressao" for a in replace(fim, numeros=replace(fim.numeros, desvio_p=-0.0099)).avisos())
+    assert fim.numeros.cortada == 0.0 and [a.chave for a in fim.avisos()] == ["aviso.cfd.tempo_pressao"]
     assert 90.0 < fim.numeros.queda.media < 110.0                     # a do solver imitado, tal como ele a dá: em Pa
     # a pressão gravada é a absoluta
     gravado = tempo_disco.quadros(tmp_path / "caso" / tempo_disco.PASTA, conta.entradas.tempo.quadro * conta.fluido.d / conta.fluido.u)
     assert len(gravado) == 31 and all(dos_campos.ler(q / PRESSAO).dentro.min() > 40.0e5 for q in list(gravado.values())[:1])
     assert solver_imitado.NA_SAIDA == NA_SAIDA
+
+
+def test_a_pressao_que_o_solver_cortou_diz_se(tmp_path, monkeypatch):
+    """O solver leva ao limite, 5 % ou 300 % da pressão da entrada, a que sai dali, e segue. A parte do tempo em que isso acontece conta depois do começo, e avisa."""
+    solver = imitar(monkeypatch)
+    conta = _conta(60, ligado=True, descarte=1.0, janela=3.0, quadro=0.1, erro_pct=2.0, duracao=12.0)
+    _simular(tmp_path / "caso", conta)
+    dois = {32: (0.05 * P0, 51.0e5), 34: (45.0e5, 3.0 * P0)}
+
+    def simula(faixa):
+        solver.no_tempo = AndarNoTempo(faixa_p=lambda q: faixa.get(int(q), (45.0e5, 51.0e5)))
+        return simular_tempo.simular(simular_tempo.Pedido(conta, 1, True), IMITADA, tmp_path / "caso", lambda _a: None, Event())
+
+    fim = simula(dois)
+    quadro = conta.entradas.tempo.quadro * conta.fluido.d / conta.fluido.u
+    assert 3.0 * quadro < fim.numeros.comeco < 32.0 * quadro
+    parte = 2.0 * quadro / (fim.numeros.ate - fim.numeros.comeco)
+    assert fim == tempo_disco.ler(tmp_path / "caso") and fim.numeros.cortada == pytest.approx(parte, rel=1.0e-6) and 0.01 < parte < 0.2
+    assert [(a.chave, a.params) for a in fim.avisos()] == [("aviso.cfd.tempo_pressao_cortada", {"parte": 100.0 * fim.numeros.cortada})]
+    # antes do começo que nunca conta, ou um nada dentro da faixa, não
+    fim = simula({3: (0.05 * P0, 51.0e5), 32: (0.0501 * P0, 2.999 * P0)})
+    assert fim.numeros.cortada == 0.0 and fim.avisos() == []
+    # um caso de antes da medida: nem ela, nem o aviso
+    registro = tmp_path / "caso" / tempo_disco.PASTA / tempo_disco.REGISTRO
+    registro.write_text(registro.read_text("utf-8").replace('"cortada"', '"outra"'), "utf-8")
+    antigo = tempo_disco.ler(tmp_path / "caso")
+    assert antigo.numeros == replace(fim.numeros, cortada=None) and antigo.avisos() == []
+    pasta = tmp_path / "caso" / tempo_disco.PASTA
+    shutil.rmtree(pasta / monitores.PASTA / monitores.FAIXA_P)
+    h = Leitura(pasta, 0.0, float).ler()
+    assert len(h) > 100 and np.isnan(h.faixa_p).all() and h.faixa_p.shape == (len(h), 2) and h.ate(h.iteracao[4]).faixa_p.shape == (5, 2)
+    medido = assentou_no_tempo.avaliar(h, conta.entradas.tempo, quadro, fim.ultimo * quadro)
+    assert simular_tempo.medir(h, medido, quadro, fim.primeiro, fim.ultimo, P0) == replace(fim.numeros, cortada=None)
+
+
+@pytest.mark.parametrize("courant, ligado, avisa", [(40.0, True, True), (20.0, True, False), (40.0, False, False)])
+def test_o_courant_de_um_fluido_que_se_comprime(courant, ligado, avisa):
+    conta = _conta(60, ligado=ligado, courant=courant)
+    assert [a.params for a in conta.avisos if a.chave == "aviso.cfd.tempo_courant"] == ([{"courant": 40.0, "maximo": 20.0}] if avisa else [])
+    constante = replace(conta.entradas, escoamento=replace(conta.entradas.escoamento, fluido=INCOMPRESSIVEL))
+    assert not any(a.chave == "aviso.cfd.tempo_courant" for a in dominio.calcular(constante, BASE.caso, executor.calcular(BASE.caso)).avisos)
 
 
 @pytest.mark.parametrize("no_tempo", [False, True])

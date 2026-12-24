@@ -120,6 +120,11 @@ TEXTOS: dict[str, str] = {
     "aviso.cfd.tempo_pressao": "In time, the average pressure at the inlet ended {desvio} % away from the one asked for, more than {maximo} %: "
                                "so did the density and the mass "
                                "flow rate. Continue the simulation with a longer duration.",
+    "aviso.cfd.tempo_pressao_cortada": "In time, the simulation had to cut the pressure somewhere in the mesh, during {parte} % of the time that counts: there it left "
+                                       "the range that the simulation accepts, and the flow and the erosion of those instants are not to be trusted. Lower the "
+                                       "largest Courant number, on the In time page, and simulate again.",
+    "aviso.cfd.tempo_courant": "The largest Courant number is {courant}, and the fluid compresses: above {maximo}, the pressure may leave the range that the "
+                               "simulation accepts at some places, and the simulation may diverge after a long calculation. Lower it, on the In time page.",
     "erro.cfd.tempo_janela": "The window in which the sand travels ({janela} D/U) has to be between two saved instants ({minimo} D/U) and the most the simulation "
                              "advances ({maximo} D/U).",
     "erro.cfd.tempo_nao_cabe": "The start that never counts ({descarte} D/U) and the window in which the sand travels ({janela} D/U) together are longer than the most "

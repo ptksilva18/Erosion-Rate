@@ -11,12 +11,17 @@ da parede sai por isso até U²/(2·c_p) abaixo da que teria, 2 K a 100 m/s numa
 
 A PRESSÃO E A VELOCIDADE acoplam-se pelo SIMPLE (Patankar e Spalding, 1972), e não pelo SIMPLEC do incompressível, com a densidade relaxada: ela é o
 que segura a conta. A forma do solver para o escoamento transônico só converge devagar: num tubo a Mach 0.06 dá o mesmo, e a Mach 0.35 e 0.58, que é
-onde ela faria falta, diverge com qualquer relaxação da pressão (BUGS.md §47). A relaxação não muda o resultado convergido. A pressão fica entre FOLGA_BAIXA e FOLGA_ALTA vezes a da entrada enquanto a conta se acha.
+onde ela faria falta, diverge com qualquer relaxação da pressão (BUGS.md §47). A relaxação não muda o resultado convergido.
+
+A FAIXA DA PRESSÃO. Enquanto a conta se acha, o solver corta a pressão que sai de FOLGA_BAIXA a FOLGA_ALTA vezes a da entrada: sem isso uma pressão negativa
+num canto da malha acabaria com ela. Num instante de uma simulação no tempo ninguém volta atrás, e uma pressão cortada fica no resultado: `cortada` a acha.
 """
 from __future__ import annotations
 
 import math
 from typing import Any
+
+import numpy as np
 
 from core.cfd import numerica
 from core.cfd.caso_escoamento import K_OMEGA_SST, CasoEscoamento
@@ -31,6 +36,13 @@ OMEGA_NULO = (1.54226 - math.sqrt(1.54226 ** 2 + 4.0 * 0.26992 * 0.37464)) / (2.
 COVOLUME = 0.0778                   # o Ω_b dela, como o solver o escreve
 PRANDTL = 0.7                       # o do gás; com a parede sem calor ele só conta na camada em que a turbulência não chega
 FOLGA_BAIXA, FOLGA_ALTA = 0.05, 3.0
+NO_LIMITE = 1.0e-9                  # o arredondamento com que o solver escreve um valor cortado
+
+
+def cortada(faixa_p: np.ndarray, p0: float) -> np.ndarray:
+    """Em que linhas do histórico a pressão está num dos dois limites em algum lugar. `faixa_p`: a menor e a maior [Pa]; `p0`: a da entrada [Pa]. O que não se mediu
+    (nan) não conta."""
+    return (faixa_p[:, 0] <= FOLGA_BAIXA * p0 * (1.0 + NO_LIMITE)) | (faixa_p[:, 1] >= FOLGA_ALTA * p0 * (1.0 - NO_LIMITE))
 
 
 def equacoes(modelo: str) -> tuple[str, ...]:

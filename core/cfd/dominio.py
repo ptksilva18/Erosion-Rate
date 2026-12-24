@@ -16,7 +16,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from core.cfd import alvo as registro_alvo
-from core.cfd import comprimentos, cordao, gravidade, partida_compressivel, passagem, projeto_malha, recorte, tracado
+from core.cfd import caso_tempo, comprimentos, cordao, gravidade, partida_compressivel, passagem, projeto_malha, recorte, tracado
 from core.cfd import fluido as do_fluido
 from core.cfd.alvo import L_ALVO_RETO_D, PontoQuente
 from core.cfd.caso_cfd import CasoCFD
@@ -109,6 +109,8 @@ def calcular(cfd: CasoCFD, objeto: Any, resultado: Any) -> ResultadoCFD:
         if fluido.mistura is not None:
             avisos += partida_compressivel.avisos(fluido, partida_compressivel.em_linha(fluido, malha, cfd.escoamento.rugosidade), malha,
                                                   gravidade.vetor(cfd.areia.posicao, isolado))
+            if cfd.tempo.ligado and cfd.tempo.courant > caso_tempo.COURANT_COMPRIME:
+                avisos.append(Aviso("aviso.cfd.tempo_courant", {"courant": cfd.tempo.courant, "maximo": caso_tempo.COURANT_COMPRIME}))
         atravessa = passagem.em_du(dominio.linha, caso.d)
         if cfd.tempo.ligado and cfd.tempo.descarte < atravessa:
             avisos.append(Aviso("aviso.cfd.tempo_comeco", {"comeco": cfd.tempo.descarte, "passagem": atravessa}))

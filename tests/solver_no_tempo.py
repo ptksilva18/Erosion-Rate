@@ -12,7 +12,7 @@ from pathlib import Path
 import numpy as np
 
 from core.cfd import dicionario
-from core.cfd.monitores import CONVERGIU, FAIXA, P_ENTRADA, P_SAIDA, PARAR, PASTA, RESIDUOS, TENSAO, VAZAO, VAZAO_ABS, VAZAO_ENTRADA, instante
+from core.cfd.monitores import CONVERGIU, FAIXA, FAIXA_P, P_ENTRADA, P_SAIDA, PARAR, PASTA, RESIDUOS, TENSAO, VAZAO, VAZAO_ABS, VAZAO_ENTRADA, instante
 
 QUEDA = "#1  Foam::sigFpe::sigHandler(int)\n"
 _ACASO = np.random.default_rng(11).standard_normal((2, 100_000))
@@ -31,7 +31,8 @@ class AndarNoTempo:
     por_olhada: int = 40                       # os passos entre duas olhadas do programa
     p_entrada: Callable[[float], float] = oscila(100.0, 0)
     tensao: Callable[[float], float] = oscila(2.0, 1)
-    na_entrada: Callable[[float], float] = lambda _q: 50.0e5     # a pressão absoluta num fluido que se comprime
+    na_entrada: Callable[[float], float] = lambda _q: 50.0e5     # a pressão absoluta num fluido que se comprime,
+    faixa_p: Callable[[float], tuple[float, float]] = lambda _q: (45.0e5, 51.0e5)        # e a menor e a maior do domínio
     refluxo: Callable[[float], float] = lambda _q: 0.0
     velocidade_maxima: Callable[[float], float] = lambda _q: 25.0
     surdo: bool = False
@@ -103,7 +104,8 @@ class SolverNoTempo:
             RESIDUOS: ("solverInfo.dat", " ".join(f"{e}_initial {e}_final {e}_iters" for e in equacoes), " ".join("1e-4 1e-9 2" for _ in equacoes)),
             FAIXA: ("fieldMinMax.dat", "min(U) max(U)", f"(0 0 -1) ({maior!r} {maior / 10.0!r} 2)"),
             P_ENTRADA: ("surfaceFieldValue.dat", "areaAverage(p)", repr(a.na_entrada(dentro) if comprime else a.p_entrada(dentro))),
-            **({P_SAIDA: ("surfaceFieldValue.dat", "areaAverage(p)", repr(a.na_entrada(dentro) - a.p_entrada(dentro)))} if comprime else {}),
+            **({P_SAIDA: ("surfaceFieldValue.dat", "areaAverage(p)", repr(a.na_entrada(dentro) - a.p_entrada(dentro))),
+                FAIXA_P: ("fieldMinMax.dat", "min(p) max(p)", " ".join(map(repr, a.faixa_p(dentro))))} if comprime else {}),
             TENSAO: ("surfaceFieldValue.dat", "areaAverage(wallShearStressMag)", repr(a.tensao(dentro))),
             VAZAO_ENTRADA: ("surfaceFieldValue.dat", "sum(phi)", repr(-vazao)),
             VAZAO: ("surfaceFieldValue.dat", "sum(phi)", repr(vazao)),

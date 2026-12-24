@@ -23,7 +23,7 @@ import numpy as np
 from core.cfd import caso_disco, dicionario, numerica_compressivel_no_tempo, numerica_no_tempo
 from core.cfd.contorno import CLASSES, NU_T, PRESSAO, TEMPERATURA, VELOCIDADE
 from core.cfd.malha_bloco import PAREDE, PAREDE_ALVO, SAIDA
-from core.cfd.monitores import (CONVERGIU, FAIXA, P_ENTRADA, P_SAIDA, PARAR, PASTA, RESIDUOS, TENSAO, TENSAO_PAREDE, VAZAO, VAZAO_ABS,
+from core.cfd.monitores import (CONVERGIU, FAIXA, FAIXA_P, P_ENTRADA, P_SAIDA, PARAR, PASTA, RESIDUOS, TENSAO, TENSAO_PAREDE, VAZAO, VAZAO_ABS,
                                 VAZAO_ENTRADA, Y_MAIS)
 from execucao import ambiente, gerar_malha, levar_graos, medir_processos, simular, simular_tempo
 from execucao.ambiente import Instalacao
@@ -322,7 +322,8 @@ class _SolverAndando:
                        " ".join(f"{a.residuo(i)!r} 1e-9 2" for _ in self.equacoes)),
             FAIXA: ("fieldMinMax.dat", "min(U) max(U)", f"(0 0 -1) ({maior!r} {maior / 10.0!r} 2)"),
             P_ENTRADA: ("surfaceFieldValue.dat", "areaAverage(p)", repr(a.na_entrada(i) if self.comprime else a.p_entrada(i))),
-            **({P_SAIDA: ("surfaceFieldValue.dat", "areaAverage(p)", repr(a.na_entrada(i) - a.p_entrada(i)))} if self.comprime else {}),
+            **({P_SAIDA: ("surfaceFieldValue.dat", "areaAverage(p)", repr(a.na_entrada(i) - a.p_entrada(i))),
+                FAIXA_P: ("fieldMinMax.dat", "min(p) max(p)", f"{a.na_entrada(i) - a.p_entrada(i)!r} {a.na_entrada(i)!r}")} if self.comprime else {}),
             TENSAO: ("surfaceFieldValue.dat", "areaAverage(wallShearStressMag)", repr(a.tensao(i))),
             VAZAO_ENTRADA: ("surfaceFieldValue.dat", "sum(phi)", repr(-vazao)),
             VAZAO: ("surfaceFieldValue.dat", "sum(phi)", repr(vazao)),

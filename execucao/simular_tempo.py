@@ -28,7 +28,7 @@ from threading import Event
 import numpy as np
 
 from core.cfd import assentou_no_tempo, contorno, decomposicao, erosao_disco, escrita_escoamento, escrita_tempo, numerica
-from core.cfd import numerica_compressivel_no_tempo, numerica_no_tempo, ordem_celulas, tempo_disco
+from core.cfd import numerica_compressivel, numerica_compressivel_no_tempo, numerica_no_tempo, ordem_celulas, tempo_disco
 from core.cfd.assentou_no_tempo import NoTempo
 from core.cfd.caso_disco import INTERROMPIDO, PAROU, EscoamentoGravado, ErroRegistro
 from core.cfd.dicionario import ErroFormato
@@ -294,9 +294,15 @@ def medir(h: Historico, conta: NoTempo, quadro: float, primeiro: int, ultimo: in
         da_janela = assentou_no_tempo.por_quadro(h, valores, quadro)[primeiro:ultimo].mean()
         return MediaGravada(m.media, conta.erro(nome), float(desvio) / abs(m.media), float(da_janela - m.media) / abs(m.media))
 
+    da_pressao = () if p0 is None else (float(np.average(h.p_absoluta[contam], weights=dura)) / p0 - 1.0, _cortada(h.faixa_p[contam], dura, p0))
     return NumerosNoTempo(conta.ate, conta.comeco, media(P_ENTRADA, h.p_entrada), media(TENSAO, h.tensao),
-                          float(np.average(h.refluxo[contam], weights=dura)),
-                          None if p0 is None else float(np.average(h.p_absoluta[contam], weights=dura)) / p0 - 1.0)
+                          float(np.average(h.refluxo[contam], weights=dura)), *da_pressao)
+
+
+def _cortada(faixa_p: np.ndarray, dura: np.ndarray, p0: float) -> float | None:
+    """A parte do tempo em que o solver cortou a pressão em algum lugar; None se ela não se mediu em nenhum passo."""
+    mediu = ~np.isnan(faixa_p).any(axis=1)
+    return float(np.average(numerica_compressivel.cortada(faixa_p[mediu], p0), weights=dura[mediu])) if mediu.any() else None
 
 
 __all__ = ["Andamento", "ErroEntrada", "Pedido", "medir", "simular"]
