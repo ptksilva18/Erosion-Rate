@@ -1,5 +1,5 @@
-"""AS QUINAS DA PAREDE na conta das partículas: quais células se encostam num plano de quina (core/cfd/quinas.py), a velocidade na aresta e a
-aceleração do fluido junto dela (core/cfd/aceleracao.py). O gradiente por células confere-se com o de uma malha qualquer, face a face, e o
+"""AS QUINAS DA PAREDE na conta das partículas: quais células se encostam num plano de quina (core/cfd/quinas.py) e a aceleração do fluido
+junto dela (core/cfd/aceleracao.py). O gradiente por células confere-se com o de uma malha qualquer, face a face, e o
 peso da virada, com a integral do escoamento teórico feita em números."""
 from __future__ import annotations
 
@@ -8,8 +8,8 @@ import math
 import numpy as np
 import pytest
 
-from core.cfd import aceleracao, campos, escrita_areia, fluido_do_grao, ordem_celulas, quinas, secao_malha, superficie
-from core.cfd.malha_bloco import PAREDE, PAREDE_ALVO, Malha
+from core.cfd import aceleracao, ordem_celulas, quinas, secao_malha, superficie
+from core.cfd.malha_bloco import Malha
 from tests import malha_util
 from tests.malha_casos import caso
 
@@ -31,13 +31,12 @@ def _celulas(malha: Malha) -> list[np.ndarray]:
 # ---- onde elas estão --------------------------------------------------------------------------------------------------------------
 @pytest.mark.parametrize("nome", SEM_QUINA)
 def test_uma_parede_sem_quina_nao_tem_encontro(nome):
-    assert quinas.encontros(caso(nome).malha) == [] and not quinas.tem(caso(nome).malha)
+    assert quinas.encontros(caso(nome).malha) == []
 
 
 @pytest.mark.parametrize("nome", COM_QUINA)
 def test_as_celulas_de_um_encontro_tem_a_mesma_face(nome):
     malha = caso(nome).malha
-    assert quinas.tem(malha)
     hexaedros, numeros, vistas = malha_util.hexaedros(malha), _celulas(malha), []
     for encontro in quinas.encontros(malha):
         a, b = (hexaedros[numeros[x.tubo][x.camada, x.na_secao]].reshape(-1, 2, 4)[:, x.ponta] for x in (encontro.a, encontro.b))
@@ -68,67 +67,6 @@ def test_num_encontro_a_normal_da_parede_salta(nome):
             do_oposto = [(te.chega, te.cega) for te in malha.tes]
             assert (angulo.max() < 1.0e-3) == ((encontro.a.tubo, encontro.b.tubo) in do_oposto)
             assert (quinas.angulo(n_a, n_b).max() == 0.0) == ((encontro.a.tubo, encontro.b.tubo) in do_oposto)
-
-
-# ---- a velocidade na aresta ----------------------------------------------------------------------------------------------------------
-def test_a_velocidade_na_aresta_nao_entra_em_nenhuma_parede():
-    r = np.random.default_rng(8)
-    v = r.normal(size=(5000, 3)) * 30.0
-    n_a, n_b = (x / np.linalg.norm(x, axis=1, keepdims=True) for x in (r.normal(size=(5000, 3)), r.normal(size=(5000, 3))))
-    u = quinas.sem_atravessar(v, n_a, n_b)
-    entra = np.maximum((u * n_a).sum(axis=1), (u * n_b).sum(axis=1))
-    assert entra.max() < 1.0e-6 * 30.0
-    fora = ((v * n_a).sum(axis=1) <= 0.0) & ((v * n_b).sum(axis=1) <= 0.0)
-    assert fora.sum() > 500 and np.array_equal(u[fora], v[fora])
-    assert np.all((u * u).sum(axis=1) <= (v * v).sum(axis=1) * (1.0 + 1.0e-12))              # só se tira, nunca se acrescenta
-
-
-def test_a_velocidade_na_boca_de_um_cone_segue_o_cone():
-    """No canto de um cone de 30° que entra num tubo, a média das duas paredes entra 15° na do cone: sai a parte dela ao longo do cone."""
-    n_cone, n_tubo = (np.array([[math.sin(a), math.cos(a), 0.0]]) for a in (math.radians(30.0), 0.0))
-    cone, tubo = (np.array([[math.cos(a), -math.sin(a), 0.0]]) for a in (math.radians(30.0), 0.0))
-    u = quinas.sem_atravessar(20.0 * (cone + tubo), n_cone, n_tubo)
-    assert u == pytest.approx(20.0 * (1.0 + math.cos(math.radians(30.0))) * cone, abs=1.0e-12)
-    # na boca de entrada do cone o canto é para dentro: a média entra no cone, e sai a parte ao longo dele
-    v = 10.0 * (cone + tubo)
-    n_antes, n_depois = np.array([[0.0, 1.0, 0.0]]), n_cone
-    assert (quinas.sem_atravessar(v, n_antes, n_depois) * n_depois).sum() == pytest.approx(0.0, abs=1.0e-12)
-
-
-def test_num_canto_fechado_so_fica_a_parte_ao_longo_da_aresta():
-    n_a, n_b = np.array([[1.0, 0.0, 0.0]]), np.array([[-0.6, 0.8, 0.0]])                     # um canto de 37° para o fluido
-    assert quinas.sem_atravessar(np.array([[0.0, 5.0, 3.0]]), n_a, n_b) == pytest.approx(np.array([[0.0, 0.0, 3.0]]), abs=1.0e-12)
-
-
-def test_duas_paredes_na_mesma_direcao_sao_uma_so():
-    n = np.array([[0.0, 0.6, 0.8]])
-    u = quinas.sem_atravessar(np.array([[2.0, 3.0, 4.0]]), n, n)
-    assert (u * n).sum() == pytest.approx(0.0, abs=1.0e-14) and u[0, 0] == 2.0
-
-
-@pytest.mark.parametrize("nome", ["reducao", "solda_face", "te"])
-def test_o_grao_ve_nas_faces_da_quina_uma_velocidade_so(nome):
-    """As duas faces de cada quina ficam com a mesma, e o gradiente continua a levar da célula à face."""
-    malha, lugares, parede, u = _um_campo(nome)
-    visto = fluido_do_grao.ver(malha, lugares, parede, u, {}, np.zeros(len(parede)), 1.0e-6, RAIO)
-    por_tubo, volta = parede.na_parede(visto.na_parede).lados, malha.secao.n_volta
-    normais, gradiente = parede.na_parede(parede.normais).lados, parede.na_parede(visto.gradiente).lados
-    dentro = lugares.em_ordem(malha, visto.velocidade)
-    hexaedros, numeros = malha.pontos()[malha_util.hexaedros(malha)], _celulas(malha)
-    for encontro in quinas.encontros(malha):
-        quais = encontro.a.na_secao < volta
-        a, b = (por_tubo[x.tubo][x.camada, x.na_secao[quais]] for x in (encontro.a, encontro.b))
-        if malha.tes and (encontro.a.tubo, encontro.b.tubo) == (malha.tes[0].chega, malha.tes[0].cega):
-            assert not np.array_equal(a, b)                          # ali a parede segue reta
-            continue
-        assert np.array_equal(a, b)
-        for x in (encontro.a, encontro.b):
-            j = x.na_secao[quais]
-            n = normais[x.tubo][x.camada, j]
-            assert (a * n).sum(axis=1).max() < 1.0e-6 * np.abs(a).max()
-            centro = _centros(hexaedros[numeros[x.tubo][x.camada, j]])
-            altura = ((parede.na_parede(parede.centros).lados[x.tubo][x.camada, j] - centro) * n).sum(axis=1, keepdims=True)
-            assert dentro[x.tubo][x.camada, j] + gradiente[x.tubo][x.camada, j] * altura == pytest.approx(a, rel=1.0e-9, abs=1.0e-9)
 
 
 # ---- o gradiente por células ---------------------------------------------------------------------------------------------------------
@@ -282,21 +220,18 @@ def test_duas_quinas_perto_dividem_as_camadas_entre_elas():
 
 
 def test_do_lado_oposto_ao_ramal_nao_ha_quina():
-    """Ali a parede do tronco continua reta na perna cega: a aceleração e a velocidade na parede ficam como estavam."""
+    """Ali a parede do tronco continua reta na perna cega: a aceleração fica como estava."""
     malha, lugares, parede, u = _um_campo("te")
     te, volta = malha.tes[0], malha.secao.n_volta
     por_tubo, na_parede = lugares.em_ordem(malha, u), np.random.default_rng(4).normal(size=(len(parede), 3)) * 9.0
     encontros = quinas.encontros(malha)
     oposto = next(e for e in encontros if (e.a.tubo, e.b.tubo) == (te.chega, te.cega))
     com, sem = aceleracao.calcular(malha, parede, por_tubo, na_parede, RAIO, encontros), _sem_tratamento(malha, parede, por_tubo, na_parede)
-    antes = na_parede.copy()
-    fluido_do_grao._nas_arestas(malha, parede, encontros, na_parede, np.zeros_like(na_parede), np.ones(len(parede)))
     for x in (oposto.a, oposto.b):
         assert np.array_equal(com.celulas[x.tubo][x.camada, x.na_secao], sem.celulas[x.tubo][x.camada, x.na_secao])
         faces = x.na_secao[x.na_secao < volta]
-        for depois, de_antes in ((com.parede, sem.parede), (na_parede, antes)):
-            a, b = (parede.na_parede(v).lados[x.tubo][x.camada] for v in (depois, de_antes))
-            assert np.array_equal(a[faces], b[faces]) and np.any(a[np.setdiff1d(np.arange(volta), faces)] != b[np.setdiff1d(np.arange(volta), faces)])
+        a, b = (parede.na_parede(v).lados[x.tubo][x.camada] for v in (com.parede, sem.parede))
+        assert np.array_equal(a[faces], b[faces]) and np.any(a[np.setdiff1d(np.arange(volta), faces)] != b[np.setdiff1d(np.arange(volta), faces)])
 
 
 def test_a_curvatura_de_uma_parede_nao_e_da_quina():
@@ -340,62 +275,19 @@ def test_so_muda_a_parte_perpendicular_a_parede_nas_camadas_da_quina(nome):
     assert all(np.all(valores == 0.0) for valores in mudou_no_lado.fundos.values())
 
 
-# ---- o que vai para o solver ------------------------------------------------------------------------------------------------------------
-def test_o_solver_recebe_a_aceleracao_so_onde_ha_quina(tmp_path):
-    for nome, tem in (("reducao", True), ("curva", False)):
-        malha, lugares, parede, u = _um_campo(nome)
-        visto = fluido_do_grao.ver(malha, lugares, parede, u, {}, np.zeros(len(parede)), 1.0e-6, RAIO)
-        no_alvo = np.flatnonzero(parede.no_alvo)
-        da_regiao = {PAREDE_ALVO: no_alvo, PAREDE: np.setdiff1d(np.arange(len(parede)), no_alvo)}
-        escrita_areia.escrever_fluido(tmp_path / nome, visto, da_regiao)
-        funcoes = escrita_areia.controle(caso(nome))["functions"]
-        arquivo = tmp_path / nome / "0" / escrita_areia.ACELERACAO
-        assert (visto.aceleracao is not None) == arquivo.is_file() == ("readAcceleration" in funcoes) == ("giveAcceleration" in funcoes) == tem
-        if tem:
-            assert np.array_equal(campos.ler(arquivo).dentro, visto.aceleracao.celulas)
-            bruto = arquivo.read_bytes()
-            for regiao, quais in da_regiao.items():
-                comeco = f"{regiao}\n{{\ntype fixedValue;\nvalue nonuniform List<vector>\n{len(quais)}\n(".encode()
-                assert bruto.count(comeco) == 1
-                assert np.array_equal(np.frombuffer(bruto.split(comeco)[1], "<f8", 3 * len(quais)).reshape(-1, 3),
-                                      visto.aceleracao.parede[quais])
-            assert funcoes["readAcceleration"]["fields"] == f"({escrita_areia.ACELERACAO})"
-            # as forças do solver procuram a aceleração com este nome
-            assert funcoes["giveAcceleration"]["field"] == escrita_areia.ACELERACAO and funcoes["giveAcceleration"]["result"] == "DUcDt"
-            assert list(funcoes).index("readAcceleration") < list(funcoes).index("giveAcceleration")
-
-
-def test_a_aceleracao_e_a_do_fluido_que_o_grao_encontra(monkeypatch):
-    """Ela sai da velocidade à altura do centro do grão, e não da do escoamento, com o raio dele."""
-    malha, lugares, parede, u = _um_campo("reducao")
-    pedidos, do_programa = [], aceleracao.calcular
-    monkeypatch.setattr(aceleracao, "calcular", lambda *argumentos: pedidos.append(argumentos) or do_programa(*argumentos))
-    visto = fluido_do_grao.ver(malha, lugares, parede, u, {}, np.zeros(len(parede)), 1.0e-6, RAIO)
-    (_malha, _parede, velocidade, _na_parede, raio, _encontros), = pedidos
-    assert raio == RAIO and np.array_equal(lugares.no_solver(velocidade), visto.velocidade) and not np.array_equal(visto.velocidade, u)
-
-
-def test_no_primeiro_passo_nao_ha_particula():
-    """A aceleração do programa chega ao solver no fim do primeiro passo: a primeira leva não pode partir antes disso."""
-    dt = 1.0e-4
-    nuvem = escrita_areia.nuvem(caso("reducao").entradas.areia, 2650.0, dt, True, {})
-    assert min(leva["SOI"] for leva in nuvem["subModels"]["injectionModels"].values()) == pytest.approx(0.5 * dt)
-
-
-def test_a_altura_do_grao_na_celula():
-    """A de uma célula de um tubo é a distância dela à parede; nos anéis soma-se o raio do grão, menos quanto mais perto do núcleo."""
+# ---- o que ela recebe do escoamento -------------------------------------------------------------------------------------------------------------
+def test_a_face_mais_perto_de_cada_celula():
+    """A altura de uma célula em cima da parede é a distância dela ao plano da face mais perto; nos anéis, a face da mesma coluna."""
     malha = caso("tubo_reto").malha
     parede, tubo = superficie.da_malha(malha), malha.tubos[0]
     centros, normais = (parede.na_parede(v).lados[0][5] for v in (parede.centros, parede.normais))
     celulas = _centros(malha.pontos()[malha_util.hexaedros(malha)])[_celulas(malha)[0][5]]
-    altura, perto = aceleracao._altura_do_grao(malha, celulas, centros, normais, RAIO)
+    altura, perto = aceleracao._mais_perto(celulas, centros, normais)
     eixo = centros.mean(axis=0)
     volta, aneis = malha.secao.n_volta, malha.secao.n_aneis - 1
     corda = float(tubo.raios[5]) * math.cos(math.pi / volta)
     r = np.linalg.norm(celulas - eixo, axis=1)[:aneis * volta]
-    y = (corda - r).reshape(aneis, volta)
-    assert altura[:aneis * volta].reshape(aneis, volta) == pytest.approx(y + RAIO * (1.0 - y / y[-1]), rel=1.0e-3)      # o eixo da média
+    assert altura[:aneis * volta] == pytest.approx(corda - r, rel=1.0e-3)                                        # o eixo da média
     assert np.array_equal(perto[:aneis * volta], np.tile(np.arange(volta), aneis))
-    n = secao_malha.quadrilateros(malha.secao).shape[0]
-    nucleo = altura[aneis * volta:n]
-    assert np.all(nucleo > y[-1].min()) and np.all(nucleo <= corda)
+    nucleo = altura[aneis * volta:]
+    assert np.all(nucleo > altura[(aneis - 1) * volta:aneis * volta].min()) and np.all(nucleo <= corda)

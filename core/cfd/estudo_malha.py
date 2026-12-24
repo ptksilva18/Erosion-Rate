@@ -80,7 +80,7 @@ def entradas(cfd: CasoCFD, nivel: int) -> CasoCFD:
 
 
 def impressao(choques: str, medida: str, cfd: CasoCFD) -> str:
-    """`choques` e `medida`: as da análise (core/cfd/escrita_areia.py e resultado_areia.py)."""
+    """`choques` e `medida`: as da análise (core/cfd/lancamento.py e resultado_areia.py)."""
     a = cfd.areia
     return hashlib.sha256(repr((choques, medida, a.razao_malha, a.razao_primeira)).encode("ascii")).hexdigest()
 

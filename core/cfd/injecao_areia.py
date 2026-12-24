@@ -1,4 +1,4 @@
-"""DE ONDE CADA PARTÍCULA PARTE: a posição e a velocidade na entrada do domínio, e o diâmetro.
+"""DE ONDE CADA GRÃO PARTE: a posição e a velocidade na entrada do domínio, e o diâmetro.
 
 A AREIA ENTRA COM O FLUIDO: a mesma concentração em toda a seção, e portanto mais partículas onde passa mais fluido. A chance de uma
 partícula sair de uma face da entrada é a parte da vazão que passa por ela, e dentro da face o lugar é uniforme na área. Ela parte com a
@@ -14,7 +14,7 @@ Halton (1960), que se espalha por igual em vez de deixar buracos e montes. O ter
 depois da vírgula, são o número: na base 2, k = 6 = 110 dá 0.011 = 3/8. Cada um dos quatro tem uma base, as quatro primeiras primas.
 Qualquer começo dela já está bem espalhado: as primeiras metades servem ao estudo do número de partículas (core/cfd/estudo_particulas.py),
 e uma rodada nova continua a sequência de onde a anterior parou. O erro estatístico, calculado como se fossem sorteadas, fica por cima do
-verdadeiro. As flutuações da turbulência no caminho, essas sim, o solver sorteia.
+verdadeiro. A turbulência e os ricochetes do caminho, esses sim, são sorteados (core/cfd/sorteio.py).
 """
 from __future__ import annotations
 
@@ -27,17 +27,25 @@ from core.cfd import secao_malha
 from core.cfd.malha_bloco import Malha, centro_e_area
 
 BASES = (2, 3, 5, 7)         # da face, dos dois números do lugar nela e do diâmetro
-PARA_DENTRO = 1.0e-3        # quanto a partícula parte para dentro da primeira célula, em partes do comprimento dela
+PARA_DENTRO = 1.0e-3        # quanto o grão parte para dentro da primeira célula, em partes do comprimento dela
 MAXIMO_SIGMA = 6.0          # nenhum diâmetro fica mais longe do d50: na normal, seriam dois em um bilhão
 
 
 @dataclass(frozen=True)
-class Partida:
-    """Uma linha por partícula, na ordem da sequência."""
+class Graos:
+    """Os que partem, um por linha, na ordem da sequência."""
 
+    numero: np.ndarray          # o termo da sequência que o lançou, contado de 1
+    celula: np.ndarray          # a célula em que ele parte, na ordem de core/cfd/tetraedros.py
     posicao: np.ndarray         # (n, 3) [m]
     velocidade: np.ndarray      # (n, 3) [m/s]
     diametro: np.ndarray        # (n,) [m]
+
+    def __len__(self) -> int:
+        return len(self.numero)
+
+    def parte(self, quais: slice) -> Graos:
+        return Graos(*(getattr(self, campo)[quais] for campo in Graos.__dataclass_fields__))
 
 
 def sequencia(primeira: int, n: int) -> np.ndarray:
@@ -61,7 +69,7 @@ def diametros(u: np.ndarray, d50: float, espalhamento: float) -> np.ndarray:
     return np.array([normal.inv_cdf(float(x)) for x in np.clip(u, menor, 1.0 - menor)])
 
 
-def partir(malha: Malha, velocidade: np.ndarray, primeira: int, n: int, d50: float, espalhamento: float) -> Partida:
+def partir(malha: Malha, velocidade: np.ndarray, primeira: int, n: int, d50: float, espalhamento: float) -> Graos:
     """`velocidade`: a do fluido em cada célula da primeira camada, na ordem de secao_malha.quadrilateros (células da seção, 3) [m/s].
     `primeira`: o termo da sequência da primeira partícula, contado de 1. ValueError quando não entra fluido."""
     entrada = malha.tubos[0]
@@ -89,4 +97,5 @@ def partir(malha: Malha, velocidade: np.ndarray, primeira: int, n: int, d50: flo
         return (1.0 - raiz) * a + raiz * (1.0 - w) * d + raiz * w * e
 
     posicao = (1.0 - PARA_DENTRO) * no_lugar(antes) + PARA_DENTRO * no_lugar(depois)
-    return Partida(posicao, velocidade[face], diametros(u[:, 3], d50, espalhamento))
+    # as células da primeira camada são as primeiras da malha, na ordem da seção
+    return Graos(np.arange(primeira, primeira + n), face, posicao, velocidade[face], diametros(u[:, 3], d50, espalhamento))

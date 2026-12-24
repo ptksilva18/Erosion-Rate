@@ -12,23 +12,24 @@ import numpy as np
 import pytest
 
 from core.cfd import caso_disco, conferencia_erosao, disco_erosao, erosao_disco, erosao_impacto, estudo_particulas, pontos_erosao
-from core.cfd import escrita_areia, estudo_malha, resultado_areia, superficie
+from core.cfd import estudo_malha, lancamento, resultado_areia, superficie
 from core.cfd.areia_no_fundo import NoFundo
 from core.cfd.caso_areia import CasoAreia
 from core.cfd.caso_disco import ErroRegistro
 from core.cfd.dicionario import ErroFormato
 from core.cfd.disco_erosao import Grade, NoDisco
 from core.cfd.erosao_disco import ErosaoGravada
-from core.cfd.erosao_impacto import Choques
 from core.cfd.estudo_malha import EstudoMalha, Nivel
 from core.cfd.estudo_particulas import Amostra
-from core.cfd.impactos import Impactos
+from core.cfd.impactos import Chegadas, Impactos, Levados
 from core.cfd.resultado_areia import NumerosDaErosao
+from core.cfd.ricochete import CONSTANTE
 from core.dnv import executor
 from tests.malha_casos import D, caso
 from tests.unit.test_cfd_choques import plano
 
 TOL = 1.0e-12
+NINGUEM = Chegadas(np.empty(0, dtype=np.int64), np.empty((0, 3)), np.empty(0))      # nenhum grão chegou ao alvo
 
 
 # ---- quem está perto -----------------------------------------------------------------------------------------------------------------------
@@ -65,36 +66,36 @@ def test_a_area_num_tubo():
 
 
 # ---- a erosão num disco ----------------------------------------------------------------------------------------------------------------------
-def _choques(n: int, semente: int = 4) -> tuple[Impactos, Choques]:
-    """Choques numa parede de 1 m por 1 m, com mais deles em volta de (0.5, 0.5)."""
+def _choques(n: int, semente: int = 4) -> tuple[Impactos, np.ndarray]:
+    """Choques numa parede de 1 m por 1 m, com mais deles em volta de (0.5, 0.5), e o que cada um tira."""
     r = np.random.default_rng(semente)
     lugar = np.where(r.random((n, 1)) < 0.5, r.normal(0.5, 0.06, (n, 2)), r.random((n, 2))).clip(0.0, 0.999)
     posicao = np.column_stack([lugar, np.zeros(n)])
-    i = Impactos(np.sort(r.integers(1, n + 1, n)), np.zeros(n, dtype=np.int64), posicao, np.zeros((n, 3)))
-    return i, Choques(np.full(n, 20.0), np.full(n, 0.5), r.random(n) * 1.0e-6)
+    i = Impactos(np.sort(r.integers(1, n + 1, n)), np.zeros(n, dtype=np.int64), posicao, np.full(n, 20.0), np.full(n, 0.5))
+    return i, r.random(n) * 1.0e-6
 
 
 def test_a_erosao_e_a_dos_choques_no_disco():
-    parede, raio, (i, c) = plano(1.0, 20), 0.07, _choques(3000)
+    parede, raio, (i, w) = plano(1.0, 20), 0.07, _choques(3000)
     area = disco_erosao.areas(parede, parede.centros, raio)
-    m = disco_erosao.medir(parede.centros, np.arange(400), area, raio, i.posicao, c.w)
+    m = disco_erosao.medir(parede.centros, np.arange(400), area, raio, i.posicao, w)
     perto = np.linalg.norm(parede.centros[:, None] - i.posicao[None], axis=2) <= raio
-    assert np.allclose(m.erosao, (perto * c.w).sum(axis=1) / area, rtol=1.0e-9) and np.array_equal(m.choques, perto.sum(axis=1))
+    assert np.allclose(m.erosao, (perto * w).sum(axis=1) / area, rtol=1.0e-9) and np.array_equal(m.choques, perto.sum(axis=1))
     vazio = disco_erosao.medir(parede.centros, np.arange(400), area, raio, np.empty((0, 3)), np.empty(0))
     assert not vazio.erosao.any() and not vazio.choques.any()
 
 
 def test_a_erosao_num_disco_nao_depende_das_faces():
     """No mesmo ponto da parede, com ela partida em 15 ou em 45 faces de lado, o mesmo número; numa face só, o valor é o acaso dela."""
-    raio, (i, c) = 0.07, _choques(3000)
+    raio, (i, w) = 0.07, _choques(3000)
     medidos, nas_faces = [], []
     for n in (15, 45):
         parede = plano(1.0, n)
         area = disco_erosao.areas(parede, parede.centros, raio)
-        m = disco_erosao.medir(parede.centros, np.arange(n * n), area, raio, i.posicao, c.w)
+        m = disco_erosao.medir(parede.centros, np.arange(n * n), area, raio, i.posicao, w)
         medidos.append(float(m.erosao[np.argmin(np.linalg.norm(parede.centros - [0.5, 0.5, 0.0], axis=1))]))
         qual = (np.floor(i.posicao[:, 0] * n) * n + np.floor(i.posicao[:, 1] * n)).astype(np.int64)
-        nas_faces.append(float((np.bincount(qual, c.w, n * n) * n * n).max()))
+        nas_faces.append(float((np.bincount(qual, w, n * n) * n * n).max()))
     assert medidos[0] == pytest.approx(medidos[1], rel=6.0e-3) and nas_faces[1] > 1.2 * nas_faces[0]
 
 
@@ -140,12 +141,12 @@ def test_o_que_se_diz_de_um_ponto():
     parede.__dict__["lugares"] = (np.array([1.25]), np.array([math.pi / 2.0]))                   # o plano não tem malha que os diga
     parede.__dict__["na_perna_cega"] = np.array([False])
     lugar = np.array([[0.5, 0.5, 0.0], [0.6, 0.5, 0.0], [0.5, 0.4, 0.0], [0.5, 0.5, 0.0], [0.9, 0.9, 0.0]])
-    i = Impactos(np.array([1, 1, 2, 3, 3]), np.zeros(5, dtype=np.int64), lugar, np.zeros((5, 3)))
+    i = Impactos(np.array([1, 1, 2, 3, 3]), np.zeros(5, dtype=np.int64), lugar, np.array([10.0, 20.0, 30.0, 40.0, 99.0]),
+                 np.radians([10.0, 20.0, 30.0, 40.0, 90.0]))
     w = np.array([1.0, 2.0, 3.0, 4.0, 50.0])
-    c = Choques(np.array([10.0, 20.0, 30.0, 40.0, 99.0]), np.radians([10.0, 20.0, 30.0, 40.0, 90.0]), w)
     area = disco_erosao.areas(parede, parede.centros, raio)
     m = disco_erosao.medir(parede.centros, np.array([0]), area, raio, lugar, w)
-    p = pontos_erosao.descrever(parede, m, area, raio, 0, i, c, np.array([False, True, False, False, True]), 100)
+    p = pontos_erosao.descrever(parede, m, area, raio, 0, i, w, np.array([False, True, False, False, True]), 100)
     assert p.e_lm == pytest.approx(10.0 / (math.pi * raio ** 2), rel=4.0e-3) and p.choques == 4
     assert p.angulo == pytest.approx((10.0 + 40.0 + 90.0 + 160.0) / 10.0, rel=TOL) and p.velocidade == pytest.approx(30.0, rel=TOL)
     assert p.primeiros == pytest.approx(0.8, rel=TOL) and p.maior == pytest.approx(0.4, rel=TOL)
@@ -156,20 +157,20 @@ def test_o_que_se_diz_de_um_ponto():
 # ---- o estudo de partículas --------------------------------------------------------------------------------------------------------------------
 def test_o_pico_com_partes_das_particulas():
     """Cada parte é o começo da sequência, e o que cada partícula tira cresce na conta: o mesmo que lançar só aquelas."""
-    parede, raio, (i, c) = plano(1.0, 12), 0.1, _choques(6400)
+    parede, raio, (i, tira) = plano(1.0, 12), 0.1, _choques(6400)
     area = disco_erosao.areas(parede, parede.centros, raio)
-    estudo = estudo_particulas.estudar(i, c, parede, area, raio, 6400)
+    estudo = estudo_particulas.estudar(i, tira, parede, area, raio, 6400)
     assert [a.particulas for a in estudo] == [200, 400, 800, 1600, 3200, 6400]
     for a in estudo:
         so = i.particula <= a.particulas
-        w = c.w[so] * 6400 / a.particulas
+        w = tira[so] * 6400 / a.particulas
         m = disco_erosao.medir(parede.centros, np.arange(144), area, raio, i.posicao[so], w)
         assert a.pico == pytest.approx(m.erosao.max(), rel=TOL)
         perto = np.linalg.norm(i.posicao[so] - parede.centros[m.erosao.argmax()], axis=1) <= raio
         assert a.erro == pytest.approx(disco_erosao.desvio(i.particula[so][perto], w[perto], a.particulas) / w[perto].sum(), rel=TOL)
     # uma parte em que nada bateu não aparece
     tarde = replace(i, particula=i.particula + 6400)
-    assert [a.particulas for a in estudo_particulas.estudar(tarde, c, parede, area, raio, 12800)] == [12800]
+    assert [a.particulas for a in estudo_particulas.estudar(tarde, tira, parede, area, raio, 12800)] == [12800]
 
 
 @pytest.mark.parametrize("estudo, sim", [
@@ -181,31 +182,32 @@ def test_quando_o_pico_assentou(estudo, sim):
 
 
 # ---- o resultado inteiro -------------------------------------------------------------------------------------------------------------------------
-def _na_curva(res, n: int = 5000, semente: int = 8) -> tuple[superficie.Superficie, Impactos]:
+def _na_curva(res, n: int = 5000, semente: int = 8) -> tuple[superficie.Superficie, Levados]:
     """Choques sorteados nas faces da curva, com a mesma velocidade, mais deles no lado de fora."""
     s, r = superficie.da_malha(res.malha), np.random.default_rng(semente)
     onde, volta = s.lugares
     chance = np.where(s.no_alvo, np.exp(-((onde - onde[s.no_alvo].mean()) / D) ** 2 - volta ** 2), 0.01) * s.areas
     face = r.choice(len(s), n, p=chance / chance.sum())
-    return s, Impactos(np.sort(r.integers(1, n + 1, n)), face, s.centros[face], np.tile([25.0, 3.0, 0.0], (n, 1)))
+    return s, Levados(Impactos(np.sort(r.integers(1, n + 1, n)), face, s.centros[face], np.full(n, 25.0), np.full(n, 0.4)), NINGUEM)
 
 
 def test_a_medida_inteira():
     res = caso("curva")
-    s, i = _na_curva(res)
+    s, levados = _na_curva(res)
+    i = levados.choques
     raio = resultado_areia.raio_do_disco(res)
     assert raio == pytest.approx(0.05 * D, rel=TOL)
     area = disco_erosao.areas(s, s.centros, raio)
-    n, mapa = resultado_areia.medir(res, s, area, i, 5000, 3)
-    c = erosao_impacto.calcular(i, s, erosao_impacto.resposta(res.caso), 5000)
+    n, mapa = resultado_areia.medir(res, s, area, levados, 5000, 3)
+    w = erosao_impacto.calcular(i, erosao_impacto.resposta(res.caso), 5000)
     assert (n.lancadas, n.dentro, n.impactos) == (5000, 3, 5000) and 1 <= len(n.pontos) <= 5
     assert n.pico.e_lm == mapa.no_disco.max() and s.centros[mapa.no_disco.argmax()].tolist() == list(n.pico.lugar)
     assert all(a.e_lm >= b.e_lm >= 0.1 * n.pico.e_lm for a, b in zip(n.pontos, n.pontos[1:]))
     longe = [np.linalg.norm(np.subtract(a.lugar, b.lugar)) for k, a in enumerate(n.pontos) for b in n.pontos[:k]]
     assert all(x > 0.5 * D for x in longe)
     # a média é a perda em toda a parede-alvo sobre a área dela, e o mapa por face soma o que os choques tiraram
-    assert n.media_alvo == pytest.approx(c.w[s.no_alvo[i.face]].sum() / s.areas[s.no_alvo].sum(), rel=TOL)
-    assert (mapa.na_face * s.areas).sum() == pytest.approx(c.w.sum(), rel=TOL)
+    assert n.media_alvo == pytest.approx(w[s.no_alvo[i.face]].sum() / s.areas[s.no_alvo].sum(), rel=TOL)
+    assert (mapa.na_face * s.areas).sum() == pytest.approx(w.sum(), rel=TOL)
     assert n.estudo[-1].pico == n.pico.e_lm and n.estudo[-1].erro == pytest.approx(n.pico.erro, rel=1.0e-9)
     # ao longo da linha: o maior e a média em volta de cada estação, os dois do disco; a média nunca passa do maior
     a = resultado_areia.ao_longo(s, mapa)
@@ -221,9 +223,9 @@ def test_a_medida_inteira():
 def test_sem_choque_nenhum_nao_ha_pico():
     res = caso("curva")
     s = superficie.da_malha(res.malha)
-    nada = Impactos(np.empty(0, dtype=np.int64), np.empty(0, dtype=np.int64), np.empty((0, 3)), np.empty((0, 3)))
+    nada = Impactos(np.empty(0, dtype=np.int64), np.empty(0, dtype=np.int64), np.empty((0, 3)), np.empty(0), np.empty(0))
     raio = resultado_areia.raio_do_disco(res)
-    n, mapa = resultado_areia.medir(res, s, disco_erosao.areas(s, s.centros, raio), nada, 100, 0)
+    n, mapa = resultado_areia.medir(res, s, disco_erosao.areas(s, s.centros, raio), Levados(nada, NINGUEM), 100, 0)
     assert n.pico is None and n.pontos == n.estudo == () and n.media_alvo == 0.0 and not mapa.no_disco.any()
     assert resultado_areia.avisos(n, res.entradas.areia, True, resultado_areia.carga(res.caso)) == []
 
@@ -251,18 +253,21 @@ def _numeros(**mudancas) -> NumerosDaErosao:
 
 @pytest.mark.parametrize("numeros, areia, inteiro, chaves", [
     ({}, {}, True, []), ({}, {}, False, ["areia_escoamento"]), ({"dentro": 100}, {}, True, []), ({"dentro": 101}, {}, True, ["areia_dentro"]),
-    ({}, {"erro_pct": 2.0}, True, ["areia_nao_assentou"]), ({}, {"e_normal": 0.8}, True, []), ({}, {"e_normal": 0.9}, True, []),
-    ({}, {"e_normal": 0.91}, True, ["restituicao"]), ({}, {"e_paralela": 0.99}, True, ["restituicao"]), ({"primeiros": 0.5}, {}, True, []),
+    ({}, {"erro_pct": 2.0}, True, ["areia_nao_assentou"]), ({"primeiros": 0.5}, {}, True, []),
+    # a faixa que a referência de cálculo recomenda é a das restituições constantes; os modelos medidos não as usam
+    ({}, {"ricochete": CONSTANTE, "e_normal": 0.8}, True, []), ({}, {"ricochete": CONSTANTE, "e_normal": 0.9}, True, []),
+    ({}, {"ricochete": CONSTANTE, "e_normal": 0.91}, True, ["restituicao"]),
+    ({}, {"ricochete": CONSTANTE, "e_paralela": 0.99}, True, ["restituicao"]), ({}, {"e_normal": 0.1, "e_paralela": 0.1}, True, []),
     ({"primeiros": 0.49}, {}, True, ["ricochetes"]), ({"no_alvo": False}, {}, True, ["pico_fora"]),
     ({"fundo": NoFundo(0.5, 9.0, 29.0)}, {}, True, []), ({"fundo": NoFundo(0.501, 9.0, 29.0)}, {}, True, ["areia_no_fundo"]),
-    # os dois dizem lados contrários do ensaio, e o do fundo é o que vale quando a areia vem por ele
+    # o do fundo já diz o que o outro diria; e ele sai mesmo sem erosão nenhuma, que é o que dá a areia que só escorrega
     ({"fundo": NoFundo(0.501, 9.0, 29.0), "primeiros": 0.0}, {}, True, ["areia_no_fundo"]),
-    ({"pontos": (), "estudo": (), "fundo": NoFundo(0.9, 9.0, 29.0)}, {}, True, []), ({"pontos": (), "estudo": ()}, {}, True, [])])
+    ({"pontos": (), "estudo": (), "fundo": NoFundo(0.9, 9.0, 29.0)}, {}, True, ["areia_no_fundo"]), ({"pontos": (), "estudo": ()}, {}, True, [])])
 def test_os_avisos_da_areia(numeros, areia, inteiro, chaves):
     saida = resultado_areia.avisos(_numeros(**numeros), CasoAreia(**areia), inteiro, 0.1)
     assert [a.chave.removeprefix("aviso.cfd.") for a in saida] == chaves
     if chaves == ["areia_no_fundo"]:
-        assert saida[0].params == {"parte": pytest.approx(50.1), "v": 9.0, "u": 29.0}
+        assert saida[0].params == {"parte": pytest.approx(100.0 * numeros["fundo"].parte), "v": 9.0, "u": 29.0}
 
 
 def test_a_areia_demais_para_o_fluido():
@@ -348,7 +353,7 @@ def test_a_impressao_da_medida():
 
 def test_o_estudo_de_malha_e_o_destas_entradas():
     res = caso("curva")
-    dele = estudo_malha.impressao(escrita_areia.impressao(res), resultado_areia.impressao(res), res.entradas)
+    dele = estudo_malha.impressao(lancamento.impressao(res), resultado_areia.impressao(res), res.entradas)
     g = replace(GRAVADA, estudo=EstudoMalha(dele, (NIVEL,)))
     assert conferencia_erosao.estudo_atual(res, g) and not conferencia_erosao.estudo_atual(res, GRAVADA)
     assert not conferencia_erosao.estudo_atual(res, replace(g, estudo=None))

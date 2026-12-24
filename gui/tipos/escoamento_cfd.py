@@ -263,10 +263,9 @@ class EscoamentoCFD:
             return True
         return self._perguntar_apagar_escoamento(self.nome_analise(analise), linhas_escoamento.situacao(lido, self.t))
 
-    def _antes_de_rodar(self, ident: str | None, falhas: dict[str, ErroEntrada], chave_da_falha: str
-                        ) -> tuple[Analise, ResultadoCFD, Instalacao, Path] | None:
-        """O que uma simulação precisa, do escoamento ou da areia: a análise calculada, o projeto salvo, o solver e a pasta do caso. None
-        quando falta um deles, com o motivo já dito e, na falta do solver, guardado em `falhas`."""
+    def _antes_de_calcular(self, ident: str | None, falhas: dict[str, ErroEntrada]) -> tuple[Analise, ResultadoCFD, Path] | None:
+        """O que uma conta em segundo plano precisa: a análise calculada, o projeto salvo e a pasta do caso. None quando falta um deles. A falha
+        de antes sai de `falhas`."""
         analise = self.analise(ident)
         calculo = self.calculo_valido(analise)
         if calculo is None or calculo.resultado.malha is None or self.servico_cfd.trabalho is not None:
@@ -275,15 +274,23 @@ class EscoamentoCFD:
             return None
         conta = calculo.resultado
         falhas.pop(analise.id, None)
+        malha = self.estado_da_malha(analise, conta)
+        # a malha que já serve fica onde está, também quando a pasta dos casos mudou depois dela
+        return analise, conta, malha.pasta if malha.situacao == estado.ATUAL else self._destino(analise)
+
+    def _antes_de_rodar(self, ident: str | None, falhas: dict[str, ErroEntrada], chave_da_falha: str
+                        ) -> tuple[Analise, ResultadoCFD, Instalacao, Path] | None:
+        """O mesmo, com o solver; a falta dele fica dita e guardada em `falhas`."""
+        pronto = self._antes_de_calcular(ident, falhas)
+        if pronto is None:
+            return None
+        analise, conta, destino = pronto
         try:
-            instalacao = self.instalacao_cfd()
+            return analise, conta, self.instalacao_cfd(), destino
         except ErroEntrada as erro:
             falhas[analise.id] = erro
             self._registrar_falha_da_simulacao(analise.id, self.nome_guardado(analise), erro, chave_da_falha)
             return None
-        malha = self.estado_da_malha(analise, conta)
-        # a malha que já serve fica onde está, também quando a pasta dos casos mudou depois dela
-        return analise, conta, instalacao, malha.pasta if malha.situacao == estado.ATUAL else self._destino(analise)
 
     def simular_escoamento(self, ident: str | None, do_zero: bool = False) -> bool:
         """O escoamento de uma análise calculada, em segundo plano; a malha antes, se a do disco não é a das entradas de agora. Devolve se

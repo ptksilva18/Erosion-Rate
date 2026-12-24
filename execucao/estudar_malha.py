@@ -14,7 +14,7 @@ from functools import partial
 from pathlib import Path
 from threading import Event
 
-from core.cfd import caso_disco, erosao_disco, escrita_areia, escrita_escoamento, estudo_malha, resultado_areia
+from core.cfd import caso_disco, erosao_disco, escrita_escoamento, estudo_malha, lancamento, resultado_areia
 from core.cfd.caso_cfd import CasoCFD
 from core.cfd.caso_disco import CONVERGIU, EscoamentoGravado
 from core.cfd.dominio import ResultadoCFD
@@ -65,7 +65,7 @@ def estudar(pedido: Pedido, instalacao: Instalacao, caso: Path, avisar: Callable
     res = pedido.conta
     escoamento, erosao = _da_analise(res, caso)
     grossas = contas(pedido)
-    impressao = estudo_malha.impressao(escrita_areia.impressao(res), resultado_areia.impressao(res), res.entradas)
+    impressao = estudo_malha.impressao(lancamento.impressao(res), resultado_areia.impressao(res), res.entradas)
     niveis = [_nivel(res, escoamento, erosao)]
     for i, conta in enumerate(grossas, start=1):
         avisar(Malha(i, conta))
@@ -77,7 +77,7 @@ def estudar(pedido: Pedido, instalacao: Instalacao, caso: Path, avisar: Callable
             conta, escoado = feita.conta, feita.escoamento
             if escoado.fim == caso_disco.PAROU:
                 raise Parado
-        areia = simular_areia.erodir(simular_areia.Pedido(conta, processos, False), instalacao, destino, avisar, parar)
+        areia = simular_areia.erodir(simular_areia.Pedido(conta, processos, False), destino, avisar, parar)
         if areia.gravada.fim == caso_disco.PAROU:
             raise Parado
         niveis.append(_nivel(conta, escoado, areia.gravada))
@@ -120,7 +120,7 @@ def _acabou(conta: ResultadoCFD, escoado: EscoamentoGravado | None) -> bool:
 
 def _da_analise(res: ResultadoCFD, caso: Path) -> tuple[EscoamentoGravado, ErosaoGravada]:
     escoamento = _escoamento(res, caso)
-    erosao = estado.ler_erosao(estado.ler(caso, True, res.malha.impressao()), escoamento, escrita_areia.impressao(res),
+    erosao = estado.ler_erosao(estado.ler(caso, True, res.malha.impressao()), escoamento, lancamento.impressao(res),
                                resultado_areia.impressao(res))
     if erosao.situacao != estado.ATUAL or erosao.gravada.numeros is None:
         raise ErroExecucao("erro.cfd.sem_erosao")

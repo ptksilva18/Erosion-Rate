@@ -3,7 +3,7 @@
 O IMITADO faz o que os utilitários fazem com os arquivos da pasta. O gerador de blocos lê o dicionário dos blocos e grava os pontos (na
 ordem dele, embaralhada), a célula de cada face das paredes e a lista delas; o verificador escreve um relatório com os números medidos
 aqui. O solver do escoamento anda umas iterações a cada olhada do programa: escreve as linhas dos monitores, grava os campos quando o
-controle manda e obedece aos arquivos que o mandam acabar. O das partículas está em tests/areia_imitada.py. Como o de verdade, ele conta os passos da gravação pelo contador que
+controle manda e obedece aos arquivos que o mandam acabar. A conta das trajetórias, que é do programa, também se imita (tests/areia_imitada.py). Como o de verdade, ele conta os passos da gravação pelo contador que
 achar ao lado dos campos de onde parte, e a divisão entre os processos não o leva. Os campos dele não são um escoamento: são contas do lugar de cada célula e de
 cada face (PRESSAO, TENSAO, …), para a régua saber que valor cada uma tem de ter na tela."""
 from __future__ import annotations
@@ -18,17 +18,17 @@ from threading import Event
 
 import numpy as np
 
-from core.cfd import caso_disco, dicionario, erosao_disco, escrita_areia, numerica
+from core.cfd import caso_disco, dicionario, numerica
 from core.cfd.contorno import CLASSES, NU_T, PRESSAO, VELOCIDADE
 from core.cfd.malha_bloco import PAREDE, PAREDE_ALVO
 from core.cfd.monitores import (CONVERGIU, FAIXA, P_ENTRADA, PARAR, PASTA, RESIDUOS, TENSAO, TENSAO_PAREDE, VAZAO, VAZAO_ABS,
                                 VAZAO_ENTRADA, Y_MAIS)
-from execucao import ambiente, gerar_malha, medir_processos, simular, simular_areia
+from execucao import ambiente, gerar_malha, levar_graos, medir_processos, simular
 from execucao.ambiente import Instalacao
 from execucao.erros import ErroExecucao, Parado
 from execucao.pastas import CONTADOR
-from tests import areia_imitada, malha_util
-from tests.areia_imitada import Areia, AreiaAndando
+from tests import malha_util
+from tests.areia_imitada import Areia, AreiaImitada
 
 IMITADA = Instalacao(Path("/solver/OpenFOAM-v2606"), Path("/solver/OpenFOAM-v2606/platforms/linux64GccDPInt32Opt/bin"), 2606, 32, False)
 
@@ -124,7 +124,7 @@ def _gravar_campo(arquivo: Path, classe: str, dentro: np.ndarray, paredes: dict[
 class SolverImitado:
     """O que entra no lugar de execucao/processo.rodar e aberto (`imitar`). `chamadas` guarda o que se pediu, e `processos`, em quantos;
     `falha` é o utilitário que sai com erro; `troca`, o que se troca no relatório; com `espera`, cada utilitário só acaba depois de ela
-    ser ligada; e `andar` e `areia` dizem o que fazem o solver do escoamento e o das partículas."""
+    ser ligada; e `andar` e `areia` dizem o que fazem o solver do escoamento e a conta das trajetórias."""
 
     def __init__(self, falha: str = "", troca: tuple[str, str] | None = None, espera: Event | None = None,
                  andar: Andar | None = None, areia: Areia | None = None) -> None:
@@ -205,9 +205,6 @@ class SolverImitado:
             (caso / f"processors{n}" / pasta).mkdir(parents=True)
         for nome in ("constant/polyMesh/points", f"{desde}/U"):
             (caso / f"processors{n}" / nome).write_text("dividido", "utf-8")
-        if caso.name == erosao_disco.PASTA_SOLVER:                    # só o das partículas pede as faces de cada processo
-            faces = sum(r["nFaces"] for r in dicionario.ler_contorno(caso / "constant/polyMesh/boundary").values())
-            areia_imitada.gravar_enderecos(caso / f"processors{n}/constant/polyMesh/faceProcAddressing", areia_imitada.partes_das_faces(faces, n))
         return "End\n"
 
     def _juntar(self, caso: Path, iteracao: str) -> str:
@@ -240,7 +237,7 @@ class SolverImitado:
     def aberto(self, _instalacao: Instalacao, caso: Path, nome: str, *args: str, n: int = 1):
         self.chamadas.append((nome, *args))
         self.processos.append(n)
-        yield AreiaAndando(self, caso, n) if nome == escrita_areia.SOLVER else _SolverAndando(self, caso, n)
+        yield _SolverAndando(self, caso, n)
 
 
 class _SolverAndando:
@@ -318,8 +315,11 @@ class _SolverAndando:
 
 def imitar(monkeypatch, **como) -> SolverImitado:
     solver = SolverImitado(**como)
-    for modulo in (gerar_malha, simular, medir_processos, simular_areia):
+    for modulo in (gerar_malha, simular, medir_processos):
         monkeypatch.setattr(modulo, "rodar", solver.rodar)
-    for modulo in (simular, medir_processos, simular_areia):
+    for modulo in (simular, medir_processos):
         monkeypatch.setattr(modulo, "aberto", solver.aberto)
+    graos = AreiaImitada(solver)
+    monkeypatch.setattr(levar_graos, "levar", graos.levar)
+    monkeypatch.setattr(levar_graos, "acompanhar", graos.acompanhar)
     return solver

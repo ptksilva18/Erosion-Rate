@@ -1,6 +1,6 @@
 """A AREIA E A EROSÃO DO CFD PELA TELA (regra 3): a janela principal real, com as páginas da areia e da erosão, o andamento na barra de estado, o
-mapa e os caminhos na aba Model, os três gráficos na Charts, a aba Results, o Properties, o Messages e o estudo de malha. O solver é o imitado
-(tests/solver_imitado.py, tests/areia_imitada.py): grava os choques numa pasta de verdade, e a régua lê o que a tela mostra."""
+mapa e os caminhos na aba Model, os três gráficos na Charts, a aba Results, o Properties, o Messages e o estudo de malha. O solver e os grãos são
+os imitados (tests/solver_imitado.py, tests/areia_imitada.py): os choques vão para uma pasta de verdade, e a régua lê o que a tela mostra."""
 from __future__ import annotations
 
 import time
@@ -11,7 +11,7 @@ import pytest
 from matplotlib.figure import Figure
 
 from core import analises as an
-from core.cfd import cena_erosao, conferencia_erosao, erosao_disco, escrita_areia, estudo_malha, monitores, superficie, trajetorias
+from core.cfd import cena_erosao, conferencia_erosao, erosao_disco, estudo_malha, monitores, superficie, trajetorias
 from core.cfd import resultado_areia
 from core.cfd.areia_no_fundo import NoFundo
 from core.cfd.caso_areia import CasoAreia
@@ -19,6 +19,7 @@ from core.cfd.caso_cfd import CasoCFD
 from core.cfd.caso_disco import PAROU
 from core.cfd.erosao_disco import ASSENTOU, ESGOTOU, ErosaoGravada
 from core.cfd.gravidade import DEITADO, ENTRA_SUBINDO
+from core.cfd.ricochete import CONSTANTE, FORDER, GRANT_TABAKOFF
 from core.dnv.componentes import saidas
 from execucao import estudar_malha, simular, simular_areia
 from gui import servico_cfd
@@ -32,7 +33,7 @@ from gui.tipos.registro import DEFINICOES
 from gui.widgets.celulas import TradutorDuplo, exato_de
 from gui.widgets.formatacao import texto_motivo, textos_avisos
 from idiomas import LINGUAS, Tradutor
-from tests.areia_imitada import Areia
+from tests.areia_imitada import LEVAR, Areia
 from tests.solver_imitado import Andar, imitar
 from tests.unit.test_janela_analises import _exatos, _secao
 from tests.unit.test_janela_cfd_escoamento import SIMULAR, _desenhar, _desenhos, _exibidos, _graficar, _gravado, _pasta, _pronta, _simulada
@@ -48,7 +49,7 @@ principal = _principal
 
 @pytest.fixture
 def j(principal, monkeypatch):
-    monkeypatch.setattr(simular_areia, "LEITURA", 0.0)
+    monkeypatch.setattr(simular, "LEITURA", 0.0)
     monkeypatch.setattr(tela, "INTERVALO", 0.0)
     principal.respostas = []                       # as da pergunta antes de apagar uma erosão; sem nenhuma, sim
     monkeypatch.setattr(MainWindow, "_perguntar_apagar_erosao",
@@ -95,13 +96,14 @@ def test_a_pagina_da_areia(j, qapp):
     analise = _cfd(j, qapp)
     dialogo = _editar(j, qapp, analise, AREIA)
     assert dialogo.abas.tabText(AREIA) == t("ui.cfd.aba.areia") and dialogo.abas.tabText(EROSAO) == t("ui.cfd.aba.erosao")
-    assert dialogo.numeros_areia["e_normal"].value() == 0.85 and dialogo.inteiros_areia["particulas"].value() == N
+    assert dialogo.ricochete.currentData() == GRANT_TABAKOFF and dialogo.inteiros_areia["particulas"].value() == N
     assert dialogo.inteiros_areia["particulas"].minimum() == N, "o mínimo da referência de cálculo"
-    novos = CasoAreia(120_000, 7, 2.5, 0.05, 0.6, 0.9, False, 0.2, 0.15, 1.4, 1.3, ENTRA_SUBINDO)
+    novos = CasoAreia(120_000, 7, 2.5, 0.05, CONSTANTE, 0.6, 0.9, 3.5, False, 0.2, 0.15, 1.4, 1.3, ENTRA_SUBINDO)
     for nome, caixa in {**dialogo.numeros_areia, **dialogo.inteiros_areia}.items():
         caixa.setValue(getattr(novos, nome))
     dialogo.turbulencia.setChecked(False)
     dialogo.escolher(dialogo.posicao, ENTRA_SUBINDO)
+    dialogo.escolher(dialogo.ricochete, CONSTANTE)
     dialogo.accept()
     qapp.processEvents()
     assert analise.entradas["areia"] == novos.para_dict()
@@ -109,10 +111,27 @@ def test_a_pagina_da_areia(j, qapp):
     qapp.processEvents()
     grupo = t("ui.prop.grupo.entradas")
     esperadas = linhas.entradas(novos, t)
-    assert [(nome, j.propriedades.valor(grupo, nome)) for nome, _valor in esperadas] == esperadas and len(esperadas) == 11
+    assert [(nome, j.propriedades.valor(grupo, nome)) for nome, _valor in esperadas] == esperadas and len(esperadas) == 13
     assert j.propriedades.valor(grupo, t("ui.cfd.areia.posicao")) == t(linhas.CHAVES_POSICAO[ENTRA_SUBINDO])
     dialogo = _editar(j, qapp, analise, AREIA)
     assert dialogo.ler() == analise.entradas and not dialogo.turbulencia.isChecked()
+    dialogo.reject()
+
+
+def test_as_restituicoes_so_aparecem_no_modelo_que_as_usa(j, qapp):
+    """Nos modelos medidos elas somem da página, do Properties e do relatório, e o que ficou nelas não atrapalha a conta."""
+    t, analise = j.t, _cfd(j, qapp)
+    dialogo = _editar(j, qapp, analise, AREIA)
+    caixas = [dialogo.numeros_areia[nome] for nome in ("e_normal", "e_paralela")]
+    for modelo in (CONSTANTE, FORDER, GRANT_TABAKOFF):
+        dialogo.escolher(dialogo.ricochete, modelo)
+        qapp.processEvents()
+        assert [caixa.isVisible() for caixa in caixas] == [modelo == CONSTANTE] * 2 and dialogo.numeros_areia["aspereza"].isVisible()
+        nomes = [nome for nome, _valor in linhas.entradas(replace(CasoAreia(), ricochete=modelo), t)]
+        assert (t("ui.cfd.areia.e_normal") in nomes) == (t("ui.cfd.areia.e_paralela") in nomes) == (modelo == CONSTANTE)
+        assert t(linhas.CHAVES_RICOCHETE[modelo]) == dialogo.ricochete.currentText()
+    caixas[0].lineEdit().setText("x")
+    assert dialogo.ler()["areia"]["e_normal"] == CasoAreia().e_normal
     dialogo.reject()
 
 
@@ -170,7 +189,7 @@ def test_da_janela_ao_resultado(j, qapp, monkeypatch, tmp_path):
     assert not dialogo.botao_erodir.isEnabled()
     _esperar(j, qapp)
     pasta, g = _pasta(j, analise), _registro(j, analise)
-    assert (g.fim, g.rodadas, g.lancadas) == (ASSENTOU, 1, N) and escrita_areia.SOLVER in {c[0] for c in solver.chamadas} and j.perguntas == []
+    assert (g.fim, g.rodadas, g.lancadas) == (ASSENTOU, 1, N) and (LEVAR,) in solver.chamadas and j.perguntas == []
     # a página: como acabou, os pontos contra o modelo empírico e os avisos
     d, duplo, r = _dados(j, analise, FOLGADO), TradutorDuplo(t), _esperado(FOLGADO)
     pronta = t("ui.cfd.areia.fim.assentou", n=N, quando=linhas.quando(g), solver="v2606")
@@ -238,7 +257,7 @@ def test_o_andamento_na_tela(j, qapp, monkeypatch, tmp_path):
     primeira = t("ui.cfd.areia.andamento", rodada=2, ultima=2, lancadas=a.lancadas, total=N, fora=a.fora, tempo=linhas.duracao(a.segundos, t))
     agora = t("ui.cfd.areia.ate_agora", n=N, pico=saidas.mm_por_ton(a.numeros.pico.e_lm), erro=100.0 * a.numeros.pico.erro)
     assert dialogo.texto_andamento_erosao.text() == f"{primeira}\n{agora}"
-    assert dialogo.texto_passo_erosao.text() == t("ui.cfd.sim.passo", i=3, n=5, passo=t("ui.cfd.passo.lancar"))
+    assert dialogo.texto_passo_erosao.text() == t("ui.cfd.sim.passo", i=2, n=4, passo=t("ui.cfd.passo.lancar"))
     barra = t("ui.cfd.areia.barra", rodada=2, ultima=2, fora=a.fora, total=N)
     assert j.texto_trabalho.text() == t("ui.cfd.sim.barra", nome=j.nome_analise(analise), andamento=barra)
     # as abas dizem que ela está em conta, e o mapa ainda não há
@@ -270,7 +289,7 @@ def test_parar_antes_da_primeira_rodada(j, qapp, monkeypatch, tmp_path):
     imitar(monkeypatch, areia=Areia(demora=10**9))
     analise = _simulada(j, qapp, tmp_path, FOLGADO)
     assert j.calcular_erosao(analise.id)
-    _ate(qapp, lambda: j.andamento_areia is not None, "o solver das partículas não andou")
+    _ate(qapp, lambda: j.andamento_areia is not None, "os grãos não andaram")
     j.botao_parar_trabalho.click()
     _esperar(j, qapp)
     assert erosao_disco.ler(_pasta(j, analise)) is None and _mensagens(j, analise)[-1] == (
@@ -279,17 +298,17 @@ def test_parar_antes_da_primeira_rodada(j, qapp, monkeypatch, tmp_path):
 
 def test_uma_falha_diz_o_motivo_e_nao_mexe_no_escoamento(j, qapp, monkeypatch, tmp_path):
     t = j.t
-    solver = imitar(monkeypatch, areia=Areia(perdidas=3))
+    solver = imitar(monkeypatch, areia=Areia(cai=True))
     analise = _simulada(j, qapp, tmp_path, FOLGADO)
     antes = _gravado(j, analise)
     dialogo = _editar(j, qapp, analise, EROSAO)
     dialogo.botao_erodir.click()
     _esperar(j, qapp)
     motivo = texto_motivo(j.falhas_erosao[analise.id], t)
-    assert j.falhas_erosao[analise.id].chave == "erro.cfd.particulas_perdidas" and dialogo.texto_recado_erosao.text() == motivo
+    assert j.falhas_erosao[analise.id].chave == "erro.cfd.graos" and dialogo.texto_recado_erosao.text() == motivo
     assert _mensagens(j, analise)[-1] == ("erro", t("ui.log.cfd.erosao_falhou", nome=j.nome_analise(analise), motivo=motivo))
     assert dialogo.botao_erodir.isEnabled() and _gravado(j, analise) == antes
-    solver.areia.perdidas = 0
+    solver.areia.cai = False
     dialogo.botao_erodir.click()
     _esperar(j, qapp)
     assert analise.id not in j.falhas_erosao and _registro(j, analise).fim == ASSENTOU
@@ -320,8 +339,8 @@ def test_o_que_apaga_uma_erosao_pergunta(j, qapp, monkeypatch, tmp_path):
     o_que = (j.nome_analise(analise), t("ui.cfd.areia.fim.assentou", n=N, quando=linhas.quando(antes), solver="v2606"))
     j.respostas = [False]
     assert not j.calcular_erosao(analise.id, do_zero=True) and j.perguntas == [o_que]
-    # outra restituição: a erosão que está no disco é de outras entradas
-    analise.entradas = {**analise.entradas, "areia": {**analise.entradas["areia"], "e_normal": 0.9}}
+    # outro ricochete: a erosão que está no disco é de outras entradas
+    analise.entradas = {**analise.entradas, "areia": {**analise.entradas["areia"], "ricochete": FORDER}}
     j.recalcular_analise()
     qapp.processEvents()
     de_outras = t("ui.cfd.areia.de_outras", quando=linhas.quando(antes), solver="v2606")
@@ -340,7 +359,7 @@ def test_o_que_apaga_uma_erosao_pergunta(j, qapp, monkeypatch, tmp_path):
     assert erosao_disco.ler(_pasta(j, analise)) is None and len(j.perguntas) == 4
 
 
-def test_outra_medida_nao_pede_o_solver(j, qapp, monkeypatch, tmp_path):
+def test_outra_medida_nao_lanca_graos(j, qapp, monkeypatch, tmp_path):
     """Um disco maior muda a erosão, e não os choques: a página diz que falta medir, e Continue mede em segundos, sem pergunta."""
     t = j.t
     solver = imitar(monkeypatch)
@@ -356,7 +375,8 @@ def test_outra_medida_nao_pede_o_solver(j, qapp, monkeypatch, tmp_path):
     dialogo.botao_erodir.click()
     _esperar(j, qapp)
     g = _registro(j, analise)
-    assert solver.chamadas == [] and j.perguntas == [] and g.lancadas == antes.lancadas and 0.0 < g.numeros.pico.e_lm < antes.numeros.pico.e_lm
+    assert solver.chamadas == [] and j.perguntas == [] and g.lancadas == antes.lancadas
+    assert g.numeros.pico.choques > 5 * antes.numeros.pico.choques > 0 and g.numeros.pico.e_lm != antes.numeros.pico.e_lm
     dialogo.reject()
 
 

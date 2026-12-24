@@ -1,10 +1,10 @@
 """As linhas da AREIA e da EROSÃO POR IMPACTO da análise de CFD: as entradas dela, em que pé ela está no disco (execucao/estado.py), os pontos
-de maior erosão contra o modelo empírico, o estudo de malha, e o andamento enquanto o solver leva as partículas."""
+de maior erosão contra o modelo empírico, o estudo de malha, e o andamento enquanto as partículas andam."""
 from __future__ import annotations
 
 from datetime import datetime
 
-from core.cfd import caso_disco, conferencia_erosao, erosao_disco, estudo_malha, gravidade, resultado_areia
+from core.cfd import caso_disco, conferencia_erosao, erosao_disco, estudo_malha, gravidade, resultado_areia, ricochete
 from core.cfd.caso_areia import CasoAreia
 from core.cfd.caso_disco import EscoamentoGravado
 from core.cfd.erosao_disco import ErosaoGravada
@@ -26,6 +26,8 @@ CHAVES_POSICAO = {gravidade.DEITADO: "ui.cfd.areia.posicao.deitado", gravidade.E
                   gravidade.ENTRA_DESCENDO: "ui.cfd.areia.posicao.entra_descendo",
                   gravidade.VIRA_PARA_CIMA: "ui.cfd.areia.posicao.vira_para_cima",
                   gravidade.VIRA_PARA_BAIXO: "ui.cfd.areia.posicao.vira_para_baixo"}
+CHAVES_RICOCHETE = {ricochete.CONSTANTE: "ui.cfd.areia.ricochete.constante", ricochete.GRANT_TABAKOFF: "ui.cfd.areia.ricochete.grant_tabakoff",
+                    ricochete.FORDER: "ui.cfd.areia.ricochete.forder"}
 CHAVES_FIM = {erosao_disco.ASSENTOU: "ui.cfd.areia.fim.assentou", erosao_disco.ESGOTOU: "ui.cfd.areia.fim.esgotou",
               caso_disco.PAROU: "ui.cfd.areia.fim.parou", caso_disco.INTERROMPIDO: "ui.cfd.areia.fim.interrompido"}
 COLUNAS_PONTOS = ("ui.cfd.areia.col.ponto", "ui.cfd.areia.col.mm_ton", "ui.cfd.areia.col.mm_ano", "ui.cfd.areia.col.erro",
@@ -36,12 +38,14 @@ COLUNAS_ESTUDO = ("ui.cfd.areia.col.malha", "ui.cfd.areia.col.celulas", "ui.cfd.
 
 
 def entradas(a: CasoAreia, t: Tradutor) -> list[tuple[str, str]]:
+    constantes = [(t("ui.cfd.areia.e_normal"), t.numero(a.e_normal)), (t("ui.cfd.areia.e_paralela"), t.numero(a.e_paralela))]
     return [(t("ui.cfd.areia.particulas"), str(a.particulas)),
             (t("ui.cfd.areia.rodadas"), str(a.rodadas)),
             (t("ui.cfd.areia.erro_pct"), f"{t.numero(a.erro_pct)} %"),
             (t("ui.cfd.areia.espalhamento"), t.numero(a.espalhamento)),
-            (t("ui.cfd.areia.e_normal"), t.numero(a.e_normal)),
-            (t("ui.cfd.areia.e_paralela"), t.numero(a.e_paralela)),
+            (t("ui.cfd.areia.ricochete"), t(CHAVES_RICOCHETE[a.ricochete])),
+            *(constantes if a.ricochete == ricochete.CONSTANTE else ()),
+            (t("ui.cfd.areia.aspereza"), f"{t.numero(a.aspereza)} °"),
             (t("ui.cfd.areia.turbulencia"), t("ui.prop.sim") if a.turbulencia else t("ui.prop.nao")),
             (t("ui.cfd.areia.courant"), t.numero(a.courant)),
             (t("ui.cfd.areia.disco_d"), f"{t.numero(a.disco_d)} D"),
@@ -62,14 +66,14 @@ def situacao(estado: EstadoErosao, t: Tradutor) -> str:
         return t("ui.cfd.disco.ilegivel", motivo=estado.motivo)
     g = estado.gravada
     if estado.situacao == em_disco.DE_OUTRAS:
-        return t("ui.cfd.areia.de_outras", quando=quando(g), solver=g.solver)
+        return t("ui.cfd.areia.de_outras", quando=quando(g))
     if estado.situacao == em_disco.OUTRA_MEDIDA:
         return t("ui.cfd.areia.outra_medida", quando=quando(g))
     return do_fim(g, t)
 
 
 def do_fim(g: ErosaoGravada, t: Tradutor) -> str:
-    return t(CHAVES_FIM[g.fim], n=g.lancadas, quando=quando(g), solver=g.solver)
+    return t(CHAVES_FIM[g.fim], n=g.lancadas, quando=quando(g))
 
 
 def pontos(d: DadosDaErosao, t: Tradutor) -> list[list[float | str]]:
@@ -159,7 +163,7 @@ def texto_do_estudo(d: DadosDaErosao, t: TradutorDuplo) -> list[str]:
     return grafico.do_estudo(d, t) if d.estudo_atual else []
 
 
-# ---- enquanto o solver leva as partículas ------------------------------------------------------------------------------------------------
+# ---- enquanto as partículas andam ----------------------------------------------------------------------------------------------------------
 def andamento(a: Andamento, t: Tradutor) -> str:
     """A rodada, quantas partículas já saíram e o tempo dela; com rodadas de antes, o pico até agora."""
     texto = t("ui.cfd.areia.andamento", rodada=a.rodada, ultima=a.ultima, lancadas=a.lancadas, total=a.total, fora=a.fora,

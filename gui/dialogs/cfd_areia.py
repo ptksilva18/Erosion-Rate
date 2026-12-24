@@ -25,6 +25,7 @@ from PyQt6.QtWidgets import (
 from core.cfd import estudo_malha, pontos_erosao
 from core.cfd.caso_areia import FAIXAS, INTEIROS, CasoAreia
 from core.cfd.gravidade import POSICOES
+from core.cfd.ricochete import CONSTANTE, MODELOS
 from gui.tipos import linhas_areia as linhas
 from gui.widgets import celulas
 from gui.widgets.accessible_window import alinhar_formularios, rotulo_longo
@@ -34,13 +35,14 @@ from gui.widgets.roda import CaixaInteira
 from idiomas import Tradutor
 
 CASAS = 3
+CONSTANTES = ("e_normal", "e_paralela")          # as caixas do modelo constante
 # (o grupo, os campos dele, a nota): cada campo é (o nome em CasoAreia, o rótulo, a unidade)
 GRUPOS = (
     ("ui.cfd.areia.grupo.particulas", (("particulas", "ui.cfd.areia.particulas", None), ("rodadas", "ui.cfd.areia.rodadas", None),
                                        ("erro_pct", "ui.cfd.areia.erro_pct", "%"), ("espalhamento", "ui.cfd.areia.espalhamento", "")),
      "ui.cfd.areia.nota_particulas"),
-    ("ui.cfd.areia.grupo.parede", (("e_normal", "ui.cfd.areia.e_normal", ""), ("e_paralela", "ui.cfd.areia.e_paralela", "")),
-     "ui.cfd.areia.nota_parede"),
+    ("ui.cfd.areia.grupo.parede", (("e_normal", "ui.cfd.areia.e_normal", ""), ("e_paralela", "ui.cfd.areia.e_paralela", ""),
+                                   ("aspereza", "ui.cfd.areia.aspereza", "°")), "ui.cfd.areia.nota_parede"),
     ("ui.cfd.areia.grupo.medida", (("disco_d", "ui.cfd.areia.disco_d", "D"),), "ui.cfd.areia.nota_medida"),
     ("ui.cfd.areia.grupo.estudo", (("razao_malha", "ui.cfd.areia.razao_malha", ""), ("razao_primeira", "ui.cfd.areia.razao_primeira", "")),
      "ui.cfd.areia.nota_estudo"),
@@ -56,7 +58,7 @@ class SituacaoErosao:
     passo: str = ""                        # o do trabalho desta análise, por extenso; vazio = nenhum
     andamento: str = ""
     rodando: bool = False                  # a erosão ou o estudo de malha desta análise
-    pode: bool = False                     # há um solver, um escoamento calculado e nenhum trabalho em andamento
+    pode: bool = False                     # há um escoamento calculado e nenhum trabalho em andamento
     continuar: bool = False                # há rodadas que valem, e o pico ainda não assentou ou a medida mudou
     acabou: bool = False                   # não há mais o que fazer com o que está no disco
     pontos: tuple[tuple[Any, ...], ...] = ()       # as linhas de linhas_areia.pontos
@@ -109,6 +111,8 @@ class PaginasDaAreia:
         self.inteiros_areia: dict[str, CaixaInteira] = {}
         for grupo, campos, nota in GRUPOS:
             form = self.nova_moldura(grupo, coluna)
+            if campos[0][0] in CONSTANTES:
+                self._escolha_do_ricochete(form)
             for nome, rotulo, unidade in campos:
                 if nome in INTEIROS:
                     linha, self.inteiros_areia[nome] = self._linha_inteira(*INTEIROS[nome], None)
@@ -118,9 +122,20 @@ class PaginasDaAreia:
             if nome == "espalhamento":
                 self._campos_do_movimento(form)
             form.addRow(rotulo_longo(t(nota)))
+        self.ricochete.currentIndexChanged.connect(self._mostrar_constantes)
+        self._mostrar_constantes()
         alinhar_formularios(*self.formularios[antes:])
         coluna.addStretch(1)
         return pagina
+
+    def _escolha_do_ricochete(self, form: QFormLayout) -> None:
+        self.form_ricochete = form
+        self.ricochete = self.nova_escolha(form, "ui.cfd.areia.ricochete", [(m, linhas.CHAVES_RICOCHETE[m]) for m in MODELOS])
+
+    def _mostrar_constantes(self) -> None:
+        """As duas restituições só valem no modelo que as usa."""
+        for nome in CONSTANTES:
+            self.form_ricochete.setRowVisible(self.numeros_areia[nome].parentWidget(), self.ricochete.currentData() == CONSTANTE)
 
     def _campos_do_movimento(self, form: QFormLayout) -> None:
         self.numeros_areia["courant"] = self.novo_numero(form, "ui.cfd.areia.courant", "", CASAS, *FAIXAS["courant"])
@@ -136,9 +151,10 @@ class PaginasDaAreia:
             caixa.setValue(getattr(a, nome))
         self.turbulencia.setChecked(a.turbulencia)
         self.escolher(self.posicao, a.posicao)
+        self.escolher(self.ricochete, a.ricochete)
 
     def _ler_areia(self) -> dict[str, Any]:
-        return CasoAreia(turbulencia=self.turbulencia.isChecked(), posicao=self.posicao.currentData(),
+        return CasoAreia(turbulencia=self.turbulencia.isChecked(), posicao=self.posicao.currentData(), ricochete=self.ricochete.currentData(),
                          **{nome: self.valor(caixa) for nome, caixa in self.numeros_areia.items()},
                          **{nome: caixa.value() for nome, caixa in self.inteiros_areia.items()}).para_dict()
 

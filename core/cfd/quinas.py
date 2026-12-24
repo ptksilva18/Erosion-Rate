@@ -2,14 +2,6 @@
 
 Em cada quina há um plano da malha, com uma camada de células de cada lado: `encontros` diz quais. Num tubo é a estação da quina; num tê, a
 meia-esquadria em que dois tubos dele se encostam (core/cfd/topologia.py).
-
-A VELOCIDADE NA ARESTA. O solver das partículas interpola a velocidade entre os vértices das células, e a de um vértice da parede é a média
-das faces dela em volta. Na aresta da quina essa média aponta para dentro de uma das duas paredes, e o grão que passa rente é levado contra
-ela: na boca de um cone de 30°, com 45 m/s, a 12 m/s. O fluido não atravessa nenhuma das duas. As duas faces recebem então a média delas sem a
-parte que entra em cada parede (`sem_atravessar`), com n_a e n_b as normais para fora do fluido:
-    a de um lado, v_a = v − max(v·n_a, 0)·n_a, quando ela também não entra na outra parede;
-    senão a do outro, v_b, na mesma condição;
-    senão a parte de v ao longo da aresta, a única que não entra em nenhuma das duas.
 """
 from __future__ import annotations
 
@@ -58,10 +50,6 @@ def encontros(malha: Malha) -> list[Encontro]:
     return saida
 
 
-def tem(malha: Malha) -> bool:
-    return bool(malha.tes) or any(tubo.parede.quinas for tubo in malha.tubos)
-
-
 def _como_uma(faces: np.ndarray) -> np.ndarray:
     """Cada linha de quatro números de ponto como um valor só, para comparar."""
     faces = np.ascontiguousarray(faces)
@@ -72,17 +60,3 @@ def angulo(n_a: np.ndarray, n_b: np.ndarray) -> np.ndarray:
     """O das duas paredes em cada quina, de 0 a π [rad]; zero ao bit onde elas são uma só."""
     seno = np.linalg.norm(np.cross(n_a, n_b), axis=1)
     return np.where(seno < FOLGA, 0.0, np.arctan2(seno, (n_a * n_b).sum(axis=1)))
-
-
-def sem_atravessar(v: np.ndarray, n_a: np.ndarray, n_b: np.ndarray) -> np.ndarray:
-    """A parte de `v` (faces, 3) que não entra em nenhuma das duas paredes, de normais `n_a` e `n_b` para fora do fluido (o docstring do
-    módulo)."""
-    v_a, v_b = (v - np.maximum((v * n).sum(axis=1, keepdims=True), 0.0) * n for n in (n_a, n_b))
-    aresta = np.cross(n_a, n_b)
-    seno = np.linalg.norm(aresta, axis=1, keepdims=True)
-    ao_longo = (v * aresta).sum(axis=1, keepdims=True) * aresta / np.maximum(seno, FOLGA) ** 2
-    folga = FOLGA * np.linalg.norm(v, axis=1, keepdims=True)
-    uma_so = seno < FOLGA
-    serve_a = uma_so | ((v_a * n_b).sum(axis=1, keepdims=True) <= folga)
-    serve_b = (v_b * n_a).sum(axis=1, keepdims=True) <= folga
-    return np.where(serve_a, v_a, np.where(serve_b, v_b, ao_longo))

@@ -1,17 +1,16 @@
-"""OS CHOQUES E O QUE CADA UM TIRA (core/cfd/superficie.py, impactos.py, erosao_impacto.py): a parede como uma lista de faces, o arquivo do
-solver, e a Eq. 3.1 choque a choque, com as contas refeitas à mão."""
+"""OS CHOQUES E O QUE CADA UM TIRA (core/cfd/superficie.py, impactos.py, erosao_impacto.py): a parede como uma lista de faces, a lista dos
+choques, e a Eq. 3.1 choque a choque, com as contas refeitas à mão."""
 from __future__ import annotations
 
 import math
 from dataclasses import replace
-from pathlib import Path
 
 import numpy as np
 import pytest
 
 from core.cfd import erosao_impacto, impactos, superficie
 from core.cfd.dicionario import ErroFormato
-from core.cfd.impactos import Impactos
+from core.cfd.impactos import Chegadas, Impactos, Levados
 from core.cfd.superficie import Superficie
 from core.dnv import angulo
 from core.dnv.avisos import ErroEntrada
@@ -101,79 +100,25 @@ def test_onde_esta_cada_face_de_uma_perna_cega():
     assert np.allclose(s.centros[na_cega, 0] - s.centros[na_cega[0], 0], onde[na_cega] - onde[na_cega[0]], atol=1.0e-9)
 
 
-# ---- o arquivo dos choques ---------------------------------------------------------------------------------------------------------------
-CABECALHO = '# Time                    currentProc " (position0 position1 position2) facei origProc origId d (U0 U1 U2) age"\n'
-DIAMETROS = np.array([2.8e-4, 3.1e-4, 2.5e-4])
-
-
-def _arquivo(pasta: Path, nome: str, linhas: list[tuple], cabecalho: str = CABECALHO) -> Path:
-    """`linhas`: (processo, posição, face, partícula, velocidade, idade)."""
-    corpo = "".join(f"2.3e-03\t{processo} ({x!r} {y!r} {z!r}) {face} 0 {quem} {float(DIAMETROS[quem % 3])!r} ({u!r} {v!r} {w!r}) {idade!r}\n"
-                    for processo, (x, y, z), face, quem, (u, v, w), idade in linhas)
-    (pasta / nome).write_text(cabecalho + corpo, "ascii")
-    return pasta / nome
-
-
-LINHAS = [(0, (0.1, 0.2, 0.3), 11, 1, (1.0, 0.0, 0.0), 2.0), (0, (0.4, 0.5, 0.6), 13, 0, (0.0, 2.0, 0.0), 1.0),
-          (0, (0.7, 0.8, 0.9), 12, 1, (0.0, 0.0, 3.0), 1.0)]
-FACES = np.array([-1] * 10 + [0, 1, 2, 3])                # as quatro últimas da malha são da parede
-
-
-def test_os_choques_de_um_processo(tmp_path):
-    arquivos = [_arquivo(tmp_path, "parede.dat", LINHAS[:2]), _arquivo(tmp_path, "parede_alvo.dat", LINHAS[2:])]
-    i = impactos.ler_do_solver(arquivos, FACES, None, 50_001, DIAMETROS)
-    # a partícula e, em cada uma, a idade; o número dela é o termo da sequência
-    assert i.particula.tolist() == [50_001, 50_002, 50_002] and i.face.tolist() == [3, 2, 1]
-    assert i.posicao.tolist() == [[0.4, 0.5, 0.6], [0.7, 0.8, 0.9], [0.1, 0.2, 0.3]]
-    assert i.velocidade.tolist() == [[0.0, 2.0, 0.0], [0.0, 0.0, 3.0], [1.0, 0.0, 0.0]]
-
-
-def test_os_choques_de_varios_processos(tmp_path):
-    """A face é a da parte de cada processo; o endereço dela traz a da malha inteira somada de um, com o sinal do lado."""
-    linhas = [(0, (0.0, 0.0, 0.0), 1, 0, (1.0, 0.0, 0.0), 1.0), (1, (0.0, 0.0, 0.0), 0, 1, (1.0, 0.0, 0.0), 1.0),
-              (1, (0.0, 0.0, 0.0), 2, 2, (1.0, 0.0, 0.0), 1.0)]
-    enderecos = [np.array([5, 12]), np.array([-14, 3, 11])]
-    i = impactos.ler_do_solver([_arquivo(tmp_path, "a.dat", linhas)], FACES, enderecos, 1, DIAMETROS)
-    assert i.face.tolist() == [1, 3, 0]
-
-
-def test_uma_parede_sem_choques(tmp_path):
-    vazio = _arquivo(tmp_path, "a.dat", [], '# Time                    currentProc ""\n')
-    i = impactos.ler_do_solver([vazio, _arquivo(tmp_path, "b.dat", LINHAS)], FACES, None, 1, DIAMETROS)
-    assert len(i) == 3
-    nada = impactos.ler_do_solver([vazio], FACES, None, 1, DIAMETROS)
-    assert len(nada) == 0 and nada.vezes_antes(np.ones(4, dtype=bool)).tolist() == []
-
-
-@pytest.mark.parametrize("mudar, processos, diz", [
-    (lambda l: [(0, *l[0][1:3], 7, *l[0][4:])], None, "não lançou"),                    # uma partícula que não é da rodada
-    (lambda l: [(0, l[0][1], 3, *l[0][3:])], None, "não é da parede"), (lambda l: [(0, l[0][1], 99, *l[0][3:])], None, "não é da parede"),
-    (lambda l: [(0, l[0][1], 5, *l[0][3:])], [np.array([12])], "o processo não tem"),
-    (lambda l: [(0, l[0][1], -1, *l[0][3:])], [np.array([12])], "o processo não tem"),
-    (lambda l: [(3, l[0][1], 0, *l[0][3:])], [np.array([12])], "o processo não tem")],
-    ids=["outra_particula", "face_de_dentro", "face_que_nao_ha", "face_de_outro_processo", "face_negativa", "processo_que_nao_ha"])
-def test_choques_que_nao_sao_desta_rodada(tmp_path, mudar, processos, diz):
-    with pytest.raises(ErroFormato, match=diz):
-        impactos.ler_do_solver([_arquivo(tmp_path, "a.dat", mudar(LINHAS))], FACES, processos, 1, DIAMETROS)
-
-
-def test_o_diametro_confere_quem_e_a_particula(tmp_path):
-    with pytest.raises(ErroFormato, match="outro diâmetro"):
-        impactos.ler_do_solver([_arquivo(tmp_path, "a.dat", LINHAS)], FACES, None, 1, DIAMETROS[::-1])
-
-
-@pytest.mark.parametrize("texto, diz", [
-    ("# Time currentProc d\n0 0 1\n", "outras colunas"), (CABECALHO + "1 0 (1 2 3) 4 0 1 2 (1 2 3)\n", "todas as colunas"),
-    (CABECALHO + "1 0 (1 2 x) 4 0 1 2 (1 2 3) 5\n", "a.dat")])
-def test_um_arquivo_estragado(tmp_path, texto, diz):
-    (tmp_path / "a.dat").write_text(texto, "ascii")
-    with pytest.raises(ErroFormato, match=diz):
-        impactos.ler_do_solver([tmp_path / "a.dat"], FACES, None, 1, DIAMETROS)
-
-
+# ---- a lista dos choques ----------------------------------------------------------------------------------------------------------------------------
 def _sorteados(n: int, faces: int, semente: int = 5) -> Impactos:
     r = np.random.default_rng(semente)
-    return Impactos(np.sort(r.integers(1, 40, n)), r.integers(0, faces, n), r.random((n, 3)), r.normal(size=(n, 3)))
+    return Impactos(np.sort(r.integers(1, 40, n)), r.integers(0, faces, n), r.random((n, 3)), 50.0 * r.random(n), math.pi / 2.0 * r.random(n))
+
+
+def test_os_de_cada_grao_ficam_em_seguida():
+    """A conta leva muitos grãos juntos, e os choques deles saem misturados: arrumam-se por grão, e os de um ficam na ordem em que foram."""
+    vieram = np.array([3, 1, 3, 2, 1, 3])
+    i = Impactos(vieram, np.arange(6), np.arange(18.0).reshape(6, 3), 10.0 + np.arange(6), 0.1 * np.arange(6)).em_ordem()
+    assert i.particula.tolist() == [1, 1, 2, 3, 3, 3] and i.face.tolist() == [1, 4, 3, 0, 2, 5]
+    assert i.velocidade.tolist() == [11.0, 14.0, 13.0, 10.0, 12.0, 15.0] and np.array_equal(i.posicao[:, 0], 3.0 * i.face)
+    assert np.array_equal(i.angulo, 0.1 * i.face)
+
+
+def test_uma_lista_sem_choques():
+    vazio = np.empty(0, dtype=np.int64)
+    nada = Impactos(vazio, vazio, np.empty((0, 3)), np.empty(0), np.empty(0))
+    assert len(nada.em_ordem()) == 0 and nada.vezes_antes(np.ones(4, dtype=bool)).tolist() == []
 
 
 def test_quantas_vezes_ja_bateu():
@@ -184,21 +129,26 @@ def test_quantas_vezes_ja_bateu():
         contados[i.particula[k]] = vezes + bool(quais[i.face[k]])
 
 
-def test_os_choques_vao_e_voltam_do_disco(tmp_path):
-    i = _sorteados(50, 7)
+def test_o_que_fica_de_uma_conta_vai_e_volta_do_disco(tmp_path):
+    chegadas = Chegadas(np.arange(1, 31), np.random.default_rng(6).random((30, 3)), np.linspace(1.0, 9.0, 30))
+    i = Levados(_sorteados(50, 7), chegadas)
     impactos.gravar(tmp_path / "choques1.npz", i)
     lido = impactos.ler(tmp_path / "choques1.npz")
     juntos = impactos.juntar([lido, i])
-    for campo in ("particula", "face", "posicao", "velocidade"):
-        assert np.array_equal(getattr(lido, campo), getattr(i, campo)) and len(getattr(juntos, campo)) == 100
+    for parte, campos, n in (("choques", ("particula", "face", "posicao", "velocidade", "angulo"), 50),
+                             ("chegadas", ("particula", "posicao", "velocidade"), 30)):
+        antes, depois, dos_dois = (getattr(x, parte) for x in (i, lido, juntos))
+        for campo in campos:
+            assert np.array_equal(getattr(depois, campo), getattr(antes, campo)) and len(getattr(dos_dois, campo)) == 2 * n == len(dos_dois)
     bom = (tmp_path / "choques1.npz").read_bytes()
     for estragado in (bom[:len(bom) // 2], b"", b"outra coisa"):
         (tmp_path / "choques1.npz").write_bytes(estragado)
         with pytest.raises(ErroFormato, match="choques1.npz"):
             impactos.ler(tmp_path / "choques1.npz")
-    np.savez(tmp_path / "torto.npz", particula=np.arange(3), face=np.arange(2), posicao=np.zeros((3, 3)), velocidade=np.zeros((3, 3)))
-    with pytest.raises(ErroFormato, match="tamanhos diferentes"):
-        impactos.ler(tmp_path / "torto.npz")
+    for tortos in (Levados(replace(i.choques, face=np.arange(2)), chegadas), Levados(i.choques, replace(chegadas, velocidade=np.zeros(29)))):
+        impactos.gravar(tmp_path / "torto.npz", tortos)
+        with pytest.raises(ErroFormato, match="tamanhos diferentes"):
+            impactos.ler(tmp_path / "torto.npz")
     with pytest.raises(OSError):
         impactos.ler(tmp_path / "nenhum.npz")
 
@@ -213,37 +163,34 @@ def test_a_curva_do_angulo_e_a_do_programa(ductilidade):
 
 def test_um_choque_a_mao():
     """O aço carbono: K = 2.0e-9, n = 2.6, ρ_t = 7800. Uma de dez partículas, a 30 m/s e 30° com a parede: v = K·U^n·F(30°)/ρ_t e w = v/10."""
-    parede, r = plano(1.0, 1), erosao_impacto.resposta(replace(GAS, material="aco_carbono"))
+    r = erosao_impacto.resposta(replace(GAS, material="aco_carbono"))
     assert (r.k, r.n, r.rho_t, r.ductilidade) == (2.0e-9, 2.6, 7800.0, Ductilidade.DUCTIL)
-    u = np.array([[30.0 * math.cos(math.radians(30.0)), 0.0, -15.0]])
-    i = Impactos(np.array([1]), np.array([0]), np.array([[0.5, 0.5, 0.0]]), u)
-    c = erosao_impacto.calcular(i, parede, r, 10)
+    i = Impactos(np.array([1]), np.array([0]), np.array([[0.5, 0.5, 0.0]]), np.array([30.0]), np.array([math.radians(30.0)]))
+    w = erosao_impacto.calcular(i, r, 10)
     s = 0.5
     f = 0.6 * (s + 7.2 * (s - s * s)) ** 0.6 * (1.0 - math.exp(-20.0 * math.radians(30.0)))
-    assert c.velocidade[0] == pytest.approx(30.0, rel=TOL) and math.degrees(c.angulo[0]) == pytest.approx(30.0, rel=TOL)
-    assert c.w[0] == pytest.approx(2.0e-9 * 30.0 ** 2.6 * f / 7800.0 / 10.0, rel=TOL)
-    # numa parede de 1 m² a perda por kg de areia é w/A
-    assert erosao_impacto.por_face(i, c, parede)[0] == pytest.approx(c.w[0], rel=TOL)
+    assert w[0] == pytest.approx(2.0e-9 * 30.0 ** 2.6 * f / 7800.0 / 10.0, rel=TOL)
+    # a perda por kg de areia na face é w/A
+    assert erosao_impacto.por_face(i, w, plano(2.0, 1))[0] == pytest.approx(w[0] / 4.0, rel=TOL)
 
 
 def test_os_choques_no_limite():
-    """Parada, uma partícula não tira nada e não tem ângulo; e o arredondamento de um choque rasante não o põe do lado de dentro."""
+    """Parada ou de raspão, uma partícula não tira nada de um material dúctil."""
     parede, r = plano(1.0, 2), erosao_impacto.resposta(GAS)
-    v = np.array([[0.0, 0.0, 0.0], [30.0, 0.0, 1.0e-14], [0.0, 0.0, -30.0]])
-    i = Impactos(np.arange(1, 4), np.array([0, 1, 2]), np.zeros((3, 3)), v)
-    c = erosao_impacto.calcular(i, parede, r, 3)
-    assert np.isfinite(c.w).all() and c.w[:2].tolist() == [0.0, 0.0] and c.angulo.tolist() == [0.0, 0.0, math.pi / 2.0]
-    assert erosao_impacto.por_face(i, c, parede) == pytest.approx([0.0, 0.0, c.w[2] / 0.25, 0.0], rel=TOL)
+    i = Impactos(np.arange(1, 4), np.array([0, 1, 2]), np.zeros((3, 3)), np.array([0.0, 30.0, 30.0]), np.array([0.5, 0.0, math.pi / 2.0]))
+    w = erosao_impacto.calcular(i, r, 3)
+    assert w[:2].tolist() == [0.0, 0.0] and w[2] > 0.0
+    assert erosao_impacto.por_face(i, w, parede) == pytest.approx([0.0, 0.0, w[2] / 0.25, 0.0], rel=TOL)
 
 
 def test_a_erosao_por_tonelada_nao_depende_de_quantas_partem():
     """As mesmas batidas de duas vezes mais partículas dão a metade: cada uma leva a metade da areia."""
     parede, i = plano(1.0, 4), _sorteados(200, 16)
-    c = [erosao_impacto.calcular(i, parede, erosao_impacto.resposta(GAS), n) for n in (100, 200)]
-    assert np.allclose(c[0].w, 2.0 * c[1].w, rtol=TOL)
-    dobro = Impactos(np.concatenate([i.particula, i.particula + 100]), *(np.concatenate([x, x]) for x in (i.face, i.posicao, i.velocidade)))
-    duas = erosao_impacto.por_face(dobro, erosao_impacto.calcular(dobro, parede, erosao_impacto.resposta(GAS), 200), parede)
-    assert np.allclose(duas, erosao_impacto.por_face(i, c[0], parede), rtol=TOL)
+    w = [erosao_impacto.calcular(i, erosao_impacto.resposta(GAS), n) for n in (100, 200)]
+    assert np.allclose(w[0], 2.0 * w[1], rtol=TOL)
+    dobro = Impactos(np.concatenate([i.particula, i.particula + 100]), *(np.concatenate([x, x]) for x in (i.face, i.posicao, i.velocidade, i.angulo)))
+    duas = erosao_impacto.por_face(dobro, erosao_impacto.calcular(dobro, erosao_impacto.resposta(GAS), 200), parede)
+    assert np.allclose(duas, erosao_impacto.por_face(i, w[0], parede), rtol=TOL)
 
 
 def test_a_resposta_e_a_da_analise_de_baixo():

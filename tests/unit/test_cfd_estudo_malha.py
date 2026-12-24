@@ -4,22 +4,20 @@ from __future__ import annotations
 
 import math
 from dataclasses import replace
-from pathlib import Path
 
 import numpy as np
 import pytest
 
-from core.cfd import dicionario, dominio, estudo_malha, trajetorias
+from core.cfd import dominio, estudo_malha, trajetorias
 from core.cfd.caso_areia import CasoAreia
 from core.cfd.caso_cfd import CasoCFD
 from core.cfd.caso_malha import CasoMalha
 from core.cfd.dicionario import ErroFormato
 from core.cfd.estudo_malha import EstudoMalha, Nivel
-from core.cfd.injecao_areia import Partida
-from core.cfd.trajetorias import Trajetorias
+from core.cfd.injecao_areia import Graos
+from core.cfd.trajetorias import Caderno, Trajetorias
 from core.dnv import executor
 from core.dnv.avisos import ErroEntrada
-from tests.areia_imitada import gravar_enderecos, gravar_nuvem
 from tests.malha_casos import caso
 
 TOL = 1.0e-12
@@ -159,20 +157,20 @@ def test_enxugar_uma_linha():
     assert trajetorias.enxugar(frente, 0.1).all() and trajetorias.enxugar(frente[::-1], 0.1).all()
 
 
-def _nuvem(pasta: Path, lugares: np.ndarray, velocidade: np.ndarray, quem: np.ndarray) -> Path:
-    gravar_nuvem(pasta / "0.5", lugares, velocidade, quem)
-    return pasta / "0.5"
+GRAOS = Graos(np.array([4, 5, 6]), np.zeros(3, dtype=np.int64), np.array([[0.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 2.0, 0.0]]),
+              np.tile([3.0, 4.0, 0.0], (3, 1)), np.full(3, 1.0e-4))
 
 
-PARTIDA = Partida(np.array([[0.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 2.0, 0.0]]), np.tile([3.0, 4.0, 0.0], (3, 1)), np.full(3, 1.0e-4))
-
-
-def test_os_caminhos_que_o_solver_grava(tmp_path):
-    """Os pontos chegam misturados, na ordem em que o solver os escreveu; cada linha começa de onde a partícula partiu. A segunda não
-    andou: fica um ponto só."""
-    lugares = np.array([[1.0, 0.0, 0.0], [1.0, 2.0, 0.0], [2.0, 0.0, 0.0], [2.0, 3.0, 0.0], [2.0, 1.0, 0.0]])
-    u = np.array([[1.0, 0.0, 0.0], [2.0, 0.0, 0.0], [0.0, 3.0, 0.0], [0.0, 0.0, 6.0], [4.0, 0.0, 0.0]])
-    t = trajetorias.ler_do_solver(_nuvem(tmp_path, lugares, u, np.array([0, 2, 0, 2, 0])), PARTIDA, 0.1)
+def test_os_caminhos_que_a_conta_anota(tmp_path):
+    """Os pontos chegam misturados, os de cada grão na ordem do caminho; cada linha começa de onde ele partiu, e o que está numa reta sai. O
+    segundo não andou: fica um ponto só."""
+    caderno = Caderno()
+    numero = np.array([4, 6])
+    caderno.anotar(numero, np.array([[1.0, 0.0, 0.0], [1.0, 2.0, 0.0]]), np.array([1.0, 2.0]))
+    numero[:] = 0                                    # a conta usa o mesmo arranjo no passo seguinte
+    caderno.anotar(np.array([6, 4]), np.array([[2.0, 3.0, 0.0], [2.0, 0.0, 0.0]]), np.array([6.0, 3.0]))
+    caderno.anotar(np.array([4]), np.array([[2.0, 1.0, 0.0]]), np.array([4.0]))
+    t = trajetorias.montar(GRAOS, *caderno.lido(), 0.1)
     assert len(t) == 3 and t.comeco.tolist() == [0, 3, 4, 7]
     assert t.pontos[t.de(0)].tolist() == [[0.0, 0.0, 0.0], [2.0, 0.0, 0.0], [2.0, 1.0, 0.0]] and t.velocidade[t.de(0)].tolist() == [5.0, 3.0, 4.0]
     assert t.pontos[t.de(1)].tolist() == [[0.0, 1.0, 0.0]] and t.velocidade[t.de(2)].tolist() == [5.0, 2.0, 6.0]
@@ -182,32 +180,6 @@ def test_os_caminhos_que_o_solver_grava(tmp_path):
 
 
 def test_caminhos_estragados(tmp_path):
-    lugares = np.zeros((2, 3))
-    with pytest.raises(ErroFormato, match="não lançou"):
-        trajetorias.ler_do_solver(_nuvem(tmp_path / "a", lugares, lugares, np.array([0, 3])), PARTIDA, 0.1)
-    onde = _nuvem(tmp_path / "b", lugares, lugares, np.array([0, 1])) / "lagrangian/kinematicCloudTracks/positions"
-    bom = onde.read_bytes()
-    for ruim, diz in ((bom[:-10], "não tem as 2 partículas"), (bom.replace(b"format      binary", b"format      ascii"), "não é binário"),
-                      (bom.replace(b")\n(", b"]\n("), "outra forma de linha")):
-        assert ruim != bom
-        onde.write_bytes(ruim)
-        with pytest.raises(ErroFormato, match=diz):
-            dicionario.ler_lugares(onde)
     trajetorias.gravar(tmp_path / "t.npz", Trajetorias(np.zeros((3, 3)), np.zeros(3), np.array([0, 2])))
     with pytest.raises(ErroFormato, match="tamanhos diferentes"):
         trajetorias.ler(tmp_path / "t.npz")
-
-
-def test_o_endereco_das_faces_de_cada_processo(tmp_path):
-    partes = [np.array([1, -5, 40, 41]), np.array([], dtype=np.int64), np.array([28, 41])]             # 40 e 41 são os bytes de «(» e «)»
-    arquivo = tmp_path / "faceProcAddressing"
-    gravar_enderecos(arquivo, partes)
-    bom = arquivo.read_bytes()
-    lidas = dicionario.ler_rotulos_dos_processos(arquivo)
-    assert [p.tolist() for p in lidas] == [p.tolist() for p in partes]
-    for ruim, diz in ((bom.replace(b"decomposedBlockData", b"labelList"), "vários processos"), (bom[:-12], "sem os bytes"),
-                      (bom.replace(b"LSB", b"MSB"), "outra arquitetura")):
-        assert ruim != bom
-        arquivo.write_bytes(ruim)
-        with pytest.raises(ErroFormato, match=diz):
-            dicionario.ler_rotulos_dos_processos(arquivo)

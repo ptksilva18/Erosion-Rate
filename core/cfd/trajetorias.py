@@ -1,7 +1,7 @@
 """POR ONDE AS PARTÍCULAS PASSAM: o caminho de algumas delas, para o desenho em 3D.
 
-O solver grava o lugar da partícula em cada face de célula que ela cruza e em cada choque com a parede, numa corrida de QUANTAS partículas, as
-primeiras da sequência (core/cfd/injecao_areia.py). O caminho é a linha quebrada por esses pontos, a partir de onde ela partiu.
+São QUANTAS partículas, as primeiras da sequência (core/cfd/injecao_areia.py), levadas à parte. O caminho de cada uma é a linha quebrada pelos
+lugares dela no meio de cada passo, em cada choque e na saída (core/cfd/trajetoria.py), a partir de onde ela partiu.
 
 Para desenhar, sai de cada linha o ponto que não a muda: aquele a menos de TOLERANCIA_D diâmetros da reta entre os que ficam (Douglas e
 Peucker, 1973). Nenhuma conta usa os caminhos.
@@ -11,18 +11,13 @@ from __future__ import annotations
 import zipfile
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
 
 import numpy as np
 
-from core.cfd import dicionario
 from core.cfd.dicionario import ErroFormato
-from core.cfd.injecao_areia import Partida
+from core.cfd.injecao_areia import Graos
 
-NUVEM = "kinematicCloud"               # o nome da nuvem de partículas no disco; o dos caminhos é ele mais FINAL
-FINAL = "Tracks"
 QUANTAS = 200
-MAXIMO_PONTOS = 1_000_000              # os que o solver guarda de cada uma: todos
 TOLERANCIA_D = 0.002
 
 
@@ -39,24 +34,29 @@ class Trajetorias:
         return slice(int(self.comeco[k]), int(self.comeco[k + 1]))
 
 
-def registro() -> dict[str, Any]:
-    return {"tracks": {"type": "particleTracks", "trackInterval": 1, "maxSamples": MAXIMO_PONTOS, "resetOnWrite": False}}
+class Caderno:
+    """O que a conta diz de cada grão que se acompanha, na ordem em que diz (core/cfd/trajetoria.Caminhada)."""
+
+    def __init__(self) -> None:
+        self._partes: list[tuple[np.ndarray, np.ndarray, np.ndarray]] = []
+
+    def anotar(self, numero: np.ndarray, lugar: np.ndarray, modulo: np.ndarray) -> None:
+        self._partes.append((numero.copy(), lugar, modulo))
+
+    def lido(self) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+        """(os números, os lugares, os módulos da velocidade)."""
+        numero, lugar, modulo = (np.concatenate(x) for x in zip(*self._partes))
+        return numero, lugar, modulo
 
 
-def ler_do_solver(tempo: Path, partida: Partida, d: float) -> Trajetorias:
-    """`tempo`: a pasta do instante gravado; `partida`: a das partículas da corrida. OSError ou ErroFormato."""
-    pasta = tempo / "lagrangian" / (NUVEM + FINAL)
-    lugares, velocidade, numero = (dicionario.ler_lugares(pasta / "positions"), dicionario.ler_vetores(pasta / "U"),
-                                   dicionario.ler_rotulos(pasta / "origId"))
-    if not len(lugares) == len(velocidade) == len(numero) or np.any((numero < 0) | (numero >= len(partida.diametro))):
-        raise ErroFormato(f"{pasta.name}: caminhos de partículas que esta corrida não lançou")
-    modulo = np.linalg.norm(velocidade, axis=1)
-    ordem = np.argsort(numero, kind="stable")                      # o solver grava os pontos de cada uma na ordem do caminho
-    cortes = np.searchsorted(numero[ordem], np.arange(len(partida.diametro) + 1))
+def montar(graos: Graos, numero: np.ndarray, lugar: np.ndarray, modulo: np.ndarray, d: float) -> Trajetorias:
+    """`graos`: os que partiram, com os números em ordem; os outros três: o Caderno deles."""
+    ordem = np.argsort(numero, kind="stable")
+    cortes = np.searchsorted(numero[ordem], np.append(graos.numero, graos.numero[-1] + 1))
     pontos, modulos = [], []
     for k, (a, b) in enumerate(zip(cortes, cortes[1:])):
-        linha = np.concatenate([partida.posicao[k][None], lugares[ordem[a:b]]])
-        u = np.concatenate([[np.linalg.norm(partida.velocidade[k])], modulo[ordem[a:b]]])
+        linha = np.concatenate([graos.posicao[k][None], lugar[ordem[a:b]]])
+        u = np.concatenate([[np.linalg.norm(graos.velocidade[k])], modulo[ordem[a:b]]])
         ficam = enxugar(linha, TOLERANCIA_D * d)
         pontos.append(linha[ficam])
         modulos.append(u[ficam])

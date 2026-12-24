@@ -8,9 +8,7 @@ espessura relativa numa área A da parede é a soma dos choques nela sobre a ár
     E_L,m = Σ w/A           [m/kg]
 As outras saídas (mm/ton, mm/ano, mm) são as de sempre (core/dnv/componentes/saidas.py).
 
-O ÂNGULO é o que a velocidade faz com a face em que a partícula bateu: sen α = U·n/|U|, com n a normal da face para fora do fluido. É a
-mesma face em que o solver a faz ricochetear. As faces em volta do tubo fazem um polígono: o ângulo de um choque erra até meia face para
-cada lado, e na média de um disco isso se cancela.
+O ÂNGULO é o que a velocidade faz com a parede lisa no lugar do choque (core/cfd/trajetoria.py), e não com a face plana da malha.
 
 F(α) é a de core/dnv/angulo.py, Eq. 3.3 e 3.4, para um arranjo de ângulos de uma vez; a régua confere uma contra a outra.
 """
@@ -39,15 +37,6 @@ class Resposta:
     ductilidade: Ductilidade
 
 
-@dataclass(frozen=True)
-class Choques:
-    """O que sai de cada choque, na ordem de core/cfd/impactos.Impactos."""
-
-    velocidade: np.ndarray        # o módulo [m/s]
-    angulo: np.ndarray            # [rad]
-    w: np.ndarray                 # [m³ por kg de areia lançada]
-
-
 def resposta(caso: Caso) -> Resposta:
     """A da análise de erosão que está por baixo: o material dela e o K do agente erosivo (core/dnv/executor.py). ErroEntrada quando o
     material do usuário não está inteiro ou o agente não tem um K para ele."""
@@ -63,15 +52,11 @@ def f_alfa(alfa: np.ndarray, ductilidade: Ductilidade) -> np.ndarray:
     return DUCTIL_A * (s + DUCTIL_B * (s - s * s)) ** DUCTIL_K * (1.0 - np.exp(-DUCTIL_C * alfa))
 
 
-def calcular(i: Impactos, superficie: Superficie, r: Resposta, lancadas: int) -> Choques:
-    """`lancadas`: as partículas que entraram, também as que não bateram em lugar nenhum."""
-    u = np.linalg.norm(i.velocidade, axis=1)
-    contra = (i.velocidade * superficie.normais[i.face]).sum(axis=1)
-    # uma velocidade nula não tem ângulo nem tira nada; e o arredondamento pode pôr um choque rasante do lado de dentro
-    alfa = np.arcsin(np.clip(np.divide(contra, u, out=np.zeros_like(u), where=u > 0.0), 0.0, 1.0))
-    return Choques(u, alfa, r.k * u ** r.n * f_alfa(alfa, r.ductilidade) / (r.rho_t * lancadas))
+def calcular(i: Impactos, r: Resposta, lancadas: int) -> np.ndarray:
+    """O w de cada choque [m³ por kg de areia lançada]. `lancadas`: as partículas que entraram, também as que não bateram em lugar nenhum."""
+    return r.k * i.velocidade ** r.n * f_alfa(i.angulo, r.ductilidade) / (r.rho_t * lancadas)
 
 
-def por_face(i: Impactos, c: Choques, superficie: Superficie) -> np.ndarray:
+def por_face(i: Impactos, w: np.ndarray, superficie: Superficie) -> np.ndarray:
     """E_L,m em cada face da parede [m/kg]."""
-    return np.bincount(i.face, c.w, minlength=len(superficie)) / superficie.areas
+    return np.bincount(i.face, w, minlength=len(superficie)) / superficie.areas

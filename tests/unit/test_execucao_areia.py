@@ -1,24 +1,24 @@
 """LANÇAR A AREIA e O ESTUDO DE MALHA (execucao/simular_areia.py, estudar_malha.py), do escoamento gravado ao registro da erosão: com o
-solver imitado (tests/areia_imitada.py), em qualquer máquina. Com o de verdade, em test_areia_de_verdade.py."""
+solver e a conta das trajetórias imitados (tests/solver_imitado.py, areia_imitada.py). Os de verdade, em test_execucao_levar_graos.py e
+test_areia_de_verdade.py."""
 from __future__ import annotations
 
 import functools
-import os
 import shutil
 from dataclasses import replace
 from pathlib import Path
 from threading import Event
-from types import SimpleNamespace
 
 import numpy as np
 import pytest
 
-from core.cfd import campos, caso_disco, conferencia_erosao, dominio, erosao_disco, erosao_impacto, escrita_areia, escrita_escoamento
-from core.cfd import dicionario, fluido_do_grao, impactos, injecao_areia, ordem_celulas, resultado_areia, secao_malha, superficie, trajetorias
+from core.cfd import campos, caso_disco, conferencia_erosao, dicionario, dominio, erosao_disco, erosao_impacto, escrita_escoamento, impactos
+from core.cfd import injecao_areia, lancamento, meio_do_grao, ordem_celulas, resultado_areia, secao_malha, superficie, trajetorias
 from core.cfd.caso_areia import CasoAreia
 from core.cfd.caso_cfd import CasoCFD
 from core.cfd.caso_disco import INTERROMPIDO, PAROU
 from core.cfd.contorno import NU_T
+from core.cfd.ricochete import CONSTANTE
 from core.cfd.dominio import ResultadoCFD
 from core.cfd.erosao_disco import ASSENTOU, ESGOTOU
 from core.cfd.malha_bloco import PAREDE, PAREDE_ALVO
@@ -27,8 +27,9 @@ from core.dnv.avisos import ErroEntrada
 from core.dnv.caso import Caso
 from execucao import estado, estudar_malha, pastas, simular, simular_areia
 from execucao.erros import ErroExecucao, Parado
-from execucao.simular_areia import CAMINHOS, DIVIDIR, LANCAR, MEDIR, SEMEAR, Andamento, Pedido
-from tests.areia_imitada import VELOCIDADE, Areia, AreiaAndando
+from execucao.levar_graos import LOG
+from execucao.simular_areia import CAMINHOS, LANCAR, MEDIR, SEMEAR, Andamento, Pedido
+from tests.areia_imitada import ACOMPANHAR, ANGULO, LEVAR, PELO_FUNDO, QUEDA, VELOCIDADE, Areia
 from tests.malha_casos import caso
 from tests.solver_imitado import IMITADA, Andar, imitar, nu_na_parede, turbulencia, velocidade
 
@@ -63,7 +64,6 @@ def _pronta(tmp_path_factory) -> Path:
 @pytest.fixture
 def pasta(_pronta, tmp_path, monkeypatch) -> Path:
     monkeypatch.setattr(simular, "LEITURA", 0.0)
-    monkeypatch.setattr(simular_areia, "LEITURA", 0.0)
     return Path(shutil.copytree(_pronta, tmp_path / "caso"))
 
 
@@ -88,12 +88,12 @@ class _Ouvinte:
 def _erodir(pasta: Path, conta: ResultadoCFD, processos: int = 1, do_zero: bool = False, ouvinte: _Ouvinte | None = None,
             parar: Event | None = None):
     ouvinte = ouvinte or _Ouvinte()
-    return simular_areia.erodir(Pedido(conta, processos, do_zero), IMITADA, pasta, ouvinte, parar or Event()), ouvinte
+    return simular_areia.erodir(Pedido(conta, processos, do_zero), pasta, ouvinte, parar or Event()), ouvinte
 
 
 def _estado(pasta: Path, conta: ResultadoCFD) -> estado.EstadoErosao:
     malha = estado.ler(pasta, True, conta.malha.impressao())
-    return estado.ler_erosao(malha, estado.ler_escoamento(malha, escrita_escoamento.impressao(conta)), escrita_areia.impressao(conta),
+    return estado.ler_erosao(malha, estado.ler_escoamento(malha, escrita_escoamento.impressao(conta)), lancamento.impressao(conta),
                              resultado_areia.impressao(conta))
 
 
@@ -102,44 +102,28 @@ def _da_erosao(pasta: Path) -> list[str]:
 
 
 # ---- uma corrida inteira ----------------------------------------------------------------------------------------------------------------------
-def test_o_solver_recebe_o_fluido_que_o_centro_do_grao_encontra(pasta, monkeypatch):
-    """Os campos da iteração, na altura de meio d50 acima da de cada célula (core/cfd/fluido_do_grao.py), nas duas corridas do solver; a
-    velocidade de partida das partículas é a deles; e cada face da parede do solver leva o valor dela."""
-    escritos, partidas, certo, parte = [], [], escrita_areia.escrever_fluido, injecao_areia.partir
-
-    def escreve(pasta, visto, da_regiao) -> None:
-        escritos.append((visto, da_regiao))
-        certo(pasta, visto, da_regiao)
-
-    def partir(malha, velocidade, *args):
-        partidas.append(velocidade)
-        return parte(malha, velocidade, *args)
-    monkeypatch.setattr(escrita_areia, "escrever_fluido", escreve)
-    monkeypatch.setattr(injecao_areia, "partir", partir)
+def test_o_grao_encontra_o_escoamento_gravado(pasta, monkeypatch):
+    """O que se dá a core/cfd/meio_do_grao.py: os campos da iteração, a viscosidade de cada face da parede, o raio do d50 e o do maior grão; uma
+    vez só, para as rodadas todas; e a velocidade de partida das partículas é a da célula da entrada."""
+    recebidas, partidas, montar, parte = [], [], meio_do_grao.montar, injecao_areia.partir
+    monkeypatch.setattr(meio_do_grao, "montar", lambda *args: recebidas.append(args) or montar(*args))
+    monkeypatch.setattr(injecao_areia, "partir", lambda malha, u, *resto: partidas.append(u) or parte(malha, u, *resto))
     imitar(monkeypatch)
-    conta = _curva()
+    conta = _com(_curva(), erro_pct=APERTADO, rodadas=2, espalhamento=0.1)
     _erodir(pasta, conta)
-    malha, lugares, parede = conta.malha, ordem_celulas.lugares(conta.malha), superficie.da_malha(conta.malha)
+    malha, lugares = conta.malha, ordem_celulas.lugares(conta.malha)
     q, encostadas, todas = secao_malha.quadrilateros(malha.secao), [], []
     for tubo in malha.tubos:
         p = tubo.secoes()[:, q].mean(axis=2)
         todas.append((p[:-1] + p[1:]) / 2.0)
         encostadas.append(todas[-1][:, :malha.secao.n_volta].reshape(-1, 3))
     centros = lugares.no_solver(todas)
-    esperado = fluido_do_grao.ver(malha, lugares, parede, velocidade(centros), {n: turbulencia(centros) for n in ("k", "omega")},
-                                  nu_na_parede(np.concatenate(encostadas)), conta.fluido.nu, 0.5e-6 * conta.caso.d_p_um)
-    assert len(escritos) == 2
-    contorno = dicionario.ler_contorno(pasta / "constant/polyMesh/boundary")
-    shutil.copytree(pasta / "constant", pasta / "areia/constant")
-    centro_da_face, _normais, _primeira = AreiaAndando._parede(SimpleNamespace(caso=pasta / "areia"))
-    for visto, da_regiao in escritos:
-        for a, b in ((visto.velocidade, esperado.velocidade), (visto.gradiente, esperado.gradiente), *(
-                (visto.turbulencia[n], esperado.turbulencia[n]) for n in ("k", "omega"))):
-            assert np.allclose(a, b, rtol=1.0e-9, atol=1.0e-6)
-        for regiao, quais in da_regiao.items():
-            comeco, n = contorno[regiao]["startFace"], contorno[regiao]["nFaces"]
-            assert np.abs(parede.centros[quais] - centro_da_face[comeco:comeco + n]).max() < 1.0e-9
-    assert np.allclose(partidas[0], lugares.em_ordem(malha, esperado.velocidade)[0][0], rtol=1.0e-9)
+    (_malha, _lugares, _parede, u, dos_dois, nu_w, nu, raio, maior), = recebidas
+    assert np.allclose(u, velocidade(centros), rtol=1.0e-9, atol=1.0e-6) and set(dos_dois) == {"k", "omega"}
+    assert all(np.allclose(campo, turbulencia(centros), rtol=1.0e-9, atol=1.0e-6) for campo in dos_dois.values())
+    assert np.allclose(nu_w, nu_na_parede(np.concatenate(encostadas)), rtol=1.0e-9) and nu == conta.fluido.nu
+    assert raio == 0.5e-6 * conta.caso.d_p_um and maior == pytest.approx(1.6 * raio)
+    assert len(partidas) == 3 and all(np.array_equal(x, lugares.em_ordem(malha, u)[0][0]) for x in partidas)
 
 
 def test_a_viscosidade_de_cada_face_fica_na_face_dela(pasta, monkeypatch):
@@ -147,17 +131,26 @@ def test_a_viscosidade_de_cada_face_fica_na_face_dela(pasta, monkeypatch):
     conta = _curva()
     malha, lugares, parede = conta.malha, ordem_celulas.lugares(conta.malha), superficie.da_malha(conta.malha)
     certo, da_face = campos.ler, np.random.default_rng(3).uniform(1.0e-5, 9.0e-5, len(parede))
+    contorno = dicionario.ler_contorno(pasta / "constant/polyMesh/boundary")
     mistura = np.random.default_rng(4).permutation(len(parede))
-    da_regiao = {PAREDE: mistura[:700], PAREDE_ALVO: mistura[700:]}
+    comeco = contorno[PAREDE]["nFaces"]
+    da_regiao = {PAREDE: mistura[:comeco], PAREDE_ALVO: mistura[comeco:]}
+
+    def do_solver(*_args) -> np.ndarray:
+        saida = np.full(max(c["startFace"] + c["nFaces"] for c in contorno.values()), -1)
+        for regiao, quais in da_regiao.items():
+            saida[contorno[regiao]["startFace"]:][:len(quais)] = quais
+        return saida
 
     def ler(arquivo):
         campo = certo(arquivo)
         return replace(campo, paredes={r: da_face[quais] for r, quais in da_regiao.items()}) if arquivo.name == NU_T else campo
+    monkeypatch.setattr(superficie.Superficie, "do_solver", do_solver)
     monkeypatch.setattr(campos, "ler", ler)
-    recebidas, ver = [], fluido_do_grao.ver
-    monkeypatch.setattr(fluido_do_grao, "ver", lambda *args: recebidas.append(args[5]) or ver(*args))
-    iteracao = max((p for p in pasta.iterdir() if p.name.isdigit()), key=lambda p: int(p.name))
-    simular_areia.ler_fluido(conta, iteracao, lugares, parede, da_regiao)
+    recebidas, montar = [], meio_do_grao.montar
+    monkeypatch.setattr(meio_do_grao, "montar", lambda *args: recebidas.append(args[5]) or montar(*args))
+    iteracao = max(int(p.name) for p in pasta.iterdir() if p.name.isdigit())
+    simular_areia.ler_meio(conta, pasta, iteracao, parede, lugares)
     assert np.array_equal(recebidas[0], da_face)
 
 
@@ -170,27 +163,26 @@ def test_um_grao_maior_que_o_tubo_aguenta_diz_isso(pasta, monkeypatch):
 
 @pytest.mark.parametrize("processos", [1, 2, 3])
 def test_do_escoamento_ao_mapa(pasta, monkeypatch, processos):
-    """O choque imitado cai no centro da face em que bate: lido de volta, com um processo ou com vários, ele tem de estar na face que tem
-    aquele centro, com o ângulo que fez com ela."""
+    """O choque imitado cai no centro da face em que bate: lido de volta, ele tem de estar na face que tem aquele centro."""
     solver, conta = imitar(monkeypatch), _curva()
     fim, ouvinte = _erodir(pasta, conta, processos)
     g = fim.gravada
     assert (g.fim, g.rodadas, g.lancadas, g.dentro) == (ASSENTOU, 1, N, 0) and erosao_disco.ler(pasta) == g
-    assert ouvinte.passos == [SEMEAR, SEMEAR, *([DIVIDIR] if processos > 1 else []), LANCAR, MEDIR, CAMINHOS]
-    # as trajetórias, à parte, correm num processo só
-    assert [(c[0], n) for c, n in zip(solver.chamadas, solver.processos)] == [
-        *([("decomposePar", 1)] if processos > 1 else []), (escrita_areia.SOLVER, processos), (escrita_areia.SOLVER, 1)]
-    parede, i = superficie.da_malha(conta.malha), impactos.ler(erosao_disco.choques(pasta, 1))
+    assert ouvinte.passos == [SEMEAR, SEMEAR, LANCAR, MEDIR, CAMINHOS]
+    # as trajetórias, à parte, correm num processo só; e nada do solver se abre
+    assert [(c[0], n) for c, n in zip(solver.chamadas, solver.processos)] == [(LEVAR, processos), (ACOMPANHAR, 1)]
+    parede, i = superficie.da_malha(conta.malha), impactos.ler(erosao_disco.choques(pasta, 1)).choques
     assert len(i) == g.numeros.impactos > 0.5 * N
     assert np.allclose(i.posicao, parede.centros[i.face], atol=1.0e-9 * conta.caso.d), "um choque voltou noutra face"
-    c = erosao_impacto.calcular(i, parede, erosao_impacto.resposta(conta.caso), N)
-    assert np.allclose(np.degrees(c.angulo), 30.0, atol=1.0e-6) and np.allclose(c.velocidade, VELOCIDADE, rtol=1.0e-9)
+    assert (i.angulo == ANGULO).all() and (i.velocidade == VELOCIDADE).all()
+    w = erosao_impacto.calcular(i, erosao_impacto.resposta(conta.caso), N)
+    assert fim.mapa.no_disco.max() <= erosao_impacto.por_face(i, w, parede).max(), "a média num disco passou da maior face"
     # o mapa e os caminhos no disco são os da conta; nada do solver sobra, e o que há é tudo do programa
     lido = resultado_areia.ler(pasta / "erosao/mapa.npz", len(parede))
     assert np.array_equal(lido.no_disco, fim.mapa.no_disco) and lido.no_disco.max() == g.numeros.pico.e_lm
     assert len(trajetorias.ler(pasta / "erosao/trajetorias.npz")) == trajetorias.QUANTAS
     assert _da_erosao(pasta) == ["choques1.npz", "erosao.json", "mapa.npz", "trajetorias.npz"] and not (pasta / "areia").exists()
-    assert (pasta / f"log.{escrita_areia.SOLVER}").is_file() and pastas.do_programa(pasta)
+    assert pastas.do_programa(pasta)
     assert _estado(pasta, conta) == estado.EstadoErosao(estado.ATUAL, g)
 
 
@@ -205,7 +197,7 @@ def test_o_andamento_das_particulas(pasta, monkeypatch):
     imitar(monkeypatch, areia=Areia(por_olhada=5, demora=2))
     _fim, ouvinte = _erodir(pasta, _com(_curva(), erro_pct=APERTADO, rodadas=2))
     primeira = [a for a in ouvinte.andamentos if a.rodada == 1]
-    assert [a.lancadas for a in primeira][:3] == [0, 0, 0] and primeira[-1].lancadas == N == primeira[-1].fora
+    assert [a.lancadas for a in primeira][:3] == [0, 0, N // 10] and primeira[-1].lancadas == N == primeira[-1].fora
     assert all(0 <= a.fora <= a.lancadas <= a.total == N and a.ultima == 2 for a in ouvinte.andamentos)
     assert all(a.numeros is None for a in primeira)
     segunda = [a for a in ouvinte.andamentos if a.rodada == 2]
@@ -222,7 +214,7 @@ def test_as_rodadas_continuam_a_sequencia(pasta, monkeypatch):
     assert (fim.gravada.fim, fim.gravada.rodadas, fim.gravada.lancadas) == (ESGOTOU, 2, 2 * N)
     # as da segunda são outras: as mesmas outra vez não juntariam nada, e o erro calculado cairia assim mesmo
     assert partidas == [(1, N), (N + 1, N), (1, trajetorias.QUANTAS)]
-    partes = [impactos.ler(erosao_disco.choques(pasta, k)) for k in (1, 2)]
+    partes = [impactos.ler(erosao_disco.choques(pasta, k)).choques for k in (1, 2)]
     assert partes[0].particula.max() <= N < partes[1].particula.min() and partes[1].particula.max() <= 2 * N
     # continuar faz outras tantas, a partir de onde ela parou, e os caminhos já estavam feitos
     solver.chamadas.clear()
@@ -230,11 +222,12 @@ def test_as_rodadas_continuam_a_sequencia(pasta, monkeypatch):
     assert (fim.gravada.fim, fim.gravada.rodadas, fim.gravada.lancadas) == (ESGOTOU, 4, 4 * N)
     assert {a.rodada for a in ouvinte.andamentos} == {3, 4} and {a.ultima for a in ouvinte.andamentos} == {4}
     assert ouvinte.passos[:2] == [SEMEAR, MEDIR], "as rodadas de antes medem-se antes de lançar outra"
-    assert [c[0] for c in solver.chamadas] == ["decomposePar", escrita_areia.SOLVER] * 2 and CAMINHOS not in ouvinte.passos
-    assert impactos.ler(erosao_disco.choques(pasta, 3)).particula.min() > 2 * N and partidas[3:] == [(2 * N + 1, N), (3 * N + 1, N)]
+    assert solver.chamadas == [(LEVAR,)] * 2 and CAMINHOS not in ouvinte.passos
+    assert impactos.ler(erosao_disco.choques(pasta, 3)).choques.particula.min() > 2 * N and partidas[3:] == [(2 * N + 1, N), (3 * N + 1, N)]
     # com mais partículas o erro cai com a raiz do número delas, e a medida é a de todas juntas
     juntos = impactos.juntar([impactos.ler(erosao_disco.choques(pasta, k)) for k in range(1, 5)])
-    assert len(juntos) == fim.gravada.numeros.impactos
+    assert len(juntos.choques) == fim.gravada.numeros.impactos
+    assert np.array_equal(juntos.chegadas.particula, np.arange(1, 4 * N + 1)) and fim.gravada.numeros.fundo.parte == pytest.approx(PELO_FUNDO, abs=1.0e-9)
     erros = {a.particulas: a.erro for a in fim.gravada.numeros.estudo}
     assert erros[4 * N] == pytest.approx(erros[N] / 2.0, rel=0.25)
 
@@ -268,7 +261,8 @@ def test_outro_material_so_se_mede_de_novo(pasta, monkeypatch):
     assert _erodir(pasta, largo)[0].gravada.numeros.pico.e_lm < fim.gravada.numeros.pico.e_lm and solver.chamadas == []
 
 
-@pytest.mark.parametrize("mudar", [dict(e_normal=0.8), dict(turbulencia=False), dict(espalhamento=0.0)])
+@pytest.mark.parametrize("mudar", [
+    dict(ricochete=CONSTANTE), dict(aspereza=2.0), dict(turbulencia=False), dict(espalhamento=0.0)])
 def test_outra_areia_comeca_do_zero(pasta, monkeypatch, mudar):
     solver = imitar(monkeypatch)
     _erodir(pasta, _com(_curva(), erro_pct=APERTADO, rodadas=2))
@@ -277,7 +271,7 @@ def test_outra_areia_comeca_do_zero(pasta, monkeypatch, mudar):
     assert _estado(pasta, outra).situacao == estado.DE_OUTRAS
     fim, _ = _erodir(pasta, outra)
     assert fim.gravada.rodadas == 1 and _da_erosao(pasta) == ["choques1.npz", "erosao.json", "mapa.npz", "trajetorias.npz"]
-    assert [c[0] for c in solver.chamadas] == [escrita_areia.SOLVER] * 2, "os caminhos eram os da areia de antes"
+    assert solver.chamadas == [(LEVAR,), (ACOMPANHAR,)], "os caminhos eram os da areia de antes"
 
 
 def test_do_zero_e_uma_rodada_que_sumiu(pasta, monkeypatch):
@@ -294,14 +288,17 @@ def test_do_zero_e_uma_rodada_que_sumiu(pasta, monkeypatch):
 
 
 def test_uma_queda_no_meio_nao_perde_as_rodadas_feitas(pasta, monkeypatch):
-    """O programa caiu na terceira rodada: o registro diz que ela não acabou, com as duas que valem."""
+    """O programa caiu na terceira rodada: o registro diz que ela não acabou, com as duas que valem, e a pasta da conta ficou lá."""
     imitar(monkeypatch)
     conta = _com(_curva(), erro_pct=APERTADO, rodadas=2)
     g = _erodir(pasta, conta)[0].gravada
     erosao_disco.escrever(pasta, replace(g, fim=INTERROMPIDO, numeros=None))
     assert _estado(pasta, conta).gravada.numeros is None
+    velha = pasta / erosao_disco.PASTA_DA_CONTA
+    velha.mkdir()
+    (velha / "graos.npz").write_bytes(b"pela metade")
     fim, _ = _erodir(pasta, replace(conta, entradas=replace(conta.entradas, areia=replace(conta.entradas.areia, rodadas=1))))
-    assert (fim.gravada.fim, fim.gravada.rodadas) == (ESGOTOU, 3)
+    assert (fim.gravada.fim, fim.gravada.rodadas) == (ESGOTOU, 3) and not velha.exists()
 
 
 # ---- parar ----------------------------------------------------------------------------------------------------------------------------------------
@@ -317,7 +314,7 @@ def test_parar_na_primeira_rodada_nao_deixa_nada(pasta, monkeypatch):
     parar, antes = Event(), {p.name for p in pasta.iterdir()}
     with pytest.raises(Parado):
         _erodir(pasta, _curva(), ouvinte=_parar_na(1, parar), parar=parar)
-    assert {p.name for p in pasta.iterdir()} == antes | {f"log.{escrita_areia.SOLVER}"}
+    assert {p.name for p in pasta.iterdir()} == antes
     assert _estado(pasta, _curva()).situacao == estado.NAO_CALCULADA
 
 
@@ -338,16 +335,27 @@ def _falha(pasta: Path, conta: ResultadoCFD, **como) -> ErroEntrada:
     return erro.value
 
 
-@pytest.mark.parametrize("areia, chave", [
-    (Areia(cai=True), "erro.cfd.passo"), (Areia(perdidas=7), "erro.cfd.particulas_perdidas"), (Areia(sem_choques=True), "erro.cfd.arquivo_do_solver")])
-def test_uma_falha_na_primeira_rodada(pasta, monkeypatch, areia, chave):
-    imitar(monkeypatch, areia=areia)
+def test_uma_falha_na_primeira_rodada(pasta, monkeypatch):
+    imitar(monkeypatch, areia=Areia(cai=True))
     erro = _falha(pasta, _curva())
-    assert erro.chave == chave and not (pasta / "erosao").exists() and not (pasta / "areia").exists()
-    if areia.perdidas:
-        assert erro.params["n"] == 7
-    if areia.cai:
-        assert "FOAM FATAL" in erro.params["final"] and Path(erro.params["log"]).read_text("utf-8").startswith("-->")
+    assert erro.chave == "erro.cfd.graos" and not (pasta / "erosao").exists() and not (pasta / "areia").exists()
+    assert erro.params["log"] == str(pasta / LOG) and (pasta / LOG).read_text("utf-8") == QUEDA == erro.params["final"]
+
+
+@pytest.mark.parametrize("arquivo, estraga", [("nut", b"outra coisa"), ("U", b"")])
+def test_um_campo_que_nao_se_le(pasta, monkeypatch, arquivo, estraga):
+    solver = imitar(monkeypatch)
+    iteracao = max((p for p in pasta.iterdir() if p.name.isdigit()), key=lambda p: int(p.name))
+    (iteracao / arquivo).write_bytes(estraga)
+    assert _falha(pasta, _curva()).chave == "erro.cfd.arquivo_do_solver" and solver.chamadas == [] and not (pasta / "erosao").exists()
+
+
+def test_um_escoamento_que_nao_entra(pasta, monkeypatch):
+    """Um campo em que o fluido sai pela entrada não tem de onde lançar areia."""
+    imitar(monkeypatch)
+    ler = campos.ler
+    monkeypatch.setattr(campos, "ler", lambda arquivo: replace(ler(arquivo), dentro=-ler(arquivo).dentro) if arquivo.name == "U" else ler(arquivo))
+    assert _falha(pasta, _curva()).chave == "erro.cfd.arquivo_do_solver"
 
 
 def test_uma_falha_na_segunda_guarda_a_primeira(pasta, monkeypatch):
@@ -357,7 +365,7 @@ def test_uma_falha_na_segunda_guarda_a_primeira(pasta, monkeypatch):
     def ouvir(aviso) -> None:
         if isinstance(aviso, Andamento) and aviso.rodada == 2:
             solver.areia.cai = True
-    assert _falha(pasta, conta, ouvinte=_Ouvinte(ouvir)).chave == "erro.cfd.passo"
+    assert _falha(pasta, conta, ouvinte=_Ouvinte(ouvir)).chave == "erro.cfd.graos"
     g = erosao_disco.ler(pasta)
     assert (g.fim, g.rodadas) == (PAROU, 1) and g.numeros.pico is not None
     assert _estado(pasta, conta).situacao == estado.ATUAL and not (pasta / "areia").exists()
@@ -368,22 +376,19 @@ def test_uma_falha_nos_caminhos_nao_desfaz_a_erosao(pasta, monkeypatch):
 
     def ruim(*_args):
         raise OSError("disco cheio")
-    monkeypatch.setattr(trajetorias, "ler_do_solver", ruim)
+    monkeypatch.setattr(trajetorias, "gravar", ruim)
     fim, _ = _erodir(pasta, _curva())
     assert fim.gravada.fim == ASSENTOU and "trajetorias.npz" not in _da_erosao(pasta) and erosao_disco.ler(pasta) == fim.gravada
 
 
 def test_particulas_que_nao_saem(pasta, monkeypatch):
-    """Até uma em mil pode ficar; mais que isso, a rodada vai até o tempo máximo dela e o resultado diz quantas ficaram."""
+    """Até uma em mil pode ficar; mais que isso, o resultado diz quantas ficaram."""
     imitar(monkeypatch, areia=Areia(dentro=DENTRO))
-    fim, ouvinte = _erodir(pasta, _curva())
-    poucas = fim.gravada
+    poucas = _erodir(pasta, _curva())[0].gravada
     assert poucas.dentro == DENTRO and "areia_dentro" not in str(resultado_areia.avisos(poucas.numeros, CasoAreia(), True, 0.0))
-    assert len(ouvinte.andamentos) < 10, "a rodada acaba quando quase todas saíram"
     imitar(monkeypatch, areia=Areia(dentro=DENTRO + 1))
-    muitas, ouvinte = _erodir(pasta, _curva(), do_zero=True)
-    assert muitas.gravada.dentro == DENTRO + 1 and len(ouvinte.andamentos) > 150
-    assert "areia_dentro" in str(resultado_areia.avisos(muitas.gravada.numeros, CasoAreia(), True, 0.0))
+    muitas = _erodir(pasta, _curva(), do_zero=True)[0].gravada
+    assert muitas.dentro == DENTRO + 1 and "areia_dentro" in str(resultado_areia.avisos(muitas.numeros, CasoAreia(), True, 0.0))
 
 
 def test_sem_escoamento_nao_ha_erosao(pasta, monkeypatch):
@@ -412,16 +417,6 @@ def test_a_erosao_de_outro_escoamento_nao_vale(pasta, monkeypatch):
     assert _estado(pasta, _curva()).situacao == estado.DE_OUTRAS
     fim, _ = _erodir(pasta, _curva())
     assert fim.gravada.rodadas == 1 and _estado(pasta, _curva()).situacao == estado.ATUAL
-
-
-def test_um_disco_que_nao_liga_arquivos(pasta, monkeypatch):
-    """Onde o sistema não deixa dois nomes para um arquivo (um disco de rede, um pendrive), a malha e os campos se copiam."""
-    imitar(monkeypatch)
-
-    def nao_deixa(*_args):
-        raise OSError("não suportado")
-    monkeypatch.setattr(os, "link", nao_deixa)
-    assert _erodir(pasta, _curva())[0].gravada.fim == ASSENTOU and (pasta / "constant/polyMesh/points").is_file()
 
 
 # ---- o estudo de malha -----------------------------------------------------------------------------------------------------------------------------------
@@ -481,8 +476,8 @@ def test_o_escoamento_de_uma_malha_que_nao_convergiu_continua(pasta, monkeypatch
     caso_disco.escrever_registro(dela, caso_disco.ler_registro(dela), replace(escoado, fim=caso_disco.ESGOTOU))
     solver.chamadas.clear()
     estudo, _ = _estudar(pasta, conta)
-    corridas = [c[0] for c in solver.chamadas if c[0] in ("simpleFoam", escrita_areia.SOLVER)]
-    assert corridas == ["simpleFoam", *[escrita_areia.SOLVER] * (erosao_disco.ler(dela).rodadas + 1)], "as rodadas e os caminhos"
+    corridas = [c[0] for c in solver.chamadas if c[0] in ("simpleFoam", LEVAR, ACOMPANHAR)]
+    assert corridas == ["simpleFoam", *[LEVAR] * erosao_disco.ler(dela).rodadas, ACOMPANHAR]
     assert caso_disco.ler_escoamento(dela).iteracao > escoado.iteracao and estudo.niveis[2].inteiro
 
 

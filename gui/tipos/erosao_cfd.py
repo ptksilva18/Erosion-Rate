@@ -1,5 +1,6 @@
 """A EROSÃO DO CFD na janela principal: em que pé está a de cada análise no disco, a areia lançada no escoamento calculado
-(execucao/simular_areia.py) e o estudo de malha (execucao/estudar_malha.py) em segundo plano, o que as abas mostram, e o relatório.
+(execucao/simular_areia.py) e o estudo de malha (execucao/estudar_malha.py) em segundo plano, o que as abas mostram, e o relatório. A areia não
+precisa do solver; o estudo precisa, porque faz a malha e o escoamento de outras duas.
 
 Uma classe de mistura de gui/main.py (MainWindow), ao lado de gui/tipos/malha_cfd.py, que é a dona do serviço de fundo, e de
 gui/tipos/escoamento_cfd.py, que sabe se há um escoamento que valha.
@@ -14,7 +15,7 @@ from PyQt6.QtWidgets import QFileDialog, QMessageBox
 
 from core import disco
 from core.analises import Analise
-from core.cfd import conferencia_erosao, decomposicao, dominio, erosao_disco, escrita_areia, resultado_areia, superficie
+from core.cfd import conferencia_erosao, decomposicao, dominio, erosao_disco, lancamento, resultado_areia, superficie
 from core.cfd import trajetorias as dos_caminhos
 from core.cfd.caso_cfd import CasoCFD
 from core.cfd.dominio import ResultadoCFD
@@ -61,7 +62,7 @@ class ErosaoCFD:
         """Lido do disco uma vez por seleção, como os da malha e do escoamento. `conta` tem malha."""
         if analise.id not in self._erosoes:
             self._erosoes[analise.id] = estado.ler_erosao(self.estado_da_malha(analise, conta), self.estado_do_escoamento(analise, conta),
-                                                          escrita_areia.impressao(conta), resultado_areia.impressao(conta))
+                                                          lancamento.impressao(conta), resultado_areia.impressao(conta))
         return self._erosoes[analise.id]
 
     def _sendo_erodida(self, ident: str | None) -> bool:
@@ -119,7 +120,7 @@ class ErosaoCFD:
         rodando = trabalho is not None and trabalho.ident == ident and trabalho.tipo in (AREIA, ESTUDO)
         passo, andamento = (self._texto_do_passo(trabalho), self._andamento_da_erosao(trabalho)) if rodando else ("", "")
         if calculo is None or calculo.resultado.malha is None:            # os botões calculam antes com o que está na janela
-            recado, _instalado = self._recado_da_erosao(ident, None, rodando)
+            recado = self._recado_da_erosao(ident, None, rodando)
             return SituacaoErosao(t("ui.cfd.areia.sem_conta") if calculo is None else texto_motivo(calculo.resultado.sem_malha, t),
                                   recado=recado, passo=passo, andamento=andamento, rodando=rodando)
         conta = calculo.resultado
@@ -128,10 +129,10 @@ class ErosaoCFD:
         escoamento = self._que_vale(analise, conta)
         lida, dados = self.estado_da_erosao(analise, conta), self.dados_da_erosao(analise, conta)
         avisos = [] if dados is None else conferencia_erosao.avisos(conta, escoamento[1], dados.gravada)
-        recado, instalado = self._recado_da_erosao(ident, avisos, rodando)
+        recado, sem_solver = self._recado_da_erosao(ident, avisos, rodando), self._sem_solver()
         if escoamento is None and not recado:
             recado = t("ui.cfd.areia.sem_escoamento")
-        pode = instalado and trabalho is None and escoamento is not None
+        pode = trabalho is None and escoamento is not None
         acabou = (dados is not None and dados.gravada.fim == erosao_disco.ASSENTOU
                   and dados.gravada.erro_pct == conta.entradas.areia.erro_pct)
         duplo = TradutorDuplo(t)
@@ -141,24 +142,29 @@ class ErosaoCFD:
             continuar=not acabou and lida.gravada is not None and lida.situacao in (estado.ATUAL, estado.OUTRA_MEDIDA),
             pontos=() if dados is None else tuple(map(tuple, linhas_areia.pontos(dados, duplo))),
             empirico="" if dados is None else t("ui.cfd.areia.empirico", valor=conta.alvo.e_lm_mm_ton),
-            pode_estudar=pode and dados is not None and dados.gravada.numeros.pico is not None,
-            estudo=self._texto_do_estudo(dados, rodando and trabalho.tipo == ESTUDO, duplo),
+            pode_estudar=pode and not sem_solver and dados is not None and dados.gravada.numeros.pico is not None,
+            estudo="\n".join(p for p in (self._texto_do_estudo(dados, rodando and trabalho.tipo == ESTUDO, duplo),
+                                         sem_solver if dados is not None else "") if p),
             niveis=() if dados is None else tuple(map(tuple, linhas_areia.niveis(dados, duplo))), pode_relatorio=dados is not None)
 
-    def _recado_da_erosao(self, ident: str | None, avisos: list | None, rodando: bool) -> tuple[str, bool]:
-        """(o que dizer embaixo dos botões, se há um solver)."""
+    def _recado_da_erosao(self, ident: str | None, avisos: list | None, rodando: bool) -> str:
+        """O que dizer embaixo dos botões."""
         t, trabalho = self.t, self.servico_cfd.trabalho
+        if rodando:
+            return ""
+        if trabalho is not None:
+            return t("ui.cfd.gerar.ocupado", nome=tx.em(trabalho.nome, t))
+        if ident in self.falhas_erosao:
+            return texto_motivo(self.falhas_erosao[ident], t)
+        return "\n".join(textos_avisos(avisos, t)) if avisos else ""
+
+    def _sem_solver(self) -> str:
+        """Por que não há um; vazio quando há."""
         try:
             self.instalacao_cfd()
         except ErroEntrada as erro:
-            return texto_motivo(erro, t), False
-        if rodando:
-            return "", True
-        if trabalho is not None:
-            return t("ui.cfd.gerar.ocupado", nome=tx.em(trabalho.nome, t)), True
-        if ident in self.falhas_erosao:
-            return texto_motivo(self.falhas_erosao[ident], t), True
-        return "\n".join(textos_avisos(avisos, t)) if avisos else "", True
+            return texto_motivo(erro, self.t)
+        return ""
 
     def _texto_do_estudo(self, dados: DadosDaErosao | None, estudando: bool, t: TradutorDuplo) -> str:
         if estudando:
@@ -203,10 +209,10 @@ class ErosaoCFD:
 
     def calcular_erosao(self, ident: str | None, do_zero: bool = False) -> bool:
         """A erosão de uma análise com o escoamento calculado, em segundo plano. Devolve se começou."""
-        pronto = self._antes_de_rodar(ident, self.falhas_erosao, "ui.log.cfd.erosao_falhou")
+        pronto = self._antes_de_calcular(ident, self.falhas_erosao)
         if pronto is None:
             return False
-        analise, conta, instalacao, destino = pronto
+        analise, conta, destino = pronto
         if self._que_vale(analise, conta) is None:
             self.falhas_erosao[analise.id] = ErroExecucao("erro.cfd.sem_escoamento")
             self._atualizar_janela_cfd()
@@ -220,7 +226,7 @@ class ErosaoCFD:
         self.andamento_areia = None
         pedido = simular_areia.Pedido(conta, n, do_zero)
         self._comecar(Trabalho(AREIA, analise.id, nome, self.projeto, self.caminho, destino),
-                      lambda avisar, parar: simular_areia.erodir(pedido, instalacao, destino, avisar, parar))
+                      lambda avisar, parar: simular_areia.erodir(pedido, destino, avisar, parar))
         self._mostrar_selecao()
         return True
 
@@ -299,7 +305,7 @@ class ErosaoCFD:
     def _erosao_terminou(self, trabalho: Trabalho, fim: Erodida) -> None:
         g, analise = fim.gravada, self._analise_do_trabalho(trabalho)
         pico = g.numeros.pico
-        fecho = tx.chave(linhas_areia.CHAVES_FIM[g.fim], n=g.lancadas, quando=linhas_areia.quando(g), solver=g.solver)
+        fecho = tx.chave(linhas_areia.CHAVES_FIM[g.fim], n=g.lancadas, quando=linhas_areia.quando(g))
         nivel = INFO if g.fim == erosao_disco.ASSENTOU else AVISO
         texto = (tx.chave("ui.log.cfd.erodido_sem", nome=trabalho.nome, fim=fecho) if pico is None else
                  tx.chave("ui.log.cfd.erodido", nome=trabalho.nome, fim=fecho, pico=saidas.mm_por_ton(pico.e_lm),

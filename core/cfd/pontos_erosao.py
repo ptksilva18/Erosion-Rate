@@ -21,7 +21,6 @@ import numpy as np
 
 from core.cfd import disco_erosao
 from core.cfd.disco_erosao import Grade, NoDisco
-from core.cfd.erosao_impacto import Choques
 from core.cfd.impactos import Impactos
 from core.cfd.superficie import Superficie
 
@@ -66,21 +65,21 @@ def achar(superficie: Superficie, medida: NoDisco, separacao: float) -> list[int
     return achados[np.argsort(-e[achados], kind="stable")][:MAXIMO].tolist()
 
 
-def descrever(superficie: Superficie, medida: NoDisco, area: np.ndarray, raio: float, linha: int, i: Impactos, c: Choques, repetido: np.ndarray,
+def descrever(superficie: Superficie, medida: NoDisco, area: np.ndarray, raio: float, linha: int, i: Impactos, w: np.ndarray, repetido: np.ndarray,
               lancadas: int) -> PontoErosao:
-    """`area`: a do disco de cada linha de `medida`; `repetido`: os choques de partículas que já tinham batido no alvo."""
+    """`area`: a do disco de cada linha de `medida`; `w`: o que cada choque tirou (core/cfd/erosao_impacto.py); `repetido`: os choques de partículas que já tinham batido no alvo."""
     face = int(medida.faces[linha])
     centro = superficie.centros[face]
     no_disco = np.flatnonzero(np.linalg.norm(i.posicao - centro, axis=1) <= raio)
-    w = c.w[no_disco]
+    w = w[no_disco]
     total = float(w.sum())
     _quem, de_quem = np.unique(i.particula[no_disco], return_inverse=True)
     s, volta = superficie.lugares
     return PontoErosao(
         e_lm=float(medida.erosao[linha]), erro=disco_erosao.desvio(i.particula[no_disco], w, lancadas) / total, choques=len(no_disco),
         s=float(s[face]), volta=math.degrees(float(volta[face])), lugar=tuple(map(float, centro)), no_alvo=bool(superficie.no_alvo[face]),
-        na_perna_cega=bool(superficie.na_perna_cega[face]), angulo=math.degrees(float((c.angulo[no_disco] * w).sum() / total)),
-        velocidade=float((c.velocidade[no_disco] * w).sum() / total), primeiros=float(w[~repetido[no_disco]].sum() / total),
+        na_perna_cega=bool(superficie.na_perna_cega[face]), angulo=math.degrees(float((i.angulo[no_disco] * w).sum() / total)),
+        velocidade=float((i.velocidade[no_disco] * w).sum() / total), primeiros=float(w[~repetido[no_disco]].sum() / total),
         maior=float(np.bincount(de_quem, w).max() / total))
 
 

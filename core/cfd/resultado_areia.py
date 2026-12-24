@@ -1,16 +1,17 @@
 """O RESULTADO da areia: dos choques à erosão em toda a parede, os números que se guardam e o que eles não garantem.
 
-A MEDIDA não precisa do solver: com os choques guardados, outro material, outro agente ou outro disco dão outra erosão em segundos. Só o que
-muda os choques (o escoamento, a areia, as restituições) pede outra simulação; daí as duas impressões digitais, a dos choques
-(core/cfd/escrita_areia.py) e a da medida.
+A MEDIDA não lança areia: com os choques guardados, outro material, outro agente ou outro disco dão outra erosão em segundos. Só o que muda os
+choques (o escoamento, a areia, o ricochete) pede outros grãos; daí as duas impressões digitais, a dos choques (core/cfd/lancamento.py) e a
+da medida.
 
 OS AVISOS dizem o que a referência de cálculo manda conferir antes de se acreditar num mapa de erosão (C.6, C.8 e C.10):
   - partículas ainda dentro do domínio no fim da rodada: os choques que elas ainda dariam não estão na conta;
   - o pico que ainda não assentou (core/cfd/estudo_particulas.py);
-  - uma restituição fora do que a referência de cálculo recomenda (C.8);
-  - a areia que chega ao alvo pelo fundo do tubo: o ricochete da conta não a levanta, e a erosão sai menor que a real (core/cfd/areia_no_fundo.py);
-  - o pico feito em mais da metade por partículas que já tinham batido no alvo: ele depende das restituições, e raspar não é impacto (C.10). Ele
-    diz que a conta pode dar mais que um ensaio, e por isso não sai junto com o de cima;
+  - no modelo constante, uma restituição fora do que a referência de cálculo recomenda (C.8);
+  - a areia que chega ao alvo pelo fundo do tubo (core/cfd/areia_no_fundo.py): o que ela gasta depende de quanto o ricochete a levanta, e a que
+    escorrega sem bater não conta. Ele sai também quando não há pico nenhum: pode ser essa a causa;
+  - o pico feito em mais da metade por partículas que já tinham batido no alvo: ele depende do ricochete, e raspar não é impacto (C.10). O de cima
+    já diz isso, e os dois não saem juntos;
   - o pico fora da parede-alvo, onde a malha é grossa;
   - areia demais para o fluido: a conta não tem os choques entre os grãos, que baixam o pico (CARGA_MAXIMA);
   - o escoamento por baixo que não chegou ao fim.
@@ -27,14 +28,15 @@ from typing import Any
 
 import numpy as np
 
-from core.cfd import areia_no_fundo, disco_erosao, erosao_impacto, escrita_areia, estudo_particulas, pontos_erosao
+from core.cfd import areia_no_fundo, disco_erosao, erosao_impacto, estudo_particulas, lancamento, pontos_erosao
 from core.cfd.areia_no_fundo import NoFundo
 from core.cfd.caso_areia import E_NORMAL_REFERENCIA, E_PARALELA_REFERENCIA, CasoAreia
 from core.cfd.dicionario import ErroFormato
 from core.cfd.dominio import ResultadoCFD
 from core.cfd.estudo_particulas import Amostra
-from core.cfd.impactos import Impactos
+from core.cfd.impactos import Levados
 from core.cfd.pontos_erosao import PontoErosao, inteiro, numero
+from core.cfd.ricochete import CONSTANTE
 from core.cfd.superficie import Superficie
 from core.dnv import agentes, areia, executor
 from core.dnv.avisos import Aviso
@@ -88,22 +90,22 @@ def raio_do_disco(res: ResultadoCFD) -> float:
     return res.entradas.areia.disco_d * res.caso.d / 2.0
 
 
-def medir(res: ResultadoCFD, superficie: Superficie, area: np.ndarray, i: Impactos, lancadas: int, dentro: int
+def medir(res: ResultadoCFD, superficie: Superficie, area: np.ndarray, levados: Levados, lancadas: int, dentro: int
           ) -> tuple[NumerosDaErosao, MapaErosao]:
     """`area`: a de disco_erosao.areas para todas as faces, a mesma para qualquer rodada."""
-    raio, faces = raio_do_disco(res), np.arange(len(superficie))
-    c = erosao_impacto.calcular(i, superficie, erosao_impacto.resposta(res.caso), lancadas)
-    medida = disco_erosao.medir(superficie.centros, faces, area, raio, i.posicao, c.w)
+    raio, faces, i = raio_do_disco(res), np.arange(len(superficie)), levados.choques
+    w = erosao_impacto.calcular(i, erosao_impacto.resposta(res.caso), lancadas)
+    medida = disco_erosao.medir(superficie.centros, faces, area, raio, i.posicao, w)
     repetido = i.vezes_antes(superficie.no_alvo) > 0
-    pontos = tuple(pontos_erosao.descrever(superficie, medida, area, raio, linha, i, c, repetido, lancadas)
+    pontos = tuple(pontos_erosao.descrever(superficie, medida, area, raio, linha, i, w, repetido, lancadas)
                    for linha in pontos_erosao.achar(superficie, medida, pontos_erosao.SEPARACAO_D * res.caso.d))
     no_alvo = superficie.no_alvo
-    media = float(c.w[no_alvo[i.face]].sum() / superficie.areas[no_alvo].sum())
-    # até o alvo o tubo tem o diâmetro da entrada: uma redução só cabe no último nó de uma rota (core/geometria/rota.py)
-    fundo = areia_no_fundo.medir(superficie, escrita_areia.peso(res), res.dominio.s0_alvo, res.fluido.d, res.fluido.u, i, lancadas)
+    media = float(w[no_alvo[i.face]].sum() / superficie.areas[no_alvo].sum())
+    # até o alvo o tubo tem o diâmetro da entrada, e o fluido, a velocidade dali: uma redução só cabe no último nó de uma rota (core/geometria/rota.py)
+    fundo = areia_no_fundo.medir(res.malha, lancamento.peso(res), res.fluido.u, levados.chegadas, lancadas)
     numeros = NumerosDaErosao(lancadas, dentro, len(i), media, fundo, pontos,
-                              estudo_particulas.estudar(i, c, superficie, area, raio, lancadas))
-    return numeros, MapaErosao(medida.erosao, erosao_impacto.por_face(i, c, superficie), medida.choques)
+                              estudo_particulas.estudar(i, w, superficie, area, raio, lancadas))
+    return numeros, MapaErosao(medida.erosao, erosao_impacto.por_face(i, w, superficie), medida.choques)
 
 
 def de_dict(bruto: Any) -> NumerosDaErosao:
@@ -154,13 +156,14 @@ def avisos(n: NumerosDaErosao, a: CasoAreia, escoamento_inteiro: bool, areia_no_
         saida.append(Aviso("aviso.cfd.areia_dentro", {"n": n.dentro, "parte": 100.0 * n.dentro / n.lancadas}))
     if n.pico is not None and not estudo_particulas.assentou(n.estudo, a.erro_pct):
         saida.append(Aviso("aviso.cfd.areia_nao_assentou", {"erro": 100.0 * n.pico.erro, "maximo": a.erro_pct, "n": n.lancadas}))
-    if not E_NORMAL_REFERENCIA[0] <= a.e_normal <= E_NORMAL_REFERENCIA[1] or a.e_paralela != E_PARALELA_REFERENCIA:
+    if a.ricochete == CONSTANTE and not (E_NORMAL_REFERENCIA[0] <= a.e_normal <= E_NORMAL_REFERENCIA[1]
+                                         and a.e_paralela == E_PARALELA_REFERENCIA):
         saida.append(Aviso("aviso.cfd.restituicao", {"normal": a.e_normal, "paralela": a.e_paralela, "de": E_NORMAL_REFERENCIA[0],
                                                      "ate": E_NORMAL_REFERENCIA[1], "referencia": E_PARALELA_REFERENCIA}))
+    if n.fundo.parte > FUNDO_MAXIMO:
+        saida.append(Aviso("aviso.cfd.areia_no_fundo", {"parte": 100.0 * n.fundo.parte, "v": n.fundo.velocidade, "u": n.fundo.do_fluido}))
     if n.pico is not None:
-        if n.fundo.parte > FUNDO_MAXIMO:
-            saida.append(Aviso("aviso.cfd.areia_no_fundo", {"parte": 100.0 * n.fundo.parte, "v": n.fundo.velocidade, "u": n.fundo.do_fluido}))
-        elif n.pico.primeiros < PRIMEIROS_MINIMO:
+        if n.fundo.parte <= FUNDO_MAXIMO and n.pico.primeiros < PRIMEIROS_MINIMO:
             saida.append(Aviso("aviso.cfd.ricochetes", {"parte": 100.0 * (1.0 - n.pico.primeiros)}))
         if not n.pico.no_alvo:
             saida.append(Aviso("aviso.cfd.pico_fora", {"s": n.pico.s}))

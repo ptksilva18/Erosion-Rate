@@ -5,7 +5,7 @@ core/cfd/estudo_malha.py. Aqui eles se juntam, na ordem em que se leem: o que fa
 """
 from __future__ import annotations
 
-from core.cfd import escrita_areia, estudo_malha, resultado_areia
+from core.cfd import estudo_malha, lancamento, resultado_areia
 from core.cfd.caso_disco import CONVERGIU, EscoamentoGravado
 from core.cfd.dominio import ResultadoCFD
 from core.cfd.erosao_disco import ErosaoGravada
@@ -14,7 +14,7 @@ from core.dnv.avisos import Aviso
 
 def estudo_atual(res: ResultadoCFD, gravada: ErosaoGravada) -> bool:
     return gravada.estudo is not None and gravada.estudo.impressao == estudo_malha.impressao(
-        escrita_areia.impressao(res), resultado_areia.impressao(res), res.entradas)
+        lancamento.impressao(res), resultado_areia.impressao(res), res.entradas)
 
 
 def celula_do_grao(res: ResultadoCFD) -> float:

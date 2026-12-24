@@ -24,12 +24,19 @@ TEXTOS: dict[str, str] = {
                                     "error, one standard deviation, is below the limit, and half of the particles give the same peak as "
                                     "all of them.",
     "ui.cfd.areia.grupo.parede": "Rebound at the wall",
+    "ui.cfd.areia.ricochete": "Rebound model:",
+    "ui.cfd.areia.ricochete.constante": "Constant restitutions",
+    "ui.cfd.areia.ricochete.grant_tabakoff": "Measured, random (Grant and Tabakoff)",
+    "ui.cfd.areia.ricochete.forder": "Measured, not random (Forder)",
     "ui.cfd.areia.e_normal": "Restitution perpendicular to the wall:",
     "ui.cfd.areia.e_paralela": "Restitution along the wall:",
-    "ui.cfd.areia.nota_parede": "The fraction of the velocity the particle keeps when it rebounds. The initial values are the ones of the "
-                                "calculation reference. Where the sand rebounds a lot, as in a bend, the erosion depends strongly on "
-                                "them: use the measured values of your sand and wall pair, if you have them. Do not adjust them to make "
-                                "the calculation match an erosion test.",
+    "ui.cfd.areia.aspereza": "Wall roughness, deviation of its slope:",
+    "ui.cfd.areia.nota_parede": "The model gives the fraction of the velocity the particle keeps when it rebounds. The two measured ones come "
+                                "from tests with sand on metal and change with the impact angle; the first also draws each impact at random, "
+                                "as in the tests. The constant restitutions start with the values of the calculation reference. The "
+                                "roughness tilts the wall at random at each impact: 0 is a smooth wall, and 3.7° has been measured on "
+                                "unfinished steel. Where the sand rebounds a lot, the erosion depends strongly on all this. Do not adjust it "
+                                "to make the calculation match an erosion test.",
     "ui.cfd.areia.grupo.medida": "Erosion measure",
     "ui.cfd.areia.disco_d": "Diameter of the averaging disc:",
     "ui.cfd.areia.nota_medida": "The erosion at a point is the average over a disc around it, of at least 10 % of the pipe diameter. Over "
@@ -55,14 +62,14 @@ TEXTOS: dict[str, str] = {
     "ui.cfd.areia.calculando": "being computed now",
     "ui.cfd.areia.sem_conta": "Calculate the analysis to see where its erosion stands.",
     "ui.cfd.areia.sem_escoamento": "The erosion needs the flow of this analysis. Simulate it first, on the Simulate page.",
-    "ui.cfd.areia.de_outras": "computed on {quando} with other inputs or another flow ({solver}): compute it again to use the current ones",
+    "ui.cfd.areia.de_outras": "computed on {quando} with other inputs or another flow: compute it again to use the current ones",
     "ui.cfd.areia.outra_medida": "the impacts of {quando} still apply, but the material or the averaging disc changed: compute it again, "
                                  "it takes seconds",
-    "ui.cfd.areia.fim.assentou": "the peak settled with {n} particles, on {quando} ({solver})",
-    "ui.cfd.areia.fim.esgotou": "the peak did not settle: the rounds ended, with {n} particles, on {quando} ({solver}). Continue releases "
+    "ui.cfd.areia.fim.assentou": "the peak settled with {n} particles, on {quando}",
+    "ui.cfd.areia.fim.esgotou": "the peak did not settle: the rounds ended, with {n} particles, on {quando}. Continue releases "
                                 "more",
-    "ui.cfd.areia.fim.parou": "the peak did not settle: it was stopped with {n} particles, on {quando} ({solver}). Continue releases more",
-    "ui.cfd.areia.fim.interrompido": "interrupted in the middle of a calculation started on {quando} ({solver}), with {n} usable "
+    "ui.cfd.areia.fim.parou": "the peak did not settle: it was stopped with {n} particles, on {quando}. Continue releases more",
+    "ui.cfd.areia.fim.interrompido": "interrupted in the middle of a calculation started on {quando}, with {n} usable "
                                      "particles. Continue starts from them",
     "ui.cfd.areia.andamento": "round {rodada} of at most {ultima}: {lancadas} of {total} particles released, {fora} have left, {tempo}",
     "ui.cfd.areia.ate_agora": "with {n} particles, the peak is {pico} mm/ton, with an error of {erro} %",
@@ -118,7 +125,7 @@ TEXTOS: dict[str, str] = {
     "ui.cfd.areia.num.lancadas": "Particles released",
     "ui.cfd.areia.num.dentro": "Particles that did not leave",
     "ui.cfd.areia.num.impactos": "Impacts on the whole wall",
-    "ui.cfd.areia.num.no_fundo": "Particles in excess at the bottom of the pipe over the top, before the target [%]",
+    "ui.cfd.areia.num.no_fundo": "Particles in excess at the bottom of the pipe over the top, at the inlet of the target [%]",
     "ui.cfd.areia.num.disco": "Diameter of the averaging disc [mm]",
     "ui.cfd.areia.num.media": "Average loss on the target wall",
     "ui.cfd.areia.num.empirico": "Loss by the empirical model, at the target",
@@ -147,7 +154,6 @@ TEXTOS: dict[str, str] = {
     "ui.cfd.areia.num.dispersao": "Difference between the highest and the lowest peak [%]",
     # ---- the steps ----
     "ui.cfd.passo.semear": "prepare the sand",
-    "ui.cfd.passo.dividir_areia": "split the sand case among the processes",
     "ui.cfd.passo.lancar": "release the particles",
     "ui.cfd.passo.medir_erosao": "measure the erosion",
     "ui.cfd.passo.caminhos": "compute the trajectories",
@@ -204,13 +210,12 @@ TEXTOS: dict[str, str] = {
     "aviso.cfd.restituicao": "The restitutions are {normal} perpendicular to the wall and {paralela} along it. The calculation reference "
                              "recommends {de} to {ate} and {referencia}.",
     "aviso.cfd.areia_no_fundo": "{parte} % of the particles reach the target along the bottom of the pipe, at {v} m/s, with the fluid at "
-                                "{u} m/s. The rebound of the calculation, the same at every impact, does not lift them again, as the "
-                                "roughness of a real wall does: the erosion can come out several times lower than that of a test. "
-                                "Compare it with that of the empirical model.",
-    "aviso.cfd.ricochetes": "{parte} % of the erosion of the peak comes from particles that had already hit the target. There the "
-                            "restitutions weigh as much as the material, and the rebound of the calculation, the same at every impact, can "
-                            "gather the sand at one place and give several times what a test measures. Check how much the peak changes "
-                            "with them.",
+                                "{u} m/s. What they wear away there depends on how much the rebound lifts them from the wall, and sand that "
+                                "only scrapes does not count in the erosion: the calculation can give several times less than a test. "
+                                "Compare it with that of the empirical model and with another rebound model.",
+    "aviso.cfd.ricochetes": "{parte} % of the erosion of the peak comes from particles that had already hit the target. There the rebound "
+                            "weighs as much as the material: from one model to another the peak can change by a factor of two or more. "
+                            "Check how much it changes with another rebound model.",
     "aviso.cfd.pico_fora": "The point of highest erosion is off the target, {s} m from the inlet, where the mesh is coarser. Make an "
                            "analysis with the target at that place.",
     "aviso.cfd.areia_carga": "The sand weighs {parte} % of the fluid. With this load the grains also hit one another, and the calculation "
@@ -229,8 +234,8 @@ TEXTOS: dict[str, str] = {
                             "the mesh ({altura} µm). The particle calculation assumes a small grain.",
     "erro.cfd.sem_erosao": "This analysis has no erosion computed with the current inputs. Compute it first.",
     "erro.cfd.estudo_sem_erosao": "On one of the meshes of the study the particles removed no wall, and there is no peak to compare.",
-    "erro.cfd.particulas_perdidas": "The solver did not release {n} particle(s): their starting point fell outside the mesh. The "
-                                    "calculation is not valid.",
+    "erro.cfd.graos_nao_abre": "The particle calculation did not open: {motivo}",
+    "erro.cfd.graos": "The particle calculation stopped with code {codigo}. The whole text is in {log}, and it ends like this:\n{final}",
     # ---- the Messages panel ----
     "ui.log.cfd.erodindo": "Erosion of {nome}: started releasing {n} particles per round, up to {rodadas} round(s), in {processos} "
                            "process(es), in {pasta}.",
@@ -256,7 +261,7 @@ TEXTOS: dict[str, str] = {
     "ui.rel.analise": "Analysis",
     "ui.rel.data": "Report made on",
     "ui.rel.modelo": "Version of the calculation model",
-    "ui.rel.solver": "Solver of the flow and of the particles",
+    "ui.rel.solver": "Solver of the flow",
     "ui.rel.numeros": "Numbers",
     "ui.rel.casas": "with {n} decimal places; the program keeps the full value",
     "ui.rel.casas_todas": "with all the decimal places",
@@ -274,9 +279,11 @@ TEXTOS: dict[str, str] = {
     "ui.rel.limite.fluido": "The sand is dilute: it does not change the flow, and one grain does not hit another. The fluid is a single "
                             "one, the mixture of the base analysis, in a steady flow. With gas and liquid separated in the pipe, the sand "
                             "takes another path.",
-    "ui.rel.limite.rebote": "The rebound is the same at any angle and velocity, with the two restitutions of the inputs, without "
-                            "randomness. When the sand hits the wall many times before the point of highest erosion, this gathers it at one "
-                            "place, and the erosion can come out several times that of a test.",
+    "ui.rel.limite.rebote": "The rebound is that of the model in the inputs: the one measured with sand on a metal plate, or two "
+                            "restitutions that are the same at every impact. When the sand hits the wall many times before the point of "
+                            "highest erosion, the peak depends strongly on it. Sand that slides along the wall without hopping wears "
+                            "nothing away in this calculation. In a liquid, the film between the grain and the wall cushions the impact, "
+                            "and the calculation does not include it.",
     "ui.rel.limite.modelo": "The loss of each impact comes from the same formula and the same material as the base analysis, and has "
                             "their ranges.",
     "ui.rel.limite.incerteza": "The statistical error and the uncertainty of the mesh do not include the errors of the turbulence, "

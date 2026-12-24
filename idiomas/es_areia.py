@@ -24,12 +24,19 @@ TEXTOS: dict[str, str] = {
                                     "estadístico, una desviación típica, queda por debajo del límite, y la mitad de las partículas da el "
                                     "mismo pico que todas.",
     "ui.cfd.areia.grupo.parede": "Rebote en la pared",
+    "ui.cfd.areia.ricochete": "Modelo del rebote:",
+    "ui.cfd.areia.ricochete.constante": "Restituciones constantes",
+    "ui.cfd.areia.ricochete.grant_tabakoff": "Medido, con sorteo (Grant y Tabakoff)",
+    "ui.cfd.areia.ricochete.forder": "Medido, sin sorteo (Forder)",
     "ui.cfd.areia.e_normal": "Restitución perpendicular a la pared:",
     "ui.cfd.areia.e_paralela": "Restitución a lo largo de la pared:",
-    "ui.cfd.areia.nota_parede": "La parte de la velocidad con que la partícula vuelve. Los valores iniciales son los de la referencia de "
-                                "cálculo. Donde la arena rebota mucho, como en una curva, la erosión depende mucho de ellos: use los "
-                                "medidos de su par arena y pared, si los tiene. No los ajuste para que el cálculo dé el valor de un "
-                                "ensayo de erosión.",
+    "ui.cfd.areia.aspereza": "Rugosidad de la pared, desviación de su inclinación:",
+    "ui.cfd.areia.nota_parede": "El modelo dice con qué parte de la velocidad vuelve la partícula. Los dos medidos vienen de ensayos con arena "
+                                "en metal y cambian con el ángulo del choque; el primero además sortea cada choque, como en los ensayos. Las "
+                                "restituciones constantes empiezan con los valores de la referencia de cálculo. La rugosidad inclina la "
+                                "pared al azar en cada choque: 0 es una pared lisa, y en acero sin acabado ya se midieron 3.7°. Donde la "
+                                "arena rebota mucho, la erosión depende mucho de todo esto. No lo ajuste para que el cálculo dé el valor de "
+                                "un ensayo de erosión.",
     "ui.cfd.areia.grupo.medida": "Medida de la erosión",
     "ui.cfd.areia.disco_d": "Diámetro del disco de la media:",
     "ui.cfd.areia.nota_medida": "La erosión en un punto es la media en un disco a su alrededor, de al menos el 10 % del diámetro del "
@@ -55,15 +62,15 @@ TEXTOS: dict[str, str] = {
     "ui.cfd.areia.calculando": "calculándose ahora",
     "ui.cfd.areia.sem_conta": "Calcule el análisis para ver en qué punto está su erosión.",
     "ui.cfd.areia.sem_escoamento": "La erosión necesita el flujo de este análisis. Simúlelo antes, en la página Simular.",
-    "ui.cfd.areia.de_outras": "calculada el {quando} con otras entradas o con otro flujo ({solver}): calcúlela de nuevo para usar los de "
+    "ui.cfd.areia.de_outras": "calculada el {quando} con otras entradas o con otro flujo: calcúlela de nuevo para usar los de "
                               "ahora",
     "ui.cfd.areia.outra_medida": "los choques del {quando} sirven, pero el material o el disco de la media cambió: calcúlela de nuevo, "
                                  "que tarda segundos",
-    "ui.cfd.areia.fim.assentou": "el pico se asentó con {n} partículas, el {quando} ({solver})",
-    "ui.cfd.areia.fim.esgotou": "el pico no se asentó: se acabaron las rondas, con {n} partículas, el {quando} ({solver}). Continuar "
+    "ui.cfd.areia.fim.assentou": "el pico se asentó con {n} partículas, el {quando}",
+    "ui.cfd.areia.fim.esgotou": "el pico no se asentó: se acabaron las rondas, con {n} partículas, el {quando}. Continuar "
                                 "lanza más",
-    "ui.cfd.areia.fim.parou": "el pico no se asentó: se detuvo con {n} partículas, el {quando} ({solver}). Continuar lanza más",
-    "ui.cfd.areia.fim.interrompido": "interrumpida en medio de un cálculo empezado el {quando} ({solver}), con {n} partículas "
+    "ui.cfd.areia.fim.parou": "el pico no se asentó: se detuvo con {n} partículas, el {quando}. Continuar lanza más",
+    "ui.cfd.areia.fim.interrompido": "interrumpida en medio de un cálculo empezado el {quando}, con {n} partículas "
                                      "aprovechables. Continuar parte de ellas",
     "ui.cfd.areia.andamento": "ronda {rodada} de como máximo {ultima}: {lancadas} de {total} partículas lanzadas, {fora} ya salieron, "
                               "{tempo}",
@@ -120,7 +127,7 @@ TEXTOS: dict[str, str] = {
     "ui.cfd.areia.num.lancadas": "Partículas lanzadas",
     "ui.cfd.areia.num.dentro": "Partículas que no salieron",
     "ui.cfd.areia.num.impactos": "Choques en toda la pared",
-    "ui.cfd.areia.num.no_fundo": "Partículas de más en el fondo del tubo que en el techo, antes del objetivo [%]",
+    "ui.cfd.areia.num.no_fundo": "Partículas de más en el fondo del tubo que en el techo, a la entrada del objetivo [%]",
     "ui.cfd.areia.num.disco": "Diámetro del disco de la media [mm]",
     "ui.cfd.areia.num.media": "Pérdida media en la pared del objetivo",
     "ui.cfd.areia.num.empirico": "Pérdida por el modelo empírico, en el objetivo",
@@ -149,7 +156,6 @@ TEXTOS: dict[str, str] = {
     "ui.cfd.areia.num.dispersao": "Diferencia entre el mayor y el menor pico [%]",
     # ---- los pasos ----
     "ui.cfd.passo.semear": "preparar la arena",
-    "ui.cfd.passo.dividir_areia": "dividir el caso de la arena entre los procesos",
     "ui.cfd.passo.lancar": "lanzar las partículas",
     "ui.cfd.passo.medir_erosao": "medir la erosión",
     "ui.cfd.passo.caminhos": "calcular las trayectorias",
@@ -207,12 +213,12 @@ TEXTOS: dict[str, str] = {
     "aviso.cfd.restituicao": "Las restituciones son {normal} perpendicular a la pared y {paralela} a lo largo de ella. La referencia de "
                              "cálculo recomienda de {de} a {ate} y {referencia}.",
     "aviso.cfd.areia_no_fundo": "El {parte} % de las partículas llega al objetivo por el fondo del tubo, a {v} m/s, con el fluido a {u} "
-                                "m/s. El rebote del cálculo, igual en todos los choques, no las levanta de nuevo, como hace la rugosidad "
-                                "de una pared real: la erosión puede salir varias veces menor que la de un ensayo. Compárela con la del "
-                                "modelo empírico.",
-    "aviso.cfd.ricochetes": "El {parte} % de la erosión del pico viene de partículas que ya habían golpeado el objetivo. Ahí las "
-                            "restituciones pesan tanto como el material, y el rebote del cálculo, igual en todos los choques, puede juntar "
-                            "la arena en un lugar y dar varias veces lo que mide un ensayo. Compruebe cuánto cambia el pico con ellas.",
+                                "m/s. Lo que desgastan allí depende de cuánto las levanta de la pared el rebote, y la arena que solo raspa no "
+                                "cuenta en la erosión: el cálculo puede dar varias veces menos que un ensayo. Compárelo con el del modelo "
+                                "empírico y con otro modelo de rebote.",
+    "aviso.cfd.ricochetes": "El {parte} % de la erosión del pico viene de partículas que ya habían golpeado el objetivo. Ahí el rebote pesa "
+                            "tanto como el material: de un modelo a otro el pico puede cambiar dos veces o más. Compruebe cuánto cambia "
+                            "con otro modelo de rebote.",
     "aviso.cfd.pico_fora": "El punto de mayor erosión está fuera del objetivo, a {s} m de la entrada, donde la malla es más gruesa. Haga "
                            "un análisis con el objetivo en ese lugar.",
     "aviso.cfd.areia_carga": "La arena pesa el {parte} % del fluido. Con esa carga los granos también chocan unos con otros, y el cálculo no "
@@ -231,7 +237,8 @@ TEXTOS: dict[str, str] = {
                             "de la malla ({altura} µm). El cálculo de las partículas supone un grano pequeño.",
     "erro.cfd.sem_erosao": "Este análisis no tiene una erosión calculada con las entradas de ahora. Calcúlela antes.",
     "erro.cfd.estudo_sem_erosao": "En una de las mallas del estudio las partículas no quitaron pared, y no hay un pico que comparar.",
-    "erro.cfd.particulas_perdidas": "El solver no lanzó {n} partícula(s): su punto de partida cayó fuera de la malla. El cálculo no vale.",
+    "erro.cfd.graos_nao_abre": "El cálculo de las partículas no se abrió: {motivo}",
+    "erro.cfd.graos": "El cálculo de las partículas se paró con el código {codigo}. El texto entero está en {log}, y acaba así:\n{final}",
     # ---- el panel Mensajes ----
     "ui.log.cfd.erodindo": "Erosión de {nome}: empezó el lanzamiento de {n} partículas por ronda, hasta {rodadas} ronda(s), en "
                            "{processos} proceso(s), en {pasta}.",
@@ -257,7 +264,7 @@ TEXTOS: dict[str, str] = {
     "ui.rel.analise": "Análisis",
     "ui.rel.data": "Informe hecho el",
     "ui.rel.modelo": "Versión del modelo de cálculo",
-    "ui.rel.solver": "Solver del flujo y de las partículas",
+    "ui.rel.solver": "Solver del flujo",
     "ui.rel.numeros": "Números",
     "ui.rel.casas": "con {n} decimales; el programa guarda el valor entero",
     "ui.rel.casas_todas": "con todos los decimales",
@@ -274,9 +281,10 @@ TEXTOS: dict[str, str] = {
                                 "modelo de la erosión.",
     "ui.rel.limite.fluido": "La arena es poca: no cambia el flujo, y un grano no choca con otro. El fluido es uno solo, la mezcla del "
                             "análisis base, en un flujo permanente. Con gas y líquido separados en el tubo, la arena va por otro camino.",
-    "ui.rel.limite.rebote": "El rebote es el mismo a cualquier ángulo y velocidad, con las dos restituciones de las entradas, sin azar. "
-                            "Cuando la arena golpea la pared muchas veces antes del punto de mayor erosión, eso la junta en un lugar, y la "
-                            "erosión puede salir varias veces la de un ensayo.",
+    "ui.rel.limite.rebote": "El rebote es el del modelo de las entradas: el medido con arena en una chapa de metal, o dos restituciones "
+                            "iguales en todos los choques. Cuando la arena golpea la pared muchas veces antes del punto de mayor erosión, "
+                            "el pico depende mucho de él. La arena que se desliza por la pared sin saltar no desgasta nada en este cálculo. "
+                            "En un líquido, la película entre el grano y la pared amortigua el choque, y el cálculo no la incluye.",
     "ui.rel.limite.modelo": "La pérdida de cada choque viene de la misma fórmula y del mismo material del análisis base, y tiene sus "
                             "rangos.",
     "ui.rel.limite.incerteza": "El error estadístico y la incertidumbre de la malla no incluyen los errores de los modelos de la "

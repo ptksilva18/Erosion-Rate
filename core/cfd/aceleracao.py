@@ -1,6 +1,5 @@
 """A ACELERAÇÃO DO FLUIDO, Du/Dt = u·∇u, de que saem duas forças no grão: a do gradiente de pressão e a da massa virtual
-(core/cfd/escrita_areia.py). O solver das partículas a calcula sozinho, e numa parede lisa a conta dele serve. Numa QUINA da parede
-(core/cfd/quinas.py), não, e o programa lhe entrega esta.
+(core/cfd/trajetoria.py). A conta de sempre, por células, serve numa parede lisa. Numa QUINA da parede (core/cfd/quinas.py), não.
 
 O DEFEITO QUE ISTO TIRA. O fluido vira na quina, e a virada é uma aceleração. À altura η em cima da parede ela acontece numa distância da
 ordem de η, dos dois lados da quina. A conta por células a espalha pelo comprimento Δ delas, que é muito maior junto da parede: o grão que
@@ -25,7 +24,7 @@ O QUE NÃO É DA QUINA fica inteiro: a aceleração que vem da curvatura da pró
 por metro do lado dela; e a virada que passa de θ/2, a que a quina dá de cada lado. Num tê, θ vai do canto da boca, onde é o ângulo das duas
 paredes, a zero na dobra, e do lado oposto ao ramal não há quina nenhuma.
 
-η é a altura do CENTRO do grão (core/cfd/fluido_do_grao.py): na parede ela é o raio dele. A fórmula é a dos ângulos pequenos; numa quina de
+η é a altura do centro da célula; na parede, a do centro do grão que encosta nela, o raio dele. A fórmula é a dos ângulos pequenos; numa quina de
 90°, a da boca de um tê, fica a ordem de grandeza da distância em que o fluido vira. O desgaste junto da quina sai certo e espalhado pelo
 comprimento da célula, quando o de verdade fica a uns poucos raios do grão dela.
 
@@ -123,7 +122,7 @@ def peso_da_virada(altura: np.ndarray, espalhada: np.ndarray) -> np.ndarray:
 class Aceleracao:
     """[m/s²]"""
 
-    celulas: np.ndarray | list[np.ndarray]       # (células, 3) na ordem do solver, ou um arranjo (n, m, 3) por tubo
+    celulas: list[np.ndarray]                    # um arranjo (n, m, 3) por tubo
     parede: np.ndarray                           # (faces, 3), na ordem de core/cfd/superficie.py
 
 
@@ -230,7 +229,7 @@ def _tratar(malha: Malha, t: _Tubo, velocidade: np.ndarray, na_celula: np.ndarra
     da_parede = quais[quais < volta]
     planos = [t.planos[0][k + (lado.ponta if i == 0 else 1 - lado.ponta)][quais] for i, k in enumerate([camadas[0], *camadas])]
     comprimentos = np.stack([np.linalg.norm(b - a, axis=1) for a, b in zip(planos, planos[1:])])             # (camadas, células)
-    altura, perto = zip(*(_altura_do_grao(malha, t.centro[k], centros[k], normais[k], raio) for k in camadas))
+    altura, perto = zip(*(_mais_perto(t.centro[k], centros[k], normais[k]) for k in camadas))
     normal = np.stack([normais[k][j][quais] for k, j in zip(camadas, perto)])                                # (camadas, células, 3)
     u = velocidade[camadas][:, quais]
     na_quina = _so_da_quina(u, na_celula[camadas][:, quais], normal, t.centro[camadas][:, quais])
@@ -276,12 +275,3 @@ def _mais_perto(celulas: np.ndarray, faces: np.ndarray, normais: np.ndarray) -> 
     perto = np.argmin(altura, axis=1)
     return np.take_along_axis(altura, perto[:, None], axis=1)[:, 0], perto
 
-
-def _altura_do_grao(malha: Malha, celulas: np.ndarray, faces: np.ndarray, normais: np.ndarray, raio: float) -> tuple[np.ndarray, np.ndarray]:
-    """(a altura do centro do grão em cada célula de uma camada, a face mais perto dela): a da célula, mais o que core/cfd/fluido_do_grao.py soma
-    nos anéis."""
-    altura, perto = _mais_perto(celulas, faces, normais)
-    volta, nos_aneis = malha.secao.n_volta, malha.secao.n_volta * (malha.secao.n_aneis - 1)
-    dos_aneis = altura[:nos_aneis].reshape(-1, volta)
-    altura[:nos_aneis] = (dos_aneis + raio * (1.0 - dos_aneis / dos_aneis[-1])).ravel()
-    return altura, perto

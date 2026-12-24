@@ -402,17 +402,23 @@ execucao/simular.py: a malha de agora → preparar → dividir → partir → re
 - Os campos do disco voltam ao tubo, à estação e ao lugar na seção pela ordem em que o gerador numera as células, conferida contra
   o solver de verdade (`tests/unit/test_escoamento_de_verdade.py`).
 
-## A areia e a erosão do CFD (`core/cfd/`, `execucao/`) — a etapa F4 do plano (D-2026-12-23-2)
+## A areia e a erosão do CFD (`core/cfd/`, `execucao/`) — a etapa F4 do plano (D-2026-12-23-2) e o ricochete (D-2026-12-24-1)
 
 ```
 Escoamento gravado (o da F3) + CasoAreia (caso_areia.py: as entradas da areia, a leitura estrita)
   └─ injecao_areia.py (de onde cada partícula parte: Halton, a vazão de cada face da entrada, a normal dos diâmetros)
-       └─ escrita_areia.py ── gravidade.py (para onde é o chão) · dicionario.py (o formato de arquivo)
-            (a nuvem, as levas, o controle, a impressão digital dos choques)
-  fluido_do_grao.py (o escoamento que o centro do grão encontra junto da parede: o campo que o solver das partículas lê)
-    ├─ quinas.py (onde a parede tem uma quina viva: as bocas de um cone, os pés de um cordão, as esquadrias de um tê)
-    └─ aceleracao.py (a aceleração do fluido, u·∇u, com a virada da quina no lugar certo; só nas malhas que têm uma)
-  impactos.py (do registro do solver a cada choque na face certa da malha do programa; superficie.py: a parede em faces)
+       └─ lancamento.py ── gravidade.py (para onde é o chão)
+            (da análise à conta das trajetórias: a física, os grãos, a impressão digital dos choques)
+  tetraedros.py (cada célula cortada em doze: onde está o grão, por que face ele sai)
+    └─ meio_do_grao.py (o que ele encontra em cada ponto: a velocidade, a turbulência, a aceleração, a altura em cima da parede)
+         ├─ quinas.py (onde a parede tem uma quina viva: as bocas de um cone, os pés de um cordão, as esquadrias de um tê)
+         ├─ aceleracao.py (a aceleração do fluido, u·∇u, com a virada da quina no lugar certo)
+         └─ meio_disco.py (o meio em arquivos que todos os processos abrem)
+  trajetoria.py (o caminho de cada grão, da entrada até sair, com todos os choques)
+    ├─ ricochete.py (com que velocidade ele volta da parede: três modelos e a aspereza)
+    ├─ sorteio.py (o gerador de números sorteados, um contador por grão)
+    ├─ flutuacao.py (a parte sorteada da velocidade do fluido: a equação de Langevin normalizada, com o passo exato)
+    └─ impactos.py (os choques, cada um com a face da malha, e por onde cada grão entra no alvo; superficie.py: a parede em faces)
        → erosao_impacto.py (o que cada choque tira, com core/dnv/) → disco_erosao.py (a média no disco e o erro estatístico)
             → pontos_erosao.py (os pontos de maior erosão) · estudo_particulas.py (quando o pico assentou)
             · areia_no_fundo.py (quanto da areia chega ao alvo pelo fundo do tubo)
@@ -420,22 +426,27 @@ Escoamento gravado (o da F3) + CasoAreia (caso_areia.py: as entradas da areia, a
   estudo_malha.py (as malhas mais grossas, Roache) · conferencia_erosao.py (os avisos da erosão com o estudo)
   trajetorias.py (os caminhos) · cena_erosao.py (os desenhos em 3D)
 
-execucao/simular_areia.py: semear → dividir → lançar (olhando quantas saíram) → medir → outra rodada, ou os caminhos
+execucao/simular_areia.py: semear → lançar (olhando quantas saíram) → medir → outra rodada, ou os caminhos
+  └─ levar_graos.py (os grãos divididos por vários processos do Python, cada um com a conta de trajetoria.py)
 execucao/estudar_malha.py: em cada malha mais grossa, a cadeia inteira: gerar_malha → simular → simular_areia
 ```
 
 - As partículas de uma rodada são as seguintes da mesma sequência: juntar rodadas é ter lançado todas de uma vez, e a metade delas é o
   estudo do número de partículas.
 - Os choques ficam no disco; o que se mede deles, não os muda. Duas impressões digitais separam as duas coisas: a dos choques
-  (`escrita_areia.impressao`) e a da medida (`resultado_areia.impressao`: o material e o disco).
+  (`lancamento.impressao`) e a da medida (`resultado_areia.impressao`: o material e o disco).
 - O registro diz de que escoamento a erosão é. Um escoamento novo a apaga (`simular.py`); uma cópia que não bate não vale (`estado.py`).
-- O solver das partículas não lê os campos do escoamento: lê os de `fluido_do_grao.ver`. A velocidade na parede vai como o gradiente dela, porque
-  uma parede que traz a velocidade como valor ele trata como uma que anda (`escrita_areia.escrever_fluido`).
-- Numa malha com quina, as forças do gradiente de pressão e da massa virtual usam a aceleração de `aceleracao.py`: o solver a lê de um campo do
-  disco e a encontra com o nome que ele procura (`escrita_areia._aceleracao`). Sem quina, a conta é a dele.
+- O solver faz a malha e o escoamento, e não leva a areia: a conta das trajetórias é do programa, em numpy, sem compilar nada no computador de
+  quem usa. Ele serve de conferência dela (`tests/unit/test_areia_de_verdade.py`), com o ricochete constante, que ele também tem.
+- O caminho de um grão é o mesmo ao bit, sejam quantos forem os processos e os grãos que vão junto: cada sorteio sai do número do grão e do da vez
+  (`sorteio.py`), e não de uma fila. Rodar de novo dá o mesmo resultado.
+- Os processos leem o meio dos mesmos arquivos (`meio_disco.py`): a memória não cresce com o número deles. A pasta deles só existe enquanto os
+  grãos correm, e uma que ficou de uma corrida interrompida sai na seguinte (`pastas.apagar_conta_da_areia`).
+- Um grão que escorrega encostado na parede não bate: o contato depois de um salto mais baixo que o vão entre a parede lisa e a face plana da malha
+  não é um choque (`trajetoria.py`). Nenhum critério de tempo entra aí: o número de choques não depende do passo.
 - As malhas mais grossas do estudo ficam em pastas ao lado da do caso (`.mesh2`, `.mesh3`), e o que já acabou nelas aproveita-se.
-- A ordem do que o solver grava, o rebote, o paralelo e as trajetórias conferem-se contra ele de verdade
-  (`tests/unit/test_areia_de_verdade.py`); o resto, com o solver imitado (`tests/areia_imitada.py`).
+- As trajetórias conferem-se contra contas à mão (`tests/unit/test_cfd_trajetoria.py`, `test_cfd_meio_do_grao.py`) e contra o solver de verdade
+  (`tests/unit/test_areia_de_verdade.py`); a corrida, com um escoamento imitado (`tests/areia_imitada.py`).
 
 ## Os portões (o fluxo de uma mudança)
 

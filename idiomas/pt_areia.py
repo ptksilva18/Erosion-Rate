@@ -23,11 +23,18 @@ TEXTOS: dict[str, str] = {
                                     "O programa lança uma rodada de cada vez e para quando o pico assenta: o erro estatístico dele, um "
                                     "desvio padrão, fica abaixo do limite, e metade das partículas dá o mesmo pico que todas.",
     "ui.cfd.areia.grupo.parede": "Ricochete na parede",
+    "ui.cfd.areia.ricochete": "Modelo do ricochete:",
+    "ui.cfd.areia.ricochete.constante": "Restituições constantes",
+    "ui.cfd.areia.ricochete.grant_tabakoff": "Medido, com sorteio (Grant e Tabakoff)",
+    "ui.cfd.areia.ricochete.forder": "Medido, sem sorteio (Forder)",
     "ui.cfd.areia.e_normal": "Restituição perpendicular à parede:",
     "ui.cfd.areia.e_paralela": "Restituição ao longo da parede:",
-    "ui.cfd.areia.nota_parede": "A parte da velocidade com que a partícula volta. Os valores iniciais são os da referência de cálculo. "
-                                "Onde a areia ricocheteia muito, como numa curva, a erosão depende muito deles: use os medidos do seu par "
-                                "areia e parede, se os tiver. Não os ajuste para a conta dar o valor de um ensaio de erosão.",
+    "ui.cfd.areia.aspereza": "Aspereza da parede, desvio da inclinação dela:",
+    "ui.cfd.areia.nota_parede": "O modelo diz com que parte da velocidade a partícula volta. Os dois medidos vêm de ensaios com areia em metal e "
+                                "mudam com o ângulo do choque; o primeiro também sorteia cada choque, como nos ensaios. As restituições "
+                                "constantes começam com os valores da referência de cálculo. A aspereza inclina a parede ao acaso em cada "
+                                "choque: 0 é uma parede lisa, e em aço sem acabamento já se mediram 3.7°. Onde a areia ricocheteia muito, a "
+                                "erosão depende muito disto tudo. Não o ajuste para a conta dar o valor de um ensaio de erosão.",
     "ui.cfd.areia.grupo.medida": "Medida da erosão",
     "ui.cfd.areia.disco_d": "Diâmetro do disco da média:",
     "ui.cfd.areia.nota_medida": "A erosão num ponto é a média num disco em volta dele, com pelo menos 10 % do diâmetro do tubo. Num lugar "
@@ -52,15 +59,15 @@ TEXTOS: dict[str, str] = {
     "ui.cfd.areia.calculando": "sendo calculada agora",
     "ui.cfd.areia.sem_conta": "Calcule a análise para ver em que pé está a erosão dela.",
     "ui.cfd.areia.sem_escoamento": "A erosão precisa do escoamento desta análise. Simule-o antes, na página Simular.",
-    "ui.cfd.areia.de_outras": "calculada em {quando} com outras entradas ou com outro escoamento ({solver}): calcule de novo para usar os "
+    "ui.cfd.areia.de_outras": "calculada em {quando} com outras entradas ou com outro escoamento: calcule de novo para usar os "
                               "de agora",
     "ui.cfd.areia.outra_medida": "os choques de {quando} servem, mas o material ou o disco da média mudou: calcule de novo, que leva "
                                  "segundos",
-    "ui.cfd.areia.fim.assentou": "o pico assentou com {n} partículas, em {quando} ({solver})",
-    "ui.cfd.areia.fim.esgotou": "o pico não assentou: acabaram as rodadas, com {n} partículas, em {quando} ({solver}). Continuar lança "
+    "ui.cfd.areia.fim.assentou": "o pico assentou com {n} partículas, em {quando}",
+    "ui.cfd.areia.fim.esgotou": "o pico não assentou: acabaram as rodadas, com {n} partículas, em {quando}. Continuar lança "
                                 "mais",
-    "ui.cfd.areia.fim.parou": "o pico não assentou: foi parada com {n} partículas, em {quando} ({solver}). Continuar lança mais",
-    "ui.cfd.areia.fim.interrompido": "interrompida no meio de uma conta começada em {quando} ({solver}), com {n} partículas "
+    "ui.cfd.areia.fim.parou": "o pico não assentou: foi parada com {n} partículas, em {quando}. Continuar lança mais",
+    "ui.cfd.areia.fim.interrompido": "interrompida no meio de uma conta começada em {quando}, com {n} partículas "
                                      "aproveitáveis. Continuar parte delas",
     "ui.cfd.areia.andamento": "rodada {rodada} de no máximo {ultima}: {lancadas} de {total} partículas lançadas, {fora} já saíram, {tempo}",
     "ui.cfd.areia.ate_agora": "com {n} partículas, o pico é {pico} mm/ton, com erro de {erro} %",
@@ -116,7 +123,7 @@ TEXTOS: dict[str, str] = {
     "ui.cfd.areia.num.lancadas": "Partículas lançadas",
     "ui.cfd.areia.num.dentro": "Partículas que não saíram",
     "ui.cfd.areia.num.impactos": "Choques em toda a parede",
-    "ui.cfd.areia.num.no_fundo": "Partículas a mais no fundo do tubo que no teto, antes do alvo [%]",
+    "ui.cfd.areia.num.no_fundo": "Partículas a mais no fundo do tubo que no teto, à entrada do alvo [%]",
     "ui.cfd.areia.num.disco": "Diâmetro do disco da média [mm]",
     "ui.cfd.areia.num.media": "Perda média na parede do alvo",
     "ui.cfd.areia.num.empirico": "Perda pelo modelo empírico, no alvo",
@@ -145,7 +152,6 @@ TEXTOS: dict[str, str] = {
     "ui.cfd.areia.num.dispersao": "Diferença entre o maior e o menor pico [%]",
     # ---- os passos ----
     "ui.cfd.passo.semear": "preparar a areia",
-    "ui.cfd.passo.dividir_areia": "dividir o caso da areia entre os processos",
     "ui.cfd.passo.lancar": "lançar as partículas",
     "ui.cfd.passo.medir_erosao": "medir a erosão",
     "ui.cfd.passo.caminhos": "calcular as trajetórias",
@@ -201,12 +207,13 @@ TEXTOS: dict[str, str] = {
                                     "{maximo} %; ou metade das partículas ainda dá outro pico. Continue a conta.",
     "aviso.cfd.restituicao": "As restituições são {normal} perpendicular à parede e {paralela} ao longo dela. A referência de cálculo "
                              "recomenda de {de} a {ate} e {referencia}.",
-    "aviso.cfd.areia_no_fundo": "{parte} % das partículas chegam ao alvo pelo fundo do tubo, a {v} m/s, com o fluido a {u} m/s. O ricochete "
-                                "da conta, igual em todo choque, não as levanta de novo, como faz a aspereza de uma parede de verdade: a "
-                                "erosão pode sair várias vezes menor que a de um ensaio. Compare-a com a do modelo empírico.",
-    "aviso.cfd.ricochetes": "{parte} % da erosão do pico vêm de partículas que já tinham batido no alvo. As restituições pesam aí tanto "
-                            "quanto o material, e o ricochete da conta, igual em todo choque, pode juntar a areia num lugar e dar várias "
-                            "vezes o que um ensaio mede. Confira quanto o pico muda com elas.",
+    "aviso.cfd.areia_no_fundo": "{parte} % das partículas chegam ao alvo pelo fundo do tubo, a {v} m/s, com o fluido a {u} m/s. O que elas "
+                                "gastam ali depende de quanto o ricochete as levanta da parede, e a areia que só raspa não conta na erosão: a "
+                                "conta pode dar várias vezes menos que um ensaio. Compare-a com a do modelo empírico e com outro modelo de "
+                                "ricochete.",
+    "aviso.cfd.ricochetes": "{parte} % da erosão do pico vêm de partículas que já tinham batido no alvo. O ricochete pesa aí tanto quanto o "
+                            "material: de um modelo para outro o pico pode mudar duas vezes ou mais. Confira quanto ele muda com outro "
+                            "modelo de ricochete.",
     "aviso.cfd.pico_fora": "O ponto de maior erosão está fora do alvo, a {s} m da entrada, onde a malha é mais grossa. Faça uma análise "
                            "com o alvo nesse lugar.",
     "aviso.cfd.areia_carga": "A areia pesa {parte} % do fluido. Com essa carga os grãos também batem uns nos outros, e a conta não inclui "
@@ -225,8 +232,8 @@ TEXTOS: dict[str, str] = {
                             "malha ({altura} µm). A conta das partículas supõe um grão pequeno.",
     "erro.cfd.sem_erosao": "Esta análise não tem uma erosão calculada com as entradas de agora. Calcule-a antes.",
     "erro.cfd.estudo_sem_erosao": "Numa das malhas do estudo as partículas não tiraram parede, e não há um pico para comparar.",
-    "erro.cfd.particulas_perdidas": "O solver deixou de lançar {n} partícula(s): o ponto de partida delas caiu fora da malha. A conta não "
-                                    "vale.",
+    "erro.cfd.graos_nao_abre": "A conta das partículas não abriu: {motivo}",
+    "erro.cfd.graos": "A conta das partículas parou com o código {codigo}. O texto inteiro está em {log}, e acaba assim:\n{final}",
     # ---- o painel Mensagens ----
     "ui.log.cfd.erodindo": "Erosão de {nome}: começou o lançamento de {n} partículas por rodada, até {rodadas} rodada(s), em {processos} "
                            "processo(s), em {pasta}.",
@@ -252,7 +259,7 @@ TEXTOS: dict[str, str] = {
     "ui.rel.analise": "Análise",
     "ui.rel.data": "Relatório feito em",
     "ui.rel.modelo": "Versão do modelo de cálculo",
-    "ui.rel.solver": "Solver do escoamento e das partículas",
+    "ui.rel.solver": "Solver do escoamento",
     "ui.rel.numeros": "Números",
     "ui.rel.casas": "com {n} casas decimais; o programa guarda o valor inteiro",
     "ui.rel.casas_todas": "com todas as casas decimais",
@@ -270,9 +277,10 @@ TEXTOS: dict[str, str] = {
     "ui.rel.limite.fluido": "A areia é pouca: ela não muda o escoamento, e um grão não bate noutro. O fluido é um só, a mistura da "
                             "análise de base, num escoamento permanente. Com gás e líquido separados no tubo, a areia vai por outro "
                             "caminho.",
-    "ui.rel.limite.rebote": "O ricochete é o mesmo em qualquer ângulo e velocidade, com as duas restituições das entradas, sem acaso. "
-                            "Quando a areia bate muitas vezes antes do ponto de maior erosão, isso a junta num lugar, e a erosão pode "
-                            "sair várias vezes a de um ensaio.",
+    "ui.rel.limite.rebote": "O ricochete é o do modelo das entradas: o medido com areia numa chapa de metal, ou duas restituições iguais "
+                            "em todo choque. Quando a areia bate muitas vezes antes do ponto de maior erosão, o pico depende muito dele. A "
+                            "areia que escorrega pela parede sem saltar não gasta nada nesta conta. Num líquido, o filme entre o grão e a "
+                            "parede amortece o choque, e a conta não o inclui.",
     "ui.rel.limite.modelo": "A perda de cada choque vem da mesma fórmula e do mesmo material da análise de base, e tem as faixas dela.",
     "ui.rel.limite.incerteza": "O erro estatístico e a incerteza da malha não incluem os erros dos modelos da turbulência, do ricochete e "
                                "da erosão. Compare com um ensaio sempre que houver um parecido.",

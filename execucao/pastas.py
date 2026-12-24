@@ -40,7 +40,7 @@ DA_ITERACAO = rf"[0-9]+/({CAMPOS}|{CONTADOR}/.+)"
 DA_MALHA = r"constant/polyMesh/(points|faces|owner|neighbour|boundary|sets/\w+|\w+ProcAddressing)"
 DOS_PROCESSOS = rf"processors?[0-9]+(_[0-9]+-[0-9]+)?/({DA_ITERACAO}|{DA_MALHA})"
 DA_EROSAO = (rf"{erosao_disco.PASTA}/(erosao\.json(\.new)?|choques[0-9]+\.npz|{re.escape(erosao_disco.MAPA)}"
-             rf"|{re.escape(erosao_disco.TRAJETORIAS)}(\.new)?)|{erosao_disco.PASTA_SOLVER}/.+")      # a segunda pasta é só do solver, e sai no fim
+             rf"|{re.escape(erosao_disco.TRAJETORIAS)}(\.new)?)|{erosao_disco.PASTA_DA_CONTA}/.+")      # a segunda pasta sai no fim da conta
 DO_PROGRAMA = re.compile(
     rf"caso\.json(\.new)?|log\.[A-Za-z]+|system/(controlDict|fvSchemes|fvSolution|referenceBlocks|decomposeParDict)|{DA_MALHA}"
     r"|constant/(transportProperties|turbulenceProperties|decomposicao)|"
@@ -213,7 +213,7 @@ def apagar_escoamento(pasta: Path) -> None:
 
 
 def _da_erosao(pasta: Path) -> list[Path]:
-    return [pasta / erosao_disco.PASTA, pasta / erosao_disco.PASTA_SOLVER]
+    return [pasta / erosao_disco.PASTA, pasta / erosao_disco.PASTA_DA_CONTA]
 
 
 def apagar_erosao(pasta: Path) -> None:
@@ -221,37 +221,9 @@ def apagar_erosao(pasta: Path) -> None:
     _tirar(_da_erosao(pasta))
 
 
-# ---- a areia --------------------------------------------------------------------------------------------------------------------
-def abrir_solver_da_areia(caso: Path, iteracao: int) -> Path:
-    """A pasta em que as partículas correm, com a malha do caso e, no instante zero, os campos da iteração que o grão não muda; os outros são
-    os de core/cfd/fluido_do_grao.py. Os arquivos são os mesmos do caso, com outro nome (o solver só os lê); onde o disco não deixa, uma cópia."""
-    pasta = caso / erosao_disco.PASTA_SOLVER
-    _tirar([pasta])
-    for nome in ("system", "constant/polyMesh", "0"):
-        (pasta / nome).mkdir(parents=True)
-    for arquivo in caso_disco.ARQUIVOS_DA_MALHA:
-        _ligar(caso / arquivo, pasta / arquivo)
-    for nome in (contorno.NU_T, "phi"):
-        if (caso / str(iteracao) / nome).is_file():
-            _ligar(caso / str(iteracao) / nome, pasta / "0" / nome)
-    return pasta
-
-
-def _ligar(de: Path, para: Path) -> None:
-    try:
-        os.link(de, para)
-    except OSError:
-        shutil.copyfile(de, para)
-
-
-def fechar_solver_da_areia(caso: Path) -> None:
-    """Os logs do solver vão para junto dos outros do caso, e a pasta dele sai."""
-    pasta = caso / erosao_disco.PASTA_SOLVER
-    if pasta.is_dir():
-        for log in pasta.glob("log.*"):
-            with suppress(OSError):                             # um log aberto noutro programa não segura o resto
-                log.replace(caso / log.name)
-        _tirar([pasta])
+def apagar_conta_da_areia(pasta: Path) -> None:
+    """A pasta em que os grãos correm sai (execucao/levar_graos.py)."""
+    _tirar([pasta / erosao_disco.PASTA_DA_CONTA])
 
 
 def apagar_contador(pasta: Path, iteracao: int) -> None:

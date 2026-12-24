@@ -17,7 +17,6 @@ from typing import Any
 import numpy as np
 
 from core.cfd import disco_erosao, pontos_erosao
-from core.cfd.erosao_impacto import Choques
 from core.cfd.impactos import Impactos
 from core.cfd.superficie import Superficie
 
@@ -34,20 +33,21 @@ class Amostra:
         return asdict(self)
 
 
-def estudar(i: Impactos, c: Choques, superficie: Superficie, area: np.ndarray, raio: float, lancadas: int) -> tuple[Amostra, ...]:
-    """Da menor parte para o total; sem as partes em que nenhum choque tirou nada. `area`: a do disco de cada face da parede."""
+def estudar(i: Impactos, w: np.ndarray, superficie: Superficie, area: np.ndarray, raio: float, lancadas: int) -> tuple[Amostra, ...]:
+    """Da menor parte para o total; sem as partes em que nenhum choque tirou nada. `w`: o que cada choque tirou
+    (core/cfd/erosao_impacto.py); `area`: a do disco de cada face da parede."""
     saida = []
     todas = np.arange(len(superficie))
     for k in range(METADES, -1, -1):
         n = lancadas >> k
         quais = np.flatnonzero(i.particula <= n)
-        w = c.w[quais] * (lancadas / n) if n else c.w[quais]
-        medida = disco_erosao.medir(superficie.centros, todas, area, raio, i.posicao[quais], w)
+        tirado = w[quais] * (lancadas / n) if n else w[quais]
+        medida = disco_erosao.medir(superficie.centros, todas, area, raio, i.posicao[quais], tirado)
         pico = int(np.argmax(medida.erosao))
         if not medida.erosao[pico] > 0.0:
             continue
         perto = np.linalg.norm(i.posicao[quais] - superficie.centros[pico], axis=1) <= raio
-        erro = disco_erosao.desvio(i.particula[quais][perto], w[perto], n) / float(w[perto].sum())
+        erro = disco_erosao.desvio(i.particula[quais][perto], tirado[perto], n) / float(tirado[perto].sum())
         saida.append(Amostra(n, float(medida.erosao[pico]), erro))
     return tuple(saida)
 

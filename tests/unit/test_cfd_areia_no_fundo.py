@@ -1,84 +1,81 @@
-"""A AREIA QUE CORRE PELO FUNDO DO TUBO antes do alvo (core/cfd/areia_no_fundo.py): que faces são o fundo, contra o ângulo delas à mão, e a
-conta das partículas, com choques postos um a um."""
+"""A AREIA QUE CHEGA AO ALVO PELO FUNDO DO TUBO (core/cfd/areia_no_fundo.py): onde o alvo começa, que parte da seção é o fundo, a conta com grãos postos
+um a um, e o que a conta das trajetórias diz de quem chega, também de quem escorrega sem bater."""
 from __future__ import annotations
 
 import math
+from dataclasses import replace
 
 import numpy as np
 import pytest
 
-from core.cfd import areia_no_fundo, disco_erosao, gravidade, resultado_areia, superficie
+from core.cfd import areia_no_fundo, disco_erosao, gravidade, lancamento, resultado_areia, superficie, tetraedros
 from core.cfd.areia_no_fundo import NoFundo
 from core.cfd.caso_areia import CasoAreia
-from core.cfd.impactos import Impactos
+from core.cfd.impactos import Chegadas, Impactos, Levados
+from core.cfd.trajetoria import Caminhada
+from tests.graos_util import FISICA, Escoamento, graos
 from tests.malha_casos import D, GAS, caso, isolado
 
 G = gravidade.G_NORMAL
 DEITADO = gravidade.vetor(gravidade.DEITADO, True)
 U = 29.3
+SEM_CHOQUES = Impactos(np.empty(0, dtype=np.int64), np.empty(0, dtype=np.int64), np.empty((0, 3)), np.empty(0), np.empty(0))
 
 
-def _curva():
-    """A curva, que começa na origem com o tubo em x, e as faces do tubo reto antes dela."""
-    res = caso("curva")
-    s = superficie.da_malha(res.malha)
-    return res, s, s.lugares[0] < res.dominio.s0_alvo - 0.2 * D
+def _na_curva(graus: list[float], raios: float | list[float] = 0.3, v: list[float] | None = None, x: float = 0.0) -> Chegadas:
+    """Grãos que entram na curva, que começa na origem com o tubo em x: a tantos graus de −z para +y, a tantos diâmetros do eixo."""
+    a, r = np.radians(graus), np.broadcast_to(raios, len(graus)) * D
+    lugar = np.stack([np.full(len(a), x), r * np.sin(a), -r * np.cos(a)], axis=1)
+    return Chegadas(np.arange(1, len(a) + 1), lugar, np.array([10.0] * len(a) if v is None else v))
+
+
+@pytest.mark.parametrize("nome", ["curva", "te", "curva_te", "reducao", "tubo_reto"])
+def test_a_camada_de_chegada_e_a_primeira_do_alvo(nome):
+    """As células dela são uma camada só da seção, encostam na parede-alvo, e nenhuma antes delas na linha encosta. A parede-alvo de um tê começa um
+    diâmetro antes do nó dele."""
+    malha = caso(nome).malha
+    primeira, depois = areia_no_fundo.camada_de_chegada(malha)
+    assert depois - primeira == malha.secao.n_celulas
+    s, t = superficie.da_malha(malha), tetraedros.da_malha(malha)
+    celula, lado = np.nonzero(t.vizinhas <= tetraedros.PAREDE)
+    no_alvo = s.no_alvo[tetraedros.PAREDE - t.vizinhas[celula, lado]]
+    assert celula[no_alvo].min() == primeira and (celula[no_alvo] < depois).sum() == malha.secao.n_volta
+    onde = np.linalg.norm(t.centros[primeira:depois].mean(axis=0) - np.array(malha.dominio.linha.ponto(malha.dominio.s0_alvo))) / D
+    assert onde == pytest.approx(0.95 if nome == "te" else 0.05, abs=0.05)
 
 
 @pytest.mark.parametrize("graus", [0.0, 30.0, 60.0, 85.0])
 def test_o_fundo_e_o_quarto_para_onde_o_peso_puxa(graus):
-    """Num tubo em x, a inclinação só tira do peso a parte que vai ao longo dele: o fundo é sempre o quarto de −z."""
-    _res, s, reto = _curva()
+    """Num tubo em x, a inclinação só tira do peso a parte que vai ao longo dele: o fundo é sempre o quarto de −z, a qualquer distância do eixo."""
     a = math.radians(graus)
-    fundo, teto = areia_no_fundo.fundo_e_teto(s, (-G * math.sin(a), 0.0, -G * math.cos(a)))
-    volta = np.degrees(np.arctan2(s.centros[:, 1], -s.centros[:, 2]))[reto]            # o ângulo a partir de −z
-    assert np.array_equal(fundo[reto], np.abs(volta) < 45.0) and np.array_equal(teto[reto], np.abs(volta) > 135.0)
-    assert fundo[reto].mean() == teto[reto].mean() == 0.25
+    peso, malha = (-G * math.sin(a), 0.0, -G * math.cos(a)), caso("curva").malha
+    for angulo, parte in ((0.0, 1.0), (44.9, 1.0), (-44.9, 1.0), (45.1, 0.0), (-45.1, 0.0), (90.0, 0.0), (134.9, 0.0), (135.1, 0.0), (180.0, 0.0)):
+        for raio in (0.001, 0.49):
+            assert areia_no_fundo.medir(malha, peso, U, _na_curva([angulo], raio), 1).parte == parte
+        # um do outro lado do eixo desconta: o teto é o quarto oposto
+        assert areia_no_fundo.medir(malha, peso, U, _na_curva([0.0, 0.0, 0.0, angulo + 180.0]), 1).parte == 3.0 - parte + (abs(angulo) > 135.0)
 
 
 @pytest.mark.parametrize("sentido", [1.0, -1.0])
 def test_um_tubo_em_pe_nao_tem_fundo(sentido):
-    _res, s, reto = _curva()
-    fundo, teto = areia_no_fundo.fundo_e_teto(s, (sentido * G, 0.0, 0.0))
-    assert not fundo[reto].any() and not teto[reto].any()
-    # depois da curva de 90° o mesmo tubo está deitado, e o fundo dele é o lado para onde o peso puxa
-    depois = s.lugares[0] > s.lugares[0].max() - D
-    assert fundo[depois].mean() == teto[depois].mean() == 0.25
-    assert (np.sign(s.normais[fundo & depois][:, 0]) == sentido).all()
+    malha, chegam = caso("curva").malha, _na_curva([0.0, 10.0, 90.0])
+    assert areia_no_fundo.medir(malha, (sentido * G, 0.0, 0.0), U, chegam, 3) == NoFundo(0.0, 0.0, U)
+    # quase em pé: um centésimo do peso contra a parede ainda não faz um fundo, e dois fazem
+    for parte, certo in ((0.009, 0.0), (0.02, 2.0 / 3.0)):
+        peso = (sentido * G * math.sqrt(1.0 - parte ** 2), 0.0, -G * parte)
+        assert areia_no_fundo.medir(malha, peso, U, chegam, 3).parte == pytest.approx(certo, rel=1.0e-12)
 
 
-def test_o_fundo_de_uma_perna_cega_nao_e_um_lado():
-    res = caso("te")
-    s = superficie.da_malha(res.malha)
-    fundo, teto = areia_no_fundo.fundo_e_teto(s, DEITADO)
-    lados = sum(t.n_ao_longo for t in res.malha.tubos) * res.malha.secao.n_volta
-    assert len(s) > lados and not fundo[lados:].any() and not teto[lados:].any() and fundo[:lados].mean() == pytest.approx(0.25, abs=0.02)
-
-
-def _choques(s, reto, linhas: list[tuple[int, str, float, float]]) -> Impactos:
-    """Cada linha: a partícula, o lado («z−», «z+» ou «y+»), a que distância da entrada [m] e a velocidade [m/s]."""
-    para = {"z-": (0.0, 0.0, -1.0), "z+": (0.0, 0.0, 1.0), "y+": (0.0, 1.0, 0.0)}
-    faces = [int(np.flatnonzero(reto)[np.argmin(np.linalg.norm(
-        np.column_stack((s.lugares[0], s.normais @ para[lado]))[reto] - (onde, 1.0), axis=1))]) for _k, lado, onde, _v in linhas]
-    v = np.array([(0.6 * v, 0.0, -0.8 * v) for *_resto, v in linhas])
-    return Impactos(np.array([k for k, *_resto in linhas]), np.array(faces), s.centros[faces], v)
-
-
-def test_a_medida_conta_particulas_e_tira_as_do_teto():
-    """Das 10 lançadas: a 1, a 2, a 3 e a 4 batem no fundo nos 5 D antes do alvo (a 1 três vezes); a 5 e a 4, no teto; a 6, no lado; a 7, no fundo a
-    mais de 5 D; a 8, no fundo dentro do alvo. Ficam 4 − 2 em 10, e a velocidade é a dos seis choques de baixo."""
-    res, s, reto = _curva()
-    s0, tudo = res.dominio.s0_alvo, s.lugares[0] < res.dominio.s0_alvo + 0.2 * D
-    i = _choques(s, tudo, [(1, "z-", s0 - 4.5 * D, 4.0), (1, "z-", s0 - 3.0 * D, 8.0), (1, "z-", s0 - 1.0 * D, 6.0), (2, "z-", s0 - 2.0 * D, 10.0),
-                           (3, "z-", s0 - 0.5 * D, 12.0), (4, "z-", s0 - 2.5 * D, 14.0), (4, "z+", s0 - 2.0 * D, 50.0), (5, "z+", s0 - 1.0 * D, 50.0),
-                           (6, "y+", s0 - 1.0 * D, 50.0), (7, "z-", s0 - 6.0 * D, 50.0), (8, "z-", s0 + 0.15 * D, 50.0)])
-    assert s.no_alvo[i.face].tolist() == [False] * 10 + [True]
-    m = areia_no_fundo.medir(s, DEITADO, s0, D, U, i, 10)
-    assert m == NoFundo(pytest.approx(0.2, rel=1.0e-12), pytest.approx(9.0, rel=1.0e-12), U)
-    # com o tubo em pé, os mesmos choques não têm fundo
-    assert areia_no_fundo.medir(s, (-G, 0.0, 0.0), s0, D, U, i, 10) == NoFundo(0.0, 0.0, U)
+def test_a_medida_conta_os_graos_e_tira_os_do_teto():
+    """Dos 10 lançados chegam 8: quatro pelo fundo, dois pelo teto e dois pelos lados. A velocidade é a dos quatro de baixo, e o quanto o grão já entrou
+    na camada não conta."""
+    chegam = _na_curva([0.0, 20.0, -40.0, 5.0, 180.0, 150.0, 90.0, -90.0], [0.49, 0.1, 0.3, 0.2, 0.4, 0.4, 0.4, 0.4],
+                       [4.0, 8.0, 10.0, 14.0, 50.0, 50.0, 50.0, 50.0], 0.01 * D)
+    malha = caso("curva").malha
+    assert areia_no_fundo.medir(malha, DEITADO, U, chegam, 10) == NoFundo(pytest.approx(0.2, rel=1.0e-12), pytest.approx(9.0, rel=1.0e-12), U)
     # de cabeça para baixo, o fundo é o de cima: 2 − 4 não é uma parte, e fica zero
-    assert areia_no_fundo.medir(s, (0.0, 0.0, G), s0, D, U, i, 10) == NoFundo(0.0, pytest.approx(50.0), U)
+    assert areia_no_fundo.medir(malha, (0.0, 0.0, G), U, chegam, 10) == NoFundo(0.0, pytest.approx(50.0), U)
+    assert areia_no_fundo.medir(malha, DEITADO, U, _na_curva([]), 10) == NoFundo(0.0, 0.0, U)
 
 
 @pytest.mark.parametrize("posicao, parte", [(gravidade.DEITADO, 0.2), (gravidade.ENTRA_SUBINDO, 0.0), (gravidade.VIRA_PARA_CIMA, 0.0)])
@@ -86,24 +83,40 @@ def test_a_medida_da_analise_usa_a_posicao_dela(posicao, parte):
     """Dois grãos em dez no fundo de um tubo deitado (−z). Entrando para cima não há fundo; com a curva virando para cima, ele é −y."""
     res = isolado("curva", areia=CasoAreia(posicao=posicao))
     s = superficie.da_malha(res.malha)
-    s0 = res.dominio.s0_alvo
-    i = _choques(s, s.lugares[0] < s0 - 0.2 * D, [(1, "z-", s0 - 3.0 * D, 8.0), (2, "z-", s0 - 1.0 * D, 6.0)])
-    n, _mapa = resultado_areia.medir(res, s, disco_erosao.areas(s, s.centros, resultado_areia.raio_do_disco(res)), i, 10, 0)
+    area = disco_erosao.areas(s, s.centros, resultado_areia.raio_do_disco(res))
+    n, _mapa = resultado_areia.medir(res, s, area, Levados(SEM_CHOQUES, _na_curva([0.0, 0.0], v=[8.0, 6.0])), 10, 0)
     assert n.fundo == NoFundo(parte, pytest.approx(7.0 if parte else 0.0), pytest.approx(GAS.v_gs, rel=1.0e-12))
+    # a camada que a conta das trajetórias vigia é a da malha da análise
+    assert lancamento.fisica(res).chegada == areia_no_fundo.camada_de_chegada(res.malha)
 
 
-def test_a_perna_cega_de_um_te_antes_do_alvo_nao_conta():
-    """Um tê 2.5 D antes da curva: o fundo da perna cega dele está à mesma distância da entrada que o tubo que segue, e a areia que fica presa nela não é
-    a que chega ao alvo."""
-    res = caso("curva_te")
-    s = superficie.da_malha(res.malha)
-    s0, (onde, _volta) = res.dominio.s0_alvo, s.lugares
-    fundo, _teto = areia_no_fundo.fundo_e_teto(s, DEITADO)
-    antes = fundo & (onde < s0) & (onde > s0 - 5.0 * D)
-    for na_cega, parte in ((True, 0.0), (False, 0.1)):
-        face = np.flatnonzero(antes & (s.na_perna_cega == na_cega))[:1]
-        i = Impactos(np.array([1]), face, s.centros[face], np.array([[3.0, 0.0, -4.0]]))
-        assert areia_no_fundo.medir(s, DEITADO, s0, D, U, i, 10) == NoFundo(parte, pytest.approx(50.0 * parte), U)
+def test_quem_escorrega_pelo_fundo_tambem_chega():
+    """Com a restituição zero um grão pesado bate uma vez no fundo e escorrega até sair: nenhum choque perto do alvo, e todos entram nele pelo fundo. Cada
+    um conta uma vez só. Os grãos são menores que o vão entre a face plana da malha e a parede, e escorregam de lado, de um lado para o outro do fundo:
+    cada face os joga para cima, e isso também não é um choque."""
+    malha = isolado("curva", l_montante_d=4.0).malha
+    u, r, n = 20.0, 1.0e-4, 12
+    e = Escoamento(malha, lambda y: 0.0 * y + u, no_eixo=u, k=None)
+    tubo, camada = malha.tubos[0], 2
+    centro, t, _e1, _e2 = tubo.varredura.triedros(tubo.estacoes[camada:camada + 1])[0]
+    lugar = centro + (tubo.raios[0] - 2.0 * r) * np.stack([0.0 * (a := np.linspace(-0.6, 0.6, n)), np.sin(a), -np.cos(a)], axis=1)
+    partem = graos(np.full(n, camada * malha.secao.n_celulas), lugar, 5.0 * t, 2.0 * r)
+    f = replace(FISICA, rho=1.2, mu=1.8e-5, peso=(0.0, 0.0, -300.0), constantes=(0.0, 1.0), chegada=areia_no_fundo.camada_de_chegada(malha))
+    conta = Caminhada(e.meio(r), f)
+    conta.andar(partem, lambda _p, _a: None)
+    chegam, i = conta.chegadas(), conta.resultado()
+    assert chegam.particula.tolist() == list(range(1, n + 1))
+    antes = i.posicao[:, 0] < 0.0
+    assert np.bincount(i.particula[antes], minlength=n + 1)[1:].tolist() == [1] * n and i.posicao[antes, 0].max() < -2.0 * D
+    comeco = np.array(malha.dominio.linha.ponto(malha.dominio.s0_alvo))
+    assert np.abs((chegam.posicao - comeco) @ t).max() < 1.0e-3 * D
+    assert np.allclose(np.linalg.norm((chegam.posicao - comeco)[:, 1:], axis=1), tubo.raios[0] - r, rtol=5.0e-3)
+    medida = areia_no_fundo.medir(malha, f.peso, u, chegam, n)
+    assert medida.parte == 1.0 and 5.0 < medida.velocidade < u
+    # cada um leva a velocidade com que entrou: a conta de um só é a dele
+    um = Caminhada(e.meio(r), f)
+    um.andar(partem.parte(slice(3, 4)), lambda _p, _a: None)
+    assert um.chegadas().velocidade[0] == chegam.velocidade[3] and np.array_equal(um.chegadas().posicao[0], chegam.posicao[3])
 
 
 def test_o_registro_vai_e_volta():

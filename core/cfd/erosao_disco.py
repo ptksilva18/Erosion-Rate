@@ -4,7 +4,7 @@
     erosao/choques<k>.npz      os choques da rodada k (core/cfd/impactos.py)
     erosao/mapa.npz            a erosão de cada face da parede (core/cfd/resultado_areia.py)
     erosao/trajetorias.npz     os caminhos de algumas partículas (core/cfd/trajetorias.py)
-    areia/                     o caso do solver (core/cfd/escrita_areia.py): só enquanto as partículas correm
+    areia/                     o que os processos da conta leem e escrevem (execucao/levar_graos.py): só enquanto os grãos correm
 
 DE QUEM É. A impressão digital dos choques diz as entradas; a data e a iteração do escoamento gravado dizem que são os campos que estão no
 disco: um escoamento que andou mais umas iterações é outro, mesmo com as mesmas entradas. A impressão da medida diz o material e o disco.
@@ -26,7 +26,7 @@ from core.cfd.estudo_malha import EstudoMalha
 from core.cfd.pontos_erosao import inteiro, numero
 from core.cfd.resultado_areia import NumerosDaErosao
 
-PASTA, PASTA_SOLVER = "erosao", "areia"
+PASTA, PASTA_DA_CONTA = "erosao", "areia"
 REGISTRO = "erosao.json"
 MAPA, TRAJETORIAS = "mapa.npz", "trajetorias.npz"
 FORMATO = 1
@@ -39,9 +39,9 @@ FINS = (ASSENTOU, ESGOTOU, PAROU, INTERROMPIDO)
 @dataclass(frozen=True)
 class ErosaoGravada:
     escoamento: tuple[str, int]      # (a data, a iteração) do escoamento gravado em que as partículas andaram
-    impressao: str                   # a dos choques (core/cfd/escrita_areia.impressao)
+    impressao: str                   # a dos choques (core/cfd/lancamento.impressao)
     medida: str                      # a da medida (core/cfd/resultado_areia.impressao)
-    solver: str
+    solver: str                      # o que calculou o escoamento
     criada: str
     fim: str                         # um de FINS
     rodadas: int                     # as que estão no disco
