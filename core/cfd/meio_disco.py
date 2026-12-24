@@ -15,7 +15,7 @@ from core.cfd.malha_bloco import PAREDE, PAREDE_ALVO, Malha
 from core.cfd.meio_do_grao import Junto, Meio
 from core.cfd.tetraedros import Tetraedros
 
-CAMPOS = ("velocidade", "aceleracao", "turbulencia")
+CAMPOS = ("velocidade", "aceleracao", "turbulencia", "densidade")
 LUGARES = ("pontos", "centros")
 DO_ESCOAMENTO = ("velocidade", "excesso", "lam")              # as colunas de Junto que mudam com ele; as outras são da malha
 
@@ -40,9 +40,9 @@ def gravar(pasta: Path, meio: Meio, quadro: int = 0) -> None:
                 np.save(dele / f"{campo}_{lugar}.npy", valores)
 
 
-def espaco(malha: Malha, turbulento: bool, quadros: int) -> float:
+def espaco(malha: Malha, turbulento: bool, quadros: int, comprime: bool = False) -> float:
     """Quantos bytes tem o que é do escoamento em `quadros` instantes. O que é da malha grava-se uma vez só, e fica de fora."""
-    nos_lugares = 3 + 3 + (2 if turbulento else 0)                # a velocidade, a aceleração, k e k/ε
+    nos_lugares = 3 + 3 + (2 if turbulento else 0) + (1 if comprime else 0)          # a velocidade, a aceleração, k e k/ε, a densidade
     nas_faces = 9 * 3 + 1 + 1                                     # as colunas de DO_ESCOAMENTO
     faces = malha.n_faces_parede[PAREDE] + malha.n_faces_parede[PAREDE_ALVO]
     return 8.0 * quadros * (nos_lugares * (malha.n_pontos + malha.n_celulas) + nas_faces * faces)

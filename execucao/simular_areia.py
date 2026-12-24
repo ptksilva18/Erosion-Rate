@@ -246,7 +246,8 @@ def _meio(c: _Corrida) -> _MeioPronto:
             velocidade = campos.velocidade
         else:
             quadros, soma = _quadros(c), np.zeros((c.res.malha.n_celulas, 3))
-            pastas.exigir_espaco(c.caso, meio_disco.espaco(c.res.malha, c.res.fluido.modelo != LAMINAR, len(quadros)))
+            pastas.exigir_espaco(c.caso, meio_disco.espaco(c.res.malha, c.res.fluido.modelo != LAMINAR, len(quadros),
+                                                              c.res.fluido.mistura is not None))
 
             def somando() -> Iterator[Meio]:
                 for k, (meio, velocidade) in enumerate(leitor.meios(quadros, c.no_tempo.quadro, c.pedido.processos), start=1):

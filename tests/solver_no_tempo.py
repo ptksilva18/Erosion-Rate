@@ -11,8 +11,8 @@ from pathlib import Path
 
 import numpy as np
 
-from core.cfd import dicionario, numerica_no_tempo
-from core.cfd.monitores import CONVERGIU, FAIXA, P_ENTRADA, PARAR, PASTA, RESIDUOS, TENSAO, VAZAO, VAZAO_ABS, VAZAO_ENTRADA, instante
+from core.cfd import dicionario
+from core.cfd.monitores import CONVERGIU, FAIXA, P_ENTRADA, P_SAIDA, PARAR, PASTA, RESIDUOS, TENSAO, VAZAO, VAZAO_ABS, VAZAO_ENTRADA, instante
 
 QUEDA = "#1  Foam::sigFpe::sigHandler(int)\n"
 _ACASO = np.random.default_rng(11).standard_normal((2, 100_000))
@@ -31,6 +31,7 @@ class AndarNoTempo:
     por_olhada: int = 40                       # os passos entre duas olhadas do programa
     p_entrada: Callable[[float], float] = oscila(100.0, 0)
     tensao: Callable[[float], float] = oscila(2.0, 1)
+    na_entrada: Callable[[float], float] = lambda _q: 50.0e5     # a pressão absoluta num fluido que se comprime
     refluxo: Callable[[float], float] = lambda _q: 0.0
     velocidade_maxima: Callable[[float], float] = lambda _q: 25.0
     surdo: bool = False
@@ -45,7 +46,7 @@ def nome_do_instante(t: float) -> str:
 class SolverNoTempo:
     """O que `aberto` devolve quando o utilitário é o do tempo."""
 
-    def __init__(self, solver, caso: Path, n: int) -> None:
+    def __init__(self, solver, caso: Path, n: int, nome: str) -> None:
         self.solver, self.caso, self.n, self.andar = solver, caso, n, solver.no_tempo
         self.controle = dicionario.ler(caso / "system/controlDict")
         self.onde = caso if n == 1 else caso / f"processors{n}"
@@ -54,7 +55,7 @@ class SolverNoTempo:
         self.comeco = round(float(self.desde) / self.quadro)
         self.k = 0                                                              # os passos desta corrida
         self.gravados: list[Path] = []
-        self.log = caso / f"log.{numerica_no_tempo.RESOLVE}"
+        self.log = caso / f"log.{nome}"
         self.log.write_text("", "utf-8")
         self.codigo: int | None = None
 
@@ -94,13 +95,15 @@ class SolverNoTempo:
 
     def _monitores(self, q: float) -> None:
         a, vazao, maior = self.andar, 0.25, self.andar.velocidade_maxima(q)
-        equacoes = ["Ux", "Uy", "Uz", "p"] + (["k", "omega"] if (self.caso / "0/k").exists() else [])
+        comprime = P_SAIDA in self.controle["functions"]
+        equacoes = ["Ux", "Uy", "Uz", "p", *(["h"] if comprime else []), *(["k", "omega"] if (self.caso / "0/k").exists() else [])]
         # um valor por quadro: o do quadro em que o passo cabe, que acaba com ele
         dentro = math.ceil(q) - 1 + 0.5
         colunas = {
             RESIDUOS: ("solverInfo.dat", " ".join(f"{e}_initial {e}_final {e}_iters" for e in equacoes), " ".join("1e-4 1e-9 2" for _ in equacoes)),
             FAIXA: ("fieldMinMax.dat", "min(U) max(U)", f"(0 0 -1) ({maior!r} {maior / 10.0!r} 2)"),
-            P_ENTRADA: ("surfaceFieldValue.dat", "areaAverage(p)", repr(a.p_entrada(dentro))),
+            P_ENTRADA: ("surfaceFieldValue.dat", "areaAverage(p)", repr(a.na_entrada(dentro) if comprime else a.p_entrada(dentro))),
+            **({P_SAIDA: ("surfaceFieldValue.dat", "areaAverage(p)", repr(a.na_entrada(dentro) - a.p_entrada(dentro)))} if comprime else {}),
             TENSAO: ("surfaceFieldValue.dat", "areaAverage(wallShearStressMag)", repr(a.tensao(dentro))),
             VAZAO_ENTRADA: ("surfaceFieldValue.dat", "sum(phi)", repr(-vazao)),
             VAZAO: ("surfaceFieldValue.dat", "sum(phi)", repr(vazao)),

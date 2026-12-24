@@ -36,12 +36,14 @@ from threading import Event
 
 import numpy as np
 
-from core.cfd import caso_disco, contorno, convergencia, decomposicao, escrita_escoamento, numerica, ordem_celulas, partida
+from core.cfd import caso_disco, contorno, convergencia, decomposicao, escrita_escoamento, numerica, numerica_compressivel, ordem_celulas
+from core.cfd import partida, partida_compressivel
 from core.cfd import campos as dos_campos
 from core.cfd import resultado_escoamento as resultado
 from core.cfd.caso_disco import CONVERGIU, ESGOTOU, INTERROMPIDO, PAROU, EscoamentoGravado, MalhaGravada
 from core.cfd.convergencia import PASSO, Convergencia
 from core.cfd.dominio import ResultadoCFD
+from core.cfd.fluido import PA_POR_BAR
 from core.cfd.malha_bloco import Malha
 from core.cfd.monitores import Historico, Leitura
 from core.dnv.avisos import ErroEntrada
@@ -257,16 +259,20 @@ def _juntar_o_que_sobrou(c: _Corrida, no_caso: int) -> None:
 def _resolver(c: _Corrida, res: ResultadoCFD, desde: int) -> tuple[str, int, Historico]:
     """(como acabou, a iteração do resultado, o histórico)."""
     caso, pasta = res.entradas.escoamento, c.pasta
-    ultima = numerica.controle(caso, res.fluido.modelo, desde)["endTime"]
+    piso = None if res.fluido.mistura is None else partida_compressivel.em_linha(res.fluido, res.malha, caso.rugosidade).p_do_som
+    resolve, ultima = _resolve(res), numerica.controle(caso, res.fluido.modelo, desde)["endTime"]
     corrida_solver.tirar_os_sinais(pasta)
     leitura, relogio = Leitura(pasta, desde), Relogio()
     olhada, convergiu, pedido_em, espera = desde, None, None, corrida_solver.LEITURA
-    with aberto(c.instalacao, pasta, numerica.RESOLVE, *JUNTOS, n=c.pedido.processos) as solver:
+    with aberto(c.instalacao, pasta, resolve, *JUNTOS, n=c.pedido.processos) as solver:
         while True:
             codigo, comeco = solver.esperar(espera), time.monotonic()
             h = leitura.ler()
             if corrida_solver.explodiu(h, res.fluido.u):              # o solver seguiria até o fim, com números cada vez maiores
-                raise _divergiu(pasta, h)
+                raise _divergiu(pasta, resolve, h)
+            if piso is not None and convergencia.presa_no_som(h, res.fluido.mistura.p0, piso):
+                raise Divergiu("erro.cfd.vazao_nao_passa", iteracao=int(h.iteracao[-1]), entrada=float(h.p_absoluta[-1]) / PA_POR_BAR,
+                               pedida=res.fluido.mistura.p0 / PA_POR_BAR)
             espera = max(corrida_solver.LEITURA, corrida_solver.FOLGA_LEITURA * (time.monotonic() - comeco))
             if convergiu is None and len(h):
                 convergiu = convergencia.quando(h, caso, olhada)
@@ -282,8 +288,8 @@ def _resolver(c: _Corrida, res: ResultadoCFD, desde: int) -> tuple[str, int, His
                 break                                   # encerrado na saída do «with»
             c.avisar(Andamento(ultima, h, convergencia.avaliar(h, caso), relogio.segundos))
     if codigo:
-        corrida_solver.explicar(pasta, numerica.RESOLVE, lambda: _divergiu(pasta, h))
-        exigir_sucesso(pasta, numerica.RESOLVE, codigo)
+        corrida_solver.explicar(pasta, resolve, lambda: _divergiu(pasta, resolve, h))
+        exigir_sucesso(pasta, resolve, codigo)
     corrida_solver.tirar_os_sinais(pasta)
     if convergiu is not None:
         return CONVERGIU, convergiu, h
@@ -304,15 +310,19 @@ def _apagar_as_velhas(pasta: Path, desde: int, olhada: int) -> None:
         pastas.apagar_iteracoes(pasta, [i for i in _gravadas(pasta, desde) if i < olhada - PASSO], espera=0.0)
 
 
-def _divergiu(pasta: Path, h: Historico) -> Divergiu:
-    return Divergiu("erro.cfd.divergiu", iteracao=int(h.iteracao[-1]) if len(h) else 0, log=str(pasta / f"log.{numerica.RESOLVE}"))
+def _resolve(res: ResultadoCFD) -> str:
+    return numerica.RESOLVE if res.fluido.mistura is None else numerica_compressivel.RESOLVE
+
+
+def _divergiu(pasta: Path, resolve: str, h: Historico) -> Divergiu:
+    return Divergiu("erro.cfd.divergiu", iteracao=int(h.iteracao[-1]) if len(h) else 0, log=str(pasta / f"log.{resolve}"))
 
 
 # ---- depois do solver --------------------------------------------------------------------------------------------------------------
 def _medir(pasta: Path, res: ResultadoCFD, h: Historico, iteracao: int) -> resultado.NumerosDoEscoamento:
     caso = res.entradas.escoamento
     try:
-        lidos = resultado.ler(pasta, res.malha, iteracao, res.fluido.rho)
+        lidos = resultado.ler(pasta, res.malha, iteracao, res.fluido.por_pressao)
     except ValueError as erro:                         # ErroFormato é um ValueError
         raise ErroExecucao("erro.cfd.arquivo_do_solver", arquivo=str(iteracao), motivo=str(erro)) from erro
     return resultado.medir(lidos, res.fluido, res.comprimentos.l_reciclo, caso.rugosidade, h, convergencia.avaliar(h, caso))

@@ -25,6 +25,16 @@ A PARTIDA da turbulência é a da região logarítmica de um tubo liso desenvolv
     k = u_τ²/√C_µ,    ω = u_τ/(√C_µ·κ·0.1·D),    C_µ = 0.09, κ = 0.41
 com o u_τ do fator de atrito de core/cfd/camada_limite.py. Ela só decide por onde a conta começa: a entrada reciclada põe os valores
 dela mesma.
+
+NUM FLUIDO QUE SE COMPRIME (core/cfd/mistura_compressivel.py) a pressão do solver é a absoluta, em Pa, e há mais um campo, a temperatura:
+    ENTRADA    a temperatura copia-se do mesmo plano, somada do que falta para a média dela ser a do caso; a pressão continua livre. A densidade
+               da entrada, e com ela a vazão em massa, é a dessas duas.
+    SAÍDA      a pressão que faz a média da entrada ser a do caso: em cada iteração a da saída, uma só em toda ela, muda de
+                   p_s ← p_s + GANHO·(p0 − p_e)
+               com p_e a média da entrada, sem descer da pressão do som na própria saída (core/cfd/em_uma_dimensao.py). Quando a conta converge
+               p_e é a do caso, e a queda de pressão é o que o escoamento gasta.
+    PAREDE     não deixa passar calor.
+Numa conta no tempo a saída é outra, que deixa o som sair (core/cfd/numerica_compressivel_no_tempo.py).
 """
 from __future__ import annotations
 
@@ -34,6 +44,7 @@ from typing import Any
 
 from core.cfd import camada_limite
 from core.cfd.caso_escoamento import K_OMEGA_SST
+from core.cfd.em_uma_dimensao import EmLinha
 from core.cfd.fluido import Fluido
 from core.cfd.malha_bloco import ENTRADA, PAREDE, PAREDE_ALVO, SAIDA
 from core.geometria.malha3d import Ponto3, vezes
@@ -43,10 +54,15 @@ ALTURA_PARTIDA_D = 0.1        # a distância à parede do ponto de onde sai a tu
 C_COLEBROOK = math.sqrt(8.0) / (3.7 * 2.51)
 ESCALA_KS = 1.0e6             # Ks⁺ ≥ 90 onde ks⁺ ≥ 9·10⁻⁵: em toda parede em que a rugosidade conte alguma coisa
 VELOCIDADE, PRESSAO, K, OMEGA, NU_T = "U", "p", "k", "omega", "nut"
+TEMPERATURA, DENSIDADE, ALFA_T = "T", "rho", "alphat"
+GANHO = 0.1                   # o da pressão da saída, por iteração: no bocal da prova a da entrada chega à do caso com erro de 1e-9 (BUGS.md §47)
+PRANDTL_TURBULENTO = 0.85     # o do solver para um tubo
 # o nome do campo → (a classe dele, as dimensões)
 CLASSES = {VELOCIDADE: ("volVectorField", "[0 1 -1 0 0 0 0]"), PRESSAO: ("volScalarField", "[0 2 -2 0 0 0 0]"),
            K: ("volScalarField", "[0 2 -2 0 0 0 0]"), OMEGA: ("volScalarField", "[0 0 -1 0 0 0 0]"),
-           NU_T: ("volScalarField", "[0 2 -1 0 0 0 0]")}
+           NU_T: ("volScalarField", "[0 2 -1 0 0 0 0]"), TEMPERATURA: ("volScalarField", "[0 0 0 1 0 0 0]"),
+           ALFA_T: ("volScalarField", "[1 -1 -1 0 0 0 0]")}
+PRESSAO_ABSOLUTA = "[1 -1 -2 0 0 0 0]"
 
 
 @dataclass(frozen=True)
@@ -75,20 +91,32 @@ def _saida(valor: str) -> dict[str, Any]:
     return {"type": "inletOutlet", "inletValue": f"uniform {valor}", "value": f"uniform {valor}"}
 
 
-def campos(fluido: Fluido, tangente: Ponto3, l_reciclo: float, rugosidade: float) -> dict[str, dict[str, Any]]:
-    """O corpo do arquivo de cada campo que o modelo resolve. `tangente`: a do escoamento na entrada; `rugosidade` [m]."""
+def _pressao_da_saida(p0: str, linha: EmLinha) -> dict[str, Any]:
+    """A que leva a média da entrada a `p0` (o docstring do módulo), nas expressões do solver."""
+    return {"type": "exprFixedValue", "value": f"uniform {float(linha.p[-1])!r}",
+            "variables": f'("aqui = weightAverage({PRESSAO})" "la{{patch\'{ENTRADA}}} = weightAverage({PRESSAO})")',
+            "valueExpr": f'"max({linha.p_do_som!r}, aqui + {GANHO!r}*({p0} - la))"'}
+
+
+def campos(fluido: Fluido, tangente: Ponto3, l_reciclo: float, rugosidade: float, linha: EmLinha | None = None) -> dict[str, dict[str, Any]]:
+    """O corpo do arquivo de cada campo que o modelo resolve. `tangente`: a do escoamento na entrada; `rugosidade` [m]; `linha`: a conta em
+    uma dimensão de um fluido que se comprime."""
     desloca = vezes(l_reciclo, tangente)
     media = _vetor(vezes(fluido.u, tangente))
     paredes = (PAREDE, PAREDE_ALVO)
 
-    def corpo(nome: str, dentro: str, entrada: dict, saida: dict, parede: dict) -> dict[str, Any]:
-        return {"dimensions": CLASSES[nome][1], "internalField": f"uniform {dentro}",
+    def corpo(nome: str, dentro: str, entrada: dict, saida: dict, parede: dict, dimensoes: str | None = None) -> dict[str, Any]:
+        return {"dimensions": dimensoes or CLASSES[nome][1], "internalField": f"uniform {dentro}",
                 "boundaryField": {ENTRADA: entrada, SAIDA: saida, **{p: parede for p in paredes}}}
 
     zero = "(0 0 0)"
     prontos = {VELOCIDADE: corpo(VELOCIDADE, zero, _reciclada(VELOCIDADE, desloca, media, True), _saida(zero), {"type": "noSlip"}),
                PRESSAO: corpo(PRESSAO, "0", {"type": "zeroGradient"}, {"type": "fixedValue", "value": "uniform 0"},
                               {"type": "zeroGradient"})}
+    if fluido.mistura is not None:
+        p, t = repr(fluido.mistura.p0), repr(fluido.mistura.t0)
+        prontos[PRESSAO] = corpo(PRESSAO, p, {"type": "zeroGradient"}, _pressao_da_saida(p, linha), {"type": "zeroGradient"}, PRESSAO_ABSOLUTA)
+        prontos[TEMPERATURA] = corpo(TEMPERATURA, t, _reciclada(TEMPERATURA, desloca, t, True), _saida(t), {"type": "zeroGradient"})
     if fluido.modelo == K_OMEGA_SST:
         inicio = partida(fluido)
         for nome, valor, parede in ((K, repr(inicio.k), "kqRWallFunction"), (OMEGA, repr(inicio.omega), "omegaWallFunction")):
@@ -100,4 +128,7 @@ def campos(fluido: Fluido, tangente: Ponto3, l_reciclo: float, rugosidade: float
             parede = {"type": "nutkRoughWallFunction", "Ks": f"uniform {ESCALA_KS * rugosidade!r}",
                       "Cs": f"uniform {C_COLEBROOK / ESCALA_KS!r}", "value": "uniform 0"}
         prontos[NU_T] = corpo(NU_T, "0", calculado, calculado, parede)
+        if fluido.mistura is not None:
+            do_calor = {"type": "compressible::alphatWallFunction", "Prt": PRANDTL_TURBULENTO, "value": "uniform 0"}
+            prontos[ALFA_T] = corpo(ALFA_T, "0", calculado, calculado, do_calor)
     return prontos

@@ -27,10 +27,11 @@ from threading import Event
 
 import numpy as np
 
-from core.cfd import assentou_no_tempo, contorno, decomposicao, erosao_disco, escrita_escoamento, escrita_tempo, numerica, numerica_no_tempo
-from core.cfd import ordem_celulas, tempo_disco
+from core.cfd import assentou_no_tempo, contorno, decomposicao, erosao_disco, escrita_escoamento, escrita_tempo, numerica
+from core.cfd import numerica_compressivel_no_tempo, numerica_no_tempo, ordem_celulas, tempo_disco
 from core.cfd.assentou_no_tempo import NoTempo
 from core.cfd.caso_disco import INTERROMPIDO, PAROU, EscoamentoGravado, ErroRegistro
+from core.cfd.dicionario import ErroFormato
 from core.cfd.dominio import ResultadoCFD
 from core.cfd.monitores import P_ENTRADA, TENSAO, TENSAO_PAREDE, Historico, Leitura
 from core.cfd.tempo_disco import ASSENTOU, ESGOTOU, MediaGravada, NumerosNoTempo, TempoGravado
@@ -86,6 +87,11 @@ class _Corrida:
     def quadro(self) -> float:
         return escrita_tempo.duracao_do_quadro(self.res)
 
+    @property
+    def resolve(self) -> str:
+        """O nome do solver."""
+        return numerica_no_tempo.RESOLVE if self.res.fluido.mistura is None else numerica_compressivel_no_tempo.RESOLVE
+
     def passo(self, nome: str) -> None:
         if self.parar.is_set():
             raise Parado
@@ -121,17 +127,20 @@ def simular(pedido: Pedido, instalacao: Instalacao, caso: Path, avisar: Callable
 def _correr(c: _Corrida) -> TempoGravado:
     c.passo(PREPARAR)
     entradas, n = c.res.entradas.tempo, c.pedido.processos
-    desde = _de_onde_partir(c)
+    desde, lugares = _de_onde_partir(c), ordem_celulas.lugares(c.res.malha)
     if desde == 0:
         pastas.apagar_escoamento_no_tempo(c.caso)
-        escrita_tempo.preparar(c.pasta, c.caso, c.permanente.iteracao)
+        try:
+            escrita_tempo.preparar(c.pasta, c.caso, c.permanente, c.res, lugares)
+        except (ErroFormato, ValueError) as erro:
+            raise ErroExecucao("erro.cfd.arquivo_do_solver", arquivo=str(c.caso / str(c.permanente.iteracao)), motivo=str(erro)) from erro
     else:
         _so_ate(c, desde)
     ja = sum(arquivo.stat().st_size for arquivo in c.pasta.rglob("*") if arquivo.is_file())
     pastas.exigir_espaco(c.caso, escrita_tempo.espaco(c.res) - ja)
     c.registro(INTERROMPIDO, 0, desde, None)
     ultimo = desde + max(round(entradas.duracao / entradas.quadro), 1)
-    escrita_tempo.escrever(c.pasta, c.res, ordem_celulas.lugares(c.res.malha), n, ultimo)
+    escrita_tempo.escrever(c.pasta, c.res, lugares, n, ultimo)
     de = "0" if desde == 0 else tempo_disco.quadros(c.pasta, c.quadro)[desde].name
     if n > 1:
         c.passo(DIVIDIR)
@@ -149,7 +158,8 @@ def _correr(c: _Corrida) -> TempoGravado:
     if any(k not in no_disco for k in range(primeiro, chegou + 1)):
         raise ErroExecucao("erro.cfd.arquivo_do_solver", arquivo=str(tempo_disco.PASTA), motivo=f"{primeiro} … {chegou}")
     conta = assentou_no_tempo.avaliar(h, entradas, c.quadro, chegou * c.quadro)
-    gravado = c.registro(fim, primeiro, chegou, medir(h, conta, c.quadro, primeiro, chegou))
+    mistura = c.res.fluido.mistura
+    gravado = c.registro(fim, primeiro, chegou, medir(h, conta, c.quadro, primeiro, chegou, None if mistura is None else mistura.p0))
     # as sobras, que uma falha ao apagar não tira o valor do resultado: a corrida seguinte começa por elas
     with suppress(OSError):
         pastas.apagar_processos(c.pasta)
@@ -201,7 +211,7 @@ def _resolver(c: _Corrida, desde: int, partida: float, ultimo: int) -> tuple[str
     leitura = Leitura(c.pasta, partida, float)
     conta, olhado, assentou, pedido_em, espera, comecou = None, desde, None, None, corrida_solver.LEITURA, None
     minimo = _o_mais_velho(c, desde) + entradas.intervalos                 # o quadro em que já há no disco uma janela inteira
-    with aberto(c.instalacao, c.pasta, numerica_no_tempo.RESOLVE, *JUNTOS, n=c.pedido.processos) as solver:
+    with aberto(c.instalacao, c.pasta, c.resolve, *JUNTOS, n=c.pedido.processos) as solver:
         while True:
             codigo, comeco = solver.esperar(espera), time.monotonic()
             h = leitura.ler()
@@ -225,8 +235,8 @@ def _resolver(c: _Corrida, desde: int, partida: float, ultimo: int) -> tuple[str
                 c.avisar(Andamento(float(h.iteracao[-1]) * em_du, ultimo * entradas.quadro, h, conta,
                                    (comeco - comecou[0]) / (andou * em_du) if andou > 0.0 else None))
     if codigo:
-        corrida_solver.explicar(c.pasta, numerica_no_tempo.RESOLVE, lambda: _divergiu(c, h))
-        exigir_sucesso(c.pasta, numerica_no_tempo.RESOLVE, codigo)
+        corrida_solver.explicar(c.pasta, c.resolve, lambda: _divergiu(c, h))
+        exigir_sucesso(c.pasta, c.resolve, codigo)
     corrida_solver.tirar_os_sinais(c.pasta)
     if assentou is not None:
         return ASSENTOU, assentou, h
@@ -252,7 +262,7 @@ def _inteiros(h: Historico, quadro: float) -> int:
 
 def _divergiu(c: _Corrida, h: Historico) -> Divergiu:
     return Divergiu("erro.cfd.divergiu_no_tempo", instante=float(h.iteracao[-1]) if len(h) else 0.0,
-                    log=str(c.pasta / f"log.{numerica_no_tempo.RESOLVE}"))
+                    log=str(c.pasta / f"log.{c.resolve}"))
 
 
 def _divididos(c: _Corrida) -> dict[int, Path]:
@@ -270,8 +280,9 @@ def _juntar(c: _Corrida, desde: int, primeiro: int, ultimo: int) -> None:
 
 
 # ---- as médias -----------------------------------------------------------------------------------------------------------------------------------
-def medir(h: Historico, conta: NoTempo, quadro: float, primeiro: int, ultimo: int) -> NumerosNoTempo:
-    """`primeiro`, `ultimo`: os quadros da janela em que a areia anda; `quadro`: a duração de um [s]. Cada passo do solver pesa pela duração dele."""
+def medir(h: Historico, conta: NoTempo, quadro: float, primeiro: int, ultimo: int, p0: float | None = None) -> NumerosNoTempo:
+    """`primeiro`, `ultimo`: os quadros da janela em que a areia anda; `quadro`: a duração de um [s]; `p0`: a pressão da entrada pedida num fluido que se
+    comprime [Pa]. Cada passo do solver pesa pela duração dele."""
     contam = (h.iteracao > conta.comeco) & (h.iteracao <= conta.ate * (1.0 + 1.0e-9))
     dura = np.diff(h.iteracao, prepend=0.0)[contam]
 
@@ -284,7 +295,8 @@ def medir(h: Historico, conta: NoTempo, quadro: float, primeiro: int, ultimo: in
         return MediaGravada(m.media, conta.erro(nome), float(desvio) / abs(m.media), float(da_janela - m.media) / abs(m.media))
 
     return NumerosNoTempo(conta.ate, conta.comeco, media(P_ENTRADA, h.p_entrada), media(TENSAO, h.tensao),
-                          float(np.average(h.refluxo[contam], weights=dura)))
+                          float(np.average(h.refluxo[contam], weights=dura)),
+                          None if p0 is None else float(np.average(h.p_absoluta[contam], weights=dura)) / p0 - 1.0)
 
 
 __all__ = ["Andamento", "ErroEntrada", "Pedido", "medir", "simular"]

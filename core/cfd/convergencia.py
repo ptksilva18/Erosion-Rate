@@ -10,6 +10,10 @@ Vale o maior das últimas ULTIMAS iterações, porque um resíduo oscila.
 OS MONITORES, na janela pedida: a queda de pressão entre a entrada e a saída e a tensão média na parede-alvo variam, do menor ao maior
 valor, menos que a fração pedida do maior; e a vazão na saída é a da entrada, a menos da mesma fração.
 
+A VAZÃO QUE NÃO PASSA. Num fluido que se comprime, a pressão da saída desce até a da entrada ser a do caso (core/cfd/contorno.py), e não desce além da que
+daria a velocidade do som ali. Quando ela fica nesse piso e a da entrada, acima da do caso, ainda cresce, não há escoamento permanente para achar: com a
+velocidade da entrada fixa, uma pressão maior nela leva mais massa, que pede mais pressão ainda. `presa_no_som` o vê em NO_SOM iterações seguidas.
+
 A conta se olha de PASSO em PASSO iterações, contadas de onde a corrida parte: as em que o solver grava os campos (core/cfd/numerica.py).
 O resultado é o da primeira em que ela convergiu, por mais que o solver tenha andado enquanto o programa a olhava: com o mesmo número
 de processos, uma corrida repetida dá o mesmo resultado.
@@ -26,6 +30,7 @@ from core.cfd.monitores import P_ENTRADA, TENSAO, VAZAO, Historico
 
 PASSO = 50                # de quantas em quantas iterações o solver grava e a convergência se olha
 ULTIMAS = 10
+NO_SOM = 100              # iterações seguidas com a saída no piso, para dizer que a vazão não passa
 
 
 @dataclass(frozen=True)
@@ -66,6 +71,16 @@ def avaliar(h: Historico, caso: CasoEscoamento, ate: int | None = None) -> Conve
     cheia = fim >= caso.janela
     return Convergencia(int(h.iteracao[fim - 1]), residuos, variacoes, cheia, all(r <= caso.residuo for r in residuos.values()),
                         cheia and all(v <= caso.variacao for v in variacoes.values()))
+
+
+def presa_no_som(h: Historico, p0: float, p_do_som: float) -> bool:
+    """Se a vazão não passa pelo corte (o docstring do módulo). `p0`: a pressão da entrada pedida; `p_do_som`: o piso da pressão da saída [Pa]."""
+    if h.p_absoluta is None or len(h) < NO_SOM:
+        return False
+    entrada = h.p_absoluta[-NO_SOM:]
+    na_saida = entrada - h.p_entrada[-NO_SOM:]
+    no_piso = na_saida <= p_do_som * (1.0 + 1.0e-6)                 # o arquivo do monitor é texto: as últimas casas ficam nele
+    return bool(np.all(no_piso) and np.all(entrada > p0) and entrada[-1] > entrada[0])
 
 
 def quando(h: Historico, caso: CasoEscoamento, desde: int) -> int | None:

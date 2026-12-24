@@ -15,6 +15,7 @@ até o fundo, porque dela sai a massa que o passo seguinte leva. Não há relaxa
 """
 from __future__ import annotations
 
+from collections.abc import Iterable
 from typing import Any
 
 from core.cfd import numerica
@@ -28,13 +29,17 @@ ABSOLUTO = 1.0e-9
 
 
 def esquemas(modelo: str) -> dict[str, Any]:
-    do_permanente = numerica.esquemas(modelo)
+    return no_tempo(numerica.esquemas(modelo))
+
+
+def no_tempo(do_permanente: dict[str, Any]) -> dict[str, Any]:
     conveccao = {nome: esquema.removeprefix("bounded ") for nome, esquema in do_permanente["divSchemes"].items()}
     return {**do_permanente, "ddtSchemes": {"default": "backward"}, "divSchemes": conveccao}
 
 
-def solucao(modelo: str, voltas: int) -> dict[str, Any]:
-    transporte = "|".join(campo for campo in numerica.equacoes(modelo) if campo != PRESSAO)
+def solucao(equacoes: Iterable[str], voltas: int) -> dict[str, Any]:
+    """`equacoes`: os campos que o solver resolve."""
+    transporte = "|".join(campo for campo in equacoes if campo != PRESSAO)
     liso = {"solver": "smoothSolver", "smoother": "symGaussSeidel", "tolerance": ABSOLUTO}
     return {
         "solvers": {PRESSAO: numerica.conjugado(ABSOLUTO, 0.05), f"{PRESSAO}Final": numerica.conjugado(ABSOLUTO, NO_FUNDO),

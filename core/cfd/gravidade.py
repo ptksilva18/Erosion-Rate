@@ -1,4 +1,4 @@
-"""A GRAVIDADE no domínio do CFD, que puxa a areia (o escoamento de densidade constante não a sente: core/cfd/contorno.py).
+"""A GRAVIDADE no domínio do CFD, que puxa a areia. O escoamento não a tem: core/cfd/contorno.py, partida_compressivel.py.
 
 Uma rota e um riser têm o z para cima (core/geometria/rota.py, riser.py). Um componente calculado sozinho não tem posição: a análise de
 erosão não a pede, e a linha de centro dele começa na origem, com o escoamento em +x e a mudança de direção para +y (core/cfd/tracado.py).

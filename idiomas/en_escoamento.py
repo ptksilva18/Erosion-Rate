@@ -204,7 +204,19 @@ TEXTOS: dict[str, str] = {
     "aviso.cfd.sem_mach": "It is not known whether the density of the fluid can be treated as constant, because the pressure is missing. "
                           "Give it on the Flow page.",
     "aviso.cfd.mach": "The Mach number of the mixture reaches {mach}, above {maximo}: the density of the fluid changes along the flow, and "
-                      "the simulation treats it as constant.",
+                      "the simulation treats it as constant. The Flow page has the option in which it changes.",
+    "aviso.cfd.compressivel_sem_gas": "The fluid of the base analysis has no gas: its density does not change, and the simulation treats it as constant.",
+    "aviso.cfd.massa_molar": "With this pressure and this temperature, the gas density of the base analysis gives a molar mass over the compressibility factor of {valor} kg/kmol. "
+                             "In a natural gas it lies between {minimo} and {maximo}: check the pressure, the temperature and the gas density.",
+    "aviso.cfd.som_no_corte": "The gas would reach the speed of sound {s} m from the inlet of the cut, which is {comprimento} m long, with the wall friction "
+                              "alone: at this inlet pressure, the flow rate should not pass. Check the pressure, the flow rate and the diameters.",
+    "aviso.cfd.perto_do_som": "The Mach number reaches {mach} with the wall friction alone, and at that place the flow rate could grow by {folga} % at "
+                              "most. Bends, tees and corners use up part of that margin, and the flow rate may not pass.",
+    "aviso.cfd.peso_do_fluido": "The weight of the fluid would change its density by {valor} % between the lowest and the highest point of the cut, more than "
+                                "the {maximo} % accepted, and the simulation does not take it into account. A cut that is shorter vertically reduces this difference.",
+    "aviso.cfd.transonico": "The Mach number reaches {mach}: there is a place where the gas goes past the speed of sound, and its return to a lower "
+                            "velocity is a shock, which the mesh spreads over a few cells.",
+    "aviso.cfd.pressao_da_entrada": "The pressure at the inlet ended {desvio} % away from the one asked for, more than {maximo} %: continue the simulation.",
     "aviso.cfd.nao_assentou": "The flow did not settle: over the last {janela} iterations, the pressure drop still varied by {pressao} % and the "
                               "average shear stress on the target by {tensao} %. The numbers and the drawings are those of the last "
                               "iteration, and the next one would give others. Continue the simulation. If the variation does not fall, "
@@ -220,10 +232,21 @@ TEXTOS: dict[str, str] = {
     "aviso.cfd.y_calculado_alto": "The average y⁺ computed on the target wall ({valor}) is above {teto}, where the logarithmic region ends at "
                                   "the narrowest place. Decrease the height of the first cell.",
     "aviso.cfd.densidade": "The computed pressure difference would change the density of the fluid by {valor} %, more than the {maximo} % "
-                           "accepted: the simulation treats it as constant.",
+                           "accepted: the simulation treats it as constant. The Flow page has the option in which it changes.",
+    "aviso.cfd.sem_fluido": "This flow is not simulated. {motivo} The cut and the lengths are still valid.",
     # ---- os erros ----
     "erro.cfd.divergiu": "The flow diverged at iteration {iteracao}: the values grew without limit. Lower the relaxation of the pressure and of "
                          "the velocity, on the Flow page, and start over. The text of the solver is in {log}.",
+    "erro.cfd.compressivel_sem_pressao": "The pressure at the inlet is missing: with a density that changes, give it on the Flow page.",
+    "erro.cfd.compressivel_sem_temperatura": "The temperature at the inlet is missing: with a density that changes, give it on the Flow page.",
+    "erro.cfd.compressivel_calor": "The specific heat of the mixture at constant pressure, {cp} J/(kg·K), is not above what the density of the gas requires, "
+                                   "{r} J/(kg·K): check the gas density, the pressure, the temperature and the specific heats.",
+    "erro.cfd.entrada_sonica": "The fluid would already enter at {mach} times the speed of sound: the flow rate does not pass through this pipe at this pressure.",
+    "erro.cfd.garganta_sonica": "The flow rate does not pass at the narrowest place: it needs {pedida} times the flow rate per area of the inlet, and at the "
+                                "speed of sound only {cabe} fit.",
+    "erro.cfd.vazao_nao_passa": "The flow rate does not pass through the cut: with the outlet already at the speed of sound, the inlet pressure rose "
+                                "to {entrada} bara, "
+                                "above the {pedida} bara asked for, and it was still rising at iteration {iteracao}. Raise the pressure or lower the flow rate.",
     "erro.cfd.divergiu_no_tempo": "The flow in time diverged at {instante} s: the values grew without limit. Lower the Courant number or raise the loops "
                                   "of each step, and start again. The solver's text is in {log}.",
     "erro.cfd.sem_escoamento_no_tempo": "The flow in time of this analysis has not been simulated yet, or it belongs to other inputs. Simulate it before "

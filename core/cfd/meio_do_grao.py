@@ -22,6 +22,9 @@ de uma parede entra na outra. Na célula do canto entre a parede de uma perna ce
 
 O TEMPO DA TURBULÊNCIA, k/ε = 1/(C_µ·ω), cresce em linha reta com y na região logarítmica, e é ele que se interpola, a partir de zero na parede. A
 energia k é a mesma da parede ao centro da primeira célula.
+
+NUM FLUIDO QUE SE COMPRIME (core/cfd/mistura_compressivel.py) a densidade também muda de lugar: ela interpola-se como os outros campos, e a ν de cada parede é
+a viscosidade dividida pela densidade da célula encostada nela.
 """
 from __future__ import annotations
 
@@ -69,6 +72,7 @@ class Meio:
     aceleracao: tuple[np.ndarray, np.ndarray]                # [m/s²]
     turbulencia: tuple[np.ndarray, np.ndarray] | None        # (…, 2): k [m²/s²] e k/ε [s]; None num escoamento laminar
     junto: Junto
+    densidade: tuple[np.ndarray, np.ndarray] | None = None   # (…, 1) [kg/m³]; None quando ela é uma só (core/cfd/trajetoria.Fisica.rho)
 
 
 def lei(razao: np.ndarray, excesso: np.ndarray, lam: np.ndarray) -> np.ndarray:
@@ -174,14 +178,19 @@ class Medidas:
         self.das_celulas = aceleracao.medir(malha)
 
     def meio(self, lugares: Lugares, velocidade: np.ndarray, turbulencia: Mapping[str, np.ndarray], nu_w: np.ndarray, nu: float,
-             raio: float, no_tempo: np.ndarray | None = None) -> Meio:
-        """Os argumentos são os de `montar`. `no_tempo`: ∂u/∂t em cada célula, na ordem do solver [m/s²]; None num escoamento parado."""
+             raio: float, no_tempo: np.ndarray | None = None, densidade: tuple[np.ndarray, float] | None = None) -> Meio:
+        """Os argumentos são os de `montar`. `no_tempo`: ∂u/∂t em cada célula, na ordem do solver [m/s²]; None num escoamento parado. `densidade`: a de
+        cada célula, na ordem do solver, e a que `nu` tem dentro [kg/m³]; None quando elas são a mesma em toda parte."""
         malha, tetra, pesos, encostadas = self.malha, self.tetra, self.pesos, self.encostadas
         por_tubo = {nome: lugares.em_ordem(malha, valores) for nome, valores in {"": velocidade, **turbulencia}.items()}
         campos = {nome: _juntos(valores) for nome, valores in por_tubo.items()}
         u = campos[""]
         nos_pontos = pesos.medios(u)
         nos_pontos[pesos.na_parede] = 0.0
+        rho = None
+        if densidade is not None:
+            rho = _juntos(lugares.em_ordem(malha, densidade[0]))[:, None]
+            nu = nu * densidade[1] / rho[encostadas, 0]                          # a de cada face da parede
         nu_w = np.maximum(nu_w, 0.0)                           # numa parede rugosa, o solver o deixa um pouco abaixo de zero na subcamada
         excesso, lam = 1.0 + nu_w / nu, np.full(len(self.parede), np.inf)
         if K in campos:
@@ -198,7 +207,7 @@ class Medidas:
             acelera = acelera + _juntos(lugares.em_ordem(malha, no_tempo))
         da_aceleracao = pesos.medios(acelera)
         da_aceleracao[pesos.na_parede] = pesos.da_parede(acelera_na_parede)[pesos.na_parede]
-        return Meio(tetra, (nos_pontos, u), (da_aceleracao, acelera), turbulentos, junto)
+        return Meio(tetra, (nos_pontos, u), (da_aceleracao, acelera), turbulentos, junto, None if rho is None else (pesos.medios(rho), rho))
 
     def _aceleracao(self, velocidade: list[np.ndarray], u: np.ndarray, junto: Junto, raio: float) -> tuple[np.ndarray, np.ndarray]:
         """u·∇u: a das células e a que, na parede, faz a reta até o centro da célula passar pela da altura `raio`, a do centro do grão que bate."""

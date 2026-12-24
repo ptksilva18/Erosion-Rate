@@ -121,8 +121,8 @@ def test_o_grao_encontra_o_escoamento_gravado(pasta, monkeypatch):
         todas.append((p[:-1] + p[1:]) / 2.0)
         encostadas.append(todas[-1][:, :malha.secao.n_volta].reshape(-1, 3))
     centros = lugares.no_solver(todas)
-    ((_lugares, u, dos_dois, nu_w, nu, raio, no_tempo),), (maior,) = recebidas, maiores
-    assert no_tempo is None
+    ((_lugares, u, dos_dois, nu_w, nu, raio, no_tempo, densidade),), (maior,) = recebidas, maiores
+    assert no_tempo is None and densidade is None
     assert np.allclose(u, velocidade(centros), rtol=1.0e-9, atol=1.0e-6) and set(dos_dois) == {"k", "omega"}
     assert all(np.allclose(campo, turbulencia(centros), rtol=1.0e-9, atol=1.0e-6) for campo in dos_dois.values())
     assert np.allclose(nu_w, nu_na_parede(np.concatenate(encostadas)), rtol=1.0e-9) and nu == conta.fluido.nu

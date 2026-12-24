@@ -3,9 +3,10 @@
 O IMITADO faz o que os utilitários fazem com os arquivos da pasta. O gerador de blocos lê o dicionário dos blocos e grava os pontos (na
 ordem dele, embaralhada), a célula de cada face das paredes e a lista delas; o verificador escreve um relatório com os números medidos
 aqui. O solver do escoamento anda umas iterações a cada olhada do programa: escreve as linhas dos monitores, grava os campos quando o
-controle manda e obedece aos arquivos que o mandam acabar. A conta das trajetórias, que é do programa, também se imita (tests/areia_imitada.py). Como o de verdade, ele conta os passos da gravação pelo contador que
-achar ao lado dos campos de onde parte, e a divisão entre os processos não o leva. Os campos dele não são um escoamento: são contas do lugar de cada célula e de
-cada face (PRESSAO, TENSAO, …), para a régua saber que valor cada uma tem de ter na tela."""
+controle manda e obedece aos arquivos que o mandam acabar. A conta das trajetórias, que é do programa, também se imita
+(tests/areia_imitada.py). Como o de verdade, ele conta os passos da gravação pelo contador que achar ao lado dos campos de onde parte, e a
+divisão entre os processos não o leva. Os campos dele não são um escoamento: são contas do lugar de cada célula e de cada face (PRESSAO,
+TENSAO, …), para a régua saber que valor cada uma tem de ter na tela."""
 from __future__ import annotations
 
 import math
@@ -19,10 +20,10 @@ from threading import Event
 
 import numpy as np
 
-from core.cfd import caso_disco, dicionario, numerica, numerica_no_tempo
-from core.cfd.contorno import CLASSES, NU_T, PRESSAO, VELOCIDADE
-from core.cfd.malha_bloco import PAREDE, PAREDE_ALVO
-from core.cfd.monitores import (CONVERGIU, FAIXA, P_ENTRADA, PARAR, PASTA, RESIDUOS, TENSAO, TENSAO_PAREDE, VAZAO, VAZAO_ABS,
+from core.cfd import caso_disco, dicionario, numerica_compressivel_no_tempo, numerica_no_tempo
+from core.cfd.contorno import CLASSES, NU_T, PRESSAO, TEMPERATURA, VELOCIDADE
+from core.cfd.malha_bloco import PAREDE, PAREDE_ALVO, SAIDA
+from core.cfd.monitores import (CONVERGIU, FAIXA, P_ENTRADA, P_SAIDA, PARAR, PASTA, RESIDUOS, TENSAO, TENSAO_PAREDE, VAZAO, VAZAO_ABS,
                                 VAZAO_ENTRADA, Y_MAIS)
 from execucao import ambiente, gerar_malha, levar_graos, medir_processos, simular, simular_tempo
 from execucao.ambiente import Instalacao
@@ -71,6 +72,14 @@ def pressao(centros: np.ndarray) -> np.ndarray:
     return 40.0 - 7.0 * centros[:, 0] + 3.0 * centros[:, 1] + 11.0 * centros[:, 2]
 
 
+NA_SAIDA = 49.0e5                                      # a pressão absoluta na saída de um fluido que se comprime [Pa]
+
+
+def temperatura(centros: np.ndarray) -> np.ndarray:
+    """[K]"""
+    return 310.0 + 20.0 * centros[:, 1]
+
+
 def velocidade(centros: np.ndarray) -> np.ndarray:
     """[m/s]"""
     return np.stack([20.0 + 2.0 * centros[:, 0], centros[:, 1], 5.0 * centros[:, 2]], axis=1)
@@ -103,6 +112,7 @@ class Andar:
     residuo: Callable[[int], float] = lambda i: 10.0 ** (-i / 40.0)
     p_entrada: Callable[[int], float] = lambda i: 100.0 * (1.0 + math.exp(-i / 15.0))         # [m²/s²]
     tensao: Callable[[int], float] = lambda i: 2.0 * (1.0 + math.exp(-i / 15.0))              # [m²/s²]
+    na_entrada: Callable[[int], float] = lambda _i: 50.0e5    # a pressão absoluta num fluido que se comprime, em que as duas de cima são em Pa
     refluxo: Callable[[int], float] = lambda _i: 0.0          # a parte da vazão que volta pela saída
     velocidade_maxima: Callable[[int], float] = lambda _i: 25.0
     surdo: bool = False                        # não obedece aos arquivos que o mandam acabar
@@ -229,12 +239,15 @@ class SolverImitado:
         centros = pontos[self._os_oito(caso)].mean(axis=1)
         das_faces = {nome: centros[donos[r["startFace"]:r["startFace"] + r["nFaces"]]]
                      for nome, r in contorno.items() if nome in (PAREDE, PAREDE_ALVO)}
-        pasta, resolvidos = caso / str(iteracao), [p.name for p in (caso / "0").iterdir()]
+        pasta, resolvidos = caso / str(iteracao), [p.name for p in (caso / "0").iterdir() if p.name in CLASSES]
         (pasta / CONTADOR).mkdir(parents=True)
         (pasta / CONTADOR / "time").write_text(dicionario.cabecalho("dictionary", "time") + f"index {passos};\n", "utf-8")
         for nome in resolvidos:
-            valores = (velocidade if nome == VELOCIDADE else pressao if nome == PRESSAO else turbulencia)(centros)
-            _gravar_campo(pasta / nome, CLASSES[nome][0], valores, {n: nu_na_parede(c) for n, c in das_faces.items()} if nome == NU_T else {})
+            valores = {VELOCIDADE: velocidade, PRESSAO: pressao, TEMPERATURA: temperatura}.get(nome, turbulencia)(centros)
+            paredes = {n: nu_na_parede(c) for n, c in das_faces.items()} if nome == NU_T else {}
+            if nome == PRESSAO and TEMPERATURA in resolvidos:
+                valores, paredes = NA_SAIDA + 1.0e3 * valores, {SAIDA: np.full(contorno[SAIDA]["nFaces"], NA_SAIDA)}
+            _gravar_campo(pasta / nome, CLASSES[nome][0], valores, paredes)
         _gravar_campo(pasta / TENSAO_PAREDE, "volVectorField", np.zeros_like(centros),
                       {nome: tensao(c)[:, None] * np.array([0.6, 0.0, -0.8]) for nome, c in das_faces.items()})
         if "k" in resolvidos:
@@ -244,22 +257,24 @@ class SolverImitado:
     def aberto(self, _instalacao: Instalacao, caso: Path, nome: str, *args: str, n: int = 1):
         self.chamadas.append((nome, *args))
         self.processos.append(n)
-        yield (SolverNoTempo if nome == numerica_no_tempo.RESOLVE else _SolverAndando)(self, caso, n)
+        no_tempo = nome in (numerica_no_tempo.RESOLVE, numerica_compressivel_no_tempo.RESOLVE)
+        yield (SolverNoTempo if no_tempo else _SolverAndando)(self, caso, n, nome)
 
 
 class _SolverAndando:
     """O solver do escoamento, que só anda quando o programa espera por ele."""
 
-    def __init__(self, solver: SolverImitado, caso: Path, n: int) -> None:
+    def __init__(self, solver: SolverImitado, caso: Path, n: int, nome: str) -> None:
         self.solver, self.caso, self.n, self.andar = solver, caso, n, solver.andar
         self.controle = dicionario.ler(caso / "system/controlDict")
         gravadas = [int(p.name) for p in caso.iterdir() if p.name.isdigit()]
         self.i = self.desde = max(gravadas)                  # a partida, a pasta 0, existe sempre
         contador = caso / str(self.desde) / CONTADOR / "time"
         self.passos = dicionario.ler(contador)["index"] if n == 1 and contador.exists() else 0
-        self.log = caso / f"log.{numerica.RESOLVE}"
+        self.log = caso / f"log.{nome}"
         self.log.write_text("", "utf-8")
-        self.equacoes = ["Ux", "Uy", "Uz", "p"] + (["k", "omega"] if (caso / "0/k").exists() else [])
+        self.comprime = P_SAIDA in self.controle["functions"]
+        self.equacoes = ["Ux", "Uy", "Uz", "p", *(["h"] if self.comprime else []), *(["k", "omega"] if (caso / "0/k").exists() else [])]
         self.codigo: int | None = None
         self.carregando = self.andar.demora
 
@@ -306,7 +321,8 @@ class _SolverAndando:
             RESIDUOS: ("solverInfo.dat", " ".join(f"{e}_initial {e}_final {e}_iters" for e in self.equacoes),
                        " ".join(f"{a.residuo(i)!r} 1e-9 2" for _ in self.equacoes)),
             FAIXA: ("fieldMinMax.dat", "min(U) max(U)", f"(0 0 -1) ({maior!r} {maior / 10.0!r} 2)"),
-            P_ENTRADA: ("surfaceFieldValue.dat", "areaAverage(p)", repr(a.p_entrada(i))),
+            P_ENTRADA: ("surfaceFieldValue.dat", "areaAverage(p)", repr(a.na_entrada(i) if self.comprime else a.p_entrada(i))),
+            **({P_SAIDA: ("surfaceFieldValue.dat", "areaAverage(p)", repr(a.na_entrada(i) - a.p_entrada(i)))} if self.comprime else {}),
             TENSAO: ("surfaceFieldValue.dat", "areaAverage(wallShearStressMag)", repr(a.tensao(i))),
             VAZAO_ENTRADA: ("surfaceFieldValue.dat", "sum(phi)", repr(-vazao)),
             VAZAO: ("surfaceFieldValue.dat", "sum(phi)", repr(vazao)),

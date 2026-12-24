@@ -23,7 +23,8 @@ TEXTOS: dict[str, str] = {
                                   "número de Courant é quantas células o fluido atravessa num passo, no lugar em que atravessa mais: um menor segue "
                                   "melhor o que muda depressa, e demora mais. Com uma volta só, peça um perto de 1. O começo que nunca conta dá tempo a uma "
                                   "oscilação que nasce sozinha: até ela crescer, o escoamento fica quase parado, e as médias parecem já sabidas.",
-    "ui.cfd.tempo.tamanho": "Nesta análise, D/U é {du} s, e o fluido leva {passagem} D/U para atravessar a geometria. A janela tem {n} instantes gravados. Enquanto a simulação corre, ela ocupa até cerca de "
+    "ui.cfd.tempo.tamanho": "Nesta análise, D/U é {du} s, e o fluido leva {passagem} D/U para atravessar a geometria. A janela tem {n} instantes "
+                            "gravados. Enquanto a simulação corre, ela ocupa até cerca de "
                             "{gb} GB no disco, e a areia, enquanto anda, mais cerca de {areia} GB.",
     "ui.cfd.tempo.grupo.simulacao": "Simulação no tempo desta análise",
     "ui.cfd.tempo.sem_conta": "Calcule a análise para ver em que pé está o escoamento no tempo. Simular também calcula.",
@@ -65,6 +66,7 @@ TEXTOS: dict[str, str] = {
     "ui.cfd.tempo.num.desvio": "Quanto ela oscila em volta da média, um desvio padrão [%]",
     "ui.cfd.tempo.num.na_janela": "Quanto a média só da janela se afasta dela [%]",
     "ui.cfd.tempo.num.refluxo": "Vazão que volta pela saída, média no tempo [%]",
+    "ui.cfd.tempo.num.desvio_p": "Pressão da entrada, média no tempo, acima da pedida [%]",
     "ui.cfd.tempo.num.erro_janela": "Erro do pico, medido entre os pedaços da janela [%]",
     # ---- o gráfico ----
     "ui.graf.tipo.cfd_no_tempo": "Escoamento no tempo: monitores",
@@ -112,6 +114,9 @@ TEXTOS: dict[str, str] = {
                               "No tempo, e continue a simulação.",
     "aviso.cfd.tempo_refluxo": "No tempo, o fluido volta pela saída: {parte} % da vazão, em média. A saída está perto demais do que perturba o "
                                "escoamento. Aumente o comprimento a jusante, na página Comprimentos.",
+    "aviso.cfd.tempo_pressao": "No tempo, a pressão média na entrada ficou {desvio} % longe da pedida, mais que {maximo} %: a densidade "
+                               "e a vazão em massa também ficaram. "
+                               "Continue a simulação com uma duração maior.",
     "erro.cfd.tempo_janela": "A janela em que a areia anda ({janela} D/U) tem de ficar entre dois instantes gravados ({minimo} D/U) e o máximo que a simulação avança "
                              "({maximo} D/U).",
     "erro.cfd.tempo_nao_cabe": "O começo que nunca conta ({descarte} D/U) e a janela em que a areia anda ({janela} D/U), juntos, passam do máximo que a simulação avança "

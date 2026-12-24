@@ -27,6 +27,8 @@ class EstadoEscoamento:
     nu_m: float         # Eq. 4.11 [m²/s]
     q_m: float          # vazão real [m³/s]
     origem: str         # "velocidades" | "vazoes" | "black_oil"
+    rho_l: float | None = None     # a densidade do líquido e a do gás de que ρ_m saiu [kg/m³]; None na fase que não se deu
+    rho_g: float | None = None
     avisos: tuple[Aviso, ...] = field(default_factory=tuple)
 
     @property
@@ -43,7 +45,7 @@ def _montar(d: float, v_ls: float, v_gs: float, rho_l: float | None, rho_g: floa
     nu_m = mistura.viscosidade_cinematica(mu_m, rho_m)
     q_m = v_m * black_oil.area_tubo(d)
     avisos = tuple(conferir_fluido(v_ls, v_gs, rho_l, rho_g, mu_l, mu_g))
-    return EstadoEscoamento(d, v_ls, v_gs, v_m, rho_m, mu_m, nu_m, q_m, origem, avisos)
+    return EstadoEscoamento(d, v_ls, v_gs, v_m, rho_m, mu_m, nu_m, q_m, origem, rho_l, rho_g, avisos)
 
 
 def por_velocidades(d: float, v_ls: float, v_gs: float, rho_l: float | None, rho_g: float | None,
@@ -72,4 +74,4 @@ def por_black_oil(entrada: black_oil.EntradaBlackOil) -> EstadoEscoamento:
     s = black_oil.calcular(entrada)
     nu_m = mistura.viscosidade_cinematica(s.mu_m, s.rho_m)
     avisos = tuple(conferir_fluido(s.v_ls, s.v_gs, s.rho_l, s.rho_g, s.mu_l, entrada.mu_g))
-    return EstadoEscoamento(entrada.d, s.v_ls, s.v_gs, s.v_m, s.rho_m, s.mu_m, nu_m, s.q_m, "black_oil", avisos)
+    return EstadoEscoamento(entrada.d, s.v_ls, s.v_gs, s.v_m, s.rho_m, s.mu_m, nu_m, s.q_m, "black_oil", s.rho_l, s.rho_g, avisos)

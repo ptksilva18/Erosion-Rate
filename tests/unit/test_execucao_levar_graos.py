@@ -70,7 +70,9 @@ def _iguais(a: Impactos | Chegadas, b: Impactos | Chegadas) -> bool:
 
 def test_o_meio_vai_ao_disco_e_volta(tmp_path, curva):
     meio = curva[0]
-    for nome, este in (("com", meio), ("sem", replace(meio, turbulencia=None))):
+    densidade = tuple(np.linspace(40.0, 60.0, len(campo))[:, None] for campo in meio.velocidade)
+    for nome, este, faltam in (("turbulento", meio, {"densidade"}), ("laminar", replace(meio, turbulencia=None), {"turbulencia", "densidade"}),
+                               ("que_comprime", replace(meio, densidade=densidade), set())):
         (tmp_path / nome).mkdir()
         meio_disco.gravar(tmp_path / nome, este)
         lido = meio_disco.abrir(tmp_path / nome)
@@ -80,20 +82,23 @@ def test_o_meio_vai_ao_disco_e_volta(tmp_path, curva):
                 assert np.array_equal(antes, depois) and antes.dtype == depois.dtype, (parte, campo.name)
         for campo in meio_disco.CAMPOS:
             antes, depois = getattr(este, campo), getattr(lido, campo)
-            assert (antes is None) == (depois is None) == (campo == "turbulencia" and nome == "sem")
+            assert (antes is None) == (depois is None) == (campo in faltam)
             assert antes is None or all(np.array_equal(a, b) for a, b in zip(antes, depois))
     assert isinstance(lido.tetra, tetraedros.Tetraedros)
 
 
+@pytest.mark.parametrize("comprime", [True, False])
 @pytest.mark.parametrize("turbulento", [True, False])
-def test_quanto_ele_ocupa_no_disco(tmp_path, curva, turbulento):
+def test_quanto_ele_ocupa_no_disco(tmp_path, curva, turbulento, comprime):
     """O que se diz antes de começar é o que os arquivos dos quadros têm, fora o cabeçalho de cada um."""
     meio = curva[0] if turbulento else replace(curva[0], turbulencia=None)
+    if comprime:
+        meio = replace(meio, densidade=tuple(np.ones((len(campo), 1)) for campo in meio.velocidade))
     (tmp_path / "meio").mkdir()
     for k in range(2):
         meio_disco.gravar(tmp_path / "meio", meio, k)
     arquivos = [np.load(a) for a in (tmp_path / "meio").glob("quadro*/*.npy")]
-    assert meio_disco.espaco(isolado("curva", GROSSA, l_montante_d=1.0).malha, turbulento, 2) == sum(a.nbytes for a in arquivos) > 0
+    assert meio_disco.espaco(isolado("curva", GROSSA, l_montante_d=1.0).malha, turbulento, 2, comprime) == sum(a.nbytes for a in arquivos) > 0
 
 
 @pytest.mark.parametrize("processos", [1, 3])

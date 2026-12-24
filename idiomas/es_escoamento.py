@@ -201,7 +201,19 @@ TEXTOS: dict[str, str] = {
     "aviso.cfd.sem_mach": "No se sabe si la densidad del fluido se puede tratar como constante, porque falta la presión. Indíquela en la "
                           "página Flujo.",
     "aviso.cfd.mach": "El número de Mach de la mezcla llega a {mach}, por encima de {maximo}: la densidad del fluido cambia a lo largo del "
-                      "flujo, y la simulación la trata como constante.",
+                      "flujo, y la simulación la trata como constante. En la página Flujo está la opción en la que ella cambia.",
+    "aviso.cfd.compressivel_sem_gas": "El fluido del análisis de base no tiene gas: su densidad no cambia, y la simulación la trata como constante.",
+    "aviso.cfd.massa_molar": "Con esta presión y esta temperatura, la densidad del gas del análisis de base da una masa molar sobre el factor de compresibilidad de {valor} kg/kmol. "
+                             "En un gas natural queda entre {minimo} y {maximo}: revise la presión, la temperatura y la densidad del gas.",
+    "aviso.cfd.som_no_corte": "El gas llegaría a la velocidad del sonido a {s} m de la entrada del corte, que tiene {comprimento} m, solo con la fricción de la "
+                              "pared: con esta presión en la entrada, el caudal no debería pasar. Revise la presión, el caudal y los diámetros.",
+    "aviso.cfd.perto_do_som": "El número de Mach llega a {mach} solo con la fricción de la pared, y en ese lugar el caudal podría crecer como máximo "
+                              "{folga} %. Las curvas, las tes y las esquinas gastan parte de ese margen, y el caudal puede no pasar.",
+    "aviso.cfd.peso_do_fluido": "El peso del fluido cambiaría su densidad en {valor} % entre el punto más bajo y el más alto del corte, más que el {maximo} % "
+                                "aceptado, y la simulación no lo cuenta. Un corte más corto en vertical reduce esa diferencia.",
+    "aviso.cfd.transonico": "El número de Mach llega a {mach}: hay un lugar en el que el gas pasa de la velocidad del sonido, y su vuelta a una velocidad "
+                            "menor es un choque, que la malla reparte en algunas celdas.",
+    "aviso.cfd.pressao_da_entrada": "La presión en la entrada quedó a {desvio} % de la pedida, más que {maximo} %: continúe la simulación.",
     "aviso.cfd.nao_assentou": "El flujo no se asentó: en las últimas {janela} iteraciones, la caída de presión todavía varió {pressao} % y la "
                               "tensión media en el objetivo, {tensao} %. Los números y los dibujos son los de la última iteración, y la "
                               "siguiente daría otros. Continúe la simulación. Si la variación no baja, el propio flujo puede oscilar, como "
@@ -215,10 +227,21 @@ TEXTOS: dict[str, str] = {
     "aviso.cfd.y_calculado_alto": "El y⁺ medio calculado en la pared del objetivo ({valor}) pasa de {teto}, donde la región logarítmica termina "
                                   "en el lugar más estrecho. Disminuya la altura de la primera celda.",
     "aviso.cfd.densidade": "La diferencia de presión calculada cambiaría la densidad del fluido en {valor} %, más que el {maximo} % "
-                           "aceptado: la simulación la trata como constante.",
+                           "aceptado: la simulación la trata como constante. En la página Flujo está la opción en la que ella cambia.",
+    "aviso.cfd.sem_fluido": "Este flujo no se simula. {motivo} El corte y las longitudes siguen valiendo.",
     # ---- os erros ----
     "erro.cfd.divergiu": "El flujo divergió en la iteración {iteracao}: los valores crecieron sin límite. Disminuya la relajación de la presión "
                          "y de la velocidad, en la página Flujo, y empiece de cero. El texto del solver está en {log}.",
+    "erro.cfd.compressivel_sem_pressao": "Falta la presión en la entrada: con la densidad que cambia, indíquela en la página Flujo.",
+    "erro.cfd.compressivel_sem_temperatura": "Falta la temperatura en la entrada: con la densidad que cambia, indíquela en la página Flujo.",
+    "erro.cfd.compressivel_calor": "El calor específico de la mezcla a presión constante, {cp} J/(kg·K), no pasa del que la densidad del gas pide, {r} J/(kg·K): "
+                                   "revise la densidad del gas, la presión, la temperatura y los calores específicos.",
+    "erro.cfd.entrada_sonica": "El fluido ya entraría a {mach} veces la velocidad del sonido: el caudal no pasa por este tubo a esta presión.",
+    "erro.cfd.garganta_sonica": "El caudal no pasa en el lugar más estrecho: pide {pedida} veces el caudal por área de la entrada, y a la velocidad del sonido "
+                                "caben {cabe}.",
+    "erro.cfd.vazao_nao_passa": "El caudal no pasa por el corte: con la salida ya a la velocidad del sonido, la presión de la entrada subió a "
+                                "{entrada} bara, por encima "
+                                "de los {pedida} bara pedidos, y seguía subiendo en la iteración {iteracao}. Aumente la presión o disminuya el caudal.",
     "erro.cfd.divergiu_no_tempo": "El flujo en el tiempo divergió en {instante} s: los valores crecieron sin límite. Disminuya el número de Courant o aumente "
                                   "las vueltas de cada paso, y vuelva a empezar. El texto del solver está en {log}.",
     "erro.cfd.sem_escoamento_no_tempo": "El flujo en el tiempo de este análisis aún no se ha simulado, o es de otras entradas. Simúlelo antes de lanzar las "

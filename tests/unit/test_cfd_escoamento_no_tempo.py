@@ -254,7 +254,7 @@ def test_a_numerica_e_a_do_permanente_com_o_tempo_de_segunda_ordem(modelo):
     assert {k: v for k, v in no_tempo.items() if k not in ("ddtSchemes", "divSchemes")} \
         == {k: v for k, v in parado.items() if k not in ("ddtSchemes", "divSchemes")}
     assert not any("bounded" in v for v in no_tempo["divSchemes"].values()) and list(no_tempo["divSchemes"]) == list(parado["divSchemes"])
-    solucao = numerica_no_tempo.solucao(modelo, 3)
+    solucao = numerica_no_tempo.solucao(numerica.equacoes(modelo), 3)
     assert solucao["PIMPLE"]["nOuterCorrectors"] == 3 and set(solucao["relaxationFactors"]["equations"].values()) == {1}
 
 

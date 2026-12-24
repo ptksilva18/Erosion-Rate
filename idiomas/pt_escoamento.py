@@ -200,7 +200,19 @@ TEXTOS: dict[str, str] = {
     "aviso.cfd.sem_mach": "Não se sabe se a densidade do fluido pode ser tratada como constante, porque falta a pressão. Informe-a na "
                           "página Escoamento.",
     "aviso.cfd.mach": "O número de Mach da mistura chega a {mach}, acima de {maximo}: a densidade do fluido muda ao longo do escoamento, e a "
-                      "simulação a trata como constante.",
+                      "simulação a trata como constante. Na página Escoamento há a opção em que ela muda.",
+    "aviso.cfd.compressivel_sem_gas": "O fluido da análise de base não tem gás: a densidade dele não muda, e a simulação a trata como constante.",
+    "aviso.cfd.massa_molar": "Com esta pressão e esta temperatura, a densidade do gás da análise de base dá uma massa molar sobre o fator de compressibilidade de {valor} kg/kmol. "
+                             "Num gás natural ela fica entre {minimo} e {maximo}: confira a pressão, a temperatura e a densidade do gás.",
+    "aviso.cfd.som_no_corte": "O gás chegaria à velocidade do som a {s} m da entrada do corte, que tem {comprimento} m, só com o atrito da parede: com esta "
+                              "pressão na entrada, a vazão não deve passar. Confira a pressão, a vazão e os diâmetros.",
+    "aviso.cfd.perto_do_som": "O número de Mach chega a {mach} só com o atrito da parede, e nesse lugar a vazão poderia crescer no máximo {folga} %. "
+                              "As curvas, os tês e as quinas gastam parte dessa folga, e a vazão pode não passar.",
+    "aviso.cfd.peso_do_fluido": "O peso do fluido mudaria a densidade dele em {valor} % entre o ponto mais baixo e o mais alto do corte, mais que os {maximo} % "
+                                "aceitos, e a simulação não o conta. Um corte mais curto na vertical diminui essa diferença.",
+    "aviso.cfd.transonico": "O número de Mach chega a {mach}: há um lugar em que o gás passa da velocidade do som, e a volta dele a uma velocidade menor é "
+                            "um choque, que a malha espalha por algumas células.",
+    "aviso.cfd.pressao_da_entrada": "A pressão na entrada ficou {desvio} % longe da pedida, mais que {maximo} %: continue a simulação.",
     "aviso.cfd.nao_assentou": "O escoamento não assentou: nas últimas {janela} iterações, a queda de pressão ainda variou {pressao} % e a tensão "
                               "média no alvo, {tensao} %. Os números e os desenhos são os da última iteração, e a seguinte daria outros. Continue a "
                               "simulação. Se a variação não cair, o próprio escoamento pode oscilar, como num tê de perna cega curta, e uma "
@@ -214,10 +226,21 @@ TEXTOS: dict[str, str] = {
     "aviso.cfd.y_calculado_alto": "O y⁺ médio calculado na parede do alvo ({valor}) passa de {teto}, onde a região logarítmica acaba no "
                                   "lugar mais estreito. Diminua a altura da primeira célula.",
     "aviso.cfd.densidade": "A diferença de pressão calculada mudaria a densidade do fluido em {valor} %, mais que os {maximo} % aceitos: "
-                           "a simulação a trata como constante.",
+                           "a simulação a trata como constante. Na página Escoamento há a opção em que ela muda.",
+    "aviso.cfd.sem_fluido": "Este escoamento não se simula. {motivo} O corte e os comprimentos continuam valendo.",
     # ---- os erros ----
     "erro.cfd.divergiu": "O escoamento divergiu na iteração {iteracao}: os valores cresceram sem limite. Diminua a relaxação da pressão e da "
                          "velocidade, na página Escoamento, e recomece. O texto do solver está em {log}.",
+    "erro.cfd.compressivel_sem_pressao": "Falta a pressão na entrada: com a densidade que muda, informe-a na página Escoamento.",
+    "erro.cfd.compressivel_sem_temperatura": "Falta a temperatura na entrada: com a densidade que muda, informe-a na página Escoamento.",
+    "erro.cfd.compressivel_calor": "O calor específico da mistura a pressão constante, {cp} J/(kg·K), não passa do que a densidade do gás pede, {r} J/(kg·K): "
+                                   "confira a densidade do gás, a pressão, a temperatura e os calores específicos.",
+    "erro.cfd.entrada_sonica": "O fluido já entraria a {mach} vezes a velocidade do som: a vazão não passa por este tubo a esta pressão.",
+    "erro.cfd.garganta_sonica": "A vazão não passa no lugar mais estreito: ele pede {pedida} vezes a vazão por área da entrada, e na velocidade do som cabem "
+                                "{cabe}.",
+    "erro.cfd.vazao_nao_passa": "A vazão não passa pelo corte: com a saída já à velocidade do som, a pressão da entrada subiu a "
+                                "{entrada} bara, acima dos {pedida} bara "
+                                "pedidos, e continuava subindo na iteração {iteracao}. Aumente a pressão ou diminua a vazão.",
     "erro.cfd.divergiu_no_tempo": "O escoamento no tempo divergiu em {instante} s: os valores cresceram sem limite. Diminua o número de Courant ou aumente as "
                                   "voltas de cada passo, e recomece. O texto do solver está em {log}.",
     "erro.cfd.sem_escoamento_no_tempo": "O escoamento no tempo desta análise ainda não foi simulado, ou é de outras entradas. Simule-o antes de lançar as "

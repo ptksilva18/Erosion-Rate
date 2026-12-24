@@ -35,10 +35,10 @@ from core.cfd.contorno import K, OMEGA, PRESSAO, VELOCIDADE
 from core.cfd.convergencia import PASSO
 from core.cfd.monitores import funcoes
 
-PARTIDA, RESOLVE = "potentialFoam", "simpleFoam"           # os utilitários do solver
+PARTIDA, RESOLVE = "potentialFoam", "simpleFoam"           # os utilitários do solver; num fluido que se comprime, core/cfd/numerica_compressivel.RESOLVE
 DECOMPOE, RECOMPOE = "decomposePar", "reconstructPar"
 _LIMITADO = "limited"                                      # o nome do gradiente da convecção nos esquemas
-_CONVECCAO = f"bounded Gauss linearUpwind {_LIMITADO}"
+CONVECCAO = f"bounded Gauss linearUpwind {_LIMITADO}"
 
 
 def equacoes(modelo: str) -> tuple[str, ...]:
@@ -53,7 +53,7 @@ def turbulencia(modelo: str) -> dict[str, Any]:
 
 
 def esquemas(modelo: str) -> dict[str, Any]:
-    conveccao = {f"div(phi,{campo})": _CONVECCAO for campo in equacoes(modelo) if campo != PRESSAO}
+    conveccao = {f"div(phi,{campo})": CONVECCAO for campo in equacoes(modelo) if campo != PRESSAO}
     return {"ddtSchemes": {"default": "steadyState"},
             "gradSchemes": {"default": "Gauss linear", _LIMITADO: "cellLimited Gauss linear 1"},
             "divSchemes": {"default": "none", **conveccao, "div((nuEff*dev2(T(grad(U)))))": "Gauss linear"},

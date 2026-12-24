@@ -11,6 +11,9 @@ enquanto ele roda.
 Cada um é um arquivo em postProcessing/<nome>/<iteração em que a corrida começou>/. Uma corrida retomada grava noutra pasta, e as
 linhas da anterior depois da retomada (o que ela fez e não gravou) não valem, nem antes de a nova escrever a primeira dela.
 
+NUM FLUIDO QUE SE COMPRIME a pressão do solver é a absoluta, em Pa, e a da saída anda (core/cfd/contorno.py): ela também se mede, e a «pressão na entrada» que
+se lê é a diferença entre as duas. A tensão sai em Pa e a vazão em kg/s.
+
 NUMA CONTA NO TEMPO (core/cfd/numerica_no_tempo.py) os arquivos são os mesmos, com o instante, em segundos, no lugar da iteração.
 """
 from __future__ import annotations
@@ -30,6 +33,7 @@ PASTA = "postProcessing"
 RESIDUOS, FAIXA, P_ENTRADA, TENSAO, VAZAO_ENTRADA, VAZAO, VAZAO_ABS = LIDOS = (
     "residuals", "velocityRange", "inletPressure", "targetShear", "inletFlow", "outletFlow", "outletFlowAbs")
 Y_MAIS, TENSAO_PAREDE, MODULO_TENSAO = "yPlus", "wallShearStress", "wallShearStressMag"    # os campos que o solver grava
+P_SAIDA = "outletPressure"                  # só num fluido que se comprime
 CONVERGIU, PARAR = "CONVERGED", "STOP"      # os arquivos que mandam o solver acabar (execucao/simular.py)
 CAMPOS, UTILIDADES = "(fieldFunctionObjects)", "(utilityFunctionObjects)"     # as bibliotecas do solver
 
@@ -40,8 +44,8 @@ def _na_regiao(regiao: str, campo: str, operacao: str) -> dict[str, Any]:
             "log": False, "regionType": "patch", "name": regiao, "operation": operacao, "fields": f"({campo})"}
 
 
-def funcoes(equacoes: Iterable[str]) -> dict[str, Any]:
-    """O subdicionário «functions» do controle. `equacoes`: os campos resolvidos."""
+def funcoes(equacoes: Iterable[str], comprime: bool = False) -> dict[str, Any]:
+    """O subdicionário «functions» do controle. `equacoes`: os campos resolvidos; `comprime`: se o fluido se comprime."""
     a_cada = {"executeControl": "timeStep", "executeInterval": 1, "writeControl": "writeTime", "log": False}
     return {
         RESIDUOS: {"type": "solverInfo", "libs": UTILIDADES, "fields": f"({' '.join(equacoes)})", "writeControl": "timeStep",
@@ -49,6 +53,7 @@ def funcoes(equacoes: Iterable[str]) -> dict[str, Any]:
         FAIXA: {"type": "fieldMinMax", "libs": CAMPOS, "mode": "component", "location": False, "fields": f"({VELOCIDADE})",
                 "writeControl": "timeStep", "writeInterval": 1, "log": False},
         P_ENTRADA: _na_regiao(ENTRADA, PRESSAO, "areaAverage"),
+        **({P_SAIDA: _na_regiao(SAIDA, PRESSAO, "areaAverage")} if comprime else {}),
         TENSAO_PAREDE: {"type": "wallShearStress", "libs": CAMPOS, **a_cada},
         MODULO_TENSAO: {"type": "mag", "libs": CAMPOS, "field": TENSAO_PAREDE, "result": MODULO_TENSAO, **a_cada},
         TENSAO: _na_regiao(PAREDE_ALVO, MODULO_TENSAO, "areaAverage"),
@@ -82,6 +87,7 @@ class Historico:
     vazao_entrada: np.ndarray              # [m³/s]
     vazao: np.ndarray                      # a da saída [m³/s]
     refluxo: np.ndarray                    # o que volta pela saída, em partes da vazão da entrada [-]
+    p_absoluta: np.ndarray | None = None   # a da entrada, num fluido que se comprime [Pa]
 
     def __len__(self) -> int:
         return len(self.iteracao)
@@ -90,7 +96,8 @@ class Historico:
         """O histórico até `iteracao`, com ela."""
         n = int(np.searchsorted(self.iteracao, iteracao, side="right"))
         return Historico(self.iteracao[:n], {nome: r[:n] for nome, r in self.residuos.items()}, self.velocidade[:n],
-                         self.p_entrada[:n], self.tensao[:n], self.vazao_entrada[:n], self.vazao[:n], self.refluxo[:n])
+                         self.p_entrada[:n], self.tensao[:n], self.vazao_entrada[:n], self.vazao[:n], self.refluxo[:n],
+                         None if self.p_absoluta is None else self.p_absoluta[:n])
 
 
 @dataclass
@@ -109,17 +116,19 @@ class Leitura:
         self._arquivos: dict[Path, _Arquivo] = {}
 
     def ler(self) -> Historico:
-        tabelas = [self._tabela(nome) for nome in LIDOS]
+        comprime = (self.caso / PASTA / P_SAIDA).is_dir()
+        lidos = (*LIDOS, P_SAIDA) if comprime else LIDOS
+        tabelas = [self._tabela(nome) for nome in lidos]
         comuns = sorted(set.intersection(*(set(linhas) for _cabecalho, linhas in tabelas)))
-        valores = {nome: (cab, [linhas[i] for i in comuns]) for nome, (cab, linhas) in zip(LIDOS, tabelas)}
+        valores = {nome: (cab, [linhas[i] for i in comuns]) for nome, (cab, linhas) in zip(lidos, tabelas)}
         cabecalho, linhas = valores[RESIDUOS]
         colunas = {nome[:-len("_initial")]: j for j, nome in enumerate(cabecalho) if nome.endswith("_initial")}
         residuos = {nome: np.array([float(linha[j]) for linha in linhas]) for nome, j in colunas.items()}
         faixas = np.array([[float(x.strip("()")) for x in linha[1:]] for linha in valores[FAIXA][1]]).reshape(-1, 2, 3)
-        p, tensao, entra, sai, modulos = (np.array([float(linha[1]) for linha in valores[nome][1]])
-                                          for nome in (P_ENTRADA, TENSAO, VAZAO_ENTRADA, VAZAO, VAZAO_ABS))
-        return Historico(np.array(comuns, dtype=np.int64 if self.numero is int else float), residuos, np.abs(faixas).max(axis=1), p, tensao, -entra, sai,
-                         (modulos - sai) / 2.0 / -entra)
+        p, tensao, entra, sai, modulos, *na_saida = (np.array([float(linha[1]) for linha in valores[nome][1]])
+                                                     for nome in (P_ENTRADA, TENSAO, VAZAO_ENTRADA, VAZAO, VAZAO_ABS, *lidos[len(LIDOS):]))
+        return Historico(np.array(comuns, dtype=np.int64 if self.numero is int else float), residuos, np.abs(faixas).max(axis=1),
+                         p - na_saida[0] if comprime else p, tensao, -entra, sai, (modulos - sai) / 2.0 / -entra, p if comprime else None)
 
     def _tabela(self, nome: str) -> tuple[list[str], dict[float, list[str]]]:
         """O cabeçalho e as linhas que valem, das pastas de todas as corridas."""

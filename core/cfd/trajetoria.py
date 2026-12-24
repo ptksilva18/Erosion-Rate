@@ -15,6 +15,9 @@ A TURBULÊNCIA soma à velocidade média do fluido u' = σ·s, com σ = √(2k/3
 (core/cfd/flutuacao.py). No choque a parte de s contra a parede volta com o grão: o fluido em volta dele também não passa dela, e sem isso quem anda
 com o fluido se juntaria ali (Wilson e Flesch, 1993).
 
+NUM FLUIDO QUE SE COMPRIME ρ é a do lugar do grão, e s ganha mais uma parte, σ·∇(ln ρ): quem anda com o fluido tem de ficar espalhado como a massa dele, mais
+junta onde ele é mais denso (Stohl e Thomson, 1999).
+
 O PASSO. Meio caminho com a velocidade de antes, em linha reta; ali, com os campos daquele ponto, a velocidade nova, pela solução exata da equação
 de cima com τ e v∞ constantes (o τ é o do meio do passo); e a outra metade do caminho com ela. O erro cai com o quadrado do passo, e um grão muito
 leve não o obriga a ser curto. Num passo o grão anda no máximo `courant` da célula em que está, em cada direção dela, contando com o que a
@@ -77,7 +80,7 @@ PARADO = 1.0e-3                      # abaixo desta parte da velocidade do escoa
 
 @dataclass(frozen=True)
 class Fisica:
-    rho: float                       # do fluido [kg/m³]
+    rho: float                       # do fluido [kg/m³]; num que se comprime vale a do lugar (core/cfd/meio_do_grao.Meio.densidade)
     mu: float                        # [Pa·s]
     rho_p: float                     # do grão [kg/m³]
     peso: Ponto3                     # [m/s²]
@@ -167,10 +170,7 @@ class Caminhada:
         self.depois: Meio | None = None                           # o do instante `duracao` depois, num escoamento que muda no tempo
         self.duracao = np.inf
         self.meio, self.fisica, self.tetra, self.acompanhar = meio, fisica, meio.tetra, acompanhar
-        f = fisica
-        self.razao = f.rho / f.rho_p
-        self.massa = 1.0 + MASSA_VIRTUAL * self.razao
-        self.do_peso = np.array(f.peso) * (1.0 - self.razao)
+        self.peso = np.array(fisica.peso)
         self.n_encostadas = len(meio.junto.velocidade)
         self.choques: list[Impactos] = []
         self.entraram: list[Chegadas] = []
@@ -386,19 +386,23 @@ class Caminhada:
         f, celula, lam, v, instante = self.fisica, lote.celula[i], lote.lam[i], lote.v[i], lote.relogio[i] + andado
         media = self._no_instante(lambda meio: self._velocidade(meio, celula, canto, lam), instante)
         d = 2.0 * lote.raio[i]
+        rho = f.rho if self.meio.densidade is None else \
+            self._no_instante(lambda meio: self._misturar(meio.densidade, celula, canto, lam), instante)[:, 0]
         por_tau = 0.75 * f.mu / (f.rho_p * d * d)
-        do_re = f.rho * d / f.mu
+        do_re, razao = rho * d / f.mu, rho / f.rho_p
+        massa = 1.0 + MASSA_VIRTUAL * razao
         if f.turbulencia and self.meio.turbulencia is not None:
-            self._sortear(lote, i, canto, media, por_tau, do_re, quanto, instante)
+            self._sortear(lote, i, canto, media, por_tau, do_re, massa, quanto, instante)
         u = media + lote.turbulenta[i]
         aceleracao = self._no_instante(lambda meio: self._misturar(meio.aceleracao, celula, canto, lam), instante)
-        fora = self.do_peso + self.razao * (1.0 + MASSA_VIRTUAL) * aceleracao
+        por_eixo = razao if self.meio.densidade is None else razao[:, None]
+        fora = self.peso * (1.0 - por_eixo) + por_eixo * (1.0 + MASSA_VIRTUAL) * aceleracao
 
         def solucao(vista: np.ndarray, tempo: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
             relativa = u - vista
             um_tau = por_tau * arrasto(do_re * np.sqrt(_ponto(relativa, relativa)))
             v_inf = u + fora / um_tau[:, None]
-            m_tau = self.massa / um_tau
+            m_tau = massa / um_tau
             return v_inf + (v - v_inf) * np.exp(-tempo / m_tau)[:, None], v_inf, m_tau
 
         no_meio, _v, _t = solucao(v, quanto / 2.0)
@@ -406,7 +410,7 @@ class Caminhada:
         return nova
 
     def _sortear(self, lote: _Lote, i: np.ndarray, canto: _Canto, media: np.ndarray, por_tau: np.ndarray, do_re: np.ndarray,
-                 quanto: np.ndarray, instante: np.ndarray) -> None:
+                 massa: float | np.ndarray, quanto: np.ndarray, instante: np.ndarray) -> None:
         """Leva s um tempo `quanto` adiante e guarda u', a média dele nesse tempo (core/cfd/flutuacao.py)."""
         celula, lam = lote.celula[i], lote.lam[i]
         k, escala = np.maximum(self._no_instante(lambda meio: self._misturar(meio.turbulencia, celula, canto, lam), instante), 0.0).T
@@ -420,8 +424,14 @@ class Caminhada:
 
         sobe = self._no_instante(subida, instante)
         sobe = np.divide(sobe, 3.0 * sigma[:, None], out=np.zeros_like(sobe), where=sigma[:, None] > 0.0)
+        if self.meio.densidade is not None:                       # σ·∇(ln ρ): o fluido que se comprime tem mais massa onde é mais denso
+            def da_densidade(meio: Meio) -> np.ndarray:
+                nos_pontos, nos_centros = meio.densidade
+                return sum(np.log(nos_pontos[canto.pontos[:, j]] / nos_centros[celula]) * g for j, g in enumerate(gradientes))
+
+            sobe = sobe + sigma[:, None] * self._no_instante(da_densidade, instante)
         agora = media + sigma[:, None] * s - lote.v[i]
-        m_tau = self.massa / (por_tau * arrasto(do_re * np.sqrt(_ponto(agora, agora))))
+        m_tau = massa / (por_tau * arrasto(do_re * np.sqrt(_ponto(agora, agora))))
         w = media - (lote.v[i] - lote.dela[i])
         modulo = np.sqrt(_ponto(w, w))
         eixo = np.divide(w, modulo[:, None], out=np.zeros_like(w), where=modulo[:, None] > 0.0)

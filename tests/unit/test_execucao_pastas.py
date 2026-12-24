@@ -180,6 +180,12 @@ DO_ESCOAMENTO = ("0/U", "0/uniform/time", "250/U", "250/p", "250/phi", "250/k", 
                  "processors4_0-3/250/U", "processor0/250/U", "CONVERGED", "STOP", "caso.json", "caso.json.new")
 
 
+DO_QUE_SE_COMPRIME = ("300/T", "300/rho", "300/alphat", "300/expressions/exprResultGlobals", "processors4/300/expressions/exprResultGlobals",
+                      "log.rhoSimpleFoam", "constant/thermophysicalProperties", "postProcessing/outletPressure/0/surfaceFieldValue.dat",
+                      "no_tempo/log.rhoPimpleFoam", "no_tempo/0.005/p_0", "no_tempo/0.005/T_0", "no_tempo/0.005/rho_0",
+                      "no_tempo/processors4/0.005/expressions/exprResultGlobals")
+
+
 def _com_escoamento(pasta: Path) -> Path:
     _caso(pasta, marca="malha")
     for nome in DO_ESCOAMENTO[:-2]:
@@ -200,7 +206,7 @@ def test_o_que_nao_e_do_programa(nome):
 
 
 def test_a_pasta_com_o_escoamento_e_toda_do_programa(tmp_path):
-    assert all(pastas.DO_PROGRAMA.fullmatch(nome) for nome in DO_ESCOAMENTO)
+    assert [nome for nome in (*DO_ESCOAMENTO, *DO_QUE_SE_COMPRIME) if pastas.DO_PROGRAMA.fullmatch(nome) is None] == []
     destino = _com_escoamento(tmp_path / "curva")
     _caso(tmp_path / "curva.new", marca="nova")
     assert pastas.trocar(destino) is None and [p.name for p in tmp_path.iterdir()] == ["curva"]

@@ -18,7 +18,7 @@ import numpy as np
 from core.cfd import campos as dos_campos
 from core.cfd import dicionario, faces_parede, lancamento, meio_do_grao, ordem_celulas
 from core.cfd.caso_escoamento import LAMINAR
-from core.cfd.contorno import K, NU_T, OMEGA, VELOCIDADE
+from core.cfd.contorno import K, NU_T, OMEGA, PRESSAO, TEMPERATURA, VELOCIDADE
 from core.cfd.dominio import ResultadoCFD
 from core.cfd.malha_bloco import PAREDE, PAREDE_ALVO
 from core.cfd.meio_do_grao import Meio
@@ -34,6 +34,7 @@ class Campos:
     velocidade: np.ndarray                # a do fluido em cada célula [m/s]
     turbulencia: dict[str, np.ndarray]    # k e ω; nenhum no regime laminar
     nu_w: np.ndarray                      # a viscosidade turbulenta em cada face da parede, na ordem da superfície [m²/s]
+    densidade: np.ndarray | None = None   # num fluido que se comprime [kg/m³]
 
 
 class Leitor:
@@ -41,7 +42,8 @@ class Leitor:
 
     def __init__(self, res: ResultadoCFD, caso: Path, parede: Superficie, lugares: ordem_celulas.Lugares) -> None:
         self.res, self.caso, self.parede, self.lugares = res, caso, parede, lugares
-        self.nomes = (VELOCIDADE, *((K, OMEGA, NU_T) if res.fluido.modelo != LAMINAR else ()))
+        self.nomes = (VELOCIDADE, *((K, OMEGA, NU_T) if res.fluido.modelo != LAMINAR else ()),
+                      *(() if res.fluido.mistura is None else (PRESSAO, TEMPERATURA)))
         self.medidas = meio_do_grao.Medidas(res.malha, parede, lancamento.maior_raio(res))
         self._regioes: dict[str, np.ndarray] = {}         # as faces da superfície de cada região da parede, na ordem do solver
         if NU_T in self.nomes:
@@ -62,13 +64,16 @@ class Leitor:
                 if na_parede is None:
                     raise ValueError(f"{NU_T}: {regiao}")
                 nu_w[faces] = na_parede
-            return Campos(lidos[VELOCIDADE].dentro, {nome: lidos[nome].dentro for nome in (K, OMEGA) if nome in lidos}, nu_w)
+            mistura = self.res.fluido.mistura
+            return Campos(lidos[VELOCIDADE].dentro, {nome: lidos[nome].dentro for nome in (K, OMEGA) if nome in lidos}, nu_w,
+                          None if mistura is None else mistura.rho(lidos[PRESSAO].dentro, lidos[TEMPERATURA].dentro))
 
     def meio(self, campos: Campos, no_tempo: np.ndarray | None = None) -> Meio:
         """`no_tempo`: ∂u/∂t em cada célula [m/s²]."""
         res = self.res
         with _explicando(VELOCIDADE):
-            return self.medidas.meio(self.lugares, campos.velocidade, campos.turbulencia, campos.nu_w, res.fluido.nu, res.caso.d_p_um * 0.5e-6, no_tempo)
+            return self.medidas.meio(self.lugares, campos.velocidade, campos.turbulencia, campos.nu_w, res.fluido.nu, res.caso.d_p_um * 0.5e-6, no_tempo,
+                                     None if campos.densidade is None else (campos.densidade, res.fluido.rho))
 
     def meios(self, pastas: list[Path], duracao: float, juntos: int = 1) -> Iterator[tuple[Meio, np.ndarray]]:
         """(o meio, a velocidade em cada célula) de cada um dos quadros seguidos de `pastas`, na ordem deles, a `duracao` um do outro [s]. `juntos`: quantos

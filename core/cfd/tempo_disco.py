@@ -33,6 +33,7 @@ FORMATO, VERSAO = 1, 1               # VERSAO sobe quando as mesmas entradas pas
 ASSENTOU = "assentou"                # as médias assentaram (core/cfd/assentou_no_tempo.py)
 ESGOTOU = "esgotou"                  # chegou ao fim da duração sem elas assentarem
 FINS = (ASSENTOU, ESGOTOU, PAROU, INTERROMPIDO)
+DESVIO_P = 0.01                      # o quanto da pressão da entrada, e com ela da densidade e da vazão em massa, a média pode ficar longe do caso
 
 
 @dataclass(frozen=True)
@@ -52,6 +53,7 @@ class NumerosNoTempo:
     queda: MediaGravada              # a da pressão, entre a entrada e a saída
     tensao: MediaGravada             # a da parede do alvo
     refluxo: float                   # a média do que volta pela saída, em partes da vazão
+    desvio_p: float | None = None    # a média da pressão da entrada menos a do caso, em partes dela; None num fluido que não se comprime
 
 
 @dataclass(frozen=True)
@@ -85,6 +87,8 @@ class TempoGravado:
                                                           "maximo": self.criterios[2]}))
         if n.refluxo > REFLUXO_MINIMO:
             saida.append(Aviso("aviso.cfd.tempo_refluxo", {"parte": 100.0 * n.refluxo}))
+        if n.desvio_p is not None and abs(n.desvio_p) > DESVIO_P:
+            saida.append(Aviso("aviso.cfd.tempo_pressao", {"desvio": 100.0 * n.desvio_p, "maximo": 100.0 * DESVIO_P}))
         return saida
 
 
@@ -142,7 +146,9 @@ def ler(caso: Path) -> TempoGravado | None:
 
 def _numeros(bruto: dict[str, Any]) -> NumerosNoTempo:
     medias = {nome: MediaGravada(*(numero(bruto[nome][c]) for c in ("media", "erro", "desvio", "janela"))) for nome in ("queda", "tensao")}
-    return NumerosNoTempo(*(numero(bruto[c]) for c in ("ate", "comeco")), **medias, refluxo=numero(bruto["refluxo"]))
+    desvio = bruto.get("desvio_p")                           # um registro de antes dele não o tem
+    return NumerosNoTempo(*(numero(bruto[c]) for c in ("ate", "comeco")), **medias, refluxo=numero(bruto["refluxo"]),
+                          desvio_p=None if desvio is None else numero(desvio))
 
 
 def _recusar(constante: str) -> None:

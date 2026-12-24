@@ -23,7 +23,8 @@ TEXTOS: dict[str, str] = {
                                   "ventana entera. El número de Courant es cuántas celdas cruza el fluido en un paso, donde cruza más: uno menor sigue "
                                   "mejor lo que cambia deprisa, y tarda más. Con una sola vuelta, pida uno cercano a 1. El comienzo que nunca cuenta da tiempo a "
                                   "una oscilación que nace sola: hasta que crece, el flujo queda casi quieto, y las medias parecen ya conocidas.",
-    "ui.cfd.tempo.tamanho": "En este análisis, D/U es {du} s, y el fluido tarda {passagem} D/U en atravesar la geometría. La ventana tiene {n} instantes grabados. Mientras la simulación corre, ocupa hasta cerca de "
+    "ui.cfd.tempo.tamanho": "En este análisis, D/U es {du} s, y el fluido tarda {passagem} D/U en atravesar la geometría. La ventana tiene {n} "
+                            "instantes grabados. Mientras la simulación corre, ocupa hasta cerca de "
                             "{gb} GB en el disco, y la arena, mientras se mueve, cerca de {areia} GB más.",
     "ui.cfd.tempo.grupo.simulacao": "Simulación en el tiempo de este análisis",
     "ui.cfd.tempo.sem_conta": "Calcule el análisis para ver en qué punto está su flujo en el tiempo. Simular también calcula.",
@@ -66,6 +67,7 @@ TEXTOS: dict[str, str] = {
     "ui.cfd.tempo.num.desvio": "Cuánto oscila alrededor de la media, una desviación estándar [%]",
     "ui.cfd.tempo.num.na_janela": "Cuánto se aparta de ella la media de la ventana sola [%]",
     "ui.cfd.tempo.num.refluxo": "Caudal que vuelve por la salida, media en el tiempo [%]",
+    "ui.cfd.tempo.num.desvio_p": "Presión de la entrada, media en el tiempo, por encima de la pedida [%]",
     "ui.cfd.tempo.num.erro_janela": "Error del pico, medido entre los tramos de la ventana [%]",
     # ---- o gráfico ----
     "ui.graf.tipo.cfd_no_tempo": "Flujo en el tiempo: monitores",
@@ -116,6 +118,9 @@ TEXTOS: dict[str, str] = {
                               "ventana. Auméntela, en la página En el tiempo, y continúe la simulación.",
     "aviso.cfd.tempo_refluxo": "En el tiempo, el fluido vuelve por la salida: {parte} % del caudal, de media. La salida está demasiado cerca de lo que perturba "
                                "el flujo. Aumente la longitud aguas abajo, en la página Longitudes.",
+    "aviso.cfd.tempo_pressao": "En el tiempo, la presión media en la entrada quedó a {desvio} % de la pedida, más que {maximo} %: también "
+                               "la densidad y el caudal másico. "
+                               "Continúe la simulación con una duración mayor.",
     "erro.cfd.tempo_janela": "La ventana en la que anda la arena ({janela} D/U) tiene que quedar entre dos instantes grabados ({minimo} D/U) y el máximo que avanza la "
                              "simulación ({maximo} D/U).",
     "erro.cfd.tempo_nao_cabe": "El comienzo que nunca cuenta ({descarte} D/U) y la ventana en la que anda la arena ({janela} D/U), juntos, pasan del máximo que avanza la "

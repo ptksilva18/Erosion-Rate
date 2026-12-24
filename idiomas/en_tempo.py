@@ -24,7 +24,8 @@ TEXTOS: dict[str, str] = {
                                   "most: a smaller one follows fast changes better, and takes longer. With a single loop, ask for one close to 1. The start "
                                   "that never counts gives time to an oscillation that is born by itself: until it grows, the flow stays almost still, and "
                                   "the averages seem to be known already.",
-    "ui.cfd.tempo.tamanho": "In this analysis, D/U is {du} s, and the fluid takes {passagem} D/U to go through the geometry. The window has {n} saved instants. While the simulation runs, it takes up to about {gb} GB "
+    "ui.cfd.tempo.tamanho": "In this analysis, D/U is {du} s, and the fluid takes {passagem} D/U to go through the geometry. The window has "
+                            "{n} saved instants. While the simulation runs, it takes up to about {gb} GB "
                             "on disk, and the sand, while it travels, about {areia} GB more.",
     "ui.cfd.tempo.grupo.simulacao": "Simulation in time of this analysis",
     "ui.cfd.tempo.sem_conta": "Calculate the analysis to see where its flow in time stands. Simulate also calculates it.",
@@ -66,6 +67,7 @@ TEXTOS: dict[str, str] = {
     "ui.cfd.tempo.num.desvio": "How much it oscillates about the average, one standard deviation [%]",
     "ui.cfd.tempo.num.na_janela": "How far the average of the window alone is from it [%]",
     "ui.cfd.tempo.num.refluxo": "Flow rate that comes back through the outlet, average in time [%]",
+    "ui.cfd.tempo.num.desvio_p": "Pressure at the inlet, average in time, above the one asked for [%]",
     "ui.cfd.tempo.num.erro_janela": "Error of the peak, measured between the pieces of the window [%]",
     # ---- o gráfico ----
     "ui.graf.tipo.cfd_no_tempo": "Flow in time: monitors",
@@ -115,6 +117,9 @@ TEXTOS: dict[str, str] = {
                               "the window lasts. Make it longer, on the In time page, and continue the simulation.",
     "aviso.cfd.tempo_refluxo": "In time, the fluid comes back through the outlet: {parte} % of the flow rate, on average. The outlet is too close to what "
                                "disturbs the flow. Increase the downstream length, on the Lengths page.",
+    "aviso.cfd.tempo_pressao": "In time, the average pressure at the inlet ended {desvio} % away from the one asked for, more than {maximo} %: "
+                               "so did the density and the mass "
+                               "flow rate. Continue the simulation with a longer duration.",
     "erro.cfd.tempo_janela": "The window in which the sand travels ({janela} D/U) has to be between two saved instants ({minimo} D/U) and the most the simulation "
                              "advances ({maximo} D/U).",
     "erro.cfd.tempo_nao_cabe": "The start that never counts ({descarte} D/U) and the window in which the sand travels ({janela} D/U) together are longer than the most "

@@ -3,8 +3,8 @@ o traçado, o registro dos pontos quentes, o alvo, os comprimentos e o corte —
 (core/cfd/projeto_malha.py), e ao fluido que corre nela (core/cfd/fluido.py). Nenhum programa externo: quem grava a malha é
 execucao/gerar_malha.py, e quem simula, execucao/simular.py, a pedido.
 
-Uma malha que não se faz (o domínio tem uma sonda, a primeira célula não cabe) não derruba a conta: o corte continua valendo,
-`malha` e `fluido` ficam None, `sem_malha` diz o motivo e um aviso o repete.
+Uma malha que não se faz (o domínio tem uma sonda, a primeira célula não cabe) não derruba a conta, nem um fluido que não se simula (a vazão não passa,
+falta a pressão de um que se comprime): o corte continua valendo, `malha` e `fluido` ficam None, `sem_malha` diz o motivo e um aviso o repete.
 
 O estado do escoamento é o da base, um só, como em toda a rota (core/dnv/rota.py): a velocidade, a densidade e a
 viscosidade da mistura no tubo de diâmetro D. A galeria de choke não serve de base: o domínio dela precisa das medidas da
@@ -16,7 +16,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from core.cfd import alvo as registro_alvo
-from core.cfd import comprimentos, cordao, passagem, projeto_malha, recorte, tracado
+from core.cfd import comprimentos, cordao, gravidade, partida_compressivel, passagem, projeto_malha, recorte, tracado
 from core.cfd import fluido as do_fluido
 from core.cfd.alvo import L_ALVO_RETO_D, PontoQuente
 from core.cfd.caso_cfd import CasoCFD
@@ -34,7 +34,7 @@ from core.dnv.rota import ResultadoRota
 
 SEM_BASE = ("choke_galeria",)
 FLEXIVEL = "flexivel"      # o componente com carcaça: a malha dele é a do furo liso, com aviso
-COM_PRESSAO = "black_oil"  # o modo do fluido em que a análise de erosão tem a pressão
+COM_PRESSAO = "black_oil"  # o modo do fluido em que a análise de erosão tem a pressão e a temperatura
 
 
 @dataclass
@@ -104,13 +104,17 @@ def calcular(cfd: CasoCFD, objeto: Any, resultado: Any) -> ResultadoCFD:
         avisos += projeto_malha.avisos(malha, cfd.malha, caso.componente == FLEXIVEL)
         raios = [(float(tubo.raios.min()), float(tubo.raios.max())) for tubo in malha.tubos]
         fluido = do_fluido.do_caso(cfd.escoamento, esc, 2.0 * min(r[0] for r in raios), 2.0 * max(r[1] for r in raios),
-                                   caso.p_bara * do_fluido.PA_POR_BAR if caso.modo_fluido == COM_PRESSAO else None)
+                                   *((caso.p_bara * do_fluido.PA_POR_BAR, caso.t_k) if caso.modo_fluido == COM_PRESSAO else (None, None)))
         avisos += fluido.avisos
+        if fluido.mistura is not None:
+            avisos += partida_compressivel.avisos(fluido, partida_compressivel.em_linha(fluido, malha, cfd.escoamento.rugosidade), malha,
+                                                  gravidade.vetor(cfd.areia.posicao, isolado))
         atravessa = passagem.em_du(dominio.linha, caso.d)
         if cfd.tempo.ligado and cfd.tempo.descarte < atravessa:
             avisos.append(Aviso("aviso.cfd.tempo_comeco", {"comeco": cfd.tempo.descarte, "passagem": atravessa}))
     except ErroEntrada as erro:
-        sem_malha = erro
-        avisos.append(Aviso("aviso.cfd.sem_malha", {"motivo": erro}))
+        # a malha de um fluido que não se simula também não fica: ela é para ele
+        avisos.append(Aviso("aviso.cfd.sem_malha" if malha is None else "aviso.cfd.sem_fluido", {"motivo": erro}))
+        malha, sem_malha = None, erro
     return ResultadoCFD(cfd, caso, caso if isolado else resultado, tr, registro, ponto, c, dominio, menor, malha, sem_malha,
                         fluido, avisos)

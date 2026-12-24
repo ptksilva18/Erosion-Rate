@@ -21,6 +21,11 @@ AS CONFERÊNCIAS, cada uma com o aviso dela:
         Δρ/ρ = α·(p_máx − p_mín)/P
     entre o ponto de maior e o de menor pressão do domínio. Acima de MACH_MAXIMO²/2, o mesmo limite do Mach (core/cfd/fluido.py), o
     fluido incompressível já não serve;
+    A de um fluido que se comprime já entra na conta (core/cfd/mistura_compressivel.py): a mudança que se dá é a do campo calculado, sem aviso;
+  - o SOM, num fluido que se comprime: o maior Mach do domínio, u/c com c da mistura na pressão e na temperatura de cada célula. Acima de 1 há uma
+    bolha supersônica, que na volta de um canto pode existir com o tubo inteiro subsônico, e um choque no fim dela, que a malha espalha: sai um aviso. E a
+    pressão da entrada, que a da saída acerta enquanto a conta anda (core/cfd/contorno.py): acima de DESVIO_P de diferença para a do caso, a conta parou
+    antes de a acertar;
   - o REFLUXO: a parte da vazão da saída que volta por ela. Com ele, a saída está perto demais do que perturba o escoamento
     (execucao/simular.py a alonga e refaz a conta).
 """
@@ -35,19 +40,21 @@ import numpy as np
 
 from core.cfd import campos, dicionario, faces_parede, ordem_celulas
 from core.cfd.camada_limite import FRACAO_LOG, RE_TURBULENTO, Y_MAIS_MINIMO, fator_atrito
-from core.cfd.contorno import K, OMEGA, PRESSAO, VELOCIDADE
+from core.cfd.contorno import K, OMEGA, PRESSAO, TEMPERATURA, VELOCIDADE
 from core.cfd.convergencia import Convergencia
 from core.cfd.faces_parede import NaParede
 from core.cfd.fluido import MACH_MAXIMO, Fluido
 from core.cfd.caso_escoamento import K_OMEGA_SST, LAMINAR
-from core.cfd.malha_bloco import PAREDE, PAREDE_ALVO, Malha
+from core.cfd.malha_bloco import PAREDE, PAREDE_ALVO, SAIDA, Malha
 from core.cfd.monitores import P_ENTRADA, TENSAO, TENSAO_PAREDE, VAZAO, Y_MAIS, Historico
+from core.cfd.numerica_compressivel import ENTALPIA
 from core.dnv.avisos import Aviso
 
 ATRITO_MAXIMO = 0.10          # a diferença do atrito para o do tubo desenvolvido que ainda não é aviso
 REFLUXO_MINIMO = 1.0e-9       # abaixo, a soma das faces é só o arredondamento dela
 DENSIDADE_MAXIMA = MACH_MAXIMO ** 2 / 2.0
-RESOLVIDOS = {*(VELOCIDADE + eixo for eixo in "xyz"), PRESSAO, K, OMEGA}       # os nomes que um resíduo pode ter
+DESVIO_P = 0.01               # em partes da queda de pressão, ou de p0 quando ela é menor que isso dele
+RESOLVIDOS = {*(VELOCIDADE + eixo for eixo in "xyz"), PRESSAO, K, OMEGA, ENTALPIA}       # os nomes que um resíduo pode ter
 
 
 # ---- os campos no lugar deles ---------------------------------------------------------------------------------------------
@@ -56,25 +63,27 @@ class CamposDaMalha:
     malha: Malha
     iteracao: int
     velocidade: list[np.ndarray]         # um por tubo: o módulo, (células ao longo, células da seção) [m/s]
-    pressao: list[np.ndarray]            # [Pa]
-    pressao_parede: NaParede             # [Pa]
+    pressao: list[np.ndarray]            # menos a da saída [Pa]
+    pressao_parede: NaParede             # idem
     tensao: NaParede                     # o módulo da tensão na parede [Pa]
     y_mais: NaParede | None              # o do centro da primeira célula; None no laminar
+    p_saida: float = 0.0                 # a absoluta, num fluido que se comprime [Pa]
+    temperatura: list[np.ndarray] | None = None        # idem [K]
 
 
-def ler(pasta: Path, malha: Malha, iteracao: int, rho: float) -> CamposDaMalha:
-    """Os campos da iteração `iteracao` gravados em `pasta`. OSError, ErroFormato ou ValueError quando eles não estão lá, não se
-    leem ou não são os desta malha."""
+def ler(pasta: Path, malha: Malha, iteracao: int, por_pressao: float) -> CamposDaMalha:
+    """Os campos da iteração `iteracao` gravados em `pasta`. `por_pressao`: core/cfd/fluido.Fluido.por_pressao. OSError, ErroFormato ou ValueError
+    quando eles não estão lá, não se leem ou não são os desta malha."""
     tempo, da_malha = pasta / str(iteracao), pasta / "constant/polyMesh"
     lugares = ordem_celulas.lugares(malha)
     faces = faces_parede.localizar(malha, lugares, dicionario.ler_rotulos(da_malha / "owner"),
                                    dicionario.ler_contorno(da_malha / "boundary"))
 
-    def nas_celulas(nome: str) -> np.ndarray:
+    def lido(nome: str) -> campos.Campo:
         campo = campos.ler(tempo / nome)
         if len(campo.dentro.shape) == 0 or len(campo.dentro) != malha.n_celulas:
             raise ValueError(f"{nome}: não é um campo desta malha")
-        return campo.dentro
+        return campo
 
     def nas_faces(nome: str, fator: float) -> NaParede:
         campo, saida = campos.ler(tempo / nome), {}
@@ -86,12 +95,16 @@ def ler(pasta: Path, malha: Malha, iteracao: int, rho: float) -> CamposDaMalha:
             saida[regiao] = np.broadcast_to(fator * modulo, malha.n_faces_parede[regiao])
         return faces.arrumar(saida)
 
-    pressao = lugares.em_ordem(malha, rho * nas_celulas(PRESSAO))
+    p = lido(PRESSAO)
+    na_saida = p.paredes.get(SAIDA)
+    p_saida = 0.0 if na_saida is None else por_pressao * float(np.mean(na_saida))
+    pressao = lugares.em_ordem(malha, por_pressao * p.dentro - p_saida)
+    temperatura = lugares.em_ordem(malha, lido(TEMPERATURA).dentro) if (tempo / TEMPERATURA).is_file() else None
     na_parede = NaParede([p[:, :malha.secao.n_volta] for p in pressao],
                          {i: p[-1] for i, (p, tubo) in enumerate(zip(pressao, malha.tubos)) if tubo.cego})
-    return CamposDaMalha(malha, iteracao, lugares.em_ordem(malha, np.linalg.norm(nas_celulas(VELOCIDADE), axis=1)), pressao,
-                         na_parede, nas_faces(TENSAO_PAREDE, rho),
-                         nas_faces(Y_MAIS, 1.0) if (tempo / Y_MAIS).is_file() else None)
+    return CamposDaMalha(malha, iteracao, lugares.em_ordem(malha, np.linalg.norm(lido(VELOCIDADE).dentro, axis=1)), pressao,
+                         na_parede, nas_faces(TENSAO_PAREDE, por_pressao),
+                         nas_faces(Y_MAIS, 1.0) if (tempo / Y_MAIS).is_file() else None, p_saida, temperatura)
 
 
 # ---- os números ---------------------------------------------------------------------------------------------------------------
@@ -119,6 +132,10 @@ class NumerosDoEscoamento:
     atrito_tubo: float | None            # o do tubo desenvolvido; None entre os regimes
     densidade: float | None              # Δρ/ρ no domínio; None sem a pressão ou sem gás
     refluxo: float
+    mach: float | None = None            # o maior do domínio, num fluido que se comprime
+    temperatura: tuple[float, float] | None = None     # a menor e a maior [K], idem
+    p_saida: float | None = None         # a absoluta na saída [Pa], idem
+    desvio_p: float | None = None        # a pressão da entrada menos a do caso, em partes da queda de pressão ou de 1 % da do caso, a maior; idem
 
     def para_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -135,16 +152,18 @@ def de_dict(bruto: Any) -> NumerosDoEscoamento:
         for chave in ("tensao_alvo", "y_mais_alvo"):
             if lido[chave] is not None:
                 lido[chave] = Faixa(**{c: _numero(v) for c, v in lido[chave].items()})
-        minimo, maximo = lido["pressao"]
-        lido["pressao"] = (_numero(minimo), _numero(maximo))
+        for chave in ("pressao", "temperatura"):
+            if lido.get(chave) is not None or chave == "pressao":
+                minimo, maximo = lido[chave]
+                lido[chave] = (_numero(minimo), _numero(maximo))
         for chave in ("residuos", "variacoes"):
             lido[chave] = {str(nome): _numero(v) for nome, v in lido[chave].items()}
         if not set(lido["residuos"]) <= RESOLVIDOS or set(lido["variacoes"]) != {P_ENTRADA, TENSAO, VAZAO}:
             raise ValueError("residuos, variacoes")
         for chave in ("queda", "velocidade_maxima", "atrito", "refluxo"):
             lido[chave] = _numero(lido[chave])
-        for chave in ("y_mais_teto", "atrito_tubo", "densidade"):
-            if lido[chave] is not None:
+        for chave in ("y_mais_teto", "atrito_tubo", "densidade", "mach", "p_saida", "desvio_p"):
+            if lido.get(chave) is not None:
                 lido[chave] = _numero(lido[chave])
         if isinstance(lido["iteracao"], bool) or not isinstance(lido["iteracao"], int):
             raise ValueError("iteracao")
@@ -198,12 +217,21 @@ def medir(c: CamposDaMalha, fluido: Fluido, l_reciclo: float, rugosidade: float,
     tensao = float((c.tensao.lados[0][:n] * area.lados[0][:n]).sum() / area.lados[0][:n].sum())
     menor, maior = (float(f(np.concatenate([p.ravel() for p in c.pressao]))) for f in (np.min, np.max))
     densidade = fluido.alfa_gas * (maior - menor) / fluido.p if fluido.p is not None and fluido.alfa_gas > 0.0 else None
+    queda, energia, do_som = fluido.por_pressao * float(h.p_entrada[-1]), fluido.rho * fluido.u ** 2, {}
+    if fluido.mistura is not None:
+        m = fluido.mistura
+        rho = [m.rho(p + c.p_saida, t) for p, t in zip(c.pressao, c.temperatura)]
+        densidade = (max(float(r.max()) for r in rho) - min(float(r.min()) for r in rho)) / fluido.rho
+        energia = (fluido.rho * fluido.u) ** 2 / float(rho[0][:n].mean())
+        do_som = {"mach": max(float((u / m.som(p + c.p_saida, t)).max()) for u, p, t in zip(c.velocidade, c.pressao, c.temperatura)),
+                  "temperatura": (min(float(t.min()) for t in c.temperatura), max(float(t.max()) for t in c.temperatura)),
+                  "p_saida": c.p_saida, "desvio_p": (float(h.p_absoluta[-1]) - m.p0) / max(abs(queda), 0.01 * m.p0)}
     y_alvo = faixa(c.y_mais) if fluido.modelo == K_OMEGA_SST and c.y_mais is not None else None
     teto = None if y_alvo is None else y_alvo.medio * FRACAO_LOG * fluido.d_minimo / malha.secao.h1
     return NumerosDoEscoamento(
-        c.iteracao, conta.residuos, conta.variacoes, fluido.rho * float(h.p_entrada[-1]), (menor, maior),
-        max(float(u.max()) for u in c.velocidade), faixa(c.tensao), y_alvo, teto, 8.0 * tensao / (fluido.rho * fluido.u ** 2),
-        atrito_desenvolvido(fluido.re, fluido.modelo, rugosidade / fluido.d), densidade, float(h.refluxo[-1]))
+        c.iteracao, conta.residuos, conta.variacoes, queda, (menor, maior),
+        max(float(u.max()) for u in c.velocidade), faixa(c.tensao), y_alvo, teto, 8.0 * tensao / energia,
+        atrito_desenvolvido(fluido.re, fluido.modelo, rugosidade / fluido.d), densidade, float(h.refluxo[-1]), **do_som)
 
 
 def avisos(n: NumerosDoEscoamento) -> list[Aviso]:
@@ -218,7 +246,12 @@ def avisos(n: NumerosDoEscoamento) -> list[Aviso]:
             saida.append(Aviso("aviso.cfd.y_calculado_baixo", {"valor": n.y_mais_alvo.medio, "minimo": Y_MAIS_MINIMO}))
         elif n.y_mais_alvo.medio > n.y_mais_teto:
             saida.append(Aviso("aviso.cfd.y_calculado_alto", {"valor": n.y_mais_alvo.medio, "teto": n.y_mais_teto}))
-    if n.densidade is not None and n.densidade > DENSIDADE_MAXIMA:
+    if n.mach is not None:
+        if n.mach > 1.0:
+            saida.append(Aviso("aviso.cfd.transonico", {"mach": n.mach}))
+        if abs(n.desvio_p) > DESVIO_P:
+            saida.append(Aviso("aviso.cfd.pressao_da_entrada", {"desvio": 100.0 * n.desvio_p, "maximo": 100.0 * DESVIO_P}))
+    elif n.densidade is not None and n.densidade > DENSIDADE_MAXIMA:
         saida.append(Aviso("aviso.cfd.densidade", {"valor": 100.0 * n.densidade, "maximo": 100.0 * DENSIDADE_MAXIMA}))
     return saida
 
