@@ -47,6 +47,7 @@
   "core/cfd/faces_parede.py": "e678ec9db9add01bc41c58e2e067d3562a9f69d96b71f68eeff01ea013729c49",
   "core/cfd/fluido.py": "82c76cb42bed9f93c63715ccdc510ac5914d959a8e5ea9bd8ba7c36485b442e6",
   "core/cfd/fluido_do_grao.py": "b788c32209f3270e536ceae7141824e3425fce530be93d28b769a017d190d059",
+  "core/cfd/flutuacao.py": "df1dcaf9b0def4baf63170fc686b4f0fcc7978a6ff951c55573e86400622b1b6",
   "core/cfd/gravidade.py": "d06587f4aa9b34464f74a6a89356b3c6c684a9321fb3587335452664feee2fc5",
   "core/cfd/impactos.py": "a5ad82d500fd3ee79aa8cc42e9f296df9772ed998d9579b9a2b919beab319a32",
   "core/cfd/injecao_areia.py": "78efc6ed1f309c7df7a2374a467aa246b78f33ed20bc62e09fdf37a28e1b1fcc",
@@ -69,8 +70,11 @@
   "core/cfd/referencia.py": "a2f3aaa4efb05a68b515c7d9c157e8c189c37cc2119df14148eccf23579bd3de",
   "core/cfd/resultado_areia.py": "b794289b442530ad4b3f7602046e84ffecfceeeb580200e34d567fd5e0042cd5",
   "core/cfd/resultado_escoamento.py": "2417375d79568cf420874f35dc486922d18db37f465f6535cf2dab36475c1c89",
+  "core/cfd/ricochete.py": "79791fbc30b324e7f1a1bd8ad82cf2251b57483eff63f395d945db4f8deda59c",
   "core/cfd/secao_malha.py": "261d855e57a988d045c90aaf37bd28a6392873e4a3a56ff8388943adc7bc423d",
+  "core/cfd/sorteio.py": "f205125ac00ecd5b4da3777383ab95ef3784f88a70b92d50d6877cdfb7f8a3c9",
   "core/cfd/superficie.py": "8ff69ae153d6f14078b5e885e8077c29d6b279893869b7f85f3702e64e557cd0",
+  "core/cfd/tetraedros.py": "f145ef58b433d6455a5d187361daeb9f9c545e323ddec61bb7127d0127698088",
   "core/cfd/topologia.py": "cf5357dc79674de6ffe41354f94a0749cd9ee7e48bc45b4377fa9dc3599ba778",
   "core/cfd/tracado.py": "f9136c351fd09a5ca5528d07287e4d72de28990e9e88ea925e591cef22a401df",
   "core/cfd/trajetorias.py": "bce149d531e3f9259b446d8d0031b5c40f64cec0761368ba961160a5a47ab9d1",
@@ -1089,15 +1093,27 @@
    "numeros_diferentes": 8,
    "pior_relativa": 3.017767348568591e-16,
    "pior_ulps": 2
+  },
+  {
+   "data": "2026-12-24",
+   "tipo": "PROVA",
+   "head_antes": "2b60e52",
+   "versao": 2,
+   "plataforma": "linux",
+   "mudados": [],
+   "novos": [
+    "core/cfd/flutuacao.py",
+    "core/cfd/ricochete.py",
+    "core/cfd/sorteio.py",
+    "core/cfd/tetraedros.py"
+   ],
+   "retirados": [],
+   "referencia_igual": true
   }
  ],
  "plataformas": {
   "linux": {
-   "selo": "b924d2d2f561bc0bc4df419626371e9ef0dd73eb93ae0686505d0e9e014154f1",
-   "model_version": 2
-  },
-  "win32": {
-   "selo": "b924d2d2f561bc0bc4df419626371e9ef0dd73eb93ae0686505d0e9e014154f1",
+   "selo": "c49d9cc80a580bf47ebf870573ffbd1366bcb287ec8b6a5f749c06faac2bac36",
    "model_version": 2
   }
  },
