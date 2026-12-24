@@ -115,6 +115,10 @@ TEXTOS: dict[str, str] = {
                               "the window lasts. Make it longer, on the In time page, and continue the simulation.",
     "aviso.cfd.tempo_refluxo": "In time, the fluid comes back through the outlet: {parte} % of the flow rate, on average. The outlet is too close to what "
                                "disturbs the flow. Increase the downstream length, on the Lengths page.",
+    "erro.cfd.tempo_janela": "The window in which the sand travels ({janela} D/U) has to be between two saved instants ({minimo} D/U) and the most the simulation "
+                             "advances ({maximo} D/U).",
+    "erro.cfd.tempo_nao_cabe": "The start that never counts ({descarte} D/U) and the window in which the sand travels ({janela} D/U) together are longer than the most "
+                               "the simulation advances ({duracao} D/U).",
     "erro.cfd.sem_espaco": "The disk of {pasta} has {livre} GB free, and this job needs about {precisa} GB while it runs. Free some space, choose another folder "
                            "for the cases or, on the In time page, ask for a shorter window or save the flow at longer intervals.",
     # ---- o relatório ----

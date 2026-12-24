@@ -84,8 +84,10 @@ def validar(bruto: Any) -> CasoTempo:
     if not isinstance(bruto["ligado"], bool):
         raise ErroEntrada("erro.analise.opcao", campo="ligado", valor=str(bruto["ligado"]))
     caso = CasoTempo(ligado=bruto["ligado"], voltas=_na_faixa("voltas", voltas, *VOLTAS), **lidos)
-    _na_faixa("janela", caso.janela, 2.0 * caso.quadro, caso.duracao)
-    _na_faixa("descarte", caso.descarte, 0.0, caso.duracao - caso.janela)      # senão nenhuma corrida acabaria na primeira vez
+    if not 2.0 * caso.quadro <= caso.janela <= caso.duracao:
+        raise ErroEntrada("erro.cfd.tempo_janela", janela=caso.janela, minimo=2.0 * caso.quadro, maximo=caso.duracao)
+    if caso.descarte > caso.duracao - caso.janela:                              # nenhuma corrida acabaria na primeira vez
+        raise ErroEntrada("erro.cfd.tempo_nao_cabe", descarte=caso.descarte, janela=caso.janela, duracao=caso.duracao)
     return caso
 
 

@@ -29,9 +29,9 @@ def test_as_entradas_vao_e_voltam_e_um_projeto_antigo_ganha_as_iniciais():
     ({"courant": 0.0}, "erro.fora_do_dominio"), ({"quadro": 11.0}, "erro.fora_do_dominio"), ({"voltas": 0}, "erro.fora_do_dominio"),
     ({"voltas": 2.0}, "erro.analise.opcao"), ({"voltas": True}, "erro.analise.opcao"), ({"ligado": 1}, "erro.analise.opcao"),
     ({"erro_pct": 0.0}, "erro.fora_do_dominio"),
-    ({"janela": 0.35}, "erro.fora_do_dominio"),                      # menos de dois quadros
-    ({"janela": 301.0}, "erro.fora_do_dominio"),                     # mais do que a corrida avança
-    ({"descarte": 200.5}, "erro.fora_do_dominio"),                   # não sobra uma janela na corrida
+    ({"janela": 0.35}, "erro.cfd.tempo_janela"),                     # menos de dois quadros
+    ({"janela": 301.0}, "erro.cfd.tempo_janela"),                    # mais do que a corrida avança
+    ({"descarte": 200.5}, "erro.cfd.tempo_nao_cabe"),                # não sobra uma janela na corrida
     ({"descarte": -1.0}, "erro.fora_do_dominio"),
 ])
 def test_as_entradas_que_nao_valem(muda, erro):

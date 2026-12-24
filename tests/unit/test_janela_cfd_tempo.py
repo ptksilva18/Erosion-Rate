@@ -138,10 +138,12 @@ def test_a_pagina_no_tempo(j, qapp):
 def test_uma_janela_maior_que_a_corrida_recusa_se(j, qapp):
     dialogo = _editar(j, qapp, _cfd(j, qapp), NO_TEMPO)
     dialogo.tempo_ligado.click()
-    dialogo.numeros_tempo["janela"].setValue(301.0)
-    dialogo.botao_calcular.click()
-    motivo = texto_motivo(ErroExecucao("erro.fora_do_dominio", nome="janela", valor=301.0, minimo=0.4, maximo=300.0), j.t)
-    assert dialogo.situacao.text() == j.t("ui.ero.erro", erro=motivo)
+    for janela, descarte, motivo in ((301.0, 50.0, ErroExecucao("erro.cfd.tempo_janela", janela=301.0, minimo=0.4, maximo=300.0)),
+                                     (100.0, 200.5, ErroExecucao("erro.cfd.tempo_nao_cabe", descarte=200.5, janela=100.0, duracao=300.0))):
+        dialogo.numeros_tempo["janela"].setValue(janela)
+        dialogo.numeros_tempo["descarte"].setValue(descarte)
+        dialogo.botao_calcular.click()
+        assert dialogo.situacao.text() == j.t("ui.ero.erro", erro=texto_motivo(motivo, j.t))
     dialogo.reject()
 
 

@@ -112,6 +112,10 @@ TEXTOS: dict[str, str] = {
                               "No tempo, e continue a simulação.",
     "aviso.cfd.tempo_refluxo": "No tempo, o fluido volta pela saída: {parte} % da vazão, em média. A saída está perto demais do que perturba o "
                                "escoamento. Aumente o comprimento a jusante, na página Comprimentos.",
+    "erro.cfd.tempo_janela": "A janela em que a areia anda ({janela} D/U) tem de ficar entre dois instantes gravados ({minimo} D/U) e o máximo que a simulação avança "
+                             "({maximo} D/U).",
+    "erro.cfd.tempo_nao_cabe": "O começo que nunca conta ({descarte} D/U) e a janela em que a areia anda ({janela} D/U), juntos, passam do máximo que a simulação avança "
+                               "({duracao} D/U).",
     "erro.cfd.sem_espaco": "O disco de {pasta} tem {livre} GB livres, e este trabalho precisa de cerca de {precisa} GB enquanto corre. Libere espaço, escolha "
                            "outra pasta para os casos ou, na página No tempo, peça uma janela menor ou grave o escoamento a intervalos maiores.",
     # ---- o relatório ----
