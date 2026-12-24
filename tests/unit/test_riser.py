@@ -128,6 +128,9 @@ def test_catenaria_passo_e_pontas():
     (100.0, float("nan"), 1.0, "erro.nao_finito"),
     (100.0, 10.0, 0.0, "erro.catenaria.passo"),
     (100.0, 10.0, 1.0e-6, "erro.catenaria.pontos_demais"),
+    (100.0, 10.0, 1.0e-300, "erro.catenaria.pontos_demais"),      # antes o laço que acerta n não acabava
+    (100.0, 10.0, 5.0e-324, "erro.catenaria.pontos_demais"),      # o quociente passa do maior float
+    (1.0e300, 89.9999, 1.0, "erro.nao_finito"),                    # o comprimento suspenso passa dele
 ])
 def test_catenaria_recusada(h, theta, passo, chave):
     with pytest.raises(ErroEntrada) as erro:

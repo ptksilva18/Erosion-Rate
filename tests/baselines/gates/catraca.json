@@ -146,7 +146,7 @@
   "core/dnv/vida.py": "919e5101e63007530b60809f6c6853d8250dff918e07ad3e72fd803de05ac4a1",
   "core/geometria/__init__.py": "59a06704d87618c51014a9d5e19ebe412c54e1debbd048d56fbdb12011f637e9",
   "core/geometria/arranjo.py": "0cef0a657dfc036efee3453b1f56f5b5ab8ea21de9351538b37469f8eacdc0c7",
-  "core/geometria/catenaria.py": "e68444f8d72902b70e00203722d8668ced1b36b60be044b7c4fc6b4e735d0226",
+  "core/geometria/catenaria.py": "2edf698882d0d40fb1a1994233be6a6be8a885ba12a331f8e8b7164af3eda5ec",
   "core/geometria/cena3d.py": "d167bccb6fd6ab560a77c5a867083e1135e7c410b5112a9d15a22696d8509c54",
   "core/geometria/choke_3d.py": "239077c7588fa0f3de93c9299041a00f3068543b0f1663504018a2c5a86f140d",
   "core/geometria/choke_corte.py": "9cabc2f961463a0480303886a3b1ba8baaba325ed4664f5c6796ffb3efa3ef6a",
@@ -1291,11 +1291,24 @@
    "novos": [],
    "retirados": [],
    "referencia_igual": true
+  },
+  {
+   "data": "2026-12-24",
+   "tipo": "PROVA",
+   "head_antes": "6bde97e",
+   "versao": 2,
+   "plataforma": "linux",
+   "mudados": [
+    "core/geometria/catenaria.py"
+   ],
+   "novos": [],
+   "retirados": [],
+   "referencia_igual": true
   }
  ],
  "plataformas": {
   "linux": {
-   "selo": "bfcfc0205476df3e10fc4a60fcad15fa6bc50788abd3ffc447ac41f3417ff083",
+   "selo": "77abbe0a5271cff6cdb2d80a466e0d7aefc1869630558d9b2336ec09e9d3fa75",
    "model_version": 2
   }
  },

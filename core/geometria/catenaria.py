@@ -93,12 +93,18 @@ def perfil(cat: Catenaria, passo: float) -> list[PontoCatenaria]:
     passo = _finito("passo", passo)
     if passo <= 0.0:
         raise ErroEntrada("erro.catenaria.passo", valor=passo)
-    n = int(cat.comprimento // passo)
-    while n > 0 and n * passo > cat.comprimento:
+    comprimento = _finito("comprimento", cat.comprimento)
+    inteiros = comprimento // passo                   # em float: um passo minúsculo dá mais do que cabe na memória, ou inf
+    if inteiros >= PONTOS_MAX:                         # recusa-se ANTES de fazer a lista
+        quantos = inteiros + 1.0 + (math.fmod(comprimento, passo) > 0.0)
+        raise ErroEntrada("erro.catenaria.pontos_demais", n=int(quantos) if quantos <= 2.0 ** 53 else quantos,
+                          maximo=PONTOS_MAX)
+    n = int(inteiros)
+    while n > 0 and n * passo > comprimento:
         n -= 1
     arcos = [k * passo for k in range(n + 1)]
-    if arcos[-1] < cat.comprimento:
-        arcos.append(cat.comprimento)
+    if arcos[-1] < comprimento:
+        arcos.append(comprimento)
     if len(arcos) > PONTOS_MAX:
         raise ErroEntrada("erro.catenaria.pontos_demais", n=len(arcos), maximo=PONTOS_MAX)
     pontos = []
