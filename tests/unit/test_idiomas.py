@@ -30,6 +30,7 @@ from core.dnv.limites import TABELA_4_1
 from core.geometria import riser as riser_geo
 from core.geometria import secao_flexivel
 from execucao import gerar_malha, simular
+from gui.desenhos.vista_instantes import DO_TEMPO
 from gui.desenhos.vista_modelo import DESENHOS_CFD, DESENHOS_RISER, DESENHOS_ROTA, DO_CAMPO
 from gui.dialogs.erosao import DIGITADOS, DO_ENSAIO
 from gui.graficos.painel import TIPOS as TIPOS_GRAFICO
@@ -95,7 +96,7 @@ def _dinamicas() -> set[str]:
     # a malha do CFD: os passos da geração e o nome de cada medida dela
     chaves |= {f"ui.cfd.passo.{p}" for p in (*gerar_malha.PASSOS, *simular.PASSOS)} | set(linhas_malha.nomes_da_prevista(lambda chave: chave))
     # o escoamento do CFD: o título de cada desenho e os extremos de cada campo
-    chaves |= {f"ui.des.titulo_cfd.{d}" for d in DO_CAMPO}
+    chaves |= {f"ui.des.titulo_cfd.{d}" for d in (*DO_CAMPO, *DO_TEMPO)}
     chaves |= {chave + fim for chave in (*(chave for chave, _unidade in (*desenho_campos.NOMES.values(), *cena_campos.NOMES.values())),
                                          *instantes_corte.NOMES.values())
                for fim in ("_minima", "_maxima")}

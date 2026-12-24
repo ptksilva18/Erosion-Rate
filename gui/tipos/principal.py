@@ -96,7 +96,7 @@ class AnalisesPorDefinicao:
         linhas = DEFINICOES[analise.tipo].resultado(resultado, t)
         if analise.tipo == an.TIPO_CFD:
             linhas = [*linhas, *self.linhas_da_malha(analise, resultado, t), *self.linhas_do_escoamento(analise, resultado, t),
-                      *self.linhas_da_erosao(analise, resultado, t)]
+                      *self.linhas_do_tempo(analise, resultado, t), *self.linhas_da_erosao(analise, resultado, t)]
         return [(nome, t.numero(valor) if isinstance(valor, float) else valor) for nome, valor in linhas]
 
     # ---- as três abas ------------------------------------------------------------------------------------
@@ -141,10 +141,11 @@ class AnalisesPorDefinicao:
         conta = calculo.resultado if calculo is not None else None
         erosao = self.dados_da_erosao(analise, conta)
         self.vista_modelo.mostrar_cfd(conta, erro, analise.desenho, lambda arranjo: self._mudar_arranjo(ident, arranjo),
-                                      lambda alvo: self.escolher_alvo_cfd(ident, alvo), self.campos_do_cfd(analise, conta), erosao)
+                                      lambda alvo: self.escolher_alvo_cfd(ident, alvo), self.campos_do_cfd(analise, conta), erosao,
+                                      self.instantes_do_cfd(analise, conta))
         dados = None if conta is None else self.dados_do_grafico(analise, conta)
         self.graficos.definir_cfd(dados, "ui.graf.cfd.sem_conta" if conta is None else "ui.graf.cfd.simulando"
-                                  if self._sendo_simulada(ident) else "ui.graf.cfd.sem_escoamento", erosao)
+                                  if self._sendo_simulada(ident) else "ui.graf.cfd.sem_escoamento", erosao, self.dados_no_tempo(analise, conta))
 
     def escolher_alvo_cfd(self, ident: str, alvo: Identidade) -> None:
         """Um clique no número de um ponto quente, no desenho: ele vira o alvo da análise, que se calcula de novo."""
@@ -161,5 +162,5 @@ class AnalisesPorDefinicao:
         if analise.tipo == an.TIPO_CFD:
             # a erosão na frente: é a resposta que a análise dá
             secoes = {**self.secoes_da_erosao(analise, resultado, t), **secoes, **self.secoes_da_malha(analise, resultado, t),
-                      **self.secoes_do_escoamento(analise, resultado, t)}
+                      **self.secoes_do_escoamento(analise, resultado, t), **self.secoes_do_tempo(analise, resultado, t)}
         self.resultados.definir(secoes, tuple(self.t(chave) for chave in definicao.cabecalhos))

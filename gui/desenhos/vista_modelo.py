@@ -72,7 +72,9 @@ from core.geometria.riser import EntradasRiser
 from core.geometria.rota import Rota, deflexoes, itens
 from gui.desenhos import cena as cena_qt
 from gui.desenhos import cores_campo, escala, svg_traco
+from gui.desenhos.vista_instantes import DO_TEMPO, InstantesNaVista
 from gui.graficos.erosao_cfd import DadosDaErosao
+from gui.leitor_instantes import Leitura
 from gui.tipos import linhas_cfd
 from gui.vista3d.vista3d import Vista3D
 from gui.widgets import celulas
@@ -108,9 +110,9 @@ DA_MALHA = MALHA_CORTE, MALHA_SECAO, MALHA_3D = "malha_corte", "malha_secao", "m
 CAMPO_SECAO = "campo_secao"
 CAMPOS_CORTE = {"campo_velocidade": desenho_campos.VELOCIDADE, "campo_pressao": desenho_campos.PRESSAO}
 CAMPOS_3D = {"campo_tensao": cena_campos.TENSAO, "campo_pressao_3d": cena_campos.PRESSAO, "campo_y_mais": cena_campos.Y_MAIS}
-DO_CAMPO = ("campo_velocidade", "campo_pressao", CAMPO_SECAO, *CAMPOS_3D)
+DO_CAMPO = ("campo_velocidade", "campo_pressao", CAMPO_SECAO, *CAMPOS_3D)     # e os de DO_TEMPO, em gui/desenhos/vista_instantes.py
 DA_EROSAO = MAPA_EROSAO, CAMINHOS = "mapa_erosao", "caminhos"           # os da areia (core/cfd/cena_erosao.py), em 3D
-DESENHOS_CFD = ("registro", "corte", "vista3d", *DA_MALHA, *DO_CAMPO, *DA_EROSAO)   # os da análise de CFD («ui.des.cfd.<chave>»)
+DESENHOS_CFD = ("registro", "corte", "vista3d", *DA_MALHA, *DO_CAMPO, *DO_TEMPO, *DA_EROSAO)   # os da análise de CFD («ui.des.cfd.<chave>»)
 DESENHOS = {"rota": DESENHOS_ROTA, "riser": DESENHOS_RISER, "choke": DESENHOS_CHOKE, "cfd": DESENHOS_CFD}
 VISTA_3D = "vista3d"
 COR_ALVO_MALHA = "#f0b429"      # a parede-alvo na malha 3D: a cor da perda ali não compara nada
@@ -228,7 +230,7 @@ class PilhaVisivel(QStackedWidget):
         return dica.expandedTo(MINIMO_VISTA)
 
 
-class VistaModelo(QWidget):
+class VistaModelo(InstantesNaVista, QWidget):
     def __init__(self, t: Tradutor, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self.t = t
@@ -261,6 +263,7 @@ class VistaModelo(QWidget):
         self.pilha = PilhaVisivel()            # o desenho 2D ou a vista 3D, no mesmo lugar
         self.pilha.addWidget(self.vista)
         self.pilha.addWidget(self.vista3d)
+        self._criar_instantes(t)
         self.titulo = QLabel()
         self.botao_ajustar = QPushButton()
         self.botao_exportar = QPushButton()
@@ -287,6 +290,7 @@ class VistaModelo(QWidget):
         coluna = QVBoxLayout(self)
         coluna.addLayout(topo)
         coluna.addWidget(self.pilha, 1)       # o desenho fica com a sobra: é a área de trabalho
+        coluna.addWidget(self.barra)
         coluna.addWidget(self.legenda)
         coluna.addWidget(self.notas)
         self._ajustar_legenda()
@@ -310,6 +314,7 @@ class VistaModelo(QWidget):
         self.legenda.setHorizontalHeaderLabels([t("ui.resultados.grandeza"), t("ui.resultados.valor"),
                                                 t("ui.des.unidade")])
         self.vista3d.traduzir(t)
+        self.barra.traduzir(t)
         if self.cfd is not None:
             self._desenhar_cfd()
         elif self.choke is not None:
@@ -327,6 +332,7 @@ class VistaModelo(QWidget):
                          escolha: str | None = None) -> None:
         """A caixa de escolha com os desenhos do tipo («rota», «riser», «choke», «cfd»), na escolha lembrada dele; None a
         esconde. `desenhos` e `escolha`: só os que a análise mostrada tem, e o que se mostra (a escolha lembrada fica)."""
+        self._largar_instantes()
         caixa = self.escolha_desenho
         caixa.blockSignals(True)
         caixa.clear()
@@ -675,12 +681,14 @@ class VistaModelo(QWidget):
                     arranjo: dict[str, dict] | None = None,
                     ao_mudar_arranjo: Callable[[dict[str, dict]], None] | None = None,
                     ao_escolher_alvo: Callable[[Identidade], None] | None = None,
-                    campos_fn: Callable[[], CamposDaMalha] | None = None, erosao: DadosDaErosao | None = None) -> None:
+                    campos_fn: Callable[[], CamposDaMalha] | None = None, erosao: DadosDaErosao | None = None,
+                    instantes_fn: Callable[[], Leitura] | None = None) -> None:
         """A análise de CFD (os desenhos e as cenas de core/cfd/), pela caixa ao lado do título: os PONTOS QUENTES por cima da
         rota ou do riser, o CORTE em escala, a vista 3D dele e, quando a malha existe, o corte dela pelo eixo, a seção e a
         parede em 3D; com um escoamento calculado das entradas de agora (`campos_fn`, que o lê do disco), a velocidade, a
-        pressão, a tensão e o y⁺ em cores; com a erosão calculada nele (`erosao`), o mapa dela e os caminhos das partículas. O corte sai da conta: sem ela (`resultado` None), o título diz o motivo (`erro`)
-        ou convida a calcular. Um clique no número de um ponto quente chama `ao_escolher_alvo` com a identidade dele. O
+        pressão, a tensão e o y⁺ em cores; com um escoamento no tempo (`instantes_fn`), a velocidade em cada instante;
+        com a erosão calculada nele (`erosao`), o mapa dela e os caminhos das partículas. O corte sai da conta: sem ela (`resultado` None), o título diz o
+        motivo (`erro`) ou convida a calcular. Um clique no número de um ponto quente chama `ao_escolher_alvo` com a identidade dele. O
         arranjo e `ao_mudar_arranjo` como na rota (os desenhos 2D num arranjo só)."""
         self.caso = None
         self.rota, self.resultado_rota = None, None
@@ -690,7 +698,7 @@ class VistaModelo(QWidget):
         self.arranjo = arranjo_geo.validar(arranjo or {})
         self.ao_mudar_arranjo = ao_mudar_arranjo
         self.cfd = (resultado, erro, ao_escolher_alvo)
-        self.campos_fn, self.erosao = campos_fn, erosao
+        self.campos_fn, self.erosao, self.instantes_fn = campos_fn, erosao, instantes_fn
         self._desenhar_cfd()
 
     def _desenhar_cfd(self) -> None:
@@ -712,12 +720,16 @@ class VistaModelo(QWidget):
         disponiveis = tuple(d for d in DESENHOS["cfd"] if (registro is not None or d != "registro")
                             and (res.malha is not None or d not in DA_MALHA)
                             and (self.campos_fn is not None or d not in DO_CAMPO)
+                            and (self.instantes_fn is not None or d not in DO_TEMPO)
                             and (self.erosao is not None or d not in DA_EROSAO)
                             and (res.fluido is None or res.fluido.modelo != LAMINAR or d != "campo_y_mais"))
         escolha = self.escolhas["cfd"] if self.escolhas["cfd"] in disponiveis else disponiveis[0]
         self._popular_escolha("cfd", disponiveis, escolha)
         if escolha in DO_CAMPO or escolha in DA_EROSAO:
             self._desenhar_campo(res, escolha)
+            return
+        if escolha in DO_TEMPO:
+            self._desenhar_instantes(res, escolha)
             return
         taxas = {p.item: p.e_ly_mm_ano for p in res.registro if p.e_ly_mm_ano is not None}
         # com o MBR de projeto a perda é uma só para o riser inteiro (pintá-la diria que as posições diferem), e a cor de um
@@ -848,7 +860,7 @@ class VistaModelo(QWidget):
             return
         if self.cfd is not None:
             resultado, erro, ao_escolher = self.cfd
-            self.mostrar_cfd(resultado, erro, {}, self.ao_mudar_arranjo, ao_escolher, self.campos_fn, self.erosao)
+            self.mostrar_cfd(resultado, erro, {}, self.ao_mudar_arranjo, ao_escolher, self.campos_fn, self.erosao, self.instantes_fn)
         elif self.riser is not None:
             self.mostrar_riser(*self.riser, {}, self.ao_mudar_arranjo)
         elif self.rota is not None and not isinstance(self.rota, ErroEntrada):

@@ -18,6 +18,7 @@ from core.cfd.dominio import ResultadoCFD
 from core.cfd.erosao_disco import ErosaoGravada
 from core.cfd.resultado_areia import MapaErosao
 from core.cfd.superficie import Superficie
+from core.cfd.tempo_disco import TempoGravado
 from core.cfd.trajetorias import Trajetorias
 from core.dnv.componentes import saidas
 from gui.graficos import legenda
@@ -40,6 +41,7 @@ class DadosDaErosao:
     estudo_atual: bool                                 # se o estudo de malha do registro é o destas entradas
     mapa: Callable[[], tuple[Superficie, MapaErosao]]
     caminhos: Callable[[], Trajetorias]
+    tempo: TempoGravado | None = None                  # o escoamento no tempo em que os grãos andaram; None com o permanente
 
 
 def ao_longo(eixos, d: DadosDaErosao, t: TradutorDuplo) -> str:

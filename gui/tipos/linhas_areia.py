@@ -106,7 +106,9 @@ def secoes(d: DadosDaErosao, escoamento: EscoamentoGravado, t: TradutorDuplo) ->
     media = resultado_areia.perda(n.media_alvo, caso)
     do_pico: Linhas = [(t("ui.cfd.areia.num.pico"), t("ui.cfd.areia.sem_erosao"))] if n.pico is None else [
         *_perda("ui.cfd.areia.num.pico", resultado_areia.perda(n.pico.e_lm, caso), t),
-        (t("ui.cfd.areia.num.erro_pico"), 100.0 * n.pico.erro), (t("ui.cfd.areia.num.vezes"), vezes_do_empirico(d, n.pico, t))]
+        (t("ui.cfd.areia.num.erro_pico"), 100.0 * n.pico.erro),
+        *([] if n.janela is None else [(t("ui.cfd.tempo.num.erro_janela"), 100.0 * n.janela)]),
+        (t("ui.cfd.areia.num.vezes"), vezes_do_empirico(d, n.pico, t))]
     resumo: Linhas = [(t("ui.cfd.disco.situacao_erosao"), do_fim(d.gravada, t)), *do_pico,
                       (t("ui.cfd.areia.num.lancadas"), str(n.lancadas)), (t("ui.cfd.areia.num.dentro"), str(n.dentro)),
                       (t("ui.cfd.areia.num.impactos"), str(n.impactos)), (t("ui.cfd.areia.num.no_fundo"), 100.0 * n.fundo.parte),
@@ -115,7 +117,7 @@ def secoes(d: DadosDaErosao, escoamento: EscoamentoGravado, t: TradutorDuplo) ->
                       (f"{t('ui.cfd.areia.num.empirico')} [mm/ton]", d.conta.alvo.e_lm_mm_ton),
                       (t("ui.cfd.areia.num.celula_grao"), conferencia_erosao.celula_do_grao(d.conta))]
     resumo += [(t("ui.cfd.num.aviso", n=i), texto)
-               for i, texto in enumerate(textos_avisos(conferencia_erosao.avisos(d.conta, escoamento, d.gravada), t), start=1)]
+               for i, texto in enumerate(textos_avisos(conferencia_erosao.avisos(d.conta, escoamento, d.gravada, d.tempo), t), start=1)]
     saida = {t("ui.cfd.sec.erosao"): resumo}
     for i, p in enumerate(n.pontos, start=1):
         saida[t("ui.cfd.sec.ponto_erosao", n=i)] = _do_ponto(d, p, t)

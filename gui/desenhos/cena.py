@@ -72,6 +72,7 @@ COR_ROTULO = "#1f2933"
 LARGURA_TUBO = 5.0      # px: o trecho da rota, grosso para a cor se ver
 FRACAO_SETA = 0.02     # o tamanho da ponta de seta e da marca, em fração da diagonal do desenho
 COR_CHAMADA = "#7b8794"  # a linha de chamada de um texto arrastado até o seu ponto
+ATRAS = -1.0             # o mapa de cores fica atrás do contorno, também quando se repinta
 LARGURA_EMENDA = 0.4     # px: o traço que fecha as emendas de um mapa de cores no SVG e no PDF
 FOLGA_TEXTO_PX = 5.0     # o afastamento do texto que se arrasta ao seu ponto, em pixels da tela
 FOLGA_NUMEROS_PX = 8.0   # entre dois números vizinhos da faixa de cores
@@ -278,6 +279,14 @@ class CorDoMapa(QGraphicsPathItem):
         pintor.drawPath(self.path())
 
 
+def repintar(cena: QGraphicsScene, mapa: Mapa) -> None:
+    """As cores de `mapa` no lugar das que lá estão; o resto da cena não muda."""
+    for item in cena.items():
+        if isinstance(item, CorDoMapa):
+            cena.removeItem(item)
+    _mapa(cena, mapa)
+
+
 def _mapa(cena: QGraphicsScene, mapa: Mapa) -> None:
     cantos = mapa.quadrilateros * (MM_POR_M, -MM_POR_M)
     niveis = cores_campo.niveis(mapa.valores, mapa.minimo, mapa.maximo)
@@ -291,6 +300,7 @@ def _mapa(cena: QGraphicsScene, mapa: Mapa) -> None:
         item = CorDoMapa(caminho)
         item.setPen(QPen(Qt.PenStyle.NoPen))
         item.setBrush(QBrush(cores_campo.cor(nivel)))
+        item.setZValue(ATRAS)
         cena.addItem(item)
 
 

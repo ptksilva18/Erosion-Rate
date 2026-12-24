@@ -37,8 +37,10 @@ from core.dnv.avisos import ErroEntrada
 from core.geometria.cena3d import Cena3D
 from core.versao_modelo import MODEL_VERSION
 from gui.graficos import erosao_cfd as grafico
+from gui.graficos import tempo_cfd
 from gui.graficos.erosao_cfd import DadosDaErosao
 from gui.graficos.tela import ESTILO
+from gui.graficos.tempo_cfd import DadosNoTempo
 from gui.vista3d.vista3d import Vista3D
 from gui.widgets.celulas import TradutorDuplo
 from gui.widgets.formatacao import texto_motivo
@@ -75,6 +77,7 @@ class Conteudo:
     erosao: Secao
     malha: Secao
     escoamento: Secao
+    no_tempo: DadosNoTempo | None = None                        # quando a areia andou num escoamento que muda no tempo
 
 
 def gravar(c: Conteudo, arquivo: Path, t: Tradutor) -> None:
@@ -165,7 +168,8 @@ def pagina(c: Conteudo, t: Tradutor) -> str:
               _titulo(t("ui.rel.erosao")), *_secoes(c.erosao, t)]
     if c.avisos:
         partes += [_titulo(t("ui.rel.avisos")), _lista(c.avisos)]
-    partes += [_titulo(t("ui.rel.figuras")), *_figuras(c, t), _titulo(t("ui.rel.limites")), _lista([t(chave) for chave in LIMITES]),
+    partes += [_titulo(t("ui.rel.figuras")), *_figuras(c, t), _titulo(t("ui.rel.limites")),
+               _lista([t(chave) for chave in (*LIMITES, "ui.rel.limite.permanente" if c.no_tempo is None else "ui.rel.limite.no_tempo")]),
                _titulo(t("ui.rel.entradas"))]
     for nome, linhas in [*c.entradas_base, (c.analise, c.entradas)]:
         partes += [f"<h3>{_seguro(nome)}</h3>", _tabela(linhas, t)]
@@ -211,14 +215,20 @@ def _figuras(c: Conteudo, t: Tradutor) -> list[str]:
     if d.estudo_atual:
         desenhos.append(("ui.graf.tipo.cfd_erosao_malha", grafico.malha))
     for chave, desenhar in desenhos:
-        figura = Figure(figsize=FIGURA_POLEGADAS, layout="constrained", dpi=DPI_FIGURA)
-        FigureCanvasAgg(figura)
-        with matplotlib.rc_context(ESTILO):
-            texto = desenhar(figura.add_subplot(), d, TradutorDuplo(t))
-        saida = BytesIO()
-        figura.savefig(saida, format="png")
-        partes += _figura(saida.getvalue(), t(chave), str(texto))
+        partes += _do_grafico(chave, lambda figura, desenhar=desenhar: desenhar(figura.add_subplot(), d, TradutorDuplo(t)), t)
+    if c.no_tempo is not None:
+        partes += _do_grafico("ui.graf.tipo.cfd_no_tempo", lambda figura: tempo_cfd.monitores(figura.subplots(2, 1, sharex=True), c.no_tempo, TradutorDuplo(t)), t)
     return partes
+
+
+def _do_grafico(chave: str, desenhar: Callable[[Figure], str], t: Tradutor) -> list[str]:
+    figura = Figure(figsize=FIGURA_POLEGADAS, layout="constrained", dpi=DPI_FIGURA)
+    FigureCanvasAgg(figura)
+    with matplotlib.rc_context(ESTILO):
+        texto = desenhar(figura)
+    saida = BytesIO()
+    figura.savefig(saida, format="png")
+    return _figura(saida.getvalue(), t(chave), str(texto))
 
 
 def _da_cena(cena: Cena3D, legenda: str, t: Tradutor) -> list[str]:

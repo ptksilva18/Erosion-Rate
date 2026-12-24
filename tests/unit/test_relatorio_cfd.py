@@ -62,7 +62,7 @@ def test_a_pagina_diz_tudo(qapp, lingua):
     assert pagina.startswith("<!DOCTYPE html>") and f'<html lang="{lingua}">' in pagina and "⟦" not in pagina
     assert "Poço 7 &lt;teste&gt;" in pagina and "<title>Curva &amp; areia</title>" in pagina, "o que o usuário escreveu não é marcação"
     for esperado in ("Poço 7 <teste>", "Erosão 1", "97.8 mm", "50000", "assentou", "1000", "um aviso\nem duas linhas", "1.235", "0.012", "o solver",
-                     t("ui.rel.casas", n=3), *(t(chave) for chave in relatorio_cfd.LIMITES),
+                     t("ui.rel.casas", n=3), *(t(chave) for chave in (*relatorio_cfd.LIMITES, "ui.rel.limite.permanente")),
                      *(t("ui.graf.tipo." + nome) for nome in graficos.GRAFICOS)):
         assert esperado in texto, esperado
     # as seções, na ordem de quem lê: o resultado, os avisos, os desenhos, os limites e o que entrou na conta
@@ -72,6 +72,7 @@ def test_a_pagina_diz_tudo(qapp, lingua):
     imagens, em_3d = _imagens(pagina), vista3d.Vista3D(t).gl is not None
     assert len(imagens) == (5 if em_3d else 3) and all(i.width() >= 1200 for i in imagens)
     assert texto.count(t("ui.rel.sem_3d")) == (0 if em_3d else 2)
+    assert t("ui.graf.tipo.cfd_no_tempo") not in texto and t("ui.rel.limite.no_tempo") not in texto
 
 
 def test_com_todos_os_digitos_e_sem_avisos(qapp):

@@ -1,6 +1,6 @@
 """A janela da PREPARAÇÃO DO CFD (Tools → New CFD setup analysis…): a análise base (uma rota, um riser ou um componente), o
 ponto quente que se vai simular, os comprimentos do corte (core/cfd/dominio.py), a malha (gui/dialogs/cfd_malha.py), o escoamento
-(gui/dialogs/cfd_escoamento.py) e a areia (gui/dialogs/cfd_areia.py). As regras em gui/dialogs/analise.py.
+(gui/dialogs/cfd_escoamento.py e, no tempo, cfd_tempo.py) e a areia (gui/dialogs/cfd_areia.py). As regras em gui/dialogs/analise.py.
 
 A lista dos pontos quentes sai da conta da base: com a base não calculada, ela só tem «o de maior perda» e o ponto já
 guardado, e o Calcular (que calcula a base antes) a preenche. Um ponto guardado que a base não tem mais continua na lista,
@@ -12,7 +12,7 @@ from typing import Any
 from PyQt6.QtWidgets import QCheckBox, QVBoxLayout, QWidget
 
 from core import analises as an
-from core.cfd import caso_areia, caso_cfd, caso_escoamento, caso_malha, dominio
+from core.cfd import caso_areia, caso_cfd, caso_escoamento, caso_malha, caso_tempo, dominio
 from core.cfd.alvo import L_ALVO_RETO_D, MENOR_RAIO, PAREDES, PontoQuente
 from core.cfd.caso_cfd import CasoCFD, Identidade
 from core.cfd.comprimentos import L_JUSANTE_D
@@ -25,6 +25,7 @@ from gui.dialogs.analise import NUMERO_MAIS_LARGO, JanelaAnalise
 from gui.dialogs.cfd_areia import PaginasDaAreia
 from gui.dialogs.cfd_escoamento import PaginasDoEscoamento
 from gui.dialogs.cfd_malha import PaginasDaMalha
+from gui.dialogs.cfd_tempo import PaginaNoTempo
 from gui.tipos import linhas_cfd
 from gui.tipos.linhas_cfd import MAXIMO_NA_LISTA
 from gui.widgets.accessible_window import alinhar_formularios, rotulo_longo
@@ -40,7 +41,7 @@ OPCIONAIS = (("l_montante_d", "ui.cfd.l_montante", caso_cfd.L_RECICLO_D), ("l_ju
              ("l_alvo_d", "ui.cfd.l_alvo", L_ALVO_RETO_D))
 
 
-class JanelaCFD(PaginasDaMalha, PaginasDoEscoamento, PaginasDaAreia, JanelaAnalise):
+class JanelaCFD(PaginasDaMalha, PaginasDoEscoamento, PaginaNoTempo, PaginasDaAreia, JanelaAnalise):
     TIPO = an.TIPO_CFD
     TITULO = "ui.cfd.titulo"
     NOTA_BASE = "ui.cfd.nota_base"
@@ -61,14 +62,16 @@ class JanelaCFD(PaginasDaMalha, PaginasDoEscoamento, PaginasDaAreia, JanelaAnali
         self.adicionar_aba(self._pagina_geracao(), self.t("ui.cfd.aba.gerar"))
         self.adicionar_aba(self._pagina_escoamento(), self.t("ui.cfd.aba.escoamento"))
         self.adicionar_aba(self._pagina_simulacao(), self.t("ui.cfd.aba.simular"))
+        self.adicionar_aba(self._pagina_tempo(), self.t("ui.cfd.aba.tempo"))
         self.adicionar_aba(self._pagina_areia(), self.t("ui.cfd.aba.areia"))
         self.adicionar_aba(self._pagina_erosao(), self.t("ui.cfd.aba.erosao"))
         self.abas.currentChanged.connect(lambda _i: self.atualizar_paginas())
 
     def atualizar_paginas(self) -> None:
-        """A página da geração, a da simulação ou a da erosão, a que estiver à vista, com o que há agora no disco e no trabalho de fundo."""
+        """A página da geração, a da simulação, a do tempo ou a da erosão, a que estiver à vista, com o que há agora no disco e no trabalho de fundo."""
         self.atualizar_geracao()
         self.atualizar_simulacao()
+        self.atualizar_no_tempo()
         self.atualizar_erosao()
 
     def _pagina_alvo(self) -> QWidget:
@@ -213,7 +216,7 @@ class JanelaCFD(PaginasDaMalha, PaginasDoEscoamento, PaginasDaAreia, JanelaAnali
         entradas = caso_cfd.validar(entradas).para_dict()   # um projeto de uma etapa anterior não tem todas: as iniciais
         self._preencher_malha(caso_malha.validar(entradas["malha"]))
         self._preencher_escoamento(caso_escoamento.validar(entradas["escoamento"]))
-        self.tempo = entradas["tempo"]
+        self._preencher_tempo(caso_tempo.validar(entradas["tempo"]))
         self._preencher_areia(caso_areia.validar(entradas["areia"]))
         self.perna.setValue(entradas["perna_cega_d"])
         self.n_tempos.setValue(entradas["n_tempos"])
@@ -232,7 +235,7 @@ class JanelaCFD(PaginasDaMalha, PaginasDoEscoamento, PaginasDaAreia, JanelaAnali
         entradas = {"alvo": None if alvo is None else alvo.para_dict(), "n_tempos": self.valor(self.n_tempos),
                     "l_reciclo_d": self.valor(self.l_reciclo), "deflexao": self.valor(self.deflexao),
                     "sentido": self.sentido.currentData(), "perna_cega_d": self.valor(self.perna), "malha": self._ler_malha(),
-                    "escoamento": self._ler_escoamento(), "tempo": self.tempo, "areia": self._ler_areia()}
+                    "escoamento": self._ler_escoamento(), "tempo": self._ler_tempo(), "areia": self._ler_areia()}
         for nome, marca in self.marcas.items():
             entradas[nome] = self.valor(self.caixas[nome]) if marca.isChecked() else None
         return entradas

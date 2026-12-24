@@ -13,7 +13,7 @@ from core.cfd.linha_centro import RISER
 from core.cfd.recorte import Peca
 from core.dnv.riser import ResultadoRiser
 from core.geometria.rota import ItemRota
-from gui.tipos import linhas_areia, linhas_escoamento, linhas_malha
+from gui.tipos import linhas_areia, linhas_escoamento, linhas_malha, linhas_tempo
 from gui.widgets.formatacao import nome_item_rota, unidade
 from idiomas import Tradutor
 
@@ -64,7 +64,7 @@ def entradas(e: CasoCFD, t: Tradutor) -> list[tuple[str, str]]:
             (t("ui.cfd.l_montante"), _em_diametros(e.l_montante_d, t)),
             (t("ui.cfd.l_jusante"), _em_diametros(e.l_jusante_d, t)),
             (t("ui.cfd.l_alvo"), _em_diametros(e.l_alvo_d, t)), *linhas_malha.entradas(e.malha, t),
-            *linhas_escoamento.entradas(e.escoamento, t), *linhas_areia.entradas(e.areia, t)]
+            *linhas_escoamento.entradas(e.escoamento, t), *linhas_tempo.entradas(e.tempo, t), *linhas_areia.entradas(e.areia, t)]
 
 
 def _componente_isolado(base: Analise | None) -> str | None:

@@ -26,7 +26,7 @@ from core.cfd.superficie import Superficie
 from core.cfd.trajetorias import Trajetorias
 from core.dnv.avisos import ErroEntrada
 from core.dnv.componentes import saidas
-from execucao import estado, estudar_malha, pastas, simular, simular_areia
+from execucao import estado, estudar_malha, pastas, simular, simular_areia, simular_tempo
 from execucao.erros import ErroExecucao
 from execucao.estado import EstadoErosao
 from execucao.gerar_malha import Gerada
@@ -51,6 +51,7 @@ class ErosaoCFD:
     def _criar_erosao_cfd(self) -> None:
         self.falhas_erosao: dict[str, ErroEntrada] = {}          # a última de cada análise, nesta sessão
         self.andamento_areia: simular_areia.Andamento | None = None
+        self.semeando: simular_areia.Semeando | None = None      # os instantes do escoamento no tempo que já servem aos grãos
         self.malha_do_estudo: estudar_malha.Malha | None = None  # a em que o estudo está
         self._erosoes: dict[str, EstadoErosao] = {}              # o que já se leu do disco para a tela de agora
         self._parede: tuple[Any, Superficie] | None = None       # a da última malha mostrada
@@ -62,7 +63,7 @@ class ErosaoCFD:
         """Lido do disco uma vez por seleção, como os da malha e do escoamento. `conta` tem malha."""
         if analise.id not in self._erosoes:
             self._erosoes[analise.id] = estado.ler_erosao(self.estado_da_malha(analise, conta), self.estado_do_escoamento(analise, conta),
-                                                          lancamento.impressao(conta), resultado_areia.impressao(conta))
+                                                          lancamento.impressao(conta), resultado_areia.impressao(conta), self.tempo_da_areia(analise, conta))
         return self._erosoes[analise.id]
 
     def _sendo_erodida(self, ident: str | None) -> bool:
@@ -79,7 +80,8 @@ class ErosaoCFD:
             return None
         pasta, gravada = achado[0], lida.gravada
         return DadosDaErosao(conta, gravada, conferencia_erosao.estudo_atual(conta, gravada),
-                             lambda: self._ler_mapa(conta, pasta, gravada), lambda: self._ler_caminhos(pasta, gravada))
+                             lambda: self._ler_mapa(conta, pasta, gravada), lambda: self._ler_caminhos(pasta, gravada),
+                             self.tempo_que_vale(analise, conta))
 
     def chave_da_erosao(self, analise: Analise, conta: ResultadoCFD) -> Any:
         """Muda quando as abas Model e Charts têm de se refazer por causa da erosão."""
@@ -128,11 +130,14 @@ class ErosaoCFD:
             self._esquecer_disco(analise.id)
         escoamento = self._que_vale(analise, conta)
         lida, dados = self.estado_da_erosao(analise, conta), self.dados_da_erosao(analise, conta)
-        avisos = [] if dados is None else conferencia_erosao.avisos(conta, escoamento[1], dados.gravada)
+        avisos = [] if dados is None else conferencia_erosao.avisos(conta, escoamento[1], dados.gravada, dados.tempo)
+        sem_tempo = conta.entradas.tempo.ligado and self.tempo_que_vale(analise, conta) is None
         recado, sem_solver = self._recado_da_erosao(ident, avisos, rodando), self._sem_solver()
         if escoamento is None and not recado:
             recado = t("ui.cfd.areia.sem_escoamento")
-        pode = trabalho is None and escoamento is not None
+        elif sem_tempo and not recado:
+            recado = texto_motivo(ErroExecucao("erro.cfd.sem_escoamento_no_tempo"), t)
+        pode = trabalho is None and escoamento is not None and not sem_tempo
         acabou = (dados is not None and dados.gravada.fim == erosao_disco.ASSENTOU
                   and dados.gravada.erro_pct == conta.entradas.areia.erro_pct)
         duplo = TradutorDuplo(t)
@@ -180,15 +185,19 @@ class ErosaoCFD:
         return "\n".join(linhas_areia.texto_do_estudo(dados, t))
 
     def _andamento_da_erosao(self, trabalho: Trabalho) -> str:
-        """As partículas, ou a iteração do escoamento numa malha do estudo."""
+        """As partículas, ou onde está o escoamento numa malha do estudo."""
         t, partes = self.t, []
         if trabalho.tipo == ESTUDO and self.malha_do_estudo is not None:
             m = self.malha_do_estudo
             partes.append(t("ui.cfd.areia.estudo.malha", i=m.nivel + 1, n=MALHAS, celulas=m.conta.malha.n_celulas))
         if trabalho.passo == simular_areia.LANCAR and self.andamento_areia is not None:
             partes.append(linhas_areia.andamento(self.andamento_areia, t))
+        elif trabalho.passo == simular_areia.SEMEAR and self.semeando is not None:
+            partes.append(self._texto_dos_instantes())
         elif trabalho.passo == simular.RESOLVER:
             partes.append(self._texto_do_andamento())
+        else:
+            partes.append(self._texto_da_barra_no_tempo(trabalho))
         return "\n".join(p for p in partes if p)
 
     # ---- calcular ---------------------------------------------------------------------------------------------------------------------------
@@ -213,8 +222,9 @@ class ErosaoCFD:
         if pronto is None:
             return False
         analise, conta, destino = pronto
-        if self._que_vale(analise, conta) is None:
-            self.falhas_erosao[analise.id] = ErroExecucao("erro.cfd.sem_escoamento")
+        sem_tempo = conta.entradas.tempo.ligado and self.tempo_que_vale(analise, conta) is None
+        if self._que_vale(analise, conta) is None or sem_tempo:
+            self.falhas_erosao[analise.id] = ErroExecucao("erro.cfd.sem_escoamento_no_tempo" if sem_tempo else "erro.cfd.sem_escoamento")
             self._atualizar_janela_cfd()
             return False
         aproveita = self.estado_da_erosao(analise, conta).situacao in (estado.ATUAL, estado.OUTRA_MEDIDA)
@@ -261,7 +271,7 @@ class ErosaoCFD:
     # ---- enquanto ele roda -------------------------------------------------------------------------------------------------------------------
     def _erosao_andou(self) -> None:
         """Um passo novo: as partículas contadas até aqui são as da rodada de antes, ou da malha de antes."""
-        self.andamento_areia = None
+        self.andamento_areia, self.semeando = None, None
 
     def _erosao_avisou(self, trabalho: Trabalho, aviso: Any) -> None:
         if isinstance(aviso, Gerada):
@@ -270,16 +280,23 @@ class ErosaoCFD:
             self.mensagens.registrar(tx.chave("ui.log.cfd.estudo_alongou", nome=trabalho.nome, l=aviso.l_jusante_d,
                                               refluxo=100.0 * aviso.refluxo), AVISO, trabalho.nome, trabalho.ident)
         elif isinstance(aviso, estudar_malha.Malha):
-            self.malha_do_estudo, self.andamento, self.andamento_areia = aviso, None, None
+            self.malha_do_estudo, self.andamento, self.andamento_tempo, self.andamento_areia = aviso, None, None, None
             self._mostrar_trabalho()
         else:
             if isinstance(aviso, simular.Andamento):
                 self.andamento = aviso
+            elif isinstance(aviso, simular_tempo.Andamento):
+                self.andamento_tempo = aviso
+            elif isinstance(aviso, simular_areia.Semeando):
+                self.semeando = aviso
             else:
                 self.andamento_areia = aviso
             if time.monotonic() - self._mostrado_em >= INTERVALO:
                 self._mostrar_trabalho()
                 self._mostrado_em = time.monotonic()
+
+    def _texto_dos_instantes(self) -> str:
+        return self.t("ui.cfd.tempo.semeando", k=self.semeando.prontos, n=self.semeando.total)
 
     def _texto_da_barra_da_erosao(self, trabalho: Trabalho) -> str:
         """Uma linha: a malha do estudo e a rodada das partículas, ou a iteração do escoamento; vazio quando o passo é outro."""
@@ -289,15 +306,19 @@ class ErosaoCFD:
         a = self.andamento_areia
         if trabalho.passo == simular_areia.LANCAR and a is not None:
             partes.append(t("ui.cfd.areia.barra", rodada=a.rodada, ultima=a.ultima, fora=a.fora, total=a.total))
+        elif trabalho.passo == simular_areia.SEMEAR and self.semeando is not None:
+            partes.append(self._texto_dos_instantes())
         elif trabalho.passo == simular.RESOLVER and (iteracao := self._texto_do_andamento()):
             partes.append(iteracao)
+        elif no_tempo := self._texto_da_barra_no_tempo(trabalho):
+            partes.append(no_tempo)
         else:
             return ""
         return ", ".join(partes)
 
     # ---- como ele acabou -----------------------------------------------------------------------------------------------------------------------
     def _erosao_acabou(self, trabalho: Trabalho) -> None:
-        self.andamento_areia, self.andamento, self.malha_do_estudo = None, None, None
+        self.andamento_areia, self.andamento, self.andamento_tempo, self.malha_do_estudo = None, None, None, None
         self._esquecer_disco(trabalho.ident)
         self._mostrar_selecao()
         self._mostrar_trabalho()
@@ -316,7 +337,8 @@ class ErosaoCFD:
             self._esquecer_disco(analise.id)
             dados, vale = self.dados_da_erosao(analise, calculo.resultado), self._que_vale(analise, calculo.resultado)
             if dados is not None:
-                self.mensagens.mostrar_avisos([aviso_guardado(a) for a in conferencia_erosao.avisos(calculo.resultado, vale[1], dados.gravada)],
+                self.mensagens.mostrar_avisos([aviso_guardado(a) for a in conferencia_erosao.avisos(calculo.resultado, vale[1], dados.gravada,
+                                                                                                              dados.tempo)],
                                               trabalho.nome, trabalho.ident)
         self._erosao_acabou(trabalho)
 
@@ -372,9 +394,11 @@ class ErosaoCFD:
         return relatorio_cfd.Conteudo(
             projeto=self._nome_projeto(), analise=self.nome_analise(analise), base=self.nome_analise(base), dados=dados,
             entradas_base=self._entradas_da_cadeia(base), entradas=self._entradas_do_tipo(analise, self.t),
-            avisos=textos_avisos([*conta.avisos, *escoamento.avisos(), *conferencia_erosao.avisos(conta, escoamento, dados.gravada)], self.t),
+            avisos=textos_avisos([*conta.avisos, *escoamento.avisos(), *conferencia_erosao.avisos(conta, escoamento, dados.gravada, dados.tempo)],
+                                 self.t),
             erosao=self.secoes_da_erosao(analise, conta, t),
-            malha=self.secoes_da_malha(analise, conta, t), escoamento=self.secoes_do_escoamento(analise, conta, t))
+            malha=self.secoes_da_malha(analise, conta, t), escoamento={**self.secoes_do_escoamento(analise, conta, t), **self.secoes_do_tempo(analise, conta, t)},
+            no_tempo=self.dados_no_tempo(analise, conta))
 
     def _entradas_da_cadeia(self, analise: Analise) -> list[tuple[str, list[tuple[str, str]]]]:
         """(o nome, as entradas) da análise de baixo e das de que ela depende, da primeira da cadeia para ela."""

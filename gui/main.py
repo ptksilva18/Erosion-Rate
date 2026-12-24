@@ -83,6 +83,7 @@ from gui.tipos.escoamento_cfd import EscoamentoCFD
 from gui.tipos.malha_cfd import MalhaCFD
 from gui.tipos.principal import AnalisesPorDefinicao
 from gui.tipos.registro import DEFINICOES
+from gui.tipos.tempo_cfd import TempoCFD
 from gui.vista3d.vista3d import dividir_opengl
 from gui.widgets import campos_erosao as ce
 from gui.widgets import celulas
@@ -188,11 +189,11 @@ class PainelResultados(QWidget):
         self.tabela.setColumnWidth(0, largura_coluna(self.tabela, 0))
 
 
-class MainWindow(AnalisesPorDefinicao, MalhaCFD, EscoamentoCFD, ErosaoCFD, QMainWindow):
+class MainWindow(AnalisesPorDefinicao, MalhaCFD, EscoamentoCFD, TempoCFD, ErosaoCFD, QMainWindow):
     """A janela principal. As análises de gui/tipos/ (o ensaio de material, a areia pela sonda, a gestão de areia, o
     diagnóstico de choke, a preparação do CFD) entram pela classe de mistura AnalisesPorDefinicao (gui/tipos/principal.py);
     a malha, o escoamento e a erosão do CFD, que um programa de fora faz em segundo plano, pela MalhaCFD (gui/tipos/malha_cfd.py), pela
-    EscoamentoCFD (gui/tipos/escoamento_cfd.py) e pela ErosaoCFD (gui/tipos/erosao_cfd.py)."""
+    EscoamentoCFD (gui/tipos/escoamento_cfd.py), pela TempoCFD (gui/tipos/tempo_cfd.py) e pela ErosaoCFD (gui/tipos/erosao_cfd.py)."""
 
     def __init__(self, configuracoes: QSettings | None = None) -> None:
         super().__init__()
@@ -461,6 +462,7 @@ class MainWindow(AnalisesPorDefinicao, MalhaCFD, EscoamentoCFD, ErosaoCFD, QMain
         if not self._pode_fechar_cfd() or not self.pode_descartar():
             evento.ignore()
             return
+        self.leitor_instantes.esquecer()
         self.configuracoes.setValue("geometria", self.saveGeometry())
         self.configuracoes.setValue("estado", self.saveState())
         super().closeEvent(evento)

@@ -31,7 +31,7 @@ from execucao.simular import Alongada, Andamento, Pedido
 from gui.dialogs.cfd import JanelaCFD
 from gui.dialogs.cfd_escoamento import SituacaoSimulacao
 from gui.graficos.escoamento_cfd import DadosDoEscoamento
-from gui.servico_cfd import AREIA, ESCOAMENTO, ESTUDO, MEDIDA, Trabalho
+from gui.servico_cfd import AREIA, ESCOAMENTO, ESTUDO, MEDIDA, TEMPO, Trabalho
 from gui.tipos import linhas_escoamento, linhas_malha
 from gui.widgets import textos as tx
 from gui.widgets.formatacao import aviso_guardado, motivo_guardado, texto_motivo, textos_avisos
@@ -102,7 +102,7 @@ class EscoamentoCFD:
             return None
         achado = self._que_vale(analise, conta)
         return (self._sendo_simulada(analise.id), None if achado is None else (str(achado[0]), achado[1].iteracao, achado[1].criada),
-                None if achado is None else self.chave_da_erosao(analise, conta))
+                None if achado is None else (self.chave_do_tempo(analise, conta), self.chave_da_erosao(analise, conta)))
 
     def _ler_campos(self, conta: ResultadoCFD, pasta: Path, gravado: EscoamentoGravado) -> CamposDaMalha:
         """ErroEntrada quando os arquivos saíram do lugar ou não se leem."""
@@ -351,6 +351,8 @@ class EscoamentoCFD:
     def _trabalho_avisou(self, trabalho: Trabalho, aviso: Any) -> None:
         if trabalho.tipo in (AREIA, ESTUDO):
             self._erosao_avisou(trabalho, aviso)
+        elif trabalho.tipo == TEMPO:
+            self._tempo_avisou(trabalho, aviso)
         elif trabalho.tipo == MEDIDA:
             self._medindo = aviso
             self._mostrar_trabalho()

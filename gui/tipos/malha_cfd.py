@@ -29,7 +29,7 @@ from execucao.estado import EstadoMalha
 from gui.dialogs.ambiente_cfd import JanelaAmbienteCFD
 from gui.dialogs.cfd import JanelaCFD
 from gui.dialogs.cfd_malha import SituacaoGeracao
-from gui.servico_cfd import AREIA, ESCOAMENTO, ESTUDO, MALHA, MEDIDA, PROVA, ServicoCFD, Trabalho
+from gui.servico_cfd import AREIA, ESCOAMENTO, ESTUDO, MALHA, MEDIDA, PROVA, TEMPO, ServicoCFD, Trabalho
 from gui.tipos import linhas_malha
 from gui.widgets import textos as tx
 from gui.widgets.formatacao import motivo_guardado, texto_motivo
@@ -59,10 +59,12 @@ class MalhaCFD:
             self.statusBar().addPermanentWidget(peca)
             peca.hide()
         self._criar_escoamento_cfd()
+        self._criar_tempo_cfd()
         self._criar_erosao_cfd()
         # o trabalho → quem o recebe quando ele termina, falha e para; os da malha e da prova estão aqui mesmo
         self._fins: dict[str, tuple[Any, Any, Any]] = {
             ESCOAMENTO: (self._simulacao_terminou, self._escoamento_falhou, self._escoamento_parou),
+            TEMPO: (self._tempo_terminou, self._tempo_falhou, self._tempo_parou),
             MEDIDA: (self._medida_terminou, self._escoamento_falhou, self._escoamento_parou),
             AREIA: (self._erosao_terminou, self._erosao_falhou, self._erosao_parou),
             ESTUDO: (self._estudo_terminou, self._erosao_falhou, self._erosao_parou)}
@@ -149,7 +151,7 @@ class MalhaCFD:
 
     def _esquecer_disco(self, ident: str | None = None) -> None:
         """O que está no disco lê-se de novo: o de uma análise ou, sem `ident`, o de todas."""
-        for lidos in (self._estados, self._escoamentos, self._erosoes):
+        for lidos in (self._estados, self._escoamentos, self._tempos, self._erosoes):
             if ident is None:
                 lidos.clear()
             else:
@@ -178,6 +180,7 @@ class MalhaCFD:
         janela.ambiente_fn = lambda: self.abrir_ambiente_cfd(janela)
         janela.abrir_url = self.abrir_url
         self._ligar_escoamento(janela)
+        self._ligar_tempo(janela)
         self._ligar_erosao(janela)
 
     def _atualizar_janela_cfd(self) -> None:
@@ -246,6 +249,7 @@ class MalhaCFD:
         return True
 
     def _comecar(self, trabalho: Trabalho, funcao: Any) -> None:
+        self.leitor_instantes.esquecer()                 # o trabalho pode apagar os arquivos que ele lê
         self.servico_cfd.comecar(trabalho, funcao)
         self._mostrar_trabalho()
 
@@ -271,6 +275,8 @@ class MalhaCFD:
             return t("ui.cfd.sim.barra_parando", nome=nome)
         # sem iteração nenhuma ainda, ou com a rodada por começar, a barra diz o passo
         if trabalho.tipo == ESCOAMENTO and trabalho.passo == simular.RESOLVER and (andamento := self._texto_do_andamento()):
+            return t("ui.cfd.sim.barra", nome=nome, andamento=andamento)
+        if trabalho.tipo == TEMPO and (andamento := self._texto_da_barra_no_tempo(trabalho)):
             return t("ui.cfd.sim.barra", nome=nome, andamento=andamento)
         if trabalho.tipo in (AREIA, ESTUDO) and (andamento := self._texto_da_barra_da_erosao(trabalho)):
             return t("ui.cfd.sim.barra", nome=nome, andamento=andamento)

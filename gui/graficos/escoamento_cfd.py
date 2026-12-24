@@ -79,14 +79,14 @@ def monitores(eixos, caso: CasoEscoamento, rho: float, h: Historico, t: Tradutor
     for eixo, (valores, cor, chave) in zip(eixos, series):
         eixo.axvspan(*janela, color=COR_FAIXA, alpha=0.4, linewidth=0.0)
         eixo.plot(h.iteracao, valores, color=cor, linewidth=1.2)
-        _titulo(eixo, t(chave))
+        titulo(eixo, t(chave))
         eixo.grid(True, alpha=0.3)
         linhas.append(t("ui.graf.cfd.monitor_linha", nome=t(chave), valor=float(valores[-1])))
     eixos[-1].set_xlabel(t("ui.graf.cfd.iteracao"), loc="right")
     return juntar(linhas)
 
 
-def _titulo(eixo, nome: str) -> None:
+def titulo(eixo, nome: str) -> None:
     """O que o eixo vertical mede, em cima dele: em pé, ao lado, o nome não cabe na altura de meia figura."""
     eixo.set_title(f"{nome} [Pa]", loc="left")
 
@@ -100,7 +100,7 @@ def ao_longo(eixos, a: AoLongo, alvo: tuple[float, float], t: TradutorDuplo) -> 
         else:
             eixo.axvline(alvo[0], color=COR_FAIXA, linewidth=2.0)
         eixo.plot(a.s, valores, color=cor, linewidth=1.2, marker=".", markersize=3)
-        _titulo(eixo, t(chave))
+        titulo(eixo, t(chave))
         eixo.grid(True, alpha=0.3)
     eixos[-1].set_xlabel(t("ui.graf.cfd.s"), loc="right")
     maior = int(np.argmax(a.tensao))
