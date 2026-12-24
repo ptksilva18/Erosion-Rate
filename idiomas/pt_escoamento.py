@@ -218,6 +218,10 @@ TEXTOS: dict[str, str] = {
     # ---- os erros ----
     "erro.cfd.divergiu": "O escoamento divergiu na iteração {iteracao}: os valores cresceram sem limite. Diminua a relaxação da pressão e da "
                          "velocidade, na página Escoamento, e recomece. O texto do solver está em {log}.",
+    "erro.cfd.divergiu_no_tempo": "O escoamento no tempo divergiu em {instante} s: os valores cresceram sem limite. Diminua o número de Courant ou aumente as "
+                                  "voltas de cada passo, e recomece. O texto do solver está em {log}.",
+    "erro.cfd.sem_escoamento_no_tempo": "O escoamento no tempo desta análise ainda não foi simulado, ou é de outras entradas. Simule-o antes de lançar as "
+                                        "partículas.",
     "erro.cfd.processos_demais": "{n} processos são demais para esta malha: ela se divide em até {maximo}.",
     "erro.cfd.sem_mpi": "O programa mpirun do solver não foi encontrado, e sem ele a simulação só roda em 1 processo. Instale o MPI do "
                         "solver ou escolha 1 processo.",

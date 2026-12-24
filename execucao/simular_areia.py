@@ -7,6 +7,8 @@
                        onde a anterior parou, e a medida é a de todas juntas
     4. caminhos        as trajetórias de algumas, para o desenho
 
+COM O ESCOAMENTO NO TEMPO (core/cfd/caso_tempo.py) os grãos andam nos quadros da janela gravada (execucao/simular_tempo.py), e o permanente fica de fora.
+
 A conta é do programa: o solver só fez a malha e o escoamento, e aqui ele não roda. Os nomes dos passos são só dela: numa barra de estado o nome
 do passo diz de que trabalho ele é (gui/tipos/linhas_malha.passos_do_trabalho).
 
@@ -19,7 +21,7 @@ ver: uma falha nelas não desfaz a erosão, que já está no disco.
 from __future__ import annotations
 
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from contextlib import suppress
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
@@ -28,24 +30,24 @@ from threading import Event
 
 import numpy as np
 
-from core.cfd import dicionario, disco_erosao, erosao_disco, escrita_escoamento, estudo_particulas, faces_parede, impactos, lancamento
-from core.cfd import meio_do_grao, ordem_celulas, resultado_areia, superficie, trajetorias
-from core.cfd import campos as dos_campos
+from core.cfd import dicionario, disco_erosao, erosao_disco, escrita_escoamento, escrita_tempo, estudo_particulas, impactos, lancamento
+from core.cfd import meio_disco, ordem_celulas, resultado_areia, superficie, tempo_disco, trajetorias
 from core.cfd.caso_disco import INTERROMPIDO, PAROU, EscoamentoGravado, ErroRegistro
 from core.cfd.caso_escoamento import LAMINAR
-from core.cfd.contorno import K, NU_T, OMEGA, VELOCIDADE
+from core.cfd.contorno import VELOCIDADE
 from core.cfd.dominio import ResultadoCFD
 from core.cfd.erosao_disco import ASSENTOU, ESGOTOU, ErosaoGravada
 from core.cfd.estudo_malha import EstudoMalha
 from core.cfd.impactos import Levados
 from core.cfd.injecao_areia import Graos
-from core.cfd.malha_bloco import PAREDE, PAREDE_ALVO
 from core.cfd.meio_do_grao import Meio
 from core.cfd.resultado_areia import MapaErosao, NumerosDaErosao
 from core.cfd.superficie import Superficie
+from core.cfd.tempo_disco import TempoGravado
 from core.dnv.avisos import ErroEntrada
 from execucao import estado, levar_graos, pastas
 from execucao.erros import ErroExecucao, Parado
+from execucao.meio_gravado import Leitor
 
 SEMEAR, LANCAR, MEDIR, CAMINHOS = "semear", "lancar", "medir_erosao", "caminhos"
 PASSOS = (SEMEAR, LANCAR, MEDIR, CAMINHOS)
@@ -71,7 +73,15 @@ class Andamento:
     numeros: NumerosDaErosao | None      # os das rodadas de antes
 
 
-Aviso = str | Andamento
+@dataclass(frozen=True)
+class Semeando:
+    """Quantos dos instantes do escoamento no tempo já estão prontos para os grãos."""
+
+    prontos: int
+    total: int
+
+
+Aviso = str | Andamento | Semeando
 
 
 @dataclass(frozen=True)
@@ -83,7 +93,7 @@ class Erodida:
 @dataclass(frozen=True)
 class _MeioPronto:
     pasta: Path                           # a dos processos (execucao/levar_graos.py)
-    velocidade: np.ndarray                # a do fluido em cada célula, na ordem do solver
+    velocidade: np.ndarray                # a do fluido em cada célula, na ordem do solver; a média da janela, no tempo
     lugares: ordem_celulas.Lugares
 
 
@@ -96,6 +106,7 @@ class _Corrida:
     avisar: Callable[[Aviso], None]
     parar: Event
     escoamento: EscoamentoGravado
+    no_tempo: TempoGravado | None         # o que os grãos levam no lugar dele, quando as entradas o pedem
     parede: Superficie
     area: np.ndarray                      # a do disco em volta de cada face
     partes: list[Levados] = field(default_factory=list)      # as rodadas
@@ -108,6 +119,10 @@ class _Corrida:
     def res(self) -> ResultadoCFD:
         return self.pedido.conta
 
+    @property
+    def de_quem(self) -> tuple[str, int]:
+        return erosao_disco.do_escoamento(self.escoamento, self.no_tempo)
+
     def passo(self, nome: str) -> None:
         if self.parar.is_set():
             raise Parado
@@ -115,7 +130,7 @@ class _Corrida:
 
     def registro(self, fim: str, numeros: NumerosDaErosao | None) -> ErosaoGravada:
         res = self.res
-        return ErosaoGravada(erosao_disco.do_escoamento(self.escoamento), lancamento.impressao(res), resultado_areia.impressao(res),
+        return ErosaoGravada(self.de_quem, lancamento.impressao(res), resultado_areia.impressao(res),
                              self.escoamento.solver, datetime.now(timezone.utc).isoformat(timespec="seconds"), fim, len(self.partes),
                              self.lancadas, self.dentro, res.entradas.areia.erro_pct, numeros, self.estudo)
 
@@ -148,37 +163,18 @@ def _abrir(pedido: Pedido, caso: Path, avisar: Callable[[Aviso], None], parar: E
     lido = estado.ler_escoamento(malha, escrita_escoamento.impressao(res))
     if lido.situacao != estado.ATUAL or lido.gravado.numeros is None:
         raise ErroExecucao("erro.cfd.sem_escoamento")
+    no_tempo = None
+    if res.entradas.tempo.ligado:
+        do_tempo = estado.ler_tempo(malha, lido, tempo_disco.impressao(res.entradas.tempo, escrita_tempo.duracao_do_quadro(res)))
+        if do_tempo.situacao != estado.ATUAL or do_tempo.gravado.numeros is None:
+            raise ErroExecucao("erro.cfd.sem_escoamento_no_tempo")
+        no_tempo = do_tempo.gravado
     avisar(SEMEAR)
     parede = superficie.da_malha(res.malha)
-    c = _Corrida(pedido, caso, avisar, parar, lido.gravado, parede,
+    c = _Corrida(pedido, caso, avisar, parar, lido.gravado, no_tempo, parede,
                  disco_erosao.areas(parede, parede.centros, resultado_areia.raio_do_disco(res)))
     _aproveitar(c)
     return c
-
-
-def ler_meio(res: ResultadoCFD, caso: Path, iteracao: int, parede: Superficie, lugares: ordem_celulas.Lugares) -> tuple[Meio, np.ndarray]:
-    """(o que o grão encontra no escoamento gravado, a velocidade do fluido em cada célula, na ordem do solver). ErroEntrada quando o grão não cabe
-    na malha."""
-    da_malha, gravados = caso / "constant/polyMesh", caso / str(iteracao)
-    try:
-        lidos = {nome: dos_campos.ler(gravados / nome) for nome in (VELOCIDADE, *((K, OMEGA, NU_T) if res.fluido.modelo != LAMINAR else ()))}
-        nu_w = np.zeros(len(parede))
-        if NU_T in lidos:
-            dono, contorno = dicionario.ler_rotulos(da_malha / "owner"), dicionario.ler_contorno(da_malha / "boundary")
-            do_solver = parede.do_solver(faces_parede.localizar(res.malha, lugares, dono, contorno), contorno, len(dono))
-            for regiao in (PAREDE, PAREDE_ALVO):
-                na_parede = lidos[NU_T].paredes[regiao]
-                if na_parede is None:
-                    raise ValueError(f"{NU_T}: {regiao}")
-                nu_w[do_solver[contorno[regiao]["startFace"]:][:contorno[regiao]["nFaces"]]] = na_parede
-        velocidade = lidos[VELOCIDADE].dentro
-        meio = meio_do_grao.montar(res.malha, lugares, parede, velocidade, {nome: lidos[nome].dentro for nome in (K, OMEGA) if nome in lidos},
-                                   nu_w, res.fluido.nu, res.caso.d_p_um * 0.5e-6, lancamento.maior_raio(res))
-    except ErroEntrada:
-        raise
-    except (ValueError, IndexError, KeyError) as erro:          # ErroFormato é um ValueError
-        raise ErroExecucao("erro.cfd.arquivo_do_solver", arquivo=str(iteracao), motivo=str(erro)) from erro
-    return meio, velocidade
 
 
 def _aproveitar(c: _Corrida) -> None:
@@ -187,7 +183,7 @@ def _aproveitar(c: _Corrida) -> None:
         antes = erosao_disco.ler(c.caso)
     except ErroRegistro:
         antes = None
-    if antes is not None and antes.escoamento == erosao_disco.do_escoamento(c.escoamento):
+    if antes is not None and antes.escoamento == c.de_quem:
         c.estudo = antes.estudo
         if not c.pedido.do_zero and antes.impressao == lancamento.impressao(c.res):
             try:
@@ -232,7 +228,8 @@ def _correr(c: _Corrida) -> Erodida:
 
 
 def _medir(c: _Corrida) -> tuple[NumerosDaErosao, MapaErosao]:
-    return resultado_areia.medir(c.res, c.parede, c.area, impactos.juntar(c.partes), c.lancadas, c.dentro)
+    intervalos = None if c.no_tempo is None else c.no_tempo.ultimo - c.no_tempo.primeiro
+    return resultado_areia.medir(c.res, c.parede, c.area, impactos.juntar(c.partes), c.lancadas, c.dentro, intervalos)
 
 
 # ---- uma rodada ----------------------------------------------------------------------------------------------------------------------------
@@ -241,11 +238,37 @@ def _meio(c: _Corrida) -> _MeioPronto:
     if c.meio is None:
         pastas.apagar_conta_da_areia(c.caso)                    # a de uma conta que caiu no meio
         lugares = ordem_celulas.lugares(c.res.malha)
-        meio, velocidade = ler_meio(c.res, c.caso, c.escoamento.iteracao, c.parede, lugares)
-        pasta = c.caso / erosao_disco.PASTA_DA_CONTA
-        levar_graos.preparar(pasta, meio, lancamento.fisica(c.res))
+        leitor = Leitor(c.res, c.caso, c.parede, lugares)
+        pasta, fisica = c.caso / erosao_disco.PASTA_DA_CONTA, lancamento.fisica(c.res)
+        if c.no_tempo is None:
+            campos = leitor.campos(c.caso / str(c.escoamento.iteracao))
+            levar_graos.preparar(pasta, (leitor.meio(campos),), fisica)
+            velocidade = campos.velocidade
+        else:
+            quadros, soma = _quadros(c), np.zeros((c.res.malha.n_celulas, 3))
+            pastas.exigir_espaco(c.caso, meio_disco.espaco(c.res.malha, c.res.fluido.modelo != LAMINAR, len(quadros)))
+
+            def somando() -> Iterator[Meio]:
+                for k, (meio, velocidade) in enumerate(leitor.meios(quadros, c.no_tempo.quadro, c.pedido.processos), start=1):
+                    if c.parar.is_set():
+                        raise Parado
+                    np.add(soma, velocidade, out=soma)
+                    yield meio
+                    c.avisar(Semeando(k, len(quadros)))
+            levar_graos.preparar(pasta, somando(), fisica, c.no_tempo.quadro)
+            velocidade = soma / len(quadros)
         c.meio = _MeioPronto(pasta, velocidade, lugares)
     return c.meio
+
+
+def _quadros(c: _Corrida) -> list[Path]:
+    """As pastas dos da janela, em ordem."""
+    dentro = c.caso / tempo_disco.PASTA
+    no_disco = tempo_disco.quadros(dentro, c.no_tempo.quadro)
+    try:
+        return [no_disco[k] for k in range(c.no_tempo.primeiro, c.no_tempo.ultimo + 1)]
+    except KeyError as erro:
+        raise ErroExecucao("erro.cfd.arquivo_do_solver", arquivo=str(dentro), motivo=str(erro)) from erro
 
 
 def _graos(c: _Corrida, primeiro: int, n: int) -> tuple[Path, Graos]:

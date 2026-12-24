@@ -16,7 +16,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from core.cfd import alvo as registro_alvo
-from core.cfd import comprimentos, cordao, projeto_malha, recorte, tracado
+from core.cfd import comprimentos, cordao, passagem, projeto_malha, recorte, tracado
 from core.cfd import fluido as do_fluido
 from core.cfd.alvo import L_ALVO_RETO_D, PontoQuente
 from core.cfd.caso_cfd import CasoCFD
@@ -106,6 +106,9 @@ def calcular(cfd: CasoCFD, objeto: Any, resultado: Any) -> ResultadoCFD:
         fluido = do_fluido.do_caso(cfd.escoamento, esc, 2.0 * min(r[0] for r in raios), 2.0 * max(r[1] for r in raios),
                                    caso.p_bara * do_fluido.PA_POR_BAR if caso.modo_fluido == COM_PRESSAO else None)
         avisos += fluido.avisos
+        atravessa = passagem.em_du(dominio.linha, caso.d)
+        if cfd.tempo.ligado and cfd.tempo.descarte < atravessa:
+            avisos.append(Aviso("aviso.cfd.tempo_comeco", {"comeco": cfd.tempo.descarte, "passagem": atravessa}))
     except ErroEntrada as erro:
         sem_malha = erro
         avisos.append(Aviso("aviso.cfd.sem_malha", {"motivo": erro}))

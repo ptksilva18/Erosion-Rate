@@ -113,7 +113,7 @@ def ver(meio: Meio, celula: np.ndarray, posicao: np.ndarray, fisica: Fisica = FI
     sem = linha < 0
     altura[sem], normal[sem] = np.nan, np.nan
     turbulencia = None if meio.turbulencia is None else conta._misturar(meio.turbulencia, lote.celula, canto, lote.lam)
-    return Visto(conta._velocidade(lote.celula, canto, lote.lam), altura, normal, turbulencia,
+    return Visto(conta._velocidade(conta.meio, lote.celula, canto, lote.lam), altura, normal, turbulencia,
                  conta._misturar(meio.aceleracao, lote.celula, canto, lote.lam), lote.celula)
 
 

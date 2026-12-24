@@ -25,6 +25,7 @@ from core.cfd.caso_disco import INTERROMPIDO, PAROU, EscoamentoGravado, ErroRegi
 from core.cfd.estudo_malha import EstudoMalha
 from core.cfd.pontos_erosao import inteiro, numero
 from core.cfd.resultado_areia import NumerosDaErosao
+from core.cfd.tempo_disco import TempoGravado
 
 PASTA, PASTA_DA_CONTA = "erosao", "areia"
 REGISTRO = "erosao.json"
@@ -57,8 +58,9 @@ class ErosaoGravada:
                 "estudo_malha": None if self.estudo is None else self.estudo.para_dict()}
 
 
-def do_escoamento(gravado: EscoamentoGravado) -> tuple[str, int]:
-    return gravado.criada, gravado.iteracao
+def do_escoamento(gravado: EscoamentoGravado, no_tempo: TempoGravado | None = None) -> tuple[str, int]:
+    """`no_tempo`: o que as partículas levam no lugar do permanente, e então o número do último quadro no lugar da iteração."""
+    return (gravado.criada, gravado.iteracao) if no_tempo is None else (no_tempo.criada, no_tempo.ultimo)
 
 
 def choques(caso: Path, rodada: int) -> Path:

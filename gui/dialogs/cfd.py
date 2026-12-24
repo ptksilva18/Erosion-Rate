@@ -213,6 +213,7 @@ class JanelaCFD(PaginasDaMalha, PaginasDoEscoamento, PaginasDaAreia, JanelaAnali
         entradas = caso_cfd.validar(entradas).para_dict()   # um projeto de uma etapa anterior não tem todas: as iniciais
         self._preencher_malha(caso_malha.validar(entradas["malha"]))
         self._preencher_escoamento(caso_escoamento.validar(entradas["escoamento"]))
+        self.tempo = entradas["tempo"]
         self._preencher_areia(caso_areia.validar(entradas["areia"]))
         self.perna.setValue(entradas["perna_cega_d"])
         self.n_tempos.setValue(entradas["n_tempos"])
@@ -231,7 +232,7 @@ class JanelaCFD(PaginasDaMalha, PaginasDoEscoamento, PaginasDaAreia, JanelaAnali
         entradas = {"alvo": None if alvo is None else alvo.para_dict(), "n_tempos": self.valor(self.n_tempos),
                     "l_reciclo_d": self.valor(self.l_reciclo), "deflexao": self.valor(self.deflexao),
                     "sentido": self.sentido.currentData(), "perna_cega_d": self.valor(self.perna), "malha": self._ler_malha(),
-                    "escoamento": self._ler_escoamento(), "areia": self._ler_areia()}
+                    "escoamento": self._ler_escoamento(), "tempo": self.tempo, "areia": self._ler_areia()}
         for nome, marca in self.marcas.items():
             entradas[nome] = self.valor(self.caixas[nome]) if marca.isChecked() else None
         return entradas

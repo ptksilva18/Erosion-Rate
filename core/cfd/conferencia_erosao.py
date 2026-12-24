@@ -9,6 +9,7 @@ from core.cfd import estudo_malha, lancamento, resultado_areia
 from core.cfd.caso_disco import CONVERGIU, EscoamentoGravado
 from core.cfd.dominio import ResultadoCFD
 from core.cfd.erosao_disco import ErosaoGravada
+from core.cfd.tempo_disco import TempoGravado
 from core.dnv.avisos import Aviso
 
 
@@ -22,9 +23,11 @@ def celula_do_grao(res: ResultadoCFD) -> float:
     return res.malha.secao.h1 / (res.caso.d_p_um * 1.0e-6)
 
 
-def avisos(res: ResultadoCFD, escoamento: EscoamentoGravado, gravada: ErosaoGravada) -> list[Aviso]:
-    """Os de uma erosão das entradas de agora, com números."""
-    saida = resultado_areia.avisos(gravada.numeros, res.entradas.areia, escoamento.fim == CONVERGIU, resultado_areia.carga(res.caso))
+def avisos(res: ResultadoCFD, escoamento: EscoamentoGravado, gravada: ErosaoGravada, tempo: TempoGravado | None = None) -> list[Aviso]:
+    """Os de uma erosão das entradas de agora, com números; `tempo`: o escoamento no tempo em que os grãos andaram. O permanente de onde ele partiu não
+    precisa de ter convergido."""
+    saida = [] if tempo is None else tempo.avisos()
+    saida += resultado_areia.avisos(gravada.numeros, res.entradas.areia, tempo is not None or escoamento.fim == CONVERGIU, resultado_areia.carga(res.caso))
     if gravada.numeros.pico is not None:                 # sem erosão não há um pico que dependa da malha
         saida += estudo_malha.avisos(gravada.estudo, estudo_atual(res, gravada), estudo_malha.semelhantes(res.entradas))
     return saida

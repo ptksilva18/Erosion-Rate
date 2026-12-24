@@ -20,6 +20,7 @@ from core.cfd.injecao_areia import Graos
 from core.cfd.meio_do_grao import Meio
 from core.cfd.ricochete import GRANT_TABAKOFF
 from core.cfd.trajetoria import Caminhada, Fisica
+from core.cfd.trajetoria_no_tempo import CaminhadaNoTempo
 from execucao import levar_graos
 from execucao.erros import ErroExecucao, Parado
 from tests.graos_util import FISICA, Escoamento, graos
@@ -47,7 +48,7 @@ def curva() -> tuple[Meio, Graos, float]:
 @pytest.fixture
 def pasta(tmp_path, curva, monkeypatch) -> Path:
     monkeypatch.setattr(levar_graos, "LEITURA", 0.05)
-    levar_graos.preparar(tmp_path / "areia", curva[0], AREIA)
+    levar_graos.preparar(tmp_path / "areia", curva[:1], AREIA)
     return tmp_path / "areia"
 
 
@@ -84,6 +85,17 @@ def test_o_meio_vai_ao_disco_e_volta(tmp_path, curva):
     assert isinstance(lido.tetra, tetraedros.Tetraedros)
 
 
+@pytest.mark.parametrize("turbulento", [True, False])
+def test_quanto_ele_ocupa_no_disco(tmp_path, curva, turbulento):
+    """O que se diz antes de começar é o que os arquivos dos quadros têm, fora o cabeçalho de cada um."""
+    meio = curva[0] if turbulento else replace(curva[0], turbulencia=None)
+    (tmp_path / "meio").mkdir()
+    for k in range(2):
+        meio_disco.gravar(tmp_path / "meio", meio, k)
+    arquivos = [np.load(a) for a in (tmp_path / "meio").glob("quadro*/*.npy")]
+    assert meio_disco.espaco(isolado("curva", GROSSA, l_montante_d=1.0).malha, turbulento, 2) == sum(a.nbytes for a in arquivos) > 0
+
+
 @pytest.mark.parametrize("processos", [1, 3])
 def test_os_choques_nao_dependem_de_quantos_processos_sao(pasta, curva, processos):
     """São, ao bit, os da mesma conta feita aqui, numa leva só."""
@@ -100,7 +112,7 @@ def test_os_choques_nao_dependem_de_quantos_processos_sao(pasta, curva, processo
 def test_os_que_nao_sairam_somam_se_em_todos_os_processos(pasta, curva):
     """Cada um segue os seus até a idade máxima, aqui curta: uma parte dos grãos já saiu e a outra ainda está no tubo."""
     curta = replace(AREIA, idade_maxima=0.207)
-    (pasta / levar_graos.FISICA).write_text(json.dumps(asdict(curta)), "ascii")
+    (pasta / levar_graos.FISICA).write_text(json.dumps({"fisica": asdict(curta), "duracao": None}), "ascii")
     aqui = Caminhada(curva[0], curta)
     aqui.andar(curva[1], lambda _p, _a: None)
     levados, dentro = levar_graos.levar(pasta, curva[1], 3, lambda _p, _a: None, Event())
@@ -154,6 +166,22 @@ def test_os_caminhos(pasta, curva):
     assert len(t) == 20 and np.array_equal(t.pontos[t.comeco[:-1]], partem.posicao[:20])
     assert np.abs((fim - centro) @ ao_longo).max() < 1.0e-9 and np.linalg.norm(fim - centro, axis=1).max() < d / 2.0
     assert np.allclose(t.velocidade[t.comeco[:-1]], U, rtol=1.0e-12) and np.diff(t.comeco).min() > 2
+
+
+def test_num_escoamento_que_muda_no_tempo(tmp_path, curva):
+    """Os quadros vão ao disco um a um, e os choques são, ao bit, os da mesma conta feita aqui, com qualquer número de processos."""
+    meio, partem, _d = curva
+    meios = [replace(meio, velocidade=tuple(vezes * x for x in meio.velocidade), junto=replace(meio.junto, velocidade=vezes * meio.junto.velocidade))
+             for vezes in (1.0, 1.3, 0.8)]
+    aqui = CaminhadaNoTempo(meios.__getitem__, 3, 4.0e-3, AREIA)
+    aqui.andar(partem, lambda _p, _a: None)
+    pasta = tmp_path / "areia"
+    levar_graos.preparar(pasta, iter(meios), AREIA, 4.0e-3)
+    assert len(meio_disco.Quadros(pasta)) == 3
+    for processos in (1, 3):
+        levados, dentro = levar_graos.levar(pasta, partem, processos, lambda _p, _a: None, Event())
+        assert len(levados.choques) > N and _iguais(levados.choques, aqui.resultado()) and dentro == aqui.ficaram == 0
+        assert _iguais(levados.chegadas, aqui.chegadas())
 
 
 def test_a_fisica_vai_e_volta_no_json(pasta, monkeypatch):

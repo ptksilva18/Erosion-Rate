@@ -10,9 +10,10 @@ from __future__ import annotations
 from dataclasses import dataclass
 from pathlib import Path
 
-from core.cfd import caso_disco, erosao_disco
+from core.cfd import caso_disco, erosao_disco, tempo_disco
 from core.cfd.caso_disco import EscoamentoGravado, ErroRegistro, MalhaGravada
 from core.cfd.erosao_disco import ErosaoGravada
+from core.cfd.tempo_disco import TempoGravado
 
 NAO_GERADA = "nao_gerada"
 ATUAL = "atual"                    # a das entradas de agora
@@ -72,6 +73,30 @@ def ler_escoamento(malha: EstadoMalha, impressao: str) -> EstadoEscoamento:
     return EstadoEscoamento(ATUAL if vale else DE_OUTRAS, gravado)
 
 
+@dataclass(frozen=True)
+class EstadoTempo:
+    """O do escoamento no tempo: `situacao` é uma de SITUACOES_ESCOAMENTO."""
+
+    situacao: str
+    gravado: TempoGravado | None = None
+    motivo: str = ""
+
+
+def ler_tempo(malha: EstadoMalha, escoamento: EstadoEscoamento, impressao: str) -> EstadoTempo:
+    """O da pasta de `malha`; `impressao`: a de core/cfd/tempo_disco.impressao com as entradas de agora. Só vale com o permanente de onde partiu."""
+    if escoamento.gravado is None:
+        return EstadoTempo(NAO_SIMULADO)
+    try:
+        gravado = tempo_disco.ler(malha.pasta)
+    except (OSError, ErroRegistro) as erro:
+        return EstadoTempo(ILEGIVEL, motivo=str(erro))
+    if gravado is None:
+        return EstadoTempo(NAO_SIMULADO)
+    vale = (escoamento.situacao == ATUAL and gravado.impressao == impressao
+            and gravado.escoamento == erosao_disco.do_escoamento(escoamento.gravado))
+    return EstadoTempo(ATUAL if vale else DE_OUTRAS, gravado)
+
+
 NAO_CALCULADA = "nao_calculada"    # e ATUAL, DE_OUTRAS e ILEGIVEL
 OUTRA_MEDIDA = "outra_medida"      # os choques valem, e o material ou o disco mudaram: falta medir de novo
 SITUACOES_EROSAO = (NAO_CALCULADA, ATUAL, OUTRA_MEDIDA, DE_OUTRAS, ILEGIVEL)
@@ -84,8 +109,8 @@ class EstadoErosao:
     motivo: str = ""
 
 
-def ler_erosao(malha: EstadoMalha, escoamento: EstadoEscoamento, choques: str, medida: str) -> EstadoErosao:
-    """`choques` e `medida`: as impressões das entradas de agora."""
+def ler_erosao(malha: EstadoMalha, escoamento: EstadoEscoamento, choques: str, medida: str, tempo: EstadoTempo | None = None) -> EstadoErosao:
+    """`choques` e `medida`: as impressões das entradas de agora; `tempo`: o escoamento no tempo, quando elas o pedem."""
     if escoamento.gravado is None:
         return EstadoErosao(NAO_CALCULADA)
     try:
@@ -94,7 +119,8 @@ def ler_erosao(malha: EstadoMalha, escoamento: EstadoEscoamento, choques: str, m
         return EstadoErosao(ILEGIVEL, motivo=str(erro))
     if gravada is None:
         return EstadoErosao(NAO_CALCULADA)
-    if (escoamento.situacao != ATUAL or gravada.escoamento != erosao_disco.do_escoamento(escoamento.gravado)
-            or gravada.impressao != choques):
+    # com o do tempo por fazer, a de antes é de outras entradas: a impressão dela já o diz
+    de_quem = erosao_disco.do_escoamento(escoamento.gravado, None if tempo is None else tempo.gravado)
+    if escoamento.situacao != ATUAL or (tempo is not None and tempo.situacao != ATUAL) or gravada.escoamento != de_quem or gravada.impressao != choques:
         return EstadoErosao(DE_OUTRAS, gravada)
     return EstadoErosao(ATUAL if gravada.medida == medida else OUTRA_MEDIDA, gravada)

@@ -197,7 +197,7 @@ def test_o_peso_na_face_da_parede_e_o_do_raio_do_grao():
     sem = _sem_tratamento(malha, parede, [campo], segue.reshape(-1, 3)).parede
     pesos = []
     for raio in (RAIO / 4.0, RAIO / 16.0):
-        com = aceleracao.calcular(malha, parede, [campo], segue.reshape(-1, 3), raio, quinas.encontros(malha)).parede
+        com = aceleracao.calcular(aceleracao.medir(malha), parede, [campo], segue.reshape(-1, 3), raio).parede
         k = int(np.flatnonzero(tubo.estacoes == tubo.parede.quinas[0])[0])
         faces = slice((k - 1) * volta, k * volta)                    # as do tubo reto encostadas na primeira boca
         w = (com[faces] * parede.normais[faces]).sum(axis=1) / (sem[faces] * parede.normais[faces]).sum(axis=1)
@@ -226,7 +226,7 @@ def test_do_lado_oposto_ao_ramal_nao_ha_quina():
     por_tubo, na_parede = lugares.em_ordem(malha, u), np.random.default_rng(4).normal(size=(len(parede), 3)) * 9.0
     encontros = quinas.encontros(malha)
     oposto = next(e for e in encontros if (e.a.tubo, e.b.tubo) == (te.chega, te.cega))
-    com, sem = aceleracao.calcular(malha, parede, por_tubo, na_parede, RAIO, encontros), _sem_tratamento(malha, parede, por_tubo, na_parede)
+    com, sem = aceleracao.calcular(aceleracao.medir(malha), parede, por_tubo, na_parede, RAIO), _sem_tratamento(malha, parede, por_tubo, na_parede)
     for x in (oposto.a, oposto.b):
         assert np.array_equal(com.celulas[x.tubo][x.camada, x.na_secao], sem.celulas[x.tubo][x.camada, x.na_secao])
         faces = x.na_secao[x.na_secao < volta]
@@ -252,7 +252,7 @@ def test_so_muda_a_parte_perpendicular_a_parede_nas_camadas_da_quina(nome):
     malha, lugares, parede, u = _um_campo(nome)
     por_tubo, na_parede = lugares.em_ordem(malha, u), np.random.default_rng(4).normal(size=(len(parede), 3)) * 9.0
     encontros = quinas.encontros(malha)
-    com = aceleracao.calcular(malha, parede, por_tubo, na_parede, RAIO, encontros)
+    com = aceleracao.calcular(aceleracao.medir(malha), parede, por_tubo, na_parede, RAIO)
     sem = _sem_tratamento(malha, parede, por_tubo, na_parede)
     perto = [np.zeros(tubo.n_ao_longo, dtype=bool) for tubo in malha.tubos]
     for encontro in encontros:

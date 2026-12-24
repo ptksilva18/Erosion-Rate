@@ -116,6 +116,7 @@ class _Lote:
     subiu: np.ndarray                # o mais longe da parede que a superfície dele esteve desde então
     saiu: np.ndarray                 # a velocidade com que saiu do contato
     idade: np.ndarray
+    relogio: np.ndarray              # quanto tempo depois do primeiro dos dois instantes do escoamento o passo começa; zero num escoamento parado
     sorteios: np.ndarray             # quantos passos já sorteou
     choques: np.ndarray
     chegou: np.ndarray               # se já entrou no alvo
@@ -127,9 +128,12 @@ class _Lote:
         for campo in fields(self):
             setattr(self, campo.name, getattr(self, campo.name)[quais])
 
-    def juntar(self, outro: _Lote) -> None:
+    def juntar(self, *outros: _Lote) -> None:
         for campo in fields(self):
-            setattr(self, campo.name, np.concatenate([getattr(self, campo.name), getattr(outro, campo.name)]))
+            setattr(self, campo.name, np.concatenate([getattr(lote, campo.name) for lote in (self, *outros)]))
+
+    def copia(self, quais: np.ndarray | slice) -> _Lote:
+        return _Lote(*(np.array(getattr(self, campo.name)[quais]) for campo in fields(self)))
 
 
 class _Canto(NamedTuple):
@@ -160,6 +164,8 @@ class Caminhada:
 
     def __init__(self, meio: Meio, fisica: Fisica,
                  acompanhar: Callable[[np.ndarray, np.ndarray, np.ndarray], None] | None = None) -> None:
+        self.depois: Meio | None = None                           # o do instante `duracao` depois, num escoamento que muda no tempo
+        self.duracao = np.inf
         self.meio, self.fisica, self.tetra, self.acompanhar = meio, fisica, meio.tetra, acompanhar
         f = fisica
         self.razao = f.rho / f.rho_p
@@ -187,16 +193,19 @@ class Caminhada:
             if volta % CONTAR == 0:
                 contar(proximo, proximo - len(lote))
 
-    def _partir(self, graos: Graos, quais: slice) -> _Lote:
+    def _partir(self, graos: Graos, quais: slice, relogio: np.ndarray | None = None) -> _Lote:
+        """`relogio`: o instante em que cada um parte, num escoamento que muda no tempo."""
         numero, celula, v, d = graos.numero[quais], graos.celula[quais].astype(np.int64), graos.velocidade[quais], graos.diametro[quais]
         n = len(numero)
         zeros = np.zeros(n)
         s = sorteio.normais(sorteio.TURBULENCIA, numero, np.zeros(n, dtype=np.int64))[:3].T
         lote = _Lote(numero.copy(), d / 2.0, celula, np.zeros(n, dtype=np.int64), np.full((n, 4), 0.25), v.copy(), v.copy(), v.copy(),
                      np.full(n, np.inf), s, np.zeros((n, 3)), np.zeros((n, 3)), np.full(n, np.inf), zeros.copy(), np.zeros(n, dtype=bool),
-                     zeros.copy(), zeros.copy(), zeros.copy(), zeros.copy(), np.zeros((n, 3)), zeros.copy(), np.ones(n, dtype=np.int64),
+                     zeros.copy(), zeros.copy(), zeros.copy(), zeros.copy(), np.zeros((n, 3)), zeros.copy(), zeros.copy(), np.ones(n, dtype=np.int64),
                      np.zeros(n, dtype=np.int64), np.zeros(n, dtype=bool))
         lote.contato[:] = lote.subiu[:] = np.inf
+        if relogio is not None:
+            lote.relogio[:] = relogio
         todos = np.arange(n)
         self._por(lote, todos, graos.posicao[quais])
         canto, linha = self._canto(lote, todos), self.meio.junto.linhas[lote.celula, 0]
@@ -320,10 +329,15 @@ class Caminhada:
             curva[:, k] = _ponto(n[:, q] - n[:, p], a[:, q] - a[:, p])
         return y, curva / 2.0
 
-    def _velocidade(self, celula: np.ndarray, canto: _Canto, lam: np.ndarray) -> np.ndarray:
+    def _no_instante(self, valor: Callable[[Meio], np.ndarray], instante: np.ndarray) -> np.ndarray:
+        """O `valor` do escoamento em cada `instante`, entre os dois de que se sabe, em linha reta."""
+        antes = valor(self.meio)
+        return antes if self.depois is None else antes + (instante / self.duracao)[:, None] * (valor(self.depois) - antes)
+
+    def _velocidade(self, meio: Meio, celula: np.ndarray, canto: _Canto, lam: np.ndarray) -> np.ndarray:
         """A média do fluido."""
-        saida = self._misturar(self.meio.velocidade, celula, canto, lam)
-        junto = self.meio.junto
+        saida = self._misturar(meio.velocidade, celula, canto, lam)
+        junto = meio.junto
         linha = junto.linhas[celula]
         perto = np.flatnonzero((linha[:, 0] >= 0) & (linha[:, 0] < self.n_encostadas))
         if len(perto):
@@ -360,21 +374,25 @@ class Caminhada:
             volta = np.divide(2.0 * sobe, aperta, out=np.full(len(i), np.inf), where=aperta > 0.0)
             passo = np.minimum(passo, np.maximum(volta, menor))
             lote.contato[i], lote.espera[i], lote.subiu[i], lote.saiu[i] = 0.0, menor / 2.0, 0.0, v
+        if self.depois is not None:                               # cada passo acaba antes do segundo instante, ou nele
+            passo = np.minimum(passo, np.maximum(self.duracao - lote.relogio[i], 0.0))
         lote.passo[i] = passo
         lote.antes[i] = lote.v[i]
         lote.segunda[i], lote.andou[i] = False, 0.0
 
-    def _forcas(self, lote: _Lote, i: np.ndarray, canto: _Canto, quanto: np.ndarray) -> np.ndarray:
-        """A velocidade dos grãos `i` depois de um tempo `quanto` com os campos do lugar em que eles estão; guarda u', v∞ e m·τ."""
-        f, celula, lam, v = self.fisica, lote.celula[i], lote.lam[i], lote.v[i]
-        media = self._velocidade(celula, canto, lam)
+    def _forcas(self, lote: _Lote, i: np.ndarray, canto: _Canto, quanto: np.ndarray, andado: np.ndarray) -> np.ndarray:
+        """A velocidade dos grãos `i` depois de um tempo `quanto` com os campos do lugar em que eles estão, a que chegaram num tempo `andado` desde o
+        começo do passo; guarda u', v∞ e m·τ."""
+        f, celula, lam, v, instante = self.fisica, lote.celula[i], lote.lam[i], lote.v[i], lote.relogio[i] + andado
+        media = self._no_instante(lambda meio: self._velocidade(meio, celula, canto, lam), instante)
         d = 2.0 * lote.raio[i]
         por_tau = 0.75 * f.mu / (f.rho_p * d * d)
         do_re = f.rho * d / f.mu
         if f.turbulencia and self.meio.turbulencia is not None:
-            self._sortear(lote, i, canto, media, por_tau, do_re, quanto)
+            self._sortear(lote, i, canto, media, por_tau, do_re, quanto, instante)
         u = media + lote.turbulenta[i]
-        fora = self.do_peso + self.razao * (1.0 + MASSA_VIRTUAL) * self._misturar(self.meio.aceleracao, celula, canto, lam)
+        aceleracao = self._no_instante(lambda meio: self._misturar(meio.aceleracao, celula, canto, lam), instante)
+        fora = self.do_peso + self.razao * (1.0 + MASSA_VIRTUAL) * aceleracao
 
         def solucao(vista: np.ndarray, tempo: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
             relativa = u - vista
@@ -388,14 +406,19 @@ class Caminhada:
         return nova
 
     def _sortear(self, lote: _Lote, i: np.ndarray, canto: _Canto, media: np.ndarray, por_tau: np.ndarray, do_re: np.ndarray,
-                 quanto: np.ndarray) -> None:
+                 quanto: np.ndarray, instante: np.ndarray) -> None:
         """Leva s um tempo `quanto` adiante e guarda u', a média dele nesse tempo (core/cfd/flutuacao.py)."""
-        nos_pontos, nos_centros = self.meio.turbulencia
-        k, escala = np.maximum(self._misturar(self.meio.turbulencia, lote.celula[i], canto, lote.lam[i]), 0.0).T
+        celula, lam = lote.celula[i], lote.lam[i]
+        k, escala = np.maximum(self._no_instante(lambda meio: self._misturar(meio.turbulencia, celula, canto, lam), instante), 0.0).T
         sigma, s = np.sqrt(2.0 * k / 3.0), lote.s[i]
         # ∇k: k varia em linha reta dentro do tetraedro. ∇σ = ∇k/(3·σ)
-        no_centro = nos_centros[lote.celula[i], 0]
-        sobe = sum((nos_pontos[canto.pontos[:, j], 0] - no_centro)[:, None] * g for j, g in enumerate(self._gradientes(canto)))
+        gradientes = self._gradientes(canto)
+
+        def subida(meio: Meio) -> np.ndarray:
+            nos_pontos, nos_centros = meio.turbulencia
+            return sum((nos_pontos[canto.pontos[:, j], 0] - nos_centros[celula, 0])[:, None] * g for j, g in enumerate(gradientes))
+
+        sobe = self._no_instante(subida, instante)
         sobe = np.divide(sobe, 3.0 * sigma[:, None], out=np.zeros_like(sobe), where=sigma[:, None] > 0.0)
         agora = media + sigma[:, None] * s - lote.v[i]
         m_tau = self.massa / (por_tau * arrasto(do_re * np.sqrt(_ponto(agora, agora))))
@@ -466,7 +489,7 @@ class Caminhada:
             acabam, no_meio = quem[segunda], quem[~segunda]
             if len(no_meio):
                 c = _Canto(*(x[no_meio] for x in canto))
-                lote.v[no_meio] = self._forcas(lote, no_meio, c, lote.passo[no_meio])
+                lote.v[no_meio] = self._forcas(lote, no_meio, c, lote.passo[no_meio], lote.passo[no_meio] / 2.0)
                 lote.segunda[no_meio], lote.andou[no_meio] = True, 0.0
                 self._mostrar(lote, no_meio, c)
             if len(acabam):
@@ -478,6 +501,8 @@ class Caminhada:
 
     def _passar_o_tempo(self, lote: _Lote, i: np.ndarray, quanto: np.ndarray) -> None:
         lote.idade[i] += quanto
+        if self.depois is not None:
+            lote.relogio[i] += quanto
         lote.dela[i] = lote.turbulenta[i] + (lote.dela[i] - lote.turbulenta[i]) * np.exp(-quanto / lote.tempo[i])[:, None]
 
     # ---- o choque ------------------------------------------------------------------------------------------------------------------------------
@@ -488,7 +513,7 @@ class Caminhada:
         v = lote.v_inf[i] + (antes - lote.v_inf[i]) * np.exp(-tempo / lote.tempo[i])[:, None]
         primeira = np.flatnonzero(~segunda)
         if len(primeira):
-            v[primeira] = self._forcas(lote, i[primeira], _Canto(*(x[primeira] for x in canto)), tempo[primeira])
+            v[primeira] = self._forcas(lote, i[primeira], _Canto(*(x[primeira] for x in canto)), tempo[primeira], tempo[primeira])
         normal = self._normal(linha, canto, lam)
         f, contra, modulo = self.fisica, _ponto(v, normal), np.sqrt(_ponto(v, v))
         encosta = contra > NO_LUGAR * modulo                                                # quem corre rente a ela não bate

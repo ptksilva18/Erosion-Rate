@@ -25,7 +25,7 @@ from functools import partial
 from pathlib import Path, PurePosixPath
 
 from core import disco
-from core.cfd import caso_disco, contorno, erosao_disco, monitores
+from core.cfd import caso_disco, contorno, erosao_disco, monitores, tempo_disco
 from core.cfd.caso_disco import ErroRegistro
 from execucao.erros import ErroExecucao
 
@@ -37,16 +37,19 @@ MAXIMO_NOME = 40
 CONTADOR = "uniform"            # numa iteração, a pasta dos números do solver que não são campos, com o contador dos passos dele
 CAMPOS = "|".join((*contorno.CLASSES, "phi", "Phi", monitores.Y_MAIS, monitores.TENSAO_PAREDE, monitores.MODULO_TENSAO))
 # o que mora numa pasta de iteração, a do caso e a dos processos dele, e a malha
-DA_ITERACAO = rf"[0-9]+/({CAMPOS}|{CONTADOR}/.+)"
+INSTANTE = r"[0-9]+(\.[0-9]+)?(e[+-]?[0-9]+)?"            # o nome da pasta de uma iteração, ou o de um instante numa conta no tempo
+DA_ITERACAO = rf"{INSTANTE}/(({CAMPOS})(_0)*|{CONTADOR}/.+)"      # «_0»: o campo do passo anterior, que a conta no tempo guarda
 DA_MALHA = r"constant/polyMesh/(points|faces|owner|neighbour|boundary|sets/\w+|\w+ProcAddressing)"
 DOS_PROCESSOS = rf"processors?[0-9]+(_[0-9]+-[0-9]+)?/({DA_ITERACAO}|{DA_MALHA})"
 DA_EROSAO = (rf"{erosao_disco.PASTA}/(erosao\.json(\.new)?|choques[0-9]+\.npz|{re.escape(erosao_disco.MAPA)}"
              rf"|{re.escape(erosao_disco.TRAJETORIAS)}(\.new)?)|{erosao_disco.PASTA_DA_CONTA}/.+")      # a segunda pasta sai no fim da conta
-DO_PROGRAMA = re.compile(
-    rf"caso\.json(\.new)?|log\.[A-Za-z]+|system/(controlDict|fvSchemes|fvSolution|referenceBlocks|decomposeParDict)|{DA_MALHA}"
+DO_SOLVER = (
+    rf"log\.[A-Za-z]+|system/(controlDict|fvSchemes|fvSolution|referenceBlocks|decomposeParDict)|{DA_MALHA}"
     r"|constant/(transportProperties|turbulenceProperties|decomposicao)|"
-    rf"{monitores.PASTA}/({'|'.join((*monitores.LIDOS, monitores.Y_MAIS, monitores.TENSAO_PAREDE))})/[0-9]+/\w+\.dat"
-    rf"|{monitores.CONVERGIU}|{monitores.PARAR}|{DA_ITERACAO}|{DOS_PROCESSOS}|{DA_EROSAO}")
+    rf"{monitores.PASTA}/({'|'.join((*monitores.LIDOS, monitores.Y_MAIS, monitores.TENSAO_PAREDE))})/{INSTANTE}/\w+\.dat"
+    rf"|{monitores.CONVERGIU}|{monitores.PARAR}|{DA_ITERACAO}|{DOS_PROCESSOS}")
+DO_PROGRAMA = re.compile(rf"caso\.json(\.new)?|{DO_SOLVER}|{DA_EROSAO}"
+                         rf"|{tempo_disco.PASTA}/({re.escape(tempo_disco.REGISTRO)}(\.new)?|{DO_SOLVER})")
 
 
 # ---- onde -----------------------------------------------------------------------------------------------------------
@@ -123,6 +126,13 @@ def exigir_livre(pasta: Path) -> None:
 
 
 # ---- a troca ------------------------------------------------------------------------------------------------------------
+def exigir_espaco(pasta: Path, precisa: float) -> None:
+    """ErroExecucao quando o disco da pasta não tem `precisa` bytes livres."""
+    livre = shutil.disk_usage(pasta).free
+    if livre < precisa:
+        raise ErroExecucao("erro.cfd.sem_espaco", pasta=str(pasta), precisa=precisa / 1.0e9, livre=livre / 1.0e9)
+
+
 def ao_lado(pasta: Path, final: str) -> Path:
     return pasta.with_name(pasta.name + final)
 
@@ -217,8 +227,14 @@ def apagar_processos(pasta: Path) -> None:
 
 
 def apagar_escoamento(pasta: Path) -> None:
-    """Tudo o que uma corrida gravou sai, e a erosão que saiu dela; ficam a malha, os dicionários e os logs."""
-    _tirar([*dos_processos(pasta), *(pasta / str(i) for i in (0, *iteracoes(pasta))), pasta / monitores.PASTA, *_da_erosao(pasta)])
+    """Tudo o que uma corrida gravou sai, e o que saiu dela; ficam a malha, os dicionários e os logs."""
+    _tirar([*dos_processos(pasta), *(pasta / str(i) for i in (0, *iteracoes(pasta))), pasta / monitores.PASTA, *_da_erosao(pasta),
+            pasta / tempo_disco.PASTA])
+
+
+def apagar_escoamento_no_tempo(pasta: Path) -> None:
+    """O escoamento no tempo do caso sai, com a pasta dele (core/cfd/tempo_disco.py)."""
+    _tirar([pasta / tempo_disco.PASTA])
 
 
 def _da_erosao(pasta: Path) -> list[Path]:

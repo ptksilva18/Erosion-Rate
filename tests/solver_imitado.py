@@ -9,6 +9,7 @@ cada face (PRESSAO, TENSAO, …), para a régua saber que valor cada uma tem de 
 from __future__ import annotations
 
 import math
+import shutil
 import time
 from collections.abc import Callable
 from contextlib import contextmanager
@@ -18,17 +19,18 @@ from threading import Event
 
 import numpy as np
 
-from core.cfd import caso_disco, dicionario, numerica
+from core.cfd import caso_disco, dicionario, numerica, numerica_no_tempo
 from core.cfd.contorno import CLASSES, NU_T, PRESSAO, VELOCIDADE
 from core.cfd.malha_bloco import PAREDE, PAREDE_ALVO
 from core.cfd.monitores import (CONVERGIU, FAIXA, P_ENTRADA, PARAR, PASTA, RESIDUOS, TENSAO, TENSAO_PAREDE, VAZAO, VAZAO_ABS,
                                 VAZAO_ENTRADA, Y_MAIS)
-from execucao import ambiente, gerar_malha, levar_graos, medir_processos, simular
+from execucao import ambiente, gerar_malha, levar_graos, medir_processos, simular, simular_tempo
 from execucao.ambiente import Instalacao
 from execucao.erros import ErroExecucao, Parado
 from execucao.pastas import CONTADOR
 from tests import malha_util
 from tests.areia_imitada import Areia, AreiaImitada
+from tests.solver_no_tempo import AndarNoTempo, SolverNoTempo
 
 IMITADA = Instalacao(Path("/solver/OpenFOAM-v2606"), Path("/solver/OpenFOAM-v2606/platforms/linux64GccDPInt32Opt/bin"), 2606, 32, False)
 
@@ -124,14 +126,14 @@ def _gravar_campo(arquivo: Path, classe: str, dentro: np.ndarray, paredes: dict[
 class SolverImitado:
     """O que entra no lugar de execucao/processo.rodar e aberto (`imitar`). `chamadas` guarda o que se pediu, e `processos`, em quantos;
     `falha` é o utilitário que sai com erro; `troca`, o que se troca no relatório; com `espera`, cada utilitário só acaba depois de ela
-    ser ligada; e `andar` e `areia` dizem o que fazem o solver do escoamento e a conta das trajetórias."""
+    ser ligada; e `andar`, `no_tempo` e `areia` dizem o que fazem o solver do escoamento, o do escoamento no tempo e a conta das trajetórias."""
 
     def __init__(self, falha: str = "", troca: tuple[str, str] | None = None, espera: Event | None = None,
-                 andar: Andar | None = None, areia: Areia | None = None) -> None:
+                 andar: Andar | None = None, areia: Areia | None = None, no_tempo: AndarNoTempo | None = None) -> None:
         self.chamadas: list[tuple[str, ...]] = []
         self.processos: list[int] = []
         self.falha, self.troca, self.espera, self.andar = falha, troca, espera, andar or Andar()
-        self.areia = areia or Areia()
+        self.areia, self.no_tempo = areia or Areia(), no_tempo or AndarNoTempo()
 
     def rodar(self, _instalacao: Instalacao, caso: Path, nome: str, *args: str, parar, n: int = 1) -> str:
         if parar.is_set():
@@ -207,14 +209,19 @@ class SolverImitado:
             (caso / f"processors{n}" / nome).write_text("dividido", "utf-8")
         return "End\n"
 
-    def _juntar(self, caso: Path, iteracao: str) -> str:
+    def _juntar(self, caso: Path, quais: str) -> str:
         dos_processos = next(caso.glob("processors*"))
-        if (dos_processos / iteracao / "U").read_text("utf-8") != "gravado":
-            raise ErroExecucao("erro.cfd.passo", utilitario="reconstructPar", codigo="1", log="", final="a gravação está pela metade")
-        self.gravar(caso, int(iteracao), int(iteracao))
+        for iteracao in quais.split(","):
+            if (dos_processos / iteracao / "U").read_text("utf-8") != "gravado":
+                raise ErroExecucao("erro.cfd.passo", utilitario="reconstructPar", codigo="1", log="", final="a gravação está pela metade")
+            self.gravar(caso, iteracao, int(iteracao) if iteracao.isdigit() else 0)
         return "End\n"
 
-    def gravar(self, caso: Path, iteracao: int, passos: int) -> None:
+    @staticmethod
+    def apagar(pasta: Path) -> None:
+        shutil.rmtree(pasta)
+
+    def gravar(self, caso: Path, iteracao: int | str, passos: int) -> None:
         """Os campos dela na pasta do caso, na ordem das células e das faces do solver, e o contador dos passos."""
         pontos = dicionario.ler_vetores(caso / caso_disco.PONTOS)
         donos = dicionario.ler_rotulos(caso / "constant/polyMesh/owner")
@@ -237,7 +244,7 @@ class SolverImitado:
     def aberto(self, _instalacao: Instalacao, caso: Path, nome: str, *args: str, n: int = 1):
         self.chamadas.append((nome, *args))
         self.processos.append(n)
-        yield _SolverAndando(self, caso, n)
+        yield (SolverNoTempo if nome == numerica_no_tempo.RESOLVE else _SolverAndando)(self, caso, n)
 
 
 class _SolverAndando:
@@ -315,9 +322,9 @@ class _SolverAndando:
 
 def imitar(monkeypatch, **como) -> SolverImitado:
     solver = SolverImitado(**como)
-    for modulo in (gerar_malha, simular, medir_processos):
+    for modulo in (gerar_malha, simular, simular_tempo, medir_processos):
         monkeypatch.setattr(modulo, "rodar", solver.rodar)
-    for modulo in (simular, medir_processos):
+    for modulo in (simular, simular_tempo, medir_processos):
         monkeypatch.setattr(modulo, "aberto", solver.aberto)
     graos = AreiaImitada(solver)
     monkeypatch.setattr(levar_graos, "levar", graos.levar)

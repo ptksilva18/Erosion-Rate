@@ -13,7 +13,7 @@ import pytest
 
 import idiomas
 from core.cfd import alvo as cfd_alvo
-from core.cfd import cena_campos, desenho_campos, linha_centro
+from core.cfd import cena_campos, desenho_campos, instantes_corte, linha_centro
 from core.cfd.tracado import SENTIDOS
 from core.dnv import (
     agentes,
@@ -96,7 +96,8 @@ def _dinamicas() -> set[str]:
     chaves |= {f"ui.cfd.passo.{p}" for p in (*gerar_malha.PASSOS, *simular.PASSOS)} | set(linhas_malha.nomes_da_prevista(lambda chave: chave))
     # o escoamento do CFD: o título de cada desenho e os extremos de cada campo
     chaves |= {f"ui.des.titulo_cfd.{d}" for d in DO_CAMPO}
-    chaves |= {chave + fim for chave, _unidade in (*desenho_campos.NOMES.values(), *cena_campos.NOMES.values())
+    chaves |= {chave + fim for chave in (*(chave for chave, _unidade in (*desenho_campos.NOMES.values(), *cena_campos.NOMES.values())),
+                                         *instantes_corte.NOMES.values())
                for fim in ("_minima", "_maxima")}
     for res in _resultados_de_todos():
         chaves |= {f"inter.{nome}" for nome in res.intermediarios}

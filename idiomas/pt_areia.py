@@ -105,7 +105,8 @@ TEXTOS: dict[str, str] = {
     "ui.cfd.areia.estudo.malha": "Malha {i} de {n}: {celulas} células",
     "ui.cfd.areia.estudo.pico": "{n} células: {pico} mm/ton",
     "ui.cfd.areia.estudo.fazendo": "sendo feito agora",
-    "ui.cfd.areia.estudo.nenhum": "Ainda não foi feito. Ele gera e simula duas malhas mais grossas, em pastas ao lado da desta análise.",
+    "ui.cfd.areia.estudo.nenhum": "Ainda não foi feito. Ele gera e simula duas malhas mais grossas, em pastas ao lado da desta "
+                                    "análise; com a areia num escoamento que muda no tempo, simula-o em cada uma.",
     "ui.cfd.areia.estudo.de_outras": "O estudo que está no disco é de outras entradas ou de outra erosão. Faça-o de novo.",
     "ui.cfd.areia.estudo.parcial": "Estudo pela metade: {n} de {total} malhas. Fazer o estudo continua de onde ele parou.",
     "ui.cfd.areia.estudo.roache": "Ordem de convergência {ordem}. O valor para onde o pico vai é {extrapolado} mm/ton, e a incerteza da "
@@ -214,6 +215,8 @@ TEXTOS: dict[str, str] = {
     "aviso.cfd.ricochetes": "{parte} % da erosão do pico vêm de partículas que já tinham batido no alvo. O ricochete pesa aí tanto quanto o "
                             "material: de um modelo para outro o pico pode mudar duas vezes ou mais. Confira quanto ele muda com outro "
                             "modelo de ricochete.",
+    "aviso.cfd.janela_curta": "O pico muda cerca de {erro} % com o pedaço do escoamento no tempo em que as partículas andam, mais que os {maximo} % pedidos. "
+                              "Mais partículas não mudam isso: aumente a janela, na página No tempo, continue a simulação e refaça a erosão.",
     "aviso.cfd.pico_fora": "O ponto de maior erosão está fora do alvo, a {s} m da entrada, onde a malha é mais grossa. Faça uma análise "
                            "com o alvo nesse lugar.",
     "aviso.cfd.areia_carga": "A areia pesa {parte} % do fluido. Com essa carga os grãos também batem uns nos outros, e a conta não inclui "
@@ -275,8 +278,8 @@ TEXTOS: dict[str, str] = {
     "ui.rel.limite.particulas": "Os grãos não se quebram nem se gastam, e a forma deles só entra pelo arrasto de uma esfera e pelo modelo "
                                 "da erosão.",
     "ui.rel.limite.fluido": "A areia é pouca: ela não muda o escoamento, e um grão não bate noutro. O fluido é um só, a mistura da "
-                            "análise de base, num escoamento permanente. Com gás e líquido separados no tubo, a areia vai por outro "
-                            "caminho.",
+                            "análise de base. Com gás e líquido separados no tubo, a areia vai por outro caminho.",
+    "ui.rel.limite.permanente": "O escoamento é o permanente: onde ele oscila sozinho, a conta não segue a oscilação.",
     "ui.rel.limite.rebote": "O ricochete é o do modelo das entradas: o medido com areia numa chapa de metal, ou duas restituições iguais "
                             "em todo choque. Quando a areia bate muitas vezes antes do ponto de maior erosão, o pico depende muito dele. A "
                             "areia que escorrega pela parede sem saltar não gasta nada nesta conta. Num líquido, o filme entre o grão e a "

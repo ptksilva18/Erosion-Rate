@@ -10,9 +10,12 @@ enquanto ele roda.
 
 Cada um é um arquivo em postProcessing/<nome>/<iteração em que a corrida começou>/. Uma corrida retomada grava noutra pasta, e as
 linhas da anterior depois da retomada (o que ela fez e não gravou) não valem, nem antes de a nova escrever a primeira dela.
+
+NUMA CONTA NO TEMPO (core/cfd/numerica_no_tempo.py) os arquivos são os mesmos, com o instante, em segundos, no lugar da iteração.
 """
 from __future__ import annotations
 
+import re
 from collections.abc import Iterable
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -59,11 +62,19 @@ def funcoes(equacoes: Iterable[str]) -> dict[str, Any]:
 
 
 # ---- a leitura ----------------------------------------------------------------------------------------------------------
+_INSTANTE = re.compile(r"[0-9]+(\.[0-9]+)?(e[+-]?[0-9]+)?")
+
+
+def instante(nome: str) -> float | None:
+    """O instante de que uma pasta do solver tem o nome [s]; None quando ela não é de um."""
+    return float(nome) if _INSTANTE.fullmatch(nome) else None
+
+
 @dataclass(frozen=True)
 class Historico:
     """Uma linha por iteração, da primeira à última que todos os arquivos têm."""
 
-    iteracao: np.ndarray
+    iteracao: np.ndarray                   # ou o instante [s], numa conta no tempo
     residuos: dict[str, np.ndarray]        # Ux, Uy, Uz, p, k, omega → o resíduo inicial
     velocidade: np.ndarray                 # (n, 3): o maior módulo de cada componente no domínio [m/s]
     p_entrada: np.ndarray                  # [m²/s²]
@@ -86,15 +97,15 @@ class Historico:
 class _Arquivo:
     lido: int = 0                                                  # quantos bytes já se leram
     cabecalho: list[str] = field(default_factory=list)
-    linhas: dict[int, list[str]] = field(default_factory=dict)     # iteração → as colunas
+    linhas: dict[float, list[str]] = field(default_factory=dict)   # iteração ou instante → as colunas
 
 
 class Leitura:
     """Os arquivos dos monitores de um caso; cada chamada de `ler` lê só o que eles ganharam. `desde`: a iteração de onde a corrida que
-    se acompanha parte."""
+    se acompanha parte; `numero`: int quando a primeira coluna é a iteração, e float quando é o instante."""
 
-    def __init__(self, caso: Path, desde: int = 0) -> None:
-        self.caso, self.desde = caso, desde
+    def __init__(self, caso: Path, desde: float = 0, numero: type[int] | type[float] = int) -> None:
+        self.caso, self.desde, self.numero = caso, desde, numero
         self._arquivos: dict[Path, _Arquivo] = {}
 
     def ler(self) -> Historico:
@@ -107,16 +118,16 @@ class Leitura:
         faixas = np.array([[float(x.strip("()")) for x in linha[1:]] for linha in valores[FAIXA][1]]).reshape(-1, 2, 3)
         p, tensao, entra, sai, modulos = (np.array([float(linha[1]) for linha in valores[nome][1]])
                                           for nome in (P_ENTRADA, TENSAO, VAZAO_ENTRADA, VAZAO, VAZAO_ABS))
-        return Historico(np.array(comuns, dtype=np.int64), residuos, np.abs(faixas).max(axis=1), p, tensao, -entra, sai,
+        return Historico(np.array(comuns, dtype=np.int64 if self.numero is int else float), residuos, np.abs(faixas).max(axis=1), p, tensao, -entra, sai,
                          (modulos - sai) / 2.0 / -entra)
 
-    def _tabela(self, nome: str) -> tuple[list[str], dict[int, list[str]]]:
+    def _tabela(self, nome: str) -> tuple[list[str], dict[float, list[str]]]:
         """O cabeçalho e as linhas que valem, das pastas de todas as corridas."""
-        pastas = sorted((p for p in (self.caso / PASTA / nome).glob("*") if p.name.isdigit()), key=lambda p: int(p.name))
+        pastas = sorted((p for p in (self.caso / PASTA / nome).glob("*") if self._e_numero(p.name)), key=lambda p: self.numero(p.name))
         cabecalho: list[str] = []
-        linhas: dict[int, list[str]] = {}
+        linhas: dict[float, list[str]] = {}
         for pasta in pastas:
-            comeco = int(pasta.name)
+            comeco = self.numero(pasta.name)
             linhas = {i: colunas for i, colunas in linhas.items() if i <= comeco}
             for caminho in sorted(pasta.glob("*.dat")):
                 arquivo = self._ler_arquivo(caminho)
@@ -125,6 +136,9 @@ class Leitura:
             if comeco < self.desde:
                 linhas = {i: colunas for i, colunas in linhas.items() if i <= self.desde}
         return cabecalho, linhas
+
+    def _e_numero(self, nome: str) -> bool:
+        return nome.isdigit() if self.numero is int else instante(nome) is not None
 
     def _ler_arquivo(self, caminho: Path) -> _Arquivo:
         arquivo = self._arquivos.setdefault(caminho, _Arquivo())
@@ -139,5 +153,5 @@ class Leitura:
                 continue
             colunas = linha.split()
             if colunas:
-                arquivo.linhas[int(colunas[0])] = colunas
+                arquivo.linhas[self.numero(colunas[0])] = colunas
         return arquivo

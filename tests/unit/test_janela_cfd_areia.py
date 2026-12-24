@@ -21,7 +21,7 @@ from core.cfd.erosao_disco import ASSENTOU, ESGOTOU, ErosaoGravada
 from core.cfd.gravidade import DEITADO, ENTRA_SUBINDO
 from core.cfd.ricochete import CONSTANTE, FORDER, GRANT_TABAKOFF
 from core.dnv.componentes import saidas
-from execucao import estudar_malha, simular, simular_areia
+from execucao import corrida_solver, estudar_malha, simular, simular_areia
 from gui import servico_cfd
 from gui.graficos import erosao_cfd as graficos
 from gui.graficos.erosao_cfd import DadosDaErosao
@@ -49,7 +49,7 @@ principal = _principal
 
 @pytest.fixture
 def j(principal, monkeypatch):
-    monkeypatch.setattr(simular, "LEITURA", 0.0)
+    monkeypatch.setattr(corrida_solver, "LEITURA", 0.0)
     monkeypatch.setattr(tela, "INTERVALO", 0.0)
     principal.respostas = []                       # as da pergunta antes de apagar uma erosão; sem nenhuma, sim
     monkeypatch.setattr(MainWindow, "_perguntar_apagar_erosao",

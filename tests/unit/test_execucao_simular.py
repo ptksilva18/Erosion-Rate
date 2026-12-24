@@ -10,7 +10,7 @@ from threading import Event
 import numpy as np
 import pytest
 
-from core.cfd import campos, caso_disco, dicionario, dominio, escrita_escoamento, ordem_celulas, resultado_escoamento
+from core.cfd import campos, caso_disco, dicionario, dominio, escrita_escoamento, monitores, ordem_celulas, resultado_escoamento
 from core.cfd.caso_cfd import CasoCFD
 from core.cfd.caso_disco import CONVERGIU, ESGOTOU, INTERROMPIDO, PAROU
 from core.cfd.caso_escoamento import CasoEscoamento
@@ -19,7 +19,7 @@ from core.cfd.monitores import Leitura
 from core.dnv import executor
 from core.dnv.avisos import ErroEntrada
 from core.dnv.caso import Caso
-from execucao import estado, gerar_malha, pastas, prova, simular
+from execucao import corrida_solver, estado, gerar_malha, pastas, prova, simular
 from execucao.erros import Parado
 from execucao.simular import DIVIDIR, JUNTAR, MEDIR, PARTIR, PREPARAR, RESOLVER, Alongada, Andamento, Pedido
 from tests import malha_util, solver_imitado
@@ -70,7 +70,7 @@ def _simular(pasta: Path, pedido: Pedido, ouvinte: _Ouvinte | None = None, parar
 
 @pytest.fixture(autouse=True)
 def _sem_esperar(monkeypatch):
-    monkeypatch.setattr(simular, "LEITURA", 0.0)
+    monkeypatch.setattr(corrida_solver, "LEITURA", 0.0)
 
 
 def _nomes(pasta: Path) -> set[str]:
@@ -220,7 +220,7 @@ def test_do_zero_e_com_outras_entradas_nao_se_continua(tmp_path, monkeypatch):
 def test_parar_antes_de_o_solver_gravar(tmp_path, monkeypatch, em):
     """Não fica escoamento nenhum; e a malha, se já estava pronta, fica."""
     imitar(monkeypatch, andar=Andar(por_olhada=1, surdo=True))
-    monkeypatch.setattr(simular, "PACIENCIA", 0.0)
+    monkeypatch.setattr(corrida_solver, "PACIENCIA", 0.0)
     parar = Event()
     with pytest.raises(Parado):
         _simular(tmp_path / "caso", _pedido(_conta()), _Ouvinte(lambda aviso: parar.set() if aviso == em else None), parar)
@@ -242,7 +242,7 @@ def test_parar_quando_so_falta_juntar_e_tarde(tmp_path, monkeypatch):
 def test_um_solver_que_nao_responde_e_encerrado(tmp_path, monkeypatch):
     """Fica a última gravação inteira dele."""
     imitar(monkeypatch, andar=Andar(surdo=True, por_olhada=30))
-    monkeypatch.setattr(simular, "PACIENCIA", 0.0)
+    monkeypatch.setattr(corrida_solver, "PACIENCIA", 0.0)
     monkeypatch.setattr(simular, "PACIENCIA_ITERACOES", 0)
     parar = Event()
     fim, _ = _simular(tmp_path / "caso", _pedido(_conta()), _parar_em(120, parar), parar)
@@ -380,7 +380,7 @@ def test_uma_queda_quando_a_conta_acabava_nao_acaba_a_seguinte(tmp_path, monkeyp
     imitar(monkeypatch)
     with pytest.raises(_Queda):
         _simular(pasta, _pedido(_conta(), 1), _cair_em(CONVERGE))
-    assert (pasta / simular.ACABAR).exists()
+    assert (pasta / monitores.CONVERGIU).exists()
     (pasta / f"{CONVERGE}/U").write_bytes(b"")
     imitar(monkeypatch, andar=Andar(demora=3))
     fim, ouvinte = _simular(pasta, _pedido(_conta(), 1))

@@ -25,9 +25,10 @@ from core.cfd.malha_bloco import PAREDE, PAREDE_ALVO
 from core.dnv import executor
 from core.dnv.avisos import ErroEntrada
 from core.dnv.caso import Caso
-from execucao import estado, estudar_malha, pastas, simular, simular_areia
+from execucao import corrida_solver, estado, estudar_malha, pastas, simular, simular_areia
 from execucao.erros import ErroExecucao, Parado
 from execucao.levar_graos import LOG
+from execucao.meio_gravado import Leitor
 from execucao.simular_areia import CAMINHOS, LANCAR, MEDIR, SEMEAR, Andamento, Pedido
 from tests.areia_imitada import ACOMPANHAR, ANGULO, LEVAR, PELO_FUNDO, QUEDA, VELOCIDADE, Areia
 from tests.malha_casos import caso
@@ -55,7 +56,7 @@ def _pronta(tmp_path_factory) -> Path:
     """A pasta do caso com o escoamento gravado."""
     with pytest.MonkeyPatch.context() as troca:
         imitar(troca)
-        troca.setattr(simular, "LEITURA", 0.0)
+        troca.setattr(corrida_solver, "LEITURA", 0.0)
         pasta = tmp_path_factory.mktemp("areia") / "caso"
         simular.simular(simular.Pedido(_curva(), 1, False, lambda _l: _curva()), IMITADA, pasta, lambda _aviso: None, Event())
     return pasta
@@ -63,7 +64,7 @@ def _pronta(tmp_path_factory) -> Path:
 
 @pytest.fixture
 def pasta(_pronta, tmp_path, monkeypatch) -> Path:
-    monkeypatch.setattr(simular, "LEITURA", 0.0)
+    monkeypatch.setattr(corrida_solver, "LEITURA", 0.0)
     return Path(shutil.copytree(_pronta, tmp_path / "caso"))
 
 
@@ -105,8 +106,10 @@ def _da_erosao(pasta: Path) -> list[str]:
 def test_o_grao_encontra_o_escoamento_gravado(pasta, monkeypatch):
     """O que se dá a core/cfd/meio_do_grao.py: os campos da iteração, a viscosidade de cada face da parede, o raio do d50 e o do maior grão; uma
     vez só, para as rodadas todas; e a velocidade de partida das partículas é a da célula da entrada."""
-    recebidas, partidas, montar, parte = [], [], meio_do_grao.montar, injecao_areia.partir
-    monkeypatch.setattr(meio_do_grao, "montar", lambda *args: recebidas.append(args) or montar(*args))
+    recebidas, partidas, meio, parte, medir = [], [], meio_do_grao.Medidas.meio, injecao_areia.partir, meio_do_grao.Medidas.__init__
+    maiores = []
+    monkeypatch.setattr(meio_do_grao.Medidas, "__init__", lambda self, *args: maiores.append(args[2]) or medir(self, *args))
+    monkeypatch.setattr(meio_do_grao.Medidas, "meio", lambda self, *args: recebidas.append(args) or meio(self, *args))
     monkeypatch.setattr(injecao_areia, "partir", lambda malha, u, *resto: partidas.append(u) or parte(malha, u, *resto))
     imitar(monkeypatch)
     conta = _com(_curva(), erro_pct=APERTADO, rodadas=2, espalhamento=0.1)
@@ -118,7 +121,8 @@ def test_o_grao_encontra_o_escoamento_gravado(pasta, monkeypatch):
         todas.append((p[:-1] + p[1:]) / 2.0)
         encostadas.append(todas[-1][:, :malha.secao.n_volta].reshape(-1, 3))
     centros = lugares.no_solver(todas)
-    (_malha, _lugares, _parede, u, dos_dois, nu_w, nu, raio, maior), = recebidas
+    ((_lugares, u, dos_dois, nu_w, nu, raio, no_tempo),), (maior,) = recebidas, maiores
+    assert no_tempo is None
     assert np.allclose(u, velocidade(centros), rtol=1.0e-9, atol=1.0e-6) and set(dos_dois) == {"k", "omega"}
     assert all(np.allclose(campo, turbulencia(centros), rtol=1.0e-9, atol=1.0e-6) for campo in dos_dois.values())
     assert np.allclose(nu_w, nu_na_parede(np.concatenate(encostadas)), rtol=1.0e-9) and nu == conta.fluido.nu
@@ -147,11 +151,8 @@ def test_a_viscosidade_de_cada_face_fica_na_face_dela(pasta, monkeypatch):
         return replace(campo, paredes={r: da_face[quais] for r, quais in da_regiao.items()}) if arquivo.name == NU_T else campo
     monkeypatch.setattr(superficie.Superficie, "do_solver", do_solver)
     monkeypatch.setattr(campos, "ler", ler)
-    recebidas, montar = [], meio_do_grao.montar
-    monkeypatch.setattr(meio_do_grao, "montar", lambda *args: recebidas.append(args[5]) or montar(*args))
     iteracao = max(int(p.name) for p in pasta.iterdir() if p.name.isdigit())
-    simular_areia.ler_meio(conta, pasta, iteracao, parede, lugares)
-    assert np.array_equal(recebidas[0], da_face)
+    assert np.array_equal(Leitor(conta, pasta, parede, lugares).campos(pasta / str(iteracao)).nu_w, da_face)
 
 
 def test_um_grao_maior_que_o_tubo_aguenta_diz_isso(pasta, monkeypatch):

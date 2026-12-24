@@ -334,7 +334,7 @@ def test_o_fluido_em_volta_de_quem_nao_o_segue_muda_mais_depressa():
     conta = Caminhada(uniforme("tubo_reto", k, math.sqrt(1.5 * C_MU) / (C_MU * 2.0 * t_l)), f)
     lote = conta._partir(no_eixo("tubo_reto", n, (U - contra, 0.0, 0.0), d_p), slice(None))
     antes, passo = lote.s.copy(), 0.1
-    conta._forcas(lote, np.arange(n), conta._canto(lote, slice(None)), np.full(n, passo))
+    conta._forcas(lote, np.arange(n), conta._canto(lote, slice(None)), np.full(n, passo), np.zeros(n))
     ao_longo, de_lado = t_l / math.sqrt(1.0 + (contra / sigma) ** 2), t_l / math.sqrt(1.0 + 4.0 * (contra / sigma) ** 2)
     assert lote.memoria == pytest.approx(np.full(n, de_lado), rel=1.0e-9)
     for j, memoria in enumerate((ao_longo, de_lado, de_lado)):
@@ -358,7 +358,7 @@ def test_a_deriva_leva_o_grao_para_onde_a_turbulencia_e_mais_forte():
     conta = Caminhada(meio, replace(FISICA, turbulencia=True))
     lote = conta._partir(partem, slice(None))
     lote.s[:] = 0.0
-    conta._forcas(lote, np.arange(n), conta._canto(lote, slice(None)), np.full(n, 100.0 * t_l))
+    conta._forcas(lote, np.arange(n), conta._canto(lote, slice(None)), np.full(n, 100.0 * t_l), np.zeros(n))
     # σ = √(2·0.02/3)·(1 + 4·r/R); o grão vai com a média do fluido, e a velocidade relativa que conta para τ é zero: o arrasto é o de Stokes
     inclina = 4.0 * math.sqrt(2.0 * 0.02 / 3.0) / raio
     m_tau = (1.0 + 0.5 * FISICA.rho / FISICA.rho_p) * FISICA.rho_p * d_p ** 2 / (18.0 * FISICA.mu)

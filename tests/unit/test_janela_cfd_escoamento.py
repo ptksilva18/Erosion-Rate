@@ -17,7 +17,7 @@ from core.cfd import caso_disco, cena_campos, convergencia, decomposicao, desenh
 from core.cfd.caso_cfd import CasoCFD
 from core.cfd.caso_disco import CONVERGIU, ESGOTOU, PAROU
 from core.cfd.caso_escoamento import LAMINAR, CasoEscoamento
-from execucao import ambiente, medir_processos, simular
+from execucao import ambiente, corrida_solver, medir_processos, simular
 from gui.graficos import escoamento_cfd as graficos
 from gui.main import MainWindow
 from gui.tipos import escoamento_cfd as tela
@@ -46,7 +46,7 @@ def principal(janela_principal, monkeypatch):
     """A janela principal com o solver imitado «instalado», que olha o solver sem esperar, e que aceita as perguntas."""
     j = janela_principal
     monkeypatch.setattr(ambiente, "procurar", lambda: [IMITADA])
-    monkeypatch.setattr(simular, "LEITURA", 0.0)
+    monkeypatch.setattr(corrida_solver, "LEITURA", 0.0)
     monkeypatch.setattr(tela, "INTERVALO", 0.05)
     monkeypatch.setattr(MainWindow, "_escolher_destino", lambda self: getattr(self, "destino", None))
     monkeypatch.setattr(MainWindow, "_perguntar_parar", lambda self: True)

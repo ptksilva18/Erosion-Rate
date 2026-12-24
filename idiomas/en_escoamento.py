@@ -224,6 +224,10 @@ TEXTOS: dict[str, str] = {
     # ---- os erros ----
     "erro.cfd.divergiu": "The flow diverged at iteration {iteracao}: the values grew without limit. Lower the relaxation of the pressure and of "
                          "the velocity, on the Flow page, and start over. The text of the solver is in {log}.",
+    "erro.cfd.divergiu_no_tempo": "The flow in time diverged at {instante} s: the values grew without limit. Lower the Courant number or raise the loops "
+                                  "of each step, and start again. The solver's text is in {log}.",
+    "erro.cfd.sem_escoamento_no_tempo": "The flow in time of this analysis has not been simulated yet, or it belongs to other inputs. Simulate it before "
+                                        "releasing the particles.",
     "erro.cfd.processos_demais": "{n} processes are too many for this mesh: it can be divided among up to {maximo}.",
     "erro.cfd.sem_mpi": "The solver's mpirun program was not found, and without it the simulation only runs in 1 process. Install the "
                         "solver's MPI or choose 1 process.",

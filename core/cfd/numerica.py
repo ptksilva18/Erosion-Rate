@@ -68,7 +68,7 @@ def solucao(caso: CasoEscoamento, modelo: str) -> dict[str, Any]:
     minimo = min(1.0e-10, caso.residuo * 1.0e-3)
     return {
         "solvers": {
-            "Phi": _conjugado(1.0e-8, 0.01), PRESSAO: _conjugado(minimo, 0.05),
+            "Phi": conjugado(1.0e-8, 0.01), PRESSAO: conjugado(minimo, 0.05),
             f'"({"|".join(transporte)})"': {"solver": "smoothSolver", "smoother": "symGaussSeidel", "tolerance": minimo * 0.1,
                                             "relTol": 0.1}},
         "potentialFlow": {"nNonOrthogonalCorrectors": 2},
@@ -76,7 +76,7 @@ def solucao(caso: CasoEscoamento, modelo: str) -> dict[str, Any]:
         "relaxationFactors": {"fields": {PRESSAO: caso.relaxacao_p}, "equations": relaxacao}}
 
 
-def _conjugado(tolerancia: float, relativa: float) -> dict[str, Any]:
+def conjugado(tolerancia: float, relativa: float) -> dict[str, Any]:
     ate = {"tolerance": tolerancia, "relTol": relativa}
     return {"solver": "PCG", "preconditioner": {"preconditioner": "GAMG", "smoother": "DIC", "nVcycles": 1, **ate}, **ate}
 

@@ -4,7 +4,8 @@ pasta ao lado da do caso, e os picos juntos no registro dela.
 A malha da análise já tem a erosão calculada: ela é a primeira das três. As outras duas são casos inteiros, iguais ao da análise em tudo o que
 não é a malha, e o que já está pronto no disco não se refaz: parar no meio guarda as que acabaram, e rodar de novo continua. Um escoamento
 que convergiu não se toca (continuá-lo jogaria fora a areia lançada nele), também quando a corrida de antes teve de alongar a saída; um que
-não chegou aos critérios continua, como o da análise. Uma malha cuja erosão não sai de zero, ou que não se faz, para o estudo com o motivo.
+não chegou aos critérios continua, como o da análise. Quando a areia da análise anda num escoamento que muda no tempo, cada malha tem o dela, a partir
+do permanente dela. Uma malha cuja erosão não sai de zero, ou que não se faz, para o estudo com o motivo.
 """
 from __future__ import annotations
 
@@ -14,14 +15,15 @@ from functools import partial
 from pathlib import Path
 from threading import Event
 
-from core.cfd import caso_disco, erosao_disco, escrita_escoamento, estudo_malha, lancamento, resultado_areia
+from core.cfd import caso_disco, erosao_disco, escrita_escoamento, escrita_tempo, estudo_malha, lancamento, resultado_areia, tempo_disco
 from core.cfd.caso_cfd import CasoCFD
 from core.cfd.caso_disco import CONVERGIU, EscoamentoGravado
 from core.cfd.dominio import ResultadoCFD
 from core.cfd.erosao_disco import ASSENTOU, ErosaoGravada
 from core.cfd.estudo_malha import MALHAS, EstudoMalha, Nivel
 from core.cfd.resultado_escoamento import REFLUXO_MINIMO
-from execucao import estado, pastas, simular, simular_areia
+from core.cfd.tempo_disco import TempoGravado
+from execucao import estado, pastas, simular, simular_areia, simular_tempo
 from execucao.ambiente import Instalacao
 from execucao.erros import ErroExecucao, Parado
 
@@ -41,7 +43,7 @@ class Malha:
     conta: ResultadoCFD
 
 
-Aviso = Malha | simular.Aviso | simular_areia.Aviso
+Aviso = Malha | simular.Aviso | simular_tempo.Aviso | simular_areia.Aviso
 
 
 def pasta(caso: Path, nivel: int) -> Path:
@@ -63,10 +65,10 @@ def estudar(pedido: Pedido, instalacao: Instalacao, caso: Path, avisar: Callable
     """O estudo, já no registro de `caso`. ErroEntrada com o motivo da falha. Parado quando `parar` é ligado, com o que já estava pronto
     guardado."""
     res = pedido.conta
-    escoamento, erosao = _da_analise(res, caso)
+    escoamento, tempo, erosao = _da_analise(res, caso)
     grossas = contas(pedido)
     impressao = estudo_malha.impressao(lancamento.impressao(res), resultado_areia.impressao(res), res.entradas)
-    niveis = [_nivel(res, escoamento, erosao)]
+    niveis = [_nivel(res, escoamento, tempo, erosao)]
     for i, conta in enumerate(grossas, start=1):
         avisar(Malha(i, conta))
         destino, processos = pasta(caso, i), pedido.processos(conta)
@@ -77,10 +79,11 @@ def estudar(pedido: Pedido, instalacao: Instalacao, caso: Path, avisar: Callable
             conta, escoado = feita.conta, feita.escoamento
             if escoado.fim == caso_disco.PAROU:
                 raise Parado
+        tempo = _no_tempo(conta, processos, instalacao, destino, avisar, parar) if conta.entradas.tempo.ligado else None
         areia = simular_areia.erodir(simular_areia.Pedido(conta, processos, False), destino, avisar, parar)
         if areia.gravada.fim == caso_disco.PAROU:
             raise Parado
-        niveis.append(_nivel(conta, escoado, areia.gravada))
+        niveis.append(_nivel(conta, escoado, tempo, areia.gravada))
         estudo = EstudoMalha(impressao, tuple(niveis))
         # o registro como está agora: o que se grava é só o estudo
         try:
@@ -88,6 +91,22 @@ def estudar(pedido: Pedido, instalacao: Instalacao, caso: Path, avisar: Callable
         except OSError as erro:
             raise ErroExecucao("erro.cfd.disco", pasta=str(caso), motivo=str(erro)) from erro
     return estudo
+
+
+def _no_tempo(conta: ResultadoCFD, processos: int, instalacao: Instalacao, destino: Path, avisar: Callable[[Aviso], None], parar: Event) -> TempoGravado:
+    """O escoamento no tempo de uma malha grossa: o que já assentou com os critérios de agora não se toca, porque a areia lançada nele sairia."""
+    lido, entradas = _tempo(conta, _escoamento(conta, destino), destino), conta.entradas.tempo
+    if lido.situacao == estado.ATUAL and lido.gravado.fim == tempo_disco.ASSENTOU and lido.gravado.criterios == entradas.criterios:
+        return lido.gravado
+    gravado = simular_tempo.simular(simular_tempo.Pedido(conta, processos, False), instalacao, destino, avisar, parar)
+    if gravado.fim == caso_disco.PAROU:
+        raise Parado
+    return gravado
+
+
+def _tempo(conta: ResultadoCFD, escoado: estado.EstadoEscoamento, destino: Path) -> estado.EstadoTempo:
+    return estado.ler_tempo(estado.ler(destino, True, conta.malha.impressao()), escoado,
+                            tempo_disco.impressao(conta.entradas.tempo, escrita_tempo.duracao_do_quadro(conta)))
 
 
 def _alongada(pedido: Pedido, conta: ResultadoCFD, l_jusante_d: float) -> ResultadoCFD:
@@ -118,18 +137,20 @@ def _acabou(conta: ResultadoCFD, escoado: EscoamentoGravado | None) -> bool:
             and (escoado.numeros.refluxo <= REFLUXO_MINIMO or len(escoado.tentativas) >= caso.saida_tentativas))
 
 
-def _da_analise(res: ResultadoCFD, caso: Path) -> tuple[EscoamentoGravado, ErosaoGravada]:
+def _da_analise(res: ResultadoCFD, caso: Path) -> tuple[EscoamentoGravado, TempoGravado | None, ErosaoGravada]:
     escoamento = _escoamento(res, caso)
+    tempo = _tempo(res, escoamento, caso) if res.entradas.tempo.ligado else None
     erosao = estado.ler_erosao(estado.ler(caso, True, res.malha.impressao()), escoamento, lancamento.impressao(res),
-                               resultado_areia.impressao(res))
+                               resultado_areia.impressao(res), tempo)
     if erosao.situacao != estado.ATUAL or erosao.gravada.numeros is None:
         raise ErroExecucao("erro.cfd.sem_erosao")
-    return escoamento.gravado, erosao.gravada
+    return escoamento.gravado, None if tempo is None else tempo.gravado, erosao.gravada
 
 
-def _nivel(res: ResultadoCFD, escoamento: EscoamentoGravado, erosao: ErosaoGravada) -> Nivel:
-    pico = erosao.numeros.pico
+def _nivel(res: ResultadoCFD, escoamento: EscoamentoGravado, tempo: TempoGravado | None, erosao: ErosaoGravada) -> Nivel:
+    """Num escoamento no tempo, o erro do pico é o maior dos dois: o dos grãos e o do pedaço dele em que andaram (core/cfd/erro_da_janela.py)."""
+    pico, assentou = erosao.numeros.pico, escoamento.fim == CONVERGIU if tempo is None else tempo.fim == tempo_disco.ASSENTOU
     if pico is None:
         raise ErroExecucao("erro.cfd.estudo_sem_erosao")
-    return Nivel(res.malha.n_celulas, res.malha.secao.h1, pico.e_lm, pico.erro, pico.s, escoamento.numeros.atrito,
-                 escoamento.fim == CONVERGIU and erosao.fim == ASSENTOU)
+    return Nivel(res.malha.n_celulas, res.malha.secao.h1, pico.e_lm, max(pico.erro, erosao.numeros.janela or 0.0), pico.s, escoamento.numeros.atrito,
+                 assentou and erosao.fim == ASSENTOU)

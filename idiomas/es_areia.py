@@ -109,7 +109,8 @@ TEXTOS: dict[str, str] = {
     "ui.cfd.areia.estudo.malha": "Malla {i} de {n}: {celulas} celdas",
     "ui.cfd.areia.estudo.pico": "{n} celdas: {pico} mm/ton",
     "ui.cfd.areia.estudo.fazendo": "haciéndose ahora",
-    "ui.cfd.areia.estudo.nenhum": "Todavía no se hizo. Genera y simula dos mallas más gruesas, en carpetas al lado de la de este análisis.",
+    "ui.cfd.areia.estudo.nenhum": "Todavía no se hizo. Genera y simula dos mallas más gruesas, en carpetas al lado de la de este "
+                                    "análisis; con la arena en un flujo que cambia en el tiempo, lo simula en cada una.",
     "ui.cfd.areia.estudo.de_outras": "El estudio que está en el disco es de otras entradas o de otra erosión. Hágalo de nuevo.",
     "ui.cfd.areia.estudo.parcial": "Estudio a medias: {n} de {total} mallas. Hacer el estudio continúa donde se detuvo.",
     "ui.cfd.areia.estudo.roache": "Orden de convergencia {ordem}. El valor al que va el pico es {extrapolado} mm/ton, y la incertidumbre "
@@ -219,6 +220,9 @@ TEXTOS: dict[str, str] = {
     "aviso.cfd.ricochetes": "El {parte} % de la erosión del pico viene de partículas que ya habían golpeado el objetivo. Ahí el rebote pesa "
                             "tanto como el material: de un modelo a otro el pico puede cambiar dos veces o más. Compruebe cuánto cambia "
                             "con otro modelo de rebote.",
+    "aviso.cfd.janela_curta": "El pico cambia cerca de un {erro} % con el tramo del flujo en el tiempo en que andan las partículas, más que el {maximo} % "
+                              "pedido. Más partículas no cambian eso: aumente la ventana, en la página En el tiempo, continúe la simulación y vuelva a "
+                              "calcular la erosión.",
     "aviso.cfd.pico_fora": "El punto de mayor erosión está fuera del objetivo, a {s} m de la entrada, donde la malla es más gruesa. Haga "
                            "un análisis con el objetivo en ese lugar.",
     "aviso.cfd.areia_carga": "La arena pesa el {parte} % del fluido. Con esa carga los granos también chocan unos con otros, y el cálculo no "
@@ -280,7 +284,8 @@ TEXTOS: dict[str, str] = {
     "ui.rel.limite.particulas": "Los granos no se rompen ni se gastan, y su forma solo entra por el arrastre de una esfera y por el "
                                 "modelo de la erosión.",
     "ui.rel.limite.fluido": "La arena es poca: no cambia el flujo, y un grano no choca con otro. El fluido es uno solo, la mezcla del "
-                            "análisis base, en un flujo permanente. Con gas y líquido separados en el tubo, la arena va por otro camino.",
+                            "análisis base. Con gas y líquido separados en el tubo, la arena va por otro camino.",
+    "ui.rel.limite.permanente": "El flujo es el permanente: donde él oscila solo, el cálculo no sigue la oscilación.",
     "ui.rel.limite.rebote": "El rebote es el del modelo de las entradas: el medido con arena en una chapa de metal, o dos restituciones "
                             "iguales en todos los choques. Cuando la arena golpea la pared muchas veces antes del punto de mayor erosión, "
                             "el pico depende mucho de él. La arena que se desliza por la pared sin saltar no desgasta nada en este cálculo. "

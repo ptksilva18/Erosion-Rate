@@ -1,5 +1,8 @@
 """O MEIO DO GRÃO NO DISCO (core/cfd/meio_do_grao.py): um arquivo por arranjo, para os processos da conta das trajetórias lerem todos a mesma cópia,
 sem trazê-la para a memória de cada um. Só enquanto os grãos correm.
+
+    <pasta>/                   o que é da malha: um arquivo por arranjo
+    <pasta>/quadro<k>/         o que é do escoamento no instante k: um só num escoamento parado, e vários seguidos num que muda no tempo
 """
 from __future__ import annotations
 
@@ -8,30 +11,71 @@ from pathlib import Path
 
 import numpy as np
 
+from core.cfd.malha_bloco import PAREDE, PAREDE_ALVO, Malha
 from core.cfd.meio_do_grao import Junto, Meio
 from core.cfd.tetraedros import Tetraedros
 
-PARTES = {"tetra": Tetraedros, "junto": Junto}
 CAMPOS = ("velocidade", "aceleracao", "turbulencia")
 LUGARES = ("pontos", "centros")
+DO_ESCOAMENTO = ("velocidade", "excesso", "lam")              # as colunas de Junto que mudam com ele; as outras são da malha
 
 
-def gravar(pasta: Path, meio: Meio) -> None:
-    for parte, classe in PARTES.items():
-        for campo in fields(classe):
-            np.save(pasta / f"{parte}_{campo.name}.npy", getattr(getattr(meio, parte), campo.name))
+def _da_malha() -> list[tuple[str, str]]:
+    """(a parte do meio, o campo dela)."""
+    return [("tetra", campo.name) for campo in fields(Tetraedros)] + [("junto", c.name) for c in fields(Junto) if c.name not in DO_ESCOAMENTO]
+
+
+def gravar(pasta: Path, meio: Meio, quadro: int = 0) -> None:
+    """`quadro`: o número do instante; o que é da malha grava-se com o zero."""
+    if quadro == 0:
+        for parte, campo in _da_malha():
+            np.save(pasta / f"{parte}_{campo}.npy", getattr(getattr(meio, parte), campo))
+    dele = _do_quadro(pasta, quadro)
+    dele.mkdir()
+    for campo in DO_ESCOAMENTO:
+        np.save(dele / f"junto_{campo}.npy", getattr(meio.junto, campo))
     for campo in CAMPOS:
         if (par := getattr(meio, campo)) is not None:
             for lugar, valores in zip(LUGARES, par):
-                np.save(pasta / f"{campo}_{lugar}.npy", valores)
+                np.save(dele / f"{campo}_{lugar}.npy", valores)
+
+
+def espaco(malha: Malha, turbulento: bool, quadros: int) -> float:
+    """Quantos bytes tem o que é do escoamento em `quadros` instantes. O que é da malha grava-se uma vez só, e fica de fora."""
+    nos_lugares = 3 + 3 + (2 if turbulento else 0)                # a velocidade, a aceleração, k e k/ε
+    nas_faces = 9 * 3 + 1 + 1                                     # as colunas de DO_ESCOAMENTO
+    faces = malha.n_faces_parede[PAREDE] + malha.n_faces_parede[PAREDE_ALVO]
+    return 8.0 * quadros * (nos_lugares * (malha.n_pontos + malha.n_celulas) + nas_faces * faces)
+
+
+class Quadros:
+    """Os meios gravados numa pasta: `quadros(k)` abre o do instante k."""
+
+    def __init__(self, pasta: Path) -> None:
+        self.pasta = pasta
+        self.n = sum(1 for _ in pasta.glob("quadro*"))
+        lidos = {(parte, campo): _ler(pasta / f"{parte}_{campo}.npy") for parte, campo in _da_malha()}
+        self._tetra = Tetraedros(**{campo: valores for (parte, campo), valores in lidos.items() if parte == "tetra"})
+        self._junto = {campo: valores for (parte, campo), valores in lidos.items() if parte == "junto"}
+
+    def __len__(self) -> int:
+        return self.n
+
+    def __call__(self, quadro: int) -> Meio:
+        dele = _do_quadro(self.pasta, quadro)
+        junto = Junto(**self._junto, **{campo: _ler(dele / f"junto_{campo}.npy") for campo in DO_ESCOAMENTO})
+        campos = {campo: tuple(_ler(dele / f"{campo}_{lugar}.npy") for lugar in LUGARES)
+                  if (dele / f"{campo}_{LUGARES[0]}.npy").is_file() else None for campo in CAMPOS}
+        return Meio(self._tetra, junto=junto, **campos)
 
 
 def abrir(pasta: Path) -> Meio:
-    partes = {parte: classe(**{campo.name: _ler(pasta / f"{parte}_{campo.name}.npy") for campo in fields(classe)})
-              for parte, classe in PARTES.items()}
-    campos = {campo: tuple(_ler(pasta / f"{campo}_{lugar}.npy") for lugar in LUGARES)
-              if (pasta / f"{campo}_{LUGARES[0]}.npy").is_file() else None for campo in CAMPOS}
-    return Meio(**partes, **campos)
+    """O do primeiro instante: o único num escoamento parado."""
+    return Quadros(pasta)(0)
+
+
+def _do_quadro(pasta: Path, quadro: int) -> Path:
+    return pasta / f"quadro{quadro}"
 
 
 def _ler(arquivo: Path) -> np.ndarray:

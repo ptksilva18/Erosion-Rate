@@ -31,13 +31,11 @@ from collections.abc import Callable
 from contextlib import suppress
 from dataclasses import dataclass, field, replace
 from datetime import datetime, timezone
-from functools import partial
 from pathlib import Path
 from threading import Event
 
 import numpy as np
 
-from core import disco
 from core.cfd import caso_disco, contorno, convergencia, decomposicao, escrita_escoamento, numerica, ordem_celulas, partida
 from core.cfd import campos as dos_campos
 from core.cfd import resultado_escoamento as resultado
@@ -45,10 +43,9 @@ from core.cfd.caso_disco import CONVERGIU, ESGOTOU, INTERROMPIDO, PAROU, Escoame
 from core.cfd.convergencia import PASSO, Convergencia
 from core.cfd.dominio import ResultadoCFD
 from core.cfd.malha_bloco import Malha
-from core.cfd.monitores import CONVERGIU as ACABAR
-from core.cfd.monitores import PARAR, Historico, Leitura
+from core.cfd.monitores import Historico, Leitura
 from core.dnv.avisos import ErroEntrada
-from execucao import estado, gerar_malha, pastas
+from execucao import corrida_solver, estado, gerar_malha, pastas
 from execucao.ambiente import Instalacao
 from execucao.erros import Divergiu, ErroExecucao, Parado
 from execucao.processo import JUNTOS, aberto, exigir_sucesso, rodar
@@ -56,11 +53,7 @@ from execucao.relogio import Relogio
 
 PREPARAR, DIVIDIR, PARTIR, RESOLVER, JUNTAR, MEDIR = "preparar", "dividir", "partir", "resolver", "juntar", "medir"
 PASSOS = (PREPARAR, DIVIDIR, PARTIR, RESOLVER, JUNTAR, MEDIR)
-LEITURA = 0.5              # de quanto em quanto tempo se leem os monitores [s], e
-FOLGA_LEITURA = 10.0       # pelo menos tantas vezes o que a leitura demora: uma corrida comprida não prende a tela
-PACIENCIA = 60.0           # quanto se espera o solver gravar e acabar, além de PACIENCIA_ITERACOES das iterações dele [s]
-PACIENCIA_ITERACOES = 10
-EXPLODIU = 1.0e3           # uma velocidade tantas vezes a da entrada é uma conta que divergiu
+PACIENCIA_ITERACOES = 10   # quantas iterações dele se esperam, além de corrida_solver.PACIENCIA, para o solver gravar e acabar
 
 
 @dataclass(frozen=True)
@@ -265,17 +258,16 @@ def _resolver(c: _Corrida, res: ResultadoCFD, desde: int) -> tuple[str, int, His
     """(como acabou, a iteração do resultado, o histórico)."""
     caso, pasta = res.entradas.escoamento, c.pasta
     ultima = numerica.controle(caso, res.fluido.modelo, desde)["endTime"]
-    acabar, gravar = pasta / ACABAR, pasta / PARAR
-    _tirar_os_sinais(pasta)
+    corrida_solver.tirar_os_sinais(pasta)
     leitura, relogio = Leitura(pasta, desde), Relogio()
-    olhada, convergiu, pedido_em, espera = desde, None, None, LEITURA
+    olhada, convergiu, pedido_em, espera = desde, None, None, corrida_solver.LEITURA
     with aberto(c.instalacao, pasta, numerica.RESOLVE, *JUNTOS, n=c.pedido.processos) as solver:
         while True:
             codigo, comeco = solver.esperar(espera), time.monotonic()
             h = leitura.ler()
-            if _explodiu(h, res.fluido.u):              # o solver seguiria até o fim, com números cada vez maiores
+            if corrida_solver.explodiu(h, res.fluido.u):              # o solver seguiria até o fim, com números cada vez maiores
                 raise _divergiu(pasta, h)
-            espera = max(LEITURA, FOLGA_LEITURA * (time.monotonic() - comeco))
+            espera = max(corrida_solver.LEITURA, corrida_solver.FOLGA_LEITURA * (time.monotonic() - comeco))
             if convergiu is None and len(h):
                 convergiu = convergencia.quando(h, caso, olhada)
                 olhada = convergiu if convergiu is not None else desde + (int(h.iteracao[-1]) - desde) // PASSO * PASSO
@@ -284,15 +276,15 @@ def _resolver(c: _Corrida, res: ResultadoCFD, desde: int) -> tuple[str, int, His
                 break
             relogio.marcar(h)
             if pedido_em is None and (convergiu is not None or c.parar.is_set()):
-                (acabar if convergiu is not None else gravar).touch()
+                corrida_solver.mandar_acabar(pasta, gravando=convergiu is None)
                 pedido_em = time.monotonic()
-            elif pedido_em is not None and time.monotonic() - pedido_em > PACIENCIA + PACIENCIA_ITERACOES * (relogio.segundos or 0.0):
+            elif pedido_em is not None and time.monotonic() - pedido_em > corrida_solver.PACIENCIA + PACIENCIA_ITERACOES * (relogio.segundos or 0.0):
                 break                                   # encerrado na saída do «with»
             c.avisar(Andamento(ultima, h, convergencia.avaliar(h, caso), relogio.segundos))
     if codigo:
-        _explicar(pasta, h)
+        corrida_solver.explicar(pasta, numerica.RESOLVE, lambda: _divergiu(pasta, h))
         exigir_sucesso(pasta, numerica.RESOLVE, codigo)
-    _tirar_os_sinais(pasta)
+    corrida_solver.tirar_os_sinais(pasta)
     if convergiu is not None:
         return CONVERGIU, convergiu, h
     gravadas = _gravadas(pasta, desde)
@@ -306,32 +298,14 @@ def _gravadas(pasta: Path, desde: int) -> set[int]:
     return {i for p in (pasta, *pastas.dos_processos(pasta)) for i in pastas.iteracoes(p) if i > desde}
 
 
-def _tirar_os_sinais(pasta: Path) -> None:
-    """Os dois arquivos por onde o programa manda o solver acabar: um que ficasse acabaria a corrida seguinte no começo."""
-    for nome in (ACABAR, PARAR):
-        disco.insistir(partial((pasta / nome).unlink, missing_ok=True), disco.ESPERA)
-
-
 def _apagar_as_velhas(pasta: Path, desde: int, olhada: int) -> None:
     """Das iterações gravadas nesta corrida ficam a última olhada e a de antes dela, que serve se a queda for no meio da gravação."""
     with suppress(OSError):                             # a que outro programa tem aberta sai numa das olhadas seguintes
         pastas.apagar_iteracoes(pasta, [i for i in _gravadas(pasta, desde) if i < olhada - PASSO], espera=0.0)
 
 
-def _explodiu(h: Historico, u: float) -> bool:
-    """A velocidade não tem mais sentido, ou já não é um número."""
-    return len(h) > 0 and not float(h.velocidade[-1].max()) <= EXPLODIU * u
-
-
 def _divergiu(pasta: Path, h: Historico) -> Divergiu:
     return Divergiu("erro.cfd.divergiu", iteracao=int(h.iteracao[-1]) if len(h) else 0, log=str(pasta / f"log.{numerica.RESOLVE}"))
-
-
-def _explicar(pasta: Path, h: Historico) -> None:
-    """ErroExecucao quando o solver parou numa operação impossível: a conta divergiu entre duas olhadas."""
-    log = (pasta / f"log.{numerica.RESOLVE}").read_text("utf-8", "replace")
-    if any(marca in log for marca in ("sigFpe", "Floating point exception")):
-        raise _divergiu(pasta, h)
 
 
 # ---- depois do solver --------------------------------------------------------------------------------------------------------------

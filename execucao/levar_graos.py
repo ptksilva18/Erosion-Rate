@@ -2,9 +2,9 @@
 
 O QUE CADA PROCESSO FAZ. O programa o abre com
     python -m execucao.levar_graos <pasta> <parte> <partes> [caminhos]
-e ele lê da pasta o meio (core/cfd/meio_disco.py: todos usam a mesma cópia na memória), a física e os grãos, leva a parte dele e escreve o que
-saiu num arquivo só dele. As partes são trechos seguidos da sequência de onde os grãos saem: cada trecho cobre a entrada por igual, e elas
-demoram parecido. Enquanto anda, cada um diz quantos já partiram e quantos já acabaram.
+e ele lê da pasta o meio, ou os meios dos instantes seguidos de um escoamento que muda no tempo (core/cfd/meio_disco.py: todos usam a mesma cópia na
+memória), a física e os grãos, leva a parte dele e escreve o que saiu num arquivo só dele. As partes são trechos seguidos da sequência de onde os
+grãos saem: cada trecho cobre a entrada por igual, e elas demoram parecido. Enquanto anda, cada um diz quantos já partiram e quantos já acabaram.
 
 O RESULTADO NÃO DEPENDE DE QUANTOS SÃO: o caminho de um grão é só dele, e os sorteios dele também (core/cfd/sorteio.py).
 
@@ -16,7 +16,7 @@ import json
 import os
 import shutil
 import sys
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from contextlib import ExitStack
 from dataclasses import asdict
 from pathlib import Path
@@ -29,6 +29,7 @@ from core.cfd.impactos import Levados
 from core.cfd.injecao_areia import Graos
 from core.cfd.meio_do_grao import Meio
 from core.cfd.trajetoria import Caminhada, Fisica
+from core.cfd.trajetoria_no_tempo import CaminhadaNoTempo
 from core.cfd.trajetorias import Caderno
 from execucao.arvore import Arvore
 from execucao.erros import ErroExecucao, Parado
@@ -44,11 +45,13 @@ UMA_LINHA = {nome: "1" for nome in ("OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS", "
 
 
 # ---- do lado do programa -------------------------------------------------------------------------------------------------------------------------
-def preparar(pasta: Path, meio: Meio, fisica: Fisica) -> None:
-    """O que todos os processos leem, para qualquer número de rodadas."""
+def preparar(pasta: Path, meios: Iterable[Meio], fisica: Fisica, duracao: float | None = None) -> None:
+    """O que todos os processos leem, para qualquer número de rodadas. `meios`: o do escoamento parado, ou os dos instantes seguidos de um que muda, a
+    `duracao` um do outro [s]."""
     pasta.mkdir()
-    meio_disco.gravar(pasta, meio)
-    (pasta / FISICA).write_text(json.dumps(asdict(fisica)), "ascii")
+    for k, meio in enumerate(meios):
+        meio_disco.gravar(pasta, meio, k)
+    (pasta / FISICA).write_text(json.dumps({"fisica": asdict(fisica), "duracao": duracao}), "ascii")
 
 
 def levar(pasta: Path, graos: Graos, processos: int, contar: Callable[[int, int], None], parar: Event) -> tuple[Levados, int]:
@@ -118,13 +121,15 @@ def _dos_que_ficaram(parte: int) -> str:
 
 # ---- do lado de cada processo --------------------------------------------------------------------------------------------------------------------
 def trabalhar(pasta: Path, parte: int, partes: int, caminhos: bool) -> None:
-    lida = json.loads((pasta / FISICA).read_text("ascii"))
+    guardado = json.loads((pasta / FISICA).read_text("ascii"))
+    lida, quadros = guardado["fisica"], meio_disco.Quadros(pasta)
     fisica = Fisica(**{**lida, "peso": tuple(lida["peso"]), "constantes": tuple(lida["constantes"]), "chegada": tuple(lida["chegada"])})
     with np.load(pasta / GRAOS, allow_pickle=False) as lido:
         graos = Graos(*(lido[campo] for campo in Graos.__dataclass_fields__))
     graos = graos.parte(slice(len(graos) * parte // partes, len(graos) * (parte + 1) // partes))
     caderno = Caderno()
-    conta = Caminhada(meio_disco.abrir(pasta), fisica, caderno.anotar if caminhos else None)
+    olhar = caderno.anotar if caminhos else None
+    conta = Caminhada(quadros(0), fisica, olhar) if len(quadros) == 1 else CaminhadaNoTempo(quadros, len(quadros), guardado["duracao"], fisica, olhar)
     conta.andar(graos, lambda partiram, acabaram: print(partiram, acabaram, flush=True))
     if caminhos:
         np.savez(pasta / f"{CAMINHOS}.npz", **dict(zip(("numero", "lugar", "modulo"), caderno.lido())))

@@ -126,11 +126,23 @@ class Aceleracao:
     parede: np.ndarray                           # (faces, 3), na ordem de core/cfd/superficie.py
 
 
-def calcular(malha: Malha, parede: Superficie, velocidade: list[np.ndarray], na_parede: np.ndarray, raio: float,
-             encontros: list[quinas.Encontro]) -> Aceleracao:
-    """`velocidade`: a das células, um arranjo (n, m, 3) por tubo; `na_parede`: a de cada face da parede, na ordem de `parede` [m/s]."""
+@dataclass(frozen=True)
+class Medidas:
+    """O que não muda com o escoamento."""
+
+    malha: Malha
+    tubos: list[_Tubo]
+    encontros: list[quinas.Encontro]
+
+
+def medir(malha: Malha) -> Medidas:
     arestas = _arestas(secao_malha.quadrilateros(malha.secao))
-    tubos = [_do_tubo(tubo.secoes(), arestas) for tubo in malha.tubos]
+    return Medidas(malha, [_do_tubo(tubo.secoes(), arestas) for tubo in malha.tubos], quinas.encontros(malha))
+
+
+def calcular(medidas: Medidas, parede: Superficie, velocidade: list[np.ndarray], na_parede: np.ndarray, raio: float) -> Aceleracao:
+    """`velocidade`: a das células, um arranjo (n, m, 3) por tubo; `na_parede`: a de cada face da parede, na ordem de `parede` [m/s]."""
+    malha, tubos, encontros = medidas.malha, medidas.tubos, medidas.encontros
     saida = _por_celulas(malha, tubos, parede, velocidade, na_parede, encontros)
     # as partes de cada tubo, nos mesmos arranjos: o que `_tratar` muda nelas muda na saída
     centros, normais, u_parede, nas_faces = (parede.na_parede(x).lados for x in (parede.centros, parede.normais, na_parede, saida.parede))

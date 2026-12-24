@@ -28,7 +28,9 @@ def impressao(res: ResultadoCFD) -> str:
     """A dos choques: o escoamento, a areia e como ela anda e ricocheteia. O número de partículas fica de fora (mais delas continuam as
     mesmas), e também o que só entra depois, na conta da erosão: o material e o disco em que ela se mede."""
     caso = res.caso
-    tudo = (VERSAO, escrita_escoamento.impressao(res), densidade(caso), caso.d_p_um, res.entradas.areia.dos_choques, peso(res))
+    # com o permanente, a mesma impressão de antes de haver o escoamento no tempo; os quadros em que os grãos andaram, o registro os diz
+    no_tempo = ("no_tempo",) if res.entradas.tempo.ligado else ()
+    tudo = (VERSAO, escrita_escoamento.impressao(res), densidade(caso), caso.d_p_um, res.entradas.areia.dos_choques, peso(res), *no_tempo)
     return hashlib.sha256(repr(tudo).encode("ascii")).hexdigest()
 
 

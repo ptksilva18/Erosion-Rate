@@ -13,6 +13,7 @@ import numpy as np
 
 from core.cfd import desenho_malha, janela_malha, plano_corte, secao_malha
 from core.cfd.dominio import ResultadoCFD
+from core.cfd.plano_corte import PlanoDoCorte
 from core.cfd.resultado_escoamento import CamposDaMalha
 from core.cfd.secao_malha import Secao
 from core.geometria.primitivas import Circulo, Desenho, EscalaCores, Mapa, Ponto
@@ -34,13 +35,27 @@ def _vizinhas_do_diametro(s: Secao, diametro: np.ndarray) -> np.ndarray:
     return np.array([donas[min(a, b), max(a, b)] for a, b in zip(diametro.tolist(), diametro[1:].tolist())], dtype=np.int64)
 
 
-def _com_escala(des: Desenho, mapa: Mapa, campo: str) -> None:
+def quadrilateros(corte: PlanoDoCorte) -> np.ndarray:
+    """(quadriláteros, 4, 2): os cantos de cada um no papel [m]."""
+    saida = []
+    for i, a, b in corte.partes():
+        xy = corte.papel(i, a, b)
+        saida.append(np.stack([xy[:-1, :-1], xy[1:, :-1], xy[1:, 1:], xy[:-1, 1:]], axis=2).reshape(-1, 4, 2))
+    return np.concatenate(saida)
+
+
+def nas_celulas_do_corte(res: ResultadoCFD, corte: PlanoDoCorte, por_tubo: list[np.ndarray]) -> np.ndarray:
+    """(quadriláteros, 2): o que `por_tubo` tem em cada uma das duas células que se encostam em cada um, na ordem de `quadrilateros`."""
+    vizinhas = _vizinhas_do_diametro(res.malha.secao, corte.diametro)
+    return np.concatenate([por_tubo[i][a:b][:, vizinhas].reshape(-1, 2) for i, a, b in corte.partes()])
+
+
+def com_escala(des: Desenho, mapa: Mapa, chave: str, unidade: str) -> None:
     """A faixa de cores embaixo do desenho e os extremos na legenda."""
     pontos = mapa.quadrilateros.reshape(-1, 2)
     (x0, y0), (x1, y1) = pontos.min(axis=0), pontos.max(axis=0)
     largura = max(x1 - x0, LARGURA_MINIMA_ESCALA * (y1 - y0))
     meio, y = (x0 + x1) / 2.0, y0 - FOLGA_ESCALA * largura
-    chave, unidade = NOMES[campo]
     a: Ponto = (float(meio - largura / 2.0), float(y))
     des.add(EscalaCores(a, (float(meio + largura / 2.0), float(y)), float(ESPESSURA_ESCALA * largura), mapa.minimo, mapa.maximo,
                         chave, unidade))
@@ -51,18 +66,11 @@ def _com_escala(des: Desenho, mapa: Mapa, campo: str) -> None:
 def desenhar_corte(res: ResultadoCFD, campos: CamposDaMalha, campo: str) -> Desenho:
     """`campo`: VELOCIDADE ou PRESSAO."""
     corte = plano_corte.do_corte(res)
-    vizinhas = _vizinhas_do_diametro(res.malha.secao, corte.diametro)
-    do_campo = campos.velocidade if campo == VELOCIDADE else campos.pressao
-    quadrilateros, valores = [], []
-    for i, a, b in corte.partes():
-        xy = corte.papel(i, a, b)
-        quadrilateros.append(np.stack([xy[:-1, :-1], xy[1:, :-1], xy[1:, 1:], xy[:-1, 1:]], axis=2).reshape(-1, 4, 2))
-        valores.append(do_campo[i][a:b][:, vizinhas].mean(axis=2).reshape(-1))
-    cores = np.concatenate(valores)
-    mapa = Mapa(np.concatenate(quadrilateros), cores, float(cores.min()), float(cores.max()))
+    cores = nas_celulas_do_corte(res, corte, campos.velocidade if campo == VELOCIDADE else campos.pressao).mean(axis=1)
+    mapa = Mapa(quadrilateros(corte), cores, float(cores.min()), float(cores.max()))
     des = Desenho("cfd_campo")
     des.add(mapa, *corte.contorno())
-    _com_escala(des, mapa, campo)
+    com_escala(des, mapa, *NOMES[campo])
     des.anotar("des.leg.cfd.desenhado", corte.janela.comprimento(), "m", "malha")
     des.notas += ["des.nota.cfd_campo_corte" if corte.plano else "des.nota.cfd_campo_esticado",
                   *(["des.nota.cfd_pressao"] if campo == PRESSAO else [])]
@@ -81,6 +89,6 @@ def desenhar_secao(res: ResultadoCFD, campos: CamposDaMalha) -> Desenho:
     des = Desenho("cfd_campo")
     raio = float(tubo.raios[k])
     des.add(mapa, Circulo((0.0, 0.0), raio, "parede"), *desenho_malha.rotulo_do_lado(malha, i, k, direita, cima, raio))
-    _com_escala(des, mapa, VELOCIDADE)
+    com_escala(des, mapa, *NOMES[VELOCIDADE])
     des.notas += ["des.nota.cfd_malha_secao", "des.nota.cfd_campo_secao"]
     return des

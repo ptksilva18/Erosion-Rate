@@ -315,9 +315,9 @@ def test_a_aceleracao_usa_a_velocidade_a_altura_do_centro_do_grao(vezes, monkeyp
     raio, recebeu = vezes * _y_c("tubo_reto"), {}
     calcular = aceleracao.calcular
 
-    def ouvir(malha, parede, velocidade, no_raio, altura, encontros):
+    def ouvir(medidas, parede, velocidade, no_raio, altura):
         recebeu.update(no_raio=no_raio, altura=altura)
-        return calcular(malha, parede, velocidade, no_raio, altura, encontros)
+        return calcular(medidas, parede, velocidade, no_raio, altura)
 
     monkeypatch.setattr(aceleracao, "calcular", ouvir)
     e.meio(raio)
@@ -335,8 +335,7 @@ def test_a_aceleracao_na_altura_do_grao_e_a_calculada_ali():
     e = Escoamento(corte("curva").malha, log(), da_face=nu_w())
     raio = 0.5 * _y_c("curva")
     m = e.meio(raio)
-    a = aceleracao.calcular(e.malha, e.parede, e.lugares.em_ordem(e.malha, e.no_solver(e.velocidade)),
-                            _a_altura(e, raio), raio, quinas.encontros(e.malha))
+    a = aceleracao.calcular(aceleracao.medir(e.malha), e.parede, e.lugares.em_ordem(e.malha, e.no_solver(e.velocidade)), _a_altura(e, raio), raio)
     faces = np.arange(len(e.parede))
     camada, j = np.divmod(faces, e.malha.secao.n_volta)
     celula = camada * e.malha.secao.n_celulas + j

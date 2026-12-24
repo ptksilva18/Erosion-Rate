@@ -30,7 +30,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from core.cfd import aceleracao, quinas, secao_malha, tetraedros
+from core.cfd import aceleracao, secao_malha, tetraedros
 from core.cfd.contorno import C_MU, K, KAPPA, OMEGA
 from core.cfd.malha_bloco import FACES_DO_HEXAEDRO, Malha
 from core.cfd.malha_tubo import Tubo
@@ -157,31 +157,60 @@ def montar(malha: Malha, lugares: Lugares, parede: Superficie, velocidade: np.nd
            nu: float, raio: float, raio_maximo: float) -> Meio:
     """`velocidade` e `turbulencia` (k e ω): os das células, na ordem do solver; `nu_w`: a viscosidade turbulenta em cada face da parede, na ordem
     de `parede` [m²/s]; `raio`: o do d50; `raio_maximo`: o do maior grão [m]. ErroEntrada quando ele é grande demais para o tubo."""
-    tetra = tetraedros.da_malha(malha)
-    por_tubo = {nome: lugares.em_ordem(malha, valores) for nome, valores in {"": velocidade, **turbulencia}.items()}
-    campos = {nome: np.concatenate([x.reshape(-1, *x.shape[2:]) for x in valores]) for nome, valores in por_tubo.items()}
-    pesos = _Pesos(tetra)
-    u = campos[""]
-    nos_pontos = pesos.medios(u)
-    nos_pontos[pesos.na_parede] = 0.0
-    tubos = _dos_tubos(malha)
-    encostadas = _encostadas(malha, tubos)
-    nu_w = np.maximum(nu_w, 0.0)                               # numa parede rugosa, o solver o deixa um pouco abaixo de zero na subcamada
-    altura = _altura_dos_centros(tetra, parede, encostadas)
-    excesso, lam = 1.0 + nu_w / nu, np.full(len(parede), np.inf)
-    if K in campos:
-        com_lei = nu_w > 0.0
-        lam[com_lei] = (KAPPA * C_MU ** 0.25 * np.sqrt(campos[K][encostadas]) * altura / nu / excesso)[com_lei]
-    junto = _junto(malha, tetra, tubos, parede, encostadas, altura, excesso, lam, nos_pontos, u, raio_maximo)
-    acelera, acelera_na_parede = _aceleracao(malha, tetra, parede, por_tubo[""], u, junto, encostadas, altura, raio)
-    turbulentos = None
-    if K in campos:
-        dentro = np.stack([campos[K], 1.0 / (C_MU * campos[OMEGA])], axis=1)
-        turbulentos = pesos.medios(dentro), dentro
-        turbulentos[0][pesos.na_parede, 1] = 0.0
-    da_aceleracao = pesos.medios(acelera)
-    da_aceleracao[pesos.na_parede] = pesos.da_parede(acelera_na_parede)[pesos.na_parede]
-    return Meio(tetra, (nos_pontos, u), (da_aceleracao, acelera), turbulentos, junto)
+    return Medidas(malha, parede, raio_maximo).meio(lugares, velocidade, turbulencia, nu_w, nu, raio)
+
+
+class Medidas:
+    """O que não muda de um instante do escoamento para o outro: a malha em tetraedros, os pesos das médias, as paredes e as medidas das células."""
+
+    def __init__(self, malha: Malha, parede: Superficie, raio_maximo: float) -> None:
+        self.malha, self.parede = malha, parede
+        self.tetra = tetraedros.da_malha(malha)
+        self.pesos = _Pesos(self.tetra)
+        tubos = _dos_tubos(malha)
+        self.encostadas = _encostadas(malha, tubos)
+        self.y_c = _altura_dos_centros(self.tetra, parede, self.encostadas)
+        self.paredes = _Paredes(malha, self.tetra, tubos, parede, self.encostadas, self.y_c, raio_maximo)
+        self.das_celulas = aceleracao.medir(malha)
+
+    def meio(self, lugares: Lugares, velocidade: np.ndarray, turbulencia: Mapping[str, np.ndarray], nu_w: np.ndarray, nu: float,
+             raio: float, no_tempo: np.ndarray | None = None) -> Meio:
+        """Os argumentos são os de `montar`. `no_tempo`: ∂u/∂t em cada célula, na ordem do solver [m/s²]; None num escoamento parado."""
+        malha, tetra, pesos, encostadas = self.malha, self.tetra, self.pesos, self.encostadas
+        por_tubo = {nome: lugares.em_ordem(malha, valores) for nome, valores in {"": velocidade, **turbulencia}.items()}
+        campos = {nome: _juntos(valores) for nome, valores in por_tubo.items()}
+        u = campos[""]
+        nos_pontos = pesos.medios(u)
+        nos_pontos[pesos.na_parede] = 0.0
+        nu_w = np.maximum(nu_w, 0.0)                           # numa parede rugosa, o solver o deixa um pouco abaixo de zero na subcamada
+        excesso, lam = 1.0 + nu_w / nu, np.full(len(self.parede), np.inf)
+        if K in campos:
+            com_lei = nu_w > 0.0
+            lam[com_lei] = (KAPPA * C_MU ** 0.25 * np.sqrt(campos[K][encostadas]) * self.y_c / nu / excesso)[com_lei]
+        junto = self.paredes.com(tetra, encostadas, nos_pontos, u, excesso, lam)
+        acelera, acelera_na_parede = self._aceleracao(por_tubo[""], u, junto, raio)
+        turbulentos = None
+        if K in campos:
+            dentro = np.stack([campos[K], 1.0 / (C_MU * campos[OMEGA])], axis=1)
+            turbulentos = pesos.medios(dentro), dentro
+            turbulentos[0][pesos.na_parede, 1] = 0.0
+        if no_tempo is not None:                               # na parede o fluido está sempre parado, e ∂u/∂t é zero
+            acelera = acelera + _juntos(lugares.em_ordem(malha, no_tempo))
+        da_aceleracao = pesos.medios(acelera)
+        da_aceleracao[pesos.na_parede] = pesos.da_parede(acelera_na_parede)[pesos.na_parede]
+        return Meio(tetra, (nos_pontos, u), (da_aceleracao, acelera), turbulentos, junto)
+
+    def _aceleracao(self, velocidade: list[np.ndarray], u: np.ndarray, junto: Junto, raio: float) -> tuple[np.ndarray, np.ndarray]:
+        """u·∇u: a das células e a que, na parede, faz a reta até o centro da célula passar pela da altura `raio`, a do centro do grão que bate."""
+        no_raio = _a_um_raio(self.malha, self.tetra, self.parede, u, junto, self.encostadas, self.y_c, raio)
+        a = aceleracao.calcular(self.das_celulas, self.parede, velocidade, no_raio, raio)
+        das_celulas = _juntos(a.celulas)
+        sobra = np.maximum(self.y_c - raio, raio)                              # com o raio perto de y_c, a reta não tem de onde sair
+        return das_celulas, a.parede + (a.parede - das_celulas[self.encostadas]) * (raio / sobra)[:, None]
+
+
+def _juntos(por_tubo: list[np.ndarray]) -> np.ndarray:
+    return np.concatenate([x.reshape(-1, *x.shape[2:]) for x in por_tubo])
 
 
 def _encostadas(malha: Malha, tubos: list[_Tubo]) -> np.ndarray:
@@ -235,42 +264,78 @@ class _Pesos:
         return np.divide(saida, total[:, None], out=saida, where=self.na_parede[:, None])
 
 
-def _junto(malha: Malha, tetra: Tetraedros, tubos: list[_Tubo], parede: Superficie, encostadas: np.ndarray, y_c: np.ndarray,
-           excesso: np.ndarray, lam: np.ndarray, nos_pontos: np.ndarray, u: np.ndarray, raio_maximo: float) -> Junto:
-    volta, m = malha.secao.n_volta, malha.secao.n_celulas
-    n_faces, n_lados = len(parede), volta * sum(t.tubo.n_ao_longo for t in tubos)
-    linhas = np.full((len(tetra), 2), -1, dtype=np.int32)
-    linhas[encostadas[:n_lados], 0] = np.arange(n_lados)
-    dos_fundos = np.arange(n_lados, n_faces)
-    linhas[encostadas[n_lados:], np.where(linhas[encostadas[n_lados:], 0] < 0, 0, 1)] = dos_fundos
-    altura, normal, dividida = np.zeros((n_faces, CENTRO + 1)), np.empty((n_faces, CENTRO + 1, 3)), np.empty((n_faces, CENTRO + 1, 3))
-    vao = np.zeros(n_faces)
-    altura[:, CENTRO], normal[:, CENTRO], dividida[:, CENTRO] = y_c, parede.normais, u[encostadas]
-    outras: list[tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]] = []            # as linhas das outras camadas: (célula, face, y, normal)
-    for t in tubos:
-        n = t.tubo.n_ao_longo
-        quais = slice(t.face, t.face + n * volta)
-        lado = _Lado(t.tubo, t.pontos, parede.normais[quais].reshape(n, volta, 3))
-        nos_cantos = lado.dos_cantos.reshape(-1, 4, 3)
-        altura[quais, CENTRO] += lado.barriga.ravel()
-        vao[quais] = lado.vao.ravel()
-        altura[quais.start:quais.stop, _NO_ANEL_DE_DENTRO] = lado.altura(1).reshape(-1, 4)
-        normal[quais.start:quais.stop, _NA_PAREDE] = normal[quais.start:quais.stop, _NO_ANEL_DE_DENTRO] = nos_cantos
-        dividida[quais.start:quais.stop, _NA_PAREDE] = lado.nos_cantos(u[encostadas[quais]].reshape(n, volta, 3)).reshape(-1, 4, 3) / 4.0
-        outras += _dos_aneis(malha, tetra, t, lado, parede.centros[quais], raio_maximo, float(vao[quais].max()))
-        if t.tubo.cego:
-            quais = slice(t.fundo, t.fundo + m)
-            outras += _do_fundo(malha, tetra, t, parede, quais, (1.0 + RENTE) * raio_maximo)
-            altura[quais, :4] = _ate_o_plano(tetra, encostadas[quais], parede, quais)[:, :4]
-            normal[quais] = parede.normais[quais][:, None]
-            dividida[quais, 4:CENTRO] = _nos_cantos_da_secao(malha, u[encostadas[quais]])
-    _dividir(tetra, linhas, encostadas, altura, normal, dividida, nos_pontos, excesso, lam)
-    for celulas, faces, y, n in outras:
-        novas = n_faces + np.arange(len(celulas), dtype=np.int32)
-        linhas[celulas, np.where(linhas[celulas, 0] < 0, 0, 1)] = novas
-        n_faces += len(celulas)
-    face, altura, normal = (np.concatenate([x, *(o[i] for o in outras)]) for i, x in ((1, np.arange(len(parede))), (2, altura), (3, normal)))
-    return Junto(linhas, face, altura, normal, vao[face], dividida, excesso, lam)
+class _Paredes:
+    """A parte de `Junto` que não muda no tempo, e as médias que ele pede da velocidade."""
+
+    def __init__(self, malha: Malha, tetra: Tetraedros, tubos: list[_Tubo], parede: Superficie, encostadas: np.ndarray, y_c: np.ndarray,
+                 raio_maximo: float) -> None:
+        self.malha = malha
+        volta, m = malha.secao.n_volta, malha.secao.n_celulas
+        n_faces, n_lados = len(parede), volta * sum(t.tubo.n_ao_longo for t in tubos)
+        self.n = n_faces
+        linhas = np.full((len(tetra), 2), -1, dtype=np.int32)
+        linhas[encostadas[:n_lados], 0] = np.arange(n_lados)
+        linhas[encostadas[n_lados:], np.where(linhas[encostadas[n_lados:], 0] < 0, 0, 1)] = np.arange(n_lados, n_faces)
+        altura, normal, vao = np.zeros((n_faces, CENTRO + 1)), np.empty((n_faces, CENTRO + 1, 3)), np.zeros(n_faces)
+        altura[:, CENTRO], normal[:, CENTRO] = y_c, parede.normais
+        outras: list[tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]] = []        # as linhas das outras camadas: (célula, face, y, normal)
+        self.lados: list[tuple[slice, _Lado]] = []
+        self.fundos: list[slice] = []
+        for t in tubos:
+            n = t.tubo.n_ao_longo
+            quais = slice(t.face, t.face + n * volta)
+            lado = _Lado(t.tubo, t.pontos, parede.normais[quais].reshape(n, volta, 3))
+            self.lados.append((quais, lado))
+            nos_cantos = lado.dos_cantos.reshape(-1, 4, 3)
+            altura[quais, CENTRO] += lado.barriga.ravel()
+            vao[quais] = lado.vao.ravel()
+            altura[quais.start:quais.stop, _NO_ANEL_DE_DENTRO] = lado.altura(1).reshape(-1, 4)
+            normal[quais.start:quais.stop, _NA_PAREDE] = normal[quais.start:quais.stop, _NO_ANEL_DE_DENTRO] = nos_cantos
+            outras += _dos_aneis(malha, tetra, t, lado, parede.centros[quais], raio_maximo, float(vao[quais].max()))
+            if t.tubo.cego:
+                quais = slice(t.fundo, t.fundo + m)
+                self.fundos.append(quais)
+                outras += _do_fundo(malha, tetra, t, parede, quais, (1.0 + RENTE) * raio_maximo)
+                altura[quais, :4] = _ate_o_plano(tetra, encostadas[quais], parede, quais)[:, :4]
+                normal[quais] = parede.normais[quais][:, None]
+        # as células do canto entre o lado e o fundo de uma perna cega: a face do lado e a do fundo
+        lados = np.flatnonzero(linhas[encostadas, 1] >= 0)
+        lados = lados[linhas[encostadas[lados], 0] == lados]
+        self.dos_dois = lados, linhas[encostadas[lados], 1].astype(np.int64)
+        for celulas, faces, y, n in outras:
+            linhas[celulas, np.where(linhas[celulas, 0] < 0, 0, 1)] = n_faces + np.arange(len(celulas), dtype=np.int32)
+            n_faces += len(celulas)
+        self.face, self.altura, self.normal = (np.concatenate([x, *(o[i] for o in outras)])
+                                               for i, x in ((1, np.arange(len(parede))), (2, altura), (3, normal)))
+        self.linhas, self.vao = linhas, vao[self.face]
+
+    def com(self, tetra: Tetraedros, encostadas: np.ndarray, nos_pontos: np.ndarray, u: np.ndarray, excesso: np.ndarray, lam: np.ndarray) -> Junto:
+        """`nos_pontos` e `u`: a velocidade nos pontos da malha e nas células; o resto, de cada face, é o de `Junto`."""
+        dividida = np.empty((self.n, CENTRO + 1, 3))
+        dividida[:, CENTRO] = u[encostadas]
+        for quais, lado in self.lados:
+            das_faces = u[encostadas[quais]].reshape(lado.n, lado.volta, 3)
+            dividida[quais.start:quais.stop, _NA_PAREDE] = lado.nos_cantos(das_faces).reshape(-1, 4, 3) / 4.0
+        for quais in self.fundos:
+            dividida[quais, 4:CENTRO] = _nos_cantos_da_secao(self.malha, u[encostadas[quais]])
+        self._dividir(tetra, encostadas, dividida, nos_pontos, excesso, lam)
+        return Junto(self.linhas, self.face, self.altura, self.normal, self.vao, dividida, excesso, lam)
+
+    def _dividir(self, tetra: Tetraedros, encostadas: np.ndarray, dividida: np.ndarray, nos_pontos: np.ndarray, excesso: np.ndarray,
+                 lam: np.ndarray) -> None:
+        """Põe em `dividida` a velocidade dos cantos que não estão na parede, dividida pela lei de parede na altura deles."""
+        altura = self.altura[:self.n]
+        face, canto = np.nonzero(altura[:, :CENTRO] > 0.0)
+        y_c = altura[:, CENTRO]
+        razao = altura[face, canto] / y_c[face]
+        v, n = nos_pontos[tetra.celulas[encostadas[face], canto]], self.normal[face, canto]
+        contra = (v * n).sum(axis=1, keepdims=True) * n
+        dividida[face, canto] = (v - contra) / lei(razao, excesso[face], lam[face])[:, None] + contra / razao[:, None]
+        # a célula do canto entre o lado e o fundo de uma perna cega tem as duas paredes, e a velocidade dela é a da linha do lado
+        lados, fundo = self.dos_dois
+        for canto in _DE_MONTANTE:
+            dividida[lados, canto] /= lei(altura[fundo, canto] / y_c[fundo], excesso[fundo], lam[fundo])[:, None]
+        dividida[np.ix_(lados, (4, 7))] = dividida[np.ix_(lados, (5, 6))]
 
 
 def _dos_aneis(malha: Malha, tetra: Tetraedros, t: _Tubo, lado: _Lado, centros: np.ndarray, raio_maximo: float,
@@ -325,36 +390,7 @@ def _nos_cantos_da_secao(malha: Malha, nas_celulas: np.ndarray) -> np.ndarray:
     return (soma / np.bincount(q.ravel())[:, None])[q]
 
 
-def _dividir(tetra: Tetraedros, linhas: np.ndarray, encostadas: np.ndarray, altura: np.ndarray, normal: np.ndarray, dividida: np.ndarray,
-             nos_pontos: np.ndarray, excesso: np.ndarray, lam: np.ndarray) -> None:
-    """Põe em `dividida` a velocidade dos cantos que não estão na parede, dividida pela lei de parede na altura deles."""
-    longe = altura[:, :CENTRO] > 0.0
-    face, canto = np.nonzero(longe)
-    y_c = altura[:, CENTRO]
-    razao = altura[face, canto] / y_c[face]
-    v, n = nos_pontos[tetra.celulas[encostadas[face], canto]], normal[face, canto]
-    contra = (v * n).sum(axis=1, keepdims=True) * n
-    dividida[face, canto] = (v - contra) / lei(razao, excesso[face], lam[face])[:, None] + contra / razao[:, None]
-    # a célula do canto entre o lado e o fundo de uma perna cega tem as duas paredes, e a velocidade dela é a da linha do lado
-    dos_dois = np.flatnonzero(linhas[encostadas, 1] >= 0)
-    dos_dois = dos_dois[linhas[encostadas[dos_dois], 0] == dos_dois]
-    fundo = linhas[encostadas[dos_dois], 1]
-    for canto in _DE_MONTANTE:
-        dividida[dos_dois, canto] /= lei(altura[fundo, canto] / y_c[fundo], excesso[fundo], lam[fundo])[:, None]
-    dividida[np.ix_(dos_dois, (4, 7))] = dividida[np.ix_(dos_dois, (5, 6))]
-
-
 # ---- a aceleração do fluido --------------------------------------------------------------------------------------------------------------------
-def _aceleracao(malha: Malha, tetra: Tetraedros, parede: Superficie, velocidade: list[np.ndarray], u: np.ndarray, junto: Junto,
-                encostadas: np.ndarray, y_c: np.ndarray, raio: float) -> tuple[np.ndarray, np.ndarray]:
-    """A das células e a que, na parede, faz a reta até o centro da célula passar pela da altura `raio`, a do centro do grão que bate."""
-    no_raio = _a_um_raio(malha, tetra, parede, u, junto, encostadas, y_c, raio)
-    a = aceleracao.calcular(malha, parede, velocidade, no_raio, raio, quinas.encontros(malha))
-    das_celulas = np.concatenate([x.reshape(-1, 3) for x in a.celulas])
-    sobra = np.maximum(y_c - raio, raio)                                          # com o raio perto de y_c, a reta não tem de onde sair
-    return das_celulas, a.parede + (a.parede - das_celulas[encostadas]) * (raio / sobra)[:, None]
-
-
 def _a_um_raio(malha: Malha, tetra: Tetraedros, parede: Superficie, u: np.ndarray, junto: Junto, encostadas: np.ndarray, y_c: np.ndarray,
                raio: float) -> np.ndarray:
     """A velocidade do fluido à altura `raio` em cima de cada face da parede: pela lei de parede até o centro da primeira célula, e daí em diante

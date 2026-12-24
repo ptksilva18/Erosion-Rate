@@ -107,7 +107,8 @@ TEXTOS: dict[str, str] = {
     "ui.cfd.areia.estudo.malha": "Mesh {i} of {n}: {celulas} cells",
     "ui.cfd.areia.estudo.pico": "{n} cells: {pico} mm/ton",
     "ui.cfd.areia.estudo.fazendo": "running now",
-    "ui.cfd.areia.estudo.nenhum": "Not run yet. It generates and simulates two coarser meshes, in folders beside the one of this analysis.",
+    "ui.cfd.areia.estudo.nenhum": "Not run yet. It generates and simulates two coarser meshes, in folders beside the one of "
+                                    "this analysis; with the sand in a flow that changes in time, it simulates that flow on each.",
     "ui.cfd.areia.estudo.de_outras": "The study on disk belongs to other inputs or to another erosion. Run it again.",
     "ui.cfd.areia.estudo.parcial": "Unfinished study: {n} of {total} meshes. Running the study continues from where it stopped.",
     "ui.cfd.areia.estudo.roache": "Order of convergence {ordem}. The value the peak goes to is {extrapolado} mm/ton, and the uncertainty "
@@ -216,6 +217,9 @@ TEXTOS: dict[str, str] = {
     "aviso.cfd.ricochetes": "{parte} % of the erosion of the peak comes from particles that had already hit the target. There the rebound "
                             "weighs as much as the material: from one model to another the peak can change by a factor of two or more. "
                             "Check how much it changes with another rebound model.",
+    "aviso.cfd.janela_curta": "The peak changes by about {erro} % with the stretch of the flow in time in which the particles travel, more than the {maximo} % "
+                              "asked for. More particles do not change this: make the window longer, on the In time page, continue the simulation and "
+                              "calculate the erosion again.",
     "aviso.cfd.pico_fora": "The point of highest erosion is off the target, {s} m from the inlet, where the mesh is coarser. Make an "
                            "analysis with the target at that place.",
     "aviso.cfd.areia_carga": "The sand weighs {parte} % of the fluid. With this load the grains also hit one another, and the calculation "
@@ -277,8 +281,8 @@ TEXTOS: dict[str, str] = {
     "ui.rel.limite.particulas": "The grains do not break or wear, and their shape only enters through the drag of a sphere and the "
                                 "erosion model.",
     "ui.rel.limite.fluido": "The sand is dilute: it does not change the flow, and one grain does not hit another. The fluid is a single "
-                            "one, the mixture of the base analysis, in a steady flow. With gas and liquid separated in the pipe, the sand "
-                            "takes another path.",
+                            "one, the mixture of the base analysis. With gas and liquid separated in the pipe, the sand takes another path.",
+    "ui.rel.limite.permanente": "The flow is the steady one: where it oscillates by itself, the calculation does not follow the oscillation.",
     "ui.rel.limite.rebote": "The rebound is that of the model in the inputs: the one measured with sand on a metal plate, or two "
                             "restitutions that are the same at every impact. When the sand hits the wall many times before the point of "
                             "highest erosion, the peak depends strongly on it. Sand that slides along the wall without hopping wears "
