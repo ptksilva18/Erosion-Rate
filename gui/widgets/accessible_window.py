@@ -4,7 +4,9 @@ As regras, cada uma com o porquê (docs/ARQUITETURA.md, «As janelas»):
 A. O conteúdo rola e os botões de diálogo (OK, Cancel, Close…) ficam numa barra FIXA fora da
    rolagem: numa tela pequena o usuário sempre alcança confirmar e cancelar.
 B. Com abas, CADA página rola sozinha: o Qt dá ao conjunto de abas o tamanho da aba mais alta;
-   com uma rolagem por página, a aba alta não infla a janela nem deixa sobra nas outras.
+   com uma rolagem por página, a aba alta não infla a janela nem deixa sobra nas outras. Os títulos de todas
+   as abas, também das que ainda não aparecem, cabem na largura em que a janela nasce: o Qt esconderia os
+   últimos atrás de duas setas.
 C. A janela nasce no tamanho NATURAL da página que abre (o sizeHint do conteúdo), preso na área
    útil da tela: numa tela grande nasce inteira, numa pequena rola.
 C′. Uma janela pode declarar uma fração inicial da área útil (`fracao_inicial`): nasce no MAIOR entre o
@@ -379,6 +381,17 @@ class JanelaAcessivel(QDialog):
             return QSize(0, 0)
         return MOLDURA_ESTIMADA
 
+    @staticmethod
+    def _largura_dos_titulos(abas: QTabWidget) -> int:
+        """A dos títulos de todas as abas, um ao lado do outro: a que está escondida pode aparecer depois, e a janela já não muda de tamanho (a regra D)."""
+        escondidas = [i for i in range(abas.count()) if not abas.isTabVisible(i)]
+        for i in escondidas:
+            abas.setTabVisible(i, True)
+        largura = abas.tabBar().sizeHint().width()
+        for i in escondidas:
+            abas.setTabVisible(i, False)
+        return largura
+
     def _nascer(self) -> None:
         pagina = self.pagina_atual()
         util = self._area_util()
@@ -394,6 +407,8 @@ class JanelaAcessivel(QDialog):
             # campo que se mostra depois, o motivo da recusa) e, sem este lugar, trazia junto a horizontal (BUGS.md §29)
             barra = pagina.verticalScrollBar().sizeHint().width()
             desejado = QSize(natural.width() + barra + resto.width(), natural.height() + resto.height())
+            if self._abas is not None:
+                desejado = desejado.expandedTo(QSize(self._largura_dos_titulos(self._abas) + self.width() - self._abas.width(), 0))
         else:
             desejado = self.sizeHint()
         if self._fracao_inicial is not None:  # a regra C′: nunca menor que o natural, nunca maior que a área útil

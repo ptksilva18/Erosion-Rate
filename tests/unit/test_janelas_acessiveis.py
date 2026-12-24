@@ -11,6 +11,9 @@ import sys
 from pathlib import Path
 
 import pytest
+from PyQt6.QtWidgets import QLabel
+
+from gui.widgets.accessible_window import JanelaAcessivel
 
 RAIZ = Path(__file__).resolve().parents[2]
 TELAS = [(1366, 728, 1.0), (1366, 728, 1.25), (1920, 1040, 1.0), (1920, 1040, 1.25)]
@@ -31,3 +34,21 @@ def test_janelas_acessiveis(largura, altura, escala, tmp_path):
         print(medida["gesto"], medida["moldura"], "rolagem", medida["rolagem_vertical_max"])
     assert len(resultado["medidas"]) >= 6, "a régua mediu menos gestos do que faz — não prova nada"
     assert resultado["falhas"] == [], "\n".join(resultado["falhas"])
+
+
+def test_a_janela_nasce_com_lugar_para_os_titulos(qapp):
+    """Páginas estreitas com títulos longos, uma delas escondida, que só aparece depois: cabem todos, sem as setas do Qt."""
+    janela, titulos = JanelaAcessivel("titulos"), [f"Página de número {i}" for i in range(10)]
+    for titulo in titulos:
+        janela.adicionar_aba(QLabel(titulo), titulo)
+    janela.abas.setTabVisible(4, False)
+    janela.show()
+    qapp.processEvents()
+    barra, nasceu = janela.abas.tabBar(), janela.width()
+    assert not janela.abas.isTabVisible(4) and 0 < barra.sizeHint().width() <= barra.width()
+    janela.abas.setTabVisible(4, True)
+    qapp.processEvents()
+    print(f"janela {janela.width()} px, títulos {barra.sizeHint().width()} de {barra.width()} px")
+    assert janela.width() == nasceu and barra.sizeHint().width() <= barra.width()
+    assert all(barra.rect().contains(barra.tabRect(i)) for i in range(len(titulos)))
+    janela.reject()
