@@ -134,8 +134,10 @@ def _vive(caso: Path, pid: int) -> bool:
 @pytest.mark.parametrize("teima", ["", pytest.param(TEIMOSO, marks=SO_FORA_DO_WINDOWS)])
 @pytest.mark.parametrize("n", [1, 3])
 def test_parar_no_meio_encerra_todos_os_processos(tmp_path, monkeypatch, teima, n):
-    """Em paralelo há um que abre os outros: nenhum fica a calcular sozinho na pasta do caso."""
-    monkeypatch.setattr(arvore, "ESPERA", 0.3)
+    """Em paralelo há um que abre os outros: nenhum fica a calcular sozinho na pasta do caso. A espera só se encurta para os que não
+    obedecem: ela é também o prazo do sistema para acabar com os outros, e num computador carregado não chegava."""
+    if teima:
+        monkeypatch.setattr(arvore, "ESPERA", 0.3)
     parar = threading.Event()
 
     def mandar_parar() -> None:
