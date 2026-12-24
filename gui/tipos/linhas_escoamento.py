@@ -7,12 +7,13 @@ from datetime import datetime
 from core.cfd import caso_disco
 from core.cfd import resultado_escoamento as resultado
 from core.cfd.caso_disco import EscoamentoGravado
-from core.cfd.caso_escoamento import AUTOMATICO, K_OMEGA_SST, LAMINAR, CasoEscoamento
+from core.cfd.caso_escoamento import AUTOMATICO, COMPRESSIVEL, INCOMPRESSIVEL, K_OMEGA_SST, LAMINAR, CasoEscoamento
 from core.cfd.convergencia import Convergencia
 from core.cfd.dominio import ResultadoCFD
 from core.cfd.fluido import PA_POR_BAR
 from core.cfd.monitores import P_ENTRADA, TENSAO, VAZAO
 from core.cfd.resultado_escoamento import Faixa, NumerosDoEscoamento
+from core.dnv.caso import KELVIN_0C
 from execucao import estado as em_disco
 from execucao.estado import EstadoEscoamento
 from gui.graficos.escoamento_cfd import EQUACOES
@@ -23,22 +24,30 @@ Linhas = list[tuple[str, float | str]]
 # as chaves de texto (literais: a régua dos idiomas as varre)
 CHAVES_MODELO = {AUTOMATICO: "ui.cfd.esc.modelo.automatico", K_OMEGA_SST: "ui.cfd.esc.modelo.k_omega_sst",
                  LAMINAR: "ui.cfd.esc.modelo.laminar"}
+CHAVES_FLUIDO = {INCOMPRESSIVEL: "ui.cfd.esc.fluido.incompressivel", COMPRESSIVEL: "ui.cfd.esc.fluido.compressivel"}
 CHAVES_FIM = {caso_disco.CONVERGIU: "ui.cfd.sim.fim.convergiu", caso_disco.ESGOTOU: "ui.cfd.sim.fim.esgotou",
               caso_disco.PAROU: "ui.cfd.sim.fim.parou", caso_disco.INTERROMPIDO: "ui.cfd.sim.fim.interrompido"}
 CHAVES_MONITOR = {P_ENTRADA: "ui.cfd.sim.monitor.pressao", TENSAO: "ui.cfd.sim.monitor.tensao", VAZAO: "ui.cfd.sim.monitor.vazao"}
-N_CRITERIOS = len(EQUACOES) + len(CHAVES_MONITOR)
+N_CRITERIOS = len(EQUACOES) + len(CHAVES_MONITOR)          # os de um fluido que se comprime; um que não se comprime não tem o da energia
 
 
 def entradas(e: CasoEscoamento, t: Tradutor) -> list[tuple[str, str]]:
+    comprime = e.fluido == COMPRESSIVEL
+    da_base = t("ui.cfd.esc.da_base")
     return [(t("ui.cfd.esc.modelo"), t(CHAVES_MODELO[e.modelo])),
             (t("ui.cfd.esc.rugosidade"), f"{t.numero(e.rugosidade_um)} µm"),
-            (t("ui.cfd.esc.pressao"), t("ui.cfd.esc.da_base") if e.p_bara is None else f"{t.numero(e.p_bara)} bara"),
+            (t("ui.cfd.esc.fluido"), t(CHAVES_FLUIDO[e.fluido])),
+            (t("ui.cfd.esc.pressao"), da_base if e.p_bara is None else f"{t.numero(e.p_bara)} bara"),
+            *([(t("ui.cfd.esc.temperatura"), da_base if e.t_c is None else f"{t.numero(e.t_c)} °C"),
+               (t("ui.cfd.esc.cp_gas"), f"{t.numero(e.cp_gas)} J/(kg·K)"),
+               (t("ui.cfd.esc.c_liquido"), f"{t.numero(e.c_liquido)} J/(kg·K)")] if comprime else []),
             (t("ui.cfd.esc.residuo"), t.numero(e.residuo)),
             (t("ui.cfd.esc.variacao"), f"{t.numero(e.variacao_pct)} %"),
             (t("ui.cfd.esc.janela"), str(e.janela)),
             (t("ui.cfd.esc.iteracoes"), str(e.iteracoes)),
             (t("ui.cfd.esc.relaxacao_u"), t.numero(e.relaxacao_u)),
-            (t("ui.cfd.esc.relaxacao_p"), t.numero(e.relaxacao_p)),
+            *([(t("ui.cfd.esc.relaxacao_pc"), t.numero(e.relaxacao_pc)), (t("ui.cfd.esc.relaxacao_rho"), t.numero(e.relaxacao_rho))] if comprime
+              else [(t("ui.cfd.esc.relaxacao_p"), t.numero(e.relaxacao_p))]),
             (t("ui.cfd.esc.relaxacao_k"), t.numero(e.relaxacao_k)),
             (t("ui.cfd.esc.saida_passo"), f"{t.numero(e.saida_passo_d)} D"),
             (t("ui.cfd.esc.saida_tentativas"), str(e.saida_tentativas))]
@@ -55,13 +64,16 @@ def fluido(res: ResultadoCFD, t: Tradutor) -> Linhas:
         linhas.append((t("ui.cfd.esc.res.alfa"), f.alfa_gas))
         if f.p is not None:
             linhas.append((t("ui.cfd.esc.res.p"), f.p / PA_POR_BAR))
+        if f.mistura is not None:
+            linhas += [(t("ui.cfd.esc.res.t"), f.mistura.t0 - KELVIN_0C), (t("ui.cfd.esc.res.m_sobre_z"), f.m_sobre_z),
+                       (t("ui.cfd.esc.res.som"), f.mistura.som(f.mistura.p0, f.mistura.t0))]
         linhas.append((t("ui.cfd.esc.res.mach"), t("ui.cfd.esc.res.sem_pressao") if f.mach is None else f.mach))
     return linhas
 
 
 def nomes_do_fluido(t: Tradutor) -> list[str]:
     """Os nomes que `fluido` pode ter: dão a largura da tabela da janela."""
-    return [t("ui.cfd.esc.res." + c) for c in ("rho", "mu", "d", "u", "re", "modelo", "alfa", "p", "mach")]
+    return [t("ui.cfd.esc.res." + c) for c in ("rho", "mu", "d", "u", "re", "modelo", "alfa", "p", "t", "m_sobre_z", "som", "mach")]
 
 
 # ---- no disco -----------------------------------------------------------------------------------------------------------------
@@ -97,7 +109,11 @@ def numeros(n: NumerosDoEscoamento, t: Tradutor) -> Linhas:
     if n.atrito_tubo is not None:
         linhas += [(t("ui.cfd.num.atrito_tubo"), n.atrito_tubo), (t("ui.cfd.num.desvio_atrito"), 100.0 * n.desvio_atrito)]
     if n.densidade is not None:
-        linhas.append((t("ui.cfd.num.densidade"), 100.0 * n.densidade))
+        linhas.append((t("ui.cfd.num.densidade" if n.mach is None else "ui.cfd.num.mudanca"), 100.0 * n.densidade))
+    if n.mach is not None:
+        linhas += [(t("ui.cfd.num.mach"), n.mach), (t("ui.cfd.num.t_menor"), n.temperatura[0] - KELVIN_0C),
+                   (t("ui.cfd.num.t_maior"), n.temperatura[1] - KELVIN_0C), (t("ui.cfd.num.p_saida"), n.p_saida / PA_POR_BAR),
+                   (t("ui.cfd.num.desvio_p"), 100.0 * n.desvio_p)]
     linhas.append((t("ui.cfd.num.refluxo"), 100.0 * n.refluxo if n.refluxo > resultado.REFLUXO_MINIMO else t("ui.cfd.num.sem_refluxo")))
     return linhas
 

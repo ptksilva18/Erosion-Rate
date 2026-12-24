@@ -14,8 +14,17 @@ TEXTOS: dict[str, str] = {
     "ui.cfd.esc.pressao": "Pressão absoluta:",
     "ui.cfd.esc.da_base": "a da análise de base",
     "ui.cfd.esc.nota_modelo": "O fluido é um só, a mistura da análise de base, com a densidade e a viscosidade dela. A rugosidade zero é "
-                              "a parede lisa. A pressão só entra na conta do número de Mach: sem a marca \"informado\", vale a da base, "
-                              "quando ela tem uma.",
+                              "a parede lisa.",
+    "ui.cfd.esc.grupo.fluido": "Fluido",
+    "ui.cfd.esc.fluido": "A densidade:",
+    "ui.cfd.esc.fluido.incompressivel": "Constante",
+    "ui.cfd.esc.fluido.compressivel": "Muda com a pressão e a temperatura",
+    "ui.cfd.esc.temperatura": "Temperatura:",
+    "ui.cfd.esc.cp_gas": "Calor específico do gás:",
+    "ui.cfd.esc.c_liquido": "Calor específico do líquido:",
+    "ui.cfd.esc.nota_fluido": "A pressão e a temperatura são as da entrada do corte. Sem a marca \"informado\", valem as da base, quando ela as tem. "
+                              "Com a densidade constante, a pressão só entra na conta do número de Mach, e o resto não se usa. Os calores "
+                              "específicos do começo são os do metano e da água.",
     "ui.cfd.esc.grupo.convergencia": "Quando a simulação acaba",
     "ui.cfd.esc.residuo": "Resíduo de cada equação, até:",
     "ui.cfd.esc.variacao": "Variação dos monitores, até:",
@@ -29,6 +38,8 @@ TEXTOS: dict[str, str] = {
     "ui.cfd.esc.relaxacao_u": "Velocidade:",
     "ui.cfd.esc.relaxacao_p": "Pressão:",
     "ui.cfd.esc.relaxacao_k": "Turbulência:",
+    "ui.cfd.esc.relaxacao_pc": "Pressão, se a densidade muda:",
+    "ui.cfd.esc.relaxacao_rho": "Densidade, se ela muda:",
     "ui.cfd.esc.nota_relaxacao": "A parte da mudança que cada iteração aceita. Se a simulação diverge, ou se os resíduos sobem e descem sem "
                                  "cair, diminua a da pressão e a da velocidade: ela fica mais lenta e mais estável. Com os resíduos no "
                                  "alvo, o resultado quase não muda com elas.",
@@ -45,6 +56,9 @@ TEXTOS: dict[str, str] = {
     "ui.cfd.esc.res.modelo": "Modelo de turbulência",
     "ui.cfd.esc.res.alfa": "Fração de gás [-]",
     "ui.cfd.esc.res.p": "Pressão absoluta [bara]",
+    "ui.cfd.esc.res.t": "Temperatura na entrada [°C]",
+    "ui.cfd.esc.res.m_sobre_z": "Massa molar do gás sobre o fator Z [kg/kmol]",
+    "ui.cfd.esc.res.som": "Velocidade do som na entrada [m/s]",
     "ui.cfd.esc.res.mach": "Número de Mach no menor diâmetro [-]",
     "ui.cfd.esc.res.sem_pressao": "sem conta: falta a pressão",
     # ---- a página Simular ----
@@ -121,6 +135,12 @@ TEXTOS: dict[str, str] = {
     "ui.cfd.num.atrito_tubo": "Fator de atrito de um tubo longo [-]",
     "ui.cfd.num.desvio_atrito": "Diferença entre os dois [%]",
     "ui.cfd.num.densidade": "Mudança de densidade que a pressão causaria [%]",
+    "ui.cfd.num.mudanca": "Mudança de densidade no corte [%]",
+    "ui.cfd.num.mach": "Maior número de Mach [-]",
+    "ui.cfd.num.t_menor": "Menor temperatura [°C]",
+    "ui.cfd.num.t_maior": "Maior temperatura [°C]",
+    "ui.cfd.num.p_saida": "Pressão absoluta na saída [bara]",
+    "ui.cfd.num.desvio_p": "Pressão da entrada, acima da pedida [%]",
     "ui.cfd.num.refluxo": "Vazão que volta pela saída [%]",
     "ui.cfd.num.sem_refluxo": "nenhuma",
     "ui.cfd.num.alongada": "Saída alongada: com {l} D a jusante, voltava pela saída [%]",
@@ -142,6 +162,7 @@ TEXTOS: dict[str, str] = {
     "ui.graf.cfd.eq.uy": "velocidade em y",
     "ui.graf.cfd.eq.uz": "velocidade em z",
     "ui.graf.cfd.eq.p": "pressão",
+    "ui.graf.cfd.eq.h": "energia",
     "ui.graf.cfd.eq.k": "k, a energia da turbulência",
     "ui.graf.cfd.eq.omega": "ω, a dissipação dela",
     "ui.graf.cfd.residuos_texto": "Iteração {iteracao}. O limite é {alvo}, e vale o maior resíduo das últimas {ultimas} iterações:",

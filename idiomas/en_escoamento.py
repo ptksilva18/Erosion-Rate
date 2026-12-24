@@ -14,8 +14,17 @@ TEXTOS: dict[str, str] = {
     "ui.cfd.esc.pressao": "Absolute pressure:",
     "ui.cfd.esc.da_base": "the one of the base analysis",
     "ui.cfd.esc.nota_modelo": "The fluid is a single one, the mixture of the base analysis, with its density and viscosity. A zero roughness "
-                              "is a smooth wall. The pressure is only used for the Mach number: without the \"given\" mark, it is the one "
-                              "of the base, when the base has one.",
+                              "is a smooth wall.",
+    "ui.cfd.esc.grupo.fluido": "Fluid",
+    "ui.cfd.esc.fluido": "The density:",
+    "ui.cfd.esc.fluido.incompressivel": "Constant",
+    "ui.cfd.esc.fluido.compressivel": "Changes with pressure and temperature",
+    "ui.cfd.esc.temperatura": "Temperature:",
+    "ui.cfd.esc.cp_gas": "Specific heat of the gas:",
+    "ui.cfd.esc.c_liquido": "Specific heat of the liquid:",
+    "ui.cfd.esc.nota_fluido": "The pressure and the temperature are the ones at the inlet of the cut. Without the \"given\" mark, they are the ones of the "
+                              "base, when the base has them. With a constant density, the pressure is only used for the Mach number, and the "
+                              "others are not used. The specific heats at the start are the ones of methane and water.",
     "ui.cfd.esc.grupo.convergencia": "When the simulation ends",
     "ui.cfd.esc.residuo": "Residual of each equation, up to:",
     "ui.cfd.esc.variacao": "Variation of the monitors, up to:",
@@ -29,6 +38,8 @@ TEXTOS: dict[str, str] = {
     "ui.cfd.esc.relaxacao_u": "Velocity:",
     "ui.cfd.esc.relaxacao_p": "Pressure:",
     "ui.cfd.esc.relaxacao_k": "Turbulence:",
+    "ui.cfd.esc.relaxacao_pc": "Pressure, if the density changes:",
+    "ui.cfd.esc.relaxacao_rho": "Density, if it changes:",
     "ui.cfd.esc.nota_relaxacao": "The share of the change that each iteration accepts. If the simulation diverges, or if the residuals go up "
                                  "and down without falling, lower the ones of the pressure and the velocity: it becomes slower and more "
                                  "stable. Once the residuals reach the target, the result hardly changes with them.",
@@ -46,6 +57,9 @@ TEXTOS: dict[str, str] = {
     "ui.cfd.esc.res.modelo": "Turbulence model",
     "ui.cfd.esc.res.alfa": "Gas fraction [-]",
     "ui.cfd.esc.res.p": "Absolute pressure [bara]",
+    "ui.cfd.esc.res.t": "Temperature at the inlet [°C]",
+    "ui.cfd.esc.res.m_sobre_z": "Molar mass of the gas over the Z factor [kg/kmol]",
+    "ui.cfd.esc.res.som": "Speed of sound at the inlet [m/s]",
     "ui.cfd.esc.res.mach": "Mach number at the smallest diameter [-]",
     "ui.cfd.esc.res.sem_pressao": "not computed: the pressure is missing",
     # ---- a página Simular ----
@@ -123,6 +137,12 @@ TEXTOS: dict[str, str] = {
     "ui.cfd.num.atrito_tubo": "Friction factor of a long pipe [-]",
     "ui.cfd.num.desvio_atrito": "Difference between the two [%]",
     "ui.cfd.num.densidade": "Density change that the pressure would cause [%]",
+    "ui.cfd.num.mudanca": "Density change in the cut [%]",
+    "ui.cfd.num.mach": "Highest Mach number [-]",
+    "ui.cfd.num.t_menor": "Lowest temperature [°C]",
+    "ui.cfd.num.t_maior": "Highest temperature [°C]",
+    "ui.cfd.num.p_saida": "Absolute pressure at the outlet [bara]",
+    "ui.cfd.num.desvio_p": "Pressure at the inlet, above the one asked for [%]",
     "ui.cfd.num.refluxo": "Flow rate coming back through the outlet [%]",
     "ui.cfd.num.sem_refluxo": "none",
     "ui.cfd.num.alongada": "Outlet lengthened: with {l} D downstream, coming back through the outlet [%]",
@@ -144,6 +164,7 @@ TEXTOS: dict[str, str] = {
     "ui.graf.cfd.eq.uy": "velocity in y",
     "ui.graf.cfd.eq.uz": "velocity in z",
     "ui.graf.cfd.eq.p": "pressure",
+    "ui.graf.cfd.eq.h": "energy",
     "ui.graf.cfd.eq.k": "k, the energy of the turbulence",
     "ui.graf.cfd.eq.omega": "ω, its dissipation",
     "ui.graf.cfd.residuos_texto": "Iteration {iteracao}. The limit is {alvo}, and the largest residual of the last {ultimas} iterations "

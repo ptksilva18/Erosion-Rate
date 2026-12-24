@@ -109,7 +109,7 @@ class EscoamentoCFD:
         chave = (pasta, gravado.iteracao, gravado.criada)
         if self._campos is None or self._campos[0] != chave:
             try:
-                self._campos = chave, resultado.ler(pasta, conta.malha, gravado.iteracao, conta.fluido.rho)
+                self._campos = chave, resultado.ler(pasta, conta.malha, gravado.iteracao, conta.fluido.por_pressao)
             except (OSError, ValueError) as erro:
                 raise ErroExecucao("erro.cfd.arquivo_do_solver", arquivo=str(pasta / str(gravado.iteracao)), motivo=str(erro)) from erro
         return self._campos[1]
@@ -148,7 +148,7 @@ class EscoamentoCFD:
 
     @staticmethod
     def _dados(conta: ResultadoCFD, historico: Any, ao_longo: Any) -> DadosDoEscoamento:
-        return DadosDoEscoamento(conta.entradas.escoamento, conta.fluido.rho, historico, ao_longo,
+        return DadosDoEscoamento(conta.entradas.escoamento, conta.fluido.por_pressao, historico, ao_longo,
                                  (conta.dominio.s0_alvo, conta.dominio.s1_alvo))
 
     # ---- a janela da análise ---------------------------------------------------------------------------------------------------------

@@ -59,7 +59,8 @@ def do_fim(g: TempoGravado, du: float) -> dict[str, float | str]:
     return campos
 
 
-def no_disco(lido: EstadoTempo, rho: float, du: float, t: Tradutor) -> Linhas:
+def no_disco(lido: EstadoTempo, por_pressao: float, du: float, t: Tradutor) -> Linhas:
+    """`por_pressao`: core/cfd/fluido.Fluido.por_pressao; `du`: D/U [s]."""
     linhas: Linhas = [(t("ui.cfd.disco.situacao_tempo"), situacao(lido, du, t))]
     g = lido.gravado
     if g is None or g.numeros is None or lido.situacao != em_disco.ATUAL:
@@ -68,9 +69,11 @@ def no_disco(lido: EstadoTempo, rho: float, du: float, t: Tradutor) -> Linhas:
     linhas += [(t("ui.cfd.tempo.num.ate"), n.ate / du), (t("ui.cfd.tempo.num.comeco"), n.comeco / du),
                (t("ui.cfd.tempo.num.janela"), (g.ultimo - g.primeiro) * g.quadro / du), (t("ui.cfd.tempo.num.instantes"), str(g.ultimo - g.primeiro + 1))]
     for chave, media in (("ui.cfd.tempo.num.queda", n.queda), ("ui.cfd.tempo.num.tensao", n.tensao)):
-        linhas += [(t(chave), media.media * rho), (t("ui.cfd.tempo.num.erro"), 100.0 * media.erro),
+        linhas += [(t(chave), media.media * por_pressao), (t("ui.cfd.tempo.num.erro"), 100.0 * media.erro),
                    (t("ui.cfd.tempo.num.desvio"), 100.0 * media.desvio), (t("ui.cfd.tempo.num.na_janela"), 100.0 * media.janela)]
     linhas.append((t("ui.cfd.tempo.num.refluxo"), 100.0 * n.refluxo if n.refluxo > REFLUXO_MINIMO else t("ui.cfd.num.sem_refluxo")))
+    if n.desvio_p is not None:
+        linhas.append((t("ui.cfd.tempo.num.desvio_p"), 100.0 * n.desvio_p))
     linhas += [(t("ui.cfd.num.aviso", n=i), texto) for i, texto in enumerate(textos_avisos(g.avisos(), t), start=1)]
     return linhas
 

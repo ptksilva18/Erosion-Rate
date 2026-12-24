@@ -29,6 +29,7 @@ GRAFICOS = (RESIDUOS, MONITORES, AO_LONGO)
 EQUACOES = {
     "Ux": ("ui.graf.cfd.eq.ux", "#0072B2", "-"), "Uy": ("ui.graf.cfd.eq.uy", "#56B4E9", "--"),
     "Uz": ("ui.graf.cfd.eq.uz", "#009E73", "-."), "p": ("ui.graf.cfd.eq.p", "#D55E00", "-"),
+    "h": ("ui.graf.cfd.eq.h", "#000000", "-."),                    # só num fluido que se comprime
     "k": ("ui.graf.cfd.eq.k", "#CC79A7", "-"), "omega": ("ui.graf.cfd.eq.omega", "#E69F00", "--"),
 }
 COR_ALVO, COR_FAIXA, COR_PRESSAO, COR_TENSAO = "#d7191c", "#abd9e9", "#D55E00", "#0072B2"

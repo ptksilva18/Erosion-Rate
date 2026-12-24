@@ -32,7 +32,7 @@ class DadosNoTempo:
     """O que a aba Charts recebe da janela principal; a função lê o disco só quando o gráfico a pede."""
 
     caso: CasoTempo
-    rho: float
+    por_pressao: float                            # core/cfd/fluido.Fluido.por_pressao
     du: float                                     # D/U [s]
     historico: Callable[[], Historico]
     janela: tuple[float, float] | None            # a que está gravada [D/U]; None enquanto o solver roda: é a das últimas
@@ -63,16 +63,17 @@ def monitores(eixos, d: DadosNoTempo, t: TradutorDuplo) -> str:
     for eixo, (nome, valores, cor, chave) in zip(eixos, ((P_ENTRADA, h.p_entrada, COR_PRESSAO, "ui.graf.cfd.pressao_entrada"),
                                                          (TENSAO, h.tensao, COR_TENSAO, "ui.graf.cfd.tensao_alvo"))):
         eixo.axvspan(*janela, color=COR_FAIXA, alpha=0.4, linewidth=0.0)
-        eixo.plot(tempo, valores * d.rho, color=cor, linewidth=1.0)
+        eixo.plot(tempo, valores * d.por_pressao, color=cor, linewidth=1.0)
         if conta is not None:
-            media, erro, trecho = conta.medias[nome].media * d.rho, conta.medias[nome].erro * d.rho, (conta.comeco / d.du, conta.ate / d.du)
+            media, erro = (x * d.por_pressao for x in (conta.medias[nome].media, conta.medias[nome].erro))
+            trecho = (conta.comeco / d.du, conta.ate / d.du)
             eixo.plot(trecho, (media, media), color=COR_MEDIA, linestyle="--", linewidth=1.2, label=t("ui.graf.cfd.media_tempo"))
             eixo.fill_between(trecho, media - erro, media + erro, color=COR_MEDIA, alpha=0.2, linewidth=0.0)
             linhas.append(t("ui.graf.cfd.tempo_linha", nome=t(chave), media=media, erro=100.0 * conta.erro(nome)))
-        limites = escala(tempo, valores * d.rho)
+        limites = escala(tempo, valores * d.por_pressao)
         if limites is not None:
             eixo.set_ylim(*limites)
-            no_comeco = valores[tempo <= ARRANQUE] * d.rho
+            no_comeco = valores[tempo <= ARRANQUE] * d.por_pressao
             linhas.append(t("ui.graf.cfd.tempo_arranque", nome=t(chave), minimo=float(no_comeco.min()), maximo=float(no_comeco.max())))
         titulo(eixo, t(chave))
         eixo.grid(True, alpha=0.3)

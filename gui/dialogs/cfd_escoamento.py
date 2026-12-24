@@ -28,9 +28,10 @@ from PyQt6.QtWidgets import (
 )
 
 from core.cfd import convergencia
-from core.cfd.caso_escoamento import FAIXAS, INTEIROS, MODELOS, CasoEscoamento
+from core.cfd.caso_escoamento import COMPRESSIVEL, FAIXAS, FLUIDOS, INTEIROS, MODELOS, CasoEscoamento
 from core.cfd.fluido import PA_POR_BAR
 from core.dnv.avisos import ErroEntrada
+from core.dnv.caso import KELVIN_0C
 from gui.dialogs.analise import NUMERO_MAIS_LARGO, TabelaResumo
 from gui.graficos import escoamento_cfd as grafico
 from gui.graficos.escoamento_cfd import DadosDoEscoamento
@@ -46,7 +47,8 @@ from gui.widgets.roda import CaixaInteira
 from idiomas import Tradutor
 
 CASAS = 3
-P_INICIAL = 1.0                 # o valor mostrado enquanto nem o usuário nem a base dão a pressão [bara]
+P_INICIAL = 1.0                 # o valor mostrado enquanto nem o usuário nem a base dão a pressão [bara], e
+T_INICIAL = 20.0                # a temperatura [°C]
 PROCESSOS_MAXIMO = 4096         # o da caixa; o da malha é conferido antes de simular
 FEITO, FALTA = "✓", "○"
 
@@ -119,10 +121,18 @@ class PaginasDoEscoamento:
         form = self.nova_moldura("ui.cfd.esc.grupo.modelo", coluna)
         self.modelo = self.nova_escolha(form, "ui.cfd.esc.modelo", [(m, linhas.CHAVES_MODELO[m]) for m in MODELOS])
         numero(form, "rugosidade_um", "ui.cfd.esc.rugosidade", "µm")
+        form.addRow(rotulo_longo(t("ui.cfd.esc.nota_modelo")))
+        form = self.nova_moldura("ui.cfd.esc.grupo.fluido", coluna)
+        self.fluido = self.nova_escolha(form, "ui.cfd.esc.fluido", [(f, linhas.CHAVES_FLUIDO[f]) for f in FLUIDOS])
         self.pressao = numero(form, "p_bara", "ui.cfd.esc.pressao", "bara")
         self.pressao.setValue(P_INICIAL)
         self.marca_pressao = self._com_marca(self.pressao)
-        form.addRow(rotulo_longo(t("ui.cfd.esc.nota_modelo")))
+        self.temperatura = numero(form, "t_c", "ui.cfd.esc.temperatura", "°C")
+        self.temperatura.setValue(T_INICIAL)
+        self.marca_temperatura = self._com_marca(self.temperatura)
+        numero(form, "cp_gas", "ui.cfd.esc.cp_gas", "J/(kg·K)")
+        numero(form, "c_liquido", "ui.cfd.esc.c_liquido", "J/(kg·K)")
+        form.addRow(rotulo_longo(t("ui.cfd.esc.nota_fluido")))
         form = self.nova_moldura("ui.cfd.esc.grupo.convergencia", coluna)
         numero(form, "residuo", "ui.cfd.esc.residuo")
         numero(form, "variacao_pct", "ui.cfd.esc.variacao", "%")
@@ -133,12 +143,16 @@ class PaginasDoEscoamento:
         numero(form, "relaxacao_u", "ui.cfd.esc.relaxacao_u")
         numero(form, "relaxacao_p", "ui.cfd.esc.relaxacao_p")
         numero(form, "relaxacao_k", "ui.cfd.esc.relaxacao_k")
+        numero(form, "relaxacao_pc", "ui.cfd.esc.relaxacao_pc")
+        numero(form, "relaxacao_rho", "ui.cfd.esc.relaxacao_rho")
         form.addRow(rotulo_longo(t("ui.cfd.esc.nota_relaxacao")))
         form = self.nova_moldura("ui.cfd.esc.grupo.saida", coluna)
         numero(form, "saida_passo_d", "ui.cfd.esc.saida_passo", "D")
         self._inteiro(form, "saida_tentativas", "ui.cfd.esc.saida_tentativas", None)
         form.addRow(rotulo_longo(t("ui.cfd.esc.nota_saida")))
         alinhar_formularios(*self.formularios[antes:])
+        self.fluido.currentIndexChanged.connect(lambda _i: self._ligar_o_que_muda())
+        self._ligar_o_que_muda()
         self.botao_fluido = QPushButton(t("ui.ero.calcular"))
         self.botao_fluido.clicked.connect(self.calcular)
         coluna.addWidget(self.botao_fluido, 0, Qt.AlignmentFlag.AlignLeft)
@@ -148,6 +162,15 @@ class PaginasDoEscoamento:
         self.situacao_fluido = rotulo_longo("")
         coluna.addWidget(self.situacao_fluido)
         return pagina
+
+    def _ligar_o_que_muda(self) -> None:
+        """As entradas que só o fluido de densidade variável usa ficam apagadas no outro."""
+        comprime = self.fluido.currentData() == COMPRESSIVEL
+        self.marca_temperatura.setEnabled(comprime)
+        self.temperatura.setEnabled(comprime and self.marca_temperatura.isChecked())
+        for nome in ("cp_gas", "c_liquido", "relaxacao_pc", "relaxacao_rho"):
+            self.numeros_escoamento[nome].setEnabled(comprime)
+        self.numeros_escoamento["relaxacao_p"].setEnabled(not comprime)
 
     def _inteiro(self, form: QFormLayout, nome: str, rotulo: str, unidade: str | None) -> None:
         linha, caixa = self._linha_inteira(*INTEIROS[nome], unidade)
@@ -170,18 +193,23 @@ class PaginasDoEscoamento:
     def _preencher_escoamento(self, e: CasoEscoamento) -> None:
         self.escolher(self.modelo, e.modelo)
         self.marca_pressao.setChecked(e.p_bara is not None)
+        self.marca_temperatura.setChecked(e.t_c is not None)
         for nome, caixa in self.numeros_escoamento.items():
             valor = getattr(e, nome)
             if valor is not None:
                 caixa.setValue(valor)
         for nome, caixa in self.inteiros_escoamento.items():
             caixa.setValue(getattr(e, nome))
+        self.escolher(self.fluido, e.fluido)
+        self._ligar_o_que_muda()
 
     def _ler_escoamento(self) -> dict[str, Any]:
         lidos: dict[str, Any] = {nome: self.valor(caixa) for nome, caixa in self.numeros_escoamento.items()}
         if not self.marca_pressao.isChecked():
             lidos["p_bara"] = None
-        return CasoEscoamento(modelo=self.modelo.currentData(), **lidos,
+        if not self.marca_temperatura.isChecked():
+            lidos["t_c"] = None
+        return CasoEscoamento(modelo=self.modelo.currentData(), fluido=self.fluido.currentData(), **lidos,
                               **{nome: caixa.value() for nome, caixa in self.inteiros_escoamento.items()}).para_dict()
 
     def _mostrar_fluido(self) -> None:
@@ -198,6 +226,8 @@ class PaginasDoEscoamento:
         self.tabela_fluido.mostrar(linhas.fluido(self.calculo.resultado, TradutorDuplo(self.t)), self.t)
         if not self.marca_pressao.isChecked() and fluido.p is not None:      # a da base, à vista na caixa desligada
             self.pressao.setValue(fluido.p / PA_POR_BAR)
+        if not self.marca_temperatura.isChecked() and fluido.mistura is not None:
+            self.temperatura.setValue(fluido.mistura.t0 - KELVIN_0C)
 
     # ---- a simulação --------------------------------------------------------------------------------------------------------
     def _pagina_simulacao(self) -> QWidget:

@@ -14,8 +14,17 @@ TEXTOS: dict[str, str] = {
     "ui.cfd.esc.pressao": "Presión absoluta:",
     "ui.cfd.esc.da_base": "la del análisis de base",
     "ui.cfd.esc.nota_modelo": "El fluido es uno solo, la mezcla del análisis de base, con su densidad y su viscosidad. La rugosidad cero es la "
-                              "pared lisa. La presión solo entra en la cuenta del número de Mach: sin la marca \"indicado\", vale la de la "
-                              "base, cuando la base tiene una.",
+                              "pared lisa.",
+    "ui.cfd.esc.grupo.fluido": "Fluido",
+    "ui.cfd.esc.fluido": "La densidad:",
+    "ui.cfd.esc.fluido.incompressivel": "Constante",
+    "ui.cfd.esc.fluido.compressivel": "Cambia con la presión y la temperatura",
+    "ui.cfd.esc.temperatura": "Temperatura:",
+    "ui.cfd.esc.cp_gas": "Calor específico del gas:",
+    "ui.cfd.esc.c_liquido": "Calor específico del líquido:",
+    "ui.cfd.esc.nota_fluido": "La presión y la temperatura son las de la entrada del corte. Sin la marca \"indicado\", valen las de la base, cuando ella las "
+                              "tiene. Con la densidad constante, la presión solo entra en la cuenta del número de Mach, y lo demás no se usa. "
+                              "Los calores específicos del comienzo son los del metano y del agua.",
     "ui.cfd.esc.grupo.convergencia": "Cuándo termina la simulación",
     "ui.cfd.esc.residuo": "Residuo de cada ecuación, hasta:",
     "ui.cfd.esc.variacao": "Variación de los monitores, hasta:",
@@ -29,6 +38,8 @@ TEXTOS: dict[str, str] = {
     "ui.cfd.esc.relaxacao_u": "Velocidad:",
     "ui.cfd.esc.relaxacao_p": "Presión:",
     "ui.cfd.esc.relaxacao_k": "Turbulencia:",
+    "ui.cfd.esc.relaxacao_pc": "Presión, si la densidad cambia:",
+    "ui.cfd.esc.relaxacao_rho": "Densidad, si ella cambia:",
     "ui.cfd.esc.nota_relaxacao": "La parte del cambio que cada iteración acepta. Si la simulación diverge, o si los residuos suben y bajan sin "
                                  "caer, disminuya la de la presión y la de la velocidad: se vuelve más lenta y más estable. Con los "
                                  "residuos en el objetivo, el resultado casi no cambia con ellas.",
@@ -45,6 +56,9 @@ TEXTOS: dict[str, str] = {
     "ui.cfd.esc.res.modelo": "Modelo de turbulencia",
     "ui.cfd.esc.res.alfa": "Fracción de gas [-]",
     "ui.cfd.esc.res.p": "Presión absoluta [bara]",
+    "ui.cfd.esc.res.t": "Temperatura en la entrada [°C]",
+    "ui.cfd.esc.res.m_sobre_z": "Masa molar del gas sobre el factor Z [kg/kmol]",
+    "ui.cfd.esc.res.som": "Velocidad del sonido en la entrada [m/s]",
     "ui.cfd.esc.res.mach": "Número de Mach en el menor diámetro [-]",
     "ui.cfd.esc.res.sem_pressao": "sin cuenta: falta la presión",
     # ---- a página Simular ----
@@ -122,6 +136,12 @@ TEXTOS: dict[str, str] = {
     "ui.cfd.num.atrito_tubo": "Factor de fricción de un tubo largo [-]",
     "ui.cfd.num.desvio_atrito": "Diferencia entre los dos [%]",
     "ui.cfd.num.densidade": "Cambio de densidad que la presión causaría [%]",
+    "ui.cfd.num.mudanca": "Cambio de densidad en el corte [%]",
+    "ui.cfd.num.mach": "Mayor número de Mach [-]",
+    "ui.cfd.num.t_menor": "Menor temperatura [°C]",
+    "ui.cfd.num.t_maior": "Mayor temperatura [°C]",
+    "ui.cfd.num.p_saida": "Presión absoluta en la salida [bara]",
+    "ui.cfd.num.desvio_p": "Presión de la entrada, por encima de la pedida [%]",
     "ui.cfd.num.refluxo": "Caudal que vuelve por la salida [%]",
     "ui.cfd.num.sem_refluxo": "ninguno",
     "ui.cfd.num.alongada": "Salida alargada: con {l} D aguas abajo, volvía por la salida [%]",
@@ -143,6 +163,7 @@ TEXTOS: dict[str, str] = {
     "ui.graf.cfd.eq.uy": "velocidad en y",
     "ui.graf.cfd.eq.uz": "velocidad en z",
     "ui.graf.cfd.eq.p": "presión",
+    "ui.graf.cfd.eq.h": "energía",
     "ui.graf.cfd.eq.k": "k, la energía de la turbulencia",
     "ui.graf.cfd.eq.omega": "ω, su disipación",
     "ui.graf.cfd.residuos_texto": "Iteración {iteracao}. El límite es {alvo}, y vale el mayor residuo de las últimas {ultimas} iteraciones:",

@@ -103,12 +103,12 @@ class TempoCFD:
             if self.andamento_tempo is None:
                 return None
             de = self._no_tempo_de or conta
-            return DadosNoTempo(de.entradas.tempo, de.fluido.rho, _du(de), lambda h=self.andamento_tempo.historico: h, None)
+            return DadosNoTempo(de.entradas.tempo, de.fluido.por_pressao, _du(de), lambda h=self.andamento_tempo.historico: h, None)
         g = self.tempo_que_vale(analise, conta)
         if g is None:
             return None
         pasta, du = self.estado_da_malha(analise, conta).pasta, _du(conta)
-        return DadosNoTempo(conta.entradas.tempo, conta.fluido.rho, du, lambda: self._ler_historico_no_tempo(pasta, g),
+        return DadosNoTempo(conta.entradas.tempo, conta.fluido.por_pressao, du, lambda: self._ler_historico_no_tempo(pasta, g),
                             (g.primeiro * g.quadro / du, g.ultimo * g.quadro / du))
 
     def instantes_do_cfd(self, analise: Analise, conta: ResultadoCFD | None) -> Callable[[], leitor_instantes.Leitura] | None:
@@ -158,8 +158,9 @@ class TempoCFD:
             rodando=rodando, pode=instalado and trabalho is None and permanente is not None, continuar=lido.situacao == estado.ATUAL and not acabou,
             acabou=acabou, dados=self.dados_no_tempo(analise, conta),
             versao=(ident, len(a.historico)) if a is not None else (ident, self.chave_do_tempo(analise, conta)),
-            tamanho=duplo("ui.cfd.tempo.tamanho", du=_du(conta), passagem=passagem.em_du(conta.dominio.linha, conta.caso.d), n=entradas.intervalos + 1, gb=escrita_tempo.espaco(conta) / 1.0e9,
-                          areia=meio_disco.espaco(conta.malha, conta.fluido.modelo != LAMINAR, entradas.intervalos + 1) / 1.0e9))
+            tamanho=duplo("ui.cfd.tempo.tamanho", du=_du(conta), passagem=passagem.em_du(conta.dominio.linha, conta.caso.d), n=entradas.intervalos + 1,
+                          gb=escrita_tempo.espaco(conta) / 1.0e9, areia=meio_disco.espaco(conta.malha, conta.fluido.modelo != LAMINAR,
+                                                                                         entradas.intervalos + 1, conta.fluido.mistura is not None) / 1.0e9))
 
     def _recado_no_tempo(self, ident: str | None, lido: EstadoTempo | None, rodando: bool) -> tuple[str, bool]:
         """(o que dizer embaixo dos botões, se há um solver)."""
@@ -271,4 +272,4 @@ class TempoCFD:
             return {}
         if self._sendo_no_tempo(analise.id):
             return {t("ui.cfd.sec.tempo"): [(t("ui.cfd.disco.situacao_tempo"), t("ui.cfd.tempo.simulando"))]}
-        return {t("ui.cfd.sec.tempo"): linhas_tempo.no_disco(self.estado_do_tempo(analise, conta), conta.fluido.rho, _du(conta), t)}
+        return {t("ui.cfd.sec.tempo"): linhas_tempo.no_disco(self.estado_do_tempo(analise, conta), conta.fluido.por_pressao, _du(conta), t)}

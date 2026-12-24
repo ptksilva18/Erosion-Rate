@@ -38,6 +38,8 @@ from tests.unit.test_janela_cfd_malha import ENTRADAS, _ate, _cfd, _editar, _esp
 ESCOAMENTO, SIMULAR = 4, 5                         # as páginas da janela
 CONVERGE = 250                                     # onde a conta de Andar converge (test_execucao_simular.py)
 VELOCIDADE = solver_imitado.velocidade
+EQUACOES = {nome: como for nome, como in graficos.EQUACOES.items() if nome != "h"}         # a da energia é só de um fluido que se comprime
+N_CRITERIOS = len(EQUACOES) + 3
 CAMPOS = ("campo_velocidade", "campo_pressao", "campo_secao", "campo_tensao", "campo_pressao_3d", "campo_y_mais")
 
 
@@ -194,8 +196,8 @@ def test_da_janela_ao_resultado(principal, qapp, monkeypatch, tmp_path):
     criterios = linhas.criterios(convergencia.avaliar(h, ENTRADAS.escoamento), ENTRADAS.escoamento, t)
     tabela = dialogo.tabela_criterios
     assert [tuple(exato(tabela.item(i, c)) for c in range(3)) for i in range(tabela.rowCount())] == [
-        (f"✓ {nome}", repr(agora), repr(alvo)) for nome, agora, alvo, _ok in criterios] and len(criterios) == linhas.N_CRITERIOS
-    assert len(dialogo.tela_residuos.figura.axes[0].get_lines()) == len(graficos.EQUACOES) + 1
+        (f"✓ {nome}", repr(agora), repr(alvo)) for nome, agora, alvo, _ok in criterios] and len(criterios) == N_CRITERIOS
+    assert len(dialogo.tela_residuos.figura.axes[0].get_lines()) == len(EQUACOES) + 1
     abertas = []
     dialogo.abrir_url = lambda url: abertas.append(Path(url.toLocalFile())) or False
     dialogo.botao_pasta_escoamento.click()
@@ -269,7 +271,7 @@ def test_o_andamento_na_tela(principal, qapp, monkeypatch, tmp_path):
     assert any(passos[0] in x for x in vistos) and any(passos[0] in x for x in da_barra)
     # nenhum critério de resíduo atingido, e a tabela diz quanto está cada um
     tabela = dialogo.tabela_criterios
-    assert tabela.rowCount() == linhas.N_CRITERIOS and tabela.item(0, 0).text().startswith("○ ")
+    assert tabela.rowCount() == N_CRITERIOS and tabela.item(0, 0).text().startswith("○ ")
     assert float(exato(tabela.item(3, 1))) == 0.02
     dialogo.accept()
     qapp.processEvents()
@@ -655,8 +657,8 @@ def test_os_graficos_do_escoamento(principal, qapp, monkeypatch, tmp_path, lingu
     texto = _graficar(j, qapp, graficos.RESIDUOS)
     linhas_ = {x.get_label(): x for x in figura.axes[0].get_lines()}
     pesados = convergencia.pesados(h)
-    assert {t(chave) for chave, _c, _t in graficos.EQUACOES.values()} | {t("ui.graf.cfd.alvo_residuo")} == set(linhas_)
-    for nome, (chave, _cor, _traco) in graficos.EQUACOES.items():
+    assert {t(chave) for chave, _c, _t in EQUACOES.values()} | {t("ui.graf.cfd.alvo_residuo")} == set(linhas_)
+    for nome, (chave, _cor, _traco) in EQUACOES.items():
         x, y = linhas_[t(chave)].get_data()
         assert np.array_equal(x, h.iteracao) and np.array_equal(y, pesados[nome])
         assert repr(float(pesados[nome][-convergencia.ULTIMAS:].max())) in texto
