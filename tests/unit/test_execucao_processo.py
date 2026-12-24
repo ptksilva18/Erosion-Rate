@@ -95,6 +95,7 @@ VIVER = ("import os, pathlib, signal, sys, time\n"
          "os.rename(f'novo_{{os.getpid()}}', f'vivo_{{os.getpid()}}')\ntime.sleep(60)")
 TEIMOSO = "signal.signal(signal.SIGTERM, signal.SIG_IGN)\n"
 SO_FORA_DO_WINDOWS = pytest.mark.skipif(sys.platform == "win32", reason="no Windows, terminar já é à força")
+SO_NO_WINDOWS = pytest.mark.skipif(sys.platform != "win32", reason="o grupo de processos do Windows")
 
 
 def _vivos(caso: Path) -> list[int]:
@@ -154,6 +155,81 @@ def test_parar_no_meio_encerra_todos_os_processos(tmp_path, monkeypatch, teima, 
     assert len(_vivos(tmp_path)) == n
     _conferir_que_acabaram(tmp_path)
     (tmp_path / "log.blockMesh").unlink()               # ninguém o tem aberto: no Windows, apagar falharia
+
+
+def _tres(caso: Path, saida) -> arvore.Arvore:
+    return arvore.Arvore([*Imitada().paralelo(3), sys.executable, "-c", VIVER.format(teima="")], caso, {**os.environ}, saida)
+
+
+def test_nenhum_escapa_quando_o_programa_se_atrasa(tmp_path, monkeypatch):
+    """Num computador carregado o programa pode ficar parado logo depois de abrir o processo. Se ele já andasse, os que abrisse ali
+    ficavam fora do grupo do Windows, e podiam continuar depois do parar."""
+    abrir = subprocess.Popen
+
+    def atrasado(*args, **mais) -> subprocess.Popen:
+        aberto = abrir(*args, **mais)
+        time.sleep(1.0)
+        return aberto
+
+    monkeypatch.setattr(arvore.subprocess, "Popen", atrasado)
+    with (tmp_path / "log").open("wb") as saida, _tres(tmp_path, saida):
+        _esperar_os_vivos(tmp_path, 3)
+    assert len(_vivos(tmp_path)) == 3
+    _conferir_que_acabaram(tmp_path)
+
+
+def test_abrir_nao_espera_por_um_programa_ocupado(tmp_path):
+    """Enquanto outras linhas de execução calculam, cada chamada ao sistema espera a vez dela: abrir não pode fazer milhares."""
+    acabou = threading.Event()
+
+    def ocupar() -> None:
+        while not acabou.is_set():
+            sum(range(1000))
+
+    linhas = [threading.Thread(target=ocupar, daemon=True) for _ in range(2)]
+    for linha in linhas:
+        linha.start()
+    try:
+        with (tmp_path / "log").open("wb") as saida:
+            inicio = time.monotonic()
+            with arvore.Arvore([sys.executable, "-c", ""], tmp_path, {**os.environ}, saida) as aberto:
+                assert time.monotonic() - inicio < 10.0
+                assert aberto.esperar(60.0) == 0
+    finally:
+        acabou.set()
+        for linha in linhas:
+            linha.join()
+
+
+@SO_NO_WINDOWS
+def test_a_lista_do_grupo_cresce_ate_caberem_todos(tmp_path, monkeypatch):
+    from execucao import grupo_windows
+
+    with (tmp_path / "log").open("wb") as saida, _tres(tmp_path, saida) as deles:
+        _esperar_os_vivos(tmp_path, 3)
+        monkeypatch.setattr(grupo_windows, "_CABEM", 1)
+        with monkeypatch.context() as sem_conta:
+            sem_conta.setattr(grupo_windows.Grupo, "_quantos", lambda _grupo: 0)
+            quais = deles._grupo._quais()
+        assert len(quais) == deles._grupo._quantos() >= 4 and set(_vivos(tmp_path)) <= set(quais)
+    _conferir_que_acabaram(tmp_path)
+
+
+@SO_NO_WINDOWS
+def test_o_que_nao_entra_no_grupo_nao_fica(tmp_path, monkeypatch):
+    """Um processo suspenso que ninguém retoma ficaria no sistema para sempre, com o log aberto."""
+    from execucao import grupo_windows
+
+    def recusar(_processo: subprocess.Popen) -> None:
+        raise PermissionError("não")
+
+    abertos, abrir = [], subprocess.Popen
+    monkeypatch.setattr(arvore.subprocess, "Popen", lambda *args, **mais: abertos.append(abrir(*args, **mais)) or abertos[-1])
+    monkeypatch.setattr(grupo_windows, "_retomar", recusar)
+    with pytest.raises(ErroExecucao) as erro:
+        _rodar(tmp_path, "")
+    assert erro.value.chave == "erro.cfd.nao_abre" and len(abertos) == 1 and abertos[0].returncode is not None
+    (tmp_path / "log.blockMesh").unlink()
 
 
 @pytest.mark.parametrize("n", [1, 3])
