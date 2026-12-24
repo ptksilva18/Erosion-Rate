@@ -18,12 +18,11 @@ erosion probe, flexible pipe carcass and choke gallery — following the recomme
   or a component where the erosion is highest, and the exact geometry cut around one of them, with the straight pipe before
   and after it. Then, a structured mesh of that geometry, calculated point by point, drawn on screen and generated on disk
   with an installed CFD solver (see below). Then, the steady flow in that mesh, simulated in the background with its progress
-  on screen, checked against the friction of a long pipe and drawn on the mesh. Last, the sand: particles are followed in that flow, every
-  impact on the wall is kept, and the erosion comes from the impact equations of the recommended practice, with the statistical error of
-  the peak, an automatic mesh study, a 3D map, the trajectories and a PDF or HTML report. No coefficient is tuned to the tests; the
-  comparison with them is in the technical manual (Clause 26). With sand in low-pressure gas the peak can come out several times the
-  measured one, and in a long horizontal pipe several times lower, because the rebound is that of a smooth wall: the program warns in
-  both cases.
+  on screen, checked against the friction of a long pipe and drawn on the mesh. Last, the sand: the program itself follows the particles in that flow, with
+  one of three published rebound models, keeps every impact on the wall and takes the erosion of each from the impact equations of the
+  recommended practice, with the statistical error of the peak, an automatic mesh study, a 3D map, the trajectories and a PDF or HTML
+  report. No coefficient is tuned to the tests; the comparison with them is in the technical manual (Clause 26): over
+  14 published tests the calculated peak goes from 0.20 to 2.08 times the measured one, with 7 within a factor of 2.
 - Out-of-range inputs (the application limits of the recommended practice) give a warning, never silence. A typed
   number is kept exactly as typed; one the program cannot read is shown in red with the reason, never replaced.
 - The target material comes from the library of the recommended practice or is the user's own: density, K, n and angle
@@ -78,7 +77,7 @@ unsaved changes. A project path given on the command line opens directly.
 
 ### CFD mesh, flow and erosion (optional)
 
-Generating a mesh, simulating the flow and following the sand need **OpenFOAM** installed on the computer, in the distribution from
+Generating a mesh and simulating the flow need **OpenFOAM** installed on the computer, in the distribution from
 [www.openfoam.com](https://www.openfoam.com); on Windows, also Microsoft MPI (MS-MPI). Everything else works without them.
 **Tools → CFD environment…** finds the installation, or lets you point to it, and tests it. The program was proven with v2606. It
 runs OpenFOAM as a separate program and does not include or distribute any part of it. How many processes a simulation uses is
@@ -108,7 +107,7 @@ do seu titular, e as janelas do programa não levam esse nome de propósito. Os 
 quem os usa (confira-os contra a norma antes de qualquer decisão de projeto ou integridade); o programa é fornecido
 como está, sem garantia de qualquer tipo.
 
-Só a malha, o escoamento e a erosão do CFD (Tools → CFD environment…) usam o OpenFOAM instalado no computador, um programa à parte. O Erosion
+Só a malha e o escoamento do CFD (Tools → CFD environment…) usam o OpenFOAM instalado no computador, um programa à parte. O Erosion
 Rate não é aprovado nem endossado pela OpenCFD Limited, dona das marcas OPENFOAM® e OpenCFD®, nem pela Keysight Technologies.
 
 ## Español
@@ -122,7 +121,7 @@ métodos; «DNV» es una marca de su titular, y las ventanas del programa no lle
 resultados son responsabilidad de quien los usa (compárelos con la norma antes de cualquier decisión de diseño o
 integridad); el programa se ofrece tal cual, sin garantía de ningún tipo.
 
-Solo la malla, el flujo y la erosión de CFD (Tools → CFD environment…) usan el OpenFOAM instalado en el ordenador, un programa aparte.
+Solo la malla y el flujo de CFD (Tools → CFD environment…) usan el OpenFOAM instalado en el ordenador, un programa aparte.
 Erosion Rate no está aprobado ni respaldado por OpenCFD Limited, titular de las marcas OPENFOAM® y OpenCFD®, ni por Keysight
 Technologies.
 
@@ -140,7 +139,7 @@ Technologies.
 │   ├── projeto.py            the project file (JSON round trip without losing a field)
 │   └── versao_modelo.py      MODEL_VERSION (the ratchet)
 ├── idiomas/                  the screen texts: pt.py, en.py, es.py (one key, three languages)
-├── execucao/                 the CFD solver as a separate process: finds it, runs it, checks the mesh, the flow and the sand run
+├── execucao/                 the CFD solver as a separate process (finds it, runs it, checks the mesh and the flow) and the sand run
 ├── gui/
 │   ├── main.py               the main window (python -m gui.main)
 │   ├── dialogs/              the dialogs (erosao.py: the erosion calculation)

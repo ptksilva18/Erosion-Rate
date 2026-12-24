@@ -1985,3 +1985,66 @@ riser, a carcaça, a galeria de choke, a gestão de areia. Nenhum caso da refer�
 
 **As iscas** (a R2, `arquivos/261223_iscas_areia.py`, `ta` a `th`): oito, uma por vez, todas pegas. A `tb`, que esticava a série do arco tangente até onde ela não vale, passou na
 primeira corrida: a régua não tinha um caso entre os dois extremos, e ganhou um.
+
+## §45 — 2026-12-24 — o ricochete medido e as trajetórias do programa (o débito `CFD-RICOCHETE`): o que se conferiu e o que se achou
+
+A decisão: D-2026-12-24-1. O código: `core/cfd/` (`tetraedros.py`, `sorteio.py`, `ricochete.py`, `meio_do_grao.py`, `trajetoria.py`, `meio_disco.py`, `lancamento.py`; e, adaptados,
+`impactos.py`, `injecao_areia.py`, `areia_no_fundo.py`, `aceleracao.py`, `resultado_areia.py`, `trajetorias.py`, `erosao_disco.py`), `execucao/levar_graos.py` e `simular_areia.py`,
+`gui/dialogs/cfd_areia.py`, `gui/tipos/linhas_areia.py`. Saíram `core/cfd/escrita_areia.py` e `fluido_do_grao.py`: o solver já não leva grãos.
+
+- **O que NÃO mudou**: número nenhum da erosão pelas fórmulas da norma (a referência da catraca é idêntica, 684 linhas), a malha e o escoamento do CFD. A erosão do CFD muda: ela pede outro
+  cálculo, e a gravada antes aparece como de outras entradas.
+- **O que as réguas refazem à mão**: os polinômios de Grant e Tabakoff e os de Forder, com as constantes escritas na régua; a média e o desvio do que se sorteia; as facetas de uma parede áspera
+  contra a densidade delas; os números do Philox contra os valores publicados; o caminho sem fluido, choque a choque, contra a reta e a parede exata de uma curva; o instante do choque contra uma busca fina no
+  tempo; o arrasto de uma esfera; a equação do movimento contra a mesma, resolvida à parte por Runge e Kutta de quarta ordem, e o erro, que cai com o quadrado do passo; a dispersão de um grão que segue o
+  fluido contra σ²·T_L; o passo da equação de Langevin contra a solução exata, com 60 algarismos; a altura em cima da parede exata, a normal dela e o vão até a face plana, em cinco componentes; e a lei de parede abaixo da primeira célula.
+- **Contra o solver** (v2606, no Linux), que leva partículas com restituições constantes: numa curva, sem turbulência e com o mesmo ricochete, todos os grãos bateram na mesma face da parede nas duas
+  contas, e 99 % deles a menos de 2.3e-4·D um do outro. Com o passo menor, a conta do solver, de primeira ordem, vai para a do programa.
+- **O mesmo resultado ao bit** com um processo ou com três, e com os grãos levados todos juntos ou em partes.
+
+- **Os 14 ensaios medidos** (os da F4 e mais seis, com `arquivos/261224_valida_ricochete.py`), com as entradas de início e nada ajustado, na malha mais fina e com 50 000 grãos. O CFD dividido pelo medido, e entre
+  parênteses o que a F4 dava: E-1 0.92 (1.61); E-2 2.08 (4.13); E-4, caso 5 1.32 (1.90); E-4, caso 8 0.48 (1.29); S-80 1.89 (3.46); V-8 0.40 (0.60); V-9 0.44 (0.74); V-10 0.62 (1.05); V-11 0.51 (0.91); V-7 0.27 (0.49); K-19 0.20 (0.049); K-29 0.65 (0.30); K-33 0.55 (0.34); K-34 0.42 (0.27). 7 saem dentro do fator 2, tantos como na F4, e o erro em volta da média
+  geométrica cai de um fator de 3.0 para 1.9; as fórmulas da norma, nos mesmos ensaios, erram por 4.8. S é o de Solnordal e outros, V os de Vieira e outros, K os de Kesana que eles citam.
+- **Contra o CFD de Vieira e outros**, feito com outro programa e com a mesma equação e o mesmo ricochete, a razão entre as duas contas vai de 0.72 a 1.28 nos nove ensaios, com média geométrica de 1.06.
+- **Os outros dois ricochetes** (malha mais fina, 20 000 grãos): as constantes, de 0.015 a 4.10, com 7 dentro do fator 2; o de Forder, de 0.25 a 2.67, com 8 dentro e média geométrica de 0.74, contra
+  0.61 do de início. O de início não se trocou por causa disto (D-2026-12-24-1, leitura 3).
+- **Com a parede áspera de um aço sem acabamento, 3.7°** (malha mais fina, 20 000 grãos, metade das contas no PC do dono): as constantes, de 0.32 a 3.32, com 10 dentro do fator 2 e média geométrica de 1.06; o de Forder, de 0.25 a
+  2.84, com 9 e 0.91. Nos ensaios de Kesana a areia que chega pelo fundo cai de mais de 99 % para 7 a 18 %.
+
+Os achados:
+
+1. **A dispersão pela turbulência era um terço da devida** (F4, publicada). O solver sorteia uma direção e um tamanho só, com o desvio padrão de uma componente: cada componente da velocidade do
+   redemoinho fica com um terço da variância 2k/3. Gosman e Ioannides, e a própria conta de um traçador, pedem 2k/3 em cada uma. O programa sorteia as três; um grão que segue o fluido espalha-se
+   agora com um número de Schmidt de 0.73, contra o 0.84 da simulação direta de Pirozzoli.
+   **E juntava os grãos finos perto da parede sem motivo físico**, o que a primeira conta nova também fazia: os redemoinhos sorteados um a um não têm a deriva para onde a turbulência é mais forte (MacInnes e Bracco,
+   1992; Mofakham e Ahmadi, 2020). Medido no escoamento do ensaio V-10, depois de 133 diâmetros de tubo e sem o peso, com `arquivos/261224_grao_fino.py`: no anel de fora, com 2 % da vazão, chegava 19.5 vezes a
+   parte devida dos grãos que seguem o fluido, e devia ser uma. O modelo é agora o de Langevin normalizado, com a deriva e o passo exato (`core/cfd/flutuacao.py`): grãos que partem espalhados por igual ficam espalhados
+   por igual, e a areia pesada junta-se com a lei teórica, 1 + τ/T, dentro de 0.5 % na conta de uma dimensão. Na areia dos ensaios (150 µm e mais, no ar) as duas contas dão quase o mesmo; a diferença é da areia fina
+   e da areia num líquido.
+2. **O choque era o do centro do grão, na face plana da malha** (F4, publicada). O da esfera é o da superfície dela, na parede lisa: numa volta de 96 faces, a normal da face plana erra o
+   ângulo em até 1.9°.
+3. **O aviso da areia no fundo do tubo contava só os choques** (F4, publicada). Quem escorrega pela parede não bate: com o ricochete constante, no ensaio de Kesana a 29 m/s, o programa dizia 17 % da areia no fundo com 99 %
+   dela lá, e não avisava. Agora conta por onde cada grão entra no alvo.
+4. **A literatura troca as restituições de Grant e Tabakoff.** Vieira e outros escrevem a perpendicular com os coeficientes da paralela; outros trocam os dois desvios padrão, e 0.988 aparece copiado como 0.998. No relatório
+   de Tabakoff e Hamed, a figura decide: de frente, um grão volta com um quinto da velocidade. A régua confere os dois extremos.
+5. **Os saltos que encolhem sem fim.** O grão que a parede de fora de uma curva ou o peso apertam dá saltos cada vez menores. A primeira conta parava num deles; a segunda contava centenas de
+   choques, tantos quantos os passos coubessem, e com o ricochete constante o ensaio de Kesana a 29 m/s dava 0.48 vez o medido por causa disso, e não 0.22 (0.16 no código final, com a turbulência do achado 1). A terceira punha-o a escorregar por um critério de
+   tempo, e num tubo largo com areia fina, mais fina que o vão entre a face plana e a parede, voltava a contar: até 26 choques falsos por grão, com ângulos de até 2°, e mais com o passo menor. O critério é agora a
+   altura do salto contra esse vão, e o número de choques não muda com o passo.
+6. **Outros cinco, na conta nova, antes de ela sair daqui**: o resto de um redemoinho dividido ao meio a cada passo, que punha o grão a dar passos cada vez menores; o grão que partia com a superfície dentro da parede; a busca do lugar de um grão bem num
+   vértice da malha, que não acabava; o grão que afundava devagar na parede enquanto escorregava; e a velocidade 50 % alta demais na célula do canto do fundo de uma perna cega, por falta da segunda lei de
+   parede.
+
+- **As réguas dos achados**: 1, `test_um_grao_que_segue_o_fluido_espalha_se_com_a_difusividade_da_turbulencia`, `test_quem_segue_o_fluido_fica_espalhado_por_igual`,
+  `test_a_deriva_leva_o_grao_para_onde_a_turbulencia_e_mais_forte` e as de `tests/unit/test_cfd_flutuacao.py`; 2, `test_o_primeiro_choque_num_tubo_reto_e_o_da_conta_a_mao` e
+  `test_a_distancia_ate_a_parede_e_a_da_superficie_exata`; 3, `test_quem_escorrega_pelo_fundo_tambem_chega`; 4, `test_os_polinomios_de_grant_e_tabakoff`; 5,
+  `test_o_desgaste_de_quem_escorrega_numa_curva_nao_depende_do_passo`, `test_quem_escorrega_nao_perde_velocidade`, `test_quem_escorrega_bate_na_boca_do_cone` e a do achado 3; 6,
+  `test_a_turbulencia_que_aperta_o_grao_contra_a_parede_nao_o_prende`, `test_o_grao_que_partiria_dentro_da_parede_parte_encostado_nela`,
+  `test_um_grao_apertado_contra_a_parede_ainda_sai` e `test_no_canto_do_fundo_valem_as_duas_paredes`.
+
+- **As iscas** (R2): 70 defeitos postos de propósito no código final, um de cada vez, numa cópia (`arquivos/261224_iscas_ricochete.py`): os coeficientes, os ângulos e os sorteios do ricochete, a deriva e os
+  tempos da turbulência, a altura e a normal da parede, o contato de quem escorrega, os cantos, a conta em vários processos, a impressão digital e os avisos. As réguas acusaram os 70; em 8 deles a conta não acaba, e é o prazo
+  da corrida que os acusa.
+
+- **O que só o Windows mostrou**: a régua do botão Stop contava os processos que levam os grãos pelo número deles, e lá o Python de um ambiente virtual abre o de base com a mesma linha de comando: dois apareciam como três ou quatro. O
+  programa estava certo; a régua conta agora as partes (`tests/unit/test_execucao_levar_graos.py`). As duas iscas dela, deixar os processos vivos e abrir duas vezes a mesma parte, caem.

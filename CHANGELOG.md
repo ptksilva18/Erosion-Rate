@@ -3,6 +3,16 @@
 > O registro público: uma linha por frente que entrou, no commit de docs que acompanha o código. A narrativa e os
 > números ficam nas sessões (`docs/sessions/`).
 
+## 2026-12-24
+- O ricochete da areia no CFD (D-2026-12-24-1, BUGS.md §45): a aba Sand ganha três modelos, com o de Grant e Tabakoff no começo, medido com areia de quartzo e com o acaso de cada
+  choque; o de Forder e outros; e as duas restituições constantes, as de antes. Ganha também a aspereza da parede. As trajetórias são agora calculadas pelo próprio programa, em vários processos, no
+  escoamento já simulado: o solver faz só a malha e o escoamento. Nada se ajusta aos ensaios. Nos 14 ensaios medidos a conta vai de 0.20 a 2.08 vezes o medido, contra 0.05 a 4.13 da versão anterior, com 7 dentro do fator 2; onde dá menos, a causa mais provável é a
+  equação da erosão, que não tem a forma do grão (manual técnico, 26.10). A erosão do CFD calculada antes aparece como de outras entradas: peça outro cálculo; a
+  malha e o escoamento valem como estão. Nenhum número das fórmulas da norma mudou (MODEL_VERSION 2).
+- Três correções da erosão por impacto da versão anterior (BUGS.md §45): o espalhamento dos grãos pela turbulência, que saía com um terço da força devida e juntava a areia fina perto da parede; o choque, agora o da superfície do grão na
+  parede lisa, e não o do centro dele na face plana da malha; e o aviso da areia no fundo do tubo, que não contava os grãos que escorregam.
+- Os manuais: o português na edição 10 e o inglês na edição 9.
+
 ## 2026-12-23
 - A areia e a erosão por impacto no CFD (D-2026-12-23-2, BUGS.md §43): a janela «CFD setup» ganha as abas Sand e Erosion. O programa lança
   as partículas no escoamento calculado, em rodadas, até o pico da erosão deixar de depender do acaso, guarda cada choque na parede e calcula a perda

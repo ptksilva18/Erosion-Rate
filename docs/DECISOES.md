@@ -1329,3 +1329,38 @@
   único com G < 1 é o caso 1 da Tabela E-4, em que o grão para em 0.66 diâmetro.
 - **O que PROÍBE**: tirar o G da conta, limitá-lo ou trocá-lo por outro sem uma decisão do dono: a fórmula é a da norma, na edição de hoje e na de 2007.
 - **Supersede**: nada.
+
+## D-2026-12-24-1 — o ricochete do CFD: medido, com sorteio, e as trajetórias calculadas pelo programa
+
+- **O contexto**: na F4 (D-2026-12-23-2) o ricochete era liso e igual em todo choque, com as duas restituições da norma (C.8). A comparação com 8 ensaios mostrou o que
+  isso custa: 4.13 vezes o medido no E-2 e 3.46 no de Solnordal, onde a parede de fora de uma curva junta a areia numa faixa; e 0.30 e 0.27 vez nos de Kesana, onde a
+  areia não se levanta do fundo de um tubo deitado (BUGS.md §43). O solver não tem outro ricochete, e um código a compilar no computador de quem usa ficou de
+  fora: o programa tem de rodar em qualquer um.
+- **A palavra do dono** (na letra): à pergunta «No ensaio E-2 o CFD dá de 4 a 5 vezes o medido, fora do fator 2 do plano. Entregar a F4 assim, com aviso?», escolheu
+  «Entregar com o limite avisado» (2026-12-23 16:22 UTC), a opção que deixava o ricochete melhor para a etapa seguinte; e, sobre as fases: «vamos manter o plano atual das fases» (22:55 UTC).
+- **O que entra**: a conta das trajetórias é do programa, em numpy, com os grãos divididos por vários processos (`core/cfd/trajetoria.py`, `execucao/levar_graos.py`); três modelos
+  de ricochete e a aspereza da parede (`core/cfd/ricochete.py`), nas entradas da aba Sand. O solver continua a fazer a malha e o escoamento. A erosão calculada antes desta
+  etapa aparece como de outras entradas, e pede outro cálculo; o escoamento e a malha servem como estão.
+- **As leituras do programa — W5, a confirmar pelo dono**:
+  1. **Quem leva a areia é o programa.** O solver faz a malha e o escoamento, e a conta dos grãos corre em Python, sem compilar nada no computador de quem usa. Ele serve de conferência: com as
+     mesmas restituições, as duas contas dão os mesmos choques.
+  2. **O choque é o da superfície do grão na parede lisa**, com o centro a meio diâmetro dela: nem o do centro, nem o da face plana da malha.
+  3. **Três modelos de ricochete, e o de início é o de Grant e Tabakoff**, medido com areia de quartzo e com sorteio em cada choque. A norma recomenda duas restituições constantes (C.8), e elas continuam na lista.
+     As análises já feitas ficam com as constantes delas. Nos 14 ensaios medidos (manual técnico, Tabela 11) o de Forder ficou um pouco mais perto: 8 dentro do fator 2 e média geométrica de 0.74, contra 7 e 0.61, e com mais erosão em todos. O de início foi escolhido antes da comparação, por trazer o acaso medido de cada choque, e não se trocou por causa dela: seria ajustar a conta aos ensaios.
+  4. **Abaixo de 15° a perda ao longo da parede cai com a tangente do ângulo**, a partir da que o ensaio mediu a 15°: os polinômios deles não valem ali, e dariam uma perda a um grão que só roça a parede.
+  5. **A aspereza da parede começa em zero** e vai até 10°. Os desvios medidos por Grant e Tabakoff já trazem a da chapa deles, e somar outra é escolha de quem conhece a parede (3.7° em aço sem acabamento, 2.6° em
+     polido). Com 3.7° os
+     outros dois modelos ficam mais perto um do outro e dos 14 ensaios: as constantes vão de 0.32 a 3.32 vezes o medido, com 10 dentro do fator 2 e média geométrica de 1.06, e o de Forder, de 0.25 a 2.84, com 9 e 0.91. O início não se
+     trocou por causa disto.
+  6. **A turbulência segue o modelo de Langevin normalizado, com a deriva**, no lugar dos redemoinhos sorteados um a um da F4: 2k/3 em cada direção, e o tempo pela raiz de C_µ. Um grão que segue o fluido espalha-se como o
+     próprio fluido e fica espalhado por igual; a areia pesada junta-se perto da parede só pela inércia dela.
+  7. **O grão que escorrega encostado na parede não gasta nem freia.** É o que se move a menos do vão entre a face plana da malha e a parede, ou de um centésimo do raio dele. A abrasão da areia que raspa sem saltar não está na
+     Eq. 3.1 da norma, nem nesta conta: onde ela é o que gasta, a conta dá menos que o real.
+  8. **O acaso é de cada grão**: no mesmo escoamento, a mesma análise dá o mesmo número ao bit, com qualquer número de processos.
+  9. **Uma rodada acaba quando todos os grãos saíram.** Um que não sai segue-se por 30 tempos de travessia, e o aviso de antes diz quantos ficaram.
+  10. **A erosão do CFD calculada antes desta etapa pede outro cálculo**: ela aparece como de outras entradas. A malha e o escoamento valem como estão.
+  11. **Os avisos**: o da areia no fundo do tubo conta por onde cada grão entra no alvo, sai também quando não há erosão nenhuma, e manda comparar com outro modelo e com a aspereza da parede; o do pico feito por ricochetes diz para experimentar outro modelo.
+- **O que PROÍBE**: ajustar uma restituição, a aspereza ou qualquer coeficiente do ricochete ou da turbulência para o CFD acertar um ensaio de erosão; pôr um modelo de ricochete cuja fonte
+  não se leu.
+- **Supersede**: na D-2026-12-23-2, as leituras 4 (as duas restituições passam a ser as do modelo constante), 5 (o choque é agora o da superfície do grão), 10 (o fim de uma
+  rodada) e a parte das leituras 13 e 21 que diz que o ricochete é igual em todo choque; o que se sorteia no solver (leitura 3) sorteia-se no programa, com outro modelo da turbulência.

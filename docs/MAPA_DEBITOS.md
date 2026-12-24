@@ -8,7 +8,11 @@
 
 ## O placar
 
-2026-12-23 (a areia e a erosão por impacto no CFD, a etapa F4, BUGS.md §43, D-2026-12-23-2) ·
+2026-12-24 (o ricochete medido e as trajetórias do programa, BUGS.md §45, D-2026-12-24-1) ·
+`abertos = 5 (A:0 B:0 C:1 D:0 E:0 F:4) | fechados = 27 | sem data de medição = 0` — 6 + 0 nascidos − 1 fechado (`CFD-RICOCHETE`) = 5
+(os achados da §45 nasceram e fecharam na sessão).
+
+Antes: 2026-12-23 (a areia e a erosão por impacto no CFD, a etapa F4, BUGS.md §43, D-2026-12-23-2) ·
 `abertos = 6 (A:0 B:0 C:1 D:0 E:0 F:5) | fechados = 26 | sem data de medição = 0` — 5 + 1 nascido (`CFD-RICOCHETE`) − 0 fechados = 6 (os
 achados da §43 nasceram e fecharam na sessão; o `NORMA-APENDICE-C` segue em curso, com a F4 feita).
 
@@ -128,7 +132,6 @@ o número da descrição (vazia ⇒ conta como «sem data»).
 | ID | classe | aberto em | medido em | o que é (com o número) | onde (arquivo:linha) | a evidência (BUGS.md §) |
 |---|---|---|---|---|---|---|
 | `CFD-ESCOAMENTO-NO-TEMPO` | F | 2026-12-23 | 2026-12-23 | a simulação do CFD é permanente, e nem todo escoamento é: um tê cego de perna muito curta (0.2 D) oscila, e a conta não assenta. O programa mostra a última iteração e avisa (`aviso.cfd.nao_assentou`); a média no tempo pede a simulação no tempo, que é da F5 do plano | `execucao/simular.py`, `core/cfd/numerica.py` | §42 |
-| `CFD-RICOCHETE` | F | 2026-12-23 | 2026-12-23 | o ricochete do CFD é liso e igual em todo choque, com as duas restituições que a norma recomenda (C.8). Em gás a baixa pressão, onde o grão quase não desvia, ele junta a areia num lugar: no ensaio E-2 o pico dá 4.81 vezes o medido com o tubo deitado e 4.13 com ele em pé, fora do fator 2 da C.10, e uma conta de retas sem o solver nem o fluido dá o mesmo pico no mesmo lugar (5.10 vezes, a 1.28 D). Solnordal, Wong e Boulanger (2015) mediram o mesmo num cotovelo igual, e chegaram perto do ensaio com um ricochete de parede rugosa. O solver não tem esse modelo, nem restituição que muda com o ângulo: pede uma conta própria das trajetórias. O mesmo ricochete liso não levanta a areia do fundo de um tubo deitado: nos ensaios de Kesana, com 155 e 173 D de tubo, o CFD dá 0.30 e 0.27 vez o medido, e um aviso o diz. ⛔ calibrar as restituições para acertar o ensaio | `core/cfd/injecao_areia.py`, `execucao/simular_areia.py` | §43 |
 | `CFD-SONDA-MALHA` | F | 2026-12-22 | 2026-12-22 | um corte do CFD com uma sonda intrusiva fica sem malha, com o motivo na tela (`erro.cfd.malha_peca`): a análise só tem o ângulo dela, e faltam a haste, a ponta e a profundidade; o corte e os comprimentos valem. As medidas entram com as do choke (a F5 do plano) | `core/cfd/projeto_malha.py:224` | §41 |
 | `CHOKE-GEOMETRIA` | F | 2026-12-19 | 2026-12-19 | o corte e a vista 3D do choke são um ESQUEMA de choke de gaiola, sem escala e sem cota (D-2026-12-19-9, leituras 1 a 3): a análise não pede o diâmetro da gaiola, as janelas, o curso do obturador nem o corpo; essas entradas entram com o CFD do choke (a F5 do plano da fase CFD) | `core/geometria/choke_corte.py`, `core/geometria/choke_3d.py` | §24 |
 | `DES-ROTA-NUMEROS` | C | 2026-12-22 | 2026-12-22 | no isométrico da rota exportado, os números dos nós 2 a 6 do exemplo ficam em parte por baixo da marca do componente que está neles (o do nó 1, sem componente, não); na tela o usuário pode arrastá-los. O desenho dos pontos quentes já os põe do outro lado da marca | `core/geometria/isometrico.py:82` | §40 |

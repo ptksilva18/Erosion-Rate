@@ -193,7 +193,11 @@ trajetórias em 3D, três gráficos e o relatório em PDF ou HTML (`gui/relatori
 norma no começo, e nada se ajusta aos ensaios; numa quina viva a aceleração do fluido é a do programa (`core/cfd/quinas.py`, `aceleracao.py`), com a
 malha apertada junto das bocas de um cone, e um aviso diz quando a areia chega pelo fundo do tubo (`areia_no_fundo.py`); a comparação com os ensaios da
 norma e de dois artigos, que passa do fator 2 e deixa o débito `CFD-RICOCHETE`; o escoamento de partida da F3 consertado num commit só dele; os manuais na edição 9 (pt) e 8 (en)
-(`docs/handoffs/HANDOFF_2026-12-23_cfd_f4.md`, o mais recente; o roteiro todo OK, as 21 leituras confirmadas e a suíte do Windows com 2154 passed + 12
+(`docs/handoffs/HANDOFF_2026-12-23_cfd_f4.md`; o roteiro todo OK, as 21 leituras confirmadas e a suíte do Windows com 2154 passed + 12
 skipped; publicada pelo dono, GitHub `dbb2dde`); com ela, um
 aviso novo na curva com gás leve e devagar, em que a fórmula da norma dá dezenas de vezes menos que ensaios publicados (D-2026-12-23-3, BUGS.md §44,
-`core/dnv/parada_grao.py`; nenhuma conta muda; a leitura confirmada).
+`core/dnv/parada_grao.py`; nenhuma conta muda; a leitura confirmada); 2026-12-24 — por cima, o ricochete medido (D-2026-12-24-1, BUGS.md §45, fecha
+`CFD-RICOCHETE`), sem mudar número nenhum das fórmulas da norma: as trajetórias dos grãos são agora do programa, em numpy e em vários processos (`core/cfd/trajetoria.py`,
+`meio_do_grao.py`, `execucao/levar_graos.py`), com três modelos de ricochete e a aspereza da parede (`core/cfd/ricochete.py`), o choque da superfície do grão na parede lisa e um
+sorteio que é de cada grão (`sorteio.py`); o solver faz só a malha e o escoamento; três defeitos da F4 consertados (o espalhamento pela turbulência, o lugar do choque, a contagem da areia no
+fundo); nos 14 ensaios medidos o CFD vai de 0.20 a 2.08 vezes o medido, sem ajustar nada; os manuais na edição 10 (pt) e 9 (en) (`docs/handoffs/HANDOFF_2026-12-24_ricochete.md`, o mais recente; o roteiro e o push à espera do dono).
