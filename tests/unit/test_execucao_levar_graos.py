@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import math
+from contextlib import suppress
 from dataclasses import asdict, fields, replace
 from pathlib import Path
 from threading import Event
@@ -50,8 +51,16 @@ def pasta(tmp_path, curva, monkeypatch) -> Path:
     return tmp_path / "areia"
 
 
-def _filhos() -> list[str]:
-    return [" ".join(p.cmdline()) for p in psutil.Process().children(recursive=True) if "execucao.levar_graos" in " ".join(p.cmdline())]
+def _filhos() -> list[int]:
+    """A parte de cada processo vivo que leva grãos. No Windows cada um conta por dois: o Python de um ambiente virtual abre o de base, com a mesma
+    linha de comando."""
+    partes = []
+    for processo in psutil.Process().children(recursive=True):
+        with suppress(psutil.NoSuchProcess):                        # acabou entre uma pergunta e a outra
+            linha = processo.cmdline()
+            if levar_graos.__name__ in linha:
+                partes.append(int(linha[linha.index(levar_graos.__name__) + 2]))
+    return partes
 
 
 def _iguais(a: Impactos | Chegadas, b: Impactos | Chegadas) -> bool:
@@ -109,12 +118,12 @@ def test_parar_encerra_todos(pasta, curva):
     parar, vezes = Event(), []
 
     def contar(_partiram: int, _acabaram: int) -> None:
-        vezes.append(len(_filhos()))
+        vezes.append(set(_filhos()))
         parar.set()
 
     with pytest.raises(Parado):
         levar_graos.levar(pasta, curva[1], 2, contar, parar)
-    assert vezes == [2] and not _filhos()
+    assert vezes == [{0, 1}] and not _filhos()
 
 
 def test_um_processo_que_cai_diz_por_que(pasta, curva):
