@@ -42,6 +42,18 @@ def test_onde_ficam_os_casos(tmp_path):
     assert pastas.da_analise(casos, "novo", "0123", tmp_path / "x" / "velho_0123") == casos / "novo_0123"
 
 
+def test_duas_analises_nunca_tem_a_mesma_pasta(tmp_path):
+    """Os identificadores do projeto de exemplo dos manuais são escritos à mão, e começam iguais."""
+    casos = tmp_path / "p_cfd"
+    uma = _caso(pastas.da_analise(casos, "CFD 1", "exemplo-11-cfd", None))
+    outra = pastas.da_analise(casos, "CFD 2", "exemplo-12-te-no-tempo", None)
+    assert outra != uma and outra.name.startswith("CFD_2_") and len(outra.name) == len("CFD_2_") + 8
+    assert pastas.da_analise(casos, "outro nome", "exemplo-11-cfd", None) == uma
+    # os que só mudam no que um nome de pasta não guarda
+    pares = [("a/b", "a_b"), ("ção", "cao"), ("AB", "ab"), ("0123456789abcdef", "0123456789abcdeg")]
+    assert all(pastas.da_analise(casos, "x", p, None) != pastas.da_analise(casos, "x", q, None) for p, q in pares)
+
+
 def test_o_identificador_acha_a_pasta(tmp_path):
     """O programa caiu antes de o projeto guardar o caminho, e o nome da análise mudou: só o fim do nome diz de quem ela é."""
     casos, ident = tmp_path / "p_cfd", "0123456789abcdef"

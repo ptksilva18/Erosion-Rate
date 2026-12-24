@@ -14,6 +14,7 @@ APAGAR E TROCAR insistem, no Windows, com um arquivo que outro tem aberto (core/
 """
 from __future__ import annotations
 
+import hashlib
 import os
 import re
 import shutil
@@ -60,6 +61,14 @@ def so_ascii(nome: str) -> str:
     return re.sub(r"[^A-Za-z0-9-]+", "_", sem).strip("_")[:MAXIMO_NOME].rstrip("_")
 
 
+def _final(ident: str) -> str:
+    """O fim do nome da pasta, que diz de quem ela é: o começo do identificador que o programa deu (core/analises.novo_id). Um que outro escreveu pode
+    começar como o de outra análise do projeto, ou ter o que não cabe num nome de pasta: dele, o começo do resumo."""
+    if re.fullmatch(r"[0-9a-f]{16}|[0-9a-z-]{0,8}", ident):
+        return ident[:8]
+    return hashlib.sha256(ident.encode("utf-8")).hexdigest()[:8]
+
+
 def da_analise(casos: Path, nome: str, ident: str, gravada: Path | None) -> Path:
     """A pasta do caso: a que a análise já tem, se está em `casos`; senão, uma com o nome da análise.
 
@@ -67,7 +76,7 @@ def da_analise(casos: Path, nome: str, ident: str, gravada: Path | None) -> Path
     usuário o salva: se o programa caiu antes, e o nome da análise ou a língua mudou depois, só o identificador a encontra."""
     if gravada is not None and gravada.parent == casos:
         return gravada
-    final = so_ascii(ident)[:8]
+    final = _final(ident)
     if final and casos.is_dir():
         for pasta in sorted(casos.iterdir()):
             if (pasta.name == final or pasta.name.endswith("_" + final)) and pasta.is_dir() and do_programa(pasta):
