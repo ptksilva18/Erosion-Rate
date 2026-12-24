@@ -209,8 +209,8 @@ TEXTOS: dict[str, str] = {
                              "recomenda de {de} a {ate} e {referencia}.",
     "aviso.cfd.areia_no_fundo": "{parte} % das partículas chegam ao alvo pelo fundo do tubo, a {v} m/s, com o fluido a {u} m/s. O que elas "
                                 "gastam ali depende de quanto o ricochete as levanta da parede, e a areia que só raspa não conta na erosão: a "
-                                "conta pode dar várias vezes menos que um ensaio. Compare-a com a do modelo empírico e com outro modelo de "
-                                "ricochete.",
+                                "conta pode dar várias vezes menos que um ensaio. Compare-a com a do modelo empírico, com outro modelo de "
+                                "ricochete e com a aspereza da sua parede.",
     "aviso.cfd.ricochetes": "{parte} % da erosão do pico vêm de partículas que já tinham batido no alvo. O ricochete pesa aí tanto quanto o "
                             "material: de um modelo para outro o pico pode mudar duas vezes ou mais. Confira quanto ele muda com outro "
                             "modelo de ricochete.",

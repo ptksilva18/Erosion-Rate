@@ -215,7 +215,7 @@ TEXTOS: dict[str, str] = {
     "aviso.cfd.areia_no_fundo": "El {parte} % de las partículas llega al objetivo por el fondo del tubo, a {v} m/s, con el fluido a {u} "
                                 "m/s. Lo que desgastan allí depende de cuánto las levanta de la pared el rebote, y la arena que solo raspa no "
                                 "cuenta en la erosión: el cálculo puede dar varias veces menos que un ensayo. Compárelo con el del modelo "
-                                "empírico y con otro modelo de rebote.",
+                                "empírico, con otro modelo de rebote y con la rugosidad de su pared.",
     "aviso.cfd.ricochetes": "El {parte} % de la erosión del pico viene de partículas que ya habían golpeado el objetivo. Ahí el rebote pesa "
                             "tanto como el material: de un modelo a otro el pico puede cambiar dos veces o más. Compruebe cuánto cambia "
                             "con otro modelo de rebote.",

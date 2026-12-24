@@ -212,7 +212,7 @@ TEXTOS: dict[str, str] = {
     "aviso.cfd.areia_no_fundo": "{parte} % of the particles reach the target along the bottom of the pipe, at {v} m/s, with the fluid at "
                                 "{u} m/s. What they wear away there depends on how much the rebound lifts them from the wall, and sand that "
                                 "only scrapes does not count in the erosion: the calculation can give several times less than a test. "
-                                "Compare it with that of the empirical model and with another rebound model.",
+                                "Compare it with that of the empirical model, with another rebound model and with the roughness of your wall.",
     "aviso.cfd.ricochetes": "{parte} % of the erosion of the peak comes from particles that had already hit the target. There the rebound "
                             "weighs as much as the material: from one model to another the peak can change by a factor of two or more. "
                             "Check how much it changes with another rebound model.",
