@@ -200,7 +200,7 @@ TEXTOS: dict[str, str] = {
     "des.leg.cfd.velocidade_areia": "Velocity of the particles",
     "des.leg.cfd.velocidade_areia_minima": "Lowest velocity in the drawing",
     "des.leg.cfd.velocidade_areia_maxima": "Highest velocity in the drawing",
-    "des3d.nota.cfd_mapa": "Each wall face has the colour of the average loss over a disc of {d} D around it.",
+    "des3d.nota.cfd_mapa": "The value of each wall face is the average loss over a disc of {d} D around it.",
     "des3d.nota.cfd_mapa_pontos": "The numbered points are the ones of highest erosion, the same as on the Results tab.",
     "des3d.nota.cfd_caminhos": "The paths of {n} particles. The wall on the side of the viewer is not shown.",
     # ---- the warnings ----

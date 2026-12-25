@@ -6,7 +6,8 @@ nele, como no permanente. Com todos lidos saem mais dois campos:
     a oscilação    √(Σ (u_k − u_m)²/n),   o desvio padrão do módulo da velocidade em volta da média, onde o escoamento mais muda
 
 A ESCALA DE CORES é uma só para todos os instantes, do menor ao maior valor da janela inteira: com uma de cada um, a mesma cor diria velocidades
-diferentes ao passar de um para outro.
+diferentes ao passar de um para outro. Na parede a velocidade é zero em todos, e a média e a oscilação dela também: é o que os nós dela levam com as cores
+suaves.
 """
 from __future__ import annotations
 
@@ -20,10 +21,14 @@ import numpy as np
 from core.cfd import campos, desenho_campos, ordem_celulas, plano_corte
 from core.cfd.contorno import VELOCIDADE
 from core.cfd.dominio import ResultadoCFD
+from core.cfd.faces_no_papel import FacesNoPapel
 from core.cfd.plano_corte import PlanoDoCorte
+from core.geometria.exibicao import Exibicao
+from core.geometria.faixa import Faixa
 from core.geometria.primitivas import Desenho, Mapa
 
 INSTANTE, MEDIA, OSCILACAO = "instante", "media", "oscilacao"
+NA_PAREDE = desenho_campos.NA_PAREDE[desenho_campos.VELOCIDADE]
 # o campo → a chave do nome dele, e a da nota do desenho
 NOMES = {INSTANTE: "des.leg.cfd.velocidade_janela", MEDIA: "des.leg.cfd.velocidade_media", OSCILACAO: "des.leg.cfd.oscilacao"}
 NOTAS = {INSTANTE: "des.nota.cfd_tempo_instante", MEDIA: "des.nota.cfd_tempo_media", OSCILACAO: "des.nota.cfd_tempo_oscilacao"}
@@ -32,7 +37,7 @@ NOTAS = {INSTANTE: "des.nota.cfd_tempo_instante", MEDIA: "des.nota.cfd_tempo_med
 @dataclass(frozen=True)
 class Instantes:
     corte: PlanoDoCorte
-    quadrilateros: np.ndarray        # (quadriláteros, 4, 2) [m]
+    faces: FacesNoPapel
     velocidade: np.ndarray           # (instantes, quadriláteros) [m/s]
     tempos: tuple[float, ...]        # o de cada um [s]
 
@@ -42,19 +47,23 @@ class Instantes:
             return self.velocidade[k]
         return self.velocidade.mean(axis=0) if campo == MEDIA else self.velocidade.std(axis=0)
 
-    def mapa(self, campo: str, k: int = 0) -> Mapa:
+    def mapa(self, campo: str, k: int = 0, exibicao: Exibicao = Exibicao()) -> Mapa:
         """O que se pinta; a escala de INSTANTE é a da janela inteira."""
-        valores = self.valores(campo, k)
-        return Mapa(self.quadrilateros, valores, *(self.extremos if campo == INSTANTE else _extremos(valores)))
+        return self.faces.mapa(self.valores(campo, k), exibicao, NA_PAREDE, self._da_janela(exibicao) if campo == INSTANTE else None)
 
     @cached_property
-    def extremos(self) -> tuple[float, float]:
-        """Os da janela inteira [m/s]."""
-        return _extremos(self.velocidade)
+    def _valores_da_janela(self) -> np.ndarray:
+        """O menor e o maior valor de todos os instantes e o menor acima de zero, que é o mínimo de uma escala logarítmica [m/s]."""
+        v = self.velocidade
+        return np.array([v.min(), v.max(), v[v > 0.0].min() if np.any(v > 0.0) else v.max()])
 
+    def extremos(self, exibicao: Exibicao) -> tuple[float, float]:
+        """O menor e o maior desenhados na janela inteira [m/s]."""
+        menor, maior = self._valores_da_janela[:2].tolist()
+        return (min(menor, NA_PAREDE), max(maior, NA_PAREDE)) if exibicao.suave else (menor, maior)
 
-def _extremos(valores: np.ndarray) -> tuple[float, float]:
-    return float(valores.min()), float(valores.max())
+    def _da_janela(self, exibicao: Exibicao) -> Faixa:
+        return exibicao.faixa.em(self._valores_da_janela, np.array(self.extremos(exibicao)))
 
 
 def ler(res: ResultadoCFD, pastas: list[Path], tempos: list[float]) -> Iterator[Instantes | None]:
@@ -69,13 +78,13 @@ def ler(res: ResultadoCFD, pastas: list[Path], tempos: list[float]) -> Iterator[
         if nas_celulas.shape != (malha.n_celulas, 3):
             raise ValueError(f"{pasta.name}/{VELOCIDADE}: não é um campo desta malha")
         velocidade[k] = np.linalg.norm(nas_celulas[vizinhas], axis=2).mean(axis=1)
-        yield None if k + 1 < len(pastas) else Instantes(corte, desenho_campos.quadrilateros(corte), velocidade, tuple(tempos))
+        yield None if k + 1 < len(pastas) else Instantes(corte, desenho_campos.faces_do_corte(corte), velocidade, tuple(tempos))
 
 
-def desenhar(instantes: Instantes, campo: str, k: int = 0) -> Desenho:
-    corte, mapa = instantes.corte, instantes.mapa(campo, k)
+def desenhar(instantes: Instantes, campo: str, k: int = 0, exibicao: Exibicao = Exibicao()) -> Desenho:
+    corte, mapa = instantes.corte, instantes.mapa(campo, k, exibicao)
     des = Desenho("cfd_campo")
     des.add(mapa, *corte.contorno())
-    desenho_campos.com_escala(des, mapa, NOMES[campo], "m/s")
-    des.notas += ["des.nota.cfd_campo_corte" if corte.plano else "des.nota.cfd_campo_esticado", NOTAS[campo]]
+    desenho_campos.com_escala(des, mapa, NOMES[campo], "m/s", instantes.extremos(exibicao) if campo == INSTANTE else None)
+    des.notas += ["des.nota.cfd_campo_corte" if corte.plano else "des.nota.cfd_campo_esticado", NOTAS[campo], *exibicao.notas(mapa.faixa, True)]
     return des

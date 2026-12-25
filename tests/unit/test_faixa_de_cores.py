@@ -5,6 +5,8 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
+from core.geometria.exibicao import Exibicao
+from core.geometria.faixa import Faixa
 from core.geometria.primitivas import Desenho, EscalaCores, Mapa
 from gui.desenhos import cena as cena_qt
 from gui.desenhos import cores_campo
@@ -20,7 +22,7 @@ def vista(qapp):
     v = VistaModelo(Tradutor("en"))
     v.resize(1000, 700)
     des = Desenho("campo")
-    des.add(EscalaCores((0.0, 0.0), (0.2, 0.0), 0.006, MINIMO, MAXIMO, "des.leg.cfd.pressao", "Pa"))
+    des.add(EscalaCores((0.0, 0.0), (0.2, 0.0), 0.006, Faixa(MINIMO, MAXIMO), "des.leg.cfd.pressao", "Pa"))
     v.desenho = des
     v.textos_cotas = cena_qt.desenhar(v.cena, des, v.t)
     yield v
@@ -98,7 +100,7 @@ def test_a_faixa_da_vista_3d_se_le_sobre_o_tubo(qapp):
         imagem = QImage(largura, altura, QImage.Format.Format_RGB32)
         imagem.fill(escura)
         pintor = QPainter(imagem)
-        v3.pintar_faixa(pintor, largura, altura, nome, marcas)
+        v3.pintar_faixa(pintor, largura, altura, nome, marcas, cores_campo.de(Exibicao()))
         fonte = QFont(pintor.font())
         medidas = QFontMetrics(fonte, imagem)
         pintor.end()
@@ -128,7 +130,8 @@ def test_as_celulas_se_encostam(qapp):
     grade = np.stack([x + inclina * y, y], axis=-1) / 1000.0
     celulas = np.stack([grade[:-1, :-1], grade[:-1, 1:], grade[1:, 1:], grade[1:, :-1]], axis=2).reshape(-1, 4, 2)
     des = Desenho("campo")
-    des.add(Mapa(celulas, np.arange(n * n) * 89.0 % (n * n), 0.0, n * n - 1.0))
+    faixa = Faixa(0.0, n * n - 1.0)
+    des.add(Mapa(celulas, np.arange(n * n) * 89.0 % (n * n), faixa))
     cena = QGraphicsScene()
     cena_qt.desenhar(cena, des, Tradutor("en"))
     imagem = QImage(400, 400, QImage.Format.Format_RGB32)
@@ -141,13 +144,27 @@ def test_as_celulas_se_encostam(qapp):
     pintor.end()
     lidos = np.frombuffer(imagem.constBits().asstring(imagem.sizeInBytes()), dtype=np.uint8).reshape(-1, 4)[:, 2::-1]
     cores = {tuple(c) for c in np.unique(lidos, axis=0).tolist()}
-    das_celulas = cores_campo.TABELA[cores_campo.niveis(np.arange(float(n * n)), 0.0, n * n - 1.0)]
+    tabela = cores_campo.de(Exibicao())
+    das_celulas = tabela.tabela[tabela.niveis(np.arange(float(n * n)), faixa)]
     assert len(cores) > 50 and cores <= {tuple(c) for c in das_celulas.tolist()}
 
 
 def test_um_valor_so_tem_um_numero(vista):
     des = Desenho("campo")
-    des.add(EscalaCores((0.0, 0.0), (0.2, 0.0), 0.006, 3.0, 3.0, "des.leg.cfd.pressao", "Pa"))
+    des.add(EscalaCores((0.0, 0.0), (0.2, 0.0), 0.006, Faixa(3.0, 3.0), "des.leg.cfd.pressao", "Pa"))
     cena_qt.desenhar(vista.cena, des, vista.t)
     cena_qt.acertar_numeros(vista.cena, 0.01)
     assert _a_vista(vista.cena) == [vista.t.numero(3.0)]
+
+
+def test_a_paleta_do_azul_ao_vermelho():
+    """As cinco cores nos quartos da faixa, e cada nível com a mesma largura."""
+    c = cores_campo.Cores("azul_vermelho", 256)
+    for f, cor in ((0.0, (0, 0, 255)), (0.25, (0, 255, 255)), (0.5, (0, 255, 0)), (0.75, (255, 255, 0)), (1.0, (255, 0, 0))):
+        nivel = int(c.niveis(np.array([f]), Faixa(0.0, 1.0))[0])
+        assert np.abs(c.tabela[nivel].astype(int) - cor).max() <= 4, f
+    dez = cores_campo.Cores("azul_vermelho", 10)
+    assert np.array_equal(np.bincount(dez.niveis((np.arange(1000) + 0.5) / 1000.0, Faixa(0.0, 1.0))), np.full(10, 100))
+    assert [f for f, _v in dez.marcas(Faixa(0.0, 1.0))] == pytest.approx([0.0, 0.2, 0.4, 0.6, 0.8, 1.0])          # onde uma cor acaba
+    with pytest.raises(KeyError):
+        cores_campo.Cores("arco_iris", 10)

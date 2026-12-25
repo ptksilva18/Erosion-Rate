@@ -54,6 +54,26 @@ def _mostrar(vista, cena: str) -> None:
         vista.mostrar_choke(CHOKE, choke_abertura.calcular(**CHOKE))
 
 
+def _campo(logaritmica: bool, suave: bool):
+    """Um cilindro deitado, de poucas faces compridas, com um valor que só muda ao longo dele: sem alisar ficavam seis cores, e o que a placa interpola
+    entre os nós é o que a régua confere. Linear: de 100 a 200; logarítmico: de 1 a 1000."""
+    import numpy as np
+
+    from core.geometria import grade3d
+    from core.geometria.cena3d import Cena3D, Escala3D
+    from core.geometria.faixa import FaixaPedida
+
+    z = np.linspace(0.0, 2.4, 7)
+    w = 2.0 * np.pi * np.arange(48) / 48
+    aneis = np.stack([np.broadcast_to(z[:, None], (7, 48)), 0.5 * np.broadcast_to(np.cos(w), (7, 48)), 0.5 * np.broadcast_to(np.sin(w), (7, 48))], axis=-1)
+    meios = np.repeat((z[:-1] + z[1:]) / 2.0, 48) / 2.4
+    valores = 10.0 ** (3.0 * meios) if logaritmica else 100.0 + 100.0 * meios
+    grade = grade3d.com_valores(grade3d.sem_linhas(grade3d.tubo(aneis, None)), valores)
+    faixa = FaixaPedida(logaritmica=logaritmica).em(valores)
+    escala = Escala3D(faixa, "des.leg.cfd.pressao", "Pa", (float(valores.min()), float(valores.max())))
+    return Cena3D("cfd_campo", 1.0, grades=[grade], escala=escala, superficie=grade3d.suavizar([grade]) if suave else None, frente=(0.0, 0.0, 1.0))
+
+
 def gravar(pasta: Path) -> None:
     from PyQt6.QtCore import Qt
     from PyQt6.QtWidgets import QApplication
@@ -95,6 +115,20 @@ def gravar(pasta: Path) -> None:
             "textos": [[list(ponto), texto] for ponto, texto in dados.textos],
             "vertices": dados.vertices.tolist(), "cores_vertices": dados.cores_vertices.tolist(),
         }
+    from core.geometria.exibicao import Exibicao
+    from gui.desenhos import cores_campo
+
+    for nome, logaritmica, suave in (("campo_linear", False, True), ("campo_log", True, True), ("campo_por_face", False, False)):
+        exibicao, cena = Exibicao(suave=suave), _campo(logaritmica, suave)
+        vista._mostrar_3d(cena, exibicao)
+        for _ in range(5):
+            app.processEvents()
+        gl, camera = vista.vista3d.gl, vista.vista3d.navegador.camera
+        vista.vista3d.exportar(pasta / f"{nome}.png")
+        saida["cenas"][nome] = {
+            "largura": gl.width(), "altura": gl.height(), "centro": camera.centro, "distancia": camera.distancia, "rotacao": camera.rotacao,
+            "fov": gl.opts["fov"], "ortografica": vista.vista3d.navegador.ortografica, "faixa": [cena.escala.faixa.minimo, cena.escala.faixa.maximo],
+            "tabela": cores_campo.de(exibicao).tabela.tolist()}
     (pasta / "cenas.json").write_text(json.dumps(saida), encoding="utf-8")
     print(f"plataforma {app.platformName()} · {len(saida['cenas'])} cenas", flush=True)
     os._exit(0)   # sem fechar a janela: o encerramento do Qt com o OpenGL não interessa aqui

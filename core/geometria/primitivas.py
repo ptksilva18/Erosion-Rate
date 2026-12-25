@@ -17,6 +17,9 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
+from core.geometria.faixa import Faixa
+from core.geometria.suave import Triangulos
+
 Ponto = tuple[float, float]
 
 
@@ -62,12 +65,18 @@ class Tracado:
 
 @dataclass(frozen=True, eq=False)
 class Mapa:
-    """Um campo do CFD no papel: um quadrilátero por célula, com o valor dela e uma cor só."""
+    """Um campo do CFD no papel: um quadrilátero por célula, com o valor dela."""
 
     quadrilateros: np.ndarray            # (Q, 4, 2) [m], os cantos em volta de cada um
     valores: np.ndarray                  # (Q,)
-    minimo: float                        # os valores das pontas da escala de cores
-    maximo: float
+    faixa: Faixa                         # que valor é cada cor
+    suave: Triangulos | None = None      # as cores sem degrau de uma célula à outra (core/geometria/suave.py); None: uma cor por célula
+    linhas: bool = False                 # se as da malha se desenham por cima das cores
+
+    def extremos(self) -> tuple[float, float]:
+        """O menor e o maior valor do que está no papel."""
+        valores = self.valores if self.suave is None else self.suave.valores
+        return float(valores.min()), float(valores.max())
 
 
 @dataclass(frozen=True)
@@ -78,8 +87,7 @@ class EscalaCores:
     a: Ponto
     b: Ponto
     espessura: float
-    minimo: float
-    maximo: float
+    faixa: Faixa
     chave: str
     unidade: str
 

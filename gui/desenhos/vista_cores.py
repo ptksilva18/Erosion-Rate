@@ -1,0 +1,96 @@
+"""AS CORES DOS CAMPOS DO CFD na aba Model: o que o usuário escolhe (gui/desenhos/comandos_cores.py) no desenho à vista. Mudar uma cor refaz o desenho com o
+mesmo zoom e, no 3D, a mesma câmera."""
+from __future__ import annotations
+
+import copy
+from collections.abc import Callable
+from dataclasses import replace
+from typing import Any
+
+from core import parametros_campos
+from core.geometria.exibicao import Exibicao
+from core.geometria.faixa import FaixaPedida
+from core.geometria.primitivas import EscalaCores, Mapa
+from gui.desenhos.comandos_cores import ComandosDeCores
+from gui.dialogs.faixa_cores import JanelaFaixa
+from idiomas import Tradutor
+
+
+class CoresNaVista:
+    """Classe de mistura de VistaModelo (gui/desenhos/vista_modelo.py)."""
+
+    def _criar_cores(self, t: Tradutor) -> None:
+        self.cores_campo = ComandosDeCores(t, self)
+        self.cores_campo.mudou_preferencia.connect(self._refazer_cores)
+        self.cores_campo.pediu_escala.connect(self._por_escala)
+        self.cores_campo.pediu_faixa.connect(self.abrir_faixa)
+        self.cores_campo.pediu_faixa_automatica.connect(lambda: self._por_faixa(FaixaPedida(logaritmica=self._faixa().logaritmica)))
+        # o que se escolheu nos desenhos da análise mostrada (core/parametros_campos.py), e quem guarda uma mudança
+        self.campos: dict[str, Any] = {}
+        self.ao_mudar_campos: Callable[[dict[str, Any]], None] | None = None
+        self._com_cores: str | None = None                       # o desenho à vista, quando ele tem as cores de um campo
+        self._so_cores = False                                   # refaz-se o mesmo desenho com outras cores: a vista fica onde está
+
+    def _faixa(self) -> FaixaPedida:
+        return FaixaPedida() if self._com_cores is None else parametros_campos.faixa_de(self.campos, self._com_cores)
+
+    def _exibicao_de(self, desenho: str) -> Exibicao:
+        """A do `desenho` que se vai mostrar; o botão das cores aparece com ele."""
+        self._com_cores = desenho
+        faixa = self._faixa()
+        self.cores_campo.mostrar(faixa)
+        return self.cores_campo.exibicao(faixa)
+
+    def exibicao_guardada(self, campos: dict[str, Any], desenho: str) -> Exibicao:
+        """A de um desenho de uma análise qualquer, à vista ou não (o relatório)."""
+        return self.cores_campo.exibicao(parametros_campos.faixa_de(parametros_campos.validar(campos), desenho))
+
+    def _largar_cores(self) -> None:
+        """Vai desenhar-se outra coisa."""
+        self._com_cores = None
+        self.cores_campo.mostrar(None)
+
+    def _refazer_cores(self) -> None:
+        if self._com_cores is None:
+            return
+        self._so_cores = True
+        try:
+            self._desenhar_cfd()
+        finally:
+            self._so_cores = False
+
+    def _por_escala(self, logaritmica: bool) -> None:
+        self._por_faixa(replace(self._faixa(), logaritmica=logaritmica))
+
+    def _por_faixa(self, faixa: FaixaPedida) -> None:
+        if self._com_cores is None:
+            return
+        if parametros_campos.recusar(faixa) is not None:         # a faixa escolhida na escala linear não serve à logarítmica: a janela diz por quê
+            self.abrir_faixa(faixa)
+            return
+        self.campos = parametros_campos.com_faixa(self.campos, self._com_cores, faixa)
+        if self.ao_mudar_campos is not None:
+            self.ao_mudar_campos(copy.deepcopy(self.campos))
+        self._refazer_cores()
+
+    def _campo_a_vista(self) -> tuple[str, str, tuple[float, float]] | None:
+        """(a chave do nome dele, a unidade, o menor e o maior valor desenhados)"""
+        if self.cena3d is not None:
+            e = self.cena3d.escala
+            return None if e is None else (e.chave, e.unidade, e.extremos)
+        if self.desenho is None:
+            return None
+        escala = next((p for p in self.desenho.pecas if isinstance(p, EscalaCores)), None)
+        mapa = next((p for p in self.desenho.pecas if isinstance(p, Mapa)), None)
+        return None if escala is None or mapa is None else (escala.chave, escala.unidade, mapa.extremos())
+
+    def abrir_faixa(self, faixa: FaixaPedida | None = None) -> None:
+        campo = self._campo_a_vista() if self._com_cores is not None else None
+        if campo is None:
+            return
+        chave, unidade, extremos = campo
+        janela = JanelaFaixa(self.t, self.t(chave), unidade, extremos, self._faixa() if faixa is None else faixa, self)
+        self.janela_faixa = janela
+        janela.accepted.connect(lambda: self._por_faixa(janela.pedida()))
+        janela.rejected.connect(lambda: self.cores_campo.mostrar(self._faixa()))         # a marca da escala volta à que vale
+        janela.open()

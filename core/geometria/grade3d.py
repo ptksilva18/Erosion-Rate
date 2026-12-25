@@ -10,6 +10,8 @@ from dataclasses import dataclass, replace
 
 import numpy as np
 
+from core.geometria.suave import Superficie, superficie
+
 
 @dataclass(frozen=True)
 class Grade3D:
@@ -18,6 +20,12 @@ class Grade3D:
     arestas: np.ndarray         # (K, 2): os das pontas de cada linha da malha, sem repetição
     item: int | None            # como o de core/geometria/cena3d.Peca3D: a tela tira dele a cor
     valores: np.ndarray | None = None      # (M,): o de um campo do CFD em cada triângulo, que dá a cor dele
+
+    @property
+    def quadrilateros(self) -> np.ndarray:
+        """(M/2, 4): os que deram os triângulos."""
+        n = len(self.faces) // 2
+        return np.column_stack([self.faces[:n], self.faces[n:, 2]])
 
 
 def de_quadrilateros(vertices: np.ndarray, quadrilateros: np.ndarray, item: int | None) -> Grade3D:
@@ -33,8 +41,15 @@ def sem_linhas(grade: Grade3D) -> Grade3D:
 
 
 def com_valores(grade: Grade3D, valores: np.ndarray) -> Grade3D:
-    """A mesma superfície, com o valor de cada quadrilátero no lugar das linhas da malha, que cobririam as cores."""
-    return replace(sem_linhas(grade), valores=np.concatenate([valores, valores]))
+    """A mesma superfície, com o valor de cada quadrilátero."""
+    return replace(grade, valores=np.concatenate([valores, valores]))
+
+
+def suavizar(grades: list[Grade3D]) -> Superficie:
+    """As que têm valores numa superfície só, com as cores a passar de uma face à outra sem degrau."""
+    antes = np.cumsum([0, *(len(g.vertices) for g in grades[:-1])])
+    return superficie(np.concatenate([g.vertices for g in grades]), np.concatenate([g.quadrilateros + n for g, n in zip(grades, antes)]),
+                      np.concatenate([g.valores[:len(g.valores) // 2] for g in grades]))
 
 
 def soltos(cantos: np.ndarray, item: int | None) -> Grade3D:

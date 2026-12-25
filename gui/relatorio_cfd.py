@@ -10,7 +10,7 @@ from __future__ import annotations
 import base64
 import html
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime
 from io import BytesIO
 from pathlib import Path
@@ -35,6 +35,7 @@ from PyQt6.QtGui import (
 from core.cfd import cena_erosao
 from core.dnv.avisos import ErroEntrada
 from core.geometria.cena3d import Cena3D
+from core.geometria.exibicao import Exibicao
 from core.versao_modelo import MODEL_VERSION
 from gui.graficos import erosao_cfd as grafico
 from gui.graficos import partes_cfd, tempo_cfd
@@ -78,6 +79,8 @@ class Conteudo:
     malha: Secao
     escoamento: Secao
     no_tempo: DadosNoTempo | None = None                        # quando a areia andou num escoamento que muda no tempo
+    cores_mapa: Exibicao = field(default_factory=Exibicao)      # as dos dois desenhos em 3D: as mesmas que a aba Model mostra
+    cores_caminhos: Exibicao = field(default_factory=Exibicao)
 
 
 def gravar(c: Conteudo, arquivo: Path, t: Tradutor) -> None:
@@ -204,9 +207,9 @@ def _lista(itens: list[str]) -> str:
 def _figuras(c: Conteudo, t: Tradutor) -> list[str]:
     d, partes = c.dados, []
     if d.gravada.numeros.pico is not None:
-        partes += _da_cena(cena_erosao.cena_mapa(d.conta, *d.mapa(), d.gravada.numeros.pontos), t("ui.rel.fig.mapa"), t)
+        partes += _da_cena(cena_erosao.cena_mapa(d.conta, *d.mapa(), d.gravada.numeros.pontos, c.cores_mapa), c.cores_mapa, t("ui.rel.fig.mapa"), t)
     try:
-        partes += _da_cena(cena_erosao.cena_caminhos(d.conta, d.caminhos()), t("ui.rel.fig.caminhos"), t)
+        partes += _da_cena(cena_erosao.cena_caminhos(d.conta, d.caminhos(), c.cores_caminhos), c.cores_caminhos, t("ui.rel.fig.caminhos"), t)
     except ErroEntrada as erro:                      # os caminhos são para ver: sem o arquivo deles, o relatório diz por quê e segue
         partes.append(f'<p class="legenda">{_seguro(t("ui.rel.fig.caminhos"))} {_seguro(texto_motivo(erro, t))}</p>')
     desenhos: list[tuple[str, Callable]] = [("ui.graf.tipo.cfd_erosao_ao_longo", grafico.ao_longo)]
@@ -219,7 +222,8 @@ def _figuras(c: Conteudo, t: Tradutor) -> list[str]:
     for chave, desenhar in desenhos:
         partes += _do_grafico(chave, lambda figura, desenhar=desenhar: desenhar(figura.add_subplot(), d, TradutorDuplo(t)), t)
     if c.no_tempo is not None:
-        partes += _do_grafico("ui.graf.tipo.cfd_no_tempo", lambda figura: tempo_cfd.monitores(figura.subplots(2, 1, sharex=True), c.no_tempo, TradutorDuplo(t)), t)
+        partes += _do_grafico("ui.graf.tipo.cfd_no_tempo",
+                              lambda figura: tempo_cfd.monitores(figura.subplots(2, 1, sharex=True), c.no_tempo, TradutorDuplo(t)), t)
     return partes
 
 
@@ -233,7 +237,7 @@ def _do_grafico(chave: str, desenhar: Callable[[Figure], str], t: Tradutor) -> l
     return _figura(saida.getvalue(), t(chave), str(texto))
 
 
-def _da_cena(cena: Cena3D, legenda: str, t: Tradutor) -> list[str]:
+def _da_cena(cena: Cena3D, cores: Exibicao, legenda: str, t: Tradutor) -> list[str]:
     """A imagem da vista 3D, tirada sem a janela aparecer; sem OpenGL nesta tela, a legenda diz que ela falta."""
     vista = Vista3D(t)
     try:
@@ -242,7 +246,7 @@ def _da_cena(cena: Cena3D, legenda: str, t: Tradutor) -> list[str]:
         vista.setAttribute(Qt.WidgetAttribute.WA_DontShowOnScreen)
         vista.resize(*TAMANHO_3D)
         vista.show()
-        vista.mostrar(cena, {})
+        vista.mostrar(cena, {}, cores)
         corpo = QByteArray()
         saida = QBuffer(corpo)
         saida.open(QIODevice.OpenModeFlag.WriteOnly)

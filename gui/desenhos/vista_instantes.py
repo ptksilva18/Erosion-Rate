@@ -9,6 +9,7 @@ from core.cfd.dominio import ResultadoCFD
 from core.cfd.instantes_corte import Instantes
 from core.dnv.avisos import ErroEntrada
 from gui.desenhos import cena as cena_qt
+from gui.desenhos import mapa_cores
 from gui.desenhos.barra_instantes import BarraDosInstantes
 from gui.leitor_instantes import Leitura
 from gui.tipos import linhas_cfd
@@ -44,9 +45,10 @@ class InstantesNaVista:
             return
         self.instantes, campo = leitura.instantes, DO_TEMPO[escolha]
         k = self.barra.definir(self.instantes.tempos, res.fluido.d / res.fluido.u)
-        desenho = instantes_corte.desenhar(self.instantes, campo, k)
+        exibicao = self._exibicao_de(escolha)
+        desenho = instantes_corte.desenhar(self.instantes, campo, k, exibicao)
         self.desenho = desenho
-        self.textos_cotas = cena_qt.desenhar(self.cena, desenho, t, {}, self.arranjo, self._ao_mover)
+        self.textos_cotas = cena_qt.desenhar(self.cena, desenho, t, {}, self.arranjo, self._ao_mover, exibicao=exibicao)
         alvo = linhas_cfd.nome_do_ponto(res.alvo, t)
         self.titulo.setText(t("ui.des.titulo_cfd." + escolha, alvo=alvo))
         self._preencher_legenda([(t("ui.cfd.res.alvo"), alvo, "", None), *((t(i.chave), i.valor, i.unidade, None) for i in desenho.legenda)])
@@ -60,7 +62,8 @@ class InstantesNaVista:
 
     def _ao_mudar_instante(self, k: int) -> None:
         if self.instantes is not None:
-            cena_qt.repintar(self.cena, self.instantes.mapa(instantes_corte.INSTANTE, k))
+            exibicao = self.cores_campo.exibicao(self._faixa())
+            mapa_cores.repintar(self.cena, self.instantes.mapa(instantes_corte.INSTANTE, k, exibicao), exibicao)
 
     def instantes_andaram(self) -> None:
         """A leitura deles avançou, acabou ou falhou."""

@@ -142,7 +142,7 @@ class AnalisesPorDefinicao:
         erosao = self.dados_da_erosao(analise, conta)
         self.vista_modelo.mostrar_cfd(conta, erro, analise.desenho, lambda arranjo: self._mudar_arranjo(ident, arranjo),
                                       lambda alvo: self.escolher_alvo_cfd(ident, alvo), self.campos_do_cfd(analise, conta), erosao,
-                                      self.instantes_do_cfd(analise, conta))
+                                      self.instantes_do_cfd(analise, conta), analise.campos, lambda campos: self._mudar_campos(ident, campos))
         dados = None if conta is None else self.dados_do_grafico(analise, conta)
         self.graficos.definir_cfd(dados, "ui.graf.cfd.sem_conta" if conta is None else "ui.graf.cfd.simulando"
                                   if self._sendo_simulada(ident) else "ui.graf.cfd.sem_escoamento", erosao, self.dados_no_tempo(analise, conta),

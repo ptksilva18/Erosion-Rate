@@ -130,6 +130,10 @@ def medir(largura: int, altura: int, escala: float) -> dict:
     aplicar_fonte(app)
     ini = tempfile.NamedTemporaryFile(suffix=".ini", delete=False)
     ini.close()
+    from PyQt6.QtGui import QAction
+
+    from core.geometria.faixa import FaixaPedida
+    from gui.dialogs.faixa_cores import JanelaFaixa
     from gui.main import MainWindow
 
     principal = MainWindow(QSettings(ini.name, QSettings.Format.IniFormat))
@@ -164,14 +168,27 @@ def medir(largura: int, altura: int, escala: float) -> dict:
 
     from gui.widgets.accessible_window import MINIMO_JANELA
 
+    # as que não são a de uma análise: rótulo → a janela aberta
+    abertas = {}
+    soltas = {"ambiente_cfd": lambda: principal.janela_ambiente, "faixa_cores": lambda: abertas["faixa_cores"]}
+
+    def abrir_faixa() -> None:
+        """A dos campos do CFD abre-se com um campo à vista, que aqui não há: abre-se com os números de um."""
+        janela = abertas["faixa_cores"] = JanelaFaixa(principal.t, principal.t("des.leg.cfd.pressao"), "Pa", (-16801.7384912, 13108.2741234),
+                                                      FaixaPedida(maximo=1.0e4), principal)
+        janela.open()
+
+    acao_faixa = QAction(principal)
+    acao_faixa.triggered.connect(abrir_faixa)
+
     def medir_dialogo(rotulo: str, acao) -> None:
         """Uma janela de diálogo, aberta como o usuário abre (pelo menu), com todos os gestos e invariantes.
         Toda janela nova do programa entra na lista `dialogos` abaixo (docs/ARQUITETURA.md)."""
         acao.trigger()
         app.processEvents()
-        do_ambiente = acao is principal.acao_ambiente_cfd
-        janela = principal.janela_ambiente if do_ambiente else principal.dialogo_aberto
-        calcular = janela.botao_procurar.click if do_ambiente else janela.calcular    # o gesto que troca os textos dela
+        janela = soltas[rotulo]() if rotulo in soltas else principal.dialogo_aberto
+        # o gesto que troca os textos dela
+        calcular = {"ambiente_cfd": lambda: janela.botao_procurar.click(), "faixa_cores": lambda: janela.logaritmica.click()}.get(rotulo) or janela.calcular
         abas = janela.abas
         inicio = len(medidas)
 
@@ -253,7 +270,7 @@ def medir(largura: int, altura: int, escala: float) -> dict:
     dialogos = (("exemplo", principal.acao_exemplo), ("erosao", principal.acao_erosao),
                 ("choke", principal.acao_choke), ("rota", principal.acao_rota), ("riser", principal.acao_riser),
                 *principal.acoes_tipos.items(),   # as análises de gui/tipos/registro.py: uma nova entra sozinha
-                ("ambiente_cfd", principal.acao_ambiente_cfd))
+                ("ambiente_cfd", principal.acao_ambiente_cfd), ("faixa_cores", acao_faixa))
     for rotulo, acao in dialogos:
         medir_dialogo(rotulo, acao)
     principal.close()

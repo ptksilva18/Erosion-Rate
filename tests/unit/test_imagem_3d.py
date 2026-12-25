@@ -33,6 +33,7 @@ from tests.harness_janelas import VARIAVEL_FONTES
 pytestmark = pytest.mark.xdist_group("imagem_3d")   # um processo filho só para o arquivo inteiro
 RAIZ = Path(__file__).resolve().parents[2]
 CENAS = ("rota", "riser", "choke", "rota_virada")
+DOS_CAMPOS = ("campo_linear", "campo_log", "campo_por_face")
 PASSO_COR = 10          # a diferença de cor aceita [0–255 por canal]: a borda suavizada da linha e o arredondamento
 RAIO_PX = 2             # a cor da linha é procurada a até 2 px do ponto projetado (a linha tem 3 px)
 SEGMENTO_MINIMO = 2.0   # o comprimento na tela de um segmento da linha para a cor dele se conferir [px]
@@ -202,3 +203,46 @@ def test_desenho_inteiro_dentro_da_imagem(imagens, nome):
     tinta = np.array([colunas.min(), linhas.min(), colunas.max(), linhas.max()]) / cena["escala"]
     assert tinta[0] <= menor[0] + 3.0 and tinta[1] <= menor[1] + 3.0
     assert tinta[2] >= maior[0] - 3.0 and tinta[3] >= maior[1] - 3.0
+
+
+def _na_linha_de_cima(cena: dict) -> tuple[np.ndarray, np.ndarray]:
+    """(o lugar ao longo do cilindro [0 a 1], a cor de lá sem a luz): pelo meio das faces dele mais viradas para a câmera, 48 em volta. As cores da paleta
+    têm sempre o maior canal em 255, e a luz multiplica os três: a divisão por ele tira-a."""
+    w, u = cena["rotacao"][0], np.array(cena["rotacao"][1:])
+    t = np.cross(u, [0.0, 0.0, 1.0])
+    para_o_olho = np.array([0.0, 0.0, 1.0]) - 2.0 * w * t + 2.0 * np.cross(u, t)
+    passo = 2.0 * math.pi / 48.0
+    meio = (math.floor(math.atan2(para_o_olho[2], para_o_olho[1]) / passo) + 0.5) * passo
+    fora = math.cos(passo / 2.0) * np.array([0.0, math.cos(meio), math.sin(meio)])
+    ao_longo = np.linspace(0.02, 0.98, 97)
+    lugares = _projetar(cena, (ao_longo[:, None] * np.array([2.4, 0.0, 0.0]) + 0.5 * fora).tolist()) * cena["escala"]
+    px = cena["pixels"][lugares[:, 1].astype(int), lugares[:, 0].astype(int)].astype(float)
+    return ao_longo, 255.0 * px / px.max(axis=1, keepdims=True)
+
+
+@pytest.mark.parametrize("nome", DOS_CAMPOS)
+def test_as_cores_de_um_campo(imagens, nome):
+    """A cor de cada lugar é a do valor de lá. O campo linear varia a direito, e a cor suave de cada lugar é a da faixa, também no meio de uma face; o
+    logarítmico varia em linha reta entre os nós, e a escala é que é logarítmica; sem alisar são seis cores, uma por face, sem nenhuma entre elas."""
+    cena = imagens[nome]
+    ao_longo, cores = _na_linha_de_cima(cena)
+    menor, maior = cena["faixa"]
+    faces, meios = np.minimum((ao_longo * 6.0).astype(int), 5), (np.arange(6) + 0.5) / 6.0
+    por_face = 10.0 ** (3.0 * meios) if nome == "campo_log" else 100.0 + 100.0 * meios
+    if nome == "campo_por_face":
+        valores = por_face[faces]
+    else:
+        # os nós entre duas faces iguais em tamanho têm a média das duas, os das pontas o da face deles, e entre eles e o meio da face o valor é linear
+        nos = np.concatenate([por_face[:1], (por_face[1:] + por_face[:-1]) / 2.0, por_face[-1:]])
+        valores = np.interp(ao_longo, np.arange(13) / 12.0, np.stack([nos[:-1], por_face], axis=1).ravel().tolist() + [nos[-1]])
+    fracoes = np.log(valores / menor) / math.log(maior / menor) if nome == "campo_log" else (valores - menor) / (maior - menor)
+    tabela = np.array(cena["tabela"], dtype=float)
+    certas = tabela[np.clip((fracoes * len(tabela)).astype(int), 0, len(tabela) - 1)]
+    longe_de_um_lado = np.abs(ao_longo * 6.0 - np.round(ao_longo * 6.0)) > 0.03
+    diferenca = np.abs(cores - certas).max(axis=1)[longe_de_um_lado]
+    print(f"{nome}: a maior diferença de cor em {len(diferenca)} lugares é {diferenca.max():.1f} de 255")
+    assert diferenca.max() <= 8.0
+    distintas = len({tuple(c) for c in np.round(cores / 4.0).tolist()})
+    assert (distintas == 6) if nome == "campo_por_face" else (distintas > 40)
+    # o controle: ao contrário não passa
+    assert np.abs(cores[::-1] - certas).max() > 100.0

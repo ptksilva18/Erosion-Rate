@@ -16,6 +16,7 @@ from __future__ import annotations
 import copy
 from collections.abc import Callable
 from pathlib import Path
+from typing import Any
 
 from PyQt6.QtCore import QRectF, QSize, Qt, QTimer
 from PyQt6.QtGui import (
@@ -48,6 +49,7 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
+from core import parametros_campos
 from core.cfd import cena_campos, cena_erosao, desenho_campos, desenho_choke
 from core.cfd import desenho as cfd_desenho
 from core.cfd.caso_cfd import Identidade
@@ -67,11 +69,13 @@ from core.geometria import arranjo as arranjo_geo
 from core.dnv.choke_abertura import Abertura
 from core.geometria import cena3d, choke_3d, choke_corte, componente_3d, desenho_riser, isometrico
 from core.geometria import riser as riser_geo
+from core.geometria.exibicao import Exibicao
 from core.geometria.primitivas import Desenho
 from core.geometria.riser import EntradasRiser
 from core.geometria.rota import Rota, deflexoes, itens
 from gui.desenhos import cena as cena_qt
 from gui.desenhos import cores_campo, escala, svg_traco
+from gui.desenhos.vista_cores import CoresNaVista
 from gui.desenhos.vista_instantes import DO_TEMPO, InstantesNaVista
 from gui.graficos.erosao_cfd import DadosDaErosao
 from gui.leitor_instantes import Leitura
@@ -239,7 +243,7 @@ class PilhaVisivel(QStackedWidget):
         return dica.expandedTo(MINIMO_VISTA)
 
 
-class VistaModelo(InstantesNaVista, QWidget):
+class VistaModelo(InstantesNaVista, CoresNaVista, QWidget):
     def __init__(self, t: Tradutor, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self.t = t
@@ -277,6 +281,7 @@ class VistaModelo(InstantesNaVista, QWidget):
         self.pilha.addWidget(self.vista)
         self.pilha.addWidget(self.vista3d)
         self._criar_instantes(t)
+        self._criar_cores(t)
         self.titulo = QLabel()
         self.botao_ajustar = QPushButton()
         self.botao_exportar = QPushButton()
@@ -291,6 +296,7 @@ class VistaModelo(InstantesNaVista, QWidget):
         topo = QHBoxLayout()
         topo.addWidget(self.titulo, 1)
         topo.addWidget(self.barra3d)
+        topo.addWidget(self.cores_campo.botao)
         topo.addWidget(self.escolha_desenho)
         topo.addWidget(self.botao_ajustar)
         topo.addWidget(self.botao_restaurar)
@@ -329,6 +335,7 @@ class VistaModelo(InstantesNaVista, QWidget):
                                                 t("ui.des.unidade")])
         self.vista3d.traduzir(t)
         self.barra.traduzir(t)
+        self.cores_campo.traduzir(t)
         if self.cfd is not None:
             self._desenhar_cfd()
         elif self.choke is not None:
@@ -347,6 +354,7 @@ class VistaModelo(InstantesNaVista, QWidget):
         """A caixa de escolha com os desenhos do tipo («rota», «riser», «choke», «cfd»), na escolha lembrada dele; None a
         esconde. `desenhos` e `escolha`: só os que a análise mostrada tem, e o que se mostra (a escolha lembrada fica)."""
         self._largar_instantes()
+        self._largar_cores()
         caixa = self.escolha_desenho
         caixa.blockSignals(True)
         caixa.clear()
@@ -383,8 +391,12 @@ class VistaModelo(InstantesNaVista, QWidget):
         return self.pilha.currentWidget() is self.vista3d
 
     def ajustar(self) -> None:
-        """Um desenho 2D novo, inteiro à vista. A vista 3D trata da câmera dela ao receber a cena."""
-        if not self.em_3d():
+        """Um desenho 2D novo, inteiro à vista; o mesmo com outras cores fica onde o usuário o deixou. A vista 3D trata da câmera dela ao receber a cena."""
+        if self.em_3d():
+            return
+        if self._so_cores:
+            self.vista.acertar_numeros()
+        else:
             self.vista.ajustar()
 
     def _ao_pedir_ajuste(self) -> None:
@@ -394,15 +406,15 @@ class VistaModelo(InstantesNaVista, QWidget):
         else:
             self.vista.ajustar()
 
-    def _mostrar_3d(self, cena: cena3d.Cena3D | None) -> None:
-        """A vista 3D com a cena (cada peça na cor do seu item, `self.cores`) ou, com None, o desenho 2D."""
+    def _mostrar_3d(self, cena: cena3d.Cena3D | None, exibicao: Exibicao = Exibicao()) -> None:
+        """A vista 3D com a cena (cada peça na cor do seu item, `self.cores`, e as de um campo do CFD pela `exibicao`) ou, com None, o desenho 2D."""
         self.cena3d = cena
         self.barra3d.setVisible(cena is not None and self.vista3d.gl is not None)
         if cena is None:
             self.pilha.setCurrentWidget(self.vista)
             return
         self.pilha.setCurrentWidget(self.vista3d)
-        self.vista3d.mostrar(cena, self.cores)
+        self.vista3d.mostrar(cena, self.cores, exibicao)
         self.botao_exportar.setEnabled(self.vista3d.gl is not None)   # sem OpenGL não há imagem para gravar
 
     def _notas_3d(self, cena: cena3d.Cena3D) -> list[str]:
@@ -720,12 +732,14 @@ class VistaModelo(InstantesNaVista, QWidget):
                     ao_mudar_arranjo: Callable[[dict[str, dict]], None] | None = None,
                     ao_escolher_alvo: Callable[[Identidade], None] | None = None,
                     campos_fn: Callable[[], CamposDaMalha] | None = None, erosao: DadosDaErosao | None = None,
-                    instantes_fn: Callable[[], Leitura] | None = None) -> None:
+                    instantes_fn: Callable[[], Leitura] | None = None, escolhas: dict[str, Any] | None = None,
+                    ao_mudar_escolhas: Callable[[dict[str, Any]], None] | None = None) -> None:
         """A análise de CFD (os desenhos e as cenas de core/cfd/), pela caixa ao lado do título: os PONTOS QUENTES por cima da
         rota ou do riser, o CORTE em escala, a vista 3D dele e, quando a malha existe, o corte dela pelo eixo, a seção e a
         parede em 3D; com um escoamento calculado das entradas de agora (`campos_fn`, que o lê do disco), a velocidade, a
         pressão, a tensão e o y⁺ em cores; com um escoamento no tempo (`instantes_fn`), a velocidade em cada instante;
-        com a erosão calculada nele (`erosao`), o mapa dela e os caminhos das partículas. O corte sai da conta: sem ela (`resultado` None), o título diz o
+        com a erosão calculada nele (`erosao`), o mapa dela e os caminhos das partículas. `escolhas`: as faixas de cores dos campos
+        (core/parametros_campos.py), e `ao_mudar_escolhas` recebe as novas. O corte sai da conta: sem ela (`resultado` None), o título diz o
         motivo (`erro`) ou convida a calcular. Um clique no número de um ponto quente chama `ao_escolher_alvo` com a identidade dele. O
         arranjo e `ao_mudar_arranjo` como na rota (os desenhos 2D num arranjo só)."""
         self.caso = None
@@ -737,6 +751,7 @@ class VistaModelo(InstantesNaVista, QWidget):
         self.ao_mudar_arranjo = ao_mudar_arranjo
         self.cfd = (resultado, erro, ao_escolher_alvo)
         self.campos_fn, self.erosao, self.instantes_fn = campos_fn, erosao, instantes_fn
+        self.campos, self.ao_mudar_campos = parametros_campos.validar(escolhas or {}), ao_mudar_escolhas
         self._desenhar_cfd()
 
     def _desenhar_cfd(self) -> None:
@@ -828,41 +843,42 @@ class VistaModelo(InstantesNaVista, QWidget):
 
     def _desenhar_campo(self, res: ResultadoCFD, escolha: str) -> None:
         """Um campo do escoamento ou da erosão, com a faixa de cores no próprio desenho: ela vai também no arquivo exportado."""
-        t = self.t
+        t, exibicao = self.t, self._exibicao_de(escolha)
         try:
             campos = self.campos_fn() if escolha in DO_CAMPO else None
-            cena = (cena_campos.cena_campo(res, campos, CAMPOS_3D[escolha]) if escolha in CAMPOS_3D
-                    else self._cena_da_erosao(res, escolha) if escolha in DA_EROSAO else None)
+            cena = (cena_campos.cena_campo(res, campos, CAMPOS_3D[escolha], exibicao) if escolha in CAMPOS_3D
+                    else self._cena_da_erosao(res, escolha, exibicao) if escolha in DA_EROSAO else None)
         except ErroEntrada as erro:
+            self._largar_cores()
             self._sem_desenho(t("ui.des.erro", erro=texto_motivo(erro, t)))
             return
         alvo = linhas_cfd.nome_do_ponto(res.alvo, t)
         linhas: list[Linha] = [(t("ui.cfd.res.alvo"), alvo, "", None)]
         if cena is not None:
             e = cena.escala
-            linhas += [(t(e.chave + final), valor, e.unidade, cores_campo.cor_de(valor, e.minimo, e.maximo))
-                       for final, valor in (("_minima", e.minimo), ("_maxima", e.maximo))]
+            linhas += [(t(e.chave + final), valor, e.unidade, cores_campo.de(exibicao).cor_de(valor, e.faixa))
+                       for final, valor in zip(("_minima", "_maxima"), e.extremos)]
             self.desenho, self.cores = Desenho("cfd_campo"), {}
         else:
-            desenho = (desenho_campos.desenhar_secao(res, campos) if escolha == CAMPO_SECAO
-                       else desenho_campos.desenhar_corte(res, campos, CAMPOS_CORTE[escolha]))
+            desenho = (desenho_campos.desenhar_secao(res, campos, exibicao) if escolha == CAMPO_SECAO
+                       else desenho_campos.desenhar_corte(res, campos, CAMPOS_CORTE[escolha], exibicao))
             linhas += [(t(i.chave), i.valor, i.unidade, None) for i in desenho.legenda]
             self.desenho = desenho
-            self.textos_cotas = cena_qt.desenhar(self.cena, desenho, t, {}, self.arranjo, self._ao_mover)
+            self.textos_cotas = cena_qt.desenhar(self.cena, desenho, t, {}, self.arranjo, self._ao_mover, exibicao=exibicao)
         self.titulo.setText(t("ui.des.titulo_cfd." + escolha, alvo=alvo))
         self._preencher_legenda(linhas)
         self.notas.setText("\n".join([t(chave) for chave in self.desenho.notas] if cena is None else self._notas_3d(cena)))
         self.botao_exportar.setEnabled(True)
         self.botao_restaurar.setVisible(cena is None)
         self.botao_restaurar.setEnabled(bool(self.arranjo))
-        self._mostrar_3d(cena)
+        self._mostrar_3d(cena, exibicao)
         self.ajustar()
 
-    def _cena_da_erosao(self, res: ResultadoCFD, escolha: str) -> cena3d.Cena3D:
+    def _cena_da_erosao(self, res: ResultadoCFD, escolha: str, exibicao: Exibicao) -> cena3d.Cena3D:
         """ErroEntrada quando os arquivos dela saíram do lugar."""
         if escolha == CAMINHOS:
-            return cena_erosao.cena_caminhos(res, self.erosao.caminhos())
-        return cena_erosao.cena_mapa(res, *self.erosao.mapa(), self.erosao.gravada.numeros.pontos)
+            return cena_erosao.cena_caminhos(res, self.erosao.caminhos(), exibicao)
+        return cena_erosao.cena_mapa(res, *self.erosao.mapa(), self.erosao.gravada.numeros.pontos, exibicao)
 
     def _ao_clicar_ponto(self, ident: str) -> None:
         """Um clique no número de um ponto quente. O aviso à janela principal espera o Qt sair do evento do mouse: ele
@@ -899,7 +915,8 @@ class VistaModelo(InstantesNaVista, QWidget):
             return
         if self.cfd is not None:
             resultado, erro, ao_escolher = self.cfd
-            self.mostrar_cfd(resultado, erro, {}, self.ao_mudar_arranjo, ao_escolher, self.campos_fn, self.erosao, self.instantes_fn)
+            self.mostrar_cfd(resultado, erro, {}, self.ao_mudar_arranjo, ao_escolher, self.campos_fn, self.erosao, self.instantes_fn,
+                             self.campos, self.ao_mudar_campos)
         elif self.riser is not None:
             self.mostrar_riser(*self.riser, {}, self.ao_mudar_arranjo)
         elif self.rota is not None and not isinstance(self.rota, ErroEntrada):

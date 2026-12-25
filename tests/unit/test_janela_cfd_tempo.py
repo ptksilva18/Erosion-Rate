@@ -23,12 +23,15 @@ from core.cfd.contorno import VELOCIDADE
 from core.cfd.erosao_disco import ASSENTOU as EROSAO_ASSENTOU
 from core.cfd.monitores import P_ENTRADA, TENSAO, Historico, Leitura
 from core.cfd.tempo_disco import ASSENTOU, ESGOTOU, TempoGravado
+from core.geometria.exibicao import Exibicao
+from core.geometria.faixa import Faixa
 from execucao import corrida_solver, estudar_malha
 from execucao.erros import ErroExecucao
 from execucao.simular_tempo import PASSOS, RESOLVER
 from gui import leitor_instantes, relatorio_cfd
 from gui.desenhos import cores_campo
-from gui.desenhos.cena import CorDoMapa
+from gui.desenhos.comandos_cores import POR_CELULA
+from gui.desenhos.mapa_cores import CorDoMapa
 from gui.desenhos.vista_instantes import DO_TEMPO
 from gui.graficos import tempo_cfd as grafico
 from gui.main import MainWindow
@@ -470,7 +473,8 @@ def _cores(vista) -> list[str]:
 
 
 def _cores_de(valores: np.ndarray, minimo: float, maximo: float) -> list[str]:
-    return sorted(cores_campo.cor(n).name() for n in set(cores_campo.niveis(valores, minimo, maximo).tolist()))
+    cores = cores_campo.de(Exibicao())
+    return sorted(cores.cor(n).name() for n in set(cores.niveis(valores, Faixa(minimo, maximo)).tolist()))
 
 
 @pytest.mark.parametrize("lingua", LINGUAS)
@@ -482,6 +486,7 @@ def test_a_velocidade_em_cada_instante(j, qapp, monkeypatch, tmp_path, respostas
     j.selecionar(analise.id)
     qapp.processEvents()
     t, g, vista, du = Tradutor(lingua, j.t.casas), _tempo(j, analise), j.vista_modelo, _du()
+    vista.cores_campo.modos[POR_CELULA].trigger()                    # uma cor por célula: cada uma confere-se contra o valor dela
     assert set(DO_TEMPO) <= set(_desenhos(j)) and vista.barra.isHidden()
     _desenhar(j, qapp, "tempo_instante")
     _ate(qapp, lambda: vista.instantes is not None, "os instantes não chegaram à aba Model")
@@ -490,7 +495,7 @@ def test_a_velocidade_em_cada_instante(j, qapp, monkeypatch, tmp_path, respostas
     qapp.processEvents()
     menor, maior, n = float(velocidade.min()), float(velocidade.max()), len(velocidade)
     assert vista.titulo.text() == t("ui.des.titulo_cfd.tempo_instante", alvo=alvo) and n == TEMPO.intervalos + 1
-    assert vista.notas.text().split("\n") == [t("des.nota.cfd_campo_corte"), t("des.nota.cfd_tempo_instante")]
+    assert vista.notas.text().split("\n") == [t("des.nota.cfd_campo_corte"), t("des.nota.cfd_tempo_instante"), t("des.nota.cfd_por_celula")]
     da_escala = {t("des.leg.cfd.velocidade_janela_minima"): repr(menor), t("des.leg.cfd.velocidade_janela_maxima"): repr(maior)}
     assert da_escala.items() <= dict(_exatos(vista.legenda)).items() and not vista.barra.isHidden()
 

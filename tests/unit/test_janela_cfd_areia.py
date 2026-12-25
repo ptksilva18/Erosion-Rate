@@ -476,7 +476,7 @@ def test_o_mapa_os_caminhos_e_os_graficos(j, qapp, monkeypatch, tmp_path, lingua
         _desenhar(j, qapp, nome)
         legenda = dict(_exatos(vista.legenda))
         assert vista.titulo.text() == t("ui.des.titulo_cfd." + nome, alvo=alvo) and vista.em_3d() and vista.cena3d.escala == cena.escala
-        assert legenda[t(cena.escala.chave + "_maxima")] == repr(cena.escala.maximo) and legenda[t(cena.escala.chave + "_minima")] == repr(cena.escala.minimo)
+        assert [legenda[t(cena.escala.chave + ponta)] for ponta in ("_minima", "_maxima")] == [repr(v) for v in cena.escala.extremos]
         assert all(t(chave, **dict(campos)) in vista.notas.text() for chave, campos in cena.notas)
         assert "⟦" not in vista.titulo.text() + vista.notas.text() + "".join(legenda)
     for nome in graficos.GRAFICOS:

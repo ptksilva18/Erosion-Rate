@@ -206,14 +206,14 @@ TEXTOS: dict[str, str] = {
     "des.leg.cfd.y_calculado": "y⁺ en el centro de la primera celda",
     "des.leg.cfd.y_calculado_minima": "Menor y⁺ en el dibujo",
     "des.leg.cfd.y_calculado_maxima": "Mayor y⁺ en el dibujo",
-    "des.nota.cfd_campo_corte": "A escala, en un plano que pasa por el eje del tubo y por una línea de la malla. Cada cara dibujada tiene el "
-                                "color de la media de las dos celdas que la tocan, sin suavizar. Rojo: la pared del objetivo.",
+    "des.nota.cfd_campo_corte": "A escala, en un plano que pasa por el eje del tubo y por una línea de la malla. El valor de cada cara "
+                                "dibujada es la media de las dos celdas que la tocan. Rojo: la pared del objetivo.",
     "des.nota.cfd_campo_esticado": "La línea central del objetivo no cabe en un plano que pase por una línea de la malla: aparece estirada, con "
-                                   "el codo recto. Cada cara dibujada tiene el color de la media de las dos celdas que la tocan, sin "
-                                   "suavizar. Rojo: la pared del objetivo.",
-    "des.nota.cfd_campo_secao": "Cada cara de la sección tiene el color de la media de las dos capas de celdas que la tocan, sin suavizar.",
+                                   "el codo recto. El valor de cada cara dibujada es la media de las dos celdas que la tocan. "
+                                   "Rojo: la pared del objetivo.",
+    "des.nota.cfd_campo_secao": "El valor de cada cara de la sección es la media de las dos capas de celdas que la tocan.",
     "des.nota.cfd_pressao": "La presión es la diferencia con la de la salida, sin el peso de la columna de fluido.",
-    "des3d.nota.cfd_campo": "Cada cara de la pared tiene el color del valor calculado en ella, sin suavizar.",
+    "des3d.nota.cfd_campo": "El campo es el calculado en cada cara de la pared.",
     # ---- os avisos ----
     "aviso.cfd.laminar_re_alto": "El número de Reynolds llega a {re} y el modelo elegido es el laminar: por encima de {maximo} el flujo en un "
                                  "tubo deja de ser laminar.",

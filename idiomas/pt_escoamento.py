@@ -205,14 +205,14 @@ TEXTOS: dict[str, str] = {
     "des.leg.cfd.y_calculado": "y⁺ no centro da primeira célula",
     "des.leg.cfd.y_calculado_minima": "Menor y⁺ no desenho",
     "des.leg.cfd.y_calculado_maxima": "Maior y⁺ no desenho",
-    "des.nota.cfd_campo_corte": "Em escala, num plano que passa pelo eixo do tubo e por uma linha da malha. Cada face desenhada tem a cor "
-                                "da média das duas células que se encostam nela, sem alisar. Vermelho: a parede do alvo.",
+    "des.nota.cfd_campo_corte": "Em escala, num plano que passa pelo eixo do tubo e por uma linha da malha. O valor de cada face "
+                                "desenhada é a média das duas células que se encostam nela. Vermelho: a parede do alvo.",
     "des.nota.cfd_campo_esticado": "A linha de centro do alvo não cabe num plano que passe por uma linha da malha: ela aparece esticada, com "
-                                   "a curva reta. Cada face desenhada tem a cor da média das duas células que se encostam nela, sem alisar. "
+                                   "a curva reta. O valor de cada face desenhada é a média das duas células que se encostam nela. "
                                    "Vermelho: a parede do alvo.",
-    "des.nota.cfd_campo_secao": "Cada face da seção tem a cor da média das duas camadas de células que se encostam nela, sem alisar.",
+    "des.nota.cfd_campo_secao": "O valor de cada face da seção é a média das duas camadas de células que se encostam nela.",
     "des.nota.cfd_pressao": "A pressão é a diferença para a da saída, sem o peso da coluna de fluido.",
-    "des3d.nota.cfd_campo": "Cada face da parede tem a cor do valor calculado nela, sem alisar.",
+    "des3d.nota.cfd_campo": "O campo é o calculado em cada face da parede.",
     # ---- os avisos ----
     "aviso.cfd.laminar_re_alto": "O número de Reynolds chega a {re} e o modelo escolhido é o laminar: acima de {maximo} o escoamento num tubo "
                                  "deixa de ser laminar.",

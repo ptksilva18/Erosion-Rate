@@ -31,13 +31,15 @@ from PyQt6.QtWidgets import QLabel, QSizePolicy, QStackedLayout, QWidget
 from core.geometria import camera3d as c3
 from core.geometria.camera3d import Camera
 from core.geometria.cena3d import Cena3D, Escala3D
+from core.geometria.exibicao import Exibicao
 from core.geometria.grade3d import Grade3D
 from core.geometria.malha3d import Ponto3
 from gui.desenhos import cores_campo
-from gui.desenhos.cena import COR_NEUTRA, COR_ROTULO
+from gui.desenhos.cena import COR_NEUTRA, COR_ROTULO, FOLGA_NUMEROS_PX
 from gui.vista3d import triade
 from gui.vista3d.comandos import ComandosVista3D
 from gui.vista3d.navegador import MARCA_DEPOIS_DO_CLIQUE, Navegador
+from gui.vista3d.superficie_gl import classe_superficie
 from gui.vista3d.tela_gl import classe_pintada, classe_tela
 from idiomas import Tradutor
 
@@ -118,8 +120,9 @@ class DadosGL:
     tamanho_marcas: float = TAMANHO_MARCA
 
 
-def dados(cena: Cena3D, cores: dict[int, str], t: Tradutor) -> DadosGL:
-    """A cena → os arrays do OpenGL, cada peça com a cor do seu item (`cores`, a escala da perda) ou a neutra."""
+def dados(cena: Cena3D, cores: dict[int, str], t: Tradutor, exibicao: Exibicao = Exibicao()) -> DadosGL:
+    """A cena → os arrays do OpenGL, cada peça com a cor do seu item (`cores`, a escala da perda) ou a neutra. `exibicao`: as cores de um campo do CFD."""
+    do_campo = cores_campo.de(exibicao)
     def cor(item: int | None, sem_item: str = COR_NEUTRA) -> tuple[float, float, float, float]:
         return rgba(cores.get(item, COR_NEUTRA) if item is not None else sem_item)
 
@@ -139,7 +142,7 @@ def dados(cena: Cena3D, cores: dict[int, str], t: Tradutor) -> DadosGL:
             pares += [a, b]
             cores_l += [c, c]
     triangulos = [g.vertices[g.faces] for g in cena.grades]
-    cores_g = [_cores_da_grade(g, cores, cena.escala) for g in cena.grades]
+    cores_g = [_cores_da_grade(g, cores, cena.escala, do_campo) for g in cena.grades]
     linhas_g = [g.vertices[g.arestas].reshape(-1, 3) for g in cena.grades]
     textos = [(r.ponto, t(r.chave, **dict(r.campos))) for r in cena.rotulos]
     eixos = None
@@ -162,35 +165,35 @@ def dados(cena: Cena3D, cores: dict[int, str], t: Tradutor) -> DadosGL:
                    np.array([m.ponto for m in cena.marcas], dtype=float).reshape(-1, 3),
                    np.array([cor(m.item, COR_MARCA_SEM_ITEM) for m in cena.marcas], dtype=float).reshape(-1, 4),
                    np.concatenate([*triangulos, np.empty((0, 3, 3))]), np.concatenate([*cores_g, np.empty((0, 4))]),
-                   np.concatenate([*linhas_g, np.empty((0, 3))]), *_das_trilhas(cena),
-                   textos, eixos, _faixa(cena.escala, t), centro, raio if raio > 0.0 else 1.0, esfera, cena.frente, cena.olhar,
+                   np.concatenate([*linhas_g, np.empty((0, 3))]), *_das_trilhas(cena, do_campo),
+                   textos, eixos, _faixa(cena.escala, t, do_campo), centro, raio if raio > 0.0 else 1.0, esfera, cena.frente, cena.olhar,
                    TAMANHO_MARCA_PEQUENA if cena.marcas_pequenas else TAMANHO_MARCA)
 
 
-def _faixa(escala: Escala3D | None, t: Tradutor) -> tuple[str, list[tuple[float, str]]] | None:
+def _faixa(escala: Escala3D | None, t: Tradutor, do_campo: cores_campo.Cores) -> tuple[str, list[tuple[float, str]]] | None:
     if escala is None:
         return None
     nome = f"{t(escala.chave)} [{escala.unidade}]" if escala.unidade else t(escala.chave)
-    return nome, [(fracao, t.numero(valor)) for fracao, valor in cores_campo.marcas(escala.minimo, escala.maximo)]
+    return nome, [(fracao, t.numero(valor)) for fracao, valor in do_campo.marcas(escala.faixa)]
 
 
-def _cores_da_grade(g: Grade3D, cores: dict[int, str], escala: Escala3D | None) -> np.ndarray:
+def _cores_da_grade(g: Grade3D, cores: dict[int, str], escala: Escala3D | None, do_campo: cores_campo.Cores) -> np.ndarray:
     """(M, 4): a do valor de cada triângulo ou, sem valores, a do item da grade."""
     if g.valores is None or escala is None:
         return np.tile(rgba(cores.get(g.item, COR_GRADE) if g.item is not None else COR_GRADE), (len(g.faces), 1))
-    return _cores_dos_valores(g.valores, escala)
+    return _cores_dos_valores(g.valores, escala, do_campo)
 
 
-def _cores_dos_valores(valores: np.ndarray, escala: Escala3D) -> np.ndarray:
-    tabela = np.column_stack([cores_campo.TABELA / 255.0, np.ones(cores_campo.N_CORES)])
-    return tabela[cores_campo.niveis(valores, escala.minimo, escala.maximo)]
+def _cores_dos_valores(valores: np.ndarray, escala: Escala3D, do_campo: cores_campo.Cores) -> np.ndarray:
+    tabela = np.column_stack([do_campo.tabela / 255.0, np.ones(do_campo.n)])
+    return tabela[do_campo.niveis(valores, escala.faixa)]
 
 
-def _das_trilhas(cena: Cena3D) -> tuple[np.ndarray, np.ndarray]:
+def _das_trilhas(cena: Cena3D, do_campo: cores_campo.Cores) -> tuple[np.ndarray, np.ndarray]:
     """Os pontos aos pares e a cor de cada um; vazios sem elas."""
     if cena.trilhas is None:
         return np.empty((0, 3)), np.empty((0, 4))
-    return cena.trilhas.pares.reshape(-1, 3), np.repeat(_cores_dos_valores(cena.trilhas.valores, cena.escala), 2, axis=0)
+    return cena.trilhas.pares.reshape(-1, 3), np.repeat(_cores_dos_valores(cena.trilhas.valores, cena.escala, do_campo), 2, axis=0)
 
 
 _SOMBRA = None
@@ -276,9 +279,9 @@ def _classe_texto():
     return _TEXTO
 
 
-def pintar_faixa(pintor: QPainter, largura: int, altura: int, nome: str, marcas: list[tuple[float, str]]) -> None:
-    """`marcas`: (a fração da faixa, o número). Atrás dela vai uma placa branca: o tubo passa por baixo, e um texto escuro sobre uma cor
-    escura do campo não se lê."""
+def pintar_faixa(pintor: QPainter, largura: int, altura: int, nome: str, marcas: list[tuple[float, str]], cores: cores_campo.Cores) -> None:
+    """`marcas`: (a fração da faixa, o número); os números que não cabem lado a lado saem um sim e um não. Atrás dela vai uma placa branca: o tubo passa por
+    baixo, e um texto escuro sobre uma cor escura do campo não se lê."""
     fonte = QFont()
     fonte.setPointSize(9)
     pintor.setFont(fonte)
@@ -286,6 +289,7 @@ def pintar_faixa(pintor: QPainter, largura: int, altura: int, nome: str, marcas:
     comprimento = min(LARGURA_FAIXA, FRACAO_FAIXA * largura)
     caixa = QRectF((largura - comprimento) / 2.0, altura - ALTURA_FAIXA - 2.0 * FOLGA_FAIXA - medidas.height(), comprimento,
                    ALTURA_FAIXA)
+    marcas = _que_cabem(marcas, [medidas.horizontalAdvance(numero) for _fracao, numero in marcas], caixa.width())
     textos = [(largura / 2.0, caixa.top() - FOLGA_FAIXA - medidas.descent(), nome)]
     textos += [(caixa.left() + fracao * caixa.width(), caixa.bottom() + FOLGA_FAIXA + medidas.ascent(), numero) for fracao, numero in marcas]
     placa = QRectF(caixa)
@@ -293,11 +297,22 @@ def pintar_faixa(pintor: QPainter, largura: int, altura: int, nome: str, marcas:
         avanco = medidas.horizontalAdvance(texto)
         placa = placa.united(QRectF(x - avanco / 2.0, y - medidas.ascent(), avanco, medidas.height()))
     pintor.fillRect(placa.adjusted(-FOLGA_FAIXA, -FOLGA_FAIXA, FOLGA_FAIXA, FOLGA_FAIXA), QColor(COR_PLACA))
+    cores.pintar_faixa(pintor, caixa)
     pintor.setPen(QColor(COR_ROTULO))
-    pintor.setBrush(cores_campo.faixa(caixa))
+    pintor.setBrush(Qt.BrushStyle.NoBrush)
     pintor.drawRect(caixa)
     for x, y, texto in textos:
         pintor.drawText(QPointF(x - medidas.horizontalAdvance(texto) / 2.0, y), texto)
+
+
+def _que_cabem(marcas: list[tuple[float, str]], larguras: list[int], comprimento: float) -> list[tuple[float, str]]:
+    ultimo = len(marcas) - 1
+    for passo in range(1, ultimo):
+        quais = list(range(0, ultimo + 1, passo))
+        if ultimo % passo == 0 and all((marcas[b][0] - marcas[a][0]) * comprimento >= (larguras[a] + larguras[b]) / 2.0 + FOLGA_NUMEROS_PX
+                                       for a, b in zip(quais, quais[1:])):
+            return [marcas[i] for i in quais]
+    return marcas[::max(ultimo, 1)]
 
 
 def altura_da_faixa() -> float:
@@ -325,6 +340,7 @@ class Vista3D(QWidget):
         self.t = t
         self.cena: Cena3D | None = None
         self.cores: dict[int, str] = {}
+        self.exibicao = Exibicao()
         self.dados: DadosGL | None = None
         self.aviso = QLabel()
         self.aviso.setWordWrap(True)
@@ -354,10 +370,11 @@ class Vista3D(QWidget):
         self.aviso.setText(t("ui.des3d.sem_opengl"))
         self.comandos.traduzir(t)
 
-    def mostrar(self, cena: Cena3D, cores: dict[int, str]) -> None:
+    def mostrar(self, cena: Cena3D, cores: dict[int, str], exibicao: Exibicao = Exibicao()) -> None:
+        """`exibicao`: as cores de um campo do CFD."""
         antes = self.dados
-        self.cena, self.cores = cena, dict(cores)
-        self.dados = d = dados(cena, self.cores, self.t)
+        self.cena, self.cores, self.exibicao = cena, dict(cores), exibicao
+        self.dados = d = dados(cena, self.cores, self.t, exibicao)
         self._triangulos = d.vertices[d.faces]
         if self.gl is None:
             self.pilha.setCurrentWidget(self.aviso)
@@ -373,15 +390,18 @@ class Vista3D(QWidget):
         import pyqtgraph.opengl as gl
         from OpenGL import GL
         vista, d = self.gl, self.dados
+        vista.makeCurrent()
         for item in list(vista.items):
+            if isinstance(item, classe_superficie()):
+                item.largar()
             vista.removeItem(item)
+        vista.doneCurrent()
         if len(d.faces):
             malha = gl.MeshData(vertexes=d.vertices, faces=d.faces, vertexColors=d.cores_vertices)
             vista.addItem(gl.GLMeshItem(meshdata=malha, smooth=True, shader=_sombra(), glOptions="opaque"))
         if len(d.grade_triangulos):
             # as faces recuadas na profundidade (o polygon offset), para as linhas da malha, que moram no mesmo lugar, saírem
             # inteiras por cima delas; as linhas passam pelo teste de profundidade: as do outro lado do tubo não aparecem
-            cores = np.repeat(d.grade_cores[:, None], 3, axis=1)
             opcoes = {GL.GL_DEPTH_TEST: True, GL.GL_BLEND: False, GL.GL_CULL_FACE: self.cena.por_dentro,
                       GL.GL_POLYGON_OFFSET_FILL: True, "glPolygonOffset": (1.0, 1.0)}
             triangulos = d.grade_triangulos
@@ -389,8 +409,13 @@ class Vista3D(QWidget):
                 # as faces viradas ao contrário: a normal passa a apontar para dentro do tubo, a lanterna ilumina o lado que se vê, e o
                 # OpenGL tira as que dão as costas a quem olha, que são as da frente
                 triangulos, opcoes["glCullFace"] = triangulos[:, ::-1], (GL.GL_BACK,)
-            vista.addItem(gl.GLMeshItem(meshdata=gl.MeshData(vertexes=triangulos, vertexColors=cores), smooth=False, shader=_sombra(),
-                                        glOptions=opcoes))
+            if self.cena.superficie is not None:
+                vista.addItem(classe_superficie()(self.cena.superficie, self.cena.escala.faixa, cores_campo.de(self.exibicao).tabela, LUZ_AMBIENTE,
+                                                  self.cena.por_dentro, opcoes))
+            else:
+                cores = np.repeat(d.grade_cores[:, None], 3, axis=1)
+                vista.addItem(gl.GLMeshItem(meshdata=gl.MeshData(vertexes=triangulos, vertexColors=cores), smooth=False, shader=_sombra(),
+                                            glOptions=opcoes))
         if len(d.grade_linhas):
             vista.addItem(gl.GLLinePlotItem(pos=d.grade_linhas, color=(*rgba(COR_LINHA_GRADE)[:3], OPACIDADE_LINHA_GRADE),
                                             width=1.0, mode="lines",
@@ -428,8 +453,8 @@ class Vista3D(QWidget):
         for ponto, texto in d.textos:
             vista.addItem(texto_ao_lado(pos=ponto, text=texto, color=QColor(COR_ROTULO), font=fonte))
         if d.faixa is not None:
-            nome, marcas = d.faixa
-            vista.addItem(classe_pintada()(lambda pintor, largura, altura: pintar_faixa(pintor, largura, altura, nome, marcas)))
+            (nome, marcas), cores_da_faixa = d.faixa, cores_campo.de(self.exibicao)
+            vista.addItem(classe_pintada()(lambda pintor, largura, altura: pintar_faixa(pintor, largura, altura, nome, marcas, cores_da_faixa)))
         vista.addItem(classe_pintada()(self._pintar_por_cima))
 
     def _pintar_por_cima(self, pintor: QPainter, largura: int, altura: int) -> None:

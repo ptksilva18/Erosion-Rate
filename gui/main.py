@@ -343,6 +343,10 @@ class MainWindow(AnalisesPorDefinicao, MalhaCFD, EscoamentoCFD, TempoCFD, Erosao
         comandos.menu_das_preferencias(self.menu_exibir)
         comandos.ler(self.configuracoes)
         comandos.mudou_preferencia.connect(lambda: comandos.gravar(self.configuracoes))
+        cores = self.vista_modelo.cores_campo
+        cores.menu_da_janela(self.menu_exibir)
+        cores.ler(self.configuracoes)
+        cores.mudou_preferencia.connect(lambda: cores.gravar(self.configuracoes))
         self.menu_ferramentas = barra.addMenu("")
         self.acao_erosao = self._acao(self.abrir_erosao)
         self.acao_choke = self._acao(self.abrir_choke)
@@ -1323,6 +1327,14 @@ class MainWindow(AnalisesPorDefinicao, MalhaCFD, EscoamentoCFD, TempoCFD, Erosao
         if analise is None or analise.graficos == parametros:
             return
         analise.graficos = dict(parametros)
+        self._atualizar_titulo()
+
+    def _mudar_campos(self, ident: str, campos: dict) -> None:
+        """A faixa de cores de um campo do CFD mudada na aba Model: vai à análise (e ao arquivo, ao salvar), como os parâmetros dos gráficos."""
+        analise = self.analise(ident)
+        if analise is None or analise.campos == campos:
+            return
+        analise.campos = copy.deepcopy(campos)
         self._atualizar_titulo()
 
     def duplicar_analise(self) -> None:

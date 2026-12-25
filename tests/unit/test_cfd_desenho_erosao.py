@@ -15,6 +15,7 @@ from core.cfd.estudo_malha import EstudoMalha, Nivel
 from core.cfd.trajetorias import Trajetorias
 from core.dnv.componentes import saidas
 from core.geometria.cena3d import Cena3D
+from core.geometria.faixa import Faixa
 from gui.graficos import erosao_cfd as graficos
 from gui.graficos.erosao_cfd import DadosDaErosao
 from gui.widgets.celulas import TradutorDuplo, exato_de
@@ -63,13 +64,13 @@ def test_o_mapa_leva_a_erosao_de_cada_face(nome):
             assert por_lugar[lugar] == valor
             vistos.add(lugar)
     assert vistos == set(por_lugar)
-    assert (cena.escala.maximo, cena.escala.chave, cena.escala.unidade) == (saidas.mm_por_ton(numeros.pico.e_lm), "des.leg.cfd.erosao", "mm/ton")
+    assert (cena.escala.faixa.maximo, cena.escala.chave, cena.escala.unidade) == (saidas.mm_por_ton(numeros.pico.e_lm), "des.leg.cfd.erosao", "mm/ton")
     # os pontos numerados, na ordem da tabela, e o maior à vista
     assert [m.ponto for m in cena.marcas] == [p.lugar for p in numeros.pontos]
     numerados = [r for r in cena.rotulos if r.chave == "des.cfd.ponto_erosao"]
     assert [(r.ponto, dict(r.campos)["n"]) for r in numerados] == [(p.lugar, k) for k, p in enumerate(numeros.pontos, start=1)]
     assert cena.frente == tuple(parede.normais[int(mapa.no_disco.argmax())].tolist())
-    assert [c for c, _p in cena.notas] == ["des3d.nota.cfd_mapa", "des3d.nota.cfd_mapa_pontos"] and dict(cena.notas[0][1]) == {"d": 0.1}
+    assert [c for c, _p in cena.notas] == ["des3d.nota.cfd_mapa", "des.nota.cfd_suave", "des3d.nota.cfd_mapa_pontos"] and dict(cena.notas[0][1]) == {"d": 0.1}
 
 
 def _lugar(p: np.ndarray) -> tuple[int, ...]:
@@ -79,8 +80,8 @@ def _lugar(p: np.ndarray) -> tuple[int, ...]:
 def test_o_mapa_sem_erosao():
     res, parede, _numeros, mapa = _medida()
     cena = cena_erosao.cena_mapa(res, parede, replace(mapa, no_disco=np.zeros(len(parede))), ())
-    assert cena.escala.minimo == cena.escala.maximo == 0.0 and not cena.marcas and cena.frente is None
-    assert [c for c, _p in cena.notas] == ["des3d.nota.cfd_mapa"]
+    assert cena.escala.extremos == (0.0, 0.0) and cena.escala.faixa.vazia and not cena.marcas and cena.frente is None
+    assert [c for c, _p in cena.notas] == ["des3d.nota.cfd_mapa", "des.nota.cfd_suave"]
 
 
 # ---- os caminhos ---------------------------------------------------------------------------------------------------------------------------------------
@@ -92,7 +93,7 @@ def test_os_caminhos():
     esperado = [(0, 1), (1, 2), (3, 4), (5, 6), (6, 7)]
     assert np.array_equal(cena.trilhas.pares, [[pontos[a], pontos[b]] for a, b in esperado])
     assert cena.trilhas.valores.tolist() == [11.0, 16.0, 4.0, 35.0, 42.0]
-    assert (cena.escala.minimo, cena.escala.maximo, cena.escala.unidade) == (4.0, 42.0, "m/s")
+    assert (*cena.escala.extremos, cena.escala.unidade) == (4.0, 42.0, "m/s") and cena.escala.faixa == Faixa(4.0, 42.0)
     assert cena.por_dentro and all(g.valores is None for g in cena.grades) and cena.notas[0] == ("des3d.nota.cfd_caminhos", (("n", 3),))
     # a caixa da cena tem os caminhos também quando eles são tudo o que há nela
     so_eles = Cena3D("cfd_campo", 1.0, trilhas=cena.trilhas).pontos()

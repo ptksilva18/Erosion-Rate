@@ -25,6 +25,8 @@ from core.dnv.caso import Caso
 from core.geometria import camera3d as c3
 from core.geometria import cena3d
 from core.geometria.camera3d import Camera
+from core.geometria.exibicao import Exibicao
+from core.geometria.faixa import Faixa
 from core.geometria import riser as riser_geo
 from core.geometria import rota as rg
 from gui.desenhos import cores_campo, escala
@@ -256,10 +258,11 @@ def test_dados_dos_caminhos(qapp):
     """Cada pedaço vai ao OpenGL com as duas pontas e a cor do valor dele na escala; numa cena sem eles, as listas são vazias."""
     pares = np.array([[[0.0, 0, 0], [1, 0, 0]], [[1, 0, 0], [1, 2, 0]], [[0, 0, 3], [0, 1, 3]]])
     cena = cena3d.Cena3D("cfd_campo", 0.1, trilhas=cena3d.Trilhas3D(pares, np.array([10.0, 15.0, 20.0])),
-                         escala=cena3d.Escala3D(10.0, 20.0, "des.leg.cfd.velocidade_areia", "m/s"))
+                         escala=cena3d.Escala3D(Faixa(10.0, 20.0), "des.leg.cfd.velocidade_areia", "m/s", (10.0, 20.0)))
     dados = v3.dados(cena, {}, Tradutor("en", 3))
     assert np.array_equal(dados.trilhas, pares.reshape(-1, 3))
-    cores = [cores_campo.TABELA[cores_campo.niveis(np.array([v]), 10.0, 20.0)[0]] / 255.0 for v in (10.0, 10.0, 15.0, 15.0, 20.0, 20.0)]
+    tabela = cores_campo.de(Exibicao())
+    cores = [tabela.tabela[tabela.niveis(np.array([v]), Faixa(10.0, 20.0))[0]] / 255.0 for v in (10.0, 10.0, 15.0, 15.0, 20.0, 20.0)]
     assert np.allclose(dados.cores_trilhas[:, :3], cores) and (dados.cores_trilhas[:, 3] == 1.0).all() and len({tuple(c) for c in cores}) == 3
     assert dados.centro == (0.5, 1.0, 1.5) and dados.raio == pytest.approx(math.sqrt(1.0 + 4.0 + 9.0) / 2.0, rel=1e-12)
     sem = v3.dados(cena3d.cena_rota(rg.validar({"linha": "producao", "nos": NOS}), 0.15, 0.05), {}, Tradutor("en", 3))

@@ -208,15 +208,14 @@ TEXTOS: dict[str, str] = {
     "des.leg.cfd.y_calculado": "y⁺ at the centre of the first cell",
     "des.leg.cfd.y_calculado_minima": "Lowest y⁺ in the drawing",
     "des.leg.cfd.y_calculado_maxima": "Highest y⁺ in the drawing",
-    "des.nota.cfd_campo_corte": "To scale, on a plane that contains the pipe axis and a line of the mesh. Each face drawn has the colour of "
-                                "the average of the two cells that touch it, with no smoothing. Red: the target wall.",
+    "des.nota.cfd_campo_corte": "To scale, on a plane that contains the pipe axis and a line of the mesh. The value of each face "
+                                "drawn is the average of the two cells that touch it. Red: the target wall.",
     "des.nota.cfd_campo_esticado": "The centreline of the target does not fit in a plane that contains a line of the mesh: it is shown "
-                                   "stretched, with the bend straight. Each face drawn has the colour of the average of the two cells that "
-                                   "touch it, with no smoothing. Red: the target wall.",
-    "des.nota.cfd_campo_secao": "Each face of the cross section has the colour of the average of the two layers of cells that touch it, with "
-                                "no smoothing.",
+                                   "stretched, with the bend straight. The value of each face drawn is the average of the two cells that "
+                                   "touch it. Red: the target wall.",
+    "des.nota.cfd_campo_secao": "The value of each face of the cross section is the average of the two layers of cells that touch it.",
     "des.nota.cfd_pressao": "The pressure is the difference from the one at the outlet, without the weight of the fluid column.",
-    "des3d.nota.cfd_campo": "Each face of the wall has the colour of the value computed on it, with no smoothing.",
+    "des3d.nota.cfd_campo": "The field is the one computed on each face of the wall.",
     # ---- os avisos ----
     "aviso.cfd.laminar_re_alto": "The Reynolds number reaches {re} and the chosen model is the laminar one: above {maximo} the flow in a pipe "
                                  "is no longer laminar.",

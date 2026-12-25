@@ -197,7 +197,7 @@ TEXTOS: dict[str, str] = {
     "des.leg.cfd.velocidade_areia": "Velocidade das partículas",
     "des.leg.cfd.velocidade_areia_minima": "Menor velocidade no desenho",
     "des.leg.cfd.velocidade_areia_maxima": "Maior velocidade no desenho",
-    "des3d.nota.cfd_mapa": "Cada face da parede tem a cor da perda média num disco de {d} D em volta dela.",
+    "des3d.nota.cfd_mapa": "O valor de cada face da parede é a perda média num disco de {d} D em volta dela.",
     "des3d.nota.cfd_mapa_pontos": "Os pontos numerados são os de maior erosão, os mesmos da aba Resultados.",
     "des3d.nota.cfd_caminhos": "Os caminhos de {n} partículas. A parede do lado de quem olha não aparece.",
     # ---- os avisos ----

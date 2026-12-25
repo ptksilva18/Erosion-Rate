@@ -637,7 +637,7 @@ def test_os_desenhos_dos_campos(principal, qapp, monkeypatch, tmp_path, lingua):
             assert vista.botao_exportar.isEnabled()                       # em 3D, só com uma placa que desenhe
         else:
             escala = cena_campos.cena_campo(r, campos, dos_3d[nome]).escala
-            esperada = {t(escala.chave + "_minima"): repr(escala.minimo), t(escala.chave + "_maxima"): repr(escala.maximo)}
+            esperada = {t(escala.chave + "_minima"): repr(escala.extremos[0]), t(escala.chave + "_maxima"): repr(escala.extremos[1])}
             assert vista.em_3d() and vista.cena3d.escala == escala
         assert esperada.items() <= legenda.items(), nome
         assert "⟦" not in vista.titulo.text() + vista.notas.text() + "".join(legenda)

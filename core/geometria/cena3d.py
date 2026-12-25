@@ -45,10 +45,12 @@ from dataclasses import dataclass, field
 import numpy as np
 
 from core.geometria import malha3d as m
+from core.geometria.faixa import Faixa
 from core.geometria.grade3d import Grade3D
 from core.geometria.malha3d import Malha, Ponto3
 from core.geometria.riser import Camada, Perfil
 from core.geometria.rota import NO, TRECHO, Rota, comprimentos, deflexoes, itens
+from core.geometria.suave import Superficie
 
 PASSO_ARCO_GRAUS = 5.0   # a maior corda de um arco de curva, em graus de arco
 FATOR_COLAR = 1.25       # o raio do colar da solda e da sonda, em raios do tubo (marca)
@@ -117,10 +119,10 @@ class Fundo:
 class Escala3D:
     """Que valor é cada cor das grades que têm valores."""
 
-    minimo: float
-    maximo: float
+    faixa: Faixa
     chave: str
     unidade: str
+    extremos: tuple[float, float]      # o menor e o maior valor do que se desenha: a faixa que o usuário escolheu pode ser outra
 
 
 @dataclass
@@ -137,6 +139,7 @@ class Cena3D:
     grades: list[Grade3D] = field(default_factory=list)      # a malha do CFD (core/cfd/cena_malha.py)
     foco: tuple[Ponto3, float] | None = None    # o centro e o raio [m] do que a vista ajustada mostra; None = a cena inteira
     escala: Escala3D | None = None              # a das cores, quando as grades ou as trilhas levam um campo do CFD (core/cfd/cena_campos.py)
+    superficie: Superficie | None = None        # as mesmas grades com as cores suaves; None: cada face tem a cor do valor dela
     trilhas: Trilhas3D | None = None            # os caminhos das partículas (core/cfd/cena_erosao.py)
     frente: Ponto3 | None = None                # a direção para onde olha o que não pode ficar escondido na vista ajustada; None = a de sempre
     marcas_pequenas: bool = False               # as de um mapa: a cor que elas apontam tem de se ver em volta

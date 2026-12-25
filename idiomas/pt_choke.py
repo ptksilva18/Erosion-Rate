@@ -56,7 +56,7 @@ TEXTOS: dict[str, str] = {
     "des.leg.cfd.choke.area_aberta": "Área aberta das janelas",
     "des.nota.cfd_secao_choke": "A seção é um plano perpendicular ao eixo da gaiola, no meio da parte aberta da primeira fileira de janelas. "
                                 "O escoamento chega pela esquerda.",
-    "des.nota.cfd_campo_fatia": "O plano corta as células do choke: a cor de cada pedaço é a da célula dele.",
+    "des.nota.cfd_campo_fatia": "O plano corta as células do choke: o valor de cada pedaço é o da célula dele.",
     "des3d.nota.cfd_choke": "O corpo do choke aparece cortado pela metade, para a gaiola (azul), as janelas (escuras) e o obturador (amarelo) "
                             "se verem. A espessura da parede dele é esquemática.",
     # ---- a erosão de cada parte ----

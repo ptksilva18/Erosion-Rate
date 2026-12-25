@@ -33,6 +33,7 @@ from execucao.gerar_malha import Gerada
 from execucao.simular import Alongada
 from execucao.simular_areia import Erodida
 from gui import relatorio_cfd
+from gui.desenhos.vista_modelo import CAMINHOS, MAPA_EROSAO
 from gui.dialogs.cfd import JanelaCFD
 from gui.dialogs.cfd_areia import SituacaoErosao
 from gui.graficos.erosao_cfd import DadosDaErosao
@@ -413,8 +414,10 @@ class ErosaoCFD:
             avisos=textos_avisos([*conta.avisos, *conferencia_erosao.do_permanente(escoamento, dados.tempo),
                                   *conferencia_erosao.avisos(conta, escoamento, dados.gravada, dados.tempo)], self.t),
             erosao=self.secoes_da_erosao(analise, conta, t),
-            malha=self.secoes_da_malha(analise, conta, t), escoamento={**self.secoes_do_escoamento(analise, conta, t), **self.secoes_do_tempo(analise, conta, t)},
-            no_tempo=self.dados_no_tempo(analise, conta))
+            malha=self.secoes_da_malha(analise, conta, t),
+            escoamento={**self.secoes_do_escoamento(analise, conta, t), **self.secoes_do_tempo(analise, conta, t)},
+            no_tempo=self.dados_no_tempo(analise, conta), cores_mapa=self.vista_modelo.exibicao_guardada(analise.campos, MAPA_EROSAO),
+            cores_caminhos=self.vista_modelo.exibicao_guardada(analise.campos, CAMINHOS))
 
     def _entradas_da_cadeia(self, analise: Analise) -> list[tuple[str, list[tuple[str, str]]]]:
         """(o nome, as entradas) da análise de baixo e das de que ela depende, da primeira da cadeia para ela."""
