@@ -159,6 +159,12 @@ def test_da_janela_ao_resultado(j, qapp, monkeypatch, tmp_path):
     cfd = _com(j, qapp, analise)
     dialogo = _editar(j, qapp, analise, RECUO)
     assert dialogo.botao_recuar.isEnabled() and dialogo.botao_recuar.text() == t("ui.cfd.recuo.recuar") and not dialogo.botao_recuar_do_zero.isEnabled()
+    dialogo.recuo_ligado.click()                         # desligada, não há o que calcular
+    dialogo.atualizar_recuo()
+    assert not dialogo.botao_recuar.isEnabled()
+    dialogo.recuo_ligado.click()
+    dialogo.atualizar_recuo()
+    assert dialogo.botao_recuar.isEnabled()
     da_barra: list[str] = []
     j.servico_cfd.avisou.connect(lambda _trabalho, _aviso: da_barra.append(j.texto_trabalho.text()))
     erosao = _registro(j, analise)

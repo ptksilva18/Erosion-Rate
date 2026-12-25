@@ -72,6 +72,22 @@ def test_uma_celula_em_pedacos_conta_uma_vez():
     assert por_lugar[(1.0, 0.0)] == por_lugar[(1.0, 1.0)] == 15.0 and por_lugar[(1.0, 0.5)] == 30.0
 
 
+def test_uma_celula_conta_uma_vez_em_cada_no():
+    """No meio do lado há duas células de área 0.5, com 10 e 20, e uma de área 3 em dois pedaços, com 30: (10/0.5 + 20/0.5 + 30/3)/(1/0.5 + 1/0.5 + 1/3).
+    Um triângulo, que repete um canto, conta também uma vez ao lado de um quadrado."""
+    esquerda = _malha([0.0, 1.0], [0.0, 0.5, 1.0])
+    direita = _malha([1.0, 4.0], [0.0, 0.5, 1.0])
+    todos = np.concatenate([esquerda, direita])
+    n = suave.nos(todos)
+    nos = suave.nos_valores(n, np.array([10.0, 20.0, 30.0, 30.0]), suave.areas(todos), np.array([0, 1, 2, 2]))
+    por_lugar = {tuple(p): v for p, v in zip(n.pontos.tolist(), nos)}
+    assert math.isclose(por_lugar[(1.0, 0.5)], 70.0 / (4.0 + 1.0 / 3.0), rel_tol=1e-15)
+    juntos = np.array([[(0.0, 0.0), (1.0, 0.0), (1.0, 1.0), (0.0, 1.0)], [(1.0, 0.0), (3.0, 0.0), (1.0, 1.0), (1.0, 1.0)]])
+    n = suave.nos(juntos)
+    por_lugar = {tuple(p): v for p, v in zip(n.pontos.tolist(), suave.nos_valores(n, np.array([2.0, 4.0]), suave.areas(juntos)))}
+    assert por_lugar[(1.0, 1.0)] == por_lugar[(1.0, 0.0)] == 3.0
+
+
 def test_um_triangulo_e_uma_face_sem_area():
     """Um quadrilátero com um canto repetido é um triângulo: a área e o peso são os dele, e o lado sem comprimento não tem triângulo. Uma face sem área
     não pesa, e um nó só dela fica com o valor dela."""

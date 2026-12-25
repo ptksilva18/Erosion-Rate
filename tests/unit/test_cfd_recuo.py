@@ -147,6 +147,10 @@ def test_uma_peca_acaba_quando_os_dois_lados_se_encontram():
     assert recuo.avancar(p, *_parado(p), taxa, 2.4).furou is None
     com = _projeto("sonda", espessura=5.0)
     assert com.vida_sem_recuo(taxa) == pytest.approx(500.0, rel=1.0e-12)
+    # a espessura é a do tubo: a haste perde mais do que ela, e tem ainda metal
+    fina = _projeto("sonda", espessura=1.0)
+    gasta = recuo.avancar(fina, *_parado(fina), np.where(fina.cercadas, 0.4 * MM, 0.0), 3.0)
+    assert gasta.furou is None and gasta.fundo[fina.cercadas].max() == pytest.approx(1.2 * MM, rel=0.01)
 
 
 def test_um_recuo_grande_demais_numa_etapa_e_recusado():

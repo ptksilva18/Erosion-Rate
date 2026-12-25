@@ -306,6 +306,9 @@ def test_uma_curva_e_as_medias_dela():
     integral = math.fsum((t[i + 1] - t[i]) * (y[i] + y[i + 1]) / 2.0 for i in range(1, 5))
     assert float(valor("time_average(dp)")) == pytest.approx(integral / 0.75, rel=1.0e-14)
     assert (float(valor("time_minimum(dp)")), float(valor("time_maximum(dp)"))) == (min(y[1:6]), max(y[1:6]))
+    # os passos de antes do começo não pesam nada, por muitos que sejam, e os outros somam o tempo todo que conta
+    pesos = NasCurvas(h, constantes, 7.0, (0.3, 1.0)).pesos(TEMPO)
+    assert pesos.tolist() == pytest.approx([0.0, 0.0, 0.2, 0.3, 0.15, 0.05, 0.0], rel=1.0e-14)
     iteracoes = NasCurvas(_historico(), constantes, 7.0)
     assert float(valor("time_average(dp)", iteracoes, ITERACOES)) == pytest.approx(7.0 * math.fsum(_historico().p_entrada.tolist()) / 6.0, rel=1.0e-14)
     assert valor("mod(iter, 2)", iteracoes, ITERACOES).tolist() == [1.0, 0.0, 1.0, 0.0, 1.0, 0.0]
