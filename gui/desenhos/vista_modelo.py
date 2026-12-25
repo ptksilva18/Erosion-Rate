@@ -104,9 +104,11 @@ LARGURA_PNG = 2400                # px da imagem exportada (o lado maior)
 # texto de 9 sumia) e o PDF saía a 1200 ppp (o padrão do QPdfWriter: o texto com 0.7 pt, invisível).
 LARGURA_SVG = 1200
 RESOLUCAO_PDF = 96
-ITERACOES_AREA = 20              # o teto das voltas da área exportada com os textos (VistaModelo.area_exportada)
+ITERACOES_AREA = 20              # o teto das voltas de `area_com_textos`
+MENOR_ESCALA = 1.0 / 3.0         # a do ajuste da tela, em partes da que o desenho teria sem os textos (`area_com_textos`)
 FATOR_ZOOM = 1.15                 # por passo da roda do mouse
 MARGEM = 0.08                    # a folga em volta do desenho, em fração do lado maior
+BORDA_DO_AJUSTE = 2              # os px que o ajuste do Qt deixa de cada lado
 ESPACO_ARRASTE = 2.0             # quanto a vista pode ser arrastada além do desenho, em lados maiores
 DESENHOS_COMPONENTE = ("cotado", "vista3d")          # os do componente de uma análise de erosão («ui.des.componente.<chave>»)
 DESENHOS_RISER = ("perfil", "secao", "vista3d")  # os desenhos do riser (a caixa de escolha; «ui.des.riser.<chave>»)
@@ -135,6 +137,45 @@ CORES_GUARNICAO = {desenho_choke.GAIOLA: CORES_CHOKE[choke_3d.GAIOLA], desenho_c
 # as do componente em 3D (core/geometria/componente_3d.py): as mesmas do desenho cotado dele, com a parede na cor clara
 CORES_COMPONENTE = {componente_3d.EXPOSTA: "#d92d20", componente_3d.PECA: "#9aa5b1", componente_3d.ESCOAMENTO: "#2563eb",
                     componente_3d.TRAJETORIA: "#f0b429"}
+
+
+def area_com_textos(cena: QGraphicsScene, escala_de: Callable[[QRectF], float], menor: float = 0.0) -> QRectF:
+    """A área da cena com o desenho, os textos dele e a folga MARGEM em volta, numa tela ou numa folha (BUGS.md §25 e §51).
+
+    Os textos têm o tamanho da TELA (ItemIgnoresTransformations): medem o mesmo número de px do dispositivo qualquer que seja a escala, e a área que
+    ocupam NA CENA é esse tamanho dividido pela escala k = escala_de(área) [px do dispositivo por unidade da cena]. `itemsBoundingRect` os conta com k
+    = 1: num desenho pequeno, como a parede de um duto, eles pareciam maiores do que são e o desenho encolhia; num grande, um texto na borda saía
+    cortado. A escala depende da área, e a área dos textos, da escala: repete-se até a área não mudar, ITERACOES_AREA vezes no máximo.
+
+    `menor`: a escala não desce abaixo desta parte da que o desenho teria sem os textos. Quando eles são maiores que a janela, são eles que saem dela,
+    e não o desenho que some."""
+    fixos, base = [], QRectF()
+    for item in cena.items():
+        if not item.isVisible():
+            continue
+        if item.flags() & QGraphicsItem.GraphicsItemFlag.ItemIgnoresTransformations:
+            # o ponto na cena (`scenePos` somaria a ele a translação da peça, que é em px) e, a partir dele, o retângulo em px do dispositivo
+            fixos.append((item.pos(), item.transform().mapRect(item.boundingRect())))
+        else:
+            base = base.united(item.sceneBoundingRect())
+
+    def com_folga(caixa: QRectF) -> QRectF:
+        folga = MARGEM * max(caixa.width(), caixa.height(), 1.0)
+        return caixa.adjusted(-folga, -folga, folga, folga)
+
+    sozinho = area = com_folga(base)
+    for _ in range(ITERACOES_AREA):
+        k, caixa = escala_de(area), QRectF(base)
+        for p, r in fixos:
+            caixa = caixa.united(QRectF(p.x() + r.left() / k, p.y() + r.top() / k, r.width() / k, r.height() / k))
+        nova = com_folga(caixa)
+        if nova == area:
+            break
+        area = nova
+    if escala_de(area) < menor * escala_de(sozinho):
+        dx, dy = (lado * (1.0 / menor - 1.0) / 2.0 for lado in (sozinho.width(), sozinho.height()))
+        return sozinho.adjusted(-dx, -dy, dx, dy)
+    return area
 
 
 class VistaDesenho(QGraphicsView):
@@ -200,15 +241,15 @@ class VistaDesenho(QGraphicsView):
             self.ajustada = False
 
     def ajustar(self) -> None:
-        caixa = self.scene().itemsBoundingRect()
-        if caixa.isEmpty():
+        if not self.scene().items():
             return
-        folga = MARGEM * max(caixa.width(), caixa.height())
+        largura, altura = (max(1, lado - 2 * BORDA_DO_AJUSTE) for lado in (self.viewport().width(), self.viewport().height()))
+        area = area_com_textos(self.scene(), lambda r: min(largura / r.width(), altura / r.height()), MENOR_ESCALA)
         # a área da cena bem maior que o desenho: arrastar o fundo move a vista também no ajuste inteiro (com a área
         # do tamanho do desenho, a vista ajustada não tinha para onde rolar e o arraste não fazia nada)
-        lado = ESPACO_ARRASTE * max(caixa.width(), caixa.height())
-        self.setSceneRect(caixa.adjusted(-lado, -lado, lado, lado))
-        self.fitInView(caixa.adjusted(-folga, -folga, folga, folga), Qt.AspectRatioMode.KeepAspectRatio)
+        lado = ESPACO_ARRASTE * max(area.width(), area.height())
+        self.setSceneRect(area.adjusted(-lado, -lado, lado, lado))
+        self.fitInView(area, Qt.AspectRatioMode.KeepAspectRatio)
         self.acertar_numeros()
         self.ajustada = True
 
@@ -406,8 +447,8 @@ class VistaModelo(EquacoesNaVista, RecuoNaVista, InstantesNaVista, CoresNaVista,
         return self.pilha.currentWidget() is self.vista3d
 
     def ajustar(self) -> None:
-        """Um desenho 2D novo, inteiro à vista; o mesmo com outras cores ou noutro instante fica onde o usuário o deixou. A vista 3D trata da câmera dela ao
-        receber a cena."""
+        """Um desenho 2D novo, inteiro à vista; o mesmo com outras cores ou noutro instante fica onde o usuário o deixou. A vista 3D trata da câmera
+        dela ao receber a cena."""
         if self.em_3d():
             return
         if self._no_lugar:
@@ -452,11 +493,10 @@ class VistaModelo(EquacoesNaVista, RecuoNaVista, InstantesNaVista, CoresNaVista,
 
     # ---- o desenho ------------------------------------------------------------------------------
     def mostrar(self, caso: Caso | ErroEntrada | None, nota: Chave | None = None) -> None:
-        """Desenha o componente do caso, no desenho cotado ou, pela caixa ao lado do título, em 3D; sem caso, a vista fica vazia com o convite; com erro, o erro. `caso` pode ser
-        o erro das entradas guardadas (a análise de erosão que o programa não lê): o título diz o motivo, nunca
-        «nenhuma análise de erosão selecionada», com ela selecionada (BUGS.md §30). `nota`: uma nota a mais embaixo do
-        desenho (a de uma análise que mostra o componente da sua base: gui/tipos/principal.py), guardada como chave
-        para se escrever de novo na língua da tela."""
+        """Desenha o componente do caso, no desenho cotado ou, pela caixa ao lado do título, em 3D; sem caso, a vista fica vazia com o convite; com
+        erro, o erro. `caso` pode ser o erro das entradas guardadas (a análise de erosão que o programa não lê): o título diz o motivo, nunca «nenhuma
+        análise de erosão selecionada», com ela selecionada (BUGS.md §30). `nota`: uma nota a mais embaixo do desenho (a de uma análise que mostra o
+        componente da sua base: gui/tipos/principal.py), guardada como chave para se escrever de novo na língua da tela."""
         t = self.t
         self.caso = caso
         self.nota_extra = nota
@@ -998,35 +1038,8 @@ class VistaModelo(EquacoesNaVista, RecuoNaVista, InstantesNaVista, CoresNaVista,
             raise ValueError(sufixo)
 
     def area_exportada(self, escala_de: Callable[[QRectF], float]) -> QRectF:
-        """A área da cena que vai ao arquivo: o desenho, os textos e a folga MARGEM em volta (BUGS.md §25).
-
-        Os textos têm o tamanho da TELA (ItemIgnoresTransformations): na folha eles medem o mesmo número de px do
-        dispositivo qualquer que seja a escala, e a área que ocupam NA CENA é esse tamanho dividido pela escala
-        k = escala_de(área) [px do dispositivo por unidade da cena]. `itemsBoundingRect` os conta com k = 1, e numa
-        folha de outro tamanho um texto na borda saía cortado (o rótulo da janela da gaiola no corte do choke).
-        A escala depende da área e a área dos textos depende da escala: repete-se até a área não mudar (a parte dos
-        textos é uma fração pequena da folha e a sequência converge em poucas voltas; ITERACOES_AREA é o teto)."""
-        base = self.cena.itemsBoundingRect()
-        fixos = [i for i in self.cena.items()
-                 if i.isVisible() and i.flags() & QGraphicsItem.GraphicsItemFlag.ItemIgnoresTransformations]
-
-        def com_folga(caixa: QRectF) -> QRectF:
-            folga = MARGEM * max(caixa.width(), caixa.height(), 1.0)
-            return caixa.adjusted(-folga, -folga, folga, folga)
-
-        area = com_folga(base)
-        for _ in range(ITERACOES_AREA):
-            k = escala_de(area)
-            caixa = QRectF(base)
-            for item in fixos:
-                r = item.transform().mapRect(item.boundingRect())   # em px do dispositivo, a partir do ponto
-                p = item.scenePos()
-                caixa = caixa.united(QRectF(p.x() + r.left() / k, p.y() + r.top() / k, r.width() / k,
-                                            r.height() / k))
-            nova = com_folga(caixa)
-            if nova == area:
-                break
-            area = nova
+        """A área da cena que vai ao arquivo (`area_com_textos`), com os números da faixa de cores que cabem nela."""
+        area = area_com_textos(self.cena, escala_de)
         cena_qt.acertar_numeros(self.cena, escala_de(area))
         return area
 

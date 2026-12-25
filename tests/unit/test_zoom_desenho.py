@@ -4,8 +4,9 @@ do fundo ou de uma tecla que rola, mudar de tamanho guarda o zoom e o ponto do c
 vista do ajuste; o «Fit view» volta a ele. Pelos gestos do Qt (QTest), na vista sozinha e na janela principal."""
 from __future__ import annotations
 
-from PyQt6.QtCore import QPoint, QPointF, Qt
-from PyQt6.QtGui import QWheelEvent
+import pytest
+from PyQt6.QtCore import QPoint, QPointF, QRectF, Qt
+from PyQt6.QtGui import QTransform, QWheelEvent
 from PyQt6.QtTest import QTest
 from PyQt6.QtWidgets import QGraphicsItem, QGraphicsRectItem, QGraphicsScene, QGraphicsSimpleTextItem
 
@@ -139,3 +140,52 @@ def test_zoom_fica_na_janela_principal(janela_principal, qapp):
     assert vista.transform() == zoom
     j.vista_modelo.botao_ajustar.click()
     assert vista.ajustada and vista.transform() != zoom
+
+
+def _com_textos(qapp, lado: float, textos: list[tuple[float, float, str]]) -> VistaDesenho:
+    """Um desenho de `lado` × `lado`/4 e textos do tamanho da tela, cada um com o canto de cima num ponto dele, e o último à esquerda do dele."""
+    cena = QGraphicsScene()
+    cena.addItem(QGraphicsRectItem(0.0, 0.0, lado, lado / 4.0))
+    for x, y, escrito in textos:
+        texto = QGraphicsSimpleTextItem(escrito)
+        texto.setFlag(QGraphicsItem.GraphicsItemFlag.ItemIgnoresTransformations, True)
+        texto.setPos(x, y)
+        cena.addItem(texto)
+    texto.setTransform(QTransform.fromTranslate(-texto.boundingRect().width(), 0.0))
+    vista = VistaDesenho(cena)
+    vista._cena = cena
+    vista.resize(900, 420)
+    vista.show()
+    qapp.processEvents()
+    vista.ajustar()
+    return vista
+
+
+def _na_tela(vista: VistaDesenho) -> QRectF:
+    """O retângulo que o desenho e os textos ocupam [px]."""
+    caixa = QRectF()
+    for item in vista.scene().items():
+        if item.flags() & QGraphicsItem.GraphicsItemFlag.ItemIgnoresTransformations:
+            r = item.transform().mapRect(item.boundingRect())
+            caixa = caixa.united(r.translated(QPointF(vista.mapFromScene(item.pos()))))
+        else:
+            caixa = caixa.united(QRectF(vista.mapFromScene(item.sceneBoundingRect()).boundingRect()))
+    return caixa
+
+
+@pytest.mark.parametrize("lado", [40.0, 400.0, 40000.0])
+def test_o_ajuste_conta_os_textos_do_tamanho_que_eles_tem(qapp, lado):
+    """Um desenho pequeno, com um dedo de largura, ou um riser de quilômetros: o ajuste enche a mesma parte da vista, e nenhum texto sai dela."""
+    vista = _com_textos(qapp, lado, [(lado, 0.0, "um nome comprido à direita"), (0.0, lado / 8.0, "à esquerda")])
+    caixa, janela = _na_tela(vista), QRectF(vista.viewport().rect())
+    print(lado, "escala", vista.transform().m11(), "caixa", caixa, "janela", janela)
+    assert janela.adjusted(-2.0, -2.0, 2.0, 2.0).contains(caixa)
+    assert max(caixa.width() / janela.width(), caixa.height() / janela.height()) > 0.8          # a folga em volta é de 8 % de cada lado
+    assert abs(caixa.center().x() - janela.center().x()) < 4.0
+    vista.close()
+
+
+def test_textos_maiores_que_a_vista_nao_somem_com_o_desenho(qapp):
+    vista = _com_textos(qapp, 100.0, [(100.0, 0.0, "um texto que não cabe em janela nenhuma " * 8), (0.0, 0.0, "x")])
+    assert 100.0 * vista.transform().m11() > 0.2 * vista.viewport().width()
+    vista.close()
