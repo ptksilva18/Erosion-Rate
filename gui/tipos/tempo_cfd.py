@@ -14,7 +14,7 @@ from typing import Any
 from PyQt6.QtWidgets import QMessageBox
 
 from core.analises import Analise
-from core.cfd import escrita_tempo, meio_disco, passagem, tempo_disco
+from core.cfd import escrita_tempo, instantes_corte, meio_disco, passagem, tempo_disco
 from core.cfd.caso_escoamento import LAMINAR
 from core.cfd.dominio import ResultadoCFD
 from core.cfd.monitores import Historico, Leitura
@@ -24,11 +24,11 @@ from execucao import estado, simular_tempo
 from execucao.erros import ErroExecucao
 from execucao.estado import EstadoTempo
 from execucao.simular_tempo import Andamento
-from gui import leitor_instantes
 from gui.dialogs.cfd import JanelaCFD
 from gui.dialogs.cfd_tempo import SituacaoNoTempo
 from gui.graficos.tempo_cfd import DadosNoTempo
-from gui.leitor_instantes import LeitorDeInstantes
+from gui.leitor import Leitor, Pedido
+from gui.leitor import Leitura as LeituraDoDisco
 from gui.servico_cfd import TEMPO, Trabalho
 from gui.tipos import linhas_escoamento, linhas_tempo
 from gui.widgets import textos as tx
@@ -53,7 +53,7 @@ class TempoCFD:
         self._no_tempo_de: ResultadoCFD | None = None            # a conta que a simulação usa
         self._tempos: dict[str, EstadoTempo] = {}                # o que já se leu do disco para a tela de agora
         self._historico_tempo: tuple[Any, Historico] | None = None
-        self.leitor_instantes = LeitorDeInstantes(self)
+        self.leitor_instantes = Leitor(self)
         self.leitor_instantes.mudou.connect(self.vista_modelo.instantes_andaram)
 
     # ---- no disco --------------------------------------------------------------------------------------------------------------
@@ -103,28 +103,33 @@ class TempoCFD:
             if self.andamento_tempo is None:
                 return None
             de = self._no_tempo_de or conta
-            return DadosNoTempo(de.entradas.tempo, de.fluido.por_pressao, _du(de), lambda h=self.andamento_tempo.historico: h, None)
+            return DadosNoTempo(de.entradas.tempo, de.fluido.por_pressao, _du(de), lambda h=self.andamento_tempo.historico: h, None, de)
         g = self.tempo_que_vale(analise, conta)
         if g is None:
             return None
         pasta, du = self.estado_da_malha(analise, conta).pasta, _du(conta)
         return DadosNoTempo(conta.entradas.tempo, conta.fluido.por_pressao, du, lambda: self._ler_historico_no_tempo(pasta, g),
-                            (g.primeiro * g.quadro / du, g.ultimo * g.quadro / du))
+                            (g.primeiro * g.quadro / du, g.ultimo * g.quadro / du), conta)
 
-    def instantes_do_cfd(self, analise: Analise, conta: ResultadoCFD | None) -> Callable[[], leitor_instantes.Leitura] | None:
+    def quadros_da_janela(self, analise: Analise, conta: ResultadoCFD, g: TempoGravado) -> tuple[list[Path], list[float]]:
+        """(a pasta, o instante [s]) de cada um. ErroEntrada quando alguma saiu do lugar."""
+        pasta, numeros = self.estado_da_malha(analise, conta).pasta / tempo_disco.PASTA, range(g.primeiro, g.ultimo + 1)
+        try:
+            gravados = tempo_disco.quadros(pasta, g.quadro)
+            return [gravados[k] for k in numeros], [k * g.quadro for k in numeros]
+        except (OSError, KeyError) as erro:
+            raise ErroExecucao("erro.cfd.arquivo_do_solver", arquivo=str(pasta), motivo=str(erro)) from erro
+
+    def instantes_do_cfd(self, analise: Analise, conta: ResultadoCFD | None) -> Callable[[], LeituraDoDisco] | None:
         """A função que lê os instantes da janela para a aba Model, em segundo plano; None quando não há um escoamento no tempo que valha."""
         g = None if conta is None else self.tempo_que_vale(analise, conta)
         if g is None:
             return None
-        pasta, numeros = self.estado_da_malha(analise, conta).pasta / tempo_disco.PASTA, range(g.primeiro, g.ultimo + 1)
 
-        def ler() -> leitor_instantes.Leitura:
-            try:
-                gravados = tempo_disco.quadros(pasta, g.quadro)
-                pastas = [gravados[k] for k in numeros]
-            except (OSError, KeyError) as erro:
-                raise ErroExecucao("erro.cfd.arquivo_do_solver", arquivo=str(pasta), motivo=str(erro)) from erro
-            return self.leitor_instantes.pedir((pasta, g.criada, g.ultimo, conta.entradas), conta, pastas, [k * g.quadro for k in numeros])
+        def ler() -> LeituraDoDisco:
+            pastas, tempos = self.quadros_da_janela(analise, conta, g)
+            return self.leitor_instantes.pedir((pastas[0].parent, g.criada, g.ultimo, conta.entradas), lambda: Pedido(
+                len(pastas), lambda: instantes_corte.ler(conta, pastas, tempos), pastas.__getitem__))
         return ler
 
     # ---- a janela da análise ---------------------------------------------------------------------------------------------------------

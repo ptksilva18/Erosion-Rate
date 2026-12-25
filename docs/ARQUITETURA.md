@@ -233,7 +233,7 @@
 - **O escoamento no tempo do CFD** (D-2026-12-24-2, BUGS.md §46): da mesma análise; as entradas dele são a chave «tempo» das entradas. A página
   In time é `gui/dialogs/cfd_tempo.py`; as linhas, `gui/tipos/linhas_tempo.py`; na Charts, um gráfico (`gui/graficos/tempo_cfd.py`: os dois monitores,
   que andam com a simulação, com a média e a janela); na Model, mais três desenhos do corte pelo eixo (`gui/desenhos/vista_instantes.py`: a velocidade em
-  cada instante, com a barra de `barra_instantes.py`, a média e a oscilação), lidos do disco em segundo plano (`gui/leitor_instantes.py`). A classe de mistura
+  cada instante, com a barra de `barra_instantes.py`, a média e a oscilação), lidos do disco em segundo plano (`gui/leitor.py`). A classe de mistura
   `TempoCFD` (`gui/tipos/tempo_cfd.py`) pede o trabalho ao `gui/servico_cfd.py`.
 - **A sonda e o choke no CFD** (D-2026-12-24-4, BUGS.md §49): da mesma análise; a haste de uma sonda são três entradas soltas dela, e as medidas de um choke a chave «choke».
   A página Choke é `gui/dialogs/cfd_choke.py`, e os campos da haste, `gui/dialogs/cfd_sonda.py`, no grupo do ponto quente: só aparecem com uma base que tem um deles (`gui/tipos/linhas_base.py`). As linhas, `gui/tipos/linhas_haste.py` e `linhas_choke.py`; na Charts, um gráfico

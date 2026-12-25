@@ -54,7 +54,7 @@
   "core/cfd/desenho.py": "158cf8959c2d227a647c8286eac2a491f3b089168a7e0a416ff0535110711c8e",
   "core/cfd/desenho_campos.py": "7b6d0b345f71f60b38d86d01b3493115a38c75d20abefb80c3ac768739400675",
   "core/cfd/desenho_choke.py": "912ff4b530e847771bdd3dfd7a4271053a504ebfd89b850f87d5d47b2832e092",
-  "core/cfd/desenho_equacao.py": "92cd431a61b35de37ef1965900b9c0018048ec47ef475f9e946d45d58825fc22",
+  "core/cfd/desenho_equacao.py": "d100729af2b12f2f4d42ee121716e1e5877948071d97017f4815e719399349b2",
   "core/cfd/desenho_haste.py": "5b92021fbdd1c46c3898b6ca0989939e30e23459b4ed2c3791b3cf466783ed9b",
   "core/cfd/desenho_malha.py": "4e555791baf2c0115a608703a5869061c222da5a05cf5b08d0c9f5094797dd96",
   "core/cfd/desenho_malha_corte.py": "22db8c30b606f3e23caa73299e77eb693c2391ab0adf7a2c3ea9ddcadb026cd6",
@@ -107,6 +107,7 @@
   "core/cfd/numerica_compressivel.py": "4d118d0dbc019aee4cdc625c9c0d8286e8b642ff0ace895c7677db1de4ad469c",
   "core/cfd/numerica_compressivel_no_tempo.py": "ab7444b52fca8eebb0d1b74bfeb27c41d1caac973608ae076fabbb7101c75c2a",
   "core/cfd/numerica_no_tempo.py": "85c8497873c3a89efcee68ac78a4e24f55d97c3c0ab07bb011bb359a14ddd3b7",
+  "core/cfd/numero_equacao.py": "763fa4873529ae902522c0307cba5d6dbdce982ba6fccac54457b56a5214080a",
   "core/cfd/ordem_celulas.py": "cf412c9b01fd0d5d19c8fb8dac00742a02d67e748107b39aed2431932159657e",
   "core/cfd/papel_campo.py": "4e0da028ce7ee38e23dd955d93e836360248cf6ce66acb4f98e6a2d4299b744f",
   "core/cfd/parede.py": "4f7a54d6061cab7e8b282f51681721008c791d04ffded615bf8510c18017236b",
@@ -149,9 +150,10 @@
   "core/cfd/trajetorias.py": "4d1aec3953d7ac5f300439869caaabd04accd18f9f77108ba29dd208861e4992",
   "core/cfd/variaveis/__init__.py": "c426361116c01d8b6212d246ca9842f308ddb1982f710de0779c852c8c74766d",
   "core/cfd/variaveis/campos_lidos.py": "45ba5f291c00f32ed5a925544c8fb9920f51286fcb6c77da814eb5bf5cf8e0f8",
-  "core/cfd/variaveis/catalogo_cfd.py": "470fdfd16130c57e32f1554d9a2ad15125343b9bc86fa587c6d8cb19b76ab464",
+  "core/cfd/variaveis/catalogo_cfd.py": "69aafa3703c5e3edbe4d65e67cc53e30c27bef6571514a45139159c44c0f273c",
+  "core/cfd/variaveis/exemplos.py": "494c804fe6af0e1e8bbdbb30b51c3f0e55f066de1cdcb1e9dd405fc1ec33c0a0",
   "core/cfd/variaveis/malha_lida.py": "7fa855f5ad60e610b57fd9ab9bf20f67233d0852f78640da471c9fe5a2847e1e",
-  "core/cfd/variaveis/nas_curvas.py": "0a93df7b96a60ac635a749ae55296818c3038f50a99e69bcbdea8b12153935c4",
+  "core/cfd/variaveis/nas_curvas.py": "dd1a4eb89fc8c5f92002ce6ec91a53c822e2228f2df4c0eef66f61cda9e3aa0c",
   "core/cfd/variaveis/no_papel.py": "bd56ef9136712fc9e4633ad5d7b9cfc6f79710244a94374b6192461bf04336ec",
   "core/cfd/variaveis/no_permanente.py": "97b2cbcb06ce745ca793c7bacbaa2b4f3b5b6b0a09f7efa4ec3f75b92cbcf59f",
   "core/cfd/variaveis/nos_instantes.py": "d946d6999136d0720497cd477c17a9d37328c05315a3f9b193e05e57d3062568",
@@ -212,7 +214,7 @@
   "core/equacoes/erros.py": "1fbf55bc4a6d34db9d31fb91954d8bd12c129f9a4527124b46fd10adeb2521dc",
   "core/equacoes/sintaxe.py": "a6fde7dc2878635b7d66e38f5cb8b2a45ae0f51f9fcd5ab6228306c81e4dd643",
   "core/equacoes/tipos.py": "9d740b63f33537fa3562efaa54d1f2543e5bf446a3ba0a2fdc7085a65deb884e",
-  "core/equacoes/unidades.py": "2a6666b8c6be55ee97a630185302c8afff8d1f8e45a55779013c7fa80dccfb74",
+  "core/equacoes/unidades.py": "c0d99b6e6337056cad5390f2c9cf8eff627665c9365e7a629e96bdbeb1fc52b1",
   "core/geometria/__init__.py": "59a06704d87618c51014a9d5e19ebe412c54e1debbd048d56fbdb12011f637e9",
   "core/geometria/arranjo.py": "0cef0a657dfc036efee3453b1f56f5b5ab8ea21de9351538b37469f8eacdc0c7",
   "core/geometria/camera3d.py": "2c44e68174f098aca879d9b7ea8ff9900f4fe4eb4d3a797c1fd089e299cf847f",
@@ -246,7 +248,7 @@
   "core/geometria/secao_flexivel.py": "c8ecbc128275a4f31220fafcb774041a11e6b5b94d312373adde73893857a314",
   "core/geometria/suave.py": "40c1ce4e5c921ad376e0867000722418448763bfebd0ae0e00cb8a8c62cbbe6b",
   "core/geometria/trechos.py": "5c607312503b5ada447864237b6ac7993c7319db083a649106babeeb92ebb7cf",
-  "core/parametros_campos.py": "425ffd6864a3064ea5f044dff50e916273f697b08889c01975ed55421a0e291b",
+  "core/parametros_campos.py": "990d71bcd973a4669376cac450341d173120f7d881a40db5bfcd35afad400353",
   "core/parametros_graficos.py": "5dd914bf70f001a7de9776061bff23849af505a46c30d3a84713e3a37917930d",
   "core/projeto.py": "df0c08c6ade5bd89b0a828580f673e9317d93f70c12e84f98c0967536e82a5cb",
   "core/versao_modelo.py": "483d5bbb2a332867d9e38b2d5b473c43945195567d60a5bdbd0f0f63f356c9ca",
@@ -1609,11 +1611,57 @@
    ],
    "retirados": [],
    "referencia_igual": true
+  },
+  {
+   "data": "2026-12-25",
+   "tipo": "PROVA",
+   "head_antes": "db06938",
+   "versao": 2,
+   "plataforma": "linux",
+   "mudados": [
+    "core/cfd/variaveis/nas_curvas.py",
+    "core/equacoes/unidades.py",
+    "core/parametros_campos.py"
+   ],
+   "novos": [
+    "core/cfd/numero_equacao.py",
+    "core/cfd/variaveis/exemplos.py"
+   ],
+   "retirados": [],
+   "referencia_igual": true
+  },
+  {
+   "data": "2026-12-25",
+   "tipo": "PROVA",
+   "head_antes": "64a4e19",
+   "versao": 2,
+   "plataforma": "linux",
+   "mudados": [
+    "core/cfd/desenho_equacao.py",
+    "core/cfd/numero_equacao.py",
+    "core/cfd/variaveis/catalogo_cfd.py"
+   ],
+   "novos": [],
+   "retirados": [],
+   "referencia_igual": true
+  },
+  {
+   "data": "2026-12-25",
+   "tipo": "PROVA",
+   "head_antes": "d05ccca",
+   "versao": 2,
+   "plataforma": "linux",
+   "mudados": [
+    "core/cfd/variaveis/catalogo_cfd.py"
+   ],
+   "novos": [],
+   "retirados": [],
+   "referencia_igual": true
   }
  ],
  "plataformas": {
   "linux": {
-   "selo": "b15e80bcc7e7fdb7447b29238b56a1938e36ffac23027ca497c7a188ccd46054",
+   "selo": "10aa528c40add07dd4f73f4700e690981851f8c9a295baee9f50a40036928cee",
    "model_version": 2
   }
  },

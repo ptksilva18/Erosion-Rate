@@ -149,7 +149,7 @@ class EscoamentoCFD:
     @staticmethod
     def _dados(conta: ResultadoCFD, historico: Any, ao_longo: Any) -> DadosDoEscoamento:
         return DadosDoEscoamento(conta.entradas.escoamento, conta.fluido.por_pressao, historico, ao_longo,
-                                 (conta.dominio.s0_alvo, conta.dominio.s1_alvo))
+                                 (conta.dominio.s0_alvo, conta.dominio.s1_alvo), conta)
 
     # ---- a janela da análise ---------------------------------------------------------------------------------------------------------
     def _ligar_escoamento(self, janela: JanelaCFD) -> None:

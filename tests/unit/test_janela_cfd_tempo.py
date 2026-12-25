@@ -28,7 +28,7 @@ from core.geometria.faixa import Faixa
 from execucao import corrida_solver, estudar_malha
 from execucao.erros import ErroExecucao
 from execucao.simular_tempo import PASSOS, RESOLVER
-from gui import leitor_instantes, relatorio_cfd
+from gui import leitor, relatorio_cfd
 from gui.desenhos import cores_campo
 from gui.desenhos.comandos_cores import POR_CELULA
 from gui.desenhos.mapa_cores import CorDoMapa
@@ -443,7 +443,7 @@ def test_o_arranque_nao_achata_o_grafico(pico):
         figura = Figure()
         dois = figura.subplots(2, 1, sharex=True)
         h = Historico(tempo * du, {}, np.zeros((len(tempo), 3)), pressao, 0.5 + 0.1 * np.sin(tempo), zeros, zeros, zeros)
-        dados = grafico.DadosNoTempo(TEMPO, rho, du, lambda: h, (30.0, 40.0))
+        dados = grafico.DadosNoTempo(TEMPO, rho, du, lambda: h, (30.0, 40.0), _esperado(CASO))
         return dois, grafico.monitores(dois, dados, TradutorDuplo(t))
 
     com_pico = np.where(np.arange(len(tempo)) == 0, pico, onda)
@@ -547,7 +547,7 @@ def test_os_instantes_que_nao_se_leem(j, qapp, monkeypatch, tmp_path, respostas)
                 solta.wait(10.0)
             yield lido
     monkeypatch.setattr(instantes_corte, "ler", devagar)
-    monkeypatch.setattr(leitor_instantes, "INTERVALO", 0.0)
+    monkeypatch.setattr(leitor, "INTERVALO", 0.0)
     inteiro = (pastas[9] / VELOCIDADE).read_bytes()
     (pastas[9] / VELOCIDADE).write_bytes(inteiro[:100])
     _desenhar(j, qapp, "tempo_media")
@@ -558,7 +558,7 @@ def test_os_instantes_que_nao_se_leem(j, qapp, monkeypatch, tmp_path, respostas)
     assert vista.titulo.text().startswith(t("ui.des.erro", erro="").rstrip())
     # uma simulação nova larga a leitura, e o que ela deixa lê-se de novo
     assert j.simular_no_tempo(analise.id, do_zero=True)
-    assert j.leitor_instantes._linha is None and not set(DO_TEMPO) & set(_desenhos(j))
+    assert not j.leitor_instantes._linhas and not set(DO_TEMPO) & set(_desenhos(j))
     _esperar(j, qapp)
     _desenhar(j, qapp, "tempo_media")
     _ate(qapp, lambda: vista.instantes is not None, "os instantes novos não se leram")

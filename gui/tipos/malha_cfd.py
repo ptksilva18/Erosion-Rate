@@ -61,6 +61,7 @@ class MalhaCFD:
         self._criar_escoamento_cfd()
         self._criar_tempo_cfd()
         self._criar_erosao_cfd()
+        self._criar_equacoes_cfd()
         # o trabalho → quem o recebe quando ele termina, falha e para; os da malha e da prova estão aqui mesmo
         self._fins: dict[str, tuple[Any, Any, Any]] = {
             ESCOAMENTO: (self._simulacao_terminou, self._escoamento_falhou, self._escoamento_parou),
@@ -75,6 +76,7 @@ class MalhaCFD:
 
     def _traduzir_malha_cfd(self) -> None:
         self.acao_ambiente_cfd.setText(self.t("ui.acao.ambiente_cfd"))
+        self.acao_equacoes.setText(self.t("ui.acao.equacoes_cfd"))
         self.botao_parar_trabalho.setText(self.t("ui.cfd.gerar.parar"))
         self._mostrar_trabalho()
 
@@ -249,7 +251,7 @@ class MalhaCFD:
         return True
 
     def _comecar(self, trabalho: Trabalho, funcao: Any) -> None:
-        self.leitor_instantes.esquecer()                 # o trabalho pode apagar os arquivos que ele lê
+        self._largar_leituras()                          # o trabalho pode apagar os arquivos que elas leem
         self.servico_cfd.comecar(trabalho, funcao)
         self._mostrar_trabalho()
 

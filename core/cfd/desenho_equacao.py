@@ -20,7 +20,7 @@ from core.cfd.dominio import ResultadoCFD
 from core.cfd.faces_no_papel import FacesNoPapel
 from core.cfd.papel_campo import Papel
 from core.cfd.superficie import Superficie
-from core.cfd.variaveis import no_papel, nos_instantes
+from core.cfd.variaveis import catalogo_cfd, no_papel, nos_instantes
 from core.cfd.variaveis.malha_lida import MalhaLida
 from core.cfd.variaveis.no_papel import NoPapel
 from core.equacoes import equacao
@@ -52,7 +52,7 @@ class EquacaoNoPapel:
     valores: np.ndarray                  # (instantes, Q); uma linha só quando ela não muda de um para outro
     na_parede: np.ndarray                # (instantes, W): nos quadriláteros de `onde.na_parede`
     tempos: tuple[float, ...] = ()       # o de cada um [s]; vazio num desenho só
-    da_janela: bool = False              # se sai dos instantes do escoamento no tempo
+    nota: str | None = None              # a que diz de que escoamento sai, numa análise que tem os dois
 
     @cached_property
     def _extremos(self) -> tuple[np.ndarray, np.ndarray]:
@@ -92,8 +92,8 @@ class EquacaoNoPapel:
     def desenhar(self, exibicao: Exibicao = Exibicao(), k: int = 0) -> Desenho:
         mapa = self.mapa(exibicao, k)
         des = self.onde.papel.desenhar(mapa, CHAVE, self.conferida.nome_da_unidade, self.extremos(exibicao), self.conferida.equacao.nome)
-        if self.da_janela:
-            des.notas.append("des.nota.cfd_equacao_instantes" if len(self.valores) > 1 else "des.nota.cfd_equacao_janela")
+        if self.nota is not None:
+            des.notas.append(self.nota)
         if not np.isfinite(self.valores).all():
             des.notas.append("des.nota.cfd_sem_valor")
         des.notas += exibicao.notas(mapa.faixa, valor_na_parede=len(self.onde.na_parede) > 0)
@@ -111,26 +111,31 @@ class EquacaoNaParede:
     conferida: Conferida
     parede: Superficie
     valores: np.ndarray                  # um por face dela
+    do_permanente: bool = False          # como `nota`
 
     def cena(self, exibicao: Exibicao = Exibicao(), maximo: int = cena_malha.FACES_DESENHO) -> Cena3D:
         cena = cena_campos.cena_pintada(self.res, self.parede.na_parede(self.valores), CHAVE, self.conferida.nome_da_unidade, exibicao, maximo,
                                         self.conferida.equacao.nome)
         if cena.escala is None:
             raise ErroEquacao("sem_valor_nenhum", (0, 0))
+        if self.do_permanente:
+            cena.notas.insert(1, ("des3d.nota.cfd_equacao_permanente", ()))
         return cena
 
 
 # ---- de onde saem ------------------------------------------------------------------------------------------------------------------------------------
 def do_permanente(res: ResultadoCFD, malha: MalhaLida, c: Conferida, catalogo: Catalogo, dados: Dados, desenho: str) -> EquacaoNoPapel | EquacaoNaParede:
     """`dados`: os de core/cfd/variaveis/no_permanente.py. ErroEquacao quando ela não tem valor em ponto nenhum."""
+    com_nota = catalogo_cfd.do_permanente(c.arvore, catalogo)
     if desenho == PAREDE:
-        return EquacaoNaParede(res, c, malha.parede, _com_algum(equacao.valores(c, dados, Lugar.PAREDE, catalogo)))
+        return EquacaoNaParede(res, c, malha.parede, _com_algum(equacao.valores(c, dados, Lugar.PAREDE, catalogo)), com_nota)
     onde = no_papel.montar(_papel(res, desenho), malha, Lugar.PAREDE in c.tipo.lugares)
     nos_pontos = [equacao.valores(c, dados, Lugar.FLUIDO, catalogo)[onde.pontos.celulas]]
     if len(onde.pontos.faces):
         nos_pontos.append(equacao.valores(c, dados, Lugar.PAREDE, catalogo)[onde.pontos.faces])
     juntos = np.concatenate(nos_pontos)
-    return _desenhada(EquacaoNoPapel(c, onde, onde.nos_quadrilateros(juntos)[None], onde.nas_paredes(juntos)[None]))
+    return _desenhada(EquacaoNoPapel(c, onde, onde.nos_quadrilateros(juntos)[None], onde.nas_paredes(juntos)[None],
+                                     nota="des.nota.cfd_equacao_permanente" if com_nota else None))
 
 
 def dos_instantes(res: ResultadoCFD, malha: MalhaLida, c: Conferida, catalogo: Catalogo, pastas: list[Path], tempos: list[float]
@@ -138,12 +143,13 @@ def dos_instantes(res: ResultadoCFD, malha: MalhaLida, c: Conferida, catalogo: C
     """Os passos de core/cfd/variaveis/nos_instantes.calcular, e no último, a equação inteira. ErroEquacao quando ela não tem valor em ponto nenhum."""
     onde = no_papel.montar(_papel(res, INSTANTES), malha, True)
     quantos = len(pastas) if Lugar.INSTANTES in c.tipo.muda else 1
+    da_sequencia = {"tempos": tuple(tempos), "nota": "des.nota.cfd_equacao_instantes"} if quantos > 1 else {"nota": "des.nota.cfd_equacao_janela"}
     valores, na_parede, k = np.empty((quantos, len(onde.das_celulas))), np.empty((quantos, len(onde.na_parede))), 0
     for nos_pontos in nos_instantes.calcular(res, malha, c, catalogo, onde.pontos, pastas, tempos):
         if nos_pontos is not None:
             valores[k], na_parede[k] = onde.nos_quadrilateros(nos_pontos), onde.nas_paredes(nos_pontos)
             k += 1
-        yield _desenhada(EquacaoNoPapel(c, onde, valores, na_parede, tuple(tempos) if quantos > 1 else (), True)) if k == quantos else None
+        yield _desenhada(EquacaoNoPapel(c, onde, valores, na_parede, **da_sequencia)) if k == quantos else None
 
 
 def _papel(res: ResultadoCFD, desenho: str) -> Papel:

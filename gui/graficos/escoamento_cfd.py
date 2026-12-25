@@ -18,6 +18,7 @@ import numpy as np
 
 from core.cfd import convergencia
 from core.cfd.caso_escoamento import CasoEscoamento
+from core.cfd.dominio import ResultadoCFD
 from core.cfd.monitores import Historico
 from core.cfd.resultado_escoamento import AoLongo
 from gui.graficos import legenda
@@ -45,6 +46,7 @@ class DadosDoEscoamento:
     historico: Callable[[], Historico]
     ao_longo: Callable[[], AoLongo] | None        # None enquanto não há um resultado que valha
     alvo: tuple[float, float]                     # onde o alvo começa e acaba na linha de centro, contado da entrada [m]
+    conta: ResultadoCFD                           # a do escoamento desenhado: as equações do usuário tiram dela as variáveis
 
 
 def residuos(eixos, caso: CasoEscoamento, h: Historico, t: TradutorDuplo) -> str:

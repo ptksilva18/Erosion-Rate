@@ -132,7 +132,14 @@ def medir(largura: int, altura: int, escala: float) -> dict:
     ini.close()
     from PyQt6.QtGui import QAction
 
+    from core.cfd import dominio
+    from core.cfd.caso_cfd import CasoCFD
+    from core.cfd.variaveis import catalogo_cfd
+    from core.dnv import executor
+    from core.dnv.caso import Caso
+    from core.equacoes.equacao import Equacao
     from core.geometria.faixa import FaixaPedida
+    from gui.dialogs.equacoes import JanelaEquacoes
     from gui.dialogs.faixa_cores import JanelaFaixa
     from gui.main import MainWindow
 
@@ -170,7 +177,7 @@ def medir(largura: int, altura: int, escala: float) -> dict:
 
     # as que não são a de uma análise: rótulo → a janela aberta
     abertas = {}
-    soltas = {"ambiente_cfd": lambda: principal.janela_ambiente, "faixa_cores": lambda: abertas["faixa_cores"]}
+    soltas = {"ambiente_cfd": lambda: principal.janela_ambiente, "faixa_cores": lambda: abertas["faixa_cores"], "equacoes": lambda: abertas["equacoes"]}
 
     def abrir_faixa() -> None:
         """A dos campos do CFD abre-se com um campo à vista, que aqui não há: abre-se com os números de um."""
@@ -178,8 +185,17 @@ def medir(largura: int, altura: int, escala: float) -> dict:
                                                       FaixaPedida(maximo=1.0e4), principal)
         janela.open()
 
-    acao_faixa = QAction(principal)
+    def abrir_equacoes() -> None:
+        """A dos cálculos do usuário só se abre com uma análise de CFD escolhida, que aqui não há: abre-se com o catálogo de uma curva."""
+        curva = Caso(componente="curva")
+        conta = dominio.calcular(CasoCFD(), curva, executor.calcular(curva))
+        janela = abertas["equacoes"] = JanelaEquacoes(principal.t, (Equacao("Pressão dinâmica", "0.5*rho*u.mag^2", "kPa"),), catalogo_cfd.do_caso(conta),
+                                                      parent=principal)
+        janela.open()
+
+    acao_faixa, acao_equacoes = QAction(principal), QAction(principal)
     acao_faixa.triggered.connect(abrir_faixa)
+    acao_equacoes.triggered.connect(abrir_equacoes)
 
     def medir_dialogo(rotulo: str, acao) -> None:
         """Uma janela de diálogo, aberta como o usuário abre (pelo menu), com todos os gestos e invariantes.
@@ -188,7 +204,8 @@ def medir(largura: int, altura: int, escala: float) -> dict:
         app.processEvents()
         janela = soltas[rotulo]() if rotulo in soltas else principal.dialogo_aberto
         # o gesto que troca os textos dela
-        calcular = {"ambiente_cfd": lambda: janela.botao_procurar.click(), "faixa_cores": lambda: janela.logaritmica.click()}.get(rotulo) or janela.calcular
+        calcular = {"ambiente_cfd": lambda: janela.botao_procurar.click(), "faixa_cores": lambda: janela.logaritmica.click(),
+                    "equacoes": lambda: janela.escrever_nova("As unidades não combinam", "p + tau_w.x + " * 20 + "u")}.get(rotulo) or janela.calcular
         abas = janela.abas
         inicio = len(medidas)
 
@@ -270,7 +287,7 @@ def medir(largura: int, altura: int, escala: float) -> dict:
     dialogos = (("exemplo", principal.acao_exemplo), ("erosao", principal.acao_erosao),
                 ("choke", principal.acao_choke), ("rota", principal.acao_rota), ("riser", principal.acao_riser),
                 *principal.acoes_tipos.items(),   # as análises de gui/tipos/registro.py: uma nova entra sozinha
-                ("ambiente_cfd", principal.acao_ambiente_cfd), ("faixa_cores", acao_faixa))
+                ("ambiente_cfd", principal.acao_ambiente_cfd), ("faixa_cores", acao_faixa), ("equacoes", acao_equacoes))
     for rotulo, acao in dialogos:
         medir_dialogo(rotulo, acao)
     principal.close()

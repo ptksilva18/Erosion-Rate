@@ -13,10 +13,10 @@ import pytest
 
 import idiomas
 from core.cfd import alvo as cfd_alvo
-from core.cfd import caso_choke, cena_campos, desenho_campos, desenho_equacao, instantes_corte, linha_centro
+from core.cfd import caso_choke, cena_campos, desenho_campos, desenho_equacao, instantes_corte, linha_centro, numero_equacao
 from core.cfd.choke import superficies
 from core.cfd.tracado import SENTIDOS
-from core.cfd.variaveis import catalogo_cfd
+from core.cfd.variaveis import catalogo_cfd, exemplos
 from core.dnv import (
     agentes,
     areia,
@@ -36,8 +36,9 @@ from core.geometria import secao_flexivel
 from execucao import gerar_malha, simular
 from gui.desenhos.vista_instantes import DO_TEMPO
 from gui.desenhos.vista_modelo import DESENHOS_CFD, DESENHOS_COMPONENTE, DESENHOS_RISER, DESENHOS_ROTA, DO_CAMPO
-from gui.dialogs import cfd_choke
+from gui.dialogs import cfd_choke, equacoes
 from gui.dialogs.erosao import DIGITADOS, DO_ENSAIO
+from gui.graficos import equacao_cfd
 from gui.graficos.painel import TIPOS as TIPOS_GRAFICO
 from gui.tipos import linhas_choke, linhas_malha
 from gui.vista3d import navegador
@@ -130,6 +131,10 @@ def _dinamicas() -> set[str]:
     # as equações do usuário: os erros, e o que a janela diz de cada variável, função e região
     chaves |= _erros_das_equacoes() | {f"des.eq.var.{v}" for v in catalogo_cfd.do_caso(malha_casos.isolado("curva"))}
     chaves |= {f"des.eq.fn.{f}" for f in FUNCOES} | {f"des.eq.regiao.{r}" for r in REGIOES}
+    # e os desenhos e os gráficos delas, os assuntos da lista da janela e os exemplos
+    chaves |= {f"{comeco}.{d}" for d in desenho_equacao.DESENHOS for comeco in ("ui.des.cfd.equacao", "ui.des.titulo_cfd.equacao", "ui.eq.onde")}
+    chaves |= {f"ui.eq.onde.{curva.value}" for curva in numero_equacao.CURVAS} | {f"ui.graf.tipo.{g}" for g in equacao_cfd.GRAFICOS}
+    chaves |= {f"ui.eq.grupo.{g}" for g in (*catalogo_cfd.GRUPOS, equacoes.FUNCOES_, equacoes.REGIOES_)} | {f"ui.eq.exemplo.{e}" for e in exemplos.EXEMPLOS}
     for res in _resultados_de_todos():
         chaves |= {f"inter.{nome}" for nome in res.intermediarios}
     return chaves

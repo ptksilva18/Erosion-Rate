@@ -415,7 +415,8 @@ class ErosaoCFD:
                                   *conferencia_erosao.avisos(conta, escoamento, dados.gravada, dados.tempo)], self.t),
             erosao=self.secoes_da_erosao(analise, conta, t),
             malha=self.secoes_da_malha(analise, conta, t),
-            escoamento={**self.secoes_do_escoamento(analise, conta, t), **self.secoes_do_tempo(analise, conta, t)},
+            escoamento={**self.secoes_do_escoamento(analise, conta, t), **self.secoes_do_tempo(analise, conta, t),
+                        **self.secoes_das_equacoes(analise, conta, t, no_relatorio=True)},
             no_tempo=self.dados_no_tempo(analise, conta), cores_mapa=self.vista_modelo.exibicao_guardada(analise.campos, MAPA_EROSAO),
             cores_caminhos=self.vista_modelo.exibicao_guardada(analise.campos, CAMINHOS))
 

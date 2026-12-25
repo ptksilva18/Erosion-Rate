@@ -78,6 +78,7 @@ from gui.dialogs.riser import linhas_situacao as linhas_situacao_riser
 from gui.dialogs.rota import JanelaRota, linhas_situacao
 from gui.dialogs.exemplo import JanelaExemplo
 from gui.graficos.painel import PainelGraficos
+from gui.tipos.equacoes_cfd import EquacoesCFD
 from gui.tipos.erosao_cfd import ErosaoCFD
 from gui.tipos.escoamento_cfd import EscoamentoCFD
 from gui.tipos.malha_cfd import MalhaCFD
@@ -180,6 +181,15 @@ class PainelResultados(QWidget):
         self.variavel.blockSignals(False)
         self._mostrar(self.variavel.currentText())
 
+    def trocar(self, series: Series) -> None:
+        """Os valores novos de algumas das seções que já lá estão: a que se vê continua à vista."""
+        self._series = {**self._series, **{nome: linhas for nome, linhas in series.items() if nome in self._series}}
+        if self.variavel.currentText() in series:
+            self._mostrar(self.variavel.currentText())
+
+    def escolher(self, nome: str) -> None:
+        self.variavel.setCurrentIndex(max(self.variavel.findText(nome), 0))
+
     def _mostrar(self, nome: str) -> None:
         pontos = self._series.get(nome, [])
         self.tabela.setRowCount(len(pontos))
@@ -189,11 +199,12 @@ class PainelResultados(QWidget):
         self.tabela.setColumnWidth(0, largura_coluna(self.tabela, 0))
 
 
-class MainWindow(AnalisesPorDefinicao, MalhaCFD, EscoamentoCFD, TempoCFD, ErosaoCFD, QMainWindow):
+class MainWindow(AnalisesPorDefinicao, MalhaCFD, EscoamentoCFD, TempoCFD, ErosaoCFD, EquacoesCFD, QMainWindow):
     """A janela principal. As análises de gui/tipos/ (o ensaio de material, a areia pela sonda, a gestão de areia, o
     diagnóstico de choke, a preparação do CFD) entram pela classe de mistura AnalisesPorDefinicao (gui/tipos/principal.py);
     a malha, o escoamento e a erosão do CFD, que um programa de fora faz em segundo plano, pela MalhaCFD (gui/tipos/malha_cfd.py), pela
-    EscoamentoCFD (gui/tipos/escoamento_cfd.py), pela TempoCFD (gui/tipos/tempo_cfd.py) e pela ErosaoCFD (gui/tipos/erosao_cfd.py)."""
+    EscoamentoCFD (gui/tipos/escoamento_cfd.py), pela TempoCFD (gui/tipos/tempo_cfd.py), pela ErosaoCFD (gui/tipos/erosao_cfd.py) e
+    pela EquacoesCFD (gui/tipos/equacoes_cfd.py)."""
 
     def __init__(self, configuracoes: QSettings | None = None) -> None:
         super().__init__()
@@ -359,6 +370,7 @@ class MainWindow(AnalisesPorDefinicao, MalhaCFD, EscoamentoCFD, TempoCFD, Erosao
         self.menu_ferramentas.addAction(self.acao_riser)
         self._criar_acoes_tipos()
         self._criar_acao_ambiente()
+        self._criar_acao_equacoes()
         self.menu_ferramentas.addAction(self.acao_exemplo)
         self.menu_ajuda = barra.addMenu("")
         self.acao_manual_usuario = self._acao(lambda: self.abrir_manual(ajuda.USUARIO))
@@ -470,7 +482,7 @@ class MainWindow(AnalisesPorDefinicao, MalhaCFD, EscoamentoCFD, TempoCFD, Erosao
         if not self._pode_fechar_cfd() or not self.pode_descartar():
             evento.ignore()
             return
-        self.leitor_instantes.esquecer()
+        self._largar_leituras()
         self.configuracoes.setValue("geometria", self.saveGeometry())
         self.configuracoes.setValue("estado", self.saveState())
         super().closeEvent(evento)
@@ -755,6 +767,7 @@ class MainWindow(AnalisesPorDefinicao, MalhaCFD, EscoamentoCFD, TempoCFD, Erosao
         self.acao_recalcular.setEnabled(conhecida and self.estado(analise) != an.ERRO_ENTRADA)
         for acao in (self.acao_duplicar, self.acao_renomear, self.acao_apagar):
             acao.setEnabled(analise is not None)
+        self.acao_equacoes.setEnabled(self._pode_ter_equacoes(analise) is not None)
 
     # ---- o painel Properties ------------------------------------------------------------------------
     def _mostrar_propriedades(self, analise: Analise | None) -> None:
@@ -991,7 +1004,7 @@ class MainWindow(AnalisesPorDefinicao, MalhaCFD, EscoamentoCFD, TempoCFD, Erosao
             chave += (self.t.lingua, tuple(self.nome_analise(self.analise(d)) for d in analise.depende_de),
                       self.estado(analise), repr(self.calculos[analise.id].erro) if analise.id in self.calculos else None)
         if analise is not None and analise.tipo == an.TIPO_CFD:
-            chave += (self.chave_do_escoamento(analise, calculo.resultado if calculo is not None else None),)
+            chave += (self.chave_do_escoamento(analise, calculo.resultado if calculo is not None else None), self.chave_das_equacoes(analise))
         if chave != self._chave_vistas:
             self._chave_vistas = chave
             # os parâmetros da aba Charts que o usuário muda vão a ESTA análise (GRAF-PARAMETROS-PROJETO)

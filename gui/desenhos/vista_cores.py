@@ -1,5 +1,5 @@
-"""AS CORES DOS CAMPOS DO CFD na aba Model: o que o usuário escolhe (gui/desenhos/comandos_cores.py) no desenho à vista. Mudar uma cor refaz o desenho com o
-mesmo zoom e, no 3D, a mesma câmera."""
+"""AS CORES DOS CAMPOS DO CFD na aba Model: pôr um campo à vista, e o que o usuário escolhe para ele (gui/desenhos/comandos_cores.py). Mudar uma cor refaz o
+desenho com o mesmo zoom e, no 3D, a mesma câmera."""
 from __future__ import annotations
 
 import copy
@@ -8,11 +8,16 @@ from dataclasses import replace
 from typing import Any
 
 from core import parametros_campos
+from core.cfd.dominio import ResultadoCFD
+from core.geometria.cena3d import Cena3D
 from core.geometria.exibicao import Exibicao
 from core.geometria.faixa import FaixaPedida
-from core.geometria.primitivas import EscalaCores, Mapa
+from core.geometria.primitivas import Desenho, EscalaCores
+from gui.desenhos import cena as cena_qt
+from gui.desenhos import cores_campo
 from gui.desenhos.comandos_cores import ComandosDeCores
 from gui.dialogs.faixa_cores import JanelaFaixa
+from gui.tipos import linhas_cfd
 from idiomas import Tradutor
 
 
@@ -30,6 +35,28 @@ class CoresNaVista:
         self.ao_mudar_campos: Callable[[dict[str, Any]], None] | None = None
         self._com_cores: str | None = None                       # o desenho à vista, quando ele tem as cores de um campo
         self._so_cores = False                                   # refaz-se o mesmo desenho com outras cores: a vista fica onde está
+
+    def _mostrar_campo(self, res: ResultadoCFD, titulo: str, exibicao: Exibicao, campo: Desenho | Cena3D) -> None:
+        """Um campo do escoamento, da erosão ou de uma equação, com a faixa de cores no próprio desenho: ela vai também no arquivo exportado."""
+        t = self.t
+        linhas = [(t("ui.cfd.res.alvo"), linhas_cfd.nome_do_ponto(res.alvo, t), "", None)]
+        if isinstance(campo, Cena3D):
+            e = campo.escala
+            linhas += [(t(e.chave + final), valor, e.unidade, cores_campo.de(exibicao).cor_de(valor, e.faixa))
+                       for final, valor in zip(("_minima", "_maxima"), e.extremos)]
+            self.desenho, self.cores, notas = Desenho("cfd_campo"), {}, self._notas_3d(campo)
+        else:
+            linhas += [(t(i.chave), i.valor, i.unidade, None) for i in campo.legenda]
+            self.desenho, notas = campo, [t(chave) for chave in campo.notas]
+            self.textos_cotas = cena_qt.desenhar(self.cena, campo, t, {}, self.arranjo, self._ao_mover, exibicao=exibicao)
+        self.titulo.setText(titulo)
+        self._preencher_legenda(linhas)
+        self.notas.setText("\n".join(notas))
+        self.botao_exportar.setEnabled(True)
+        self.botao_restaurar.setVisible(not isinstance(campo, Cena3D))
+        self.botao_restaurar.setEnabled(bool(self.arranjo))
+        self._mostrar_3d(campo if isinstance(campo, Cena3D) else None, exibicao)
+        self.ajustar()
 
     def _faixa(self) -> FaixaPedida:
         return FaixaPedida() if self._com_cores is None else parametros_campos.faixa_de(self.campos, self._com_cores)
@@ -74,22 +101,23 @@ class CoresNaVista:
         self._refazer_cores()
 
     def _campo_a_vista(self) -> tuple[str, str, tuple[float, float]] | None:
-        """(a chave do nome dele, a unidade, o menor e o maior valor desenhados)"""
+        """(o nome dele, a unidade, o menor e o maior valor desenhados)"""
         if self.cena3d is not None:
             e = self.cena3d.escala
-            return None if e is None else (e.chave, e.unidade, e.extremos)
+            return None if e is None else (e.nome or self.t(e.chave), e.unidade, e.extremos)
         if self.desenho is None:
             return None
         escala = next((p for p in self.desenho.pecas if isinstance(p, EscalaCores)), None)
-        mapa = next((p for p in self.desenho.pecas if isinstance(p, Mapa)), None)
-        return None if escala is None or mapa is None else (escala.chave, escala.unidade, mapa.extremos())
+        # os da legenda: num desenho com instantes, eles são os de todos, e não só os do que se vê
+        extremos = [i.valor for i in self.desenho.legenda if i.chave.endswith(("_minima", "_maxima"))]
+        return None if escala is None else (escala.nome or self.t(escala.chave), escala.unidade, (extremos[0], extremos[1]))
 
     def abrir_faixa(self, faixa: FaixaPedida | None = None) -> None:
         campo = self._campo_a_vista() if self._com_cores is not None else None
         if campo is None:
             return
-        chave, unidade, extremos = campo
-        janela = JanelaFaixa(self.t, self.t(chave), unidade, extremos, self._faixa() if faixa is None else faixa, self)
+        nome, unidade, extremos = campo
+        janela = JanelaFaixa(self.t, nome, unidade, extremos, self._faixa() if faixa is None else faixa, self)
         self.janela_faixa = janela
         janela.accepted.connect(lambda: self._por_faixa(janela.pedida()))
         janela.rejected.connect(lambda: self.cores_campo.mostrar(self._faixa()))         # a marca da escala volta à que vale

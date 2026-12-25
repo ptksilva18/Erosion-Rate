@@ -17,6 +17,7 @@ import numpy as np
 
 from core.cfd import assentou_no_tempo
 from core.cfd.caso_tempo import CasoTempo
+from core.cfd.dominio import ResultadoCFD
 from core.cfd.monitores import P_ENTRADA, TENSAO, Historico
 from gui.graficos.escoamento_cfd import COR_FAIXA, COR_PRESSAO, COR_TENSAO, titulo
 from gui.widgets.celulas import TradutorDuplo, juntar
@@ -36,6 +37,7 @@ class DadosNoTempo:
     du: float                                     # D/U [s]
     historico: Callable[[], Historico]
     janela: tuple[float, float] | None            # a que está gravada [D/U]; None enquanto o solver roda: é a das últimas
+    conta: ResultadoCFD                           # a do escoamento desenhado: as equações do usuário tiram dela as variáveis
 
 
 def escala(tempo: np.ndarray, valores: np.ndarray) -> tuple[float, float] | None:
