@@ -38,7 +38,9 @@ FOLGA_DO_JATO = 1.0 / CONTRACAO - 1.0        # a que o aperto do jato gasta nas 
 
 def em_linha(fluido: Fluido, malha: Malha, rugosidade: float) -> EmLinha:
     """A conta nas estações dos tubos da linha de centro, da entrada à saída, sem as pernas cegas; a de um encontro aparece uma vez por tubo. Onde uma
-    haste entra, o diâmetro é o do círculo com a área que ela deixa livre."""
+    haste entra, o diâmetro é o do círculo com a área que ela deixa livre. Com a carcaça exata a parede da conta é a de um tubo com a perda de pressão
+    dela."""
+    rugosidade = rugosidade if malha.rugosidade_equivalente is None else malha.rugosidade_equivalente
     s, d, antes = [], [], 0.0
     for tubo in malha.tubos[:malha.n_na_linha]:
         s.append(antes + tubo.estacoes)

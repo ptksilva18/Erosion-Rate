@@ -17,12 +17,13 @@
   insercao_d    a distância da parede por onde ela entra ao meio da face da ponta [D]
   giro_haste    o lado por onde ela entra, em volta do tubo a partir de cima [°]
   choke         as medidas de um choke, que a análise de erosão da galeria dele não tem (core/cfd/caso_choke.py)
+  carcaca       a carcaça exata de um duto flexível (core/cfd/caso_carcaca.py)
   malha         as entradas da malha (core/cfd/caso_malha.py)
   escoamento    as da simulação do escoamento (core/cfd/caso_escoamento.py)
   areia         as das partículas e da erosão (core/cfd/caso_areia.py)
   tempo         as do escoamento no tempo (core/cfd/caso_tempo.py)
   recuo         as da parede que recua com a erosão (core/cfd/caso_recuo.py)
-Um projeto gravado antes de existirem as doze últimas não as tem, e `validar` põe as iniciais.
+Um projeto gravado antes de existirem as treze últimas não as tem, e `validar` põe as iniciais.
 
 O registro dos pontos quentes e o corte saem da conta da base e não são gravados: como todo resultado do programa, valem
 na sessão (core/analises.py). Fica no arquivo a ESCOLHA do usuário.
@@ -32,8 +33,9 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
-from core.cfd import caso_areia, caso_choke, caso_escoamento, caso_malha, caso_recuo, caso_tempo
+from core.cfd import caso_areia, caso_carcaca, caso_choke, caso_escoamento, caso_malha, caso_recuo, caso_tempo
 from core.cfd.caso_areia import CasoAreia
+from core.cfd.caso_carcaca import CasoCarcaca
 from core.cfd.caso_choke import CasoChoke
 from core.cfd.caso_escoamento import CasoEscoamento
 from core.cfd.caso_malha import CasoMalha
@@ -49,7 +51,8 @@ from core.geometria.rota import NO, TRECHO
 PONTO, COMPONENTE = "ponto", "componente"
 TIPOS_ALVO = (TRECHO, NO, PONTO, COMPONENTE)   # o trecho e o nó da rota, o ponto do riser, o componente isolado
 CHAVES = ("alvo", "n_tempos", "l_reciclo_d", "l_montante_d", "l_jusante_d", "l_alvo_d", "deflexao", "sentido",
-          "perna_cega_d", "h_cordao", "alfa_cordao", "d_haste", "insercao_d", "giro_haste", "choke", "malha", "escoamento", "areia", "tempo", "recuo")
+          "perna_cega_d", "h_cordao", "alfa_cordao", "d_haste", "insercao_d", "giro_haste", "choke", "carcaca", "malha", "escoamento", "areia", "tempo",
+          "recuo")
 CHAVES_ALVO = ("tipo", "inicio", "componente")
 N_TEMPOS = 5.0          # e⁻⁵ = 0.67 %: a diferença de velocidade cai abaixo de 1 % (a decisão do plano)
 L_RECICLO_D = 5.0       # o que a F0 usou (D-2026-12-22-3); sem fonte publicada que fixe um valor: visível e editável
@@ -89,6 +92,7 @@ class CasoCFD:
     insercao_d: float = INSERCAO_D
     giro_haste: float = 0.0
     choke: CasoChoke = CasoChoke()
+    carcaca: CasoCarcaca = CasoCarcaca()
     malha: CasoMalha = CasoMalha()
     escoamento: CasoEscoamento = CasoEscoamento()
     areia: CasoAreia = CasoAreia()
@@ -101,8 +105,8 @@ class CasoCFD:
                 "l_alvo_d": self.l_alvo_d, "deflexao": self.deflexao, "sentido": self.sentido,
                 "perna_cega_d": self.perna_cega_d, "h_cordao": self.h_cordao, "alfa_cordao": self.alfa_cordao,
                 "d_haste": self.d_haste, "insercao_d": self.insercao_d, "giro_haste": self.giro_haste,
-                "choke": self.choke.para_dict(), "malha": self.malha.para_dict(), "escoamento": self.escoamento.para_dict(),
-                "areia": self.areia.para_dict(), "tempo": self.tempo.para_dict(), "recuo": self.recuo.para_dict()}
+                "choke": self.choke.para_dict(), "carcaca": self.carcaca.para_dict(), "malha": self.malha.para_dict(),
+                "escoamento": self.escoamento.para_dict(), "areia": self.areia.para_dict(), "tempo": self.tempo.para_dict(), "recuo": self.recuo.para_dict()}
 
 
 def _positivo(bruto: dict[str, Any], chave: str) -> float:
@@ -128,9 +132,9 @@ def validar(entradas: Any) -> CasoCFD:
     """As entradas guardadas (JSON) → CasoCFD, ou ErroEntrada com o campo e o motivo."""
     if isinstance(entradas, dict):
         entradas = {"perna_cega_d": PERNA_CEGA_D, "h_cordao": None, "alfa_cordao": None, "d_haste": None, "insercao_d": INSERCAO_D,
-                    "giro_haste": 0.0, "choke": CasoChoke().para_dict(), "malha": CasoMalha().para_dict(),
-                    "escoamento": CasoEscoamento().para_dict(), "areia": CasoAreia().para_dict(), "tempo": CasoTempo().para_dict(),
-                    "recuo": CasoRecuo().para_dict(), **entradas}
+                    "giro_haste": 0.0, "choke": CasoChoke().para_dict(), "carcaca": CasoCarcaca().para_dict(),
+                    "malha": CasoMalha().para_dict(), "escoamento": CasoEscoamento().para_dict(), "areia": CasoAreia().para_dict(),
+                    "tempo": CasoTempo().para_dict(), "recuo": CasoRecuo().para_dict(), **entradas}
     bruto = en.exatas(entradas, CHAVES)
     opcionais = {c: None if bruto[c] is None else _positivo(bruto, c)
                  for c in ("l_montante_d", "l_jusante_d", "l_alvo_d", "alfa_cordao", "d_haste")}
@@ -151,6 +155,7 @@ def validar(entradas: Any) -> CasoCFD:
     return CasoCFD(alvo=_alvo(bruto["alvo"]), n_tempos=_positivo(bruto, "n_tempos"),
                    l_reciclo_d=_positivo(bruto, "l_reciclo_d"), deflexao=deflexao,
                    sentido=en.opcao(bruto, "sentido", SENTIDOS), perna_cega_d=perna, h_cordao=altura, insercao_d=insercao, giro_haste=giro,
-                   choke=caso_choke.validar(bruto["choke"]), malha=caso_malha.validar(bruto["malha"]), escoamento=caso_escoamento.validar(bruto["escoamento"]),
+                   choke=caso_choke.validar(bruto["choke"]), carcaca=caso_carcaca.validar(bruto["carcaca"]), malha=caso_malha.validar(bruto["malha"]),
+                   escoamento=caso_escoamento.validar(bruto["escoamento"]),
                    areia=caso_areia.validar(bruto["areia"]), tempo=caso_tempo.validar(bruto["tempo"]), recuo=caso_recuo.validar(bruto["recuo"]),
                    **opcionais)

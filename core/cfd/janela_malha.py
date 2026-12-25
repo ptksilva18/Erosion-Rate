@@ -110,6 +110,6 @@ def em_volta_do_alvo(malha: Malha, celulas: int, margem: float | None = None) ->
         baixo = min(max((a0 + a1 - cabem) // 2, baixo), alto - cabem)
         alto = baixo + cabem
     delas = das_avulsas(malha)
-    if delas is not None:                                         # o pedaço em que há avulsas não se parte
+    if delas is not None and malha.aneis_das_avulsas is None:     # um pedaço da linha que é só de avulsas não se parte
         baixo, alto = (fora if delas[0] < k < delas[1] else k for k, fora in ((baixo, delas[0]), (alto, delas[1])))
     return Janela(malha, baixo, alto)

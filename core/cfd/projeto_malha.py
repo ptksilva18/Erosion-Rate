@@ -37,24 +37,29 @@ da caixa são as dela, todas; as faces em volta do tubo, as que ela pede; e as c
 vai de MARGEM diâmetros antes a depois da haste. Sem o diâmetro dela, que a análise de erosão não tem, um domínio com uma sonda, no alvo ou fora dele,
 fica sem malha, com o motivo: tirar a peça do domínio seria simular outra geometria.
 
-NUM CHOKE os dois tubos encontram o corpo dele, que tem as células dele (core/cfd/choke/projeto.py), e a malha é uma MalhaComChoke. As faces em volta dos tubos são
-as que as linhas das paredes do corpo pedem, e as camadas deixam espaço, no furo, para o bloco de cada janela.
+NUM CHOKE os dois tubos encontram o corpo dele, que tem as células dele (core/cfd/choke/projeto.py), e a malha é uma MalhaComChoke. As faces em volta dos
+tubos são as que as linhas das paredes do corpo pedem, e as camadas deixam espaço, no furo, para o bloco de cada janela.
+
+NUM DUTO FLEXÍVEL com a carcaça exata (core/cfd/caso_carcaca.py) as tiras entram na malha em hélice, e ela é uma MalhaComCarcaca (core/cfd/carcaca/no_duto.py):
+as estações são as da hélice, as camadas são as que cabem no vão, e dos tamanhos ao longo do tubo só contam os das duas pontas, de furo liso.
 """
 from __future__ import annotations
 
 import math
 from collections.abc import Sequence
+from functools import partial
 
 import numpy as np
 
 from core.cfd import camada_limite, estacoes, qualidade, secao_malha
 from core.cfd.camada_limite import PrimeiraCelula
+from core.cfd.carcaca import no_duto
+from core.cfd.carcaca.projeto import Carcaca
 from core.cfd.caso_malha import CasoMalha
 from core.cfd.choke import projeto as do_choke
 from core.cfd.choke.linhas import Linhas
 from core.cfd.choke.malha_choke import MalhaComChoke
 from core.cfd.comprimentos import Comprimentos
-from core.cfd.cordao import SOLDAS
 from core.cfd.dicionario import MAIOR_INDICE_32
 from core.cfd.esquadria import ALCANCE_QUINA, Esquadria
 from core.cfd.estacoes import Faixa
@@ -254,15 +259,20 @@ def _tubo_cego(perna: Perna, secao: Secao, m: CasoMalha, h_no: float, h1: float)
                 fundo_alvo=te.no_alvo)
 
 
-def dimensionar(dom: Dominio, c: Comprimentos, m: CasoMalha, *, rho: float, mu: float, d_p: float) -> Malha:
-    """A malha do domínio, ou ErroEntrada com o motivo de ela não existir (o docstring do módulo)."""
+def dimensionar(dom: Dominio, c: Comprimentos, m: CasoMalha, *, rho: float, mu: float, d_p: float, carcaca: tuple[Carcaca, float] | None = None) -> Malha:
+    """A malha do domínio, ou ErroEntrada com o motivo de ela não existir (o docstring do módulo). `carcaca`: a de um duto flexível, exata, e o lado das
+    faces nas tiras dela [rad]."""
     sonda, choke = sonda_do_dominio(dom), do_choke.do_dominio(dom)
     da_linha = pernas(dom)
     d_ref = _d_do_alvo(dom)
     d_maximo = max(max(seg.d0, seg.d1) for seg in dom.linha.segmentos)
-    celula = camada_limite.primeira_celula(
-        y_mais=m.y_mais, h1=None if m.h1_um is None else m.h1_um * 1.0e-6, d=d_maximo,
-        d_minimo=2.0 * min(perna.parede.menor_raio for perna in da_linha), u=c.u * (c.d / d_maximo) ** 2, rho=rho, mu=mu, d_p=d_p)
+    da_altura = partial(camada_limite.primeira_celula, y_mais=m.y_mais, d=d_maximo, d_minimo=2.0 * min(perna.parede.menor_raio for perna in da_linha),
+                        u=c.u * (c.d / d_maximo) ** 2, rho=rho, mu=mu, d_p=d_p)
+    pedida = None if m.h1_um is None else m.h1_um * 1.0e-6
+    if carcaca is not None:
+        return no_duto.malha(dom, da_linha[0], carcaca[0], m, lambda h1: da_altura(h1=pedida if h1 is None else h1), _faces_em_volta(m),
+                             lambda h1: _faixas(dom, m, d_ref, h1)[0], carcaca[1], d_p)
+    celula = da_altura(h1=pedida)
     das_linhas = None
     if choke is not None:
         tamanho = min(m.tamanho_alvo_d * d_ref, ASPECTO_MAXIMO * celula.h1)

@@ -1,7 +1,8 @@
 """O QUE SE DIZ de uma erosão gravada, comparada com a análise de agora: de que análise é o estudo de malha dela, e os avisos juntos.
 
 A conta dos avisos está em cada um dos módulos: os das partículas e do pico em core/cfd/resultado_areia.py, os da malha em
-core/cfd/estudo_malha.py, e o do disco mais largo que a haste de uma sonda aqui. Aqui eles se juntam, na ordem em que se leem: o que falta à conta, e depois o que o número não garante.
+core/cfd/estudo_malha.py, e o do disco mais largo que a haste de uma sonda, ou que a volta de uma tira da carcaça, aqui.
+Aqui eles se juntam, na ordem em que se leem: o que falta à conta, e depois o que o número não garante.
 """
 from __future__ import annotations
 
@@ -14,6 +15,9 @@ from core.dnv.avisos import Aviso
 
 # o que um escoamento no tempo mede por si, e de que ele tem o seu próprio aviso (core/cfd/tempo_disco.py)
 SO_DO_PERMANENTE = frozenset({"aviso.cfd.nao_assentou", "aviso.cfd.refluxo", "aviso.cfd.pressao_da_entrada"})
+
+
+RENTE = 1.0e-9                        # o arredondamento de um disco pedido igual ao da tira
 
 
 def do_permanente(escoamento: EscoamentoGravado, tempo: TempoGravado | None) -> list[Aviso]:
@@ -33,8 +37,10 @@ def celula_do_grao(res: ResultadoCFD) -> float:
 
 
 def _do_disco(res: ResultadoCFD) -> list[Aviso]:
-    """O disco no meio da face da ponta passa da borda dela quando é mais largo que a haste."""
-    disco = 2.0 * resultado_areia.raio_do_disco(res)
+    """O disco no meio da face da ponta passa da borda dela quando é mais largo que a haste; numa tira da carcaça, passa da volta que recebe o escoamento."""
+    disco, da_tira = 2.0 * resultado_areia.raio_do_disco(res), res.malha.disco_da_tira
+    if da_tira is not None:
+        return [Aviso("aviso.cfd.disco_na_tira", {"disco": disco * 1.0e3, "volta": da_tira * 1.0e3})] if disco > da_tira * (1.0 + RENTE) else []
     haste = next((2.0 * c.haste.raio for c in res.dominio.componentes if c.haste is not None and res.malha.sonda_no_alvo), None)
     return [Aviso("aviso.cfd.disco_na_haste", {"disco": disco * 1.0e3, "haste": haste * 1.0e3})] if haste is not None and disco > haste else []
 

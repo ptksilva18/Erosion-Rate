@@ -3,16 +3,21 @@ o traçado, o registro dos pontos quentes, o alvo, os comprimentos e o corte —
 (core/cfd/projeto_malha.py), e ao fluido que corre nela (core/cfd/fluido.py). Nenhum programa externo: quem grava a malha é
 execucao/gerar_malha.py, e quem simula, execucao/simular.py, a pedido.
 
-Uma malha que não se faz (o domínio tem uma sonda sem o diâmetro da haste, a primeira célula não cabe) não derruba a conta, nem um fluido que não se simula (a vazão não passa,
-falta a pressão de um que se comprime): o corte continua valendo, `malha` e `fluido` ficam None, `sem_malha` diz o motivo e um aviso o repete.
+Uma malha que não se faz (o domínio tem uma sonda sem o diâmetro da haste, a primeira célula não cabe) não derruba a conta, nem um fluido que não se simula
+(a vazão não passa, falta a pressão de um que se comprime): o corte continua valendo, `malha` e `fluido` ficam None, `sem_malha` diz o motivo e um aviso o
+repete.
 
 O estado do escoamento é o da base, um só, como em toda a rota (core/dnv/rota.py): a velocidade, a densidade e a
 viscosidade da mistura no tubo de diâmetro D. Na galeria de choke ele é a linha de entrada, e as medidas da guarnição, que a análise de erosão não tem, são
 entradas da de CFD (core/cfd/caso_choke.py): sem elas não há domínio nenhum. Nela o escoamento é sempre no tempo, diga o que disser a marca das entradas: os
 jatos das janelas se encontram dentro da gaiola e não param de se mexer, e um permanente deles não existe.
+
+NUM DUTO FLEXÍVEL a malha é a do furo liso do menor diâmetro interno, com aviso, ou a da carcaça exata, quando as entradas a pedem e dão as medidas dela
+(core/cfd/caso_carcaca.py). As medidas que faltam deixam a análise sem malha, com o motivo.
 """
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass, replace
 from typing import Any
 
@@ -20,6 +25,8 @@ from core.cfd import alvo as registro_alvo
 from core.cfd import caso_choke, caso_tempo, comprimentos, cordao, gravidade, haste, partida_compressivel, passagem, projeto_malha, recorte, tracado
 from core.cfd import fluido as do_fluido
 from core.cfd.alvo import L_ALVO_RETO_D, PontoQuente
+from core.cfd.carcaca import no_duto
+from core.cfd.caso_carcaca import FLEXIVEL
 from core.cfd.caso_cfd import CasoCFD
 from core.cfd.caso_choke import GALERIA
 from core.cfd.comprimentos import Comprimentos
@@ -35,7 +42,6 @@ from core.dnv.caso import Caso
 from core.dnv.riser import ResultadoRiser
 from core.dnv.rota import ResultadoRota
 
-FLEXIVEL = "flexivel"      # o componente com carcaça: a malha dele é a do furo liso, com aviso
 COM_PRESSAO = "black_oil"  # o modo do fluido em que a análise de erosão tem a pressão e a temperatura
 
 
@@ -109,8 +115,14 @@ def calcular(cfd: CasoCFD, objeto: Any, resultado: Any) -> ResultadoCFD:
         menor = dominio.linha.raio(dominio.s0_alvo)
     malha, sem_malha, fluido = None, None, None
     try:
-        malha = projeto_malha.dimensionar(dominio, c, cfd.malha, rho=esc.rho_m, mu=esc.mu_m, d_p=caso.d_p_um * 1.0e-6)
-        avisos += projeto_malha.avisos(malha, cfd.malha, caso.componente == FLEXIVEL)
+        exata = None
+        if caso.componente == FLEXIVEL and cfd.carcaca.exata:
+            do_riser = no_duto.da_base(resultado.entradas.camadas) if isinstance(resultado, ResultadoRiser) else None
+            carcaca, dela = no_duto.do_caso(caso, cfd.carcaca, do_riser, dominio.s0_alvo)
+            exata = carcaca, math.radians(cfd.carcaca.tamanho)
+            avisos += [*dela, *no_duto.avisos(cfd.malha)]
+        malha = projeto_malha.dimensionar(dominio, c, cfd.malha, rho=esc.rho_m, mu=esc.mu_m, d_p=caso.d_p_um * 1.0e-6, carcaca=exata)
+        avisos += projeto_malha.avisos(malha, cfd.malha, caso.componente == FLEXIVEL and exata is None)
         raios = [(float(tubo.raios.min()), float(tubo.raios.max())) for tubo in malha.tubos]
         choke = next((c.choke.medidas for c in dominio.componentes if c.choke is not None), None)
         fluido = do_fluido.do_caso(cfd.escoamento, esc, 2.0 * min(r[0] for r in raios), 2.0 * max(r[1] for r in raios),

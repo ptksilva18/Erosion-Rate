@@ -32,6 +32,8 @@ import numpy as np
 
 from core.cfd import dicionario, disco_erosao, erosao_disco, escrita_escoamento, escrita_tempo, estudo_particulas, impactos, lancamento
 from core.cfd import meio_disco, ordem_celulas, resultado_areia, superficie, tempo_disco, trajetorias
+from core.cfd.carcaca import disco_do_duto
+from core.cfd.carcaca.disco_do_duto import DiscoDoDuto
 from core.cfd.caso_disco import INTERROMPIDO, PAROU, EscoamentoGravado, ErroRegistro
 from core.cfd.caso_escoamento import LAMINAR
 from core.cfd.contorno import VELOCIDADE
@@ -109,6 +111,7 @@ class _Corrida:
     no_tempo: TempoGravado | None         # o que os grãos levam no lugar dele, quando as entradas o pedem
     parede: Superficie
     area: np.ndarray                      # a do disco em volta de cada face
+    duto: DiscoDoDuto | None              # o segundo disco de uma carcaça exata
     partes: list[Levados] = field(default_factory=list)      # as rodadas
     lancadas: int = 0
     dentro: int = 0
@@ -172,7 +175,7 @@ def _abrir(pedido: Pedido, caso: Path, avisar: Callable[[Aviso], None], parar: E
     avisar(SEMEAR)
     parede = superficie.da_malha(res.malha)
     c = _Corrida(pedido, caso, avisar, parar, lido.gravado, no_tempo, parede,
-                 disco_erosao.areas(parede, parede.centros, resultado_areia.raio_do_disco(res)))
+                 disco_erosao.areas(parede, parede.centros, resultado_areia.raio_do_disco(res)), disco_do_duto.preparar(res, parede))
     _aproveitar(c)
     return c
 
@@ -229,7 +232,7 @@ def _correr(c: _Corrida) -> Erodida:
 
 def _medir(c: _Corrida) -> tuple[NumerosDaErosao, MapaErosao]:
     intervalos = None if c.no_tempo is None else c.no_tempo.ultimo - c.no_tempo.primeiro
-    return resultado_areia.medir(c.res, c.parede, c.area, impactos.juntar(c.partes), c.lancadas, c.dentro, intervalos)
+    return resultado_areia.medir(c.res, c.parede, c.area, impactos.juntar(c.partes), c.lancadas, c.dentro, intervalos, c.duto)
 
 
 # ---- uma rodada ----------------------------------------------------------------------------------------------------------------------------

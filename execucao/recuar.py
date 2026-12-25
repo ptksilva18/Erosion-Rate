@@ -109,6 +109,7 @@ def recuar(pedido: Pedido, instalacao: Instalacao, caso: Path, avisar: Callable[
 
 def _recuar(pedido: Pedido, instalacao: Instalacao, caso: Path, avisar: Callable[[Aviso], None], parar: Event) -> RecuoGravado:
     res = pedido.conta
+    recuo.exigir_furo_liso(res)
     da_analise = caso_inteiro.da_analise(res, caso)
     projeto = ParedeDeProjeto(res, superficie.da_malha(res.malha))
     recuo.exigir_areia(projeto)

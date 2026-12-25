@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import numpy as np
 
-from core.cfd import cena_campos, cena_malha, vista_do_pico
+from core.cfd import cena_campos, cena_malha, resultado_areia, vista_do_pico
 from core.cfd.dominio import ResultadoCFD
 from core.cfd.pontos_erosao import PontoErosao
 from core.cfd.resultado_areia import MapaErosao
@@ -33,7 +33,7 @@ def cena_mapa(res: ResultadoCFD, parede: Superficie, mapa: MapaErosao, pontos: t
         cena.marcas.append(Marca3D(p.lugar, None))
         cena.rotulos.append(Rotulo3D(p.lugar, "des.cfd.ponto_erosao", (("n", i),)))
     cena.marcas_pequenas = True
-    cena.notas[0] = ("des3d.nota.cfd_mapa", (("d", res.entradas.areia.disco_d),))       # no lugar da de um valor calculado na face
+    cena.notas[0] = ("des3d.nota.cfd_mapa", (("d", resultado_areia.disco_d(res)),))       # no lugar da de um valor calculado na face
     if pontos:
         do_pico = int(np.argmax(mapa.no_disco))
         if not cena.por_dentro:

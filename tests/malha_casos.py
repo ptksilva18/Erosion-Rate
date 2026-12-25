@@ -7,6 +7,7 @@ import math
 from dataclasses import replace
 
 from core.cfd import dominio
+from core.cfd.caso_carcaca import CasoCarcaca
 from core.cfd.caso_cfd import CasoCFD, Identidade
 from core.cfd.caso_choke import CasoChoke
 from core.cfd.caso_malha import CasoMalha
@@ -15,6 +16,8 @@ from core.dnv import executor
 from core.dnv import rota as rota_dnv
 from core.dnv.caso import Caso
 from core.geometria import rota as rotag
+from core.geometria.camadas.dados import Tira
+from core.geometria.riser import CARCACA, Camada
 from tests.unit.test_cfd_dominio import FLEXIVEL, _no, _riser
 
 # o gás de um dos ensaios em escala real: a parede vê o mesmo y⁺ com uma célula bem maior que a da água
@@ -29,6 +32,11 @@ T2, T3 = Identidade("no", 2, "te_cego"), Identidade("no", 3, "te_cego")
 # um choke pequeno: a galeria da análise de erosão, e a guarnição com as janelas abertas
 GALERIA = replace(GAS, componente="choke_galeria", d=0.1, r_galeria=0.07, folga=0.04, h_galeria=0.12)
 GUARNICAO = CasoChoke(d_furo=0.1, n_janelas=4, d_janela=0.04, abertura=0.045, l_furo=0.05)
+# um duto flexível de 2 polegadas numa curva de 10 D, com uma tira do tamanho das publicadas (o passo, a folga e a altura)
+DUTO = replace(FLEXIVEL, d=0.0508, mbr=0.508, v_ls=0.0, v_gs=20.0, rho_g=70.0, mu_g=1.3e-5, d_p_um=150.0)
+TIRA = Tira(espessura=0.8, largura=45.0, passo=10.0, entradas=1, folga=3.0, folga_min=2.5, folga_max=3.6, r_gancho=0.4, r_alma=0.4, r_fundo=0.4,
+            angulo_alma=75.0, sentido="direita", frente="gancho")
+ALTURA_DA_TIRA = 4.2      # a espessura da camada [mm]
 
 
 def isolado(componente: str, malha: CasoMalha = GROSSA, base: Caso = GAS, caso: dict | None = None, **cfd) -> ResultadoCFD:
@@ -50,6 +58,15 @@ def choke(malha: CasoMalha = CasoMalha(h1_um=1500.0, tamanho_alvo_d=0.14, tamanh
     """Um choke com o corte curto e uma malha de umas 100 mil células; `guarnicao`: o que muda em GUARNICAO, e `caso`, em GALERIA."""
     entradas = {"choke": replace(GUARNICAO, **(guarnicao or {})), "l_montante_d": 4.0, "l_jusante_d": 4.0, **cfd}
     return isolado("choke_galeria", malha, GALERIA, caso, **entradas)
+
+
+def carcaca(malha: CasoMalha = CasoMalha(h1_um=300.0, crescimento=1.4, tamanho_alvo_d=0.2, tamanho_componentes_d=0.3, tamanho_tubo_d=0.5, margem_d=0.0),
+            tira: dict | None = None, caso: dict | None = None, altura: float = ALTURA_DA_TIRA, tamanho: float = 45.0,
+            passos: tuple[tuple[float, float], ...] = (), disco_mm: float | None = None, **cfd) -> ResultadoCFD:
+    """Um duto flexível com a carcaça exata, numa curva de 8° e com o corte curto: umas 50 mil células. `tira`: o que muda em TIRA."""
+    entradas = {"l_reciclo_d": 0.5, "l_montante_d": 2.0, "l_jusante_d": 2.0, "deflexao": 8.0, **cfd}
+    camada = Camada(CARCACA, altura, replace(TIRA, **(tira or {})))
+    return isolado("flexivel", malha, DUTO, caso, carcaca=CasoCarcaca(True, camada, passos, tamanho, disco_mm), **entradas)
 
 
 def rota(nos: list[dict], alvo: Identidade, malha: CasoMalha = GROSSA, **cfd) -> ResultadoCFD:

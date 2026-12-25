@@ -12,7 +12,7 @@ from collections.abc import Mapping
 
 import numpy as np
 
-from core.cfd import aceleracao, meio_do_grao, tetraedros
+from core.cfd import aceleracao, hexaedros, meio_do_grao, tetraedros
 from core.cfd.aceleracao import Aceleracao
 from core.cfd.avulsas.malha_avulsas import MalhaComAvulsas
 from core.cfd.livre import dos_hexaedros, meio
@@ -30,7 +30,8 @@ class MedidasGastas(meio.Medidas):
         celulas, borda = tetraedros.celulas_dos_tubos(malha), tetraedros.borda_dos_tubos(malha)
         vista = dos_hexaedros.vistas(malha.pontos(), celulas, borda, parede.no_alvo)
         try:
-            montada = dos_hexaedros.montar(vista, celulas, borda, parede, *dos_hexaedros.pedacos_dos_tubos(malha))
+            montada = dos_hexaedros.montar(vista, celulas, borda, parede, *dos_hexaedros.pedacos_dos_tubos(malha),
+                                           hexaedros.vizinhas(celulas, len(vista.pontos)))
         except MalhaTorcida as erro:
             raise ErroEntrada("erro.cfd.malha_torcida", celula=int(erro.args[0])) from erro
         super().__init__(montada, raio_maximo)

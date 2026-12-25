@@ -45,9 +45,14 @@ def de_dict(bruto: Any) -> NoFundo:
     return NoFundo(**{nome: numero(valor) for nome, valor in dict(bruto).items()})
 
 
-def camada_de_chegada(malha: Malha) -> tuple[int, int]:
-    """As células da primeira camada do alvo, na ordem do programa: da primeira à que vem depois da última. Numa sonda, a camada logo antes dela."""
-    return malha.camada(*malha.antes_do_alvo)
+def camada_de_chegada(malha: Malha) -> tuple[int, ...]:
+    """As células da primeira camada do alvo, na ordem do programa, em trechos seguidos: a primeira de cada um e a que vem depois da última dele, em ordem.
+    Numa sonda, a camada logo antes dela. Um tubo tem um trecho só; com a carcaça na malha, os das células das tiras vêm depois do do miolo."""
+    i, estacao = malha.antes_do_alvo
+    tubo, camada = malha.fora_dos_tubos
+    soltas = malha.n_celulas - len(tubo) + np.flatnonzero((tubo == i) & (camada == estacao))
+    trechos = np.split(soltas, np.flatnonzero(np.diff(soltas) > 1) + 1) if len(soltas) else []
+    return (*malha.camada(i, estacao), *(int(v) for trecho in trechos for v in (trecho[0], trecho[-1] + 1)))
 
 
 def medir(malha: Malha, peso: Ponto3, u: float, chegadas: Chegadas, lancadas: int) -> NoFundo:
@@ -60,7 +65,8 @@ def medir(malha: Malha, peso: Ponto3, u: float, chegadas: Chegadas, lancadas: in
     tamanho = float(np.linalg.norm(para_baixo))
     if tamanho <= EM_PE:
         return NoFundo(0.0, 0.0, u)
-    braco = chegadas.posicao - centro                    # no plano da seção: é por ela que se entra na camada
+    braco = chegadas.posicao - centro
+    braco = braco - (braco @ eixo)[:, None] * eixo       # no plano da seção: é por ela que se entra na camada, menos nas tiras em hélice de uma carcaça
     desce, limite = braco @ para_baixo / tamanho, QUARTO * np.linalg.norm(braco, axis=1)
     no_fundo, no_teto = desce > limite, desce < -limite
     media = float(chegadas.velocidade[no_fundo].mean()) if no_fundo.any() else 0.0

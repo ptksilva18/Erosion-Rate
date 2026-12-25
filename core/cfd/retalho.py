@@ -1,6 +1,6 @@
 """UM RETALHO de um desenho da malha: o que um corte por um plano mostra das células que não são de tubo nenhum, as em volta de uma sonda
-(core/cfd/sonda/retalhos.py) e as do corpo de um choke (core/cfd/choke/fatias.py). O resto do desenho são as estações dos tubos
-(core/cfd/plano_corte.py, desenho_malha.py).
+(core/cfd/sonda/retalhos.py), as do corpo de um choke (core/cfd/choke/fatias.py) e as da carcaça de um duto flexível (core/cfd/carcaca/retalhos.py). O resto
+do desenho são as estações dos tubos (core/cfd/plano_corte.py, desenho_malha.py).
 """
 from __future__ import annotations
 
@@ -19,6 +19,14 @@ class Retalho:
     celulas: np.ndarray              # (n, 2): as duas células que dão a cor de cada um, contadas da primeira que não é de tubo nenhum
     parede: list[np.ndarray]         # as linhas que são a parede de fora do alvo, (pontos, 3) cada uma
     do_alvo: list[np.ndarray]        # as que são a do alvo
+
+
+@dataclass(frozen=True)
+class Trecho:
+    """O que o corte pelo eixo mostra dos tubos (core/cfd/plano_corte.py)."""
+
+    quarto: int                              # o diâmetro da seção, em quartos de volta a partir de e1
+    estacoes: list[tuple[int, int, int]]     # (o tubo, a primeira estação dele e a última)
 
 
 @dataclass(frozen=True)
@@ -42,8 +50,9 @@ def da_grade(pontos: np.ndarray, celulas: np.ndarray, parede: list[np.ndarray], 
 
 
 @singledispatch
-def no_plano(_malha: Malha, _pelo_eixo: bool) -> list[Retalho]:
-    """Os do plano do corte pelo eixo ou, sem `pelo_eixo`, os da seção do meio do alvo."""
+def no_plano(_malha: Malha, _pelo_eixo: bool, _trecho: Trecho | None = None) -> list[Retalho]:
+    """Os do plano do corte pelo eixo ou, sem `pelo_eixo`, os da seção do meio do alvo. O `trecho` do corte só conta com uma carcaça: a sonda e o corpo de
+    um choke entram inteiros."""
     return []
 
 

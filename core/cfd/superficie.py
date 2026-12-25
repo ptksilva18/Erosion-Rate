@@ -99,6 +99,10 @@ class Superficie:
         """(faces,), se cada uma é dela, de cada parte com nome da parede-alvo: as de um choke (core/cfd/choke/parede_choke.py). Vazio nas outras malhas."""
         return {}
 
+    def parte_da_face(self, face: int) -> str | None:
+        """A parte com nome em que uma face está; None nas que não são de nenhuma."""
+        return next((nome for nome, dela in self.por_parte.items() if dela[face]), None)
+
     def na_parede(self, valores: np.ndarray) -> NaParede:
         """Um valor por face (um número ou um vetor), de volta ao tubo, à estação e ao lugar em volta."""
         lados, fundos, i = [], {}, 0

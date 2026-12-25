@@ -21,7 +21,7 @@ FOCO_CHOKE_D = 0.25           # e além do corpo de um choke, em que o que se qu
 
 def cena_malha(res: ResultadoCFD, maximo: int = FACES_DESENHO) -> Cena3D:
     malha = res.malha
-    janela = janela_malha.em_volta_do_alvo(malha, max(1, maximo // malha.secao.n_volta))
+    janela = janela_malha.em_volta_do_alvo(malha, max(1, maximo // malha.faces_por_estacao))
     cena = Cena3D("cfd_malha", res.caso.d)
     trechos = janela.trechos()
     faces = secao_malha.quadrilateros(malha.secao)
@@ -44,9 +44,9 @@ def cena_malha(res: ResultadoCFD, maximo: int = FACES_DESENHO) -> Cena3D:
     return cena
 
 
-def paredes_avulsas(janela: Janela) -> list[tuple[np.ndarray, slice, bool]]:
-    """As de core/cfd/malha_bloco.Malha.paredes_avulsas, quando elas estão na janela."""
-    return janela.malha.paredes_avulsas if janela.com_avulsas else []
+def paredes_avulsas(janela: Janela) -> list[tuple[np.ndarray, slice | np.ndarray, bool]]:
+    """As de core/cfd/malha_bloco.Malha.paredes_avulsas que estão na janela."""
+    return janela.malha.paredes_avulsas_em(janela.trechos()) if janela.com_avulsas else []
 
 
 def aberta(cena: Cena3D, res: ResultadoCFD) -> None:

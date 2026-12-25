@@ -12,7 +12,7 @@ from core.cfd import fatia, retalho, tetraedros
 from core.cfd.choke.malha_choke import MalhaComChoke
 from core.cfd.guarnicao import Medidas
 from core.cfd.malha_bloco import FACES_DO_HEXAEDRO
-from core.cfd.retalho import PlanoDaSecao, Retalho
+from core.cfd.retalho import PlanoDaSecao, Retalho, Trecho
 
 
 def altura_da_secao(m: Medidas) -> float:
@@ -28,7 +28,7 @@ def plano_da_secao(malha: MalhaComChoke) -> PlanoDaSecao:
 
 
 @retalho.no_plano.register
-def no_plano(malha: MalhaComChoke, pelo_eixo: bool) -> list[Retalho]:
+def no_plano(malha: MalhaComChoke, pelo_eixo: bool, _trecho: Trecho | None = None) -> list[Retalho]:
     _x, y, z = np.array(malha.eixos)
     origem, normal = (np.array(malha.origem), y) if pelo_eixo else (plano_da_secao(malha).centro, z)
     celulas = malha.celulas[malha.n_dos_tubos:]

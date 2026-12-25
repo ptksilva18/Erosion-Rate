@@ -13,8 +13,9 @@ from core.geometria.primitivas import Desenho, Tracado
 def desenhar_corte(res: ResultadoCFD) -> Desenho:
     corte = plano_corte.do_corte(res)
     linhas = []
-    for i, a, b in corte.partes():
-        xy = corte.papel(i, a, b)                                                   # (estações, pontos do diâmetro, 2)
+    for parte in corte.partes():
+        i, a, b, _fora = parte
+        xy = corte.papel(parte)                                                     # (estações, pontos do diâmetro, 2)
         # num tubo que começa num tê a primeira estação já saiu com o tubo que acaba nele
         comeca = 1 if a == 0 and res.malha.tubos[i].comeco is not None and corte.plano else 0
         linhas += [em_pontos(xy[k]) for k in range(comeca, b - a + 1)]

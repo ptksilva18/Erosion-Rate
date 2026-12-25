@@ -26,7 +26,7 @@ def ver_celulas(malha: MalhaComAvulsas, parede: SuperficieComAvulsas, pedaco: np
     fica = malha.faces_que_ficam
     try:
         return dos_hexaedros.montar(malha.poliedros, malha.celulas, malha.borda, parede, np.concatenate([da_cheia[fica], pedaco]),
-                                    np.concatenate([das_camadas[fica], camadas]))
+                                    np.concatenate([das_camadas[fica], camadas]), malha.vizinhas)
     except MalhaTorcida as erro:
         raise ErroEntrada("erro.cfd.malha_torcida", celula=int(erro.args[0])) from erro
 

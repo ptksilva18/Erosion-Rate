@@ -50,7 +50,8 @@ FONTES = ("pontos", "catenaria")
 CHAVES = ("fonte", "pontos", "h", "theta", "passo", "r_do_perfil", "camadas", "familia")
 OPCIONAIS = ("familia",)   # pode faltar no arquivo: lê-se None (o docstring do módulo)
 CHAVES_PONTO = ("x", "y", "z")
-CAMADAS = ("carcaca", "barreira_pressao", "armadura_pressao", "anticolapso", "capa_intermediaria",
+CARCACA = "carcaca"
+CAMADAS = (CARCACA, "barreira_pressao", "armadura_pressao", "anticolapso", "capa_intermediaria",
            "fita_antidesgaste", "armadura_tracao", "antiflambagem", "isolamento", "capa_externa", "camada_externa")
 CHAVES_CAMADA = ("tipo", "espessura_mm")
 DADOS = "dados"            # a chave opcional de uma camada
@@ -145,26 +146,28 @@ def _pontos(brutos: Any) -> tuple[tuple[float, float, float], ...]:
     return tuple(pontos)
 
 
+def camada(bruta: Any, numero: int) -> Camada:
+    """A camada guardada de número `numero`, de 1, de dentro para fora; ErroEntrada com o campo e o motivo."""
+    if not isinstance(bruta, dict):
+        raise ErroEntrada("erro.riser.camada_campos", camada=numero, chaves=type(bruta).__name__)
+    diferentes = sorted((set(bruta) - {DADOS}) ^ set(CHAVES_CAMADA))
+    if diferentes:
+        raise ErroEntrada("erro.riser.camada_campos", camada=numero, chaves=", ".join(diferentes))
+    if bruta["tipo"] not in CAMADAS:
+        raise ErroEntrada("erro.riser.camada_tipo", camada=numero, chave=bruta["tipo"])
+    espessura = _numero(bruta["espessura_mm"], f"t ({numero})")
+    if espessura <= 0.0:
+        raise ErroEntrada("erro.riser.camada_espessura", camada=numero, valor=espessura)
+    if bruta["tipo"] == CARCACA and numero != 1:
+        raise ErroEntrada("erro.riser.carcaca_dentro", camada=numero)
+    dados = dados_da_camada.validar(bruta["tipo"], bruta[DADOS], numero) if bruta.get(DADOS) is not None else None
+    return Camada(bruta["tipo"], espessura, dados)
+
+
 def _camadas(brutas: Any) -> tuple[Camada, ...]:
     if not isinstance(brutas, list):
         raise ErroEntrada("erro.riser.camadas_lista", tipo=type(brutas).__name__)
-    camadas = []
-    for numero, bruta in enumerate(brutas, start=1):
-        if not isinstance(bruta, dict):
-            raise ErroEntrada("erro.riser.camada_campos", camada=numero, chaves=type(bruta).__name__)
-        diferentes = sorted((set(bruta) - {DADOS}) ^ set(CHAVES_CAMADA))
-        if diferentes:
-            raise ErroEntrada("erro.riser.camada_campos", camada=numero, chaves=", ".join(diferentes))
-        if bruta["tipo"] not in CAMADAS:
-            raise ErroEntrada("erro.riser.camada_tipo", camada=numero, chave=bruta["tipo"])
-        espessura = _numero(bruta["espessura_mm"], f"t ({numero})")
-        if espessura <= 0.0:
-            raise ErroEntrada("erro.riser.camada_espessura", camada=numero, valor=espessura)
-        if bruta["tipo"] == "carcaca" and numero != 1:
-            raise ErroEntrada("erro.riser.carcaca_dentro", camada=numero)
-        dados = dados_da_camada.validar(bruta["tipo"], bruta[DADOS], numero) if bruta.get(DADOS) is not None else None
-        camadas.append(Camada(bruta["tipo"], espessura, dados))
-    return tuple(camadas)
+    return tuple(camada(bruta, numero) for numero, bruta in enumerate(brutas, start=1))
 
 
 def validar(entradas: Any) -> EntradasRiser:

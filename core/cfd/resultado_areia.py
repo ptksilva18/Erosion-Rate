@@ -13,7 +13,7 @@ OS AVISOS dizem o que a referência de cálculo manda conferir antes de se acred
   - o pico feito em mais da metade por partículas que já tinham batido no alvo: ele depende do ricochete, e raspar não é impacto (C.10). O de cima
     já diz isso, e os dois não saem juntos;
   - num escoamento no tempo, o pico que muda com o pedaço dele em que os grãos andaram (core/cfd/erro_da_janela.py);
-  - o pico fora da parede-alvo, onde a malha é grossa;
+  - o pico fora da parede-alvo, onde a malha é grossa; numa carcaça exata ela é a mesma no corte inteiro, e o aviso diz o que conta só o alvo;
   - areia demais para o fluido: a conta não tem os choques entre os grãos, que baixam o pico (CARGA_MAXIMA);
   - o escoamento por baixo que não chegou ao fim.
 O estudo de malha, que ela diz ser indispensável (C.3), é uma conta à parte (core/cfd/estudo_malha.py), com o aviso dela; e a primeira célula da
@@ -29,8 +29,12 @@ from typing import Any
 
 import numpy as np
 
-from core.cfd import areia_no_fundo, disco_erosao, erosao_impacto, erosao_na_ponta, erosao_por_parte, erro_da_janela, estudo_particulas, faces_parede, lancamento, pontos_erosao
+from core.cfd import (areia_no_fundo, disco_erosao, erosao_impacto, erosao_na_ponta, erosao_por_parte, erro_da_janela, estudo_particulas, faces_parede,
+                      lancamento, pontos_erosao)
 from core.cfd.areia_no_fundo import NoFundo
+from core.cfd.carcaca import disco_do_duto
+from core.cfd.carcaca.disco_do_duto import DiscoDoDuto, NoDuto
+from core.cfd.carcaca.linha import PARTES as PARTES_DA_TIRA
 from core.cfd.caso_areia import E_NORMAL_REFERENCIA, E_PARALELA_REFERENCIA, CasoAreia
 from core.cfd.dicionario import ErroFormato
 from core.cfd.dominio import ResultadoCFD
@@ -67,7 +71,8 @@ class NumerosDaErosao:
     estudo: tuple[Amostra, ...]              # da menor parte das partículas para todas
     janela: float | None = None              # o erro do pico pelo pedaço do escoamento no tempo (core/cfd/erro_da_janela.py); None com o permanente
     ponta: NaPonta | None = None             # a média na ponta de uma sonda; None numa malha sem uma
-    partes: tuple[NaParte, ...] = ()         # as de um choke; vazio nas outras malhas
+    partes: tuple[NaParte, ...] = ()         # as de um choke, ou as de uma tira da carcaça; vazio nas outras malhas
+    no_duto: NoDuto | None = None            # com a carcaça exata, a maior num disco do tamanho do duto; None nas outras malhas
 
     def para_dict(self) -> dict[str, Any]:
         tudo = {**asdict(self), "pontos": [p.para_dict() for p in self.pontos], "estudo": [a.para_dict() for a in self.estudo],
@@ -96,16 +101,27 @@ class MapaErosao:
 def impressao(res: ResultadoCFD) -> str:
     """A da medida: o que entra na conta depois dos choques."""
     r = erosao_impacto.resposta(res.caso)
-    return hashlib.sha256(repr((VERSAO, r.k, r.n, r.rho_t, r.ductilidade.value, res.entradas.areia.disco_d)).encode("ascii")).hexdigest()
+    discos = (disco_d(res),) if res.malha is None or res.malha.disco_da_tira is None else (disco_d(res), res.entradas.areia.disco_d)
+    return hashlib.sha256(repr((VERSAO, r.k, r.n, r.rho_t, r.ductilidade.value, *discos)).encode("ascii")).hexdigest()
+
+
+def disco_d(res: ResultadoCFD) -> float:
+    """O diâmetro do disco em que a erosão se mede [D]. Numa carcaça exata ele é o da tira (core/cfd/caso_carcaca.py)."""
+    da_tira = None if res.malha is None else res.malha.disco_da_tira
+    if da_tira is None:
+        return res.entradas.areia.disco_d
+    pedido = res.entradas.carcaca.disco_mm
+    return (da_tira if pedido is None else pedido * 1.0e-3) / res.caso.d
 
 
 def raio_do_disco(res: ResultadoCFD) -> float:
-    return res.entradas.areia.disco_d * res.caso.d / 2.0
+    return disco_d(res) * res.caso.d / 2.0
 
 
-def medir(res: ResultadoCFD, superficie: Superficie, area: np.ndarray, levados: Levados, lancadas: int, dentro: int, intervalos: int | None = None
-          ) -> tuple[NumerosDaErosao, MapaErosao]:
-    """`area`: a de disco_erosao.areas para todas as faces, a mesma para qualquer rodada; `intervalos`: os da janela do escoamento no tempo."""
+def medir(res: ResultadoCFD, superficie: Superficie, area: np.ndarray, levados: Levados, lancadas: int, dentro: int, intervalos: int | None = None,
+          duto: DiscoDoDuto | None = None) -> tuple[NumerosDaErosao, MapaErosao]:
+    """`area`: a de disco_erosao.areas para todas as faces, a mesma para qualquer rodada, como o disco `duto` de uma carcaça
+    (core/cfd/carcaca/disco_do_duto.py); `intervalos`: os da janela do escoamento no tempo."""
     raio, faces, i = raio_do_disco(res), np.arange(len(superficie)), levados.choques
     w = erosao_impacto.calcular(i, erosao_impacto.resposta(res.caso), lancadas)
     medida = disco_erosao.medir(superficie.centros, faces, area, raio, i.posicao, w)
@@ -122,7 +138,8 @@ def medir(res: ResultadoCFD, superficie: Superficie, area: np.ndarray, levados: 
         janela = erro_da_janela.medir(i.particula[no_pico], w[no_pico], intervalos)
     numeros = NumerosDaErosao(lancadas, dentro, len(i), media, fundo, pontos,
                               estudo_particulas.estudar(i, w, superficie, area, raio, lancadas), janela,
-                              erosao_na_ponta.medir(superficie, i, w, lancadas), erosao_por_parte.medir(superficie, medida.erosao, i, w))
+                              erosao_na_ponta.medir(superficie, i, w, lancadas), erosao_por_parte.medir(superficie, medida.erosao, i, w),
+                              disco_do_duto.medir(duto, i, w, lancadas))
     return numeros, MapaErosao(medida.erosao, erosao_impacto.por_face(i, w, superficie), medida.choques)
 
 
@@ -130,13 +147,14 @@ def de_dict(bruto: Any) -> NumerosDaErosao:
     """O caminho de volta do registro; ValueError quando ele não está inteiro."""
     try:
         lido = dict(bruto)
-        janela, ponta = lido.pop("janela", None), lido.pop("ponta", None)
+        janela, ponta, no_duto = lido.pop("janela", None), lido.pop("ponta", None), lido.pop("no_duto", None)
         return NumerosDaErosao(*(inteiro(lido.pop(nome)) for nome in ("lancadas", "dentro", "impactos")), numero(lido.pop("media_alvo")),
                                areia_no_fundo.de_dict(lido.pop("fundo")),
                                tuple(pontos_erosao.de_dict(p) for p in lido.pop("pontos")),
                                tuple(estudo_particulas.de_dict(a) for a in lido.pop("estudo")), None if janela is None else numero(janela),
                                None if ponta is None else erosao_na_ponta.de_dict(ponta),
-                               tuple(erosao_por_parte.de_dict(p) for p in lido.pop("partes", ())), **lido)
+                               tuple(erosao_por_parte.de_dict(p) for p in lido.pop("partes", ())),
+                               None if no_duto is None else disco_do_duto.de_dict(no_duto), **lido)
     except (TypeError, KeyError, AttributeError) as erro:
         raise ValueError(f"erosao: {erro}") from None
 
@@ -195,7 +213,7 @@ def avisos(n: NumerosDaErosao, a: CasoAreia, escoamento_inteiro: bool, areia_no_
             saida.append(Aviso("aviso.cfd.janela_curta", {"erro": 100.0 * erro_da_janela.do_escoamento(n.janela, n.pico.erro),
                                                           "maximo": a.erro_pct}))
         if not n.pico.no_alvo:
-            saida.append(Aviso("aviso.cfd.pico_fora", {"s": n.pico.s}))
+            saida.append(Aviso("aviso.cfd.pico_fora_na_tira" if n.pico.parte in PARTES_DA_TIRA else "aviso.cfd.pico_fora", {"s": n.pico.s}))
         if areia_no_fluido > CARGA_MAXIMA:
             saida.append(Aviso("aviso.cfd.areia_carga", {"parte": 100.0 * areia_no_fluido}))
     return saida

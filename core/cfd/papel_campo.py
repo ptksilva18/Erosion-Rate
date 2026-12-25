@@ -4,7 +4,7 @@ dele (core/cfd/instantes_corte.py) e os que o usuário escreve (core/cfd/desenho
 
 O VALOR DE CADA FACE. O plano do corte passa entre as células: o de cada quadrilátero é a média das duas que se encostam nele, a interpolação linear do solver
 num plano de simetria da malha. A seção é uma estação da malha, também entre duas camadas de células: a média das duas ou, na ponta de um tubo, a da camada que
-ele tem ali. No corpo de um choke os planos não são linhas da malha: o valor é o da célula que eles cortam.
+ele tem ali. No corpo de um choke os planos não são linhas da malha, e na carcaça de um duto flexível o da seção não é: o valor é o da célula que eles cortam.
 """
 from __future__ import annotations
 
@@ -58,7 +58,7 @@ class Papel:
 # ---- o corte pelo eixo -----------------------------------------------------------------------------------------------------------------------------
 def do_corte(res: ResultadoCFD) -> Papel:
     corte = plano_corte.do_corte(res)
-    dos_tubos = [_da_grade(corte.papel(i, a, b)) for i, a, b in corte.partes()]
+    dos_tubos = [_da_grade(corte.papel(parte)) for parte in corte.partes()]
     paredes, do_alvo = corte.paredes()
     faces = FacesNoPapel(np.concatenate([*dos_tubos, *(corte.papel_das_avulsas(r.quadrilateros) for r in corte.retalhos)]),
                          numeradas(sum(len(q) for q in dos_tubos), [r.celulas for r in corte.retalhos]),
@@ -66,7 +66,7 @@ def do_corte(res: ResultadoCFD) -> Papel:
     vizinhas = _vizinhas_do_diametro(res.malha.secao, corte.diametro)
 
     def pegar(por_tubo: list[np.ndarray]) -> np.ndarray:
-        return np.concatenate([*(por_tubo[i][a:b][:, vizinhas].reshape(-1, 2) for i, a, b in corte.partes()),
+        return np.concatenate([*(por_tubo[i][a:b][:, vizinhas[fora:len(vizinhas) - fora]].reshape(-1, 2) for i, a, b, fora in corte.partes()),
                                *(por_tubo[-1][r.celulas] for r in corte.retalhos)])
 
     return Papel(faces, pegar, tuple(corte.contorno()), _notas_do_corte(corte), corte.janela.comprimento())
@@ -100,21 +100,23 @@ def da_secao(res: ResultadoCFD) -> Papel:
     tubo = malha.tubos[i]
     camadas = np.array([max(k - 1, 0), min(k, tubo.n_ao_longo - 1)])
     pontos, direita, cima = desenho_malha.no_papel_da_secao(tubo, k)
-    da_haste = retalho.no_plano(malha, False) if desenho_malha.na_haste(malha, i, k) else []
+    das_avulsas = retalho.no_plano(malha, False) if desenho_malha.nas_avulsas(malha, i, k) else []
+    redonda = desenho_malha.redonda(malha, i, k)
     numeros = ordem_celulas.lugares(malha).em_ordem(malha, np.arange(malha.n_celulas))
-    existem = (numeros[i][camadas] >= 0).all(axis=0)         # na caixa de uma sonda a seção é a dos retalhos dela
+    existem = (numeros[i][camadas] >= 0).all(axis=0)         # na caixa de uma sonda ou de uma carcaça falta o que é delas
     da_estacao = pontos[secao_malha.quadrilateros(malha.secao)[existem]]
-    paredes = desenho_malha.da_haste(tubo, k, da_haste)
-    faces = FacesNoPapel(np.concatenate([da_estacao, *(desenho_malha.no_papel(tubo, k, r.quadrilateros) for r in da_haste)]),
-                         numeradas(len(da_estacao), [r.celulas for r in da_haste]),
-                         np.concatenate([pontos[:malha.secao.n_volta], pontos_de(paredes)]))
+    paredes = desenho_malha.das_avulsas(tubo, k, das_avulsas)
+    faces = FacesNoPapel(np.concatenate([da_estacao, *(desenho_malha.no_papel(tubo, k, r.quadrilateros) for r in das_avulsas)]),
+                         numeradas(len(da_estacao), [r.celulas for r in das_avulsas]),
+                         np.concatenate([pontos[:malha.secao.n_volta if redonda else 0], pontos_de(paredes)]))
 
     def pegar(por_tubo: list[np.ndarray]) -> np.ndarray:
-        return np.concatenate([por_tubo[i][camadas][:, existem].T, *(por_tubo[-1][r.celulas] for r in da_haste)])
+        return np.concatenate([por_tubo[i][camadas][:, existem].T, *(por_tubo[-1][r.celulas] for r in das_avulsas)])
 
     raio = float(tubo.raios[k])
-    return Papel(faces, pegar, (Circulo((0.0, 0.0), raio, "parede"), *paredes, *desenho_malha.rotulo_do_lado(malha, i, k, direita, cima, raio)),
-                 ("des.nota.cfd_malha_secao", "des.nota.cfd_campo_secao"))
+    circulo = [Circulo((0.0, 0.0), raio, "parede")] if redonda else []
+    return Papel(faces, pegar, (*circulo, *paredes, *desenho_malha.rotulo_do_lado(malha, i, k, direita, cima, raio)),
+                 ("des.nota.cfd_malha_secao", *([] if redonda else ["des.nota.cfd_secao_carcaca"]), "des.nota.cfd_campo_secao"))
 
 
 def _numa_fatia(malha: Malha, plano: PlanoDaSecao) -> Papel:

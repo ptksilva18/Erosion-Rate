@@ -54,7 +54,7 @@ class Junto:
     """As células junto da parede, uma linha por célula e parede. As primeiras são as encostadas nela, na ordem de core/cfd/superficie.py; a
     segunda dimensão de `altura`, `normal` e `velocidade` são os oito cantos da célula e o centro dela."""
 
-    linhas: np.ndarray               # (células, 2): a linha de cada célula, −1 sem nenhuma; a segunda, só no canto de um fundo
+    linhas: np.ndarray               # (células, 2 ou mais): as linhas de cada célula, −1 no que sobra; a segunda, só num canto entre paredes
     face: np.ndarray                 # (linhas,): a face da parede embaixo da célula
     altura: np.ndarray               # (linhas, 9) [m]
     normal: np.ndarray               # (linhas, 9, 3): para fora do fluido

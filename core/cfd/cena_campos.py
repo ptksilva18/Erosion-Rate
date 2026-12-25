@@ -53,8 +53,16 @@ def cena_pintada(res: ResultadoCFD, valores: NaParede, chave: str, unidade: str,
     cena_malha.por_o_resto(cena, res, janela)
     cena_malha.aberta(cena, res)
     das_cores = [] if cena.escala is None else exibicao.notas(cena.escala.faixa)
-    cena.notas[:0] = [("des3d.nota.cfd_campo", ()), *((nota, ()) for nota in das_cores), *([] if tem.all() else [("des3d.nota.cfd_sem_valor", ())])]
+    cena.notas[:0] = [("des3d.nota.cfd_campo", ()), *((nota, ()) for nota in das_cores), *_sem_valor(janela, valores, int((~tem).sum()))]
     return cena
+
+
+def _sem_valor(janela: Janela, valores: NaParede, n: int) -> list[tuple[str, tuple]]:
+    """Por que `n` das faces que se desenham saem sem cor."""
+    fechos = janela.malha.fechos_do_vao
+    nos_fechos = 0 if fechos is None or not n else sum(int(np.isnan(valores.avulsas[quais][fechos[quais]]).sum())
+                                                      for _cantos, quais, _no_alvo in cena_malha.paredes_avulsas(janela))
+    return [*([("des3d.nota.cfd_fechos_do_vao", ())] if nos_fechos else []), *([("des3d.nota.cfd_sem_valor", ())] if n > nos_fechos else [])]
 
 
 def _mostrados(janela: Janela, valores: NaParede) -> list[np.ndarray]:
@@ -71,7 +79,7 @@ def cena_da_parede(res: ResultadoCFD, maximo: int, linhas: bool = False) -> tupl
     """A parede em volta do alvo sem cor: uma grade para o lado de cada tubo e outra para cada fundo cego, na ordem de `_partes`; e as das células que
     não são de tubo nenhum. `linhas`: com as da malha."""
     malha = res.malha
-    janela = janela_malha.em_volta_do_alvo(malha, max(1, maximo // malha.secao.n_volta))
+    janela = janela_malha.em_volta_do_alvo(malha, max(1, maximo // malha.faces_por_estacao))
     cena, faces = Cena3D("cfd_campo", res.caso.d), secao_malha.quadrilateros(malha.secao)
     for t, a, b in _partes(janela):
         tubo = malha.tubos[t]

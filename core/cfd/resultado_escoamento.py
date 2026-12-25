@@ -13,6 +13,11 @@ AS CONFERÊNCIAS, cada uma com o aviso dela:
     É a prova de que a entrada reciclada chegou ao escoamento desenvolvido e de que a parede da malha serve ao modelo. Acima de
     ATRITO_MAXIMO de diferença sai um aviso. Num tubo reto liso o modelo k-ω SST com a lei de parede fica de 5 a 8 % abaixo dos ensaios
     com o centro da primeira célula em y⁺ de 50 a 200, e perto de 10 % abaixo em 30 (medido; o manual técnico traz a tabela);
+    NUM DUTO COM A CARCAÇA EXATA a tensão na parede não diz a perda: o escoamento também empurra as tiras, e no fundo do vão ele volta para trás. O λ
+    sai da queda da pressão média da seção, no miolo, entre duas estações desse trecho separadas por um número inteiro de tiras:
+        λ = [(p1 − p2) − G²·(1/ρ2 − 1/ρ1)]·2·D·ρ/(G²·L),  com G = ρ·U e ρ a média das duas,
+    e compara-se com Colebrook na rugosidade equivalente da regra prática (core/cfd/carcaca/malha_carcaca.py). Ela é a mesma para qualquer forma de tira:
+    a diferença diz-se, sem aviso;
   - o y⁺ do centro da primeira célula na parede-alvo contra os limites da lei de parede (core/cfd/camada_limite.py), agora com o
     calculado em vez do estimado. O de cima é o mesmo da malha, y ≤ 0.12·R no lugar mais estreito, na escala do y⁺ médio calculado:
         y⁺_teto = y⁺·0.12·R/y,  com y = h1/2
@@ -32,20 +37,20 @@ AS CONFERÊNCIAS, cada uma com o aviso dela:
 from __future__ import annotations
 
 import math
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 from pathlib import Path
 from typing import Any
 
 import numpy as np
 
-from core.cfd import campos, dicionario, faces_parede, ordem_celulas
+from core.cfd import campos, dicionario, faces_parede, ordem_celulas, secao_malha
 from core.cfd.camada_limite import FRACAO_LOG, RE_TURBULENTO, Y_MAIS_MINIMO, fator_atrito
 from core.cfd.contorno import K, OMEGA, PRESSAO, TEMPERATURA, VELOCIDADE
 from core.cfd.convergencia import Convergencia
 from core.cfd.faces_parede import NaParede
 from core.cfd.fluido import MACH_MAXIMO, Fluido
 from core.cfd.caso_escoamento import K_OMEGA_SST, LAMINAR
-from core.cfd.malha_bloco import PAREDE, PAREDE_ALVO, SAIDA, Malha
+from core.cfd.malha_bloco import PAREDE, PAREDE_ALVO, SAIDA, Malha, centro_e_area
 from core.cfd.monitores import P_ENTRADA, TENSAO, TENSAO_PAREDE, VAZAO, Y_MAIS, Historico
 from core.cfd.numerica_compressivel import ENTALPIA
 from core.dnv.avisos import Aviso
@@ -66,7 +71,8 @@ class CamposDaMalha:
     pressao: list[np.ndarray]            # menos a da saída [Pa]
     pressao_parede: NaParede             # idem
     tensao: NaParede                     # o módulo da tensão na parede [Pa]
-    y_mais: NaParede | None              # o do centro da primeira célula; None no laminar
+    y_mais: NaParede | None              # o do centro da primeira célula; None no laminar. nan nas paredes que fecham o vão da carcaça: as células
+                                         # dali são muito maiores, e o y⁺ delas não diz nada das do duto
     p_saida: float = 0.0                 # a absoluta, num fluido que se comprime [Pa]
     temperatura: list[np.ndarray] | None = None        # idem [K]
 
@@ -101,9 +107,11 @@ def ler(pasta: Path, malha: Malha, iteracao: int, por_pressao: float) -> CamposD
     pressao = lugares.em_ordem(malha, por_pressao * p.dentro - p_saida)
     temperatura = lugares.em_ordem(malha, lido(TEMPERATURA).dentro) if (tempo / TEMPERATURA).is_file() else None
     na_parede = faces_parede.das_celulas(malha, pressao)
+    y_mais = nas_faces(Y_MAIS, 1.0) if (tempo / Y_MAIS).is_file() else None
+    if y_mais is not None and malha.fechos_do_vao is not None:
+        y_mais = replace(y_mais, avulsas=np.where(malha.fechos_do_vao, np.nan, y_mais.avulsas))
     return CamposDaMalha(malha, iteracao, lugares.em_ordem(malha, np.linalg.norm(lido(VELOCIDADE).dentro, axis=1)), pressao,
-                         na_parede, nas_faces(TENSAO_PAREDE, por_pressao),
-                         nas_faces(Y_MAIS, 1.0) if (tempo / Y_MAIS).is_file() else None, p_saida, temperatura)
+                         na_parede, nas_faces(TENSAO_PAREDE, por_pressao), y_mais, p_saida, temperatura)
 
 
 # ---- os números ---------------------------------------------------------------------------------------------------------------
@@ -128,13 +136,14 @@ class NumerosDoEscoamento:
     y_mais_alvo: Faixa | None
     y_mais_teto: float | None            # onde acaba a região logarítmica no lugar mais estreito, na escala de y_mais_alvo.medio
     atrito: float                        # λ do trecho de entrada
-    atrito_tubo: float | None            # o do tubo desenvolvido; None entre os regimes
+    atrito_tubo: float | None            # o do tubo desenvolvido; None entre os regimes. Com a carcaça exata, o da rugosidade equivalente
     densidade: float | None              # Δρ/ρ no domínio; None sem a pressão ou sem gás
     refluxo: float
     mach: float | None = None            # o maior do domínio, num fluido que se comprime
     temperatura: tuple[float, float] | None = None     # a menor e a maior [K], idem
     p_saida: float | None = None         # a absoluta na saída [Pa], idem
     desvio_p: float | None = None        # a pressão da entrada menos a do caso, em partes da queda de pressão ou de 1 % da do caso, a maior; idem
+    pela_queda: bool = False             # se λ é o da queda de pressão, num duto com a carcaça exata
 
     def para_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -201,9 +210,12 @@ def medir(c: CamposDaMalha, fluido: Fluido, l_reciclo: float, rugosidade: float,
     malha = c.malha
     area = faces_parede.areas(malha)
     velocidade, pressao = (malha.em_fila(x) for x in (c.velocidade, c.pressao))
+    tiras = malha.tiras_na_entrada(l_reciclo)
 
     def faixa(v: NaParede) -> Faixa:
         valores, pesos = (faces_parede.do_alvo(malha, x) for x in (v, area))
+        vale = ~np.isnan(valores)
+        valores, pesos = valores[vale], pesos[vale]
         return Faixa(float(valores.min()), float((valores * pesos).sum() / pesos.sum()), float(valores.max()))
 
     # o trecho de entrada: as células inteiras entre a entrada e o plano de onde ela copia
@@ -222,19 +234,38 @@ def medir(c: CamposDaMalha, fluido: Fluido, l_reciclo: float, rugosidade: float,
         do_som = {"mach": float((velocidade / m.som(pressao + c.p_saida, temperatura)).max()),
                   "temperatura": (float(temperatura.min()), float(temperatura.max())),
                   "p_saida": c.p_saida, "desvio_p": (float(h.p_absoluta[-1]) - m.p0) / max(abs(queda), 0.01 * m.p0)}
-    y_alvo = faixa(c.y_mais) if fluido.modelo == K_OMEGA_SST and c.y_mais is not None else None
+    y_mais, em_cima = c.y_mais, malha.em_cima_das_tiras
+    if y_mais is not None and em_cima is not None:              # dentro de um vão o fluido dá voltas, e a lei de parede não é a de lá
+        y_mais = replace(y_mais, avulsas=np.where(em_cima, y_mais.avulsas, np.nan))
+    y_alvo = faixa(y_mais) if fluido.modelo == K_OMEGA_SST and y_mais is not None else None
     teto = None if y_alvo is None else y_alvo.medio * FRACAO_LOG * fluido.d_minimo / malha.secao.h1
     return NumerosDoEscoamento(
         c.iteracao, conta.residuos, conta.variacoes, queda, (menor, maior),
-        float(velocidade.max()), faixa(c.tensao), y_alvo, teto, 8.0 * tensao / energia,
-        atrito_desenvolvido(fluido.re, fluido.modelo, rugosidade / fluido.d), densidade, float(h.refluxo[-1]), **do_som)
+        float(velocidade.max()), faixa(c.tensao), y_alvo, teto, 8.0 * tensao / energia if tiras is None else _pela_queda(c, fluido, *tiras),
+        atrito_desenvolvido(fluido.re, fluido.modelo, (malha.rugosidade_equivalente or rugosidade) / fluido.d), densidade, float(h.refluxo[-1]), **do_som,
+        pela_queda=tiras is not None)
+
+
+def _pela_queda(c: CamposDaMalha, fluido: Fluido, a: int, b: int) -> float:
+    """λ entre as camadas `a` e `b` do primeiro tubo (o docstring do módulo)."""
+    tubo, g2 = c.malha.tubos[0], (fluido.rho * fluido.u) ** 2
+    area = np.linalg.norm(centro_e_area(tubo.secoes(slice(a, a + 1))[0][secao_malha.quadrilateros(tubo.secao)])[1], axis=1)
+    no_miolo = ~np.isnan(c.pressao[0][a])
+    pesos = area[no_miolo] / area[no_miolo].sum()
+    p1, p2 = (float(c.pressao[0][k][no_miolo] @ pesos) for k in (a, b))
+    rho1 = rho2 = fluido.rho
+    if fluido.mistura is not None:
+        rho1, rho2 = (float(fluido.mistura.rho(c.pressao[0][k][no_miolo] + c.p_saida, c.temperatura[0][k][no_miolo]) @ pesos) for k in (a, b))
+    meio = (tubo.estacoes[:-1] + tubo.estacoes[1:]) / 2.0
+    do_atrito = p1 - p2 - g2 * (1.0 / rho2 - 1.0 / rho1)
+    return do_atrito * 2.0 * fluido.d * (rho1 + rho2) / 2.0 / (g2 * float(meio[b] - meio[a]))
 
 
 def avisos(n: NumerosDoEscoamento) -> list[Aviso]:
     saida = []
     if n.refluxo > REFLUXO_MINIMO:
         saida.append(Aviso("aviso.cfd.refluxo", {"parte": 100.0 * n.refluxo}))
-    if n.desvio_atrito is not None and abs(n.desvio_atrito) > ATRITO_MAXIMO:
+    if not n.pela_queda and n.desvio_atrito is not None and abs(n.desvio_atrito) > ATRITO_MAXIMO:
         saida.append(Aviso("aviso.cfd.atrito", {"calculado": n.atrito, "tubo": n.atrito_tubo, "desvio": 100.0 * n.desvio_atrito,
                                                 "maximo": 100.0 * ATRITO_MAXIMO}))
     if n.y_mais_alvo is not None:

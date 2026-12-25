@@ -9,7 +9,7 @@ from dataclasses import replace
 import numpy as np
 import pytest
 
-from core.cfd import aceleracao, superficie, tetraedros
+from core.cfd import aceleracao, hexaedros, superficie, tetraedros
 from core.cfd.contorno import K
 from core.cfd.livre import dos_hexaedros, medidas, meio, poliedros
 from core.cfd.livre import tetraedros as livres
@@ -59,7 +59,7 @@ def test_o_meio_do_grao_e_o_mesmo(nome):
     raio, maior = 1.3 * altura, 2.0 * altura                   # o grão passa da primeira célula: há duas paredes nos cantos
     esperado = e.meio(raio, maior)
     vista, celulas, borda, parede = _vista(malha)
-    montada = dos_hexaedros.montar(vista, celulas, borda, parede, *dos_hexaedros.pedacos_dos_tubos(malha))
+    montada = dos_hexaedros.montar(vista, celulas, borda, parede, *dos_hexaedros.pedacos_dos_tubos(malha), hexaedros.vizinhas(celulas, len(vista.pontos)))
     medido = _ComAsQuinas(malha, montada, maior).meio(e.velocidade, e.turbulencia, e.nu_w, NU, raio)
     for campo in ("velocidade", "aceleracao", "turbulencia"):
         for a, b in zip(getattr(medido, campo), getattr(esperado, campo)):
@@ -144,7 +144,7 @@ def test_uma_celula_que_nao_se_corta():
 def test_os_tetraedros_enchem_as_celulas():
     malha = isolado("reducao", GROSSA, l_montante_d=1.0).malha
     vista, celulas, borda, parede = _vista(malha)
-    t = dos_hexaedros.montar(vista, celulas, borda, parede, *dos_hexaedros.pedacos_dos_tubos(malha)).tetra
+    t = dos_hexaedros.montar(vista, celulas, borda, parede, *dos_hexaedros.pedacos_dos_tubos(malha), hexaedros.vizinhas(celulas, len(vista.pontos))).tetra
     x, c = t.pontos[t.de_fora], t.centros[t.das_celulas]
     volumes = np.einsum("ti,ti->t", x[:, 0] - c, np.cross(x[:, 1] - c, x[:, 2] - c)) / 6.0
     assert np.abs(volumes).min() > 0.0 and len(np.unique(np.sign(volumes))) == 1

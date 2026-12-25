@@ -13,11 +13,15 @@ UM CHOKE: o plano é o dos eixos da linha de entrada e da gaiola. Ele não é um
 
 UMA SONDA no corte: o plano é o da haste dela, sempre que o alvo não pede outro. Num outro plano a haste o atravessa, e o corte para antes dela; as linhas
 da malha ao lado, que se apertam em volta dela (core/cfd/sonda/desenho.py), saem um pouco dele, e o papel leva a projeção delas (`projeta`).
+
+A CARCAÇA de um duto flexível toma só os anéis de fora do tubo, na linha inteira: dele o corte mostra ali o miolo, e o resto é dela
+(core/cfd/carcaca/retalhos.py).
 """
 from __future__ import annotations
 
 from dataclasses import dataclass
 from functools import cached_property
+from typing import NamedTuple
 
 import numpy as np
 
@@ -28,12 +32,22 @@ from core.cfd.dominio import ResultadoCFD
 from core.cfd.janela_malha import Janela
 from core.cfd.malha_bloco import Malha
 from core.cfd.malha_tubo import Tubo
-from core.cfd.retalho import Retalho
+from core.cfd.retalho import Retalho, Trecho
 from core.geometria.malha3d import Ponto3, diferenca, escalar
 from core.geometria.primitivas import Ponto, Seta, Tracado
 
 MARGEM_CORTE_D = 0.5          # quanto o corte mostra além do alvo, em diâmetros
 CELULAS_CORTE = 1500          # as mais que o corte mostra ao longo do tubo: o alvo de um riser tem dezenas de metros
+PROCURAS = 60                 # as vezes que o s de um ponto se acerta, no máximo: com o raio do tubo a 1/5 do da curva bastam 20
+
+
+class Parte(NamedTuple):
+    """Um pedaço de um tubo no corte."""
+
+    tubo: int
+    de: int                          # a primeira estação e a última
+    ate: int
+    fora: int = 0                    # os anéis de fora da seção que não são dele ali
 
 
 @dataclass(frozen=True)
@@ -52,19 +66,23 @@ class PlanoDoCorte:
         """Os números dos pontos da seção que o corte mostra, de uma parede à outra."""
         return secao_malha.diametro(self.janela.malha.secao, self.quarto)
 
-    def partes(self) -> list[tuple[int, int, int]]:
-        """(o tubo, a primeira estação dele no corte e a última), as pernas cegas no fim; sem as estações entre as quais há células que não
-        são de tubo nenhum."""
+    def partes(self) -> list[Parte]:
+        """As pernas cegas no fim; sem o que, entre as estações delas, não é de tubo nenhum."""
         malha = self.janela.malha
-        partes = self.janela.trechos() + [(i, 0, malha.tubos[i].n_ao_longo) for i in self.janela.cegas()]
+        partes = [Parte(*trecho) for trecho in self.janela.trechos()] + [Parte(i, 0, malha.tubos[i].n_ao_longo) for i in self.janela.cegas()]
         for i, k0, k1 in malha.caixas_na_linha:
-            partes = [p for t, a, b in partes for p in (((t, a, min(b, k0)), (t, max(a, k1), b)) if t == i else ((t, a, b),))]
-        return [(t, a, b) for t, a, b in partes if b > a]
+            partes = [p for q in partes for p in (self._sem_a_caixa(q, k0, k1) if q.tubo == i else (q,))]
+        return [p for p in partes if p.ate > p.de]
+
+    def _sem_a_caixa(self, p: Parte, k0: int, k1: int) -> tuple[Parte, ...]:
+        """O que sobra dela com uma caixa de avulsas entre as estações k0 e k1."""
+        antes, depois, aneis = p._replace(ate=min(p.ate, k0)), p._replace(de=max(p.de, k1)), self.janela.malha.aneis_das_avulsas
+        return (antes, depois) if aneis is None else (antes, Parte(p.tubo, max(p.de, k0), min(p.ate, k1), aneis), depois)
 
     @cached_property
     def retalhos(self) -> list[Retalho]:
         """O que falta entre as `partes`."""
-        return retalho.no_plano(self.janela.malha, True) if self.janela.com_avulsas else []
+        return retalho.no_plano(self.janela.malha, True, Trecho(self.quarto, self.janela.trechos())) if self.janela.com_avulsas else []
 
     @property
     def projeta(self) -> bool:
@@ -75,24 +93,32 @@ class PlanoDoCorte:
         perto = self.janela.malha.tubos[caixa[0]].perto
         return any(t == caixa[0] and bool(np.any((perto >= a) & (perto <= b))) for t, a, b in self.janela.trechos())
 
-    def papel(self, i: int, a: int, b: int) -> np.ndarray:
-        """(estações de a a b do tubo i, pontos do diâmetro, 2) [m]"""
-        tubo = self.janela.malha.tubos[i]
-        pontos = tubo.secoes(slice(a, b + 1))[:, self.diametro]
-        return _esticar(tubo, tubo.estacoes[a:b + 1], self.quarto, pontos) if self.eixos is None else (pontos - self.centro) @ self.eixos.T
+    def papel(self, p: Parte) -> np.ndarray:
+        """(estações dela, pontos do diâmetro que são do tubo, 2) [m]"""
+        tubo = self.janela.malha.tubos[p.tubo]
+        pontos = tubo.secoes(slice(p.de, p.ate + 1))[:, self.diametro[p.fora:len(self.diametro) - p.fora]]
+        return _esticar(tubo, tubo.estacoes[p.de:p.ate + 1], self.quarto, pontos) if self.eixos is None else (pontos - self.centro) @ self.eixos.T
 
     def papel_das_avulsas(self, pontos: np.ndarray) -> np.ndarray:
         """(…, 2) [m]: os `pontos` (…, 3) de um retalho."""
         if self.eixos is not None:
             return (pontos - self.centro) @ self.eixos.T
-        tubo = self.janela.malha.tubos[self.janela.malha.caixa_da_sonda[0]]
+        malha = self.janela.malha
+        if malha.caixa_da_sonda is None:
+            (i, a, b), = self.janela.trechos()                                             # esticado, o corte é só do tubo do alvo
+            tubo, soltos = malha.tubos[i], pontos.reshape(-1, 3)
+            return _esticar(tubo, _achar_s(tubo, a, b, soltos), self.quarto, soltos[:, None]).reshape(*pontos.shape[:-1], 2)
+        tubo = malha.tubos[malha.caixa_da_sonda[0]]
         return _esticar(tubo, np.array([tubo.s_haste]), self.quarto, pontos.reshape(1, -1, 3))[0].reshape(*pontos.shape[:-1], 2)
 
     def paredes(self) -> tuple[list[tuple[Ponto, ...]], list[tuple[Ponto, ...]]]:
         """As linhas da parede de fora do alvo e as da parede dele."""
         paredes, do_alvo = [], []
-        for i, a, b in self.partes():
-            tubo, xy = self.janela.malha.tubos[i], self.papel(i, a, b)
+        for parte in self.partes():
+            if parte.fora:                                                                   # a parede ali é a das avulsas
+                continue
+            i, a, b, _fora = parte
+            tubo, xy = self.janela.malha.tubos[i], self.papel(parte)
             for de, ate, onde in ((a, min(tubo.alvo0, b), paredes), (max(a, tubo.alvo0), min(tubo.alvo1, b), do_alvo),
                                   (max(tubo.alvo1, a), b, paredes)):
                 if ate > de:
@@ -195,3 +221,19 @@ def _esticar(tubo: Tubo, s: np.ndarray, quarto: int, pontos: np.ndarray) -> np.n
     do_eixo = pontos - triedros[:, None, 0]
     ao_longo = np.einsum("kij,kj->ki", do_eixo, triedros[:, 1])
     return np.stack([s[:, None] + ao_longo, np.einsum("kij,kj->ki", do_eixo, triedros[:, 2 + quarto % 2])], axis=-1)
+
+
+def _achar_s(tubo: Tubo, a: int, b: int, pontos: np.ndarray) -> np.ndarray:
+    """(n,): o s da linha de centro em cujo plano está cada um dos `pontos` (n, 3), entre as estações a e b do tubo. Parte da estação mais perto e anda, de
+    cada vez, o que a tangente dela diz que falta: o erro cai a cada volta na razão da distância ao eixo pelo raio da curva."""
+    estacoes = tubo.estacoes[a:b + 1]
+    poucas = estacoes[np.unique(np.linspace(0, len(estacoes) - 1, min(len(estacoes), PROCURAS)).round().astype(np.int64))]
+    centros = tubo.varredura.triedros(poucas)[:, 0]
+    s = poucas[((pontos[:, None] - centros) ** 2).sum(axis=2).argmin(axis=1)]
+    for _volta in range(PROCURAS):
+        centro, tangente = tubo.varredura.triedros(s)[:, :2].transpose(1, 0, 2)
+        falta = np.einsum("ij,ij->i", pontos - centro, tangente)
+        s = np.clip(s + falta, 0.0, tubo.varredura.linha.comprimento)
+        if float(np.abs(falta).max()) < TOL_PLANO * float(tubo.raios[a]):
+            break
+    return s

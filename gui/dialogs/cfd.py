@@ -15,7 +15,7 @@ from typing import Any
 from PyQt6.QtWidgets import QCheckBox, QVBoxLayout, QWidget
 
 from core import analises as an
-from core.cfd import caso_areia, caso_cfd, caso_choke, caso_escoamento, caso_malha, caso_recuo, caso_tempo, dominio
+from core.cfd import caso_areia, caso_carcaca, caso_cfd, caso_choke, caso_escoamento, caso_malha, caso_recuo, caso_tempo, dominio
 from core.cfd.alvo import L_ALVO_RETO_D, MENOR_RAIO, PAREDES, PontoQuente
 from core.cfd.caso_cfd import CasoCFD, Identidade
 from core.cfd.comprimentos import L_JUSANTE_D
@@ -234,6 +234,7 @@ class JanelaCFD(CamposDaSonda, PaginaDoChoke, PaginasDaMalha, PaginasDoEscoament
         self._preencher_recuo(caso_recuo.validar(entradas["recuo"]))
         self._preencher_sonda(entradas)
         self._preencher_choke(caso_choke.validar(entradas["choke"]))
+        self._carcaca = caso_carcaca.validar(entradas["carcaca"])       # a janela guarda-a como veio
         self.perna.setValue(entradas["perna_cega_d"])
         self.n_tempos.setValue(entradas["n_tempos"])
         self.l_reciclo.setValue(entradas["l_reciclo_d"])
@@ -252,7 +253,7 @@ class JanelaCFD(CamposDaSonda, PaginaDoChoke, PaginasDaMalha, PaginasDoEscoament
                     "l_reciclo_d": self.valor(self.l_reciclo), "deflexao": self.valor(self.deflexao),
                     "sentido": self.sentido.currentData(), "perna_cega_d": self.valor(self.perna), "malha": self._ler_malha(),
                     "escoamento": self._ler_escoamento(), "tempo": self._ler_tempo(), "areia": self._ler_areia(), "recuo": self._ler_recuo(),
-                    "choke": self._ler_choke(),
+                    "choke": self._ler_choke(), "carcaca": self._carcaca.para_dict(),
                     **self._ler_sonda()}
         for nome, marca in self.marcas.items():
             entradas[nome] = self.valor(self.caixas[nome]) if marca.isChecked() else None

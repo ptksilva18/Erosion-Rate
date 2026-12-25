@@ -26,6 +26,7 @@ from core.cfd.superficie import Superficie
 
 PEDACOS = 8                   # quantos pedaços de face cabem, pelo menos, no raio do disco
 BLOCO = 2_000                 # os centros que se resolvem de cada vez: a memória fica a mesma numa parede de qualquer tamanho
+PEDACOS_MAXIMO, LOTE = 5_000_000, 20_000      # idem com os pedaços: acima de tantos, os das faces de perto de cada lote de centros
 
 
 @dataclass(frozen=True)
@@ -97,7 +98,13 @@ def _pedacos(superficie: Superficie, quais: np.ndarray, lado: float) -> tuple[np
 
 
 def areas(superficie: Superficie, centros: np.ndarray, raio: float) -> np.ndarray:
-    """A área da parede a até `raio` de cada centro [m²]."""
+    """A área da parede a até `raio` de cada centro [m²]. Numa parede com muitos pedaços os centros vão em lotes, cada um só com as faces de perto dele."""
+    muitos = float(superficie.areas.sum()) * (PEDACOS / raio) ** 2 > PEDACOS_MAXIMO
+    lote = LOTE if muitos else max(len(centros), 1)
+    return np.concatenate([_areas(superficie, centros[a:a + lote], raio) for a in range(0, max(len(centros), 1), lote)])
+
+
+def _areas(superficie: Superficie, centros: np.ndarray, raio: float) -> np.ndarray:
     lado = raio / PEDACOS
     alcance = raio + lado
     perto = np.flatnonzero(np.any(_perto_da_caixa(superficie.cantos, centros, alcance), axis=1))

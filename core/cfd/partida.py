@@ -6,8 +6,9 @@ no mesmo tubo e à mesma distância do começo dele (a do meio de célula mais p
 a velocidade girada com o tubo: ela vai pelas componentes dela na direção do tubo e nas duas da seção (core/cfd/varredura.py). Uma perna
 cega que não existia começa parada. É só o começo da conta: o que ela dá no fim não depende dele.
 
-NUMA MALHA COM UMA SONDA OU COM UM CHOKE, as células que não são dos tubos são as mesmas nas duas e levam os valores como estão. Uma célula nova que cai no lugar das que saíram dos
-tubos leva os da estação inteira mais perto.
+NUMA MALHA COM UMA SONDA OU COM UM CHOKE, as células que não são dos tubos são as mesmas nas duas e levam os valores como estão. Uma célula nova que cai no
+lugar das que saíram dos tubos leva os da estação inteira mais perto. As da carcaça de um duto flexível vão até à saída: com ela mais longe são outras, e a
+conta parte do zero.
 """
 from __future__ import annotations
 

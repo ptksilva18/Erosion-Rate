@@ -46,6 +46,13 @@ class MalhaLida:
         self.faces = {Lugar.PAREDE: da_parede,
                       Lugar.BOCAS: np.concatenate([np.arange(self.malha.n_faces)[self.malha.regiao(boca).faces] for boca in (ENTRADA, SAIDA)])}
 
+    @cached_property
+    def fechos_do_vao(self) -> np.ndarray | None:
+        """Quais faces da parede só fecham o vão atrás de uma tira da carcaça, onde as tiras começam e acabam: não são parede do duto, e o y⁺ não se
+        lê nelas (core/cfd/resultado_escoamento.py)."""
+        fechos = self.res.malha.fechos_do_vao
+        return None if fechos is None else np.concatenate([np.zeros(len(self.parede) - len(fechos), dtype=bool), fechos])      # as avulsas vêm no fim
+
     def pontos(self, lugar: Lugar) -> int:
         return self.malha.n_celulas if lugar is Lugar.FLUIDO else len(self.faces[lugar])
 

@@ -1,5 +1,6 @@
 """AS PILHAS DE CÉLULAS em cima da parede, numa malha de células de seis faces de quatro pontos (core/cfd/hexaedros.py): da célula encostada numa face da
-parede passa-se à da face oposta, e assim por diante. Cada canto da face da parede tem uma linha da malha, que sobe por um canto de cada célula.
+parede passa-se à da face oposta, e assim por diante. Cada canto da face da parede tem uma linha da malha, que sobe por um canto de cada célula. Num prisma,
+que é um hexaedro com dois cantos no mesmo ponto (core/cfd/livre/costura.py), duas dessas linhas são a mesma.
 """
 from __future__ import annotations
 
@@ -51,8 +52,9 @@ def seguinte(camada: Camada, quais: np.ndarray, celulas: np.ndarray, vizinhas: n
     nova = vizinhas[c, por_onde]
     if np.any(nova < 0):
         raise ValueError("uma pilha de células chega à borda da malha")
-    embaixo = np.argmax(celulas[nova][:, None, :] == de_cima[:, :, None], axis=2)
-    entrada = np.argmax((np.sort(embaixo, axis=1)[:, None] == np.sort(FACES_DO_HEXAEDRO, axis=1)).all(axis=2), axis=1)
+    iguais = celulas[nova][:, None, :] == de_cima[:, :, None]
+    embaixo = np.argmax(iguais, axis=2)
+    entrada = np.argmax(iguais.any(axis=1)[:, FACES_DO_HEXAEDRO].all(axis=2), axis=1)
     return Camada(camada.faces[quais], nova, embaixo, PONTA_OPOSTA[entrada[:, None], embaixo])
 
 

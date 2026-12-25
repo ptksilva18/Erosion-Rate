@@ -27,7 +27,7 @@ from dataclasses import asdict, dataclass, replace
 from itertools import combinations
 from typing import Any
 
-from core.cfd import caso_malha, pontos_erosao
+from core.cfd import caso_carcaca, caso_malha, pontos_erosao
 from core.cfd.caso_cfd import CasoCFD
 from core.dnv.avisos import Aviso
 
@@ -76,7 +76,10 @@ def entradas(cfd: CasoCFD, nivel: int) -> CasoCFD:
     grossa = replace(m, **da_parede, crescimento=m.crescimento ** r,
                      camadas=None if m.camadas is None else max(1, round(m.camadas / r)), tamanho_alvo_d=m.tamanho_alvo_d * r,
                      tamanho_componentes_d=m.tamanho_componentes_d * r, tamanho_tubo_d=m.tamanho_tubo_d * r)
-    return replace(cfd, malha=caso_malha.validar(grossa.para_dict()) if nivel else m)
+    if not nivel:
+        return cfd
+    carcaca = replace(cfd.carcaca, tamanho=cfd.carcaca.tamanho * r)
+    return replace(cfd, malha=caso_malha.validar(grossa.para_dict()), carcaca=caso_carcaca.validar(carcaca.para_dict()) if carcaca.exata else cfd.carcaca)
 
 
 def impressao(choques: str, medida: str, cfd: CasoCFD) -> str:

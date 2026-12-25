@@ -65,6 +65,4 @@ TEXTOS: dict[str, str] = {
                              "lado indicado está a {angulo}° del más cercano.",
     "erro.cfd.malha_torcida": "La celda {celula} de la malla está demasiado torcida para el cálculo de las "
                               "partículas. Disminuya el tamaño de las celdas del objetivo y genere la malla de nuevo.",
-    "erro.cfd.grao_entre_paredes": "Una celda de la malla toca más de dos paredes, y el cálculo de las partículas solo tiene en cuenta "
-                                   "dos. Disminuya el tamaño de las celdas del objetivo y genere la malla de nuevo.",
 }

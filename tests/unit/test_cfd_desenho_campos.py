@@ -121,7 +121,7 @@ def test_o_corte_esticado_diz_que_o_e():
     corte = plano_corte.do_corte(res)
     assert not corte.plano and des.notas == ["des.nota.cfd_campo_esticado", "des.nota.cfd_suave_parede"]
     mapa, = _pecas(des, Mapa)
-    (i, a, b), = corte.partes()
+    (i, a, b, _fora), = corte.partes()
     assert len(mapa.valores) == (b - a) * (len(corte.diametro) - 1)
     raio = float(res.malha.tubos[i].raios[a])
     assert np.abs(mapa.quadrilateros[..., 1]).max() == pytest.approx(raio, rel=1e-6)

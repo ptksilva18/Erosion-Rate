@@ -10,6 +10,11 @@ campo ali é o da célula mais o gradiente dela vezes o desvio. A velocidade jun
 longo da parede.
 
 UMA PAREDE DE FORMA CONHECIDA, como a haste de uma sonda (core/cfd/sonda/paredes.py), troca a altura e a normal das pilhas pelas exatas (`Exatas`).
+
+NUM PRISMA, que é um hexaedro com dois cantos no mesmo ponto (core/cfd/livre/costura.py), o ponto repetido entra uma vez só em cada média.
+
+UMA CÉLULA ENTRE VÁRIAS PAREDES, num canto ou num vão estreito, tem uma linha por parede a que o grão chega nela, as das que encostam nela primeiro. A
+velocidade é a da primeira, com o produto das leis de parede de todas as que encostam.
 """
 from __future__ import annotations
 
@@ -65,6 +70,14 @@ def _unitaria(v: np.ndarray) -> np.ndarray:
     return v / np.linalg.norm(v, axis=-1, keepdims=True)
 
 
+def _repetidos(numeros: np.ndarray) -> np.ndarray:
+    """(n, m): se cada um é o mesmo ponto de outro antes dele na linha."""
+    saida = np.zeros(numeros.shape, dtype=bool)
+    for canto in range(1, numeros.shape[1]):
+        saida[:, canto] = (numeros[:, :canto] == numeros[:, canto:canto + 1]).any(axis=1)
+    return saida
+
+
 class _NosCantos:
     """O que as faces do mesmo pedaço da parede têm em comum em cada canto."""
 
@@ -74,11 +87,12 @@ class _NosCantos:
         chave = self.pontos * (int(e.pedaco.max(initial=0)) + 1) + e.pedaco[:, None]
         _quais, grupo = np.unique(chave, return_inverse=True)
         self.grupo = grupo.reshape(self.pontos.shape)
-        self.quantas = np.bincount(self.grupo.ravel())
+        self.conta = np.where(_repetidos(self.pontos), 0.0, 1.0).ravel()
+        self.quantas = np.bincount(self.grupo.ravel(), self.conta)
 
     def media(self, das_faces: np.ndarray) -> np.ndarray:
         """(faces, m) → (faces, 4, m)."""
-        soma = np.stack([np.bincount(self.grupo.ravel(), np.repeat(das_faces[:, j], 4)) for j in range(das_faces.shape[1])], axis=1)
+        soma = np.stack([np.bincount(self.grupo.ravel(), self.conta * np.repeat(das_faces[:, j], 4)) for j in range(das_faces.shape[1])], axis=1)
         return (soma / self.quantas[:, None])[self.grupo]
 
 
@@ -87,6 +101,7 @@ class _Pesos:
 
     def __init__(self, m: MalhaDeHexaedros, dos_cantos: np.ndarray) -> None:
         self.m, self.dos_cantos, self.n = m, dos_cantos, len(m.pontos)
+        self.conta, self.conta_na_parede = (np.where(_repetidos(x), 0.0, 1.0) for x in (m.celulas, dos_cantos))
         self.total = np.zeros(self.n)
         for canto in range(CANTOS):
             self.total += np.bincount(m.celulas[:, canto], self._um(canto), self.n)
@@ -94,7 +109,7 @@ class _Pesos:
         self.na_parede[dos_cantos] = True
 
     def _um(self, canto: int) -> np.ndarray:
-        return 1.0 / np.linalg.norm(self.m.pontos[self.m.celulas[:, canto]] - self.m.poliedros.centros, axis=1)
+        return self.conta[:, canto] / np.linalg.norm(self.m.pontos[self.m.celulas[:, canto]] - self.m.poliedros.centros, axis=1)
 
     def medios(self, nas_celulas: np.ndarray) -> np.ndarray:
         saida = np.zeros((self.n, nas_celulas.shape[1]))
@@ -105,15 +120,22 @@ class _Pesos:
         return saida / self.total[:, None]
 
     def da_parede(self, nas_faces: np.ndarray) -> np.ndarray:
-        centros = self.m.pontos[self.dos_cantos].mean(axis=1)
+        centros = _meio_da_face(self.m.pontos[self.dos_cantos], self.conta_na_parede)
         saida, total = np.zeros((self.n, 3)), np.zeros(self.n)
         for canto in range(4):
             onde = self.dos_cantos[:, canto]
-            peso = 1.0 / np.linalg.norm(self.m.pontos[onde] - centros, axis=1)
+            peso = self.conta_na_parede[:, canto] / np.linalg.norm(self.m.pontos[onde] - centros, axis=1)
             total += np.bincount(onde, peso, self.n)
             for j in range(3):
                 saida[:, j] += np.bincount(onde, peso * nas_faces[:, j], self.n)
         return np.divide(saida, total[:, None], out=saida, where=self.na_parede[:, None])
+
+
+def _meio_da_face(cantos: np.ndarray, conta: np.ndarray) -> np.ndarray:
+    """(faces, 3): a média dos cantos de cada uma, cada ponto uma vez."""
+    saida, com_menos = cantos.mean(axis=1), np.flatnonzero(conta.min(axis=1) == 0.0)
+    saida[com_menos] = (cantos[com_menos] * conta[com_menos][..., None]).sum(axis=1) / conta[com_menos].sum(axis=1)[:, None]
+    return saida
 
 
 class _Paredes:
@@ -129,6 +151,7 @@ class _Paredes:
         passa = {(a, b): ((self.normais[:, b] - self.normais[:, a]) * (self.cantos[:, b] - self.cantos[:, a])).sum(axis=1) / 8.0
                  for a, b in ((0, 1), (1, 2), (2, 3), (3, 0), (0, 2), (1, 3))}
         self.barriga = (passa[0, 2] + passa[1, 3]) / 2.0
+        self._barriga_dos_triangulos(passa)
         vao = np.maximum(np.max(list(passa.values()), axis=0), 0.0)
         de_forma = np.zeros(n, dtype=bool)                                  # as faces de uma parede de forma conhecida
         for x in exatas:
@@ -141,7 +164,13 @@ class _Paredes:
                 outras.append(_com(x, ~encostam))
         self._juntar(proprias, outras)
         self.vao, self.y_c = vao[self.face], np.where(de_forma, self.referencia[:n], y_c + self.barriga)
-        self.dos_dois = self._com_duas()
+        self.das_outras = self._com_outras()
+
+    def _barriga_dos_triangulos(self, passa: Mapping[tuple[int, int], np.ndarray]) -> None:
+        """No meio de um triângulo os três λ são 1/3, e no de uma aresta dois deles são 1/2: a parede passa ali 4/9 da soma do que passa nas três."""
+        repete = _repetidos(self.nos_cantos.pontos)
+        quais = np.flatnonzero(repete.any(axis=1))
+        self.barriga[quais] = 4.0 / 9.0 * sum(np.where(repete[quais, a] | repete[quais, b], 0.0, x[quais]) for (a, b), x in passa.items())
 
     def _das_pilhas(self, raio_maximo: float, vao: np.ndarray, quais: np.ndarray) -> tuple[list[Exatas], list[Exatas]]:
         """(as linhas das células encostadas, as das outras em que o centro do maior grão ainda pode estar encostado à parede, ou a menos do vão de
@@ -179,34 +208,23 @@ class _Paredes:
         if not np.array_equal(dela["face"][ordem], np.arange(n)):
             raise ValueError("uma face da parede sem a linha dela, ou com duas")
         dela = {campo: x[ordem] for campo, x in dela.items()}
-        linhas = np.full((len(m.celulas), 2), -1, dtype=np.int32)
-        partes, total = [dela], n
-        self._por(linhas, dela["celula"], np.arange(n))                      # as encostadas primeiro
-        for x in outras:
-            self._por(linhas, x.celula, total + np.arange(len(x.celula)))
-            partes.append({campo: getattr(x, campo) for campo in Exatas.__dataclass_fields__})
-            total += len(x.celula)
-        self.linhas = linhas
-        self.celula, self.face, altura, normal, self.referencia = (
+        # as linhas numeram-se nesta ordem, a das encostadas primeiro; numa célula ficam na mesma
+        partes = [dela, *({campo: getattr(x, campo) for campo in Exatas.__dataclass_fields__} for x in outras)]
+        self.celula, self.face, self.altura, self.normal, self.referencia = (
             np.concatenate([p[campo] for p in partes]) for campo in ("celula", "face", "altura", "normal", "centro"))
-        self.altura, self.normal = altura, normal
+        ordem = np.argsort(self.celula, kind="stable")
+        por_celula = np.bincount(self.celula, minlength=len(m.celulas))
+        coluna = np.arange(len(ordem)) - np.repeat(np.cumsum(por_celula) - por_celula, por_celula)
+        self.linhas = np.full((len(m.celulas), max(2, int(por_celula.max(initial=0)))), -1, dtype=np.int32)
+        self.linhas[self.celula[ordem], coluna] = ordem
 
-    def _por(self, linhas: np.ndarray, celulas: np.ndarray, quais: np.ndarray) -> None:
-        """Dá a cada célula as linhas `quais`, na ordem delas; uma célula pode aparecer duas vezes."""
-        while len(celulas):
-            _unicas, primeira = np.unique(celulas, return_index=True)
-            c = celulas[primeira]
-            coluna = (linhas[c] >= 0).sum(axis=1)
-            if np.any(coluna > 1):
-                raise ErroEntrada("erro.cfd.grao_entre_paredes")
-            linhas[c, coluna] = quais[primeira]
-            celulas, quais = np.delete(celulas, primeira), np.delete(quais, primeira)
-
-    def _com_duas(self) -> tuple[np.ndarray, np.ndarray]:
-        """As linhas das células encostadas em duas paredes: (a da primeira, a da segunda)."""
-        n = len(self.m.encostadas)
-        tem = np.flatnonzero((self.linhas[:, 0] >= 0) & (self.linhas[:, 1] >= 0) & (self.linhas[:, 0] < n) & (self.linhas[:, 1] < n))
-        return self.linhas[tem, 0].astype(np.int64), self.linhas[tem, 1].astype(np.int64)
+    def _com_outras(self) -> list[tuple[np.ndarray, np.ndarray]]:
+        """As linhas das células encostadas em mais de uma parede: (a da primeira, a da segunda), (a da primeira, a da terceira)…"""
+        n, saida = len(self.m.encostadas), []
+        for coluna in range(1, self.linhas.shape[1]):
+            tem = np.flatnonzero((self.linhas[:, coluna] >= 0) & (self.linhas[:, coluna] < n))
+            saida.append((self.linhas[tem, 0].astype(np.int64), self.linhas[tem, coluna].astype(np.int64)))
+        return [(uma, outra) for uma, outra in saida if len(uma)]
 
     def com(self, nos_pontos: np.ndarray, u: np.ndarray, no_miolo: np.ndarray, excesso: np.ndarray, lam: np.ndarray) -> Junto:
         """`nos_pontos` e `u`: a velocidade nos pontos da malha e nas células; `no_miolo`: a de cada célula encostada, levada ao longo da parede até o
@@ -216,8 +234,7 @@ class _Paredes:
         dividida[:, CENTRO] = no_miolo
         dividida[np.arange(len(e))[:, None], FACES_DO_HEXAEDRO[e.face]] = self.nos_cantos.media(u[e.celula])
         self._dividir(dividida, nos_pontos, excesso, lam)
-        ordem = np.argsort(m.celulas[self.celula], axis=1)                      # a dos cantos nos tetraedros: a dos números dos pontos
-        ordem = np.concatenate([ordem, np.full((len(ordem), 1), CENTRO)], axis=1)
+        ordem = np.concatenate([_nos_tetraedros(m.celulas[self.celula]), np.full((len(self.celula), 1), CENTRO)], axis=1)
         return Junto(self.linhas, self.face, np.take_along_axis(self.altura, ordem, axis=1),
                      np.take_along_axis(self.normal, ordem[..., None], axis=1), self.vao,
                      np.take_along_axis(dividida, ordem[:len(e), :, None], axis=1), excesso, lam, self.y_c)
@@ -231,17 +248,27 @@ class _Paredes:
         razao = self.altura[face, canto] / self.y_c[face]
         v, normal = nos_pontos[self.m.celulas[e.celula[face], canto]], self.normal[face, canto]
         contra = (v * normal).sum(axis=1, keepdims=True) * normal
-        dividida[face, canto] = (v - contra) / lei(razao, excesso[face], lam[face])[:, None] + contra / razao[:, None]
-        # a célula de um canto entre duas paredes: a velocidade dela é a da linha da primeira, dividida também pela lei da segunda
-        uma, outra = self.dos_dois
-        for canto in range(CANTOS):
-            na_outra = ~fora[outra, canto]
-            fica = ~na_outra
-            dividida[uma[fica], canto] /= lei(self.altura[outra[fica], canto] / self.y_c[outra[fica]], excesso[outra[fica]], lam[outra[fica]])[:, None]
-        for canto in range(CANTOS):
-            so_na_outra = ~fora[outra, canto] & fora[uma, canto]
-            i = uma[so_na_outra]
-            dividida[i, canto] = dividida[i, pilhas.PONTA_OPOSTA[e.face[i], canto]]
+        with np.errstate(invalid="ignore"):            # num canto que está noutra parede a velocidade é zero, e a lei pode sê-lo: ele troca-se no fim
+            dividida[face, canto] = (v - contra) / lei(razao, excesso[face], lam[face])[:, None] + contra / razao[:, None]
+        # a célula de um canto entre várias paredes: a velocidade dela é a da linha da primeira, dividida também pela lei de cada uma das outras
+        for uma, outra in self.das_outras:
+            for canto in range(CANTOS):
+                fica = fora[outra, canto]
+                dividida[uma[fica], canto] /= lei(self.altura[outra[fica], canto] / self.y_c[outra[fica]], excesso[outra[fica]], lam[outra[fica]])[:, None]
+        for uma, outra in self.das_outras:
+            for canto in range(CANTOS):
+                so_na_outra = ~fora[outra, canto] & fora[uma, canto]
+                i = uma[so_na_outra]
+                dividida[i, canto] = dividida[i, pilhas.PONTA_OPOSTA[e.face[i], canto]]
+
+
+def _nos_tetraedros(celulas: np.ndarray) -> np.ndarray:
+    """(n, 8): o canto da célula que está em cada lugar dos cantos dela nos tetraedros, que é a ordem dos números dos pontos sem os repetidos; estes vão
+    no fim."""
+    ordem = np.argsort(celulas, axis=1, kind="stable")
+    em_ordem = np.take_along_axis(celulas, ordem, axis=1)
+    repete = np.concatenate([np.zeros((len(celulas), 1), dtype=bool), em_ordem[:, 1:] == em_ordem[:, :-1]], axis=1)
+    return np.take_along_axis(ordem, np.argsort(repete, axis=1, kind="stable"), axis=1) if repete.any() else ordem
 
 
 def _com(x: Exatas, quais: np.ndarray) -> Exatas:

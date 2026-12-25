@@ -49,7 +49,12 @@ class NoPermanente:
             return slice(None), self.malha.malha.volumes
         areas = self.malha.areas(REGIOES[nome])
         n = self.malha.n_entrada
-        quais = {ENTRADA: slice(0, n), DA_SAIDA: slice(n, None), ALVO: np.flatnonzero(self.malha.parede.no_alvo)}.get(nome, slice(None))
+        if nome in (ENTRADA, DA_SAIDA):
+            quais = slice(0, n) if nome == ENTRADA else slice(n, None)
+        else:
+            fechos = self.malha.fechos_do_vao
+            na_regiao = self.malha.parede.no_alvo if nome == ALVO else np.ones(len(areas), dtype=bool)
+            quais = np.flatnonzero(na_regiao if fechos is None else na_regiao & ~fechos)
         return quais, areas[quais]
 
     def gradiente(self, valores: Mapping[Lugar, np.ndarray], lugar: Lugar) -> np.ndarray:
@@ -85,7 +90,8 @@ class NoPermanente:
         return -self.res.fluido.por_pressao * self.campos.so_na_parede(TENSAO_PAREDE)
 
     def _y_plus(self, _lugar: Lugar) -> np.ndarray:
-        return self.campos.so_na_parede(Y_MAIS)
+        y_mais, fechos = self.campos.so_na_parede(Y_MAIS), self.malha.fechos_do_vao
+        return y_mais if fechos is None else np.where(fechos, np.nan, y_mais)
 
     def _n(self, lugar: Lugar) -> np.ndarray:
         return self.malha.normais(lugar)

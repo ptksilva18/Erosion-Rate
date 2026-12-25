@@ -13,7 +13,7 @@ from functools import cached_property
 
 import numpy as np
 
-from core.cfd import superficie, tetraedros
+from core.cfd import hexaedros, superficie, tetraedros
 from core.cfd.livre import dos_hexaedros
 from core.cfd.livre.poliedros import Poliedros
 from core.cfd.malha_bloco import ENTRADA, FACES_DO_HEXAEDRO, PAREDE, PAREDE_ALVO, SAIDA, Malha
@@ -161,6 +161,11 @@ class MalhaComAvulsas(Malha):
         no_alvo = np.concatenate([superficie.do_alvo(self.cheia)[self.faces_que_ficam], self.avulsa_no_alvo])
         return dos_hexaedros.vistas(self._pontos, self.celulas, self.borda, no_alvo)
 
+    @property
+    def vizinhas(self) -> np.ndarray:
+        """(n, 6): a célula do outro lado de cada face; −1 na borda."""
+        return hexaedros.vizinhas(self.celulas, self.n_pontos)
+
     @cached_property
     def cantos_das_avulsas(self) -> np.ndarray:
         """(faces da parede das avulsas, 4, 3) [m], na ordem em que a normal sai do fluido."""
@@ -193,8 +198,8 @@ class MalhaComAvulsas(Malha):
 
     def camada(self, i: int, estacao: int) -> tuple[int, int]:
         primeira, ultima = super().camada(i, estacao)
-        saem = int(np.count_nonzero(~self.ficam[:primeira]))
-        return primeira - saem, ultima - saem
+        antes, nela = (int(np.count_nonzero(~v)) for v in (self.ficam[:primeira], self.ficam[primeira:ultima]))
+        return primeira - antes, ultima - antes - nela
 
     def em_fila(self, por_tubo: list[np.ndarray]) -> np.ndarray:
         """`por_tubo` tem no fim, depois dos tubos, os das avulsas (core/cfd/avulsas/ordem_avulsas.py)."""

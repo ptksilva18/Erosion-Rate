@@ -8,12 +8,12 @@ from __future__ import annotations
 import numpy as np
 
 from core.cfd import retalho
-from core.cfd.retalho import Retalho, da_grade
+from core.cfd.retalho import Retalho, Trecho, da_grade
 from core.cfd.sonda.malha_sonda import MalhaComSonda
 
 
 @retalho.no_plano.register
-def no_plano(malha: MalhaComSonda, pelo_eixo: bool) -> list[Retalho]:
+def no_plano(malha: MalhaComSonda, pelo_eixo: bool, _trecho: Trecho | None = None) -> list[Retalho]:
     """`pelo_eixo`: o plano z = 0; senão, o x = 0."""
     c = malha.coluna
     casca, miolo = malha.novos_pontos                                             # (níveis + 1, camadas + 1, em volta, 3), (níveis + 1, n_x + 1, n_x + 1, 3)

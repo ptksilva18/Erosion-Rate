@@ -57,9 +57,8 @@ MOSTRADO_MINIMO = 0.9                # e a parte da profundidade que a malha tem
 HORIZONTE, PERFUROU, ATRAVESSOU, LIMITE, MALHA = "horizonte", "perfurou", "atravessou", "limite", "malha"      # por que a conta acabou
 # as recusas que acabam a conta em MALHA, e os campos do texto de cada uma: a parede ou as células não aguentam o recuo pedido
 RECUSAS = {"erro.cfd.parede_dobrada": (), "erro.cfd.malha_torcida": ("celula",), "erro.cfd.malha_reprovada": ("motivo",),
-           "erro.cfd.grao_grande": ("raio", "altura"), "erro.cfd.grao_entre_paredes": (),
-           "erro.cfd.malha_nao_ortogonal": ("valor", "maximo"), "erro.cfd.malha_aspecto": ("valor", "maximo"),
-           "erro.cfd.malha_distorcao": ("valor", "maximo")}
+           "erro.cfd.grao_grande": ("raio", "altura"), "erro.cfd.malha_nao_ortogonal": ("valor", "maximo"),
+           "erro.cfd.malha_aspecto": ("valor", "maximo"), "erro.cfd.malha_distorcao": ("valor", "maximo")}
 
 
 @dataclass(frozen=True)
@@ -262,7 +261,7 @@ def lugar(parede: Superficie, valores: np.ndarray, face: int | None = None) -> L
     face = int(np.argmax(valores)) if face is None else face
     s, volta = parede.lugares
     return Lugar(face, float(valores[face]), float(s[face]), math.degrees(float(volta[face])), tuple(parede.centros[face].tolist()),
-                 bool(parede.na_perna_cega[face]), next((nome for nome, dela in parede.por_parte.items() if dela[face]), None))
+                 bool(parede.na_perna_cega[face]), parede.parte_da_face(face))
 
 
 def historia(etapas: list[Etapa] | tuple[Etapa, ...], taxas: list[np.ndarray], fundos: list[np.ndarray]) -> Historia:
@@ -306,6 +305,12 @@ def historia_de(bruto: Any) -> Historia:
     if not len(h.tempo) == len(h.maior) == len(h.ali) == len(h.taxa) + 1:
         raise ValueError("historia")
     return h
+
+
+def exigir_furo_liso(res: ResultadoCFD) -> None:
+    """ErroEntrada com a carcaça exata na malha: a conta move os pontos de uma parede só, e a tira gasta-se dos dois lados e entra na seguinte."""
+    if res.malha.disco_da_tira is not None:
+        raise ErroEntrada("erro.cfd.recuo_com_carcaca")
 
 
 def exigir_areia(p: ParedeDeProjeto) -> None:

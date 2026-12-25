@@ -10,6 +10,7 @@ import pytest
 
 from core.cfd import dominio, estudo_malha, trajetorias
 from core.cfd.caso_areia import CasoAreia
+from core.cfd.caso_carcaca import CasoCarcaca
 from core.cfd.caso_cfd import CasoCFD
 from core.cfd.caso_malha import CasoMalha
 from core.cfd.dicionario import ErroFormato
@@ -46,6 +47,17 @@ def test_a_primeira_celula_muda_a_parte():
     grossa = estudo_malha.entradas(replace(base, areia=CasoAreia()), 1).malha
     assert (grossa.camadas, grossa.h1_um) == (6, pytest.approx(150.0, rel=TOL))
     assert estudo_malha.semelhantes(CasoCFD()) and not estudo_malha.semelhantes(replace(base, areia=CasoAreia())), "camadas contadas à mão"
+
+
+def test_as_faces_da_tira_tambem_engrossam():
+    """Com a carcaça exata na malha, o tamanho das faces nas tiras cresce na mesma razão. Sem ela, essa entrada fica como está."""
+    base = CasoCFD(carcaca=CasoCarcaca(exata=True, passos=((0.0, 10.0),), tamanho=16.0))
+    for nivel in (0, 1, 2):
+        assert estudo_malha.entradas(base, nivel).carcaca == replace(base.carcaca, tamanho=pytest.approx(16.0 * 1.5 ** nivel, rel=TOL))
+    desligada = replace(base, carcaca=replace(base.carcaca, exata=False))
+    assert estudo_malha.entradas(desligada, 2).carcaca == desligada.carcaca
+    with pytest.raises(ErroEntrada):   # 46.5°, acima do maior
+        estudo_malha.entradas(replace(base, carcaca=replace(base.carcaca, tamanho=31.0)), 1)
 
 
 def test_a_impressao_do_estudo():

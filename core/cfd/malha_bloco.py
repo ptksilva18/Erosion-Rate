@@ -96,9 +96,24 @@ class Malha:
         return ()
 
     @property
-    def paredes_avulsas(self) -> list[tuple[np.ndarray, slice, bool]]:
+    def aneis_das_avulsas(self) -> int | None:
+        """Quantos anéis de fora da seção elas tomam nesses pedaços, quando o miolo dele continua a ser do tubo (core/cfd/carcaca/malha_carcaca.py); None: elas
+        tomam a seção inteira."""
+        return None
+
+    @property
+    def paredes_avulsas(self) -> list[tuple[np.ndarray, slice | np.ndarray, bool]]:
         """(os cantos (faces, 4, 3) [m], onde os valores delas estão em core/cfd/faces_parede.NaParede.avulsas, se são da parede-alvo)."""
         return []
+
+    def paredes_avulsas_em(self, _trechos: list[tuple[int, int, int]]) -> list[tuple[np.ndarray, slice | np.ndarray, bool]]:
+        """As que estão entre a primeira estação e a última de cada tubo dos `trechos`: todas, quando elas não se partem (`aneis_das_avulsas`)."""
+        return self.paredes_avulsas
+
+    @property
+    def faces_por_estacao(self) -> int:
+        """Quantas faces da parede há, em média e no mínimo as da seção, entre uma estação e a seguinte."""
+        return self.secao.n_volta
 
     @property
     def no_eixo_da_gaiola(self) -> tuple[int, int] | None:
@@ -106,6 +121,31 @@ class Malha:
         return None
 
     sonda_no_alvo = False            # se a haste de uma sonda é a parede-alvo
+
+    @property
+    def disco_da_tira(self) -> float | None:
+        """Num duto com a carcaça exata (core/cfd/carcaca/malha_carcaca.py), o diâmetro do disco que cobre a volta de uma tira que recebe o escoamento, e só
+        ela [m]; None nos outros."""
+        return None
+
+    def tiras_na_entrada(self, _ate: float) -> tuple[int, int] | None:
+        """Idem, duas camadas de células do primeiro tubo no mesmo lugar de duas tiras, a mais longe até `_ate` metros da entrada."""
+        return None
+
+    @property
+    def em_cima_das_tiras(self) -> np.ndarray | None:
+        """Idem, (faces da parede das avulsas,): se o escoamento corre ao longo de cada uma, e não dentro de um vão."""
+        return None
+
+    @property
+    def fechos_do_vao(self) -> np.ndarray | None:
+        """Idem: se ela é uma das que fecham as duas pontas do vão, que o duto não tem."""
+        return None
+
+    @property
+    def rugosidade_equivalente(self) -> float | None:
+        """Idem, a rugosidade do tubo liso que perde a mesma pressão [m]: core/cfd/carcaca/malha_carcaca.RUGOSIDADE_D."""
+        return None
 
     @property
     def frente_de_dentro(self) -> tuple[float, float, float] | None:

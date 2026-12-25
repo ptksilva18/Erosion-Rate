@@ -64,6 +64,4 @@ TEXTOS: dict[str, str] = {
                              "The side given is {angulo}° from the nearest one.",
     "erro.cfd.malha_torcida": "Cell {celula} of the mesh is too distorted for the particle calculation. Reduce the size "
                               "of the target cells and generate the mesh again.",
-    "erro.cfd.grao_entre_paredes": "A mesh cell touches more than two walls, and the particle calculation handles only two. Reduce the "
-                                   "size of the target cells and generate the mesh again.",
 }

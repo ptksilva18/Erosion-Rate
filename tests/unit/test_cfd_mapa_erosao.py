@@ -243,7 +243,7 @@ def test_as_perdas_nas_unidades_do_programa():
 
 # ---- os avisos ---------------------------------------------------------------------------------------------------------------------------------------
 def _numeros(**mudancas) -> NumerosDaErosao:
-    ponto = {"primeiros": 0.8, "no_alvo": True, **{c: mudancas.pop(c) for c in ("primeiros", "no_alvo") if c in mudancas}}
+    ponto = {"primeiros": 0.8, "no_alvo": True, **{c: mudancas.pop(c) for c in ("primeiros", "no_alvo", "parte") if c in mudancas}}
     p = pontos_erosao.PontoErosao(1.0e-7, 0.03, 900, 1.5, 0.0, (0.0, 0.0, 0.0), na_perna_cega=False, angulo=20.0, velocidade=25.0, maior=0.01,
                                   **ponto)
     base = {"lancadas": 100_000, "dentro": 0, "impactos": 90_000, "media_alvo": 1.0e-8, "fundo": NoFundo(0.1, 9.0, 29.0), "pontos": (p,),
@@ -259,6 +259,8 @@ def _numeros(**mudancas) -> NumerosDaErosao:
     ({}, {"ricochete": CONSTANTE, "e_normal": 0.91}, True, ["restituicao"]),
     ({}, {"ricochete": CONSTANTE, "e_paralela": 0.99}, True, ["restituicao"]), ({}, {"e_normal": 0.1, "e_paralela": 0.1}, True, []),
     ({"primeiros": 0.49}, {}, True, ["ricochetes"]), ({"no_alvo": False}, {}, True, ["pico_fora"]),
+    # a carcaça exata vai pelo corte inteiro, com a mesma malha: fora do alvo, o que não conta é outra coisa
+    ({"no_alvo": False, "parte": "gancho"}, {}, True, ["pico_fora_na_tira"]), ({"parte": "gancho"}, {}, True, []),
     ({"fundo": NoFundo(0.5, 9.0, 29.0)}, {}, True, []), ({"fundo": NoFundo(0.501, 9.0, 29.0)}, {}, True, ["areia_no_fundo"]),
     # o do fundo já diz o que o outro diria; e ele sai mesmo sem erosão nenhuma, que é o que dá a areia que só escorrega
     ({"fundo": NoFundo(0.501, 9.0, 29.0), "primeiros": 0.0}, {}, True, ["areia_no_fundo"]),

@@ -43,7 +43,7 @@ class PontoErosao:
     velocidade: float                    # [m/s]
     primeiros: float
     maior: float
-    parte: str | None = None             # a da parede-alvo em que ele está, quando ela tem partes com nome (core/cfd/superficie.Superficie.por_parte)
+    parte: str | None = None             # a da parede em que ele está, quando ela tem partes com nome (core/cfd/superficie.Superficie.parte_da_face)
 
     def para_dict(self) -> dict[str, Any]:
         tudo = asdict(self)
@@ -84,7 +84,7 @@ def descrever(superficie: Superficie, medida: NoDisco, area: np.ndarray, raio: f
         s=float(s[face]), volta=math.degrees(float(volta[face])), lugar=tuple(map(float, centro)), no_alvo=bool(superficie.no_alvo[face]),
         na_perna_cega=bool(superficie.na_perna_cega[face]), angulo=math.degrees(float((i.angulo[no_disco] * w).sum() / total)),
         velocidade=float((i.velocidade[no_disco] * w).sum() / total), primeiros=float(w[~repetido[no_disco]].sum() / total),
-        maior=float(np.bincount(de_quem, w).max() / total), parte=next((nome for nome, dela in superficie.por_parte.items() if dela[face]), None))
+        maior=float(np.bincount(de_quem, w).max() / total), parte=superficie.parte_da_face(face))
 
 
 def de_dict(bruto: Any) -> PontoErosao:

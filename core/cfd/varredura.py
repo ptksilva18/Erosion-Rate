@@ -154,6 +154,15 @@ class Varredura:
                 saida[quais] = [self.em(float(x)) for x in s[quais]]
         return saida
 
+    def curvaturas(self, s: np.ndarray) -> np.ndarray:
+        """(len(s), 3): dt/ds em cada s, para o centro da curva e do tamanho de 1/raio [1/m]; zero numa reta."""
+        saida = np.zeros((len(s), 3))
+        for i, x in enumerate(np.asarray(s, dtype=float).tolist()):
+            n = self.linha.normal(x)
+            if n is not None:
+                saida[i] = np.array(n) / self.linha.raio(x)
+        return saida
+
     def quarto_de(self, s: float, direcao: Ponto3) -> tuple[int, float]:
         """(quantos quartos de volta `direcao`, perpendicular à linha em s, faz com e1, no sentido de e2; o que sobra [rad])."""
         _p, _t, e1, e2 = self.em(s)

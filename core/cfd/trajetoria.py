@@ -90,7 +90,7 @@ class Fisica:
     aspereza: float                  # Δγ [rad]
     u: float                         # a velocidade média do escoamento [m/s]
     idade_maxima: float              # quanto tempo se segue um grão que não sai [s]
-    chegada: tuple[int, int]         # as células da primeira camada do alvo, da primeira à que vem depois da última
+    chegada: tuple[int, ...]         # as células da primeira camada do alvo, em trechos: (a primeira de um, a que vem depois da última dele, …)
 
 
 @dataclass
@@ -280,8 +280,7 @@ class Caminhada:
         lote.lam[i] = lam
         quem = i[vao]
         lote.celula[quem], lote.tetra[quem], lote.lam[quem] = nova_celula, novo, passada / passada.sum(axis=1, keepdims=True)
-        do_alvo, depois = self.fisica.chegada
-        entra = quem[(nova_celula >= do_alvo) & (nova_celula < depois) & ~lote.chegou[quem]]
+        entra = quem[(np.searchsorted(self.fisica.chegada, nova_celula, side="right") % 2 == 1) & ~lote.chegou[quem]]
         if len(entra):
             lote.chegou[entra] = True
             self.entraram.append(Chegadas(lote.numero[entra], self._lugar(lote, entra, self._canto(lote, entra)),
@@ -342,12 +341,13 @@ class Caminhada:
             razao = np.maximum(self._altura(f, c, w), 0.0) / junto.y_c[f]
             contra = (_ponto(u, n) / _ponto(n, n))[:, None] * n
             u = (u - contra) * lei(razao, junto.excesso[f], junto.lam[f])[:, None] + contra * razao[:, None]
-            outra = linha[perto, 1]
-            no_canto = np.flatnonzero((outra >= 0) & (outra < self.n_encostadas))
-            if len(no_canto):
-                f = outra[no_canto]
-                razao = np.maximum(self._altura(f, _Canto(*(x[no_canto] for x in c)), w[no_canto]), 0.0) / junto.y_c[f]
-                u[no_canto] *= lei(razao, junto.excesso[f], junto.lam[f])[:, None]
+            for coluna in range(1, linha.shape[1]):
+                outra = linha[perto, coluna]
+                no_canto = np.flatnonzero((outra >= 0) & (outra < self.n_encostadas))
+                if len(no_canto):
+                    f = outra[no_canto]
+                    razao = np.maximum(self._altura(f, _Canto(*(x[no_canto] for x in c)), w[no_canto]), 0.0) / junto.y_c[f]
+                    u[no_canto] *= lei(razao, junto.excesso[f], junto.lam[f])[:, None]
             saida[perto] = u
         return saida
 
@@ -455,7 +455,7 @@ class Caminhada:
         quando = np.minimum(quando, 1.0)
         livre = np.divide(lote.espera - lote.contato, falta, out=np.zeros(len(lote)), where=lote.contato < lote.espera)
         bate, longe = np.full(len(lote), -1, dtype=np.int64), np.full(len(lote), np.inf)
-        for coluna in (0, 1):
+        for coluna in range(self.meio.junto.linhas.shape[1]):
             linha = self.meio.junto.linhas[lote.celula, coluna]
             perto = np.flatnonzero(linha >= 0)
             if len(perto):

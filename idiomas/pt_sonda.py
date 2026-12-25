@@ -64,6 +64,4 @@ TEXTOS: dict[str, str] = {
                              "informado está a {angulo}° do mais perto.",
     "erro.cfd.malha_torcida": "A célula {celula} da malha está torcida demais para a conta das partículas. Diminua o "
                               "tamanho das células do alvo e gere a malha de novo.",
-    "erro.cfd.grao_entre_paredes": "Uma célula da malha encosta em mais de duas paredes, e a conta das partículas só leva em conta duas. "
-                                   "Diminua o tamanho das células do alvo e gere a malha de novo.",
 }

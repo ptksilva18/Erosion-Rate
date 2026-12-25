@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import numpy as np
 
-from core.cfd import hexaedros, malha_bloco
+from core.cfd import malha_bloco
 from core.cfd.livre import poliedros, tetraedros
 from core.cfd.livre.meio import MalhaDeHexaedros
 from core.cfd.livre.pilhas import Encostadas
@@ -17,7 +17,7 @@ from core.cfd.superficie import Superficie
 from core.cfd.tetraedros import ENTRADA, PAREDE, SAIDA
 
 
-def _regioes(borda: np.ndarray, no_alvo: np.ndarray) -> np.ndarray:
+def regioes(borda: np.ndarray, no_alvo: np.ndarray) -> np.ndarray:
     """(n, 6): a linha de malha_bloco.REGIOES de cada face da borda; −1 nas de dentro."""
     saida = np.full(borda.shape, -1, dtype=np.int64)
     saida[borda == ENTRADA], saida[borda == SAIDA] = 0, 1
@@ -29,16 +29,18 @@ def _regioes(borda: np.ndarray, no_alvo: np.ndarray) -> np.ndarray:
 def vistas(pontos: np.ndarray, celulas: np.ndarray, borda: np.ndarray, no_alvo: np.ndarray) -> Poliedros:
     """`no_alvo`: se cada face da superfície é da parede-alvo."""
     nomes = [(nome, nome in (malha_bloco.PAREDE, malha_bloco.PAREDE_ALVO)) for nome in malha_bloco.REGIOES]
-    return poliedros.de_hexaedros(pontos, celulas, _regioes(borda, no_alvo), nomes)
+    return poliedros.de_hexaedros(pontos, celulas, regioes(borda, no_alvo), nomes)
 
 
-def montar(malha: Poliedros, celulas: np.ndarray, borda: np.ndarray, parede: Superficie, pedaco: np.ndarray, camadas: np.ndarray) -> MalhaDeHexaedros:
-    """`malha`: a de `vistas`; `pedaco` e `camadas`: os de core/cfd/livre/pilhas.Encostadas. MalhaTorcida quando uma célula não se corta em tetraedros."""
-    na_borda = borda.ravel()[poliedros.ordem_da_borda(_regioes(borda, parede.no_alvo))]
+def montar(malha: Poliedros, celulas: np.ndarray, borda: np.ndarray, parede: Superficie, pedaco: np.ndarray, camadas: np.ndarray,
+           vizinhas: np.ndarray) -> MalhaDeHexaedros:
+    """`malha` e `vizinhas`: a de `vistas` e as de core/cfd/hexaedros.py, ou as duas que core/cfd/livre/costura.py dá; `pedaco` e `camadas`: os de
+    core/cfd/livre/pilhas.Encostadas. MalhaTorcida quando uma célula não se corta em tetraedros."""
+    na_borda = borda.ravel()[poliedros.ordem_da_borda(regioes(borda, parede.no_alvo))]
     onde = np.empty(len(parede), dtype=np.int64)
     da_parede = np.flatnonzero(borda.ravel() <= PAREDE)
     onde[PAREDE - borda.ravel()[da_parede]] = da_parede
-    return MalhaDeHexaedros(malha, tetraedros.cortar(malha, na_borda), celulas, hexaedros.vizinhas(celulas, len(malha.pontos)),
+    return MalhaDeHexaedros(malha, tetraedros.cortar(malha, na_borda), celulas, vizinhas,
                             Encostadas(onde // 6, onde % 6, pedaco, camadas), parede, np.where(na_borda <= PAREDE, PAREDE - na_borda, -1))
 
 
