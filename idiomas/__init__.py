@@ -27,6 +27,7 @@ from idiomas import (
     en_malha,
     en_sonda,
     en_tempo,
+    en_vista3d,
     es,
     es_analises,
     es_areia,
@@ -37,6 +38,7 @@ from idiomas import (
     es_malha,
     es_sonda,
     es_tempo,
+    es_vista3d,
     pt,
     pt_analises,
     pt_areia,
@@ -47,6 +49,7 @@ from idiomas import (
     pt_malha,
     pt_sonda,
     pt_tempo,
+    pt_vista3d,
 )
 from idiomas.numeros import NumeroTela, formatar
 
@@ -70,13 +73,13 @@ def juntar_tabelas(*tabelas: dict[str, str]) -> dict[str, str]:
 TEXTOS: dict[str, dict[str, str]] = {
     "pt": juntar_tabelas(pt.TEXTOS, pt_analises.TEXTOS, pt_cfd.TEXTOS, pt_malha.TEXTOS, pt_escoamento.TEXTOS,
                          pt_areia.TEXTOS, pt_tempo.TEXTOS, pt_sonda.TEXTOS, pt_choke.TEXTOS,
-                         pt_componente_3d.TEXTOS),
+                         pt_componente_3d.TEXTOS, pt_vista3d.TEXTOS),
     "en": juntar_tabelas(en.TEXTOS, en_analises.TEXTOS, en_cfd.TEXTOS, en_malha.TEXTOS, en_escoamento.TEXTOS,
                          en_areia.TEXTOS, en_tempo.TEXTOS, en_sonda.TEXTOS, en_choke.TEXTOS,
-                         en_componente_3d.TEXTOS),
+                         en_componente_3d.TEXTOS, en_vista3d.TEXTOS),
     "es": juntar_tabelas(es.TEXTOS, es_analises.TEXTOS, es_cfd.TEXTOS, es_malha.TEXTOS, es_escoamento.TEXTOS,
                          es_areia.TEXTOS, es_tempo.TEXTOS, es_sonda.TEXTOS, es_choke.TEXTOS,
-                         es_componente_3d.TEXTOS),
+                         es_componente_3d.TEXTOS, es_vista3d.TEXTOS),
 }
 _TRADUZ_PARAMETRO = {"param": "param.", "material": "material.", "agente": "agente.", "componente": "componente."}
 

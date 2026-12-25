@@ -160,8 +160,6 @@ TEXTOS: dict[str, str] = {
     "des3d.nota.cfd_malha_alvo": "Yellow: the target wall.",
     "des3d.nota.cfd_malha_parte": "The mesh is too large to appear whole: the drawing shows {desenhado} m of the {total} m, around "
                                   "the target.",
-    "ui.des3d.ajuda_malha": "Drag to rotate; Ctrl + drag, or drag with the middle button, to move; the wheel zooms in and out. "
-                            "Fit view goes back to the target.",
     # ---- os avisos ----
     "aviso.cfd.sem_malha": "This geometry has no mesh. {motivo} The cut and the lengths are still valid.",
     "aviso.cfd.malha_aspecto_volta": "The wall faces measure up to {face} mm around the pipe, {razao} times the height of the "

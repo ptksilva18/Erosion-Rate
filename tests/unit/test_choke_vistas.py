@@ -70,10 +70,9 @@ def test_model_e_charts_do_choke_pela_tela(janela_principal, qapp):
     dados = vista.vista3d.dados
     assert (vista.cena3d.rotulos[0].ponto, t("des.choke.entrada", p1=100.0)) in dados.textos
     assert len(dados.faces) == sum(len(p.malha.faces) for p in vista.cena3d.pecas) > 0
-    # as notas da cena e a ajuda dos gestos do CHOKE (o «Fit view» volta ao choke inteiro, não «à linha inteira»)
+    # as notas da cena e a ajuda dos gestos
     assert vista.notas.text().splitlines() == [t("des.nota.choke_esquema"), t("des.nota.choke_obturador"),
-                                               t("des3d.nota.choke_corte"), t("ui.des3d.ajuda_choke")]
-    assert t("ui.des3d.ajuda") not in vista.notas.text()
+                                               t("des3d.nota.choke_corte"), t("ui.des3d.ajuda", mover="Ctrl", aproximar="Shift")]
     # a Charts: os dois gráficos do choke e a validação; abre na abertura contra V_c, desenhada
     g = j.graficos
     assert [g.tipo.itemData(i) for i in range(g.tipo.count())] == list(POR_SELECAO["choke"])

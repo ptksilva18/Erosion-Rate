@@ -447,7 +447,7 @@ def gerar_figuras(lingua: str) -> list[Path]:
             if modelo.em_3d():
                 # a janela de OpenGL toma o tamanho dela depois de aparecer: espera, ajusta a câmera, espera
                 QTest.qWait(ESPERA_3D_MS)
-                modelo.ajustar()
+                modelo.vista3d.ajustar()
                 QTest.qWait(ESPERA_3D_MS)
                 destino = capturas / f"{prefixo}_{'3d' if desenho == 'vista3d' else desenho}.png"
             elif desenho in (*DESENHOS_ESCOAMENTO, *DESENHOS_TEMPO):      # um mapa de cores tem dezenas de milhares de faces: em SVG passa de 1 MB

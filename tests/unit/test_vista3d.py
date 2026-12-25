@@ -6,6 +6,7 @@ não cria contexto OpenGL: a vista mostra o aviso no lugar da imagem e não expo
 imagem em si fica para as capturas e para o roteiro no Windows."""
 from __future__ import annotations
 
+import dataclasses
 import math
 import subprocess
 import sys
@@ -14,14 +15,16 @@ from pathlib import Path
 import numpy as np
 import pytest
 from PyQt6.QtCore import QEvent, QPointF, Qt
-from PyQt6.QtGui import QKeyEvent, QMouseEvent, QVector3D
+from PyQt6.QtGui import QKeyEvent, QMouseEvent
 from PyQt6.QtWidgets import QApplication, QWidget
 
 from core.cfd.cena_malha import cena_malha
 from core.dnv import riser as riser_dnv
 from core.dnv import rota as rota_dnv
 from core.dnv.caso import Caso
+from core.geometria import camera3d as c3
 from core.geometria import cena3d
+from core.geometria.camera3d import Camera
 from core.geometria import riser as riser_geo
 from core.geometria import rota as rg
 from gui.desenhos import cores_campo, escala
@@ -98,7 +101,7 @@ def test_rota_em_3d_pela_janela(janela_principal, qapp):
     assert legenda["Total route length (true length)"] == repr(25.75)
     notas = vista.notas.text().splitlines()
     assert t("des3d.nota.escala") in notas and t("des3d.nota.rota_curvas", passo=5.0) in notas
-    assert t("des3d.nota.marcas") in notas and t("ui.des3d.ajuda") in notas
+    assert t("des3d.nota.marcas") in notas and t("ui.des3d.ajuda", mover="Ctrl", aproximar="Shift") in notas
     assert t("ui.des.nota_arrastar") not in notas                 # nada se arrasta no 3D
     assert not vista.botao_restaurar.isVisibleTo(vista)
     # a aba Model não estica para baixo da área visível: a dica de tamanho da pilha é a da página à vista (a do
@@ -265,7 +268,7 @@ def test_dados_dos_caminhos(qapp):
 
 def test_a_vista_ajustada_mostra_o_que_tem_de_se_ver():
     """A câmera fica a menos de 55° da frente do que se quer ver, venha ele de onde vier; sem isso, a direção do isométrico de sempre."""
-    assert v3.direcao_ajustada(None) == (v3.ELEVACAO, v3.AZIMUTE)
+    assert v3.direcao_ajustada(None) == (c3.ELEVACAO_ISOMETRICA, c3.AZIMUTE_ISOMETRICO)
     sorteio = np.random.default_rng(1).normal(size=(500, 3))
     for frente in (*np.eye(3), *-np.eye(3), *(sorteio / np.linalg.norm(sorteio, axis=1)[:, None])):
         elevacao, azimute = map(math.radians, v3.direcao_ajustada(tuple(frente.tolist())))
@@ -298,61 +301,142 @@ principal.main()
     assert fim.returncode == 7, fim.stderr
 
 
-def test_distancia_ajustada_a_mao():
-    """Raio 10 m, fov horizontal 60°, vista 800 × 400: o meio ângulo vertical é atan(tan 30° · 0.5) = 16.1021°,
-    menor que 30°, e a distância é 1.1 · 10 / sin(16.1021°) = 39.6489… m. Numa vista alta (400 × 800), vale o
-    horizontal: 1.1 · 10 / sin 30° = 22 m."""
-    meio_v = math.atan(math.tan(math.radians(30.0)) * 400.0 / 800.0)
-    assert abs(math.degrees(meio_v) - 16.102113751986016) <= 1e-12
-    assert abs(v3.distancia_ajustada(10.0, 60.0, 800, 400) - 11.0 / math.sin(meio_v)) <= 1e-12
-    assert abs(v3.distancia_ajustada(10.0, 60.0, 400, 800) - 22.0) <= 1e-12
-
-
 class _GLDeEnsaio(QWidget):
-    """O lugar do GLViewWidget na régua sem OpenGL: guarda as câmeras pedidas (o que o ajuste manda)."""
+    """O lugar da tela do OpenGL na régua sem ele: guarda as câmeras pedidas."""
 
     def __init__(self) -> None:
         super().__init__()
         self.opts = {"fov": 60.0}
-        self.cameras: list[tuple[tuple[float, float, float], float, float, float]] = []
+        self.esfera = None
+        self.cameras: list[Camera] = []
 
-    def setCameraPosition(self, pos, distance, elevation, azimuth) -> None:  # noqa: N802 (nome do pyqtgraph)
-        self.cameras.append(((pos.x(), pos.y(), pos.z()), distance, elevation, azimuth))
+    def por_camera(self, camera: Camera, _ortografica: bool) -> None:
+        self.cameras.append(camera)
 
 
-def test_ajuste_refeito_ao_mudar_de_tamanho_ate_o_gesto(qapp):
-    """Ajustada, a vista refaz o ajuste a cada tamanho novo (a distância pela proporção nova); depois de um gesto do
-    usuário (o clique, a roda, uma tecla), mudar de tamanho não mexe na câmera dele; «Ajustar» volta a vigiar
-    (BUGS.md §18 h)."""
+@pytest.fixture
+def com_tela(qapp, monkeypatch):
+    """Uma Vista3D com a tela de ensaio à vista e a rota mostrada."""
     vista = v3.Vista3D(Tradutor("en", 3))
-    falso = _GLDeEnsaio()
-    vista.gl = falso
-    vista.vigiar(falso)
-    vista.dados = v3.dados(cena3d.cena_rota(rg.validar({"linha": "producao", "nos": NOS}), 0.15, 0.05), {},
-                           Tradutor("en", 3))
-    falso.resize(800, 400)
-    falso.show()                                                    # escondido, o Qt adia o evento de tamanho
+    tela = _GLDeEnsaio()
+    vista.gl = tela
+    vista.pilha.addWidget(tela)
+    vista.vigiar(tela)
+    monkeypatch.setattr(vista, "_montar", lambda: None)
+    tela.resize(800, 400)
+    vista.resize(800, 400)
+    vista.show()                                                    # escondida, o Qt adia o evento de tamanho
+    vista.mostrar(cena3d.cena_rota(rg.validar({"linha": "producao", "nos": NOS}), 0.15, 0.05), {})
     qapp.processEvents()
-    vista.ajustar()
-    assert vista.ajustada and falso.cameras[-1][1] == v3.distancia_ajustada(vista.dados.raio, 60.0, 800, 400)
-    n = len(falso.cameras)
-    falso.resize(1000, 250)                                         # o layout muda: o ajuste se refaz
-    assert len(falso.cameras) == n + 1
-    centro = QVector3D(*vista.dados.centro)                         # a câmera do pyqtgraph é um QVector3D
-    assert falso.cameras[-1] == ((centro.x(), centro.y(), centro.z()),
-                                 v3.distancia_ajustada(vista.dados.raio, 60.0, 1000, 250), v3.ELEVACAO, v3.AZIMUTE)
-    for evento in (QMouseEvent(QEvent.Type.MouseButtonPress, QPointF(5.0, 5.0), QPointF(5.0, 5.0),
-                               Qt.MouseButton.LeftButton, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier),
-                   QKeyEvent(QEvent.Type.KeyPress, Qt.Key.Key_Left, Qt.KeyboardModifier.NoModifier)):
+    yield vista, tela
+    vista.close()
+
+
+def _mouse(tela: QWidget, tipo: QEvent.Type, x: float, y: float) -> None:
+    QApplication.sendEvent(tela, QMouseEvent(tipo, QPointF(x, y), QPointF(x, y), Qt.MouseButton.LeftButton, Qt.MouseButton.LeftButton,
+                                             Qt.KeyboardModifier.NoModifier))
+
+
+def _distancia(vista: v3.Vista3D, largura: float, altura: float) -> float:
+    return c3.distancia_ajustada(vista.dados.raio, c3.Janela(largura, altura, 60.0), v3.FOLGA)
+
+
+def test_ajuste_refeito_ao_mudar_de_tamanho_ate_o_gesto(com_tela):
+    """Ajustada, a vista refaz o ajuste a cada tamanho novo (a distância pela proporção nova), da direção em que se está a olhar; depois de o
+    usuário mover ou aproximar, mudar de tamanho não mexe na câmera dele; ajustar volta a vigiar (BUGS.md §18 h)."""
+    vista, tela = com_tela
+    isometrica = c3.rotacao_da_vista(c3.ISOMETRICA)
+    assert vista.ajustada and tela.cameras[-1] == Camera(vista.dados.centro, _distancia(vista, 800.0, 400.0), isometrica)
+    vista.resize(1000, 250)                                         # o layout muda: o ajuste se refaz
+    assert (tela.width(), tela.height()) == (1000, 250)
+    assert tela.cameras[-1] == Camera(vista.dados.centro, _distancia(vista, 1000.0, 250.0), isometrica)
+    # girar em volta do meio da cena não a tira da vista: ela continua ajustada, da direção nova
+    vista.navegador.fazer(c3.CIMA)
+    vista.navegador.definir(vista.navegador._para or vista.navegador.camera)
+    vista.resize(900, 300)
+    assert vista.ajustada and tela.cameras[-1] == Camera(vista.dados.centro, _distancia(vista, 900.0, 300.0), c3.rotacao_da_vista(c3.CIMA))
+    for gesto in (lambda: QApplication.sendEvent(tela, QKeyEvent(QEvent.Type.KeyPress, Qt.Key.Key_Left, Qt.KeyboardModifier.NoModifier)),
+                  lambda: vista.navegador.definir(c3.aproximada(vista.navegador.camera, 0.5, vista.dados.centro))):
         vista.ajustar()
-        QApplication.sendEvent(falso, evento)
+        gesto()
         assert not vista.ajustada
-        n = len(falso.cameras)
-        falso.resize(falso.width() + 10, 300)                       # a câmera do usuário fica
-        assert len(falso.cameras) == n
-    vista.ajustar()
+        n = len(tela.cameras)
+        vista.resize(vista.width() + 10, 300)                       # a câmera do usuário fica
+        assert len(tela.cameras) == n
+    vista.enquadrar(animar=False)
+    assert vista.ajustada and vista.navegador.tem_anterior()
+    # um clique sozinho não mexe em nada
+    _mouse(tela, QEvent.Type.MouseButtonPress, 5.0, 5.0)
+    _mouse(tela, QEvent.Type.MouseButtonRelease, 5.0, 5.0)
     assert vista.ajustada
-    falso.close()
+
+
+def test_a_cena_mostrada_de_novo_deixa_a_camera_onde_esta(com_tela):
+    """Outra língua ou outro campo da mesma malha: a vista que o usuário achou não se perde. Outra cena abre inteira."""
+    vista, tela = com_tela
+    vista.navegador.definir(Camera((1.0, 2.0, 3.0), 4.0, c3.rotacao_da_vista(c3.CIMA)))
+    vista.mostrar(vista.cena, {0: "#ff0000"})
+    assert vista.navegador.camera == Camera((1.0, 2.0, 3.0), 4.0, c3.rotacao_da_vista(c3.CIMA))
+    outros = [{**NOS[0], "x": -50.0}, *NOS[1:]]
+    vista.mostrar(cena3d.cena_rota(rg.validar({"linha": "producao", "nos": outros}), 0.15, 0.05), {})
+    assert vista.ajustada and vista.navegador.camera.rotacao == c3.rotacao_da_vista(c3.ISOMETRICA) and not vista.navegador.tem_anterior()
+
+
+def test_o_ponto_debaixo_do_cursor(com_tela):
+    """O da face mais perto de quem olha; num corte que se vê por dentro, o da parede do fundo; sem face ali, o da linha de centro; fora de tudo, nada."""
+    vista, _tela = com_tela
+    n = vista.navegador
+    n.definir(Camera(tuple(vista.dados.vertices[0].tolist()), 2.0, n.camera.rotacao))           # de perto: o tubo é fino de longe
+    (lugar,), _fundo = c3.projetados(n.camera, n.janela(), [vista.dados.linhas[0]])
+    achado = vista._ponto_em(*lugar)
+    olho = c3.matriz(n.camera.rotacao)[2]
+    assert achado is not None and olho @ np.subtract(achado, vista.dados.linhas[0]) > 0.0       # à frente da linha de centro: a parede de cá
+    vista._triangulos = np.empty((0, 3, 3))
+    assert vista._ponto_em(*lugar) == pytest.approx(vista.dados.linhas[0], abs=1e-9)
+    assert vista._ponto_em(lugar[0] + 300.0, lugar[1] + 150.0) is None
+    # uma malha aberta: das duas faces na mesma reta, só se vê a que está de costas
+    y = np.array([[-1.0, -1.0, -1.0], [1.0, 1.0, 1.0]])
+    x, z = np.array([-1.0, 1.0, 0.0]), np.array([-1.0, -1.0, 2.0])
+    faces = np.stack([np.stack([np.tile(x, (2, 1)), y, np.tile(z, (2, 1))], axis=-1)]).reshape(2, 3, 3)          # as normais para −y
+    vista.dados = dataclasses.replace(vista.dados, grade_triangulos=np.stack([faces[0], faces[1][::-1]]), linhas=np.empty((0, 3)))
+    n.definir(Camera((0.0, 0.0, 0.0), 5.0, c3.rotacao_da_vista(c3.FRENTE)))
+    centro = (n.janela().largura / 2.0, n.janela().altura / 2.0)
+    for por_dentro, esperado in ((False, -1.0), (True, 1.0)):
+        vista.cena = dataclasses.replace(vista.cena, por_dentro=por_dentro)
+        assert vista._ponto_em(*centro) == pytest.approx((0.0, esperado, 0.0), abs=1e-12)
+
+
+def test_o_botao_de_ajustar_guarda_a_direcao(qapp, monkeypatch):
+    """«Fit view» na aba Model: no 2D o desenho inteiro, no 3D a cena inteira, da direção em que se está; os botões da vista 3D só com ela."""
+    vista = VistaModelo(Tradutor("en", 3))
+    pedidos = []
+    monkeypatch.setattr(vista.vista3d, "enquadrar", lambda: pedidos.append("3d"))
+    monkeypatch.setattr(vista.vista, "ajustar", lambda: pedidos.append("2d"))
+    vista.mostrar_rota(rg.validar({"linha": "producao", "nos": NOS}), None, {}, None, BASE)
+    pedidos.clear()
+    vista.botao_ajustar.click()
+    assert pedidos == ["2d"] and vista.barra3d.isHidden()
+    vista.escolha_desenho.setCurrentIndex(vista.escolha_desenho.findData("vista3d"))
+    vista.botao_ajustar.click()
+    assert pedidos == ["2d", "3d"] and vista.barra3d.isHidden()                 # sem OpenGL não há o que os botões mover
+    vista.vista3d.gl = object()
+    monkeypatch.setattr(vista.vista3d, "mostrar", lambda *_: None)
+    vista._mostrar_3d(vista.cena3d)
+    assert not vista.barra3d.isHidden()
+    vista._mostrar_3d(None)
+    assert vista.barra3d.isHidden()
+
+
+def test_a_ajuda_diz_as_teclas_do_costume_escolhido(qapp):
+    t = Tradutor("en", 3)
+    vista = VistaModelo(t)
+    vista.escolhas["rota"] = "vista3d"
+    vista.mostrar_rota(rg.validar({"linha": "producao", "nos": NOS}), None, {}, None, BASE)
+    assert t("ui.des3d.ajuda", mover="Ctrl", aproximar="Shift") in vista.notas.text()
+    antes = vista.notas.text().splitlines()
+    vista.vista3d.comandos.esquemas["shift_move"].trigger()
+    depois = vista.notas.text().splitlines()
+    assert t("ui.des3d.ajuda", mover="Shift", aproximar="Ctrl") in depois and sum(a != b for a, b in zip(antes, depois, strict=True)) == 1
 
 
 def test_exportar_3d_sem_opengl_e_extensao(qapp, tmp_path: Path):

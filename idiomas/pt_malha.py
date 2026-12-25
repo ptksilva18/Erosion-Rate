@@ -158,8 +158,6 @@ TEXTOS: dict[str, str] = {
     "des3d.nota.cfd_malha_alvo": "Amarelo: a parede do alvo.",
     "des3d.nota.cfd_malha_parte": "A malha é grande demais para aparecer inteira: o desenho mostra {desenhado} m dos {total} m, "
                                   "em volta do alvo.",
-    "ui.des3d.ajuda_malha": "Arraste para girar; Ctrl + arrastar, ou arrastar com o botão do meio, para mover; a roda aproxima e "
-                            "afasta. Ajustar à vista volta ao alvo.",
     # ---- os avisos ----
     "aviso.cfd.sem_malha": "Esta geometria não tem malha. {motivo} O corte e os comprimentos continuam valendo.",
     "aviso.cfd.malha_aspecto_volta": "As faces da parede medem até {face} mm em volta do tubo, {razao} vezes a altura da primeira "

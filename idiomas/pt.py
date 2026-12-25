@@ -749,8 +749,6 @@ TEXTOS: dict[str, str] = {
     "ui.exportar.filtro_png": "Imagem PNG (*.png)",
     "ui.des3d.sem_opengl": "A vista 3D precisa de OpenGL, que esta tela não oferece. Escolha o desenho 2D na caixa ao "
                            "lado do título: ele e a legenda mostram os mesmos dados.",
-    "ui.des3d.ajuda": "Arraste para girar; Ctrl + arrastar, ou arrastar com o botão do meio, para mover; a roda "
-                      "aproxima e afasta. Ajustar à vista volta à linha inteira, vista da mesma direção do isométrico.",
     "des3d.leg.d_rota": "Diâmetro do tubo desenhado (o diâmetro interno D da base)",
     "des3d.leg.d_riser_externo": "Diâmetro do tubo desenhado (o externo, sobre as camadas)",
     "des3d.leg.d_riser_d": "Diâmetro do tubo desenhado (o diâmetro interno D da carcaça: sem camadas)",
@@ -902,9 +900,6 @@ TEXTOS: dict[str, str] = {
                                 "curso do obturador depende do projeto da guarnição.",
     "des3d.nota.choke_corte": "O corpo e a gaiola aparecem cortados (sem a metade da frente) para mostrar o obturador "
                               "e as janelas.",
-    "ui.des3d.ajuda_choke": "Arraste para girar; Ctrl + arrastar, ou arrastar com o botão do meio, para mover; a "
-                            "roda aproxima e afasta. Ajustar à vista volta ao choke inteiro, visto da mesma direção "
-                            "do isométrico.",
     "des.nota.choke_sem_conta": "Calcule a análise para ver a V_c e a abertura mínima.",
     "des.leg.choke.p1": "Pressão a montante P1",
     "des.leg.choke.p2": "Pressão a jusante P2",

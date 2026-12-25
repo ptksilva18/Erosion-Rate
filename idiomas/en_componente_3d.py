@@ -14,6 +14,4 @@ TEXTOS: dict[str, str] = {
     "des3d.nota.componente_cordao": "The analysis does not have the height of the weld bead: the one drawn is schematic.",
     "des3d.nota.componente_sonda": "The size of the probe element is schematic; the angle of its face is the one of the analysis.",
     "des3d.nota.componente_choke": "The cage is shown closed: its windows are not part of the gallery calculation.",
-    "ui.des3d.ajuda_componente": "Drag to rotate; Ctrl + drag, or drag with the middle button, to move; the wheel zooms in and out. Fit "
-                                 "view returns to the whole component.",
 }

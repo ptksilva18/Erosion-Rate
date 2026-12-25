@@ -28,6 +28,7 @@ from core.dnv import (
 from core.dnv.caso import COMPONENTES, DUCTILIDADES, MODOS_FLUIDO, Caso
 from core.dnv.executor import calcular
 from core.dnv.limites import TABELA_4_1
+from core.geometria import camera3d
 from core.geometria import riser as riser_geo
 from core.geometria import secao_flexivel
 from execucao import gerar_malha, simular
@@ -37,6 +38,8 @@ from gui.dialogs import cfd_choke
 from gui.dialogs.erosao import DIGITADOS, DO_ENSAIO
 from gui.graficos.painel import TIPOS as TIPOS_GRAFICO
 from gui.tipos import linhas_choke, linhas_malha
+from gui.vista3d import navegador
+from gui.vista3d.comandos import DO_MODELO
 from gui.widgets import campos_erosao
 from gui.widgets.formatacao import SAIDAS, UNIDADES_TRADUZIDAS
 
@@ -107,6 +110,9 @@ def _dinamicas() -> set[str]:
     chaves |= {f"ui.cfd.choke.{caixa}.{grupo}" for grupo, _campos in cfd_choke.GRUPOS for caixa in ("grupo", "nota")}
     chaves |= {f"param.choke_{campo}" for campo in (*caso_choke.CasoChoke(n_fileiras=2).faltam, "alfa_saida")}
     chaves |= {f"ui.des.componente.{d}" for d in DESENHOS_COMPONENTE}
+    # a vista 3D: as vistas padrão, os comandos e os costumes do mouse
+    comandos = (*camera3d.VISTAS, navegador.INICIAL, navegador.VISTA_ANTERIOR, navegador.VISTA_SEGUINTE, navegador.AJUSTAR, DO_MODELO)
+    chaves |= {f"ui.v3d.{meio}{c}" for c in comandos for meio in ("", "dica.")} | {f"ui.v3d.esquema.{e}" for e in navegador.ESQUEMAS}
     for res in _resultados_de_todos():
         chaves |= {f"inter.{nome}" for nome in res.intermediarios}
     return chaves
@@ -134,8 +140,8 @@ def test_chave_repetida_entre_modulos_e_recusada():
 
 
 @pytest.mark.parametrize("modulo", [idiomas.pt_analises, idiomas.pt_cfd, idiomas.pt_malha, idiomas.pt_escoamento, idiomas.pt_sonda,
-                                    idiomas.pt_choke, idiomas.pt_componente_3d],
-                         ids=["analises", "cfd", "malha", "escoamento", "sonda", "choke", "componente_3d"])
+                                    idiomas.pt_choke, idiomas.pt_componente_3d, idiomas.pt_vista3d],
+                         ids=["analises", "cfd", "malha", "escoamento", "sonda", "choke", "componente_3d", "vista3d"])
 def test_toda_chave_das_analises_e_usada(modulo):
     """Nenhum texto sobrando nestes módulos de idiomas/: toda chave deles está no código ou nas tabelas do domínio (uma chave sem uso é um texto
     que ninguém confere)."""

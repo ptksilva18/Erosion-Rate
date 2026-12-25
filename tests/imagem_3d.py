@@ -59,6 +59,7 @@ def gravar(pasta: Path) -> None:
     from PyQt6.QtWidgets import QApplication
 
     app = QApplication([])
+    from core.geometria import camera3d
     from gui.desenhos.vista_modelo import VistaModelo
     from gui.vista3d.vista3d import gl_disponivel
     from idiomas import Tradutor
@@ -69,20 +70,26 @@ def gravar(pasta: Path) -> None:
     vista = VistaModelo(Tradutor("en", 3))
     vista.setAttribute(Qt.WidgetAttribute.WA_ShowWithoutActivating)
     vista.resize(LARGURA, ALTURA)
-    for tipo in ("rota", "riser", "choke"):
+    for nome in ("rota", "riser", "choke", "rota_virada"):
+        tipo = nome.partition("_")[0]
         vista.escolhas[tipo] = "vista3d"
         _mostrar(vista, tipo)
         vista.show()
+        if nome == "rota_virada":              # de cabeça para baixo, de lado e sem perspectiva: o que um azimute e uma elevação não dão
+            navegador = vista.vista3d.navegador
+            virada = camera3d.produto(camera3d.em_volta((0.3, 0.2, 1.0), 2.0), camera3d.rotacao_dos_angulos(-50.0, 30.0))
+            navegador.definir(camera3d.Camera(navegador.camera.centro, navegador.camera.distancia, virada))
+            vista.vista3d.comandos.ortografica.trigger()
+            vista.vista3d.enquadrar(animar=False)
         for _ in range(5):
             app.processEvents()
         gl, dados = vista.vista3d.gl, vista.vista3d.dados
-        vista.exportar(pasta / f"{tipo}.png")
-        camera = gl.opts
-        saida["cenas"][tipo] = {
+        vista.exportar(pasta / f"{nome}.png")
+        camera = vista.vista3d.navegador.camera
+        saida["cenas"][nome] = {
             "largura": gl.width(), "altura": gl.height(),
-            "centro": [camera["center"].x(), camera["center"].y(), camera["center"].z()],
-            "distancia": camera["distance"], "elevacao": camera["elevation"], "azimute": camera["azimuth"],
-            "fov": camera["fov"],
+            "centro": camera.centro, "distancia": camera.distancia, "rotacao": camera.rotacao, "fov": gl.opts["fov"],
+            "ortografica": vista.vista3d.navegador.ortografica,
             "linhas": dados.linhas.tolist(), "cores_linhas": dados.cores_linhas.tolist(),
             "marcas": dados.marcas.tolist(), "cores_marcas": dados.cores_marcas.tolist(),
             "textos": [[list(ponto), texto] for ponto, texto in dados.textos],

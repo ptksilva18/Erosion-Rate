@@ -76,6 +76,7 @@ from gui.desenhos.vista_instantes import DO_TEMPO, InstantesNaVista
 from gui.graficos.erosao_cfd import DadosDaErosao
 from gui.leitor_instantes import Leitura
 from gui.tipos import linhas_cfd
+from gui.vista3d.navegador import CTRL_MOVE, SHIFT_MOVE
 from gui.vista3d.vista3d import Vista3D
 from gui.widgets import celulas
 from gui.widgets.formatacao import nome_item_rota, texto_motivo, unidade
@@ -116,6 +117,7 @@ DA_EROSAO = MAPA_EROSAO, CAMINHOS = "mapa_erosao", "caminhos"           # os da 
 DESENHOS_CFD = ("registro", "corte", "vista3d", *DA_MALHA, *DO_CAMPO, *DO_TEMPO, *DA_EROSAO)   # os da análise de CFD («ui.des.cfd.<chave>»)
 DESENHOS = {"componente": DESENHOS_COMPONENTE, "rota": DESENHOS_ROTA, "riser": DESENHOS_RISER, "choke": DESENHOS_CHOKE, "cfd": DESENHOS_CFD}
 VISTA_3D = "vista3d"
+TECLAS_DO_ESQUEMA = {CTRL_MOVE: ("Ctrl", "Shift"), SHIFT_MOVE: ("Shift", "Ctrl")}       # (a que move, a que aproxima)
 COR_ALVO_MALHA = "#f0b429"      # a parede-alvo na malha 3D: a cor da perda ali não compara nada
 # as cores das peças do esquema 3D do choke (core/geometria/choke_3d.py: o item de cada peça; os nomes vão nos textos
 # do 3D); a entrada e a saída (LINHAS) na cor clara dos tubos
@@ -267,6 +269,10 @@ class VistaModelo(InstantesNaVista, QWidget):
         self.cena = QGraphicsScene(self)
         self.vista = VistaDesenho(self.cena)
         self.vista3d = Vista3D(t)
+        self.barra3d = self.vista3d.comandos.barra()       # os botões da vista 3D, só com ela à vista
+        self.barra3d.setVisible(False)
+        self.vista3d.comandos.mudou_preferencia.connect(self._acertar_ajuda)
+        self._ajuda = ""                                   # a dos gestos do 3D, como está nas notas
         self.pilha = PilhaVisivel()            # o desenho 2D ou a vista 3D, no mesmo lugar
         self.pilha.addWidget(self.vista)
         self.pilha.addWidget(self.vista3d)
@@ -274,7 +280,7 @@ class VistaModelo(InstantesNaVista, QWidget):
         self.titulo = QLabel()
         self.botao_ajustar = QPushButton()
         self.botao_exportar = QPushButton()
-        self.botao_ajustar.clicked.connect(self.ajustar)
+        self.botao_ajustar.clicked.connect(self._ao_pedir_ajuste)
         self.botao_exportar.clicked.connect(self._exportar_dialogo)
         self.botao_restaurar = QPushButton()   # só a rota: os textos e as cotas de volta ao lugar automático
         self.botao_restaurar.clicked.connect(self.restaurar_arranjo)
@@ -284,6 +290,7 @@ class VistaModelo(InstantesNaVista, QWidget):
         self.escolha_desenho.currentIndexChanged.connect(lambda _i: self._ao_escolher())
         topo = QHBoxLayout()
         topo.addWidget(self.titulo, 1)
+        topo.addWidget(self.barra3d)
         topo.addWidget(self.escolha_desenho)
         topo.addWidget(self.botao_ajustar)
         topo.addWidget(self.botao_restaurar)
@@ -376,15 +383,21 @@ class VistaModelo(InstantesNaVista, QWidget):
         return self.pilha.currentWidget() is self.vista3d
 
     def ajustar(self) -> None:
-        """O desenho inteiro à vista (o botão Fit view): o 2D ou a câmera do 3D."""
+        """Um desenho 2D novo, inteiro à vista. A vista 3D trata da câmera dela ao receber a cena."""
+        if not self.em_3d():
+            self.vista.ajustar()
+
+    def _ao_pedir_ajuste(self) -> None:
+        """O botão Fit view: no 3D, a cena inteira da direção em que se está a olhar."""
         if self.em_3d():
-            self.vista3d.ajustar()
+            self.vista3d.enquadrar()
         else:
             self.vista.ajustar()
 
     def _mostrar_3d(self, cena: cena3d.Cena3D | None) -> None:
         """A vista 3D com a cena (cada peça na cor do seu item, `self.cores`) ou, com None, o desenho 2D."""
         self.cena3d = cena
+        self.barra3d.setVisible(cena is not None and self.vista3d.gl is not None)
         if cena is None:
             self.pilha.setCurrentWidget(self.vista)
             return
@@ -394,10 +407,20 @@ class VistaModelo(InstantesNaVista, QWidget):
 
     def _notas_3d(self, cena: cena3d.Cena3D) -> list[str]:
         t = self.t
-        # a ajuda dos gestos: o «Fit view» volta à linha inteira (a rota, o riser), ao choke inteiro ou ao alvo da malha
-        do_resto = "ui.des3d.ajuda" if cena.foco is None else "ui.des3d.ajuda_malha"
-        ajuda = {"choke": "ui.des3d.ajuda_choke", "componente": "ui.des3d.ajuda_componente"}.get(cena.tipo, do_resto)
-        return [t(chave, **dict(campos)) for chave, campos in cena.notas] + [t(ajuda)]
+        self._ajuda = self._ajuda_dos_gestos(cena)
+        return [t(chave, **dict(campos)) for chave, campos in cena.notas] + [self._ajuda]
+
+    def _ajuda_dos_gestos(self, cena: cena3d.Cena3D) -> str:
+        """Com as teclas do costume escolhido; o «Fit view» mostra a cena inteira ou, numa malha, volta ao alvo."""
+        mover, aproximar = TECLAS_DO_ESQUEMA[self.vista3d.comandos.esquema()]
+        return self.t("ui.des3d.ajuda" if cena.foco is None else "ui.des3d.ajuda_malha", mover=mover, aproximar=aproximar)
+
+    def _acertar_ajuda(self) -> None:
+        """O costume do mouse mudou com uma cena à vista."""
+        if self.cena3d is not None:
+            nova = self._ajuda_dos_gestos(self.cena3d)
+            self.notas.setText(self.notas.text().replace(self._ajuda, nova))
+            self._ajuda = nova
 
     # ---- o desenho ------------------------------------------------------------------------------
     def mostrar(self, caso: Caso | ErroEntrada | None, nota: Chave | None = None) -> None:

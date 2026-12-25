@@ -763,9 +763,6 @@ TEXTOS: dict[str, str] = {
     "ui.exportar.filtro_png": "Imagen PNG (*.png)",
     "ui.des3d.sem_opengl": "La vista 3D necesita OpenGL, que esta pantalla no ofrece. Elija el dibujo 2D en la caja "
                            "junto al título: él y la leyenda muestran los mismos datos.",
-    "ui.des3d.ajuda": "Arrastre para girar; Ctrl + arrastrar, o arrastrar con el botón central, para mover; la rueda "
-                      "acerca y aleja. Ajustar a la vista vuelve a la línea entera, vista desde la misma dirección "
-                      "del isométrico.",
     "des3d.leg.d_rota": "Diámetro del tubo dibujado (el diámetro interno D de la base)",
     "des3d.leg.d_riser_externo": "Diámetro del tubo dibujado (el externo, sobre las capas)",
     "des3d.leg.d_riser_d": "Diámetro del tubo dibujado (el diámetro interno D de la carcasa: sin capas)",
@@ -920,9 +917,6 @@ TEXTOS: dict[str, str] = {
                                 "frente a la carrera del obturador depende del diseño del trim.",
     "des3d.nota.choke_corte": "El cuerpo y la jaula aparecen cortados (sin la mitad delantera) para mostrar el "
                               "obturador y las ventanas.",
-    "ui.des3d.ajuda_choke": "Arrastre para girar; Ctrl + arrastrar, o arrastrar con el botón central, para mover; la "
-                            "rueda acerca y aleja. Ajustar a la vista vuelve al choke entero, visto desde la misma "
-                            "dirección del isométrico.",
     "des.nota.choke_sem_conta": "Calcule el análisis para ver la V_c y la apertura mínima.",
     "des.leg.choke.p1": "Presión aguas arriba P1",
     "des.leg.choke.p2": "Presión aguas abajo P2",

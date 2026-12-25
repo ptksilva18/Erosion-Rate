@@ -32,7 +32,7 @@ from tests.harness_janelas import VARIAVEL_FONTES
 
 pytestmark = pytest.mark.xdist_group("imagem_3d")   # um processo filho só para o arquivo inteiro
 RAIZ = Path(__file__).resolve().parents[2]
-CENAS = ("rota", "riser", "choke")
+CENAS = ("rota", "riser", "choke", "rota_virada")
 PASSO_COR = 10          # a diferença de cor aceita [0–255 por canal]: a borda suavizada da linha e o arredondamento
 RAIO_PX = 2             # a cor da linha é procurada a até 2 px do ponto projetado (a linha tem 3 px)
 SEGMENTO_MINIMO = 2.0   # o comprimento na tela de um segmento da linha para a cor dele se conferir [px]
@@ -84,15 +84,18 @@ def imagens(tmp_path_factory) -> dict[str, dict]:
 
 
 def _projetar(cena: dict, pontos: list[list[float]]) -> np.ndarray:
-    """Os pontos do mundo → (x, y) em pixels lógicos da vista, y para baixo. A câmera à distância d do centro, na
-    direção (elevação e, azimute a): olho = c + d·(cos e·cos a, cos e·sin a, sin e); o eixo z do mundo para cima; o fov
-    é o horizontal: x = (p·direita)/(prof·tan(fov/2)), y com a mesma escala em pixels."""
-    e, a = math.radians(cena["elevacao"]), math.radians(cena["azimute"])
-    para_o_olho = np.array([math.cos(e) * math.cos(a), math.cos(e) * math.sin(a), math.sin(e)])
-    direita = np.array([-math.sin(a), math.cos(a), 0.0])
-    cima = np.cross(para_o_olho, direita)
+    """Os pontos do mundo → (x, y) em pixels lógicos da vista, y para baixo. A câmera à distância d do centro, girada do
+    quatérnio (w, u): cada eixo dela no mundo é o da tela girado ao contrário, v' = v − 2w(u × v) + 2u × (u × v); o fov é o
+    horizontal: x = (p·direita)/(prof·tan(fov/2)), y com a mesma escala em pixels; sem perspectiva, prof = d em todo lugar."""
+    w, u = cena["rotacao"][0], np.array(cena["rotacao"][1:])
+
+    def no_mundo(eixo: list[float]) -> np.ndarray:
+        t = np.cross(u, eixo)
+        return np.array(eixo) - 2.0 * w * t + 2.0 * np.cross(u, t)
+
+    direita, cima, para_o_olho = (no_mundo(eixo) for eixo in ([1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]))
     relativo = np.array(pontos, dtype=float).reshape(-1, 3) - np.array(cena["centro"])
-    profundidade = cena["distancia"] - relativo @ para_o_olho
+    profundidade = np.full(len(relativo), cena["distancia"]) if cena["ortografica"] else cena["distancia"] - relativo @ para_o_olho
     foco = cena["largura"] / 2.0 / math.tan(math.radians(cena["fov"]) / 2.0)   # em pixels
     x = cena["largura"] / 2.0 + foco * (relativo @ direita) / profundidade
     y = cena["altura"] / 2.0 - foco * (relativo @ cima) / profundidade
@@ -138,7 +141,7 @@ def test_linha_de_centro_e_marcas_na_cor_do_item(imagens, nome):
     assert not all(_tem_cor(cena, p, cores[i]) for p, i in zip(espelho, livres))
 
 
-@pytest.mark.parametrize("nome", ("rota", "choke"))
+@pytest.mark.parametrize("nome", ("rota", "choke", "rota_virada"))
 def test_malhas_na_cor_do_item(imagens, nome):
     """Para cada cor das malhas há pixels dela vezes uma luz de LUZ_AMBIENTE a 1 (a mesma razão nos três canais). Os de
     luz ≤ 0.97 contam-se à parte: a linha de centro, as marcas e os textos têm a cor cheia (luz 1) e bastariam sozinhos

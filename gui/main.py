@@ -339,6 +339,10 @@ class MainWindow(AnalisesPorDefinicao, MalhaCFD, EscoamentoCFD, TempoCFD, Erosao
             self.grupo_casas.addAction(acao)
             self.menu_casas.addAction(acao)
             self.acoes_casas[casas] = acao
+        comandos = self.vista_modelo.vista3d.comandos
+        comandos.menu_das_preferencias(self.menu_exibir)
+        comandos.ler(self.configuracoes)
+        comandos.mudou_preferencia.connect(lambda: comandos.gravar(self.configuracoes))
         self.menu_ferramentas = barra.addMenu("")
         self.acao_erosao = self._acao(self.abrir_erosao)
         self.acao_choke = self._acao(self.abrir_choke)

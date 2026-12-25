@@ -14,6 +14,4 @@ TEXTOS: dict[str, str] = {
     "des3d.nota.componente_cordao": "El análisis no tiene la altura del cordón: la del dibujo es esquemática.",
     "des3d.nota.componente_sonda": "El tamaño del elemento de la sonda es esquemático; el ángulo de su cara es el del análisis.",
     "des3d.nota.componente_choke": "La jaula aparece cerrada: sus ventanas no entran en el cálculo de la galería.",
-    "ui.des3d.ajuda_componente": "Arrastre para girar; Ctrl + arrastrar, o arrastrar con el botón central, para mover; la rueda acerca y "
-                                 "aleja. Ajustar a la vista vuelve al componente entero.",
 }

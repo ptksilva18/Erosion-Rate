@@ -8,9 +8,9 @@ uma pela cor do seu item (gui/desenhos/escala.py, a mesma dos desenhos 2D; sem c
   - os caminhos das partículas do CFD: linhas finas com a cor da velocidade, dentro de um tubo aberto para o lado de quem olha;
   - as marcas dos componentes dos nós: pontos de tamanho fixo na tela; os textos; os eixos; o fundo (uma grade).
 
-Girar: arrastar com o botão esquerdo. Mover: Ctrl + arrastar, ou o botão do meio. Aproximar: a roda. «Ajustar»
-volta à vista inteira, na direção do isométrico (de −x, −y e de cima: o leste para a direita, o norte para a
-esquerda), em perspectiva.
+O mouse e o teclado são os de gui/vista3d/navegador.py, e as vistas padrão e as preferências, as de gui/vista3d/comandos.py. Uma cena abre
+inteira, na direção do isométrico (de −x, −y e de cima: o leste para a direita, o norte para a esquerda), em perspectiva; mostrada outra vez no
+mesmo lugar do mundo (outro campo da mesma malha, outra língua), a câmera fica onde o usuário a deixou.
 
 O OpenGL pode faltar (a tela sem placa de vídeo, a régua sem tela: a plataforma «offscreen» não cria contexto). A
 vista então mostra o aviso no lugar do desenho, e a cena continua montada (`dados`): a régua confere os dados que
@@ -24,14 +24,21 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 import numpy as np
-from PyQt6.QtCore import QCoreApplication, QEvent, QPointF, QRectF, Qt
-from PyQt6.QtGui import QColor, QFont, QOpenGLContext, QPainter, QVector3D
+from PyQt6.QtCore import QCoreApplication, QEvent, QPointF, QRectF, Qt, QTimer
+from PyQt6.QtGui import QColor, QFont, QFontMetricsF, QOpenGLContext, QPainter, QPen, QVector3D, QVector4D
 from PyQt6.QtWidgets import QLabel, QSizePolicy, QStackedLayout, QWidget
 
+from core.geometria import camera3d as c3
+from core.geometria.camera3d import Camera
 from core.geometria.cena3d import Cena3D, Escala3D
 from core.geometria.grade3d import Grade3D
+from core.geometria.malha3d import Ponto3
 from gui.desenhos import cores_campo
 from gui.desenhos.cena import COR_NEUTRA, COR_ROTULO
+from gui.vista3d import triade
+from gui.vista3d.comandos import ComandosVista3D
+from gui.vista3d.navegador import MARCA_DEPOIS_DO_CLIQUE, Navegador
+from gui.vista3d.tela_gl import classe_pintada, classe_tela
 from idiomas import Tradutor
 
 LARGURA_LINHA = 3.0          # a linha de centro, em pixels da tela
@@ -46,16 +53,16 @@ COR_EIXOS = "#7b8794"
 COR_FUNDO = "#bcccdc"
 COR_PLACA = "#ffffff"        # atrás da faixa de cores e em volta dos textos: a cor do fundo da vista
 DIVISOES_FUNDO = 10          # as linhas da grade do fundo em cada direção
-ELEVACAO = math.degrees(math.atan(1.0 / math.sqrt(2.0)))   # 35.26°: a direção (−1, −1, 1) do isométrico
-AZIMUTE = 225.0
 FOLGA = 1.10                 # a vista ajustada deixa 10 % de folga em volta da esfera que contém a cena
 LUZ_AMBIENTE = 0.45          # a fração da cor que a face recebe mesmo de lado para a luz (o resto vem da lanterna)
 LARGURA_FAIXA, ALTURA_FAIXA, FOLGA_FAIXA = 420.0, 12.0, 5.0   # a faixa de cores de um campo, em pixels da tela, e
 FRACAO_FAIXA = 0.6           # a parte da largura da vista que ela ocupa, no máximo
+LARGURA_DAS_DUAS = LARGURA_FAIXA + 2.0 * (2.0 * triade.RAIO + 60.0)      # a da vista em que a faixa e a tríade cabem lado a lado [px]
 DESLOCAMENTO_TEXTO = (8.0, -6.0)   # px na tela (para a direita, para cima) do ponto ao canto do texto: fora da marca
 HALO_TEXTO = 1.5             # px do contorno branco dos textos: num tubo pintado de escuro eles não se liam
 VOLTA_DO_HALO = tuple((HALO_TEXTO * math.cos(k * math.pi / 4.0), HALO_TEXTO * math.sin(k * math.pi / 4.0)) for k in range(8))
-GESTOS_DO_USUARIO = frozenset({QEvent.Type.MouseButtonPress, QEvent.Type.Wheel, QEvent.Type.KeyPress})
+ALCANCE_DA_LINHA = 6.0       # px: um clique até aqui da linha de centro é nela, com o tubo fino demais para se acertar
+COR_CENTRO_DE_GIRO, RAIO_CENTRO_DE_GIRO = "#d92d20", 4.5     # a marca do ponto em volta do qual se gira
 _GL: bool | None = None      # o OpenGL desta tela (conferido uma vez)
 
 
@@ -105,6 +112,7 @@ class DadosGL:
     faixa: tuple[str, list[tuple[float, str]]] | None = None    # a das cores de um campo: (o nome dele, os números dela)
     centro: tuple[float, float, float] = (0.0, 0.0, 0.0)
     raio: float = 1.0                          # o raio da esfera em volta da caixa da cena, ou o do foco dela [m]
+    esfera: tuple[tuple[float, float, float], float] = ((0.0, 0.0, 0.0), 1.0)    # a que contém tudo, com foco ou sem ele
     frente: tuple[float, float, float] | None = None            # o que fica de frente ao ajustar (`direcao_ajustada`)
     olhar: tuple[float, float, float] | None = None             # a direção exata para quem olha
     tamanho_marcas: float = TAMANHO_MARCA
@@ -145,6 +153,7 @@ def dados(cena: Cena3D, cores: dict[int, str], t: Tradutor) -> DadosGL:
     caixa = (tuple(min(p[k] for p in pontos) for k in range(3)), tuple(max(p[k] for p in pontos) for k in range(3)))
     centro = tuple((caixa[0][k] + caixa[1][k]) / 2.0 for k in range(3))
     raio = math.dist(caixa[0], caixa[1]) / 2.0
+    esfera = (centro, raio)
     if cena.foco is not None:
         centro, raio = cena.foco
     return DadosGL(np.array(vertices, dtype=float).reshape(-1, 3), np.array(faces, dtype=np.int64).reshape(-1, 3),
@@ -154,7 +163,7 @@ def dados(cena: Cena3D, cores: dict[int, str], t: Tradutor) -> DadosGL:
                    np.array([cor(m.item, COR_MARCA_SEM_ITEM) for m in cena.marcas], dtype=float).reshape(-1, 4),
                    np.concatenate([*triangulos, np.empty((0, 3, 3))]), np.concatenate([*cores_g, np.empty((0, 4))]),
                    np.concatenate([*linhas_g, np.empty((0, 3))]), *_das_trilhas(cena),
-                   textos, eixos, _faixa(cena.escala, t), centro, raio if raio > 0.0 else 1.0, cena.frente, cena.olhar,
+                   textos, eixos, _faixa(cena.escala, t), centro, raio if raio > 0.0 else 1.0, esfera, cena.frente, cena.olhar,
                    TAMANHO_MARCA_PEQUENA if cena.marcas_pequenas else TAMANHO_MARCA)
 
 
@@ -244,7 +253,13 @@ def _classe_texto():
                 pos.setY(pos.y() + DESLOCAMENTO_TEXTO[1])
                 return pos
 
+            def _atras(self) -> bool:
+                """Atrás de quem olha: a projeção punha o texto, espelhado, no meio da vista de perto."""
+                return self.mvpMatrix().map(QVector4D(*self.pos, 1.0)).w() <= 0.0
+
             def paint(self) -> None:
+                if self._atras():
+                    return
                 if self.text:
                     self.setupGLState()
                     lugar = self.align_text(self.compute_projection().map(QVector3D(*self.pos)).toPointF())
@@ -259,36 +274,6 @@ def _classe_texto():
 
         _TEXTO = TextoAoLado
     return _TEXTO
-
-
-_FAIXA = None
-
-
-def _classe_faixa():
-    """A faixa de cores por cima da vista, embaixo no meio, com o tamanho dela em pixels: gira-se o tubo e ela fica. Como o texto do
-    pyqtgraph, ela se pinta com o QPainter da vista, e sai na imagem exportada. A classe nasce na primeira vez (`_classe_texto`)."""
-    global _FAIXA
-    if _FAIXA is None:
-        from OpenGL import GL
-        from pyqtgraph.opengl.GLGraphicsItem import GLGraphicsItem
-
-        class Faixa(GLGraphicsItem):
-            def __init__(self, nome: str, marcas: list[tuple[float, str]]) -> None:
-                super().__init__()
-                self.nome, self.marcas = nome, marcas
-                self.setGLOptions({GL.GL_DEPTH_TEST: False, GL.GL_BLEND: True, GL.GL_CULL_FACE: False,
-                                   "glBlendFunc": (GL.GL_SRC_ALPHA, GL.GL_ONE_MINUS_SRC_ALPHA)})
-
-            def paint(self) -> None:
-                self.setupGLState()
-                vista = self.view()
-                pintor = QPainter(vista)
-                pintor.setRenderHints(QPainter.RenderHint.Antialiasing | QPainter.RenderHint.TextAntialiasing)
-                pintar_faixa(pintor, vista.width(), vista.height(), self.nome, self.marcas)
-                pintor.end()
-
-        _FAIXA = Faixa
-    return _FAIXA
 
 
 def pintar_faixa(pintor: QPainter, largura: int, altura: int, nome: str, marcas: list[tuple[float, str]]) -> None:
@@ -315,12 +300,11 @@ def pintar_faixa(pintor: QPainter, largura: int, altura: int, nome: str, marcas:
         pintor.drawText(QPointF(x - medidas.horizontalAdvance(texto) / 2.0, y), texto)
 
 
-def distancia_ajustada(raio: float, fov_graus: float, largura: int, altura: int) -> float:
-    """A distância da câmera que põe a esfera de raio `raio` inteira na vista: raio·FOLGA/sin(meio ângulo), com o
-    MENOR dos dois meios ângulos (o fov do pyqtgraph é o horizontal; o vertical sai da proporção da vista)."""
-    meio_h = math.radians(fov_graus) / 2.0
-    meio_v = math.atan(math.tan(meio_h) * altura / largura) if largura > 0 and altura > 0 else meio_h
-    return FOLGA * raio / math.sin(min(meio_h, meio_v))
+def altura_da_faixa() -> float:
+    """[px] A da placa dela, do pé da vista ao alto."""
+    fonte = QFont()
+    fonte.setPointSize(9)
+    return ALTURA_FAIXA + 4.0 * FOLGA_FAIXA + 2.0 * QFontMetricsF(fonte).height()
 
 
 def direcao_ajustada(frente: tuple[float, float, float] | None, olhar: tuple[float, float, float] | None = None) -> tuple[float, float]:
@@ -330,9 +314,9 @@ def direcao_ajustada(frente: tuple[float, float, float] | None, olhar: tuple[flo
         x, y, z = olhar
         return math.degrees(math.atan2(z, math.hypot(x, y))), math.degrees(math.atan2(y, x)) % 360.0
     if frente is None:
-        return ELEVACAO, AZIMUTE
+        return c3.ELEVACAO_ISOMETRICA, c3.AZIMUTE_ISOMETRICO
     x, y, z = (1.0 if c >= 0.0 else -1.0 for c in frente)
-    return math.copysign(ELEVACAO, z), math.degrees(math.atan2(y, x)) % 360.0
+    return math.copysign(c3.ELEVACAO_ISOMETRICA, z), math.degrees(math.atan2(y, x)) % 360.0
 
 
 class Vista3D(QWidget):
@@ -344,13 +328,20 @@ class Vista3D(QWidget):
         self.dados: DadosGL | None = None
         self.aviso = QLabel()
         self.aviso.setWordWrap(True)
-        self.gl = None                      # o GLViewWidget, criado só quando o OpenGL existe
-        self.ajustada = False               # a câmera é a do «Ajustar» (nenhum gesto do usuário depois): vigiar()
+        self.gl = None                      # a tela do OpenGL (gui/vista3d/tela_gl.py), criada só quando ele existe
+        self.navegador: Navegador | None = None
+        self.comandos = ComandosVista3D(t, self)
+        self._ajuste: tuple[Ponto3, float] | None = None     # o centro e a distância do último ajuste (`ajustada`)
+        self._centro_de_giro: Ponto3 | None = None           # o que está marcado na vista
+        self._apagar_marca = QTimer(self)
+        self._apagar_marca.setSingleShot(True)
+        self._apagar_marca.setInterval(int(1000.0 * MARCA_DEPOIS_DO_CLIQUE))
+        self._apagar_marca.timeout.connect(lambda: self._marcar_centro(None))
+        self._triangulos = np.empty((0, 3, 3))               # os das peças, para achar o ponto debaixo do cursor
         self.pilha = QStackedLayout(self)
         self.pilha.addWidget(self.aviso)
         if gl_disponivel():
-            import pyqtgraph.opengl as gl
-            self.gl = gl.GLViewWidget()
+            self.gl = classe_tela()()
             self.gl.setBackgroundColor("w")
             self.gl.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
             self.pilha.addWidget(self.gl)
@@ -361,16 +352,22 @@ class Vista3D(QWidget):
         """Os textos da vista; a cena se refaz quando a aba Model a mostra de novo (os textos dela vêm de `t`)."""
         self.t = t
         self.aviso.setText(t("ui.des3d.sem_opengl"))
+        self.comandos.traduzir(t)
 
     def mostrar(self, cena: Cena3D, cores: dict[int, str]) -> None:
+        antes = self.dados
         self.cena, self.cores = cena, dict(cores)
-        self.dados = dados(cena, self.cores, self.t)
+        self.dados = d = dados(cena, self.cores, self.t)
+        self._triangulos = d.vertices[d.faces]
         if self.gl is None:
             self.pilha.setCurrentWidget(self.aviso)
             return
         self._montar()
         self.pilha.setCurrentWidget(self.gl)
-        self.ajustar()
+        self.gl.esfera = d.esfera
+        if antes is None or (antes.centro, antes.raio, antes.esfera) != (d.centro, d.raio, d.esfera):
+            self.navegador.nova_cena(d.centro, c3.rotacao_dos_angulos(*direcao_ajustada(d.frente)))
+            self.ajustar()
 
     def _montar(self) -> None:
         import pyqtgraph.opengl as gl
@@ -431,34 +428,100 @@ class Vista3D(QWidget):
         for ponto, texto in d.textos:
             vista.addItem(texto_ao_lado(pos=ponto, text=texto, color=QColor(COR_ROTULO), font=fonte))
         if d.faixa is not None:
-            vista.addItem(_classe_faixa()(*d.faixa))
+            nome, marcas = d.faixa
+            vista.addItem(classe_pintada()(lambda pintor, largura, altura: pintar_faixa(pintor, largura, altura, nome, marcas)))
+        vista.addItem(classe_pintada()(self._pintar_por_cima))
 
+    def _pintar_por_cima(self, pintor: QPainter, largura: int, altura: int) -> None:
+        n = self.navegador
+        if self._centro_de_giro is not None:
+            (lugar,), (fundo,) = c3.projetados(n.camera, n.janela(), [self._centro_de_giro])
+            if fundo > 0.0:
+                pintor.setPen(QPen(QColor(COR_PLACA), 1.5))
+                pintor.setBrush(QColor(COR_CENTRO_DE_GIRO))
+                pintor.drawEllipse(QPointF(*lugar.tolist()), RAIO_CENTRO_DE_GIRO, RAIO_CENTRO_DE_GIRO)
+        n.triade.pintar(pintor, largura, altura, n.camera.rotacao)
+
+    # ---- a câmera -----------------------------------------------------------------------------------------------------
     def vigiar(self, gl: QWidget) -> None:
-        """Acompanha a vista do OpenGL: enquanto ela está AJUSTADA (o «Ajustar» foi o último gesto), mudar de tamanho
-        refaz o ajuste — a distância depende da proporção da vista, e o ajuste feito antes do layout final (a vista
-        ainda no tamanho velho) deixava o riser cortado numa vista baixa e larga (captura da janela real, fase 5;
-        BUGS.md §18 h). Depois que o usuário gira, move ou aproxima (o mouse, a roda, o teclado), a câmera dele fica:
-        mudar de tamanho não a desfaz."""
+        """Os gestos na vista do OpenGL movem a câmera, e mudar o tamanho dela refaz o ajuste."""
+        self.navegador = Navegador(gl, self._por_camera, self._ponto_em)
+        self.navegador.campo = float(gl.opts["fov"])
+        self.navegador.pediu_ajuste.connect(self._ao_pedir_ajuste)
+        self.navegador.marcou.connect(self._ao_marcar)
+        self.comandos.ligar(self.navegador)
         gl.installEventFilter(self)
 
+    @property
+    def ajustada(self) -> bool:
+        """A câmera está no meio e à distância do último ajuste, venha de que direção vier: a cena está inteira à vista."""
+        return self.navegador is not None and self._ajuste == (self.navegador.camera.centro, self.navegador.camera.distancia)
+
     def eventFilter(self, objeto, evento) -> bool:  # noqa: N802 (nome do Qt)
-        if objeto is self.gl:
-            tipo = evento.type()
-            if tipo in GESTOS_DO_USUARIO:
-                self.ajustada = False
-            elif tipo == QEvent.Type.Resize and self.ajustada:
-                self.ajustar()
+        """Enquanto a vista está AJUSTADA, mudar de tamanho refaz o ajuste — a distância depende da proporção da vista, e o ajuste feito
+        antes do layout final deixava o riser cortado numa vista baixa e larga (captura da janela real, fase 5; BUGS.md §18 h). Depois
+        que o usuário move ou aproxima, a câmera dele fica: mudar de tamanho não a desfaz."""
+        if objeto is self.gl and evento.type() == QEvent.Type.Resize and self.ajustada:
+            self.enquadrar(animar=False, guardar=False)
         return super().eventFilter(objeto, evento)
 
+    def _por_camera(self, camera: Camera) -> None:
+        self.gl.por_camera(camera, self.navegador.ortografica)
+
+    def _inteira(self, rotacao: c3.Quaternio) -> Camera:
+        d, janela = self.dados, self.navegador.janela()
+        camera = Camera(d.centro, c3.distancia_ajustada(d.raio, janela, FOLGA), rotacao)
+        self._ajuste = (camera.centro, camera.distancia)
+        # a tríade fica ao lado da faixa de cores ou, numa vista estreita, por cima dela
+        self.navegador.triade.subida = altura_da_faixa() if d.faixa is not None and janela.largura < LARGURA_DAS_DUAS else 0.0
+        return camera
+
     def ajustar(self) -> None:
-        """A vista inteira, na direção do isométrico (o docstring do módulo) ou na do canto que vê o que a cena quer à frente."""
+        """A cena inteira, na direção em que ela abre: a do isométrico (o docstring do módulo) ou a do canto que vê o que a cena quer à frente."""
+        if self.gl is not None and self.dados is not None:
+            self.navegador.definir(self._inteira(c3.rotacao_dos_angulos(*direcao_ajustada(self.dados.frente, self.dados.olhar))))
+
+    def enquadrar(self, animar: bool = True, guardar: bool = True) -> None:
+        """A cena inteira, da direção em que se está a olhar."""
         if self.gl is None or self.dados is None:
             return
-        d = self.dados
-        distancia = distancia_ajustada(d.raio, self.gl.opts["fov"], self.gl.width(), self.gl.height())
-        elevacao, azimute = direcao_ajustada(d.frente, d.olhar)
-        self.gl.setCameraPosition(pos=QVector3D(*d.centro), distance=distancia, elevation=elevacao, azimuth=azimute)
-        self.ajustada = True
+        camera = self._inteira(self.navegador.camera.rotacao)
+        if guardar:
+            self.navegador.ir_para(camera, animar)
+        else:
+            self.navegador.definir(camera)
+
+    def _ao_pedir_ajuste(self, na_direcao_do_comeco: bool) -> None:
+        if na_direcao_do_comeco and self.dados is not None:
+            self.navegador.ir_para(self._inteira(c3.rotacao_dos_angulos(*direcao_ajustada(self.dados.frente, self.dados.olhar))))
+        else:
+            self.enquadrar()
+
+    def _ao_marcar(self, ponto: Ponto3 | None) -> None:
+        self._marcar_centro(ponto)
+        if ponto is not None and not self.navegador.arrastando():
+            self._apagar_marca.start()
+        else:
+            self._apagar_marca.stop()
+
+    def _marcar_centro(self, ponto: Ponto3 | None) -> None:
+        if ponto != self._centro_de_giro:
+            self._centro_de_giro = ponto
+            self.gl.update()
+
+    def _ponto_em(self, x: float, y: float) -> Ponto3 | None:
+        """O ponto da cena que se vê em (x, y) da vista: o da face mais perto de quem olha ou, sem face ali, o da linha de centro."""
+        if self.dados is None:
+            return None
+        n, d = self.navegador, self.dados
+        janela = n.janela()
+        origem, direcao = c3.raio_do_pixel(n.camera, janela, x, y)
+        toques = [c3.primeiro_toque(origem, direcao, self._triangulos, atras=janela.ortografica),
+                  c3.primeiro_toque(origem, direcao, d.grade_triangulos, so_de_costas=self.cena.por_dentro, atras=janela.ortografica)]
+        achados = [p for p in toques if p is not None]
+        if achados:
+            return min(achados, key=lambda p: sum(u * (a - b) for u, a, b in zip(direcao, p, origem)))
+        return c3.mais_perto_das_linhas(n.camera, janela, d.linhas.reshape(-1, 2, 3), x, y, ALCANCE_DA_LINHA)
 
     def exportar(self, caminho: Path) -> None:
         """A imagem da vista em PNG (outra extensão: ValueError; sem OpenGL: RuntimeError)."""
