@@ -65,7 +65,7 @@ from core.dnv.riser import ResultadoRiser
 from core.dnv.rota import ResultadoRota
 from core.geometria import arranjo as arranjo_geo
 from core.dnv.choke_abertura import Abertura
-from core.geometria import cena3d, choke_3d, choke_corte, desenho_riser, isometrico
+from core.geometria import cena3d, choke_3d, choke_corte, componente_3d, desenho_riser, isometrico
 from core.geometria import riser as riser_geo
 from core.geometria.primitivas import Desenho
 from core.geometria.riser import EntradasRiser
@@ -101,6 +101,7 @@ ITERACOES_AREA = 20              # o teto das voltas da área exportada com os t
 FATOR_ZOOM = 1.15                 # por passo da roda do mouse
 MARGEM = 0.08                    # a folga em volta do desenho, em fração do lado maior
 ESPACO_ARRASTE = 2.0             # quanto a vista pode ser arrastada além do desenho, em lados maiores
+DESENHOS_COMPONENTE = ("cotado", "vista3d")          # os do componente de uma análise de erosão («ui.des.componente.<chave>»)
 DESENHOS_RISER = ("perfil", "secao", "vista3d")  # os desenhos do riser (a caixa de escolha; «ui.des.riser.<chave>»)
 DESENHOS_ROTA = ("isometrico", "vista3d")          # os da rota («ui.des.rota.<chave>»)
 DESENHOS_CHOKE = ("corte", "vista3d")              # os da abertura de choke («ui.des.choke.<chave>»)
@@ -113,7 +114,7 @@ CAMPOS_3D = {"campo_tensao": cena_campos.TENSAO, "campo_pressao_3d": cena_campos
 DO_CAMPO = ("campo_velocidade", "campo_pressao", CAMPO_SECAO, *CAMPOS_3D)     # e os de DO_TEMPO, em gui/desenhos/vista_instantes.py
 DA_EROSAO = MAPA_EROSAO, CAMINHOS = "mapa_erosao", "caminhos"           # os da areia (core/cfd/cena_erosao.py), em 3D
 DESENHOS_CFD = ("registro", "corte", "vista3d", *DA_MALHA, *DO_CAMPO, *DO_TEMPO, *DA_EROSAO)   # os da análise de CFD («ui.des.cfd.<chave>»)
-DESENHOS = {"rota": DESENHOS_ROTA, "riser": DESENHOS_RISER, "choke": DESENHOS_CHOKE, "cfd": DESENHOS_CFD}
+DESENHOS = {"componente": DESENHOS_COMPONENTE, "rota": DESENHOS_ROTA, "riser": DESENHOS_RISER, "choke": DESENHOS_CHOKE, "cfd": DESENHOS_CFD}
 VISTA_3D = "vista3d"
 COR_ALVO_MALHA = "#f0b429"      # a parede-alvo na malha 3D: a cor da perda ali não compara nada
 # as cores das peças do esquema 3D do choke (core/geometria/choke_3d.py: o item de cada peça; os nomes vão nos textos
@@ -123,6 +124,9 @@ CORES_CHOKE = {choke_3d.CORPO: "#9aa5b1", choke_3d.GAIOLA: "#2c7bb6", choke_3d.O
 # as da guarnição dele no corte do CFD em 3D (core/cfd/desenho_choke.py): por cima das da perda
 CORES_GUARNICAO = {desenho_choke.GAIOLA: CORES_CHOKE[choke_3d.GAIOLA], desenho_choke.OBTURADOR: CORES_CHOKE[choke_3d.OBTURADOR],
                    desenho_choke.JANELAS: CORES_CHOKE[choke_3d.JANELAS]}
+# as do componente em 3D (core/geometria/componente_3d.py): as mesmas do desenho cotado dele, com a parede na cor clara
+CORES_COMPONENTE = {componente_3d.EXPOSTA: "#d92d20", componente_3d.PECA: "#9aa5b1", componente_3d.ESCOAMENTO: "#2563eb",
+                    componente_3d.TRAJETORIA: "#f0b429"}
 Linha = tuple[str, float | int | str | None, str, str | None]  # (a grandeza, o valor, a unidade, a cor) da legenda
 
 
@@ -363,6 +367,9 @@ class VistaModelo(InstantesNaVista, QWidget):
         elif self.rota is not None:
             self.escolhas["rota"] = escolha
             self.mostrar_rota(self.rota, self.resultado_rota, self.arranjo, self.ao_mudar_arranjo, self.base_rota)
+        else:
+            self.escolhas["componente"] = escolha
+            self.mostrar(self.caso, self.nota_extra)
 
     def em_3d(self) -> bool:
         """Se a vista 3D está à mostra (no lugar do desenho 2D)."""
@@ -389,12 +396,12 @@ class VistaModelo(InstantesNaVista, QWidget):
         t = self.t
         # a ajuda dos gestos: o «Fit view» volta à linha inteira (a rota, o riser), ao choke inteiro ou ao alvo da malha
         do_resto = "ui.des3d.ajuda" if cena.foco is None else "ui.des3d.ajuda_malha"
-        ajuda = {"choke": "ui.des3d.ajuda_choke"}.get(cena.tipo, do_resto)
+        ajuda = {"choke": "ui.des3d.ajuda_choke", "componente": "ui.des3d.ajuda_componente"}.get(cena.tipo, do_resto)
         return [t(chave, **dict(campos)) for chave, campos in cena.notas] + [t(ajuda)]
 
     # ---- o desenho ------------------------------------------------------------------------------
     def mostrar(self, caso: Caso | ErroEntrada | None, nota: Chave | None = None) -> None:
-        """Desenha o componente do caso; sem caso, a vista fica vazia com o convite; com erro, o erro. `caso` pode ser
+        """Desenha o componente do caso, no desenho cotado ou, pela caixa ao lado do título, em 3D; sem caso, a vista fica vazia com o convite; com erro, o erro. `caso` pode ser
         o erro das entradas guardadas (a análise de erosão que o programa não lê): o título diz o motivo, nunca
         «nenhuma análise de erosão selecionada», com ela selecionada (BUGS.md §30). `nota`: uma nota a mais embaixo do
         desenho (a de uma análise que mostra o componente da sua base: gui/tipos/principal.py), guardada como chave
@@ -424,19 +431,24 @@ class VistaModelo(InstantesNaVista, QWidget):
             if isinstance(caso, ErroEntrada):
                 raise caso
             desenho = desenhar_caso(caso)
+            cena = componente_3d.cena_componente(caso) if self.escolhas["componente"] == VISTA_3D else None
         except ErroEntrada as erro:
             self._sem_desenho(t("ui.des.erro", erro=texto_motivo(erro, t)))
             return
         self.desenho = desenho
-        self.titulo.setText(t("ui.des.titulo", componente=t("componente." + desenho.componente)))
+        self._popular_escolha("componente")
+        self.titulo.setText(t("ui.des.titulo" if cena is None else "ui.des.titulo_componente_3d", componente=t("componente." + desenho.componente)))
         self.textos_cotas = cena_qt.desenhar(self.cena, desenho, t)
         self._preencher_legenda([(t(item.chave), item.valor, item.unidade, None) for item in desenho.legenda])
-        notas = [t(chave) for chave in desenho.notas]
+        notas = [t(chave) for chave in desenho.notas] if cena is None else self._notas_3d(cena)
         if nota is not None:
             notas.append(nota.em(t))
         self.notas.setText("\n".join(notas))
         self.botao_exportar.setEnabled(True)
-        self.vista.ajustar()
+        if cena is not None:
+            self.cores = dict(CORES_COMPONENTE)
+            self._mostrar_3d(cena)
+        self.ajustar()
 
     # ---- o isométrico da rota -------------------------------------------------------------------
     def mostrar_rota(self, rota: Rota | ErroEntrada, resultado: ResultadoRota | None,

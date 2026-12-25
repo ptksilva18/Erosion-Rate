@@ -21,7 +21,7 @@ FLANCO_JUSANTE_GRAUS = 45.0
 ZONA_JUSANTE_H = 3.0
 
 
-def _cordao(y_parede: float, x0: float, h: float, flanco_montante: float, flanco_jusante: float
+def perfil_do_cordao(y_parede: float, x0: float, h: float, flanco_montante: float, flanco_jusante: float
             ) -> tuple[tuple[float, float], ...]:
     """O cordão: pé a montante em x0, topo plano de largura h, flancos com as inclinações dadas [rad]."""
     run_m = h / math.tan(flanco_montante)
@@ -38,7 +38,7 @@ def desenhar_face(d: float, alfa_graus: float | None, h_caso: float) -> Desenho:
     y = -d / 2.0
     des = Desenho("solda_face")
     trecho_horizontal(des, -comp, comp, 0.0, d)
-    pontos = _cordao(y, 0.0, h, alfa, alfa)
+    pontos = perfil_do_cordao(y, 0.0, h, alfa, alfa)
     des.add(Poligono(pontos), Linha(pontos[0], pontos[1], "erosao"),
             Marca(((pontos[0][0] + pontos[1][0]) / 2.0, (pontos[0][1] + pontos[1][1]) / 2.0)),
             Linha((-comp, y), pontos[0], "tangente"),
@@ -60,7 +60,7 @@ def desenhar_jusante(d: float, h: float) -> Desenho:
     trecho_horizontal(des, -comp, comp, 0.0, d)
     flanco = math.radians(FLANCO_JUSANTE_GRAUS)
     if h > 0.0:
-        pontos = _cordao(y, 0.0, h, flanco, flanco)
+        pontos = perfil_do_cordao(y, 0.0, h, flanco, flanco)
         des.add(Poligono(pontos), Cota((-h, y), (-h, y + h), 0.0, "des.cota.h", h, "m"))
         pe_jusante = pontos[3]
         zona = ZONA_JUSANTE_H * h

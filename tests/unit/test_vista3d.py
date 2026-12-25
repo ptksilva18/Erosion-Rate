@@ -112,10 +112,10 @@ def test_rota_em_3d_pela_janela(janela_principal, qapp):
     assert vista.vista3d.pilha.currentWidget() is vista.vista3d.aviso
     assert vista.vista3d.aviso.text() == t("ui.des3d.sem_opengl")
     assert not vista.botao_exportar.isEnabled()
-    # a escolha é lembrada: outra análise (a base, 2D) e de volta à rota, ainda em 3D
+    # a escolha é lembrada, uma em cada tipo de análise: a da base, ainda no desenho cotado, e de volta à rota, ainda em 3D
     j.selecionar(base.id)
     qapp.processEvents()
-    assert not vista.em_3d() and not vista.escolha_desenho.isVisibleTo(vista)
+    assert not vista.em_3d() and vista.escolha_desenho.isVisibleTo(vista) and vista.escolha_desenho.currentData() == "cotado"
     j.selecionar(id_rota)
     qapp.processEvents()
     assert vista.em_3d() and vista.escolha_desenho.currentData() == "vista3d"
@@ -271,6 +271,12 @@ def test_a_vista_ajustada_mostra_o_que_tem_de_se_ver():
         elevacao, azimute = map(math.radians, v3.direcao_ajustada(tuple(frente.tolist())))
         camera = (math.cos(elevacao) * math.cos(azimute), math.cos(elevacao) * math.sin(azimute), math.sin(elevacao))
         assert math.degrees(math.acos(float(np.dot(camera, frente)))) < 55.0
+        # a direção exata vence a outra, e volta inteira
+        elevacao, azimute = map(math.radians, v3.direcao_ajustada((1.0, 0.0, 0.0), tuple(frente.tolist())))
+        camera = (math.cos(elevacao) * math.cos(azimute), math.cos(elevacao) * math.sin(azimute), math.sin(elevacao))
+        assert camera == pytest.approx(frente, abs=1e-12)
+    # a de um canto dá a mesma câmera que o canto que `frente` escolhe
+    assert v3.direcao_ajustada(None, (-1.0, 1.0, -1.0)) == pytest.approx(v3.direcao_ajustada((-0.2, 0.9, -0.1)), abs=1e-9)
 
 
 def test_o_programa_divide_o_opengl_antes_de_abrir():

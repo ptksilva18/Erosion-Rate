@@ -200,12 +200,13 @@
   "core/geometria/cena3d.py": "8054d31629b77c97bec57e4d62cb4a8a2114d61e5444466df7b084b79f9d605b",
   "core/geometria/choke_3d.py": "239077c7588fa0f3de93c9299041a00f3068543b0f1663504018a2c5a86f140d",
   "core/geometria/choke_corte.py": "9cabc2f961463a0480303886a3b1ba8baaba325ed4664f5c6796ffb3efa3ef6a",
+  "core/geometria/componente_3d.py": "036b505b03e1f13800fb80778147ad7717ab547905f8e9c90f0f87919956177b",
   "core/geometria/componentes/__init__.py": "7ee2c5cdcc76d794a7e4543806d73283f5688e60433df80604e3ab447480e2f9",
   "core/geometria/componentes/choke.py": "cb15d10e0c1cd6f62cda76419437e6dddb8a0120b6b3c4e8d41c010d9c972014",
   "core/geometria/componentes/curva.py": "d6c87466f3c7962648f91807152af56dba9000d89910ac5b7f00f068b067ffd9",
   "core/geometria/componentes/flexivel.py": "4dd59d9e3373a6a192e52cdd5befcba14a4e814bb5b837c7dffa582668e72503",
   "core/geometria/componentes/reducao.py": "de409365962894ef37c84d529de69745bb73bbe8447ff7a5fa1d58b46a26a585",
-  "core/geometria/componentes/solda.py": "4f8bef22889e51e19b0778cce3341a26ca41da7a51900917e4fa03614c6d8405",
+  "core/geometria/componentes/solda.py": "954b95a5a42bfe3483d5dd199533aae6899d25d254488e6f94be06d7cd157408",
   "core/geometria/componentes/sonda.py": "c598d57ae486cf7444492104e25f5e88a54f5ecdd4281221f74a7b93478b9519",
   "core/geometria/componentes/te_cego.py": "60a7bd2fd2ddf28a6292875e1725a9846dd1f724d19d8a0dd62d842dacc50ba8",
   "core/geometria/componentes/tubo_reto.py": "d806244905faba7f8d42101a0ff9ba2d045d4202ee15fa246b0af469d797f708",
@@ -1462,11 +1463,26 @@
    ],
    "retirados": [],
    "referencia_igual": true
+  },
+  {
+   "data": "2026-12-25",
+   "tipo": "PROVA",
+   "head_antes": "9b03f18",
+   "versao": 2,
+   "plataforma": "linux",
+   "mudados": [
+    "core/geometria/componentes/solda.py"
+   ],
+   "novos": [
+    "core/geometria/componente_3d.py"
+   ],
+   "retirados": [],
+   "referencia_igual": true
   }
  ],
  "plataformas": {
   "linux": {
-   "selo": "d121756957e4d0283374f2bba80971420d724664abbcda2a86f58fa834379e58",
+   "selo": "d536bf8785c000e876b45f6b90a64c8e87721d705b8a27291dd4856d79b66f07",
    "model_version": 2
   }
  },

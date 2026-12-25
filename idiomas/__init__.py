@@ -22,6 +22,7 @@ from idiomas import (
     en_areia,
     en_cfd,
     en_choke,
+    en_componente_3d,
     en_escoamento,
     en_malha,
     en_sonda,
@@ -31,6 +32,7 @@ from idiomas import (
     es_areia,
     es_cfd,
     es_choke,
+    es_componente_3d,
     es_escoamento,
     es_malha,
     es_sonda,
@@ -40,6 +42,7 @@ from idiomas import (
     pt_areia,
     pt_cfd,
     pt_choke,
+    pt_componente_3d,
     pt_escoamento,
     pt_malha,
     pt_sonda,
@@ -66,11 +69,14 @@ def juntar_tabelas(*tabelas: dict[str, str]) -> dict[str, str]:
 
 TEXTOS: dict[str, dict[str, str]] = {
     "pt": juntar_tabelas(pt.TEXTOS, pt_analises.TEXTOS, pt_cfd.TEXTOS, pt_malha.TEXTOS, pt_escoamento.TEXTOS,
-                         pt_areia.TEXTOS, pt_tempo.TEXTOS, pt_sonda.TEXTOS, pt_choke.TEXTOS),
+                         pt_areia.TEXTOS, pt_tempo.TEXTOS, pt_sonda.TEXTOS, pt_choke.TEXTOS,
+                         pt_componente_3d.TEXTOS),
     "en": juntar_tabelas(en.TEXTOS, en_analises.TEXTOS, en_cfd.TEXTOS, en_malha.TEXTOS, en_escoamento.TEXTOS,
-                         en_areia.TEXTOS, en_tempo.TEXTOS, en_sonda.TEXTOS, en_choke.TEXTOS),
+                         en_areia.TEXTOS, en_tempo.TEXTOS, en_sonda.TEXTOS, en_choke.TEXTOS,
+                         en_componente_3d.TEXTOS),
     "es": juntar_tabelas(es.TEXTOS, es_analises.TEXTOS, es_cfd.TEXTOS, es_malha.TEXTOS, es_escoamento.TEXTOS,
-                         es_areia.TEXTOS, es_tempo.TEXTOS, es_sonda.TEXTOS, es_choke.TEXTOS),
+                         es_areia.TEXTOS, es_tempo.TEXTOS, es_sonda.TEXTOS, es_choke.TEXTOS,
+                         es_componente_3d.TEXTOS),
 }
 _TRADUZ_PARAMETRO = {"param": "param.", "material": "material.", "agente": "agente.", "componente": "componente."}
 

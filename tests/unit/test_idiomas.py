@@ -32,7 +32,7 @@ from core.geometria import riser as riser_geo
 from core.geometria import secao_flexivel
 from execucao import gerar_malha, simular
 from gui.desenhos.vista_instantes import DO_TEMPO
-from gui.desenhos.vista_modelo import DESENHOS_CFD, DESENHOS_RISER, DESENHOS_ROTA, DO_CAMPO
+from gui.desenhos.vista_modelo import DESENHOS_CFD, DESENHOS_COMPONENTE, DESENHOS_RISER, DESENHOS_ROTA, DO_CAMPO
 from gui.dialogs import cfd_choke
 from gui.dialogs.erosao import DIGITADOS, DO_ENSAIO
 from gui.graficos.painel import TIPOS as TIPOS_GRAFICO
@@ -106,6 +106,7 @@ def _dinamicas() -> set[str]:
     chaves |= {f"ui.cfd.choke.{campo}" for campo in linhas_choke.CAMPOS} | {f"ui.cfd.choke.parte.{p}" for p in superficies.PARTES}
     chaves |= {f"ui.cfd.choke.{caixa}.{grupo}" for grupo, _campos in cfd_choke.GRUPOS for caixa in ("grupo", "nota")}
     chaves |= {f"param.choke_{campo}" for campo in (*caso_choke.CasoChoke(n_fileiras=2).faltam, "alfa_saida")}
+    chaves |= {f"ui.des.componente.{d}" for d in DESENHOS_COMPONENTE}
     for res in _resultados_de_todos():
         chaves |= {f"inter.{nome}" for nome in res.intermediarios}
     return chaves
@@ -133,8 +134,8 @@ def test_chave_repetida_entre_modulos_e_recusada():
 
 
 @pytest.mark.parametrize("modulo", [idiomas.pt_analises, idiomas.pt_cfd, idiomas.pt_malha, idiomas.pt_escoamento, idiomas.pt_sonda,
-                                    idiomas.pt_choke],
-                         ids=["analises", "cfd", "malha", "escoamento", "sonda", "choke"])
+                                    idiomas.pt_choke, idiomas.pt_componente_3d],
+                         ids=["analises", "cfd", "malha", "escoamento", "sonda", "choke", "componente_3d"])
 def test_toda_chave_das_analises_e_usada(modulo):
     """Nenhum texto sobrando nestes módulos de idiomas/: toda chave deles está no código ou nas tabelas do domínio (uma chave sem uso é um texto
     que ninguém confere)."""
