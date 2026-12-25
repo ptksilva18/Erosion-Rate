@@ -27,6 +27,7 @@ from core.dnv.avisos import ErroEntrada
 from core.dnv.caso import KELVIN_0C
 from core.equacoes import catalogo
 from core.equacoes.catalogo import NO_CAMPO, NOS_PONTOS, TODOS, Catalogo, Lugar, Variavel
+from core.equacoes.sintaxe import No, Nome, dentro
 from core.equacoes.unidades import NENHUMA, Dimensao, dimensao
 
 # as listas em que a janela as mostra
@@ -128,6 +129,19 @@ def constantes(res: ResultadoCFD) -> dict[str, float]:
     if f.mistura is None:
         valores["rho"] = f.rho
     return {nome: valor for nome, valor in valores.items() if valor is not None}
+
+
+def do_permanente(no: No, catalogo: Catalogo) -> bool:
+    """Numa análise com o escoamento no tempo, se a equação, fora de uma média no tempo, tem de sair do permanente de que ele partiu: se usa um campo, um
+    valor na parede ou uma medida. A erosão, a geometria e as constantes não são dele."""
+    return not catalogo["t"].falta and _do_escoamento(no, catalogo)
+
+
+def _do_escoamento(no: No, catalogo: Catalogo) -> bool:
+    if isinstance(no, Nome) and no.nome in catalogo:
+        v = catalogo[no.nome]
+        return v.grupo in (CAMPO, PAREDE, PROCESSO) and (bool(v.muda) or not v.fixa)
+    return any(_do_escoamento(x, catalogo) for x in dentro(no))
 
 
 def _resposta(res: ResultadoCFD) -> erosao_impacto.Resposta | None:

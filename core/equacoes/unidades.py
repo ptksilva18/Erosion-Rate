@@ -64,8 +64,7 @@ CONHECIDAS: dict[str, tuple[float, Dimensao]] = {
     "cP": (1.0e-3, dimensao(1, -1, -1)), "rad": (1.0, NENHUMA), "deg": (math.pi / 180.0, NENHUMA)}
 # o nome que uma dimensão leva quando ninguém pede outro; uma que não está aqui escreve-se com as bases
 _NOMES = ("Pa", "N", "J", "W", "Pa s", "m/s", "m/s^2", "m^2/s", "m^2/s^2", "m^2/s^3", "m^3/s", "kg/s", "kg/m^3", "kg/(m^2 s)", "Pa/m", "m/kg", "1/kg",
-"1/s", "1/m",
-          "1/m^2", "K/m", "J/K", "J/(kg K)")
+          "1/s", "1/m", "1/m^2", "K/m", "J/K", "J/(kg K)")
 _PEDACO = re.compile(r"\s*(?:([A-Za-z]+)|(\d+(?:\.\d+)?)|(\*\*|[*/^().-]))")
 
 

@@ -2,12 +2,14 @@
 from __future__ import annotations
 
 import json
+from dataclasses import replace
 
 import pytest
 
 from core import analises as an
 from core import parametros_campos as pc
 from core.cfd.caso_cfd import CasoCFD
+from core.equacoes.equacao import Equacao
 from core.geometria.faixa import FaixaPedida
 from core.projeto import Projeto, carregar, salvar
 
@@ -53,3 +55,41 @@ def test_a_analise_leva_os_campos_e_o_arquivo_de_antes_fica_igual(tmp_path):
     caminho.write_text(json.dumps(bruto), encoding="utf-8")
     with pytest.raises(ValueError, match="campos"):
         carregar(caminho)
+
+
+# ---- as equações -----------------------------------------------------------------------------------------------------------------------------------
+UMA, OUTRA = Equacao("Pressão dinâmica", "0.5*rho*u.mag^2", "kPa"), Equacao("Vorticidade", "curl(u).mag")
+
+
+def test_as_equacoes_leem_se_e_gravam_se():
+    assert pc.validar({"equacoes": []}) == {} and pc.equacoes_de({}) == ()
+    escritas = [{"nome": UMA.nome, "expressao": UMA.expressao, "unidade": "kPa"}, {"nome": OUTRA.nome, "expressao": OUTRA.expressao}]
+    lidos = pc.validar({"equacoes": [escritas[0], {**escritas[1], "unidade": ""}]})
+    assert lidos == {"equacoes": escritas} and pc.equacoes_de(lidos) == (UMA, OUTRA)
+    # uma que esta versão não entende fica como está
+    estranha = {"nome": "de amanhã", "expressao": "q_novo +"}
+    assert pc.validar({"equacoes": [estranha]}) == {"equacoes": [estranha]}
+    for errada, campo in (({}, "campos.equacoes"), ([{"nome": "a"}], "campos.equacoes.0"), ([escritas[0], escritas[0]], "campos.equacoes.1.nome"),
+                          ([{"nome": "a", "expressao": 3}], "campos.equacoes.0.expressao")):
+        with pytest.raises(ValueError) as e:
+            pc.validar({"equacoes": errada})
+        assert e.value.args == (campo,), errada
+
+
+def test_a_faixa_de_cores_vai_com_a_equacao():
+    """Quem muda de nome leva a faixa dos seus desenhos, duas que trocam de nome trocam as faixas, e a de uma apagada não fica."""
+    faixa, dela, campo = FaixaPedida(minimo=1.0), pc.do_desenho("corte", UMA.nome), FaixaPedida(maximo=3.0)
+    campos = pc.com_faixa(pc.com_equacoes({}, (UMA, OUTRA), {}), dela, faixa)
+    campos = pc.com_faixa(pc.com_faixa(campos, "campo_pressao", campo), pc.do_desenho("parede", OUTRA.nome), campo)
+    assert dela == "equacao_corte:Pressão dinâmica"
+    ficaram = {UMA.nome: UMA.nome, OUTRA.nome: OUTRA.nome}
+    assert pc.com_equacoes(campos, (UMA, OUTRA), ficaram) == campos
+    nova = replace(UMA, nome="q")
+    trocado = pc.com_equacoes(campos, (nova, OUTRA), {"q": UMA.nome, OUTRA.nome: OUTRA.nome})
+    assert pc.equacoes_de(trocado) == (nova, OUTRA) and set(trocado["faixas"]) == {"equacao_corte:q", "campo_pressao", "equacao_parede:Vorticidade"}
+    assert pc.faixa_de(trocado, "equacao_corte:q") == faixa
+    trocadas = pc.com_equacoes(campos, (replace(UMA, nome=OUTRA.nome), replace(OUTRA, nome=UMA.nome)), {OUTRA.nome: UMA.nome, UMA.nome: OUTRA.nome})
+    assert set(trocadas["faixas"]) == {"equacao_corte:Vorticidade", "campo_pressao", "equacao_parede:Pressão dinâmica"}
+    # apagada e escrita de novo com o mesmo nome, é outra
+    assert set(pc.com_equacoes(campos, (UMA, OUTRA), {OUTRA.nome: OUTRA.nome})["faixas"]) == {"campo_pressao", "equacao_parede:Vorticidade"}
+    assert pc.com_equacoes(campos, (), {}) == {"faixas": {"campo_pressao": {"maximo": 3.0}}} and "equacoes" in campos

@@ -11,6 +11,9 @@ from collections.abc import Mapping
 
 import numpy as np
 
+from core.cfd import assentou_no_tempo
+from core.cfd.assentou_no_tempo import NoTempo
+from core.cfd.caso_tempo import CasoTempo
 from core.cfd.monitores import Historico
 from core.cfd.variaveis.catalogo_cfd import RESIDUOS
 from core.equacoes.catalogo import Lugar
@@ -60,3 +63,12 @@ class NasCurvas:
         if nome in RESIDUOS:
             return self.h.residuos[RESIDUOS[nome]]
         return medida(self.h, nome, self.por_pressao)
+
+
+def no_tempo(h: Historico, constantes: Mapping[str, float], por_pressao: float, caso: CasoTempo, du: float, ate: float | None = None
+             ) -> tuple[NasCurvas, NoTempo | None]:
+    """Os de um escoamento no tempo, com a conta que diz de onde as médias dele contam. `du`: D/U [s]; `ate`: o fim da janela gravada [s], None enquanto o
+    solver roda. Quando ainda não há médias que contem, as de uma equação não têm valor."""
+    conta = assentou_no_tempo.avaliar(h, caso, caso.quadro * du, ate)
+    ultimo = float(h.iteracao[-1]) if len(h) else 0.0
+    return NasCurvas(h, constantes, por_pressao, (ultimo, ultimo) if conta is None else (conta.comeco, conta.ate)), conta
