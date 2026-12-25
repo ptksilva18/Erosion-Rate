@@ -383,6 +383,20 @@ def test_ajuste_refeito_ao_mudar_de_tamanho_ate_o_gesto(com_tela):
     assert vista.ajustada
 
 
+def test_aproximar_de_um_ponto(com_tela):
+    """O ponto dado fica no meio da vista e a largura dada vai de um lado ao outro dela, da mesma direção."""
+    vista, _tela = com_tela
+    n = vista.navegador
+    antes, ponto, largura = n.camera, tuple(vista.dados.linhas[0]), 0.31
+    vista.aproximar(ponto, largura)
+    direita = c3.matriz(n.camera.rotacao)[0]
+    lugares, _fundo = c3.projetados(n.camera, n.janela(), [ponto, *(np.asarray(ponto) + lado * largura / 2.0 * direita for lado in (-1.0, 1.0))])
+    janela = n.janela()
+    assert lugares[0] == pytest.approx((janela.largura / 2.0, janela.altura / 2.0), abs=1e-6)
+    assert lugares[1:, 0] == pytest.approx((0.0, janela.largura), abs=1e-6)
+    assert n.camera.rotacao == antes.rotacao and not vista.ajustada
+
+
 def test_a_cena_mostrada_de_novo_deixa_a_camera_onde_esta(com_tela):
     """Outra língua ou outro campo da mesma malha: a vista que o usuário achou não se perde. Outra cena abre inteira."""
     vista, tela = com_tela

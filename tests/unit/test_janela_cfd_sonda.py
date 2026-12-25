@@ -29,7 +29,7 @@ from tests.unit.test_janela_cfd_escoamento import _desenhar, _desenhos, _grafica
 from tests.unit.test_janela_cfd_escoamento import principal as _principal
 from tests.unit.test_janela_cfd_malha import CURVA, _cfd, _editar, _esperar, _mensagens
 
-PONTO, MALHA = 0, 3                                # as páginas da janela
+PONTO, MALHA = 0, 4                                # as páginas da janela
 SONDA = replace(GAS, componente="sonda", alfa_sonda=45.0)
 SEM = CasoCFD(malha=CasoMalha(h1_um=1500.0, tamanho_alvo_d=0.15, tamanho_componentes_d=0.2, tamanho_tubo_d=0.4, margem_d=0.0), l_reciclo_d=0.5,
               l_montante_d=2.5, l_jusante_d=2.5, areia=CasoAreia(erro_pct=20.0))

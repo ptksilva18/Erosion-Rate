@@ -13,7 +13,7 @@ from core.cfd.linha_centro import RISER
 from core.cfd.recorte import Peca
 from core.dnv.riser import ResultadoRiser
 from core.geometria.rota import ItemRota
-from gui.tipos import linhas_areia, linhas_choke, linhas_escoamento, linhas_haste, linhas_malha, linhas_recuo, linhas_tempo
+from gui.tipos import linhas_areia, linhas_carcaca, linhas_choke, linhas_escoamento, linhas_haste, linhas_malha, linhas_recuo, linhas_tempo
 from gui.tipos.linhas_base import componentes, isolado
 from gui.widgets.formatacao import nome_item_rota, unidade
 from idiomas import Tradutor
@@ -111,9 +111,16 @@ def entradas_da_base(e: CasoCFD, base: Analise | None, t: Tradutor) -> list[tupl
         linhas += linhas_haste.entradas(e, t)
     if linhas_choke.usa_choke(base):
         linhas += linhas_choke.entradas(e.choke, t)
+    if linhas_carcaca.usa_carcaca(base):
+        linhas += linhas_carcaca.entradas(e.carcaca, base, t)
     if usa_posicao(base):
         linhas.append((t("ui.cfd.areia.posicao"), t(linhas_areia.CHAVES_POSICAO[e.areia.posicao])))
     return linhas
+
+
+def com_partes(res: ResultadoCFD | None) -> bool:
+    """A parede-alvo tem partes com nome: um choke, ou um duto com a carcaça exata."""
+    return res is not None and (any(c.choke is not None for c in res.dominio.componentes) or (res.malha is not None and res.malha.disco_da_tira is not None))
 
 
 def resumo(res: ResultadoCFD, t: Tradutor) -> Linhas:
@@ -166,7 +173,7 @@ def _conferencia(res: ResultadoCFD, t: Tradutor) -> Linhas:
     if cordao is not None:
         linhas += [(t("ui.cfd.conf.h_cordao"), cordao.altura), (t("ui.cfd.conf.alfa_cordao"), cordao.angulo_graus),
                    (t("ui.cfd.conf.largura_cordao"), cordao.largura)]
-    linhas += linhas_haste.conferencia(res, t) + linhas_choke.conferencia(res, t)
+    linhas += linhas_haste.conferencia(res, t) + linhas_choke.conferencia(res, t) + linhas_carcaca.conferencia(res, t)
     x, y, z = res.alvo.lugar
     linhas += [(t("ui.cfd.conf.lugar", eixo="x"), x), (t("ui.cfd.conf.lugar", eixo="y"), y),
                (t("ui.cfd.conf.lugar", eixo="z"), z), (t("ui.cfd.conf.u"), c.u), (t("ui.cfd.conf.re_d"), c.re_d),

@@ -33,6 +33,7 @@ from PyQt6.QtGui import (
 )
 
 from core.cfd import cena_erosao, cena_recuo
+from core.cfd.carcaca import linha
 from core.dnv.avisos import ErroEntrada
 from core.geometria.cena3d import Cena3D
 from core.geometria.exibicao import Exibicao
@@ -51,6 +52,7 @@ from idiomas import Tradutor
 EXTENSOES = (".pdf", ".html", ".htm")
 LARGURA_FIGURA = 560           # a das figuras na página [px]: a folha A4 com as margens tem 680 a 96 por polegada, e cabem duas por folha
 TAMANHO_3D = (1280, 860)
+LARGURA_DE_PERTO_D = 3         # a do que se vê do mapa em volta do pico numa carcaça, em diâmetros: umas quinze tiras
 FIGURA_POLEGADAS, DPI_FIGURA = (8.0, 5.0), 160
 MARGEM_MM = 15.0
 ALTURA_RODAPE_MM = 8.0         # a tira de baixo de cada folha, com o nome da análise e o número da folha
@@ -212,8 +214,13 @@ def _lista(itens: list[str]) -> str:
 # ---- as figuras ----------------------------------------------------------------------------------------------------------------------------
 def _figuras(c: Conteudo, t: Tradutor) -> list[str]:
     d, partes = c.dados, []
-    if d.gravada.numeros.pico is not None:
-        partes += _da_cena(cena_erosao.cena_mapa(d.conta, *d.mapa(), d.gravada.numeros.pontos, c.cores_mapa), c.cores_mapa, t("ui.rel.fig.mapa"), t)
+    pico = d.gravada.numeros.pico
+    if pico is not None:
+        mapa = cena_erosao.cena_mapa(d.conta, *d.mapa(), d.gravada.numeros.pontos, c.cores_mapa)
+        partes += _da_cena(mapa, c.cores_mapa, t("ui.rel.fig.mapa"), t)
+        if pico.parte in linha.PARTES:               # com o alvo inteiro na figura, cada tira tem poucos pontos de largura
+            partes += _da_cena(mapa, c.cores_mapa, t("ui.rel.fig.mapa_de_perto", largura=LARGURA_DE_PERTO_D), t,
+                               de_perto=(pico.lugar, LARGURA_DE_PERTO_D * d.conta.caso.d))
     try:
         partes += _da_cena(cena_erosao.cena_caminhos(d.conta, d.caminhos(), c.cores_caminhos), c.cores_caminhos, t("ui.rel.fig.caminhos"), t)
     except ErroEntrada as erro:                      # os caminhos são para ver: sem o arquivo deles, o relatório diz por quê e segue
@@ -258,8 +265,9 @@ def _do_grafico(chave: str, desenhar: Callable[[Figure], str], t: Tradutor) -> l
     return _figura(saida.getvalue(), t(chave), str(texto))
 
 
-def _da_cena(cena: Cena3D, cores: Exibicao, legenda: str, t: Tradutor) -> list[str]:
-    """A imagem da vista 3D, tirada sem a janela aparecer; sem OpenGL nesta tela, a legenda diz que ela falta."""
+def _da_cena(cena: Cena3D, cores: Exibicao, legenda: str, t: Tradutor, de_perto: tuple[tuple[float, float, float], float] | None = None) -> list[str]:
+    """A imagem da vista 3D, tirada sem a janela aparecer; sem OpenGL nesta tela, a legenda diz que ela falta. `de_perto`: (o ponto do meio, a largura [m]
+    do que se vê), da mesma direção e sem as notas, que já estão embaixo da cena inteira."""
     vista = Vista3D(t)
     try:
         if vista.gl is None:
@@ -268,12 +276,14 @@ def _da_cena(cena: Cena3D, cores: Exibicao, legenda: str, t: Tradutor) -> list[s
         vista.resize(*TAMANHO_3D)
         vista.show()
         vista.mostrar(cena, {}, cores)
+        if de_perto is not None:
+            vista.aproximar(*de_perto)
         corpo = QByteArray()
         saida = QBuffer(corpo)
         saida.open(QIODevice.OpenModeFlag.WriteOnly)
         vista.gl.grabFramebuffer().save(saida, "PNG")
         saida.close()
-        notas = "\n".join(t(chave, **dict(campos)) for chave, campos in cena.notas)
+        notas = "\n".join(t(chave, **dict(campos)) for chave, campos in cena.notas) if de_perto is None else ""
         return _figura(bytes(corpo), legenda, notas)
     finally:
         vista.close()

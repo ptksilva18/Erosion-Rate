@@ -520,6 +520,12 @@ class Vista3D(QWidget):
         else:
             self.navegador.definir(camera)
 
+    def aproximar(self, centro: Ponto3, largura: float) -> None:
+        """`centro` no meio da vista e `largura` [m] de um lado ao outro dela, da direção em que se está a olhar."""
+        if self.gl is not None and self.dados is not None:
+            janela = self.navegador.janela()
+            self.navegador.definir(Camera(centro, largura * janela.foco / janela.largura, self.navegador.camera.rotacao))
+
     def _ao_pedir_ajuste(self, na_direcao_do_comeco: bool) -> None:
         if na_direcao_do_comeco and self.dados is not None:
             self.navegador.ir_para(self._inteira(c3.rotacao_dos_angulos(*direcao_ajustada(self.dados.frente, self.dados.olhar))))

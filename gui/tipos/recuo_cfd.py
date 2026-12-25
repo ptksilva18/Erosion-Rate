@@ -109,14 +109,26 @@ class RecuoCFD:
         lido, sem_solver = self.estado_do_recuo(analise, conta), self._sem_solver()
         tem_pico = da_erosao is not None and da_erosao.gravada.numeros.pico is not None
         recado = self._recado_do_recuo(ident, [] if dados is None else conferencia_recuo.avisos(dados.gravado), rodando)
-        if not recado and not rodando:
+        nao_recua = self._por_que_nao_recua(conta)
+        if nao_recua is not None and not rodando:
+            recado = texto_motivo(nao_recua, t)
+        elif not recado and not rodando:
             recado = sem_solver or ("" if tem_pico else t("ui.cfd.recuo.sem_erosao"))
         vale = not rodando and lido.situacao == estado.ATUAL
         continuar = vale and lido.gravado.fim in (PAROU, INTERROMPIDO)
         return SituacaoRecuo(
             situacao=t("ui.cfd.recuo.calculando") if rodando else linhas_recuo.situacao(lido, t), recado=recado, passo=passo, andamento=andamento,
-            rodando=rodando, pode=trabalho is None and not sem_solver and tem_pico, continuar=continuar, acabou=vale and not continuar,
+            rodando=rodando, pode=trabalho is None and not sem_solver and tem_pico and nao_recua is None, continuar=continuar, acabou=vale and not continuar,
             etapas=prontas if dados is None else tuple(map(tuple, linhas_recuo.etapas(dados, duplo))))
+
+    @staticmethod
+    def _por_que_nao_recua(conta: ResultadoCFD) -> ErroEntrada | None:
+        """O que impede a conta nesta malha, com qualquer erosão."""
+        try:
+            recuo.exigir_furo_liso(conta)
+        except ErroEntrada as erro:
+            return erro
+        return None
 
     def _recado_do_recuo(self, ident: str | None, avisos: list | None, rodando: bool) -> str:
         """O que dizer embaixo dos botões."""
@@ -154,9 +166,9 @@ class RecuoCFD:
         analise, conta, instalacao, destino = pronto
         if not conta.entradas.recuo.ligado:
             return False
-        da_erosao = self.dados_da_erosao(analise, conta)
-        if da_erosao is None or da_erosao.gravada.numeros.pico is None:
-            self.falhas_recuo[analise.id] = ErroExecucao("erro.cfd.recuo_sem_erosao")
+        da_erosao, nao_recua = self.dados_da_erosao(analise, conta), self._por_que_nao_recua(conta)
+        if nao_recua is not None or da_erosao is None or da_erosao.gravada.numeros.pico is None:
+            self.falhas_recuo[analise.id] = nao_recua or ErroExecucao("erro.cfd.recuo_sem_erosao")
             self._atualizar_janela_cfd()
             return False
         if (do_zero or self.estado_do_recuo(analise, conta).situacao != estado.ATUAL) and not self._pode_apagar_recuo(analise, conta):

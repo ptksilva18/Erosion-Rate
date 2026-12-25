@@ -71,21 +71,21 @@ TEXTOS: dict[str, str] = {
     "ui.cfd.choke.lugar.altura": "{parte}, z {z} m",
     "ui.cfd.choke.volta": "Ângulo em volta do eixo da gaiola, do lado da entrada [°]",
     "ui.cfd.choke.fora_da_galeria": "fora da galeria",
-    "ui.cfd.sec.partes": "Erosão: partes do choke",
+    "ui.cfd.sec.partes": "Erosão: cada parte",
     "ui.cfd.choke.maior": "perda no ponto que mais perde",
     "ui.cfd.choke.media": "perda média",
     "ui.cfd.choke.choques": "choques",
     "ui.cfd.choke.empirico": "O modelo empírico da análise de base é o da galeria, entre o corpo e a gaiola, e dá {valor} mm/ton. Ali, o maior "
                              "ponto do CFD tem {galeria} mm/ton. A coluna CFD / empírico só vale para os pontos do corpo e da gaiola por fora.",
     "ui.log.cfd.erodido_choke": "Erosão de {nome}: {fim}. Pico: {pico} mm/ton, com erro de {erro} %. Parte do choke: {parte}.",
-    "ui.graf.tipo.cfd_erosao_partes": "Erosão: partes do choke",
+    "ui.graf.tipo.cfd_erosao_partes": "Erosão: cada parte",
     "ui.graf.cfd.parte_maior": "No ponto que mais perde",
     "ui.graf.cfd.parte_media": "Média da parte",
     "ui.graf.cfd.parte_empirica": "Modelo empírico, na galeria",
     "ui.graf.cfd.parte_texto": "Perda em cada parte do choke. O modelo empírico é o da galeria, entre o corpo e a gaiola: {empirico} mm/ton.",
     "ui.graf.cfd.parte_linha": "{parte}: {maior} mm/ton no ponto que mais perde, {media} mm/ton em média, {choques} choques.",
-    "ui.graf.cfd.erosao_no_choke": "O corpo do choke não é um tubo e as curvas param nele. A erosão de cada parte está em Erosão: partes do "
-                                   "choke.",
+    "ui.graf.cfd.erosao_no_choke": "O corpo do choke não é um tubo e as curvas param nele. A erosão das partes dele está em "
+                                   "Erosão: cada parte.",
     "ui.graf.cfd.erosao_pico_choke": "Pico: {pico} mm/ton, em {lugar}. Modelo empírico, na galeria: {empirico} mm/ton.",
     "ui.graf.cfd.ao_longo_choke": "O corpo do choke não é um tubo e as curvas param nele: a aba Modelo mostra a pressão e a tensão na parede "
                                   "dele.",

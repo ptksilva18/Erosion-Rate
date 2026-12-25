@@ -105,9 +105,10 @@ def numeros(n: NumerosDoEscoamento, t: Tradutor) -> Linhas:
                       (t("ui.cfd.num.pressao_maior"), maior), (t("ui.cfd.num.pressao_menor"), menor)]
     if n.y_mais_alvo is not None:
         linhas += _faixa("ui.cfd.num.y_mais", n.y_mais_alvo, t)
-    linhas.append((t("ui.cfd.num.atrito"), n.atrito))
+    linhas.append((t("ui.cfd.num.atrito_queda" if n.pela_queda else "ui.cfd.num.atrito"), n.atrito))
     if n.atrito_tubo is not None:
-        linhas += [(t("ui.cfd.num.atrito_tubo"), n.atrito_tubo), (t("ui.cfd.num.desvio_atrito"), 100.0 * n.desvio_atrito)]
+        linhas += [(t("ui.cfd.num.atrito_regra" if n.pela_queda else "ui.cfd.num.atrito_tubo"), n.atrito_tubo),
+                   (t("ui.cfd.num.desvio_atrito"), 100.0 * n.desvio_atrito)]
     if n.densidade is not None:
         linhas.append((t("ui.cfd.num.densidade" if n.mach is None else "ui.cfd.num.mudanca"), 100.0 * n.densidade))
     if n.mach is not None:

@@ -19,6 +19,7 @@ from gui.widgets.celulas import exato
 from tests.solver_imitado import NA_SAIDA, imitar
 from tests.solver_no_tempo import AndarNoTempo
 from tests.unit.test_janela_analises import _exatos, _secao
+from tests.unit.test_janela_cfd_choke import TEMPO
 from tests.unit.test_janela_cfd_escoamento import ESCOAMENTO, SIMULAR, _exibidos, _gravado, _graficar, _simulada, principal  # noqa: F401
 from tests.unit.test_janela_cfd_malha import ENTRADAS, _cfd, _editar, _esperado, _esperar
 
@@ -112,7 +113,7 @@ def test_os_numeros_dele_na_aba_results(principal, qapp, monkeypatch, tmp_path):
     a_media, = {y for linha in j.graficos.tela.figura.axes[0].get_lines()[1:2] for y in linha.get_ydata()}
     assert repr(float(a_media)) == media
     conta = _esperado(replace(ENTRADAS, escoamento=MUDA, tempo=tempo))
-    dialogo = _editar(j, qapp, analise, 7)
+    dialogo = _editar(j, qapp, analise, TEMPO)
     com, sem = (escrita_tempo.espaco(_esperado(replace(ENTRADAS, escoamento=e, tempo=tempo))) for e in (MUDA, CasoEscoamento()))
     assert com > 1.2 * sem and conta.fluido.mistura is not None
     assert t.numero(com / 1.0e9) in dialogo.texto_tamanho.text()

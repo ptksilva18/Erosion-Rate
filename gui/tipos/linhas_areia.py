@@ -1,6 +1,6 @@
 """As linhas da AREIA e da EROSÃO POR IMPACTO da análise de CFD: as entradas dela, em que pé ela está no disco (execucao/estado.py), os pontos
 de maior erosão contra o modelo empírico, o estudo de malha, e o andamento enquanto as partículas andam. As da face da ponta de uma sonda estão em
-gui/tipos/linhas_haste.py; as das partes de um choke, em gui/tipos/linhas_choke.py."""
+gui/tipos/linhas_haste.py; as das partes de um choke, em gui/tipos/linhas_choke.py; as da carcaça exata, em gui/tipos/linhas_carcaca.py."""
 from __future__ import annotations
 
 from datetime import datetime
@@ -17,11 +17,11 @@ from execucao.estado import EstadoErosao
 from execucao.simular_areia import Andamento
 from gui.graficos import erosao_cfd as grafico
 from gui.graficos.erosao_cfd import DadosDaErosao
-from gui.tipos import linhas_choke, linhas_haste
+from gui.tipos import linhas_carcaca, linhas_choke, linhas_haste
 from gui.tipos.linhas_escoamento import duracao
 from gui.widgets.celulas import TradutorDuplo
 from gui.widgets.formatacao import textos_avisos, unidade
-from gui.widgets.lugar_choke import onde
+from gui.widgets.partes import DO_CHOKE, onde
 from idiomas import Tradutor
 
 Linhas = list[tuple[str, float | str]]
@@ -101,7 +101,7 @@ def vezes_do_empirico(d: DadosDaErosao, p: PontoErosao, t: Tradutor) -> float | 
     (gui/tipos/linhas_haste.py), e nenhum ponto se compara; num choke ela é a da galeria, e os das outras partes não se comparam."""
     if d.gravada.numeros.ponta is not None:
         return t("ui.cfd.areia.compara_a_ponta")
-    if p.parte is not None and p.parte not in NA_GALERIA:
+    if p.parte in DO_CHOKE and p.parte not in NA_GALERIA:
         return t("ui.cfd.choke.fora_da_galeria")
     empirico = d.conta.alvo.e_lm_mm_ton
     return saidas.mm_por_ton(p.e_lm) / empirico if p.no_alvo and empirico > 0.0 else t("ui.cfd.areia.nao_se_compara")
@@ -117,17 +117,17 @@ def niveis(d: DadosDaErosao, t: Tradutor) -> list[list[float | str]]:
 
 def secoes(d: DadosDaErosao, escoamento: EscoamentoGravado, t: TradutorDuplo) -> dict[str, Linhas]:
     """A aba Results e o relatório: a conta, cada ponto de maior erosão, o estudo de partículas e o de malha."""
-    n, caso, areia = d.gravada.numeros, d.conta.caso, d.conta.entradas.areia
+    n, caso = d.gravada.numeros, d.conta.caso
     media = resultado_areia.perda(n.media_alvo, caso)
     do_pico: Linhas = [(t("ui.cfd.areia.num.pico"), t("ui.cfd.areia.sem_erosao"))] if n.pico is None else [
         *_perda("ui.cfd.areia.num.pico", resultado_areia.perda(n.pico.e_lm, caso), t),
         (t("ui.cfd.areia.num.erro_pico"), 100.0 * n.pico.erro),
         *([] if n.janela is None else [(t("ui.cfd.tempo.num.erro_janela"), 100.0 * n.janela)]),
-        (t("ui.cfd.areia.num.vezes"), vezes_do_empirico(d, n.pico, t))]
+        (t("ui.cfd.areia.num.vezes"), vezes_do_empirico(d, n.pico, t)), *linhas_carcaca.fatores(d, t)]
     resumo: Linhas = [(t("ui.cfd.disco.situacao_erosao"), do_fim(d.gravada, t)), *do_pico,
                       (t("ui.cfd.areia.num.lancadas"), str(n.lancadas)), (t("ui.cfd.areia.num.dentro"), str(n.dentro)),
                       (t("ui.cfd.areia.num.impactos"), str(n.impactos)), (t("ui.cfd.areia.num.no_fundo"), 100.0 * n.fundo.parte),
-                      (t("ui.cfd.areia.num.disco"), areia.disco_d * caso.d * 1.0e3),
+                      (t("ui.cfd.areia.num.disco"), 2.0e3 * resultado_areia.raio_do_disco(d.conta)),
                       *_perda("ui.cfd.areia.num.media", media, t),
                       (f"{t('ui.cfd.areia.num.empirico')} [mm/ton]", d.conta.alvo.e_lm_mm_ton),
                       (t("ui.cfd.areia.num.celula_grao"), conferencia_erosao.celula_do_grao(d.conta))]
@@ -158,12 +158,19 @@ def _do_ponto(d: DadosDaErosao, p: PontoErosao, t: Tradutor) -> Linhas:
     return [*_perda("ui.cfd.areia.num.perda", resultado_areia.perda(p.e_lm, d.conta.caso), t),
             (t("ui.cfd.areia.num.vezes"), vezes_do_empirico(d, p, t)),
             (t("ui.cfd.areia.num.erro"), 100.0 * p.erro),
-            *([(t("ui.cfd.areia.num.s"), _onde(d, p, t)), (t("ui.cfd.areia.num.volta"), p.volta)] if p.parte is None else
-              linhas_choke.do_ponto(d.conta, p, t)),
+            *_lugar(d, p, t),
             *((t("ui.cfd.areia.num.lugar", eixo=eixo), valor) for eixo, valor in zip("xyz", (x, y, z))),
             (t("ui.cfd.areia.num.choques"), str(p.choques)), (t("ui.cfd.areia.num.angulo"), p.angulo),
             (t("ui.cfd.areia.num.velocidade"), p.velocidade), (t("ui.cfd.areia.num.primeiros"), 100.0 * p.primeiros),
             (t("ui.cfd.areia.num.maior"), 100.0 * p.maior)]
+
+
+def _lugar(d: DadosDaErosao, p: PontoErosao, t: Tradutor) -> Linhas:
+    if p.parte in DO_CHOKE:
+        return linhas_choke.do_ponto(d.conta, p, t)
+    if p.parte is not None:
+        return linhas_carcaca.do_ponto(p, t)
+    return [(t("ui.cfd.areia.num.s"), _onde(d, p, t)), (t("ui.cfd.areia.num.volta"), p.volta)]
 
 
 def _do_estudo(d: DadosDaErosao, t: TradutorDuplo) -> Linhas:

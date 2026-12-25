@@ -13,6 +13,7 @@ from PyQt6.QtCore import QBuffer, QIODevice, QSizeF
 from PyQt6.QtGui import QImage, QTextDocument, QTextFormat
 
 from core.cfd import conferencia_erosao
+from core.cfd.carcaca import linha
 from core.cfd.trajetorias import Trajetorias
 from core.dnv.componentes import saidas
 from execucao import pastas
@@ -91,6 +92,22 @@ def test_sem_estudo_de_malha_sem_erosao_e_sem_caminhos(qapp):
     assert t("ui.graf.tipo.cfd_erosao_malha") not in pagina and t("ui.graf.tipo.cfd_erosao_particulas") not in pagina
     assert t("ui.graf.tipo.cfd_erosao_ao_longo") in pagina and t("ui.rel.fig.mapa") not in pagina
     assert t("erro.cfd.arquivo_do_solver", arquivo="trajetorias.npz", motivo="não está lá") in _texto(pagina)
+
+
+def test_o_pico_de_uma_carcaca_visto_de_perto(qapp, monkeypatch):
+    """Com o pico numa tira, o mapa entra duas vezes: inteiro, com as notas dele, e em volta do pico, sem elas. Com o pico noutra parede, só inteiro."""
+    t, pedidas = Tradutor("pt", 3), []
+    monkeypatch.setattr(relatorio_cfd, "_da_cena", lambda cena, cores, legenda, t, de_perto=None: pedidas.append((legenda, de_perto)) or [legenda])
+    d = _conteudo(t).dados
+    pico = d.gravada.numeros.pico
+    for parte, esperadas in ((None, 1), (linha.GANCHO, 2), (linha.FUNDO, 2)):
+        pedidas.clear()
+        numeros = replace(d.gravada.numeros, pontos=(replace(pico, parte=parte), *d.gravada.numeros.pontos[1:]))
+        relatorio_cfd._figuras(_conteudo(t, dados=replace(d, gravada=replace(d.gravada, numeros=numeros))), t)
+        do_mapa = [x for x in pedidas if x[0] != t("ui.rel.fig.caminhos")]
+        assert len(do_mapa) == esperadas and do_mapa[0] == (t("ui.rel.fig.mapa"), None)
+        if parte is not None:
+            assert do_mapa[1] == (t("ui.rel.fig.mapa_de_perto", largura=3), (pico.lugar, 3.0 * d.conta.caso.d)) and "3 diâmetros" in do_mapa[1][0]
 
 
 def test_o_pdf_e_o_html(qapp, tmp_path):

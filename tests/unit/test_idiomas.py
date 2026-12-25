@@ -14,7 +14,6 @@ import pytest
 import idiomas
 from core.cfd import alvo as cfd_alvo
 from core.cfd import caso_choke, cena_campos, cena_recuo, desenho_campos, desenho_equacao, instantes_corte, linha_centro, numero_equacao
-from core.cfd.choke import superficies
 from core.cfd.tracado import SENTIDOS
 from core.cfd.variaveis import catalogo_cfd, exemplos
 from core.dnv import (
@@ -131,8 +130,8 @@ def _dinamicas() -> set[str]:
                                          *instantes_corte.NOMES.values(), desenho_equacao.CHAVE, cena_recuo.PROFUNDIDADE)
                for fim in ("_minima", "_maxima")}
     chaves |= {f"des.nota.cfd_{corte}" for corte in CORTES.values()}                   # as dos cortes da parede gasta
-    # o choke do CFD: as medidas dele, as que podem faltar e as partes da parede
-    chaves |= {f"ui.cfd.choke.{campo}" for campo in linhas_choke.CAMPOS} | {f"ui.cfd.choke.parte.{p}" for p in superficies.PARTES}
+    # o choke do CFD: as medidas dele e as que podem faltar
+    chaves |= {f"ui.cfd.choke.{campo}" for campo in linhas_choke.CAMPOS}
     chaves |= {f"ui.cfd.choke.{caixa}.{grupo}" for grupo, _campos in cfd_choke.GRUPOS for caixa in ("grupo", "nota")}
     chaves |= {f"param.choke_{campo}" for campo in (*caso_choke.CasoChoke(n_fileiras=2).faltam, "alfa_saida")}
     chaves |= {f"ui.des.componente.{d}" for d in DESENHOS_COMPONENTE}
@@ -174,8 +173,9 @@ def test_chave_repetida_entre_modulos_e_recusada():
 
 @pytest.mark.parametrize("modulo", [idiomas.pt_analises, idiomas.pt_cfd, idiomas.pt_malha, idiomas.pt_escoamento, idiomas.pt_sonda,
                                     idiomas.pt_choke, idiomas.pt_componente_3d, idiomas.pt_vista3d, idiomas.pt_equacoes, idiomas.pt_recuo,
-                                    idiomas.pt_camadas],
-                         ids=["analises", "cfd", "malha", "escoamento", "sonda", "choke", "componente_3d", "vista3d", "equacoes", "recuo", "camadas"])
+                                    idiomas.pt_camadas, idiomas.pt_carcaca],
+                         ids=["analises", "cfd", "malha", "escoamento", "sonda", "choke", "componente_3d", "vista3d", "equacoes", "recuo",
+                              "camadas", "carcaca"])
 def test_toda_chave_das_analises_e_usada(modulo):
     """Nenhum texto sobrando nestes módulos de idiomas/: toda chave deles está no código ou nas tabelas do domínio (uma chave sem uso é um texto
     que ninguém confere)."""

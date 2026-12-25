@@ -14,7 +14,7 @@ from core.dnv.componentes import saidas
 from gui.graficos.erosao_cfd import DadosDaErosao
 from gui.tipos.linhas_base import isolado
 from gui.widgets.formatacao import unidade
-from gui.widgets.lugar_choke import onde
+from gui.widgets.partes import nome, onde
 from idiomas import Tradutor
 
 Linhas = list[tuple[str, float | str]]
@@ -62,15 +62,15 @@ def do_ponto(res: ResultadoCFD, p: PontoErosao, t: Tradutor) -> Linhas:
 
 
 def por_parte(d: DadosDaErosao, t: Tradutor) -> Linhas:
-    """A seção da aba Results."""
+    """A seção da aba Results; também a das partes de uma tira da carcaça."""
     linhas: Linhas = []
     for p in d.gravada.numeros.partes:
-        nome = t("ui.cfd.choke.parte." + p.parte)
+        dela = nome(p.parte, t)
         for chave, x in (("ui.cfd.choke.maior", p.maior), ("ui.cfd.choke.media", p.media)):
             perda = resultado_areia.perda(x, d.conta.caso)
-            linhas += [(f"{nome}: {t(chave)} [{unidade(u, t)}]", valor) for u, valor in (("mm/ton", perda.mm_ton), ("mm/ano", perda.mm_ano))
+            linhas += [(f"{dela}: {t(chave)} [{unidade(u, t)}]", valor) for u, valor in (("mm/ton", perda.mm_ton), ("mm/ano", perda.mm_ano))
                        if valor is not None]
-        linhas.append((f"{nome}: {t('ui.cfd.choke.choques')}", str(p.choques)))
+        linhas.append((f"{dela}: {t('ui.cfd.choke.choques')}", str(p.choques)))
     return linhas
 
 

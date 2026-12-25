@@ -71,7 +71,7 @@ TEXTOS: dict[str, str] = {
     "ui.cfd.choke.lugar.altura": "{parte}, z {z} m",
     "ui.cfd.choke.volta": "Angle around the cage axis, from the inlet side [°]",
     "ui.cfd.choke.fora_da_galeria": "outside the gallery",
-    "ui.cfd.sec.partes": "Erosion: parts of the choke",
+    "ui.cfd.sec.partes": "Erosion: each part",
     "ui.cfd.choke.maior": "loss at the point that loses most",
     "ui.cfd.choke.media": "mean loss",
     "ui.cfd.choke.choques": "impacts",
@@ -79,15 +79,15 @@ TEXTOS: dict[str, str] = {
                              "mm/ton. There, the highest CFD point has {galeria} mm/ton. The CFD / empirical column only applies to the points on "
                              "the body and on the outside of the cage.",
     "ui.log.cfd.erodido_choke": "Erosion of {nome}: {fim}. Peak: {pico} mm/ton, with an error of {erro} %. Part of the choke: {parte}.",
-    "ui.graf.tipo.cfd_erosao_partes": "Erosion: parts of the choke",
+    "ui.graf.tipo.cfd_erosao_partes": "Erosion: each part",
     "ui.graf.cfd.parte_maior": "At the point that loses most",
     "ui.graf.cfd.parte_media": "Mean over the part",
     "ui.graf.cfd.parte_empirica": "Empirical model, in the gallery",
     "ui.graf.cfd.parte_texto": "Loss in each part of the choke. The empirical model is that of the gallery, between the body and the cage: "
                                "{empirico} mm/ton.",
     "ui.graf.cfd.parte_linha": "{parte}: {maior} mm/ton at the point that loses most, {media} mm/ton on average, {choques} impacts.",
-    "ui.graf.cfd.erosao_no_choke": "The choke body is not a pipe, and the curves stop there. The erosion of each part is in Erosion: parts of the "
-                                   "choke.",
+    "ui.graf.cfd.erosao_no_choke": "The choke body is not a pipe, and the curves stop there. The erosion of its parts is in "
+                                   "Erosion: each part.",
     "ui.graf.cfd.erosao_pico_choke": "Peak: {pico} mm/ton, at {lugar}. Empirical model, in the gallery: {empirico} mm/ton.",
     "ui.graf.cfd.ao_longo_choke": "The choke body is not a pipe, and the curves stop there: the Model tab shows the pressure and the shear stress "
                                   "on its wall.",

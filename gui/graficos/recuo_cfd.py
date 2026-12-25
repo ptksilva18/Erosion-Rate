@@ -24,7 +24,7 @@ from core.cfd.recuo_disco import RecuoGravado
 from gui.graficos import legenda
 from gui.graficos.erosao_cfd import COR_EMPIRICO, COR_FAIXA, COR_MAIOR, COR_MEDIA, EMPIRICO_LONGE
 from gui.widgets.celulas import TradutorDuplo, juntar
-from gui.widgets.lugar_choke import onde
+from gui.widgets.partes import onde
 
 NO_TEMPO, AO_LONGO = "cfd_recuo_no_tempo", "cfd_recuo_ao_longo"
 GRAFICOS = (NO_TEMPO, AO_LONGO)

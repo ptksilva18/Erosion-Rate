@@ -39,7 +39,7 @@ from tests.unit.test_janela_cfd_escoamento import _desenhar, _desenhos, _exibido
 from tests.unit.test_janela_cfd_escoamento import principal as _principal
 from tests.unit.test_janela_cfd_malha import ENTRADAS, _ate, _cfd, _editar, _esperado, _esperar, _mensagens
 
-RECUO = 10                                         # a página da janela
+RECUO = 11                                         # a página da janela
 AREIA = CasoAreia(erro_pct=20.0)
 ANO = 1.0                                          # um horizonte qualquer: quem conta os anos em que a parede recua 1 mm é `_horizonte`
 # o corte curto e a malha grossa: umas 15 mil células

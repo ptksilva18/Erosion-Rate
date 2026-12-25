@@ -25,7 +25,7 @@ from gui.graficos import partes_cfd
 from gui.tipos import erosao_cfd, linhas_choke
 from gui.tipos import tempo_cfd as tela_tempo
 from gui.widgets.formatacao import texto_motivo
-from gui.widgets.lugar_choke import onde
+from gui.widgets.partes import onde
 from idiomas import LINGUAS, Tradutor
 from tests.malha_casos import GALERIA, GUARNICAO
 from tests.solver_imitado import imitar
@@ -36,7 +36,7 @@ from tests.unit.test_janela_cfd_escoamento import _desenhar, _desenhos, _grafica
 from tests.unit.test_janela_cfd_escoamento import principal as _principal
 from tests.unit.test_janela_cfd_malha import CURVA, _cfd, _editar, _esperar, _mensagens
 
-CHOKE, TEMPO = 1, 7                                # as páginas da janela
+CHOKE, CARCACA, TEMPO = 1, 2, 8                            # as páginas da janela
 COM = CasoCFD(choke=GUARNICAO, malha=CasoMalha(h1_um=1500.0, tamanho_alvo_d=0.14, tamanho_tubo_d=0.35, crescimento=1.4), l_montante_d=2.5, l_jusante_d=2.5,
               l_reciclo_d=0.5, areia=CasoAreia(erro_pct=20.0), tempo=CasoTempo(ligado=True, descarte=0.0, janela=2.0, quadro=0.5, erro_pct=5.0, duracao=12.0))
 principal, j = _principal, _j
@@ -86,15 +86,18 @@ def test_passar_por_um_choke_nao_liga_o_tempo(j, qapp, ligado):
 
 @pytest.mark.parametrize("lingua", LINGUAS)
 def test_os_titulos_das_paginas_cabem(j, qapp, lingua):
-    """Todos à vista na janela que nasce, sem as setas do Qt: com a página do choke, e também se ela só aparece depois, quando a base muda."""
+    """Todos à vista na janela que nasce, sem as setas do Qt: com a página do choke ou a da carcaça (nunca as duas), e também se ela só aparece
+    depois, quando a base muda."""
     j.definir_idioma(lingua)
-    for caso, cfd in ((CURVA, CasoCFD()), (GALERIA, COM)):
+    for caso, cfd, pagina in ((CURVA, CasoCFD(), CHOKE), (GALERIA, COM, CHOKE), (CURVA, CasoCFD(), CARCACA)):
         dialogo = _editar(j, qapp, _cfd(j, qapp, caso, cfd), 0)
-        dialogo.abas.setTabVisible(CHOKE, True)
+        dialogo.abas.setTabVisible(pagina, True)
         qapp.processEvents()
         barra = dialogo.abas.tabBar()
         assert 0 < barra.sizeHint().width() <= barra.width()
-        assert dialogo.abas.count() == 11 and all(barra.rect().contains(barra.tabRect(i)) for i in range(11))
+        a_vista = [i for i in range(dialogo.abas.count()) if dialogo.abas.isTabVisible(i)]
+        assert len(a_vista) == dialogo.abas.count() - 1 == 11 and pagina in a_vista
+        assert all(barra.rect().contains(barra.tabRect(i)) for i in a_vista)
         dialogo.reject()
 
 

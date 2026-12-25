@@ -14,6 +14,7 @@ from core.cfd.caso_cfd import Identidade
 from core.dnv.avisos import ErroEntrada
 from core.dnv.caso import Caso
 from gui.dialogs.analise import JanelaAnalise
+from gui.tipos import linhas_cfd
 from gui.tipos.registro import DEFINICOES, Definicao
 from gui.widgets import textos as tx
 from gui.widgets.celulas import TradutorDuplo
@@ -147,7 +148,7 @@ class AnalisesPorDefinicao:
         dados = None if conta is None else self.dados_do_grafico(analise, conta)
         self.graficos.definir_cfd(dados, "ui.graf.cfd.sem_conta" if conta is None else "ui.graf.cfd.simulando"
                                   if self._sendo_simulada(ident) else "ui.graf.cfd.sem_escoamento", erosao, self.dados_no_tempo(analise, conta),
-                                  conta is not None and any(c.choke is not None for c in conta.dominio.componentes),
+                                  linhas_cfd.com_partes(conta),
                                   self.equacoes_nos_graficos(analise, conta), recuo)
 
     def escolher_alvo_cfd(self, ident: str, alvo: Identidade) -> None:

@@ -50,7 +50,7 @@ from tests.unit.test_janela_cfd_escoamento import SIMULAR, _desenhar, _desenhos,
 from tests.unit.test_janela_cfd_escoamento import principal as _principal
 from tests.unit.test_janela_cfd_malha import ENTRADAS, _ate, _cfd, _editar, _esperado, _esperar, _mensagens
 
-NO_TEMPO = 7                                        # a página da janela
+NO_TEMPO = 8                                        # a página da janela
 TEMPO = CasoTempo(ligado=True, descarte=0.0, janela=2.0, quadro=0.1, erro_pct=5.0, duracao=12.0)
 CASO = replace(ENTRADAS, tempo=TEMPO, areia=CasoAreia(erro_pct=20.0, rodadas=2))
 APERTADO = replace(CASO, tempo=replace(TEMPO, erro_pct=0.01))                 # as médias não assentam em 12 D/U

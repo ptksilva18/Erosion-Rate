@@ -1,6 +1,7 @@
 """A janela da PREPARAÇÃO DO CFD (Tools → New CFD setup analysis…): a análise base (uma rota, um riser ou um componente), o
 ponto quente que se vai simular, com as medidas que só a análise de CFD usa (as da haste de uma sonda em
-gui/dialogs/cfd_sonda.py; as de um choke, numa página só delas, em gui/dialogs/cfd_choke.py), os comprimentos do corte
+gui/dialogs/cfd_sonda.py; as de um choke e as da carcaça de um duto flexível, cada uma na sua página, em
+gui/dialogs/cfd_choke.py e cfd_carcaca.py), os comprimentos do corte
 (core/cfd/dominio.py), a malha (gui/dialogs/cfd_malha.py), o escoamento (gui/dialogs/cfd_escoamento.py e, no tempo,
 cfd_tempo.py), a areia (gui/dialogs/cfd_areia.py) e a parede que recua com a erosão dela (gui/dialogs/cfd_recuo.py). As regras
 em gui/dialogs/analise.py.
@@ -26,6 +27,7 @@ from core.dnv.componentes.solda import ALFA_PADRAO_GRAUS
 from core.geometria.rota import NO
 from gui.dialogs.analise import NUMERO_MAIS_LARGO, JanelaAnalise
 from gui.dialogs.cfd_areia import PaginasDaAreia
+from gui.dialogs.cfd_carcaca import PaginaDaCarcaca
 from gui.dialogs.cfd_choke import PaginaDoChoke
 from gui.dialogs.cfd_escoamento import PaginasDoEscoamento
 from gui.dialogs.cfd_malha import PaginasDaMalha
@@ -47,7 +49,8 @@ OPCIONAIS = (("l_montante_d", "ui.cfd.l_montante", caso_cfd.L_RECICLO_D), ("l_ju
              ("l_alvo_d", "ui.cfd.l_alvo", L_ALVO_RETO_D))
 
 
-class JanelaCFD(CamposDaSonda, PaginaDoChoke, PaginasDaMalha, PaginasDoEscoamento, PaginaNoTempo, PaginasDaAreia, PaginaDoRecuo, JanelaAnalise):
+class JanelaCFD(CamposDaSonda, PaginaDoChoke, PaginaDaCarcaca, PaginasDaMalha, PaginasDoEscoamento, PaginaNoTempo, PaginasDaAreia, PaginaDoRecuo,
+                JanelaAnalise):
     TIPO = an.TIPO_CFD
     TITULO = "ui.cfd.titulo"
     NOTA_BASE = "ui.cfd.nota_base"
@@ -64,6 +67,7 @@ class JanelaCFD(CamposDaSonda, PaginaDoChoke, PaginasDaMalha, PaginasDoEscoament
         self.caixas: dict[str, CaixaNumerica] = {}
         self.adicionar_aba(self._pagina_alvo(), self.t("ui.cfd.aba.alvo"))
         self.pagina_choke = self.adicionar_aba(self._pagina_choke(), self.t("ui.cfd.aba.choke"))
+        self.pagina_carcaca = self.adicionar_aba(self._pagina_carcaca(), self.t("ui.cfd.aba.carcaca"))
         self.adicionar_aba(self._pagina_comprimentos(), self.t("ui.cfd.aba.comprimentos"))
         self.adicionar_aba(self._pagina_malha(), self.t("ui.cfd.aba.malha"))
         self.adicionar_aba(self._pagina_geracao(), self.t("ui.cfd.aba.gerar"))
@@ -167,18 +171,23 @@ class JanelaCFD(CamposDaSonda, PaginaDoChoke, PaginasDaMalha, PaginasDoEscoament
             self.form_alvo.setRowVisible(campo, linhas_cfd.usa_cordao(base))
         self._mostrar_sonda(base)
         self._mostrar_choke(base)
+        self._mostrar_carcaca(base)
         self.form_posicao.setRowVisible(self.posicao.parentWidget(), linhas_cfd.usa_posicao(base))
         self._cordao_da_base()
         self._listar(escolhido)
 
-    def _cordao_da_base(self) -> None:
-        """As medidas do cordão sem a marca «informado»: as da análise de erosão de baixo, à vista na caixa desligada."""
+    def _caso_da_base(self) -> Caso | None:
+        """O da análise de erosão de baixo; None sem ela, ou com entradas que ela não lê."""
         base = self.analise_da_base(self.base_id()) if self.analise_da_base is not None else None
         while base is not None and base.tipo != an.TIPO_EROSAO:
             base = self.analise_da_base(base.depende_de[0]) if len(base.depende_de) == 1 else None
-        if base is None or an.erro_das_entradas(base) is not None:
+        return None if base is None or an.erro_das_entradas(base) is not None else Caso.de_dict(base.entradas)
+
+    def _cordao_da_base(self) -> None:
+        """As medidas do cordão sem a marca «informado»: as da análise de erosão de baixo, à vista na caixa desligada."""
+        caso = self._caso_da_base()
+        if caso is None:
             return
-        caso = Caso.de_dict(base.entradas)
         for nome, valor in (("h_cordao", caso.h_solda),
                             ("alfa_cordao", ALFA_PADRAO_GRAUS if caso.alfa_solda is None else caso.alfa_solda)):
             if not self.marcas[nome].isChecked():
@@ -234,7 +243,7 @@ class JanelaCFD(CamposDaSonda, PaginaDoChoke, PaginasDaMalha, PaginasDoEscoament
         self._preencher_recuo(caso_recuo.validar(entradas["recuo"]))
         self._preencher_sonda(entradas)
         self._preencher_choke(caso_choke.validar(entradas["choke"]))
-        self._carcaca = caso_carcaca.validar(entradas["carcaca"])       # a janela guarda-a como veio
+        self._preencher_carcaca(caso_carcaca.validar(entradas["carcaca"]))
         self.perna.setValue(entradas["perna_cega_d"])
         self.n_tempos.setValue(entradas["n_tempos"])
         self.l_reciclo.setValue(entradas["l_reciclo_d"])
@@ -253,7 +262,7 @@ class JanelaCFD(CamposDaSonda, PaginaDoChoke, PaginasDaMalha, PaginasDoEscoament
                     "l_reciclo_d": self.valor(self.l_reciclo), "deflexao": self.valor(self.deflexao),
                     "sentido": self.sentido.currentData(), "perna_cega_d": self.valor(self.perna), "malha": self._ler_malha(),
                     "escoamento": self._ler_escoamento(), "tempo": self._ler_tempo(), "areia": self._ler_areia(), "recuo": self._ler_recuo(),
-                    "choke": self._ler_choke(), "carcaca": self._carcaca.para_dict(),
+                    "choke": self._ler_choke(), "carcaca": self._ler_carcaca(),
                     **self._ler_sonda()}
         for nome, marca in self.marcas.items():
             entradas[nome] = self.valor(self.caixas[nome]) if marca.isChecked() else None

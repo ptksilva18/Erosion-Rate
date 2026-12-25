@@ -71,7 +71,7 @@ TEXTOS: dict[str, str] = {
     "ui.cfd.choke.lugar.altura": "{parte}, z {z} m",
     "ui.cfd.choke.volta": "Ángulo alrededor del eje de la jaula, desde el lado de la entrada [°]",
     "ui.cfd.choke.fora_da_galeria": "fuera de la galería",
-    "ui.cfd.sec.partes": "Erosión: partes del estrangulador",
+    "ui.cfd.sec.partes": "Erosión: cada parte",
     "ui.cfd.choke.maior": "pérdida en el punto que más pierde",
     "ui.cfd.choke.media": "pérdida media",
     "ui.cfd.choke.choques": "choques",
@@ -79,15 +79,15 @@ TEXTOS: dict[str, str] = {
                              "mayor punto del CFD tiene {galeria} mm/ton. La columna CFD / empírico solo vale para los puntos del cuerpo y de la "
                              "jaula por fuera.",
     "ui.log.cfd.erodido_choke": "Erosión de {nome}: {fim}. Pico: {pico} mm/ton, con un error de {erro} %. Parte del estrangulador: {parte}.",
-    "ui.graf.tipo.cfd_erosao_partes": "Erosión: partes del estrangulador",
+    "ui.graf.tipo.cfd_erosao_partes": "Erosión: cada parte",
     "ui.graf.cfd.parte_maior": "En el punto que más pierde",
     "ui.graf.cfd.parte_media": "Media de la parte",
     "ui.graf.cfd.parte_empirica": "Modelo empírico, en la galería",
     "ui.graf.cfd.parte_texto": "Pérdida en cada parte del estrangulador. El modelo empírico es el de la galería, entre el cuerpo y la jaula: "
                                "{empirico} mm/ton.",
     "ui.graf.cfd.parte_linha": "{parte}: {maior} mm/ton en el punto que más pierde, {media} mm/ton de media, {choques} choques.",
-    "ui.graf.cfd.erosao_no_choke": "El cuerpo del estrangulador no es un tubo y las curvas paran en él. La erosión de cada parte está en Erosión: "
-                                   "partes del estrangulador.",
+    "ui.graf.cfd.erosao_no_choke": "El cuerpo del estrangulador no es un tubo y las curvas paran en él. La erosión de sus partes está en "
+                                   "Erosión: cada parte.",
     "ui.graf.cfd.erosao_pico_choke": "Pico: {pico} mm/ton, en {lugar}. Modelo empírico, en la galería: {empirico} mm/ton.",
     "ui.graf.cfd.ao_longo_choke": "El cuerpo del estrangulador no es un tubo y las curvas paran en él: la pestaña Modelo muestra la presión y la "
                                   "tensión en su pared.",

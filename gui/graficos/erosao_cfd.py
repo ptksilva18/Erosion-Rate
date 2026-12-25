@@ -28,7 +28,7 @@ from core.cfd.trajetorias import Trajetorias
 from core.dnv.componentes import saidas
 from gui.graficos import legenda
 from gui.widgets.celulas import TradutorDuplo, juntar
-from gui.widgets.lugar_choke import onde
+from gui.widgets.partes import DA_CARCACA, DO_CHOKE, nome, onde
 
 AO_LONGO, PARTICULAS, MALHA = "cfd_erosao_ao_longo", "cfd_erosao_particulas", "cfd_erosao_malha"
 GRAFICOS = (AO_LONGO, PARTICULAS, MALHA)
@@ -75,7 +75,7 @@ def ao_longo(eixos, d: DadosDaErosao, t: TradutorDuplo) -> str:
         eixos.plot([], [], color=COR_EMPIRICO, linestyle=":", linewidth=1.5, label=t("ui.graf.cfd.erosao_empirica_longe", valor=empirico))
     else:
         eixos.axhline(empirico, color=COR_EMPIRICO, linestyle=":", linewidth=1.5, label=t("ui.graf.cfd.erosao_empirica"))
-    linhas = [t("ui.graf.cfd.erosao_ao_longo_texto", d=d.conta.entradas.areia.disco_d)]
+    linhas = [t("ui.graf.cfd.erosao_ao_longo_texto", d=resultado_areia.disco_d(d.conta))]
     na_cega = []
     for i, ponto in enumerate(d.gravada.numeros.pontos, start=1):
         if ponto.na_perna_cega:                        # a perna cega não está na linha de centro
@@ -86,16 +86,18 @@ def ao_longo(eixos, d: DadosDaErosao, t: TradutorDuplo) -> str:
     if na_cega:
         linhas.append(t("ui.graf.cfd.erosao_na_cega", pontos=", ".join(na_cega)))
     pico = d.gravada.numeros.pico
-    if d.gravada.numeros.partes:
+    if any(p.parte in DO_CHOKE for p in d.gravada.numeros.partes):
         linhas.append(t("ui.graf.cfd.erosao_no_choke"))
     if pico is None:
         linhas.append(t("ui.cfd.areia.sem_erosao"))
-    elif pico.parte is not None:
+    elif pico.parte in DO_CHOKE:
         linhas.append(t("ui.graf.cfd.erosao_pico_choke", pico=saidas.mm_por_ton(pico.e_lm), lugar=onde(d.conta, pico, t), empirico=empirico))
     else:
         valor = saidas.mm_por_ton(pico.e_lm)
         linhas.append(t("ui.graf.cfd.erosao_pico", pico=valor, s=pico.s, empirico=empirico, vezes=valor / empirico)
                       if empirico > 0.0 and ponta is None else t("ui.graf.cfd.erosao_pico_so", pico=valor, s=pico.s))
+        if pico.parte in DA_CARCACA:
+            linhas.append(t("ui.graf.cfd.erosao_na_tira", parte=nome(pico.parte, t)))
     if vezes is not None:
         linhas.append(t("ui.graf.cfd.erosao_ponta_texto", ponta=saidas.mm_por_ton(ponta.e_lm), empirico=empirico, vezes=vezes))
     eixos.set_ylim(0.0, SOBRA_NO_ALTO * maior if longe else None)
