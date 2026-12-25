@@ -16,6 +16,7 @@ from core.cfd import alvo as cfd_alvo
 from core.cfd import caso_choke, cena_campos, desenho_campos, instantes_corte, linha_centro
 from core.cfd.choke import superficies
 from core.cfd.tracado import SENTIDOS
+from core.cfd.variaveis import catalogo_cfd
 from core.dnv import (
     agentes,
     areia,
@@ -28,6 +29,7 @@ from core.dnv import (
 from core.dnv.caso import COMPONENTES, DUCTILIDADES, MODOS_FLUIDO, Caso
 from core.dnv.executor import calcular
 from core.dnv.limites import TABELA_4_1
+from core.equacoes.catalogo import FUNCOES, REGIOES
 from core.geometria import camera3d
 from core.geometria import riser as riser_geo
 from core.geometria import secao_flexivel
@@ -42,6 +44,7 @@ from gui.vista3d import navegador
 from gui.vista3d.comandos import DO_MODELO
 from gui.widgets import campos_erosao
 from gui.widgets.formatacao import SAIDAS, UNIDADES_TRADUZIDAS
+from tests import malha_casos
 
 RAIZ = Path(__file__).resolve().parents[2]
 PREFIXOS = ("ui", "aviso", "erro", "res", "inter", "param", "unidade", "material", "agente", "componente",
@@ -69,6 +72,17 @@ def _resultados_de_todos():
     dados = json.loads(ACERVO.read_text(encoding="utf-8"))
     casos += [Caso.de_dict(c["caso"]) for c in dados["validacao"] + dados["canonicos"]]
     return [calcular(c) for c in casos]
+
+
+def _erros_das_equacoes() -> set[str]:
+    """As chaves dos erros das equações do usuário (core/equacoes/erros.py): o que cada ErroEquacao do código diz, e os que ele compõe."""
+    fins = {f"{chave}_{qual}" for chave in ("nome", "funcao") for qual in ("parecido", "desconhecido")} | {f"ausente_{f}" for f in catalogo_cfd.FALTAS}
+    compostos = {"_parecido", "_desconhecido", "ausente_"}
+    for arquivo in sorted((RAIZ / "core").rglob("*.py")):
+        for no in ast.walk(ast.parse(arquivo.read_text(encoding="utf-8"))):
+            if isinstance(no, ast.Call) and isinstance(no.func, ast.Name) and no.func.id == "ErroEquacao":
+                fins |= {c.value for c in ast.walk(no.args[0]) if isinstance(c, ast.Constant) and len(c.value) > 1} - compostos
+    return {f"erro.equacao.{fim}" for fim in fins}
 
 
 def _dinamicas() -> set[str]:
@@ -113,6 +127,9 @@ def _dinamicas() -> set[str]:
     # a vista 3D: as vistas padrão, os comandos e os costumes do mouse
     comandos = (*camera3d.VISTAS, navegador.INICIAL, navegador.VISTA_ANTERIOR, navegador.VISTA_SEGUINTE, navegador.AJUSTAR, DO_MODELO)
     chaves |= {f"ui.v3d.{meio}{c}" for c in comandos for meio in ("", "dica.")} | {f"ui.v3d.esquema.{e}" for e in navegador.ESQUEMAS}
+    # as equações do usuário: os erros, e o que a janela diz de cada variável, função e região
+    chaves |= _erros_das_equacoes() | {f"des.eq.var.{v}" for v in catalogo_cfd.do_caso(malha_casos.isolado("curva"))}
+    chaves |= {f"des.eq.fn.{f}" for f in FUNCOES} | {f"des.eq.regiao.{r}" for r in REGIOES}
     for res in _resultados_de_todos():
         chaves |= {f"inter.{nome}" for nome in res.intermediarios}
     return chaves
@@ -140,8 +157,8 @@ def test_chave_repetida_entre_modulos_e_recusada():
 
 
 @pytest.mark.parametrize("modulo", [idiomas.pt_analises, idiomas.pt_cfd, idiomas.pt_malha, idiomas.pt_escoamento, idiomas.pt_sonda,
-                                    idiomas.pt_choke, idiomas.pt_componente_3d, idiomas.pt_vista3d],
-                         ids=["analises", "cfd", "malha", "escoamento", "sonda", "choke", "componente_3d", "vista3d"])
+                                    idiomas.pt_choke, idiomas.pt_componente_3d, idiomas.pt_vista3d, idiomas.pt_equacoes],
+                         ids=["analises", "cfd", "malha", "escoamento", "sonda", "choke", "componente_3d", "vista3d", "equacoes"])
 def test_toda_chave_das_analises_e_usada(modulo):
     """Nenhum texto sobrando nestes módulos de idiomas/: toda chave deles está no código ou nas tabelas do domínio (uma chave sem uso é um texto
     que ninguém confere)."""

@@ -363,7 +363,7 @@ def test_depois_de_uma_queda_a_conta_continua_da_ultima_gravacao_inteira(tmp_pat
     assert pastas.iteracoes(onde) == [150, 200]
     if pela_metade == "p":                              # legível, mas de outra malha: uma célula a menos
         valores = campos.ler(onde / "200/p").dentro
-        solver_imitado._gravar_campo(onde / "200/p", "volScalarField", valores[:-1], {})
+        solver_imitado.gravar_campo(onde / "200/p", "volScalarField", valores[:-1], {})
     elif pela_metade is not None:
         (onde / "200" / pela_metade).write_bytes((onde / "200" / pela_metade).read_bytes()[:5])
     solver.chamadas.clear()

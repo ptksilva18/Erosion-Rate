@@ -119,7 +119,7 @@
   "core/cfd/quinas.py": "e8ba3de33c4819d8b1741ec56d768783a9dd98b33daaf47f9764f86229c9c9bb",
   "core/cfd/recorte.py": "ea5455a9089cab6317aae6674669c00cb802dcbf2902adeb8dcffa68fb1da76f",
   "core/cfd/referencia.py": "a2f3aaa4efb05a68b515c7d9c157e8c189c37cc2119df14148eccf23579bd3de",
-  "core/cfd/resultado_areia.py": "dd4bc75b2d76c8fb7fdadd8d91b4225701bdc54b10e90d2bfd0308dc4c992df3",
+  "core/cfd/resultado_areia.py": "35fca15f93d26e2e7d587dd87f190da561efa32f33aa16ff66d5ebe3fe40909a",
   "core/cfd/resultado_escoamento.py": "b07d15ec8a634e30788e9dac2ae1321f75ae01eba64d8440de52ff3f076f7454",
   "core/cfd/retalho.py": "3ce1bbc90fead6ed876d21f1fc3f3decb546733aaa5c8a63d1b506a4b3d79a9c",
   "core/cfd/ricochete.py": "79791fbc30b324e7f1a1bd8ad82cf2251b57483eff63f395d945db4f8deda59c",
@@ -145,6 +145,13 @@
   "core/cfd/trajetoria.py": "2223dc6e40fa282616acd8b4bb6caa880e40d730adb5c726d82f7821e596400e",
   "core/cfd/trajetoria_no_tempo.py": "fb114f4b2000d0faf242bc5acddf07135c47311cdcc3560450e64b9a4f7eed44",
   "core/cfd/trajetorias.py": "4d1aec3953d7ac5f300439869caaabd04accd18f9f77108ba29dd208861e4992",
+  "core/cfd/variaveis/__init__.py": "c426361116c01d8b6212d246ca9842f308ddb1982f710de0779c852c8c74766d",
+  "core/cfd/variaveis/campos_lidos.py": "45ba5f291c00f32ed5a925544c8fb9920f51286fcb6c77da814eb5bf5cf8e0f8",
+  "core/cfd/variaveis/catalogo_cfd.py": "470fdfd16130c57e32f1554d9a2ad15125343b9bc86fa587c6d8cb19b76ab464",
+  "core/cfd/variaveis/malha_lida.py": "7fa855f5ad60e610b57fd9ab9bf20f67233d0852f78640da471c9fe5a2847e1e",
+  "core/cfd/variaveis/nas_curvas.py": "0a93df7b96a60ac635a749ae55296818c3038f50a99e69bcbdea8b12153935c4",
+  "core/cfd/variaveis/no_permanente.py": "97b2cbcb06ce745ca793c7bacbaa2b4f3b5b6b0a09f7efa4ec3f75b92cbcf59f",
+  "core/cfd/variaveis/nos_instantes.py": "d946d6999136d0720497cd477c17a9d37328c05315a3f9b193e05e57d3062568",
   "core/cfd/varredura.py": "2d75c10680c1d6950fa0441488089d9930c423e7ce1cf9d81f621e7e08ad5fde",
   "core/cfd/vista_do_pico.py": "38b7af051e2d3b8a41669af9f88bacdff8ed040863c7961201899c8880ca86db",
   "core/disco.py": "c2b77e38444323d55dac1162f4bdfc0290c7c1a6660938fa4ef75bbbee633b3b",
@@ -195,6 +202,14 @@
   "core/dnv/sonda_inversa.py": "710f4aa9ff995b4b1038bbaf53ffe76a5856cdcbc5c8304701468fd7a672ce19",
   "core/dnv/validacao.py": "f4620b9c50a1f55bdf69e79f1a3a086fe5a95f112d00fcf732059c61b2de99af",
   "core/dnv/vida.py": "919e5101e63007530b60809f6c6853d8250dff918e07ad3e72fd803de05ac4a1",
+  "core/equacoes/__init__.py": "b9a2f8e026016b02faa8ded2a3d8a365015a782fc567e618ae65d20bc41582bf",
+  "core/equacoes/avaliar.py": "96b93af5c29c9cc91ebd01883cc18a15cd0c066e95772db73684a63d2f8cc34a",
+  "core/equacoes/catalogo.py": "0639a9bad7af1d9b6106ee652a37974d60843f146c0e09dab9714ee269888d38",
+  "core/equacoes/equacao.py": "54934996dac6181f56d453b69e99ef4fc2ed622ecd0a47df6dd8d9fcfcf1433b",
+  "core/equacoes/erros.py": "1fbf55bc4a6d34db9d31fb91954d8bd12c129f9a4527124b46fd10adeb2521dc",
+  "core/equacoes/sintaxe.py": "a6fde7dc2878635b7d66e38f5cb8b2a45ae0f51f9fcd5ab6228306c81e4dd643",
+  "core/equacoes/tipos.py": "9d740b63f33537fa3562efaa54d1f2543e5bf446a3ba0a2fdc7085a65deb884e",
+  "core/equacoes/unidades.py": "2a6666b8c6be55ee97a630185302c8afff8d1f8e45a55779013c7fa80dccfb74",
   "core/geometria/__init__.py": "59a06704d87618c51014a9d5e19ebe412c54e1debbd048d56fbdb12011f637e9",
   "core/geometria/arranjo.py": "0cef0a657dfc036efee3453b1f56f5b5ab8ea21de9351538b37469f8eacdc0c7",
   "core/geometria/camera3d.py": "2c44e68174f098aca879d9b7ea8ff9900f4fe4eb4d3a797c1fd089e299cf847f",
@@ -1538,11 +1553,40 @@
    ],
    "retirados": [],
    "referencia_igual": true
+  },
+  {
+   "data": "2026-12-25",
+   "tipo": "PROVA",
+   "head_antes": "a3e767b",
+   "versao": 2,
+   "plataforma": "linux",
+   "mudados": [
+    "core/cfd/resultado_areia.py"
+   ],
+   "novos": [
+    "core/cfd/variaveis/__init__.py",
+    "core/cfd/variaveis/campos_lidos.py",
+    "core/cfd/variaveis/catalogo_cfd.py",
+    "core/cfd/variaveis/malha_lida.py",
+    "core/cfd/variaveis/nas_curvas.py",
+    "core/cfd/variaveis/no_permanente.py",
+    "core/cfd/variaveis/nos_instantes.py",
+    "core/equacoes/__init__.py",
+    "core/equacoes/avaliar.py",
+    "core/equacoes/catalogo.py",
+    "core/equacoes/equacao.py",
+    "core/equacoes/erros.py",
+    "core/equacoes/sintaxe.py",
+    "core/equacoes/tipos.py",
+    "core/equacoes/unidades.py"
+   ],
+   "retirados": [],
+   "referencia_igual": true
   }
  ],
  "plataformas": {
   "linux": {
-   "selo": "30f3519af300d33c0458a56f6c6bbf84d55615fbe5e5b234d9e7d5789640b24d",
+   "selo": "8cdc0a1c73c1a4c5c9597087a1ccb754df12574646fba463243528364ad4d8d5",
    "model_version": 2
   }
  },

@@ -16,7 +16,7 @@ from threading import Event
 
 import numpy as np
 
-from core.cfd import caso_disco, dicionario, meio_disco, tetraedros, trajetorias
+from core.cfd import meio_disco, tetraedros, trajetorias
 from core.cfd.impactos import Chegadas, Impactos, Levados
 from core.cfd.injecao_areia import Graos
 from core.cfd.livre import poliedros
@@ -123,12 +123,6 @@ def centros_da_parede(meio: Meio) -> np.ndarray:
 
 
 def _centro_do_alvo(caso: Path) -> np.ndarray:
-    """O meio das faces da parede-alvo, na malha que o gerador imitado gravou (ele guarda os oito pontos de cada célula em «faces») ou na que o programa
-    gravou inteira."""
-    if not (caso / caso_disco.REFERENCIA).exists():
-        inteira = poliedros.ler(caso)
-        return inteira.centros_das_faces[inteira.regiao(PAREDE_ALVO).faces].mean(axis=0)
-    pontos = dicionario.ler_vetores(caso / caso_disco.PONTOS)
-    celulas = dicionario.ler_rotulos(caso / "constant/polyMesh/faces").reshape(-1, 8)
-    da_face, lado = malha_util.faces_do_contorno(dicionario.ler(caso / caso_disco.REFERENCIA))[PAREDE_ALVO]
-    return pontos[celulas[da_face][np.arange(len(lado))[:, None], malha_util.FACES[lado]]].mean(axis=(0, 1))
+    """O meio das faces da parede-alvo."""
+    inteira = poliedros.ler(caso)
+    return inteira.centros_das_faces[inteira.regiao(PAREDE_ALVO).faces].mean(axis=0)

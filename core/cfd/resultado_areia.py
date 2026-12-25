@@ -151,9 +151,14 @@ def _vazoes(caso: Caso) -> tuple[float, float]:
     return areia.vazao_areia(caso.unidade_areia, caso.carga_areia, rho_p=rho_p, rho_m=esc.rho_m, q_m=esc.q_m), esc.rho_m * esc.q_m
 
 
+def vazao_de_areia(caso: Caso) -> float:
+    """[kg/s]"""
+    return _vazoes(caso)[0]
+
+
 def perda(e_lm: float, caso: Caso) -> Perda:
     """De E_L,m [m/kg] às três saídas do programa, com a areia da análise de erosão que está por baixo (core/dnv/componentes/saidas.py)."""
-    return Perda(saidas.mm_por_ton(e_lm), saidas.mm_por_ano(e_lm, _vazoes(caso)[0]), saidas.mm_acumulado(e_lm, caso.massa_total_ton))
+    return Perda(saidas.mm_por_ton(e_lm), saidas.mm_por_ano(e_lm, vazao_de_areia(caso)), saidas.mm_acumulado(e_lm, caso.massa_total_ton))
 
 
 def carga(caso: Caso) -> float:

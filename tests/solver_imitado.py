@@ -1,20 +1,20 @@
 """O SOLVER das réguas: o que há nesta máquina, para as que o usam de verdade, e um imitado, para as que correm em qualquer uma.
 
-O IMITADO faz o que os utilitários fazem com os arquivos da pasta. O gerador de blocos lê o dicionário dos blocos e grava os pontos (na
-ordem dele, embaralhada), a célula de cada face das paredes e a lista delas; o verificador escreve um relatório com os números medidos
-aqui. Uma malha que o programa grava inteira, com as faces todas, lê-se do disco. O solver do escoamento anda umas iterações a cada olhada
+O IMITADO faz o que os utilitários fazem com os arquivos da pasta. O gerador de blocos lê o dicionário dos blocos e grava a malha inteira, com
+os pontos embaralhados; o verificador escreve um relatório com os números medidos aqui. Uma malha que o programa grava inteira lê-se do disco. O solver do escoamento anda umas iterações a cada olhada
 do programa: escreve as linhas dos monitores, grava os campos quando o controle manda e obedece aos arquivos que o mandam acabar. A conta
 das trajetórias, que é do programa, também se imita (tests/areia_imitada.py). Como o de verdade, ele conta os passos da gravação pelo contador que achar ao lado dos campos de onde parte, e a
 divisão entre os processos não o leva. Os campos dele não são um escoamento: são contas do lugar de cada célula e de cada face (PRESSAO,
 TENSAO, …), para a régua saber que valor cada uma tem de ter na tela."""
 from __future__ import annotations
 
+import functools
 import math
 import shutil
 import time
 from collections.abc import Callable
 from contextlib import contextmanager
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from threading import Event
 
@@ -121,7 +121,16 @@ class Andar:
     demora: int = 0                            # as olhadas em que ele ainda se carrega, sem iteração nenhuma
 
 
-def _gravar_campo(arquivo: Path, classe: str, dentro: np.ndarray, paredes: dict[str, np.ndarray]) -> None:
+@functools.lru_cache(maxsize=8)
+def _do_gerador(blocos: str) -> tuple[np.ndarray, np.ndarray]:
+    """(os pontos, os oito de cada célula) que o gerador imitado faz do dicionário dos blocos, na ordem em que os grava."""
+    pontos, celulas, _regioes = malha_util.montar(dicionario.ler_texto(blocos))
+    ordem = np.random.default_rng(3).permutation(len(pontos))
+    return pontos[ordem], np.argsort(ordem)[celulas]
+
+
+def gravar_campo(arquivo: Path, classe: str, dentro: np.ndarray, paredes: dict[str, np.ndarray | None]) -> None:
+    """None: uma borda em que o solver não grava valor."""
     def lista(valores: np.ndarray) -> bytes:
         tipo = "vector" if valores.ndim == 2 else "scalar"
         return f"nonuniform List<{tipo}>\n{len(valores)}\n(".encode() + np.ascontiguousarray(valores, "<f8").tobytes() + b");\n"
@@ -130,7 +139,8 @@ def _gravar_campo(arquivo: Path, classe: str, dentro: np.ndarray, paredes: dict[
     corpo = [dicionario.cabecalho(classe, arquivo.name, arquivo.parent.name, binario=True).encode(),
              b"dimensions [0 0 0 0 0 0 0];\ninternalField ", lista(dentro), b"boundaryField\n{\n"]
     for nome, valores in paredes.items():
-        corpo += [f"{nome}\n{{\ntype calculated;\nvalue ".encode(), lista(valores), b"}\n"]
+        corpo += [f"{nome}\n{{\ntype zeroGradient;\n}}\n".encode()] if valores is None else [
+            f"{nome}\n{{\ntype calculated;\nvalue ".encode(), lista(valores), b"}\n"]
     arquivo.write_bytes(b"".join([*corpo, b"}\n"]))
 
 
@@ -165,39 +175,28 @@ class SolverImitado:
         return texto
 
     def _gerar(self, caso: Path, blocos: str) -> str:
-        corpo = dicionario.ler(caso / blocos)
-        pontos, celulas, _regioes = malha_util.montar(corpo)
-        ordem = np.random.default_rng(3).permutation(len(pontos))
-        pasta = caso / "constant/polyMesh"
-        pasta.mkdir(parents=True)
-        dicionario.escrever_vetores(pasta / "points", pontos[ordem], "vectorField", "constant/polyMesh")
-        for arquivo in caso_disco.ARQUIVOS_DA_MALHA[1:]:
-            (caso / arquivo).write_text("", "utf-8")
-        donos = {nome: das_faces for nome, (das_faces, _lados) in malha_util.faces_do_contorno(corpo).items()}
-        regioes, primeira = [], 0
-        for nome, n in ((nome, len(d)) for nome, d in donos.items()):
-            regioes.append(f"{nome}\n{{\ntype patch;\nnFaces {n};\nstartFace {primeira};\n}}\n")
-            primeira += n
-        (pasta / "boundary").write_text(dicionario.cabecalho("polyBoundaryMesh", "boundary")
-                                        + f"{len(regioes)}\n(\n{''.join(regioes)})\n", "utf-8")
-        self._rotulos(pasta / "owner", np.concatenate(list(donos.values())))
-        self._rotulos(pasta / "faces", np.argsort(ordem)[celulas].ravel())
+        (pontos, celulas), nomes, por_ordem = _do_gerador((caso / blocos).read_text("utf-8")), [], []
+        borda = np.full((len(celulas), 6), -1)
+        for nome, (das_celulas, lados) in malha_util.faces_do_contorno(dicionario.ler(caso / blocos)).items():
+            borda[das_celulas, lados] = len(nomes)
+            nomes.append((nome, nome in (PAREDE, PAREDE_ALVO)))
+            por_ordem.append(6 * das_celulas + lados)
+        malha = poliedros.de_hexaedros(pontos, celulas, borda, nomes)
+        # as da borda na ordem do gerador, que segue a lista de cada região: numa célula com duas, a do lado do tubo antes da do fundo
+        onde = np.empty(6 * len(celulas), dtype=np.int64)
+        onde[poliedros.ordem_da_borda(borda)] = np.arange(malha.n_dentro, malha.n_faces)
+        ordem = np.concatenate([np.arange(malha.n_dentro), onde[np.concatenate(por_ordem)]])
+        poliedros.escrever(caso, replace(malha, das_faces=malha.das_faces.reshape(-1, 4)[ordem].ravel(), dona=malha.dona[ordem]))
         return "End\n"
 
     @staticmethod
-    def _rotulos(arquivo: Path, valores: np.ndarray) -> None:
-        arquivo.write_text(dicionario.cabecalho("labelList", arquivo.name) + f"{len(valores)}\n(\n"
-                           + "\n".join(map(str, valores.tolist())) + "\n)\n", "utf-8")
-
-    @staticmethod
     def _os_oito(caso: Path) -> np.ndarray:
-        """Os oito pontos de cada célula. O programa não lê o arquivo «faces»: aqui ele os guarda."""
-        return dicionario.ler_rotulos(caso / "constant/polyMesh/faces").reshape(-1, 8)
+        return _do_gerador((caso / caso_disco.REFERENCIA).read_text("utf-8"))[1]
 
     @staticmethod
     def _do_programa(caso: Path) -> poliedros.Poliedros | None:
-        """A malha que ele gravou inteira; None com a do gerador de blocos imitado, que deixa vazio o arquivo das vizinhas."""
-        return poliedros.ler(caso) if (caso / "constant/polyMesh/neighbour").stat().st_size else None
+        """A malha que ele gravou inteira; None com a do gerador de blocos imitado."""
+        return None if (caso / caso_disco.REFERENCIA).exists() else poliedros.ler(caso)
 
     def _centros(self, caso: Path) -> np.ndarray:
         inteira = self._do_programa(caso)
@@ -256,11 +255,11 @@ class SolverImitado:
             paredes = {n: nu_na_parede(c) for n, c in das_faces.items()} if nome == NU_T else {}
             if nome == PRESSAO and TEMPERATURA in resolvidos:
                 valores, paredes = NA_SAIDA + 1.0e3 * valores, {SAIDA: np.full(contorno[SAIDA]["nFaces"], NA_SAIDA)}
-            _gravar_campo(pasta / nome, CLASSES[nome][0], valores, paredes)
-        _gravar_campo(pasta / TENSAO_PAREDE, "volVectorField", np.zeros_like(centros),
+            gravar_campo(pasta / nome, CLASSES[nome][0], valores, paredes)
+        gravar_campo(pasta / TENSAO_PAREDE, "volVectorField", np.zeros_like(centros),
                       {nome: tensao(c)[:, None] * np.array([0.6, 0.0, -0.8]) for nome, c in das_faces.items()})
         if "k" in resolvidos:
-            _gravar_campo(pasta / Y_MAIS, "volScalarField", np.zeros(len(centros)), {n: y_mais(c) for n, c in das_faces.items()})
+            gravar_campo(pasta / Y_MAIS, "volScalarField", np.zeros(len(centros)), {n: y_mais(c) for n, c in das_faces.items()})
 
     @contextmanager
     def aberto(self, _instalacao: Instalacao, caso: Path, nome: str, *args: str, n: int = 1):
