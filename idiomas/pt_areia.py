@@ -74,8 +74,8 @@ TEXTOS: dict[str, str] = {
     "ui.cfd.areia.barra": "rodada {rodada} de no máximo {ultima}, {fora} de {total} partículas já saíram",
     "ui.cfd.areia.barra_malha": "malha {i} de {n}",
     "ui.cfd.areia.apagar_titulo": "Apagar a erosão calculada",
-    "ui.cfd.areia.apagar_texto": "{nome} já tem uma erosão no disco: {resumo}. Isto a apaga, e o estudo de malha dela também. Continuar? "
-                                 "Para guardar as duas, duplique a análise antes.",
+    "ui.cfd.areia.apagar_texto": "{nome} já tem uma erosão no disco: {resumo}. Isto a apaga, e o estudo de malha e a parede que "
+                                 "recua dela também. Continuar? Para guardar as duas, duplique a análise antes.",
     "ui.cfd.areia.empirico": "O modelo empírico da análise de base dá {valor} mm/ton no alvo. A coluna CFD / empírico é a erosão do CFD "
                              "dividida por ele.",
     "ui.cfd.areia.nota_pontos": "s é a distância à entrada, na linha de centro. A volta é o ângulo em volta do tubo, contado do lado de "

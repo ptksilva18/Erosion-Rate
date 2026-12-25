@@ -94,7 +94,7 @@ def test_os_titulos_das_paginas_cabem(j, qapp, lingua):
         qapp.processEvents()
         barra = dialogo.abas.tabBar()
         assert 0 < barra.sizeHint().width() <= barra.width()
-        assert dialogo.abas.count() == 10 and all(barra.rect().contains(barra.tabRect(i)) for i in range(10))
+        assert dialogo.abas.count() == 11 and all(barra.rect().contains(barra.tabRect(i)) for i in range(11))
         dialogo.reject()
 
 

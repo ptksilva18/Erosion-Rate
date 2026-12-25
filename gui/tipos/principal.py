@@ -96,7 +96,7 @@ class AnalisesPorDefinicao:
         linhas = DEFINICOES[analise.tipo].resultado(resultado, t)
         if analise.tipo == an.TIPO_CFD:
             linhas = [*linhas, *self.linhas_da_malha(analise, resultado, t), *self.linhas_do_escoamento(analise, resultado, t),
-                      *self.linhas_do_tempo(analise, resultado, t), *self.linhas_da_erosao(analise, resultado, t)]
+                      *self.linhas_do_tempo(analise, resultado, t), *self.linhas_da_erosao(analise, resultado, t), *self.linhas_do_recuo(analise, resultado, t)]
         return [(nome, t.numero(valor) if isinstance(valor, float) else valor) for nome, valor in linhas]
 
     # ---- as três abas ------------------------------------------------------------------------------------
@@ -132,23 +132,23 @@ class AnalisesPorDefinicao:
 
     def _vista_do_cfd(self, analise: Analise, calculo: Calculo | None) -> None:
         """O corte sai da conta: sem ela, o Model diz o motivo (as entradas que não valem, o erro da conta) ou o convite
-        para calcular. O escoamento, nas duas abas, sai do disco ou do solver que está rodando (gui/tipos/escoamento_cfd.py); a erosão, do
-        disco (gui/tipos/erosao_cfd.py)."""
+        para calcular. O escoamento, nas duas abas, sai do disco ou do solver que está rodando (gui/tipos/escoamento_cfd.py); a erosão e a
+        parede que recua, do disco (gui/tipos/erosao_cfd.py e recuo_cfd.py)."""
         ident = analise.id
         erro = an.erro_das_entradas(analise)
         if erro is None and self.estado(analise) == an.ERRO_CALCULO:
             erro = self.calculos[ident].erro
         conta = calculo.resultado if calculo is not None else None
-        erosao = self.dados_da_erosao(analise, conta)
+        erosao, recuo = self.dados_da_erosao(analise, conta), self.dados_do_recuo(analise, conta)
         self.vista_modelo.mostrar_cfd(conta, erro, analise.desenho, lambda arranjo: self._mudar_arranjo(ident, arranjo),
                                       lambda alvo: self.escolher_alvo_cfd(ident, alvo), self.campos_do_cfd(analise, conta), erosao,
                                       self.instantes_do_cfd(analise, conta), analise.campos, lambda campos: self._mudar_campos(ident, campos),
-                                      self.equacoes_no_modelo(analise, conta))
+                                      self.equacoes_no_modelo(analise, conta), recuo)
         dados = None if conta is None else self.dados_do_grafico(analise, conta)
         self.graficos.definir_cfd(dados, "ui.graf.cfd.sem_conta" if conta is None else "ui.graf.cfd.simulando"
                                   if self._sendo_simulada(ident) else "ui.graf.cfd.sem_escoamento", erosao, self.dados_no_tempo(analise, conta),
                                   conta is not None and any(c.choke is not None for c in conta.dominio.componentes),
-                                  self.equacoes_nos_graficos(analise, conta))
+                                  self.equacoes_nos_graficos(analise, conta), recuo)
 
     def escolher_alvo_cfd(self, ident: str, alvo: Identidade) -> None:
         """Um clique no número de um ponto quente, no desenho: ele vira o alvo da análise, que se calcula de novo."""
@@ -164,7 +164,8 @@ class AnalisesPorDefinicao:
         secoes = definicao.secoes(resultado, t)
         if analise.tipo == an.TIPO_CFD:
             # a erosão na frente: é a resposta que a análise dá
-            secoes = {**self.secoes_da_erosao(analise, resultado, t), **secoes, **self.secoes_da_malha(analise, resultado, t),
+            secoes = {**self.secoes_da_erosao(analise, resultado, t), **self.secoes_do_recuo(analise, resultado, t), **secoes,
+                      **self.secoes_da_malha(analise, resultado, t),
                       **self.secoes_do_escoamento(analise, resultado, t), **self.secoes_do_tempo(analise, resultado, t),
                       **self.secoes_das_equacoes(analise, resultado, t)}
         self.resultados.definir(secoes, tuple(self.t(chave) for chave in definicao.cabecalhos))

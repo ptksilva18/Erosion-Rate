@@ -78,8 +78,8 @@ TEXTOS: dict[str, str] = {
     "ui.cfd.areia.barra": "ronda {rodada} de como máximo {ultima}, {fora} de {total} partículas ya salieron",
     "ui.cfd.areia.barra_malha": "malla {i} de {n}",
     "ui.cfd.areia.apagar_titulo": "Borrar la erosión calculada",
-    "ui.cfd.areia.apagar_texto": "{nome} ya tiene una erosión en el disco: {resumo}. Esto la borra, y también su estudio de malla. "
-                                 "¿Continuar? Para guardar las dos, duplique el análisis antes.",
+    "ui.cfd.areia.apagar_texto": "{nome} ya tiene una erosión en el disco: {resumo}. Esto la borra, y también su estudio de malla y su pared que "
+                                 "retrocede. ¿Continuar? Para guardar las dos, duplique el análisis antes.",
     "ui.cfd.areia.empirico": "El modelo empírico del análisis base da {valor} mm/ton en el objetivo. La columna CFD / empírico es la "
                              "erosión del CFD dividida por él.",
     "ui.cfd.areia.nota_pontos": "s es la distancia a la entrada, en la línea central. La vuelta es el ángulo alrededor del tubo, contado "

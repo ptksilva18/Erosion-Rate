@@ -32,14 +32,15 @@ from PyQt6.QtGui import (
     QTextFormat,
 )
 
-from core.cfd import cena_erosao
+from core.cfd import cena_erosao, cena_recuo
 from core.dnv.avisos import ErroEntrada
 from core.geometria.cena3d import Cena3D
 from core.geometria.exibicao import Exibicao
 from core.versao_modelo import MODEL_VERSION
 from gui.graficos import erosao_cfd as grafico
-from gui.graficos import partes_cfd, tempo_cfd
+from gui.graficos import partes_cfd, recuo_cfd, tempo_cfd
 from gui.graficos.erosao_cfd import DadosDaErosao
+from gui.graficos.recuo_cfd import DadosDoRecuo
 from gui.graficos.tela import ESTILO
 from gui.graficos.tempo_cfd import DadosNoTempo
 from gui.vista3d.vista3d import Vista3D
@@ -53,7 +54,7 @@ TAMANHO_3D = (1280, 860)
 FIGURA_POLEGADAS, DPI_FIGURA = (8.0, 5.0), 160
 MARGEM_MM = 15.0
 ALTURA_RODAPE_MM = 8.0         # a tira de baixo de cada folha, com o nome da análise e o número da folha
-LIMITES = ("ui.rel.limite.geometria", "ui.rel.limite.particulas", "ui.rel.limite.fluido", "ui.rel.limite.rebote", "ui.rel.limite.modelo",
+LIMITES = ("ui.rel.limite.particulas", "ui.rel.limite.fluido", "ui.rel.limite.rebote", "ui.rel.limite.modelo",
            "ui.rel.limite.incerteza")
 COR_TEXTO, COR_LEGENDA = "#1f2933", "#52606d"
 ESTILO_HTML = """body { font-family: "Segoe UI", "Noto Sans", Arial, sans-serif; font-size: 10pt; color: #1f2933; }
@@ -79,8 +80,11 @@ class Conteudo:
     malha: Secao
     escoamento: Secao
     no_tempo: DadosNoTempo | None = None                        # quando a areia andou num escoamento que muda no tempo
-    cores_mapa: Exibicao = field(default_factory=Exibicao)      # as dos dois desenhos em 3D: as mesmas que a aba Model mostra
+    recuo: DadosDoRecuo | None = None                           # quando há uma conta da parede que recua
+    secoes_recuo: Secao = field(default_factory=dict)
+    cores_mapa: Exibicao = field(default_factory=Exibicao)      # as dos desenhos em 3D: as mesmas que a aba Model mostra
     cores_caminhos: Exibicao = field(default_factory=Exibicao)
+    cores_recuo: Exibicao = field(default_factory=Exibicao)
 
 
 def gravar(c: Conteudo, arquivo: Path, t: Tradutor) -> None:
@@ -168,11 +172,12 @@ def pagina(c: Conteudo, t: Tradutor) -> str:
               _tabela([(t("ui.rel.projeto"), c.projeto), (t("ui.rel.analise"), c.analise), (t("ui.cfd.base"), c.base),
                        (t("ui.rel.data"), datetime.now().astimezone().strftime("%Y-%m-%d %H:%M")),
                        (t("ui.rel.modelo"), str(MODEL_VERSION)), (t("ui.rel.solver"), c.dados.gravada.solver), (t("ui.rel.numeros"), casas)], t),
-              _titulo(t("ui.rel.erosao")), *_secoes(c.erosao, t)]
+              _titulo(t("ui.rel.erosao")), *_secoes(c.erosao, t), *_secoes(c.secoes_recuo, t)]
     if c.avisos:
         partes += [_titulo(t("ui.rel.avisos")), _lista(c.avisos)]
     partes += [_titulo(t("ui.rel.figuras")), *_figuras(c, t), _titulo(t("ui.rel.limites")),
-               _lista([t(chave) for chave in (*LIMITES, "ui.rel.limite.permanente" if c.no_tempo is None else "ui.rel.limite.no_tempo")]),
+               _lista([t(chave) for chave in ("ui.rel.limite.geometria" if c.recuo is None else "ui.rel.limite.geometria_recua", *LIMITES,
+                                              "ui.rel.limite.permanente" if c.no_tempo is None else "ui.rel.limite.no_tempo")]),
                _titulo(t("ui.rel.entradas"))]
     for nome, linhas in [*c.entradas_base, (c.analise, c.entradas)]:
         partes += [f"<h3>{_seguro(nome)}</h3>", _tabela(linhas, t)]
@@ -224,7 +229,22 @@ def _figuras(c: Conteudo, t: Tradutor) -> list[str]:
     if c.no_tempo is not None:
         partes += _do_grafico("ui.graf.tipo.cfd_no_tempo",
                               lambda figura: tempo_cfd.monitores(figura.subplots(2, 1, sharex=True), c.no_tempo, TradutorDuplo(t)), t)
+    if c.recuo is not None:
+        partes += _do_recuo(c, t)
     return partes
+
+
+def _do_recuo(c: Conteudo, t: Tradutor) -> list[str]:
+    """A parede no fim da última etapa e os dois gráficos; sem os arquivos das etapas, o relatório diz por quê e segue: os números delas estão no registro."""
+    try:
+        parede = c.recuo.parede()
+        da_cena = _da_cena(cena_recuo.cena_profundidade(parede, parede.ultimo, c.cores_recuo), c.cores_recuo,
+                           t("ui.rel.fig.parede_gasta", tempo=parede.tempos[-1]), t)
+        ao_longo = _do_grafico("ui.graf.tipo." + recuo_cfd.AO_LONGO, lambda figura: recuo_cfd.ao_longo(figura.add_subplot(), c.recuo, TradutorDuplo(t)), t)
+    except ErroEntrada as erro:
+        da_cena, ao_longo = [f'<p class="legenda">{_seguro(t("ui.rel.fig.sem_parede_gasta"))} {_seguro(texto_motivo(erro, t))}</p>'], []
+    no_tempo = _do_grafico("ui.graf.tipo." + recuo_cfd.NO_TEMPO, lambda figura: recuo_cfd.no_tempo(figura.add_subplot(), c.recuo, TradutorDuplo(t)), t)
+    return [*da_cena, *no_tempo, *ao_longo]
 
 
 def _do_grafico(chave: str, desenhar: Callable[[Figure], str], t: Tradutor) -> list[str]:

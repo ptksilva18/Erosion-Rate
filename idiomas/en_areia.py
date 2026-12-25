@@ -76,8 +76,8 @@ TEXTOS: dict[str, str] = {
     "ui.cfd.areia.barra": "round {rodada} of at most {ultima}, {fora} of {total} particles have left",
     "ui.cfd.areia.barra_malha": "mesh {i} of {n}",
     "ui.cfd.areia.apagar_titulo": "Delete the computed erosion",
-    "ui.cfd.areia.apagar_texto": "{nome} already has an erosion on disk: {resumo}. This deletes it, and its mesh study too. Continue? To "
-                                 "keep both, duplicate the analysis first.",
+    "ui.cfd.areia.apagar_texto": "{nome} already has an erosion on disk: {resumo}. This deletes it, and its mesh study and its "
+                                 "receding wall too. Continue? To keep both, duplicate the analysis first.",
     "ui.cfd.areia.empirico": "The empirical model of the base analysis gives {valor} mm/ton at the target. The CFD / empirical column is "
                              "the CFD erosion divided by it.",
     "ui.cfd.areia.nota_pontos": "s is the distance to the inlet along the centreline. Around is the angle around the pipe, counted from "

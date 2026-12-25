@@ -63,7 +63,9 @@ class InstantesNaVista:
         self._mostrar_campo(res, titulo, exibicao, desenhar(k, exibicao))
 
     def _ao_mudar_instante(self, k: int) -> None:
-        if self._mapa_do_instante is not None:
+        if self._mapa_do_instante is None:
+            self._ao_mudar_etapa()
+        else:
             exibicao = self.cores_campo.exibicao(self._faixa())
             mapa_cores.repintar(self.cena, self._mapa_do_instante(k, exibicao), exibicao)
 

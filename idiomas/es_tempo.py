@@ -46,8 +46,8 @@ TEXTOS: dict[str, str] = {
     "ui.cfd.tempo.nota": "La simulación corre en segundo plano, como la del permanente. El gráfico tiene los dos monitores desde el comienzo; la banda clara es "
                          "la ventana en la que anda la arena.",
     "ui.cfd.tempo.apagar_titulo": "Borrar el flujo en el tiempo",
-    "ui.cfd.tempo.apagar_texto": "{nome} ya tiene un flujo en el tiempo en el disco: {resumo}. Esto lo borra, y también la erosión calculada en él. "
-                                 "¿Continuar?",
+    "ui.cfd.tempo.apagar_texto": "{nome} ya tiene un flujo en el tiempo en el disco: {resumo}. Esto lo borra, y también la erosión calculada en él, con su "
+                                 "pared que retrocede. ¿Continuar?",
     "ui.cfd.tempo.semeando": "instante {k} de {n} del flujo listo para la arena",
     "ui.cfd.passo.preparar_tempo": "escribir los archivos del flujo en el tiempo",
     "ui.cfd.passo.dividir_tempo": "dividir el flujo entre los procesos",

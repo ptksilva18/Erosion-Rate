@@ -109,8 +109,8 @@ TEXTOS: dict[str, str] = {
     "ui.cfd.sim.nota": "A simulação roda em segundo plano: dá para fechar esta janela e continuar a trabalhar. O andamento aparece na barra "
                        "de estado e na aba Gráficos, e o resultado, no painel Mensagens. Parar guarda o que já foi feito.",
     "ui.cfd.sim.apagar_titulo": "Apagar o escoamento calculado",
-    "ui.cfd.sim.apagar_texto": "{nome} já tem um escoamento no disco: {resumo}. Isto o apaga, e a erosão calculada nele também. Continuar? Para "
-                               "guardar os dois, duplique a análise antes.",
+    "ui.cfd.sim.apagar_texto": "{nome} já tem um escoamento no disco: {resumo}. Isto o apaga, e a erosão calculada nele também, com a parede que "
+                               "recua. Continuar? Para guardar os dois, duplique a análise antes.",
     "ui.cfd.passo.preparar": "escrever os arquivos do escoamento",
     "ui.cfd.passo.dividir": "dividir a malha entre os processos",
     "ui.cfd.passo.partir": "calcular o escoamento de partida",

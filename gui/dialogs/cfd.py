@@ -2,7 +2,8 @@
 ponto quente que se vai simular, com as medidas que só a análise de CFD usa (as da haste de uma sonda em
 gui/dialogs/cfd_sonda.py; as de um choke, numa página só delas, em gui/dialogs/cfd_choke.py), os comprimentos do corte
 (core/cfd/dominio.py), a malha (gui/dialogs/cfd_malha.py), o escoamento (gui/dialogs/cfd_escoamento.py e, no tempo,
-cfd_tempo.py) e a areia (gui/dialogs/cfd_areia.py). As regras em gui/dialogs/analise.py.
+cfd_tempo.py), a areia (gui/dialogs/cfd_areia.py) e a parede que recua com a erosão dela (gui/dialogs/cfd_recuo.py). As regras
+em gui/dialogs/analise.py.
 
 A lista dos pontos quentes sai da conta da base: com a base não calculada, ela só tem «o de maior perda» e o ponto já
 guardado, e o Calcular (que calcula a base antes) a preenche. Um ponto guardado que a base não tem mais continua na lista,
@@ -28,6 +29,7 @@ from gui.dialogs.cfd_areia import PaginasDaAreia
 from gui.dialogs.cfd_choke import PaginaDoChoke
 from gui.dialogs.cfd_escoamento import PaginasDoEscoamento
 from gui.dialogs.cfd_malha import PaginasDaMalha
+from gui.dialogs.cfd_recuo import PaginaDoRecuo
 from gui.dialogs.cfd_sonda import CamposDaSonda
 from gui.dialogs.cfd_tempo import PaginaNoTempo
 from gui.tipos import linhas_cfd
@@ -45,7 +47,7 @@ OPCIONAIS = (("l_montante_d", "ui.cfd.l_montante", caso_cfd.L_RECICLO_D), ("l_ju
              ("l_alvo_d", "ui.cfd.l_alvo", L_ALVO_RETO_D))
 
 
-class JanelaCFD(CamposDaSonda, PaginaDoChoke, PaginasDaMalha, PaginasDoEscoamento, PaginaNoTempo, PaginasDaAreia, JanelaAnalise):
+class JanelaCFD(CamposDaSonda, PaginaDoChoke, PaginasDaMalha, PaginasDoEscoamento, PaginaNoTempo, PaginasDaAreia, PaginaDoRecuo, JanelaAnalise):
     TIPO = an.TIPO_CFD
     TITULO = "ui.cfd.titulo"
     NOTA_BASE = "ui.cfd.nota_base"
@@ -70,14 +72,17 @@ class JanelaCFD(CamposDaSonda, PaginaDoChoke, PaginasDaMalha, PaginasDoEscoament
         self.adicionar_aba(self._pagina_tempo(), self.t("ui.cfd.aba.tempo"))
         self.adicionar_aba(self._pagina_areia(), self.t("ui.cfd.aba.areia"))
         self.adicionar_aba(self._pagina_erosao(), self.t("ui.cfd.aba.erosao"))
+        self.adicionar_aba(self._pagina_recuo(), self.t("ui.cfd.aba.recuo"))
         self.abas.currentChanged.connect(lambda _i: self.atualizar_paginas())
 
     def atualizar_paginas(self) -> None:
-        """A página da geração, a da simulação, a do tempo ou a da erosão, a que estiver à vista, com o que há agora no disco e no trabalho de fundo."""
+        """A página da geração, a da simulação, a do tempo, a da erosão ou a da parede que recua, a que estiver à vista, com o que há agora no disco e no
+        trabalho de fundo."""
         self.atualizar_geracao()
         self.atualizar_simulacao()
         self.atualizar_no_tempo()
         self.atualizar_erosao()
+        self.atualizar_recuo()
 
     def _pagina_alvo(self) -> QWidget:
         pagina = QWidget()
@@ -226,7 +231,7 @@ class JanelaCFD(CamposDaSonda, PaginaDoChoke, PaginasDaMalha, PaginasDoEscoament
         self._preencher_escoamento(caso_escoamento.validar(entradas["escoamento"]))
         self._preencher_tempo(caso_tempo.validar(entradas["tempo"]))
         self._preencher_areia(caso_areia.validar(entradas["areia"]))
-        self._recuo = caso_recuo.validar(entradas["recuo"])             # a janela guarda-o como veio
+        self._preencher_recuo(caso_recuo.validar(entradas["recuo"]))
         self._preencher_sonda(entradas)
         self._preencher_choke(caso_choke.validar(entradas["choke"]))
         self.perna.setValue(entradas["perna_cega_d"])
@@ -246,8 +251,8 @@ class JanelaCFD(CamposDaSonda, PaginaDoChoke, PaginasDaMalha, PaginasDoEscoament
         entradas = {"alvo": None if alvo is None else alvo.para_dict(), "n_tempos": self.valor(self.n_tempos),
                     "l_reciclo_d": self.valor(self.l_reciclo), "deflexao": self.valor(self.deflexao),
                     "sentido": self.sentido.currentData(), "perna_cega_d": self.valor(self.perna), "malha": self._ler_malha(),
-                    "escoamento": self._ler_escoamento(), "tempo": self._ler_tempo(), "areia": self._ler_areia(),
-                    "recuo": self._recuo.para_dict(), "choke": self._ler_choke(),
+                    "escoamento": self._ler_escoamento(), "tempo": self._ler_tempo(), "areia": self._ler_areia(), "recuo": self._ler_recuo(),
+                    "choke": self._ler_choke(),
                     **self._ler_sonda()}
         for nome, marca in self.marcas.items():
             entradas[nome] = self.valor(self.caixas[nome]) if marca.isChecked() else None

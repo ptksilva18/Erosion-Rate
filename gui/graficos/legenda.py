@@ -7,8 +7,9 @@ Dentro dos eixos, ela cobria os degraus e a faixa. Em duas colunas, com os texto
 from __future__ import annotations
 
 
-def embaixo(eixos) -> None:
-    eixos.figure.legend(*eixos.get_legend_handles_labels(), loc="outside lower center", ncol=1)
+def embaixo(eixos, colunas: int = 1) -> None:
+    """`colunas`: mais de uma só com textos curtos."""
+    eixos.figure.legend(*eixos.get_legend_handles_labels(), loc="outside lower center", ncol=colunas)
 
 
 def ao_lado(eixos) -> None:

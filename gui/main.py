@@ -83,6 +83,7 @@ from gui.tipos.erosao_cfd import ErosaoCFD
 from gui.tipos.escoamento_cfd import EscoamentoCFD
 from gui.tipos.malha_cfd import MalhaCFD
 from gui.tipos.principal import AnalisesPorDefinicao
+from gui.tipos.recuo_cfd import RecuoCFD
 from gui.tipos.registro import DEFINICOES
 from gui.tipos.tempo_cfd import TempoCFD
 from gui.vista3d.vista3d import dividir_opengl
@@ -199,12 +200,12 @@ class PainelResultados(QWidget):
         self.tabela.setColumnWidth(0, largura_coluna(self.tabela, 0))
 
 
-class MainWindow(AnalisesPorDefinicao, MalhaCFD, EscoamentoCFD, TempoCFD, ErosaoCFD, EquacoesCFD, QMainWindow):
+class MainWindow(AnalisesPorDefinicao, MalhaCFD, EscoamentoCFD, TempoCFD, ErosaoCFD, RecuoCFD, EquacoesCFD, QMainWindow):
     """A janela principal. As análises de gui/tipos/ (o ensaio de material, a areia pela sonda, a gestão de areia, o
     diagnóstico de choke, a preparação do CFD) entram pela classe de mistura AnalisesPorDefinicao (gui/tipos/principal.py);
     a malha, o escoamento e a erosão do CFD, que um programa de fora faz em segundo plano, pela MalhaCFD (gui/tipos/malha_cfd.py), pela
-    EscoamentoCFD (gui/tipos/escoamento_cfd.py), pela TempoCFD (gui/tipos/tempo_cfd.py), pela ErosaoCFD (gui/tipos/erosao_cfd.py) e
-    pela EquacoesCFD (gui/tipos/equacoes_cfd.py)."""
+    EscoamentoCFD (gui/tipos/escoamento_cfd.py), pela TempoCFD (gui/tipos/tempo_cfd.py), pela ErosaoCFD (gui/tipos/erosao_cfd.py),
+    pela RecuoCFD (gui/tipos/recuo_cfd.py) e pela EquacoesCFD (gui/tipos/equacoes_cfd.py)."""
 
     def __init__(self, configuracoes: QSettings | None = None) -> None:
         super().__init__()

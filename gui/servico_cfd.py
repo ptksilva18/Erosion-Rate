@@ -2,7 +2,7 @@
 
 É da janela principal, e não da janela da análise: fechar esta não para o trabalho. Quem começa um passa a função que o faz
 (execucao/gerar_malha.gerar, simular.simular, simular_tempo.simular, medir_processos.medir, simular_areia.erodir, estudar_malha.estudar,
-prova.provar) com dois argumentos, `avisar` e `parar` (um Event). O que ela avisa é o nome de um passo ou outra coisa que só interessa a quem a
+recuar.recuar, prova.provar) com dois argumentos, `avisar` e `parar` (um Event). O que ela avisa é o nome de um passo ou outra coisa que só interessa a quem a
 chamou (um simular.Andamento), que sai no sinal `avisou`.
 Os sinais chegam na linha de execução da janela, e nunca depois de outro trabalho ter começado.
 """
@@ -19,7 +19,7 @@ from PyQt6.QtCore import QEventLoop, QObject, pyqtSignal
 from core.dnv.avisos import ErroEntrada
 from execucao.erros import ErroExecucao, Parado
 
-MALHA, ESCOAMENTO, TEMPO, MEDIDA, AREIA, ESTUDO, PROVA = "malha", "escoamento", "tempo", "medida", "areia", "estudo", "prova"
+MALHA, ESCOAMENTO, TEMPO, MEDIDA, AREIA, ESTUDO, RECUO, PROVA = "malha", "escoamento", "tempo", "medida", "areia", "estudo", "recuo", "prova"
 Funcao = Callable[[Callable[[Any], None], Event], Any]
 
 

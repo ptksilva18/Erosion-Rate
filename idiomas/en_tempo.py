@@ -47,7 +47,8 @@ TEXTOS: dict[str, str] = {
     "ui.cfd.tempo.nota": "The simulation runs in the background, like that of the steady flow. The chart has the two monitors from the start; the light band "
                          "is the window in which the sand travels.",
     "ui.cfd.tempo.apagar_titulo": "Delete the flow in time",
-    "ui.cfd.tempo.apagar_texto": "{nome} already has a flow in time on disk: {resumo}. This deletes it, and any erosion computed in it. Continue?",
+    "ui.cfd.tempo.apagar_texto": "{nome} already has a flow in time on disk: {resumo}. This deletes it, and any erosion computed in it, "
+                                 "with its receding wall. Continue?",
     "ui.cfd.tempo.semeando": "instant {k} of {n} of the flow ready for the sand",
     "ui.cfd.passo.preparar_tempo": "write the files of the flow in time",
     "ui.cfd.passo.dividir_tempo": "divide the flow among the processes",

@@ -20,6 +20,8 @@ from gui.dialogs.faixa_cores import JanelaFaixa
 from gui.tipos import linhas_cfd
 from idiomas import Tradutor
 
+Linha = tuple[str, float | int | str | None, str, str | None]    # (a grandeza, o valor, a unidade, a cor) da legenda
+
 
 class CoresNaVista:
     """Classe de mistura de VistaModelo (gui/desenhos/vista_modelo.py)."""
@@ -34,10 +36,11 @@ class CoresNaVista:
         self.campos: dict[str, Any] = {}
         self.ao_mudar_campos: Callable[[dict[str, Any]], None] | None = None
         self._com_cores: str | None = None                       # o desenho à vista, quando ele tem as cores de um campo
-        self._so_cores = False                                   # refaz-se o mesmo desenho com outras cores: a vista fica onde está
+        self._no_lugar = False                                   # refaz-se o mesmo desenho com outras cores ou noutro instante: a vista fica onde está
 
-    def _mostrar_campo(self, res: ResultadoCFD, titulo: str, exibicao: Exibicao, campo: Desenho | Cena3D) -> None:
-        """Um campo do escoamento, da erosão ou de uma equação, com a faixa de cores no próprio desenho: ela vai também no arquivo exportado."""
+    def _mostrar_campo(self, res: ResultadoCFD, titulo: str, exibicao: Exibicao, campo: Desenho | Cena3D, mais: tuple[Linha, ...] = ()) -> None:
+        """Um campo do escoamento, da erosão, da parede gasta ou de uma equação, com a faixa de cores no próprio desenho: ela vai também no arquivo exportado.
+        `mais`: linhas da legenda a seguir às dele."""
         t = self.t
         linhas = [(t("ui.cfd.res.alvo"), linhas_cfd.nome_do_ponto(res.alvo, t), "", None)]
         if isinstance(campo, Cena3D):
@@ -50,7 +53,7 @@ class CoresNaVista:
             self.desenho, notas = campo, [t(chave) for chave in campo.notas]
             self.textos_cotas = cena_qt.desenhar(self.cena, campo, t, {}, self.arranjo, self._ao_mover, exibicao=exibicao)
         self.titulo.setText(titulo)
-        self._preencher_legenda(linhas)
+        self._preencher_legenda([*linhas, *mais])
         self.notas.setText("\n".join(notas))
         self.botao_exportar.setEnabled(True)
         self.botao_restaurar.setVisible(not isinstance(campo, Cena3D))
@@ -78,13 +81,15 @@ class CoresNaVista:
         self.cores_campo.mostrar(None)
 
     def _refazer_cores(self) -> None:
-        if self._com_cores is None:
-            return
-        self._so_cores = True
+        if self._com_cores is not None:
+            self._refazer_no_lugar(self._desenhar_cfd)
+
+    def _refazer_no_lugar(self, desenhar: Callable[[], None]) -> None:
+        self._no_lugar = True
         try:
-            self._desenhar_cfd()
+            desenhar()
         finally:
-            self._so_cores = False
+            self._no_lugar = False
 
     def _por_escala(self, logaritmica: bool) -> None:
         self._por_faixa(replace(self._faixa(), logaritmica=logaritmica))

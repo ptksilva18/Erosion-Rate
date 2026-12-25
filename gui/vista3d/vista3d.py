@@ -370,8 +370,8 @@ class Vista3D(QWidget):
         self.aviso.setText(t("ui.des3d.sem_opengl"))
         self.comandos.traduzir(t)
 
-    def mostrar(self, cena: Cena3D, cores: dict[int, str], exibicao: Exibicao = Exibicao()) -> None:
-        """`exibicao`: as cores de um campo do CFD."""
+    def mostrar(self, cena: Cena3D, cores: dict[int, str], exibicao: Exibicao = Exibicao(), no_lugar: bool = False) -> None:
+        """`exibicao`: as cores de um campo do CFD; `no_lugar`: é a mesma cena noutro instante, e a câmera fica, mesmo que a parede tenha saído do lugar."""
         antes = self.dados
         self.cena, self.cores, self.exibicao = cena, dict(cores), exibicao
         self.dados = d = dados(cena, self.cores, self.t, exibicao)
@@ -382,7 +382,7 @@ class Vista3D(QWidget):
         self._montar()
         self.pilha.setCurrentWidget(self.gl)
         self.gl.esfera = d.esfera
-        if antes is None or (antes.centro, antes.raio, antes.esfera) != (d.centro, d.raio, d.esfera):
+        if antes is None or (not no_lugar and (antes.centro, antes.raio, antes.esfera) != (d.centro, d.raio, d.esfera)):
             self.navegador.nova_cena(d.centro, c3.rotacao_dos_angulos(*direcao_ajustada(d.frente)))
             self.ajustar()
 

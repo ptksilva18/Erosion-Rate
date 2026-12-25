@@ -22,12 +22,14 @@
                 monitores do escoamento dela no tempo (gui/graficos/tempo_cfd.py);
                 recebem os dados pela janela principal (definir_cfd), que os refaz enquanto o solver roda (atualizar_cfd)
   CFD erosion   — a erosão por impacto ao longo do tubo, com o número de partículas e com a malha (gui/graficos/erosao_cfd.py)
+  CFD receding wall — a profundidade no tempo e ao longo do tubo, com a parede a recuar (gui/graficos/recuo_cfd.py)
   CFD equations — cada equação do usuário que muda com as iterações ou com o tempo (gui/graficos/equacao_cfd.py)
 
 A caixa Chart lista só os gráficos que funcionam com o que a árvore selecionou (POR_SELECAO, D-2026-12-19-3): com
 uma análise de erosão, os quatro de caso; com uma rota, as barras e a validação; com um riser, os seus dois, os três
 de caso e a validação; com uma abertura de choke, os seus dois e a validação; com uma análise de GRAFICOS_ANALISE, o
-gráfico dela e a validação; com uma análise de CFD, os três do escoamento, o dele no tempo, os três da erosão e a validação.
+gráfico dela e a validação; com uma análise de CFD, os três do escoamento, o dele no tempo, os três da erosão, os dois da
+parede que recua e a validação.
 
 Toda conta é do domínio; aqui se lê a tela, pede-se o domínio e desenha-se. O texto abaixo do gráfico traz os
 números exatos (repr): o ponto de operação, a vida, quantos pontos a conta recusou. O gráfico se refaz depois de
@@ -78,6 +80,7 @@ from gui.graficos import erosao_cfd as grafico_erosao
 from gui.graficos import escoamento_cfd as grafico_cfd
 from gui.graficos import gestao_areia as grafico_gestao
 from gui.graficos import partes_cfd as grafico_partes
+from gui.graficos import recuo_cfd as grafico_recuo
 from gui.graficos import riser as grafico_riser
 from gui.graficos import sensibilidade as grafico_sensibilidade
 from gui.graficos import sonda_inversa as grafico_sonda
@@ -86,6 +89,7 @@ from gui.graficos import validacao as grafico_validacao
 from gui.graficos import vida as grafico_vida
 from gui.graficos.erosao_cfd import DadosDaErosao
 from gui.graficos.escoamento_cfd import DadosDoEscoamento
+from gui.graficos.recuo_cfd import DadosDoRecuo
 from gui.graficos.tela import ESTILO, TelaGrafico
 from gui.graficos.tempo_cfd import DadosNoTempo
 from gui.widgets import campos_erosao as ce
@@ -113,13 +117,13 @@ GRAFICOS_ANALISE: dict[str, tuple[str, Callable[..., str]]] = {
 }
 TIPOS = ("sensibilidade", "vida", "f_alfa", "validacao", "rota", "riser_raio", "riser_perda", "choke_abertura",
          "choke_vc", *(grafico for grafico, _ in GRAFICOS_ANALISE.values()), *grafico_cfd.GRAFICOS, grafico_tempo.NO_TEMPO,
-         *grafico_erosao.GRAFICOS, grafico_partes.PARTES)
+         *grafico_erosao.GRAFICOS, *grafico_recuo.GRAFICOS, grafico_partes.PARTES)
 # os que não dependem do caso de erosão selecionado
 SEM_CASO = {"validacao", "rota", "riser_raio", "riser_perda", "choke_abertura", "choke_vc",
             *(grafico for grafico, _ in GRAFICOS_ANALISE.values()), *grafico_cfd.GRAFICOS, grafico_tempo.NO_TEMPO, *grafico_erosao.GRAFICOS,
-            grafico_partes.PARTES}
+            *grafico_recuo.GRAFICOS, grafico_partes.PARTES}
 CFD, CFD_CHOKE = "cfd", "cfd_choke"      # a análise de CFD, e a de um corte com um choke, que tem mais um gráfico
-DO_CFD = (*grafico_cfd.GRAFICOS, grafico_tempo.NO_TEMPO, *grafico_erosao.GRAFICOS)
+DO_CFD = (*grafico_cfd.GRAFICOS, grafico_tempo.NO_TEMPO, *grafico_erosao.GRAFICOS, *grafico_recuo.GRAFICOS)
 # a caixa Chart lista só os gráficos que funcionam com o que a árvore selecionou (D-2026-12-19-3): uma análise de
 # erosão (ou nada), uma rota, um riser; a validação não depende do caso e vale sempre
 POR_SELECAO: dict[str, tuple[str, ...]] = {
@@ -452,6 +456,7 @@ class PainelGraficos(QWidget):
             self.cfd = None
             self.no_tempo = None
             self.erosao = None
+            self.recuo = None
             self.equacoes = {}
             self._selecionar("caso")
             self._preencher_campos()
@@ -498,6 +503,8 @@ class PainelGraficos(QWidget):
                     texto = self._no_tempo(eixos)
                 elif tipo in (*grafico_erosao.GRAFICOS, grafico_partes.PARTES):
                     texto = self._erosao(eixos, tipo)
+                elif tipo in grafico_recuo.GRAFICOS:
+                    texto = self._recuo(eixos, tipo)
                 elif tipo in self.equacoes:
                     texto = self._equacao(eixos, tipo)
                 elif tipo == "validacao":
@@ -766,15 +773,15 @@ class PainelGraficos(QWidget):
     # ---- o escoamento do CFD ---------------------------------------------------------------------
     def definir_cfd(self, dados: DadosDoEscoamento | None, sem: str = "ui.graf.cfd.sem_escoamento",
                     erosao: DadosDaErosao | None = None, no_tempo: DadosNoTempo | None = None, choke: bool = False,
-                    equacoes: tuple[Conferida, ...] = ()) -> None:
+                    equacoes: tuple[Conferida, ...] = (), recuo: DadosDoRecuo | None = None) -> None:
         """A análise de CFD selecionada: `dados` do escoamento dela, o que está no disco ou o que o solver está fazendo; sem eles, `sem` é
         a chave do texto que diz por quê; `erosao`: a calculada nele; `no_tempo`: o escoamento dela no tempo; `choke`: se o corte
-        tem um; `equacoes`: as que o usuário escreveu para ela. Vindo de outra de CFD, o gráfico escolhido fica, quando a lista dela o tem; senão,
-        abre nos resíduos."""
+        tem um; `equacoes`: as que o usuário escreveu para ela; `recuo`: a conta da parede que recua. Vindo de outra de CFD, o gráfico
+        escolhido fica, quando a lista dela o tem; senão, abre nos resíduos."""
         vinha_de_cfd = self.selecao in (CFD, CFD_CHOKE)
         tipo_antes = self.tipo.currentData()   # antes de definir_caso trocar a lista da caixa
         self.definir_caso(None, False)
-        self.cfd, self.sem_cfd, self.erosao, self.no_tempo = dados, sem, erosao, no_tempo
+        self.cfd, self.sem_cfd, self.erosao, self.no_tempo, self.recuo = dados, sem, erosao, no_tempo, recuo
         self.equacoes = grafico_equacao.graficos_de(equacoes)
         self._selecionar(CFD_CHOKE if choke else CFD)
         escolhido = tipo_antes if vinha_de_cfd and self.tipo.findData(tipo_antes) >= 0 else grafico_cfd.RESIDUOS
@@ -849,6 +856,13 @@ class PainelGraficos(QWidget):
             return t("ui.graf.cfd.sem_erosao")
         return {grafico_erosao.AO_LONGO: grafico_erosao.ao_longo, grafico_erosao.PARTICULAS: grafico_erosao.particulas,
                 grafico_erosao.MALHA: grafico_erosao.malha, grafico_partes.PARTES: grafico_partes.por_parte}[tipo](eixos, self.erosao, t)
+
+    def _recuo(self, eixos, tipo: str) -> str:
+        t = TradutorDuplo(self.t)
+        if self.recuo is None:
+            eixos.set_axis_off()
+            return t("ui.graf.cfd.sem_recuo")
+        return (grafico_recuo.no_tempo if tipo == grafico_recuo.NO_TEMPO else grafico_recuo.ao_longo)(eixos, self.recuo, t)
 
     def ensaio(self, ponto: validacao.PontoValidacao) -> str:
         """O nome do ensaio na tela (sem o número da tabela da referência: regra 8)."""

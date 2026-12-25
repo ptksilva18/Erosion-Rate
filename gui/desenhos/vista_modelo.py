@@ -74,10 +74,12 @@ from core.geometria.riser import EntradasRiser
 from core.geometria.rota import Rota, deflexoes, itens
 from gui.desenhos import cena as cena_qt
 from gui.desenhos import escala, svg_traco
-from gui.desenhos.vista_cores import CoresNaVista
+from gui.desenhos.vista_cores import CoresNaVista, Linha
 from gui.desenhos.vista_equacoes import EquacoesDoModelo, EquacoesNaVista, e_de_equacao
 from gui.desenhos.vista_instantes import DO_TEMPO, InstantesNaVista
+from gui.desenhos.vista_recuo import DO_RECUO, RecuoNaVista
 from gui.graficos.erosao_cfd import DadosDaErosao
+from gui.graficos.recuo_cfd import DadosDoRecuo
 from gui.leitor import Leitura
 from gui.tipos import linhas_cfd
 from gui.vista3d.navegador import CTRL_MOVE, SHIFT_MOVE
@@ -118,7 +120,7 @@ CAMPOS_CORTE = {"campo_velocidade": desenho_campos.VELOCIDADE, "campo_pressao": 
 CAMPOS_3D = {"campo_tensao": cena_campos.TENSAO, "campo_pressao_3d": cena_campos.PRESSAO, "campo_y_mais": cena_campos.Y_MAIS}
 DO_CAMPO = ("campo_velocidade", "campo_pressao", CAMPO_SECAO, *CAMPOS_3D)     # e os de DO_TEMPO, em gui/desenhos/vista_instantes.py
 DA_EROSAO = MAPA_EROSAO, CAMINHOS = "mapa_erosao", "caminhos"           # os da areia (core/cfd/cena_erosao.py), em 3D
-DESENHOS_CFD = ("registro", "corte", "vista3d", *DA_MALHA, *DO_CAMPO, *DO_TEMPO, *DA_EROSAO)   # os da análise de CFD («ui.des.cfd.<chave>»)
+DESENHOS_CFD = ("registro", "corte", "vista3d", *DA_MALHA, *DO_CAMPO, *DO_TEMPO, *DA_EROSAO, *DO_RECUO)   # os da análise de CFD («ui.des.cfd.<chave>»)
 DESENHOS = {"componente": DESENHOS_COMPONENTE, "rota": DESENHOS_ROTA, "riser": DESENHOS_RISER, "choke": DESENHOS_CHOKE, "cfd": DESENHOS_CFD}
 VISTA_3D = "vista3d"
 TECLAS_DO_ESQUEMA = {CTRL_MOVE: ("Ctrl", "Shift"), SHIFT_MOVE: ("Shift", "Ctrl")}       # (a que move, a que aproxima)
@@ -133,7 +135,6 @@ CORES_GUARNICAO = {desenho_choke.GAIOLA: CORES_CHOKE[choke_3d.GAIOLA], desenho_c
 # as do componente em 3D (core/geometria/componente_3d.py): as mesmas do desenho cotado dele, com a parede na cor clara
 CORES_COMPONENTE = {componente_3d.EXPOSTA: "#d92d20", componente_3d.PECA: "#9aa5b1", componente_3d.ESCOAMENTO: "#2563eb",
                     componente_3d.TRAJETORIA: "#f0b429"}
-Linha = tuple[str, float | int | str | None, str, str | None]  # (a grandeza, o valor, a unidade, a cor) da legenda
 
 
 class VistaDesenho(QGraphicsView):
@@ -243,7 +244,7 @@ class PilhaVisivel(QStackedWidget):
         return dica.expandedTo(MINIMO_VISTA)
 
 
-class VistaModelo(EquacoesNaVista, InstantesNaVista, CoresNaVista, QWidget):
+class VistaModelo(EquacoesNaVista, RecuoNaVista, InstantesNaVista, CoresNaVista, QWidget):
     def __init__(self, t: Tradutor, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self.t = t
@@ -268,6 +269,7 @@ class VistaModelo(EquacoesNaVista, InstantesNaVista, CoresNaVista, QWidget):
         # os campos do escoamento dela, lidos do disco só quando um desenho os pede; None = não há um que valha
         self.campos_fn: Callable[[], CamposDaMalha] | None = None
         self.erosao: DadosDaErosao | None = None
+        self.recuo: DadosDoRecuo | None = None              # a conta da parede que recua
         self.sem_desenho_tipo: str | None = None            # o tipo de análise mostrado que não tem desenho
         self.nota_extra: Chave | None = None                # a nota do componente que é o da base de outra análise
         self.cena = QGraphicsScene(self)
@@ -404,10 +406,11 @@ class VistaModelo(EquacoesNaVista, InstantesNaVista, CoresNaVista, QWidget):
         return self.pilha.currentWidget() is self.vista3d
 
     def ajustar(self) -> None:
-        """Um desenho 2D novo, inteiro à vista; o mesmo com outras cores fica onde o usuário o deixou. A vista 3D trata da câmera dela ao receber a cena."""
+        """Um desenho 2D novo, inteiro à vista; o mesmo com outras cores ou noutro instante fica onde o usuário o deixou. A vista 3D trata da câmera dela ao
+        receber a cena."""
         if self.em_3d():
             return
-        if self._so_cores:
+        if self._no_lugar:
             self.vista.acertar_numeros()
         else:
             self.vista.ajustar()
@@ -427,7 +430,7 @@ class VistaModelo(EquacoesNaVista, InstantesNaVista, CoresNaVista, QWidget):
             self.pilha.setCurrentWidget(self.vista)
             return
         self.pilha.setCurrentWidget(self.vista3d)
-        self.vista3d.mostrar(cena, self.cores, exibicao)
+        self.vista3d.mostrar(cena, self.cores, exibicao, self._no_lugar)
         self.botao_exportar.setEnabled(self.vista3d.gl is not None)   # sem OpenGL não há imagem para gravar
 
     def _notas_3d(self, cena: cena3d.Cena3D) -> list[str]:
@@ -746,12 +749,14 @@ class VistaModelo(EquacoesNaVista, InstantesNaVista, CoresNaVista, QWidget):
                     ao_escolher_alvo: Callable[[Identidade], None] | None = None,
                     campos_fn: Callable[[], CamposDaMalha] | None = None, erosao: DadosDaErosao | None = None,
                     instantes_fn: Callable[[], Leitura] | None = None, escolhas: dict[str, Any] | None = None,
-                    ao_mudar_escolhas: Callable[[dict[str, Any]], None] | None = None, equacoes: EquacoesDoModelo = EquacoesDoModelo()) -> None:
+                    ao_mudar_escolhas: Callable[[dict[str, Any]], None] | None = None, equacoes: EquacoesDoModelo = EquacoesDoModelo(),
+                    recuo: DadosDoRecuo | None = None) -> None:
         """A análise de CFD (os desenhos e as cenas de core/cfd/), pela caixa ao lado do título: os PONTOS QUENTES por cima da
         rota ou do riser, o CORTE em escala, a vista 3D dele e, quando a malha existe, o corte dela pelo eixo, a seção e a
         parede em 3D; com um escoamento calculado das entradas de agora (`campos_fn`, que o lê do disco), a velocidade, a
         pressão, a tensão e o y⁺ em cores; com um escoamento no tempo (`instantes_fn`), a velocidade em cada instante;
-        com a erosão calculada nele (`erosao`), o mapa dela e os caminhos das partículas. `escolhas`: as faixas de cores dos campos
+        com a erosão calculada nele (`erosao`), o mapa dela e os caminhos das partículas; com a conta da parede que recua (`recuo`), a parede
+        gasta no fim de cada etapa. `escolhas`: as faixas de cores dos campos
         (core/parametros_campos.py), e `ao_mudar_escolhas` recebe as novas; `equacoes`: as que o usuário escreveu. O corte sai da
         conta: sem ela (`resultado` None), o título diz o motivo (`erro`) ou convida a calcular. Um clique no número de um ponto quente
         chama `ao_escolher_alvo` com a identidade dele. O arranjo e `ao_mudar_arranjo` como na rota (os desenhos 2D num arranjo só)."""
@@ -763,7 +768,7 @@ class VistaModelo(EquacoesNaVista, InstantesNaVista, CoresNaVista, QWidget):
         self.arranjo = arranjo_geo.validar(arranjo or {})
         self.ao_mudar_arranjo = ao_mudar_arranjo
         self.cfd = (resultado, erro, ao_escolher_alvo)
-        self.campos_fn, self.erosao, self.instantes_fn = campos_fn, erosao, instantes_fn
+        self.campos_fn, self.erosao, self.instantes_fn, self.recuo = campos_fn, erosao, instantes_fn, recuo
         self.campos, self.ao_mudar_campos, self.equacoes = parametros_campos.validar(escolhas or {}), ao_mudar_escolhas, equacoes
         self._desenhar_cfd()
 
@@ -788,6 +793,7 @@ class VistaModelo(EquacoesNaVista, InstantesNaVista, CoresNaVista, QWidget):
                             and (self.campos_fn is not None or d not in DO_CAMPO)
                             and (self.instantes_fn is not None or d not in DO_TEMPO)
                             and (self.erosao is not None or d not in DA_EROSAO)
+                            and (self.recuo is not None or d not in DO_RECUO)
                             and (res.fluido is None or res.fluido.modelo != LAMINAR or d != "campo_y_mais")) + tuple(self.equacoes.desenhos)
         escolha = self.escolhas["cfd"] if self.escolhas["cfd"] in disponiveis else disponiveis[0]
         self._popular_escolha("cfd", disponiveis, escolha)
@@ -796,6 +802,9 @@ class VistaModelo(EquacoesNaVista, InstantesNaVista, CoresNaVista, QWidget):
             return
         if escolha in DO_TEMPO:
             self._desenhar_instantes(res, escolha)
+            return
+        if escolha in DO_RECUO:
+            self._desenhar_recuo(res, escolha)
             return
         if e_de_equacao(escolha):
             self._desenhar_equacao(res, escolha)
@@ -917,7 +926,7 @@ class VistaModelo(EquacoesNaVista, InstantesNaVista, CoresNaVista, QWidget):
         if self.cfd is not None:
             resultado, erro, ao_escolher = self.cfd
             self.mostrar_cfd(resultado, erro, {}, self.ao_mudar_arranjo, ao_escolher, self.campos_fn, self.erosao, self.instantes_fn,
-                             self.campos, self.ao_mudar_campos, self.equacoes)
+                             self.campos, self.ao_mudar_campos, self.equacoes, self.recuo)
         elif self.riser is not None:
             self.mostrar_riser(*self.riser, {}, self.ao_mudar_arranjo)
         elif self.rota is not None and not isinstance(self.rota, ErroEntrada):

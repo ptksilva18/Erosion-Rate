@@ -13,7 +13,7 @@ import pytest
 
 import idiomas
 from core.cfd import alvo as cfd_alvo
-from core.cfd import caso_choke, cena_campos, cena_recuo, desenho_campos, desenho_equacao, desenho_recuo, instantes_corte, linha_centro, numero_equacao
+from core.cfd import caso_choke, cena_campos, cena_recuo, desenho_campos, desenho_equacao, instantes_corte, linha_centro, numero_equacao
 from core.cfd.choke import superficies
 from core.cfd.tracado import SENTIDOS
 from core.cfd.variaveis import catalogo_cfd, exemplos
@@ -36,6 +36,7 @@ from core.geometria import secao_flexivel
 from execucao import gerar_malha, recuar, simular
 from gui.desenhos.vista_instantes import DO_TEMPO
 from gui.desenhos.vista_modelo import DESENHOS_CFD, DESENHOS_COMPONENTE, DESENHOS_RISER, DESENHOS_ROTA, DO_CAMPO
+from gui.desenhos.vista_recuo import CORTES, DO_RECUO
 from gui.dialogs import cfd_choke, equacoes
 from gui.dialogs.erosao import DIGITADOS, DO_ENSAIO
 from gui.graficos import equacao_cfd
@@ -116,11 +117,11 @@ def _dinamicas() -> set[str]:
     # a malha do CFD: os passos da geração e o nome de cada medida dela
     chaves |= {f"ui.cfd.passo.{p}" for p in (*gerar_malha.PASSOS, *simular.PASSOS, *recuar.PASSOS)} | set(linhas_malha.nomes_da_prevista(lambda chave: chave))
     # o escoamento do CFD: o título de cada desenho e os extremos de cada campo
-    chaves |= {f"ui.des.titulo_cfd.{d}" for d in (*DO_CAMPO, *DO_TEMPO)}
+    chaves |= {f"ui.des.titulo_cfd.{d}" for d in (*DO_CAMPO, *DO_TEMPO, *DO_RECUO)}
     chaves |= {chave + fim for chave in (*(chave for chave, _unidade in (*desenho_campos.NOMES.values(), *cena_campos.NOMES.values())),
                                          *instantes_corte.NOMES.values(), desenho_equacao.CHAVE, cena_recuo.PROFUNDIDADE)
                for fim in ("_minima", "_maxima")}
-    chaves |= {f"des.nota.cfd_{corte}" for corte in (desenho_recuo.AO_LONGO, desenho_recuo.ATRAVES)}      # as dos cortes da parede gasta
+    chaves |= {f"des.nota.cfd_{corte}" for corte in CORTES.values()}                   # as dos cortes da parede gasta
     # o choke do CFD: as medidas dele, as que podem faltar e as partes da parede
     chaves |= {f"ui.cfd.choke.{campo}" for campo in linhas_choke.CAMPOS} | {f"ui.cfd.choke.parte.{p}" for p in superficies.PARTES}
     chaves |= {f"ui.cfd.choke.{caixa}.{grupo}" for grupo, _campos in cfd_choke.GRUPOS for caixa in ("grupo", "nota")}

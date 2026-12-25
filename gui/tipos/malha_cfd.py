@@ -2,8 +2,8 @@
 de cada análise no disco, e a geração dela em segundo plano (gui/servico_cfd.py), com o passo na barra de estado.
 
 Uma classe de mistura de gui/main.py (MainWindow): usa os métodos dela (as análises, o cálculo que vale, salvar, o Messages). O
-escoamento e a erosão, que usam o mesmo serviço, a mesma instalação e a mesma pasta, estão em gui/tipos/escoamento_cfd.py e
-erosao_cfd.py.
+escoamento, a erosão e a parede que recua, que usam o mesmo serviço, a mesma instalação e a mesma pasta, estão em
+gui/tipos/escoamento_cfd.py, erosao_cfd.py e recuo_cfd.py.
 Nada aqui é de uma máquina só: a instalação e a pasta dos casos ficam nas configurações do usuário, e não no projeto. No projeto
 fica só a pasta em que a malha de cada análise foi gravada (core/analises.Analise.pasta).
 """
@@ -19,17 +19,18 @@ from PyQt6.QtWidgets import QLabel, QMessageBox, QProgressDialog, QPushButton, Q
 
 from core import analises as an
 from core.analises import Analise
+from core.cfd.caso_recuo import ETAPAS
 from core.cfd.dominio import ResultadoCFD
 from core.cfd.estudo_malha import MALHAS
 from core.dnv.avisos import ErroEntrada
-from execucao import ambiente, estado, estudar_malha, gerar_malha, pastas, prova, simular
+from execucao import ambiente, estado, estudar_malha, gerar_malha, pastas, prova, recuar, simular
 from execucao.ambiente import Instalacao
 from execucao.erros import ErroExecucao
 from execucao.estado import EstadoMalha
 from gui.dialogs.ambiente_cfd import JanelaAmbienteCFD
 from gui.dialogs.cfd import JanelaCFD
 from gui.dialogs.cfd_malha import SituacaoGeracao
-from gui.servico_cfd import AREIA, ESCOAMENTO, ESTUDO, MALHA, MEDIDA, PROVA, TEMPO, ServicoCFD, Trabalho
+from gui.servico_cfd import AREIA, ESCOAMENTO, ESTUDO, MALHA, MEDIDA, PROVA, RECUO, TEMPO, ServicoCFD, Trabalho
 from gui.tipos import linhas_malha
 from gui.widgets import textos as tx
 from gui.widgets.formatacao import motivo_guardado, texto_motivo
@@ -61,6 +62,7 @@ class MalhaCFD:
         self._criar_escoamento_cfd()
         self._criar_tempo_cfd()
         self._criar_erosao_cfd()
+        self._criar_recuo_cfd()
         self._criar_equacoes_cfd()
         # o trabalho → quem o recebe quando ele termina, falha e para; os da malha e da prova estão aqui mesmo
         self._fins: dict[str, tuple[Any, Any, Any]] = {
@@ -68,7 +70,8 @@ class MalhaCFD:
             TEMPO: (self._tempo_terminou, self._tempo_falhou, self._tempo_parou),
             MEDIDA: (self._medida_terminou, self._escoamento_falhou, self._escoamento_parou),
             AREIA: (self._erosao_terminou, self._erosao_falhou, self._erosao_parou),
-            ESTUDO: (self._estudo_terminou, self._erosao_falhou, self._erosao_parou)}
+            ESTUDO: (self._estudo_terminou, self._erosao_falhou, self._erosao_parou),
+            RECUO: (self._recuo_terminou, self._recuo_falhou, self._recuo_parou)}
 
     def _criar_acao_ambiente(self) -> None:
         self.acao_ambiente_cfd: QAction = self._acao(lambda: self.abrir_ambiente_cfd())
@@ -153,7 +156,7 @@ class MalhaCFD:
 
     def _esquecer_disco(self, ident: str | None = None) -> None:
         """O que está no disco lê-se de novo: o de uma análise ou, sem `ident`, o de todas."""
-        for lidos in (self._estados, self._escoamentos, self._tempos, self._erosoes):
+        for lidos in (self._estados, self._escoamentos, self._tempos, self._erosoes, self._recuos):
             if ident is None:
                 lidos.clear()
             else:
@@ -184,6 +187,7 @@ class MalhaCFD:
         self._ligar_escoamento(janela)
         self._ligar_tempo(janela)
         self._ligar_erosao(janela)
+        self._ligar_recuo(janela)
 
     def _atualizar_janela_cfd(self) -> None:
         if isinstance(self.dialogo_aberto, JanelaCFD):
@@ -280,7 +284,7 @@ class MalhaCFD:
             return t("ui.cfd.sim.barra", nome=nome, andamento=andamento)
         if trabalho.tipo == TEMPO and (andamento := self._texto_da_barra_no_tempo(trabalho)):
             return t("ui.cfd.sim.barra", nome=nome, andamento=andamento)
-        if trabalho.tipo in (AREIA, ESTUDO) and (andamento := self._texto_da_barra_da_erosao(trabalho)):
+        if trabalho.tipo in (AREIA, ESTUDO, RECUO) and (andamento := self._texto_da_barra_da_erosao(trabalho)):
             return t("ui.cfd.sim.barra", nome=nome, andamento=andamento)
         passos = linhas_malha.passos_do_trabalho(trabalho.passo)
         if passos is None:
@@ -313,6 +317,9 @@ class MalhaCFD:
         """Uma malha nova no disco: o Messages diz o tamanho e o lugar dela e, se for o caso, onde ficou guardada a anterior."""
         self.mensagens.registrar(tx.chave("ui.log.cfd.gerada", nome=trabalho.nome, n=gerada.malha.qualidade.celulas,
                                           pasta=str(gerada.pasta)), origem=trabalho.nome, id_origem=trabalho.ident)
+        self._registrar_guardada(trabalho, gerada)
+
+    def _registrar_guardada(self, trabalho: Trabalho, gerada: gerar_malha.Gerada) -> None:
         if gerada.guardada is not None:
             self.mensagens.registrar(tx.chave("ui.log.cfd.guardada", pasta=str(gerada.guardada)), AVISO, trabalho.nome,
                                      trabalho.ident)
@@ -366,7 +373,7 @@ class MalhaCFD:
         pasta, _guardada = self._pasta_da_malha(analise) if analise.tipo == an.TIPO_CFD else (None, False)
         if pasta is None:
             return
-        for uma in (pasta, *(estudar_malha.pasta(pasta, nivel) for nivel in range(1, MALHAS))):
+        for uma in (pasta, *(estudar_malha.pasta(pasta, nivel) for nivel in range(1, MALHAS)), *(recuar.pasta(pasta, k) for k in range(2, ETAPAS[1] + 1))):
             if uma.is_dir():
                 self.mensagens.registrar(tx.chave("ui.log.cfd.pasta_fica", nome=nome, pasta=str(uma)))
 
