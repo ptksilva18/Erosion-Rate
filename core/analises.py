@@ -20,7 +20,7 @@ from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 from typing import Any
 
-from core import parametros_graficos
+from core import parametros_campos, parametros_graficos
 from core.cfd import caso_cfd
 from core.cfd import dominio as cfd_dominio
 from core.dnv import (
@@ -145,6 +145,8 @@ class Analise:
     # os parâmetros da aba Charts (core/parametros_graficos.py): a faixa, os pontos, a espessura admissível… Também
     # FORA das entradas, e vazio = os valores iniciais da tela, sem a chave no arquivo.
     graficos: dict[str, Any] = field(default_factory=dict)
+    # as faixas de cores dos campos do CFD na aba Model (core/parametros_campos.py). Também FORA das entradas, e vazio = as do começo.
+    campos: dict[str, Any] = field(default_factory=dict)
     # a pasta em que a malha desta análise foi gerada (execucao/pastas.py: relativa ao projeto, quando está debaixo da pasta
     # dele). Vazia = nenhuma gerada, ou a pasta padrão. Também FORA das entradas, e a chave só vai ao arquivo com valor.
     pasta: str = ""
@@ -157,6 +159,8 @@ class Analise:
             base["desenho"] = copy.deepcopy(self.desenho)
         if self.graficos:
             base["graficos"] = copy.deepcopy(self.graficos)
+        if self.campos:
+            base["campos"] = copy.deepcopy(self.campos)
         if self.pasta:
             base["pasta"] = self.pasta
         return base
@@ -187,14 +191,18 @@ class Analise:
             graficos = parametros_graficos.validar(bruto.get("graficos", {}))
         except ValueError:
             raise ValueError("erro.projeto.analise", "graficos") from None
+        try:
+            campos = parametros_campos.validar(bruto.get("campos", {}))
+        except ValueError:
+            raise ValueError("erro.projeto.analise", "campos") from None
         pasta = bruto.get("pasta", "")
         if not isinstance(pasta, str) or "\0" in pasta:
             raise ValueError("erro.projeto.analise", "pasta")
-        conhecidas = {"id", "tipo", "nome", "entradas", "depende_de", "desenho", "graficos", "pasta"}
+        conhecidas = {"id", "tipo", "nome", "entradas", "depende_de", "desenho", "graficos", "campos", "pasta"}
         return cls(id=ident, tipo=tipo, nome=nome, entradas=copy.deepcopy(bruto["entradas"]),
                    depende_de=list(depende), extras={k: copy.deepcopy(v) for k, v in bruto.items()
                                                      if k not in conhecidas}, desenho=desenho, graficos=graficos,
-                   pasta=pasta)
+                   campos=campos, pasta=pasta)
 
 
 def nova(tipo: str, entradas: Any, nome: str = "") -> Analise:
@@ -205,7 +213,7 @@ def nova(tipo: str, entradas: Any, nome: str = "") -> Analise:
 
 def duplicar(analise: Analise, existentes: Iterable[str] = ()) -> Analise:
     """A cópia com outro identificador e as MESMAS entradas, dependências, arranjo do desenho e parâmetros dos
-    gráficos; o nome volta ao automático, e a pasta da malha fica só com a original: duas análises na mesma pasta
+    gráficos e dos campos; o nome volta ao automático, e a pasta da malha fica só com a original: duas análises na mesma pasta
     trocariam a malha uma da outra."""
     usados = set(existentes)
     ident = novo_id()
@@ -213,7 +221,8 @@ def duplicar(analise: Analise, existentes: Iterable[str] = ()) -> Analise:
         ident = novo_id()
     return Analise(id=ident, tipo=analise.tipo, nome="", entradas=copy.deepcopy(analise.entradas),
                    depende_de=list(analise.depende_de), extras=copy.deepcopy(analise.extras),
-                   desenho=copy.deepcopy(analise.desenho), graficos=copy.deepcopy(analise.graficos))
+                   desenho=copy.deepcopy(analise.desenho), graficos=copy.deepcopy(analise.graficos),
+                   campos=copy.deepcopy(analise.campos))
 
 
 def conferir_cadeia(analises: list[Analise]) -> None:

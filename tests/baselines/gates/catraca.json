@@ -6,7 +6,7 @@
  ],
  "vigiados": {
   "core/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-  "core/analises.py": "b297d5573eede92a02224a6fa8258aad06821c856036bc20634f57ba93ab5a33",
+  "core/analises.py": "f249cd768287c9c6bfe824d51a81e1f1ae108ae46a0d78c36e309ccb19d00870",
   "core/cfd/__init__.py": "054e39a7b53681287b737edd39129508a2cabc44e5a638aa00883066dabb321a",
   "core/cfd/aceleracao.py": "29223219f4f8b840deaaf8b9ece971c9d0355def4cbe360c836adf57b32faed0",
   "core/cfd/alvo.py": "b23f99517820c237ff83844ac3c4e691a77bed95760e050e8ae65c141f8bcde7",
@@ -214,6 +214,8 @@
   "core/geometria/curvatura.py": "353a762e05ce0a0e868eb6ae2bd10a8cd2815a58e667b9785d96a9876137378d",
   "core/geometria/desenho_componente.py": "6c4c9cc69a1f5b5e1f41316ca3b974dd8b6190661c8f80d573536e5cc321cba0",
   "core/geometria/desenho_riser.py": "43def328aa541d14816119b3fdc06d6151e06d8d8f16f5da942cec5cd658ff90",
+  "core/geometria/exibicao.py": "6cf4e3d9531134e1fbef304d6f1ec111c18c931626dc3f98bf56f686722ae77e",
+  "core/geometria/faixa.py": "e2d30f8dca9d75b319d859c7da2bfb1bcc2a1511c9f5ceb1979c9b3732c20ed3",
   "core/geometria/grade3d.py": "69e521489af4fa29b4caeaf8eceb44eb36d4328bcd56a57f3ff0063bcc1edbc4",
   "core/geometria/isometrico.py": "7f15404d187a8cb8517fe09b2eaf195d8415a70a6218d1389cb20b0470d42931",
   "core/geometria/malha3d.py": "046df60e465f997daa1c9c8a731b4fac60a8b7630c9f398ae1f04b8c2f539040",
@@ -223,7 +225,9 @@
   "core/geometria/rota.py": "da99af7f2e0a0d7e070d8cbe2bd32ed7f798ecd66be4691fd69c42c2132b3ff5",
   "core/geometria/rota_csv.py": "9c1a9c61e0fbfdef337f525f0ed829f54aa18470ebccc694036754ab068d9d49",
   "core/geometria/secao_flexivel.py": "c8ecbc128275a4f31220fafcb774041a11e6b5b94d312373adde73893857a314",
+  "core/geometria/suave.py": "40c1ce4e5c921ad376e0867000722418448763bfebd0ae0e00cb8a8c62cbbe6b",
   "core/geometria/trechos.py": "5c607312503b5ada447864237b6ac7993c7319db083a649106babeeb92ebb7cf",
+  "core/parametros_campos.py": "425ffd6864a3064ea5f044dff50e916273f697b08889c01975ed55421a0e291b",
   "core/parametros_graficos.py": "5dd914bf70f001a7de9776061bff23849af505a46c30d3a84713e3a37917930d",
   "core/projeto.py": "df0c08c6ade5bd89b0a828580f673e9317d93f70c12e84f98c0967536e82a5cb",
   "core/versao_modelo.py": "483d5bbb2a332867d9e38b2d5b473c43945195567d60a5bdbd0f0f63f356c9ca",
@@ -1507,11 +1511,29 @@
    ],
    "retirados": [],
    "referencia_igual": true
+  },
+  {
+   "data": "2026-12-25",
+   "tipo": "PROVA",
+   "head_antes": "b75a2ca",
+   "versao": 2,
+   "plataforma": "linux",
+   "mudados": [
+    "core/analises.py"
+   ],
+   "novos": [
+    "core/geometria/exibicao.py",
+    "core/geometria/faixa.py",
+    "core/geometria/suave.py",
+    "core/parametros_campos.py"
+   ],
+   "retirados": [],
+   "referencia_igual": true
   }
  ],
  "plataformas": {
   "linux": {
-   "selo": "e9fc1eb248f2ef957bdb3a0638c53b90e85b0a744640f0d4ca6b83183b3ab1cd",
+   "selo": "d692ed4e6c87c5d9f16fe5fd7d40804c450ed280fb0a5f437fcb890e044c8bb0",
    "model_version": 2
   }
  },
