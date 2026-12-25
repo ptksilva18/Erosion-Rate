@@ -196,6 +196,7 @@
   "core/dnv/vida.py": "919e5101e63007530b60809f6c6853d8250dff918e07ad3e72fd803de05ac4a1",
   "core/geometria/__init__.py": "59a06704d87618c51014a9d5e19ebe412c54e1debbd048d56fbdb12011f637e9",
   "core/geometria/arranjo.py": "0cef0a657dfc036efee3453b1f56f5b5ab8ea21de9351538b37469f8eacdc0c7",
+  "core/geometria/camera3d.py": "2c44e68174f098aca879d9b7ea8ff9900f4fe4eb4d3a797c1fd089e299cf847f",
   "core/geometria/catenaria.py": "2edf698882d0d40fb1a1994233be6a6be8a885ba12a331f8e8b7164af3eda5ec",
   "core/geometria/cena3d.py": "8054d31629b77c97bec57e4d62cb4a8a2114d61e5444466df7b084b79f9d605b",
   "core/geometria/choke_3d.py": "239077c7588fa0f3de93c9299041a00f3068543b0f1663504018a2c5a86f140d",
@@ -1493,15 +1494,24 @@
    "numeros_diferentes": 8,
    "pior_relativa": 3.017767348568591e-16,
    "pior_ulps": 2
+  },
+  {
+   "data": "2026-12-25",
+   "tipo": "PROVA",
+   "head_antes": "e44552f",
+   "versao": 2,
+   "plataforma": "linux",
+   "mudados": [],
+   "novos": [
+    "core/geometria/camera3d.py"
+   ],
+   "retirados": [],
+   "referencia_igual": true
   }
  ],
  "plataformas": {
   "linux": {
-   "selo": "d536bf8785c000e876b45f6b90a64c8e87721d705b8a27291dd4856d79b66f07",
-   "model_version": 2
-  },
-  "win32": {
-   "selo": "d536bf8785c000e876b45f6b90a64c8e87721d705b8a27291dd4856d79b66f07",
+   "selo": "e9fc1eb248f2ef957bdb3a0638c53b90e85b0a744640f0d4ca6b83183b3ab1cd",
    "model_version": 2
   }
  },
