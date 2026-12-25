@@ -3,6 +3,17 @@
 > O registro público: uma linha por frente que entrou, no commit de docs que acompanha o código. A narrativa e os
 > números ficam nas sessões (`docs/sessions/`).
 
+## 2026-12-25
+- A vista 3D com o mouse dos programas de engenharia (D-2026-12-25-1, BUGS.md §50): o botão do meio gira em volta do ponto debaixo do cursor, Ctrl e Shift movem e aproximam, nos dois costumes que há, o direito marca a região a aproximar, e a roda aproxima no cursor. O giro é completo em qualquer
+  direção; antes a vista parava a 90° e nunca passava por cima da peça. Há sete vistas padrão nos botões, no menu, no teclado numérico e nos eixos do canto, a vista anterior e a seguinte, e a projeção ortográfica.
+- Os campos do CFD em valores suaves (D-2026-12-25-2): a cor passa de uma célula à outra sem degrau, com uma paleta do azul ao vermelho. O botão **Colours** volta a uma cor por célula e escolhe a paleta, o número de cores, as linhas da malha, a escala logarítmica e a faixa de cada desenho. Os números são os de antes.
+- As equações do usuário (D-2026-12-25-3): em **Tools → CFD equations…** escreve-se uma conta com as variáveis da simulação (a velocidade, a pressão, a tensão na parede, a erosão, a geometria, o tempo, a iteração, os resíduos, os dados do caso). O programa confere as unidades enquanto se escreve, e mostra
+  o resultado em cores na aba Model, em curva na Charts ou como um número na Results e no relatório. Há 15 exemplos prontos.
+- A parede que recua com a erosão (D-2026-12-25-4), numa página nova da janela «CFD setup», desligada no começo: em cada etapa a parede perde o que o mapa diz, a malha acompanha-a, e o escoamento e a areia calculam-se de novo na forma gasta, até ao prazo pedido, até ao furo ou até onde a malha aguenta. Saem a
+  profundidade no tempo e ao longo do tubo, a cova em dois cortes, a parede gasta em 3D e a vida com e sem o recuo.
+  Nenhum número que já existia muda, e nada do que já se calculou pede outro cálculo (MODEL_VERSION 2).
+- Os manuais: o português na edição 14 e o inglês na edição 13.
+
 ## 2026-12-24
 - A sonda e o choke no CFD (D-2026-12-24-4, BUGS.md §49): um corte com uma sonda intrusiva ganha malha, com o diâmetro da haste, quanto ela entra e de que lado pedidos na página Hot spot, e o programa dá a perda média na face da ponta, que é o que uma sonda mede. A galeria de um
   choke passa a ser base de uma análise de CFD, com uma página Choke em que se dão as medidas do fabricante: a gaiola, as janelas, o obturador, o furo e a saída. Ali o escoamento é sempre no tempo, e a erosão sai por parte. O programa não sugere medida nenhuma, e diz a que falta.

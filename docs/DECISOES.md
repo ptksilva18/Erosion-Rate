@@ -1441,3 +1441,68 @@
   15. **Uma janela da areia mais curta do que o fluido leva para atravessar o corte dá um aviso**, em qualquer simulação no tempo. As oscilações mais lentas do escoamento podem durar tanto quanto isso, e a erosão seria a de um momento, e não a média: com 12 D/U, o choke do exemplo deu o pico no obturador num computador e no furo no outro (BUGS.md §49, o achado 16). O valor de início, 100 D/U, continua.
 - **O que PROÍBE**: sugerir uma medida de uma guarnição ou o diâmetro de uma haste; comparar a fórmula da galeria com as janelas, o obturador ou o furo; ajustar a malha, o modelo ou os coeficientes para o CFD acertar o ensaio da sonda.
 - **Fecha** os débitos `CFD-SONDA-MALHA` e `CHOKE-GEOMETRIA`.
+
+## D-2026-12-25-1 — o mouse, o giro e as vistas padrão da vista 3D
+
+- **O contexto**: a vista 3D usava os gestos da biblioteca que a desenha. O arraste mudava dois ângulos, a elevação parava nos polos, e não havia vistas padrão: em volta de uma peça deitada, alguns giros não se completavam.
+- **A palavra do dono** (na letra, 2026-12-25 11:44 UTC): «vamos a F6, detalhes importantes quando visualizo 3D, tenta colocar o mecanismo de mouse o mesmo utilizado pela [dois programas de engenharia que ele nomeia], me parece que alguns
+  movimentos não estão girando completamente, além das posições padrão, isométrico, fronta etc..». Os nomes não entram no repositório.
+- **O que entra**: a câmera do programa (`core/geometria/camera3d.py`), sem polo e com qualquer centro de giro, e os gestos, as teclas e as vistas (`gui/vista3d/navegador.py`, `comandos.py`, `triade.py`). Os gestos foram conferidos na documentação publicada dos dois
+  programas, e não de memória.
+- **As leituras do programa — W5, a confirmar pelo dono**:
+  1. **O botão do meio gira em volta do ponto do modelo que está debaixo do cursor**; fora do modelo, em volta do centro dele. O esquerdo também gira, em volta do centro de giro: um clique no modelo marca-o, e um clique fora desfaz.
+  2. **Ctrl com o arraste move e Shift com o arraste aproxima**, como no primeiro dos dois programas. O outro faz o contrário, e o menu **Exibir → Vista 3D** tem os dois esquemas; a escolha é do programa, e não do projeto.
+  3. **O botão direito marca a região a aproximar**, e um clique dele abre o menu das vistas. A roda aproxima no ponto debaixo do cursor.
+  4. **O giro é completo em qualquer direção**: arrastar de um lado ao outro da vista dá meia volta. O lugar do cursor escolher o eixo de giro (livre no meio, de lado, de cima e em roda) é uma opção, desligada no começo.
+  5. **Sete vistas padrão**: isométrica, frente, trás, esquerda, direita, cima e baixo, nos botões, no menu e no teclado numérico, e um clique numa ponta dos eixos do canto põe esse eixo de frente. O Z é o alto; de frente, X vai para a direita.
+  6. **Ajustar à vista mostra a cena inteira sem mudar a direção** de que se olha; a vista em que ela abriu é a tecla H. Isto muda a leitura da fase 5 em que os dois eram um botão só.
+  7. **A projeção continua em perspectiva**; a ortográfica é uma opção. Os eixos do canto saem também na imagem exportada.
+
+## D-2026-12-25-2 — os valores suaves, a paleta e a faixa das cores
+
+- **O contexto**: cada célula da malha tinha uma cor só, a do valor calculado nela, e o desenho mostrava mais a malha do que o campo.
+- **A palavra do dono** (na letra, 2026-12-25 11:44 UTC): «Outro ponto, a visualização do pos-processamento, lembro que temos dus opções, valores suaves e o que temos hj, atualmente está marcando muito as cédulas da malha, estudo isso, verifique [o programa de CFD que ele
+  nomeia], add tb a paleta de cores para pos processamento, prefiro de azul pra vermelho com a do [mesmo].»
+- **O que entra**: os valores suaves (`core/geometria/suave.py`), a faixa das cores (`faixa.py`), as paletas (`gui/desenhos/cores_campo.py`) e o botão **Cores** da aba Modelo (`comandos_cores.py`).
+- **As leituras do programa — W5, a confirmar pelo dono**:
+  1. **Os valores suaves são o que se vê no começo**; «uma cor por célula» continua no botão **Cores**.
+  2. **O valor num canto é a média das células que se encontram nele, cada uma com o peso do inverso da área dela**: a pequena, que está mais perto, pesa mais. No meio da célula fica o valor calculado, e por isso o desenho nunca mostra um pico menor que o da conta.
+  3. **Na parede a velocidade é zero** nos valores suaves, porque é zero ali.
+  4. **A paleta do começo vai do azul ao vermelho, por ciano, verde e amarelo**. Há mais três: a de antes, azul-branco-vermelho e cinza; e a escala contínua ou em 10, 20 ou mais cores.
+  5. **A faixa de valores e a escala logarítmica são de cada desenho e guardam-se com a análise**. A paleta, os valores suaves, o número de cores e as linhas da malha são do programa, e valem em todos.
+  6. **O relatório usa as cores que estão na aba Modelo.** Nada disto muda um número: a legenda, as tabelas e os gráficos saem dos valores calculados.
+
+## D-2026-12-25-3 — as equações do usuário sobre os resultados do CFD
+
+- **A palavra do dono** (na letra, 2026-12-25 11:44 UTC): «podemos add uma campo para o usuário editar equações para usar em pos-processamento igual ao [mesmo programa], ele monta a equação e o sistema gera o pos, variáveis do processo já devem ficar disponíveis para o usuário, como tempo,
+  iterações etc...»
+- **O que entra**: a linguagem (`core/equacoes/`), as variáveis de uma simulação (`core/cfd/variaveis/`), a janela **Equações do CFD** (`gui/dialogs/equacoes.py`) e os desenhos, os gráficos e os números delas.
+- **As leituras do programa — W5, a confirmar pelo dono**:
+  1. **Uma equação é uma expressão de uma linha**, com + − * / ^, comparações, funções e os nomes das variáveis em inglês, os mesmos nas três línguas. Não é um programa: não lê arquivos nem executa nada.
+  2. **As unidades conferem-se antes da conta**: somar pascal com metro é recusado, com o lugar do erro. Um número pode levar a dele, como `10 [m/s]`, e o resultado mostra-se na que se pedir.
+  3. **Onde ela aparece sai das variáveis que usa**: um valor em cada ponto vira desenho no corte, na seção e na parede; um que muda ao longo da conta vira gráfico, contra a iteração ou o tempo; um só vira uma linha em Resultados. A janela diz em quais, antes de guardar.
+  4. **Há 15 exemplos prontos**, do coeficiente de pressão ao número de Stokes da areia, e cada um só aparece na análise em que serve.
+  5. **As derivadas (grad, div e curl) são do escoamento permanente**, por mínimos quadrados nas células vizinhas. Num instante do escoamento no tempo não há derivadas nem médias de região.
+  6. **As médias no tempo contam de onde o programa conta as dele**, depois do começo. Nas iterações, cada uma vale o mesmo.
+  7. **Onde ela não tem valor** (uma divisão por zero, a raiz de um negativo) o desenho fica em branco, e em 3D a face fica cinzenta; uma nota o diz.
+  8. **Uma equação com erro também se guarda**, com o motivo à vista, para se acabar depois. As equações vão no projeto e não desatualizam conta nenhuma.
+
+## D-2026-12-25-4 — a parede que recua com a erosão (a etapa F6 do plano)
+
+- **O contexto**: a erosão do CFD é a da parede de projeto, e a vida que sai dela supõe que a taxa não muda. A norma diz, em C.3, que se pode mudar a geometria com a perda acumulada, que isso é muito caro e que a forma parada serve na maioria dos casos.
+- **A palavra do dono** (na letra): «aceita as recomendações» (2026-12-19 18:56 UTC, a D6 do plano: «"Malha deformável" é o recuo da parede pela erosão? Sim, como opção (F6)»); e «Não vou estar aqui, consegue fazer a F6 e F7, depois testamos tudo, mas fazer uma por vez, ok? Não fazer a F8 ainda.»
+  (2026-12-25 11:44 UTC).
+- **O que entra**: as etapas e o metal que resta (`core/cfd/recuo.py`), a parede e a malha que se movem (`deformacao.py`, `molas.py`, `profundidade.py`, `solido.py`), a areia numa malha gasta (`meio_gasto.py`), a corrida (`execucao/recuar.py`), a página **Parede que recua**, dois gráficos, três desenhos e a seção do relatório.
+- **As leituras do programa — W5, a confirmar pelo dono**:
+  1. **Desligada no começo**, e com um botão próprio: a erosão da página Erosão continua a ser a da parede de projeto, e é a primeira etapa.
+  2. **A taxa é a do mapa**, a média no disco vezes a vazão de areia, e fica parada dentro de cada etapa. O programa diz quanto a profundidade mudaria com etapas mais curtas, e avisa acima de 10 %.
+  3. **O começo do corte não recua**, até ao plano de onde o escoamento se copia para a entrada, e no diâmetro seguinte o recuo entra aos poucos. É o trecho que imita um tubo comprido.
+  4. **A profundidade é a distância até à parede de projeto**, e não o caminho que cada ponto andou. O que uma malha grossa não mostra da cova conta na profundidade e no furo, e sai um aviso quando passa de 10 %.
+  5. **A espessura é a do tubo e do corpo de um choke.** Uma haste, a gaiola e o obturador, que o escoamento cerca, acabam quando os dois lados se encontram. A conta acaba também quando a parede fura.
+  6. **Os pontos de dentro da malha acompanham a parede por molas do próprio programa**, e não pelo movimento de malha do solver que o plano previa: a mesma parede dá a mesma malha, e a conta continua de onde parou.
+  7. **Quando a malha já não acompanha a cova, a conta acaba ali e diz por quê.** O plano previa refazer a malha sobre a superfície gasta; em vez disso, o programa pede células menores ou etapas mais curtas, e o que já acabou fica.
+  8. **O comprimento da saída não muda** de uma etapa para a outra, e uma análise no tempo repete em cada etapa o permanente, o tempo e a areia.
+  9. **A conta não vê a resistência do tubo**: sob pressão, uma parede fina pode romper antes de furar. A página o diz.
+  10. **Mudar a erosão desta análise tira o valor da conta**, e o programa pergunta antes. As etapas ficam em pastas ao lado da dela.
+- **O que PROÍBE**: ajustar a malha, as etapas ou os coeficientes para a vida dar um número esperado; usar a vida desta conta como a da resistência à pressão.
+- **Fecha** a etapa F6. A F7 vem a seguir, e a F8 só com a palavra dele.

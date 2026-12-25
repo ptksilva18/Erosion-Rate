@@ -2239,3 +2239,50 @@ Os achados, todos no que é novo, menos o 7, o 8, o 13 e o 17, que já existiam:
 - **Os extremos**: 150 chokes e 150 sondas sorteados em faixas largas, também com medidas absurdas (`arquivos/261224_sorteio_extremos.py`), dão uma malha ou uma recusa dita por extenso; nenhum derruba a conta.
 - **As iscas** (R2): 55 defeitos postos um de cada vez numa cópia (`arquivos/261224_iscas_sonda_choke.py`). Na primeira volta sete passaram sem que régua nenhuma as visse, e uma foi interrompida: a haste grossa e inclinada demais, o centro de uma célula torcida, o volume do corpo na passagem, a primeira célula das janelas, o choke no permanente, o aviso da quebra e a parede de dentro de uma
   curva apertada. Escreveram-se as réguas que faltavam. Com elas, e com quatro iscas a mais para o que a revisão achou, cada uma das 55 derruba pelo menos uma régua.
+
+## §50 — 2026-12-25 — a vista 3D que gira por inteiro, os valores suaves, as equações do usuário e a parede que recua (a etapa F6): o que se conferiu e o que se achou
+
+As decisões: D-2026-12-25-1 a D-2026-12-25-4. O código, por partes: `core/geometria/camera3d.py`, `gui/vista3d/navegador.py`, `comandos.py` e `triade.py` (a câmera e o mouse); `core/geometria/suave.py`, `faixa.py`, `gui/desenhos/cores_campo.py` e `comandos_cores.py` (os valores suaves e as cores); `core/equacoes/`,
+`core/cfd/variaveis/`, `core/cfd/desenho_equacao.py`, `numero_equacao.py` e `gui/dialogs/equacoes.py` (as equações); `core/cfd/recuo.py`, `deformacao.py`, `molas.py`, `profundidade.py`, `solido.py`, `meio_gasto.py`, `desenho_recuo.py`, `execucao/recuar.py` e `gui/dialogs/cfd_recuo.py` (a parede que recua).
+
+- **O que NÃO mudou**: número nenhum da erosão, pelas fórmulas da norma ou pelo CFD (a referência da catraca é idêntica). Com a parede que recua desligada, a malha, o caso que o solver recebe, a rodada dos grãos e o mapa são os de antes. Um projeto gravado antes abre igual e, sem uma escolha de
+  cores ou uma equação, volta a gravar-se igual, byte a byte.
+- **O que as réguas refazem à mão**: a rotação de um quaternio contra a matriz dela; o ponto debaixo do cursor, antes e depois de cada gesto; o valor num canto da malha contra a média escrita por extenso; as derivadas, as médias de região e as médias no tempo, contra somas face a face e célula a célula; a
+  unidade de cada equação; o recuo igual em toda a parede de um tubo, de uma redução, de uma curva, de um tê e de uma sonda, contra a normal exata; a distância de um ponto a um triângulo, contra uma varredura fina; o metal que resta numa haste, contra o diâmetro dela; e o tempo em que a parede fura, contra a
+  espessura dividida pela taxa.
+- **As equações contra o programa**: nas quatro simulações do projeto de exemplo, a velocidade, a pressão, a tensão na parede e a erosão escritas como equações dão os desenhos, os gráficos e os números do próprio programa, com diferença máxima de 5·10⁻¹⁶.
+- **As derivadas**: o gradiente de Gauss, o mais comum, erra de 15 a 33 % (o percentil 99) num campo que varia em linha reta, nas quatro malhas do exemplo, porque o ponto entre dois centros não cai no meio da face. O dos mínimos quadrados, o que ficou, é exato nesse campo, em qualquer malha.
+
+**A parede que recua, com o solver de verdade** (uma curva de 97.8 mm a 29.3 m/s, gás, areia de 280 µm, 85376 células, 100 kg de areia por ano, parede de 3.5 mm, 240 anos em três etapas de 80). A cova chega a 1.417 mm aos 80 anos e a 2.800 mm aos 160, e a parede fura aos 198.921 anos, a 5.33° do extradorso; a
+taxa no pico vai de 0.0177 a 0.018 e a 0.021 mm/ano. Com a taxa da parede de projeto a vida seria de 197.580 anos: neste caso a cova quase não muda a erosão do pico, e quem diz isso é a conta, e não uma suposição. As etapas valem 0.852 % da profundidade, e a malha mostra 92.8 % dela. A mesma corrida, parada a meio
+e continuada, dá os mesmos números.
+
+**O movimento da malha**, medido sem o solver. Num recuo igual em toda a parede, o maior erro na distância à parede de projeto é 4·10⁻¹⁶ da profundidade num tubo reto, 5.3·10⁻⁴ numa redução, 2.3·10⁻³ numa curva e 1.25·10⁻² num tê (6 faces acima de 1 %, na linha onde os dois tubos se encontram). Numa sonda são 12 %, em
+32 faces no pé e na ponta da haste. Uma cova com 0.2 D de largura perde no desenho 24.5 % do fundo sem correção nenhuma, 9.9 % com uma passada e 5.0 % com as duas que o programa faz; a profundidade não perde nada. A entrada copiada de um plano adiante fica a menos de 0.2 % do pico; logo antes do alvo, onde a parede já
+recuou, a diferença chega a 13 %.
+
+Os achados. O 1, o 2, o 3 e o 14 já existiam; os outros são do que é novo, e foram consertados antes de entrar:
+
+1. **A vista 3D que não girava por inteiro** (da fase 5 da janela principal, publicado). A elevação parava a 90°, e a vista nunca passava por cima da peça. Era o que o dono via. A câmera não tem agora polo nenhum.
+2. **Um texto ao contrário atrás de quem olha** (da mesma fase). De muito perto, um texto da cena que ficava atrás do olho projetava-se à frente, espelhado e no lado oposto. Já não se desenha.
+3. **O manual dizia que o botão do meio move a vista.** Ele aproximava. O texto diz agora os gestos que a tela tem, nos dois costumes.
+4. **A profundidade dependia da malha.** O fundo de uma cova estreita fica entre os cantos das faces, e numa malha grossa a parede desenhada andava 8.6 % menos do que a taxa pedia: a vida saía maior, para o lado errado. O que a malha não mostra soma-se agora à profundidade e ao furo
+   (`core/cfd/deformacao.py` e `recuo.py`), e um aviso sai quando passa de 10 %.
+5. **Uma conta que não acabava.** Num tubo reto que recua por igual, as molas já nascem em equilíbrio, e a conta, à procura de uma fração de uma força que era só arredondamento, não parava. Ela para agora também no arredondamento (`molas.RUIDO`).
+6. **As molas com a força do inverso da distância fechavam as células finas.** Com 1/l, a regra mais usada, a malha acabava antes numa cova funda. Com 1/l² a camada fina junto da parede anda com ela.
+7. **Uma célula torcida que os tetraedros não cortavam.** Numa malha gasta, uma célula pode ter faces que não são planas, e o corte de sempre deixava um tetraedro do avesso. O grão anda ali num corte livre, com o vértice posto onde todos os tetraedros têm volume (`core/cfd/meio_gasto.py`); se não há
+   nenhum, a malha é recusada, e a conta acaba com o que já tem.
+8. **Duas faces de uma quina que se «furavam».** No pé de uma haste, a face da haste e a do tubo estão a menos de uma célula uma da outra, e a procura do metal entre os dois lados de uma peça tomava-as por ela. O metal conta agora só entre faces que se olham (`core/cfd/solido.py`).
+9. **A vida sem o recuo com a taxa de uma peça.** Num choke, a maior taxa é a do obturador, e a vida «com a taxa da parede de projeto» dividia por ela a espessura do corpo. Conta agora só a parede de fora.
+10. **O gráfico ao longo do tubo caía numa sonda.** As faces da haste não têm lugar na linha do tubo, e a conta procurava-o.
+11. **A espessura e a fórmula esmagavam a curva.** Com uma cova de 0.1 mm e uma parede de 6 mm, a linha da espessura punha a curva no chão do gráfico. O que passa de três vezes a profundidade fica na legenda, com o número, e não no desenho.
+12. **Etapas iguais que não eram iguais.** Com as etapas pedidas pelo maior recuo, a última ficava com o resto, às vezes uma parte ínfima do tempo. O que falta até ao horizonte reparte-se agora em partes iguais que não passam do recuo pedido.
+13. **Um recuo de uma etapa só que atravessava uma haste.** Com um recuo maior do que o raio de uma haste maciça, os dois lados dela trocavam de lugar, e a malha continuava válida. A conta recusa-o e pede etapas mais curtas.
+14. **As capturas da vista 3D sem os textos** (do script das figuras). A imagem tirada de uma janela inteira não traz o que se desenha por cima da vista 3D: as legendas e os eixos do canto. A captura junta agora a imagem da própria vista (`scripts/manual_figuras.py`).
+
+- **As réguas dos achados**: 1, `test_o_giro_da_a_volta_inteira_sem_parar`; 2, `test_a_projecao_e_o_raio_dizem_o_mesmo_ponto`; 4, `test_uma_cova_estreita_perde_no_desenho_e_nao_na_profundidade`; 5 e 6, `test_um_recuo_igual_anda_igual_em_toda_a_parede`, `test_as_molas_de_uma_fila_andam_na_conta_exata` e
+  `test_a_malha_segue_a_parede`; 7, `test_o_grao_anda_na_malha_gasta`; 8, `test_dois_lados_de_uma_quina_nao_se_furam`; 9, `test_sem_o_recuo_vale_a_taxa_da_parede_de_projeto`; 10, `test_a_cova_ao_longo_do_tubo`; 11, `test_o_que_fica_longe_vai_so_para_a_legenda`; 12, `test_as_etapas_pelo_passo_nao_passam_dele`; 13,
+  `test_um_recuo_grande_demais_numa_etapa_e_recusado`.
+- **Os extremos**: um choke de 150976 células gasto 2 mm em duas etapas anda até ao fim; com 4 mm em quatro, a malha torce e a conta acaba dizendo-o. Um tê gasto 10 mm em quatro etapas e uma sonda gasta 2 mm em duas andam até ao fim. Uma face de fora a 6 mm sai no lugar certo a menos de 0.4 %.
+- **As iscas** (R2): 66 defeitos postos um de cada vez numa cópia (`arquivos/261225_iscas_f6.py`). Na primeira volta quatro passaram sem que régua nenhuma os visse: uma célula cortada em pedaços que contava duas vezes num canto, os passos de antes do começo a pesar nas médias, a espessura do tubo aplicada a uma
+  haste, e o botão da parede que recua aceso com a opção desligada. Escreveram-se as réguas que faltavam, e com elas cada um dos 66 derruba pelo menos uma.

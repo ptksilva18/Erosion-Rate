@@ -239,6 +239,14 @@
   A página Choke é `gui/dialogs/cfd_choke.py`, e os campos da haste, `gui/dialogs/cfd_sonda.py`, no grupo do ponto quente: só aparecem com uma base que tem um deles (`gui/tipos/linhas_base.py`). As linhas, `gui/tipos/linhas_haste.py` e `linhas_choke.py`; na Charts, um gráfico
   (`gui/graficos/partes_cfd.py`: a erosão de cada parte de um choke); na Model, os desenhos do corte trazem a haste e a guarnição.
 - **A vista 3D de um componente** (D-2026-12-24-4): a segunda escolha da caixa ao lado do título, com uma análise de erosão (`DESENHOS_COMPONENTE` em `gui/desenhos/vista_modelo.py`; a cena, `core/geometria/componente_3d.py`).
+- **As cores dos campos do CFD** (D-2026-12-25-2, BUGS.md §50): o botão **Colours** em cima do desenho e o menu têm as mesmas ações (`gui/desenhos/comandos_cores.py`). A paleta, os valores suaves, o número de cores e as linhas da malha são do programa (nas configurações desta máquina); a faixa de cada
+  desenho é da análise (`Analise.campos`, `core/parametros_campos.py`), FORA das entradas, como o arranjo e os parâmetros dos gráficos.
+- **As equações do usuário** (D-2026-12-25-3, BUGS.md §50): da mesma análise, também em `Analise.campos`. A janela é `gui/dialogs/equacoes.py`; as linhas, `gui/tipos/linhas_equacoes.py`; os gráficos, `gui/graficos/equacao_cfd.py`. A classe de mistura `EquacoesCFD` (`gui/tipos/equacoes_cfd.py`)
+  põe cada uma nas abas que a mostram, e lê os arquivos em segundo plano (`gui/leitor.py`): uma leitura de cada vez, e a última que se pede é a que vale.
+- **A parede que recua do CFD** (D-2026-12-25-4, BUGS.md §50): da mesma análise; as entradas dela são a chave «recuo» das entradas. A página Receding wall é `gui/dialogs/cfd_recuo.py`; as linhas, `gui/tipos/linhas_recuo.py`; na Charts, dois gráficos (`gui/graficos/recuo_cfd.py`); na Model, três
+  desenhos (a parede gasta em 3D e a cova em dois cortes), com a barra das etapas. A classe de mistura `RecuoCFD` (`gui/tipos/recuo_cfd.py`) pede o trabalho ao `gui/servico_cfd.py`, e pergunta antes de uma ação que tira o valor da conta. No relatório, `gui/relatorio_recuo.py`.
+- **A câmera e o mouse da vista 3D** (D-2026-12-25-1, BUGS.md §50): a câmera é do domínio (`core/geometria/camera3d.py`: um centro, uma distância e um quaternio, sem Qt e sem polo), e a tela só a mostra. `gui/vista3d/navegador.py` traduz os gestos e as teclas; `comandos.py` tem as vistas e as preferências, as
+  mesmas na barra e no menu; `tela_gl.py` é a janela do OpenGL, com as duas projeções; `triade.py`, os eixos do canto.
 - **A erosão que o programa não lê** (BUGS.md §30): `MainWindow._mostrar_vistas` leva o erro das entradas
   (`analises.erro_das_entradas`) às abas Model e Charts, que o dizem; «nenhuma análise de erosão selecionada» é só
   para quando não há seleção.
@@ -485,6 +493,46 @@ desenho_haste.py · desenho_choke.py (os dois nos desenhos do corte)
 - Num choke, o lugar mais estreito é a área aberta das janelas (`guarnicao.py`): o Mach, a turbulência e a vazão que cabe contam com ela, e o tempo de atravessar o corpo sai do volume dele.
 - As réguas: `tests/unit/test_cfd_haste.py`, `test_cfd_sonda.py`, `test_cfd_grao_na_sonda.py`, `test_cfd_livre.py`, `test_cfd_choke.py`, `test_cfd_choke_compressivel.py`, `test_cfd_grao_no_choke.py`, `test_componente_3d.py`, e na tela `test_janela_cfd_sonda.py` e
   `test_janela_cfd_choke.py`.
+
+## Os valores suaves e as equações do usuário (`core/geometria/`, `core/equacoes/`, `core/cfd/variaveis/`) — a etapa F6 do plano (D-2026-12-25-2 e -3)
+
+```
+suave.py (o valor em cada canto da malha, a média das células com o peso do inverso da área; o do centro de cada célula não muda) · faixa.py (linear ou logarítmica)
+  └─ core/cfd/papel_campo.py (o papel de um campo dado por célula: o corte, a seção) → desenho_campos.py · instantes_corte.py · desenho_equacao.py
+
+core/equacoes/ (não sabe o que é um tubo)
+  sintaxe.py (o texto → a árvore; um leitor próprio, nada se executa) → tipos.py (a dimensão, vetor ou número, em que lugares tem valor) → avaliar.py (o valor, no SI)
+       ├─ unidades.py (a dimensão: os expoentes de kg, m, s e K) · catalogo.py (os nomes e as funções) · erros.py (o motivo e o pedaço errado)
+       └─ equacao.py (as que se guardam na análise)
+core/cfd/variaveis/ (quem traz os dados)
+  catalogo_cfd.py (que variáveis uma análise tem) · exemplos.py (15 prontas)
+  campos_lidos.py + malha_lida.py (os arquivos do solver, as medidas, o gradiente) → no_permanente.py · nos_instantes.py · nas_curvas.py · no_papel.py (só os pontos que um desenho mostra)
+  → core/cfd/numero_equacao.py (um número) · desenho_equacao.py (em cores) · gui/graficos/equacao_cfd.py (uma curva)
+```
+
+- Os valores suaves são do DESENHO. A legenda, as tabelas, os gráficos e as equações usam os valores calculados, um por célula.
+- Uma equação confere-se inteira antes de se calcular: a escrita, as unidades e os lugares em que tem valor. O que está errado sai com o pedaço do texto em que está.
+- O gradiente é o dos mínimos quadrados nas células vizinhas, exato num campo que varia em linha reta em qualquer malha. O solver tem outro, e a tensão na parede que ele grava é a dele.
+- As réguas: `tests/unit/test_suave.py`, `test_faixa_de_cores.py`, `test_equacoes.py`, `test_equacoes_cfd.py`, `test_numero_equacao.py`, `test_cfd_desenho_equacao.py`, e na tela `test_janela_cores_campo.py` e `test_janela_equacoes.py`.
+
+## A parede que recua (`core/cfd/`, `execucao/`) — a etapa F6 do plano (D-2026-12-25-4)
+
+```
+Erosão gravada (a da F4) + CasoRecuo (caso_recuo.py: o horizonte, as etapas ou o passo, a espessura, a leitura estrita)
+  └─ recuo.py (a taxa de cada face, a duração da etapa, o metal que resta, o furo, o erro das etapas, a história)
+       ├─ deformacao.py (para onde vai cada ponto da parede; a malha deslocada, com a impressão digital dela) → molas.py (os pontos de dentro)
+       ├─ profundidade.py (a distância até à parede de projeto) · solido.py (o metal entre os dois lados de uma peça)
+       └─ meio_gasto.py (o que o grão encontra numa malha gasta, com células torcidas)
+  recuo_disco.py (o registro da pasta) · conferencia_recuo.py (os avisos, a vida sem o recuo)
+  parede_no_tempo.py (a parede em cada instante) → desenho_recuo.py (a cova em dois cortes, a parede em 3D) · gui/graficos/recuo_cfd.py
+
+execucao/recuar.py: a etapa 1 é a própria análise → mover a parede → caso_inteiro.py (a malha, o escoamento, o tempo, a areia) na geometria nova → outra etapa, ou o fim
+```
+
+- A malha de uma etapa tem as mesmas células da de projeto, com os mesmos números: um ponto da parede segue-se do começo ao fim, e o escoamento de uma etapa parte do da anterior.
+- As molas são do programa: a mesma parede dá a mesma malha, e uma conta parada e continuada dá os números de uma que não parou.
+- A profundidade tem uma parte que a malha não mostra (`Avanco.falta`): ela conta no furo e nos números, e não nos desenhos.
+- As réguas usam o solver imitado de sempre, que responde com a erosão que se pede; o de verdade entra em `tests/unit/test_recuo_de_verdade.py`. As outras: `test_cfd_recuo.py`, `test_cfd_parede_gasta.py`, `test_execucao_recuar.py`, `test_cfd_desenho_recuo.py`, e na tela `test_janela_cfd_recuo.py`.
 
 ## A areia e a erosão do CFD (`core/cfd/`, `execucao/`) — a etapa F4 do plano (D-2026-12-23-2) e o ricochete (D-2026-12-24-1)
 

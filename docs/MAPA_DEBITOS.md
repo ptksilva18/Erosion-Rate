@@ -8,7 +8,11 @@
 
 ## O placar
 
-2026-12-24 (a sonda e o choke no CFD, e a vista 3D dos componentes, o fim da etapa F5, BUGS.md §49, D-2026-12-24-4) ·
+2026-12-25 (a vista 3D, as cores, as equações do usuário e a parede que recua, a etapa F6, BUGS.md §50, D-2026-12-25-1 a -4) ·
+`abertos = 1 (A:0 B:0 C:1 D:0 E:0 F:0) | fechados = 31 | sem data de medição = 0` — 2 + 0 nascidos − 1 fechado (`NORMA-APENDICE-C`) = 1
+(os achados da §50 nasceram e fecharam na sessão).
+
+Antes: 2026-12-24 (a sonda e o choke no CFD, e a vista 3D dos componentes, o fim da etapa F5, BUGS.md §49, D-2026-12-24-4) ·
 `abertos = 2 (A:0 B:0 C:1 D:0 E:0 F:1) | fechados = 30 | sem data de medição = 0` — 4 + 0 nascidos − 2 fechados (`CFD-SONDA-MALHA`, `CHOKE-GEOMETRIA`) = 2
 (os achados da §49 nasceram e fecharam na sessão; o `NORMA-APENDICE-C` segue em curso, com a F5 feita).
 
@@ -144,4 +148,3 @@ o número da descrição (vazia ⇒ conta como «sem data»).
 | ID | classe | aberto em | medido em | o que é (com o número) | onde (arquivo:linha) | a evidência (BUGS.md §) |
 |---|---|---|---|---|---|---|
 | `DES-ROTA-NUMEROS` | C | 2026-12-22 | 2026-12-22 | no isométrico da rota exportado, os números dos nós 2 a 6 do exemplo ficam em parte por baixo da marca do componente que está neles (o do nó 1, sem componente, não); na tela o usuário pode arrastá-los. O desenho dos pontos quentes já os põe do outro lado da marca | `core/geometria/isometrico.py:82` | §40 |
-| `NORMA-APENDICE-C` | F | 2026-12-17 | 2026-12-24 | o Apêndice C (CFD), em curso na fase CFD: a F1 (os pontos quentes, a linha de centro, os comprimentos e o corte), a F2 (a malha, gerada com o solver), a F3 (o escoamento), a F4 (a areia, a erosão por impacto e os estudos de malha e de partículas) e a F5 (o escoamento no tempo, o fluido que se comprime, a sonda e o choke) estão no código (D-2026-12-22-3, -4, D-2026-12-23-1 e -2, D-2026-12-24-1 a -4); falta a parede que recua com a perda (C.3), que no plano é a F6 e é opcional | `core/cfd/`, `execucao/` | §2.1, §40 a §43, §45 a §47, §49 |
