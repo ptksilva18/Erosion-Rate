@@ -186,6 +186,28 @@ def test_textos_ao_lado_dos_pontos(imagens, nome):
     assert all(n >= 6 for n in direita) and not all(n >= 6 for n in esquerda)
 
 
+def test_os_nomes_das_camadas_nao_passam_por_cima_delas(imagens):
+    """O nome de cada camada do duto corre para o lado da ponta inteira dele, na altura da linha de chamada: ali não há duto nenhum. Para o outro lado, como
+    os outros textos, o de uma camada de fora passava por cima das de dentro (BUGS.md §51)."""
+    cena = imagens["camadas"]
+    px, s, camadas = cena["pixels"], cena["escala"], _projetar(cena, cena["vertices"])
+
+    def vertices_e_tinta(x0: float, y0: float, x1: float, y1: float) -> tuple[int, int]:
+        nele = (camadas[:, 0] > x0) & (camadas[:, 0] < x1) & (camadas[:, 1] > y0) & (camadas[:, 1] < y1)
+        recorte = px[int(y0 * s):int(y1 * s), int(x0 * s):int(x1 * s)]
+        return int(nele.sum()), int((recorte.max(axis=2) < 90).sum())
+
+    da_ponta, do_outro = [], []
+    for ponto, texto in cena["textos"][:6]:            # depois deles vêm os dos eixos
+        (x, y), largura = _projetar(cena, [ponto])[0], 5.0 * len(texto)
+        cima, baixo = y + DESLOCAMENTO_TEXTO[1] - 12.0, y + DESLOCAMENTO_TEXTO[1] + 2.0
+        da_ponta.append(vertices_e_tinta(x - DESLOCAMENTO_TEXTO[0] - largura, cima, x - DESLOCAMENTO_TEXTO[0], baixo))
+        do_outro.append(vertices_e_tinta(x + DESLOCAMENTO_TEXTO[0], cima, x + DESLOCAMENTO_TEXTO[0] + largura, baixo))
+    print(f"(vértices das camadas, pixels escuros) no lugar de cada nome {da_ponta}; do outro lado {do_outro}")
+    assert all(n == 0 and tinta >= 6 for n, tinta in da_ponta)
+    assert sum(n > 0 for n, _tinta in do_outro) >= 2
+
+
 @pytest.mark.parametrize("nome", CENAS)
 def test_desenho_inteiro_dentro_da_imagem(imagens, nome):
     """Todo vértice, marca e ponto da linha se projeta dentro da vista, com folga; a borda da imagem é branca (nada

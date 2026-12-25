@@ -26,7 +26,7 @@ from core.geometria.riser import Camada
 
 FRACAO = 0.3                       # o pedaço à vista de cada camada, em diâmetros externos
 PASSO = math.radians(7.5)
-CHAMADA = 0.06                     # quanto o nome de uma camada fica acima do da seguinte, em diâmetros externos
+CHAMADA = 0.08                     # quanto cada linha de chamada sobe mais que a da camada seguinte, em diâmetros externos; a última sobe duas vezes isso
 LADOS = 96                         # os da volta de uma camada desenhada como tubo
 MM = 1.0e-3
 XYZ = np.eye(3)
@@ -170,9 +170,10 @@ def cena_camadas(d: float, camadas: Sequence[Camada]) -> Cena3D:
     for i, camada in enumerate(camadas):
         dela = [j for j, n in enumerate(niveis) if n.camada == i]
         meio = (fins[dela[0]] + fins[dela[-1] + 1]) / 2.0
-        em_cima = (medidas[i].fora / 2.0 * MM, (medidas[i].fora / 2.0 + (len(camadas) - i) * CHAMADA * fora) * MM)
+        em_cima = (medidas[i].fora / 2.0 * MM, (medidas[i].fora / 2.0 + (len(camadas) - i + 1) * CHAMADA * fora) * MM)
         cena.linhas.append(Linha3D(tuple((meio * MM, 0.0, z) for z in em_cima), None))
-        cena.rotulos.append(Rotulo3D((meio * MM, 0.0, em_cima[1]), "camada." + camada.tipo))
+        # o nome corre para o lado da ponta inteira do duto: para o outro lado ele passaria por cima das camadas mais de dentro
+        cena.rotulos.append(Rotulo3D((meio * MM, 0.0, em_cima[1]), "camada." + camada.tipo, para=(0.0, 0.0, em_cima[1])))
     cena.notas.append(("des3d.nota.camadas", ()))
     cena3d.por_eixos(cena, fora * MM)
     return cena

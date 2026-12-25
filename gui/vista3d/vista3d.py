@@ -110,6 +110,7 @@ class DadosGL:
     trilhas: np.ndarray                        # (2K, 3): os caminhos das partículas, aos pares
     cores_trilhas: np.ndarray                  # (2K, 4)
     textos: list[tuple[tuple[float, float, float], str]] = field(default_factory=list)
+    lados: list[tuple[float, float, float] | None] = field(default_factory=list)       # para onde cada texto corre (Rotulo3D.para)
     eixos: np.ndarray | None = None            # (6, 3): os três eixos aos pares
     faixa: tuple[str, list[tuple[float, str]]] | None = None    # a das cores de um campo: (o nome dele, os números dela)
     centro: tuple[float, float, float] = (0.0, 0.0, 0.0)
@@ -166,7 +167,8 @@ def dados(cena: Cena3D, cores: dict[int, str], t: Tradutor, exibicao: Exibicao =
                    np.array([cor(m.item, COR_MARCA_SEM_ITEM) for m in cena.marcas], dtype=float).reshape(-1, 4),
                    np.concatenate([*triangulos, np.empty((0, 3, 3))]), np.concatenate([*cores_g, np.empty((0, 4))]),
                    np.concatenate([*linhas_g, np.empty((0, 3))]), *_das_trilhas(cena, do_campo),
-                   textos, eixos, _faixa(cena.escala, t, do_campo), centro, raio if raio > 0.0 else 1.0, esfera, cena.frente, cena.olhar,
+                   textos, [r.para for r in cena.rotulos], eixos, _faixa(cena.escala, t, do_campo),
+                   centro, raio if raio > 0.0 else 1.0, esfera, cena.frente, cena.olhar,
                    TAMANHO_MARCA_PEQUENA if cena.marcas_pequenas else TAMANHO_MARCA)
 
 
@@ -250,9 +252,22 @@ def _classe_texto():
         from pyqtgraph.opengl import GLTextItem
 
         class TextoAoLado(GLTextItem):
+            def __init__(self, para: tuple[float, float, float] | None, **dados) -> None:
+                super().__init__(**dados)
+                self.para = para
+
+            def _para_a_esquerda(self) -> bool:
+                if self.para is None:
+                    return False
+                projecao = self.compute_projection()
+                return projecao.map(QVector3D(*self.para)).x() < projecao.map(QVector3D(*self.pos)).x()
+
             def align_text(self, pos):
                 pos = super().align_text(pos)
-                pos.setX(pos.x() + DESLOCAMENTO_TEXTO[0])
+                if self._para_a_esquerda():
+                    pos.setX(pos.x() - DESLOCAMENTO_TEXTO[0] - QFontMetricsF(self.font).horizontalAdvance(self.text))
+                else:
+                    pos.setX(pos.x() + DESLOCAMENTO_TEXTO[0])
                 pos.setY(pos.y() + DESLOCAMENTO_TEXTO[1])
                 return pos
 
@@ -454,8 +469,8 @@ class Vista3D(QWidget):
         fonte = QFont()
         fonte.setPointSize(9)
         texto_ao_lado = _classe_texto()
-        for ponto, texto in d.textos:
-            vista.addItem(texto_ao_lado(pos=ponto, text=texto, color=QColor(COR_ROTULO), font=fonte))
+        for (ponto, texto), para in zip(d.textos, d.lados):
+            vista.addItem(texto_ao_lado(para, pos=ponto, text=texto, color=QColor(COR_ROTULO), font=fonte))
         if d.faixa is not None:
             (nome, marcas), cores_da_faixa = d.faixa, cores_campo.de(self.exibicao)
             vista.addItem(classe_pintada()(lambda pintor, largura, altura: pintar_faixa(pintor, largura, altura, nome, marcas, cores_da_faixa)))

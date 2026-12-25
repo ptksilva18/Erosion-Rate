@@ -256,10 +256,10 @@
   "core/geometria/camadas/numeros.py": "4020d9b46e6b3565622047f92325a914781d7e9f1cd3c9bf4c77b7dd0f6bdead",
   "core/geometria/camadas/secoes.py": "ae73b113706251340f2b8047a7a245b57f072681d1113bdc387acfb7e57f699a",
   "core/geometria/camadas/tira.py": "37144cdcac7fb87259bb5c8b9451e89eec1dde1b3ce681e83c677b4307f400e7",
-  "core/geometria/camadas_3d.py": "7322b793cbb97dabef5b4a4d9ac5c491aa7451b4a473eece20db11a8efcadfd9",
+  "core/geometria/camadas_3d.py": "68ac21b8f381f6ed80deaae205535ebcb4ac952b9f7255a6247a749b004b5d29",
   "core/geometria/camera3d.py": "2c44e68174f098aca879d9b7ea8ff9900f4fe4eb4d3a797c1fd089e299cf847f",
   "core/geometria/catenaria.py": "2edf698882d0d40fb1a1994233be6a6be8a885ba12a331f8e8b7164af3eda5ec",
-  "core/geometria/cena3d.py": "9eba5b9209c8c39aab56e9333afc8eaf7e9bb243cf9bd3c8820ed338ec152f9f",
+  "core/geometria/cena3d.py": "e04e1c6de7c73c1a1113d6c210f80129ed2a6d9e6850cd09d4afb817574c5653",
   "core/geometria/choke_3d.py": "239077c7588fa0f3de93c9299041a00f3068543b0f1663504018a2c5a86f140d",
   "core/geometria/choke_corte.py": "9cabc2f961463a0480303886a3b1ba8baaba325ed4664f5c6796ffb3efa3ef6a",
   "core/geometria/componente_3d.py": "036b505b03e1f13800fb80778147ad7717ab547905f8e9c90f0f87919956177b",
@@ -1849,11 +1849,25 @@
    ],
    "retirados": [],
    "referencia_igual": true
+  },
+  {
+   "data": "2026-12-26",
+   "tipo": "PROVA",
+   "head_antes": "2a5ee6d",
+   "versao": 2,
+   "plataforma": "linux",
+   "mudados": [
+    "core/geometria/camadas_3d.py",
+    "core/geometria/cena3d.py"
+   ],
+   "novos": [],
+   "retirados": [],
+   "referencia_igual": true
   }
  ],
  "plataformas": {
   "linux": {
-   "selo": "80061ba43351d7683cd213c861590dea0a1f62baf4ad743d5db3e4f6793a9f74",
+   "selo": "717ad5e871823893193b47a3a0d2cdbb367664f418aba58ffcddf9adef76fd42",
    "model_version": 2
   }
  },

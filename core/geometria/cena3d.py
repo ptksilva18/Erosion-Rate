@@ -102,6 +102,7 @@ class Rotulo3D:
     ponto: Ponto3
     chave: str
     campos: tuple[tuple[str, object], ...] = ()
+    para: Ponto3 | None = None         # um ponto do lado, na cena, para o qual o texto corre; sem ele, para a direita da tela
 
 
 @dataclass(frozen=True)

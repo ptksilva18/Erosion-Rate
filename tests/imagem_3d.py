@@ -31,6 +31,9 @@ BASE_RISER = {"componente": "flexivel", "d": 0.15, "mbr": 3.0, "v_ls": 3.0, "v_g
               "t_fita_mm": 1.0}
 RISER = {"fonte": "catenaria", "pontos": [], "h": 120.0, "theta": 12.0, "passo": 5.0, "r_do_perfil": True,
          "camadas": [{"tipo": "carcaca", "espessura_mm": 7.0}, {"tipo": "capa_externa", "espessura_mm": 10.0}]}
+CAMADAS = [{"tipo": "carcaca", "espessura_mm": 7.0}, {"tipo": "barreira_pressao", "espessura_mm": 8.0}, {"tipo": "armadura_pressao", "espessura_mm": 6.0},
+           {"tipo": "armadura_tracao", "espessura_mm": 5.0}, {"tipo": "armadura_tracao", "espessura_mm": 5.0},
+           {"tipo": "capa_externa", "espessura_mm": 10.0}]
 CHOKE = {"p1_bara": 100.0, "p2_bara": 40.0, "rho1_m": 300.0, "rho2_m": 200.0, "carga": 0.05, "unidade": "g_s"}
 
 
@@ -46,9 +49,9 @@ def _mostrar(vista, cena: str) -> None:
         base = Caso.de_dict(BASE_ROTA)
         rota = rota_geo.validar(ROTA)
         vista.mostrar_rota(rota, rota_dnv.calcular(rota, base), {}, None, base)
-    elif cena == "riser":
+    elif cena in ("riser", "camadas"):
         base = Caso.de_dict(BASE_RISER)
-        entradas = riser_geo.validar(RISER)
+        entradas = riser_geo.validar(RISER if cena == "riser" else {**RISER, "camadas": CAMADAS})
         vista.mostrar_riser(entradas, riser_dnv.calcular(entradas, base), base)
     else:
         vista.mostrar_choke(CHOKE, choke_abertura.calcular(**CHOKE))
@@ -116,6 +119,17 @@ def gravar(pasta: Path) -> None:
             "textos": [[list(ponto), texto] for ponto, texto in dados.textos],
             "vertices": dados.vertices.tolist(), "cores_vertices": dados.cores_vertices.tolist(),
         }
+    vista.escolhas["riser"] = "camadas3d"
+    _mostrar(vista, "camadas")
+    for _ in range(5):
+        app.processEvents()
+    gl, dados, camera = vista.vista3d.gl, vista.vista3d.dados, vista.vista3d.navegador.camera
+    vista.vista3d.exportar(pasta / "camadas.png")
+    saida["cenas"]["camadas"] = {
+        "largura": gl.width(), "altura": gl.height(), "centro": camera.centro, "distancia": camera.distancia, "rotacao": camera.rotacao,
+        "fov": gl.opts["fov"], "ortografica": vista.vista3d.navegador.ortografica,
+        "textos": [[list(ponto), texto] for ponto, texto in dados.textos],
+        "vertices": [p for grade in vista.cena3d.grades for p in grade.vertices.tolist()]}
     from core.geometria.exibicao import Exibicao
     from gui.desenhos import cores_campo
 
