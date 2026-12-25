@@ -38,6 +38,7 @@ class AndarNoTempo:
     surdo: bool = False
     cai_em: float | None = None                # sai com erro neste instante, em quadros
     para_em: int | None = None                 # o quadro em que ele desliga a espera do solver imitado, e fica onde está
+    demora: int = 0                            # as olhadas em que ele ainda se carrega, sem passo nenhum
 
 
 def nome_do_instante(t: float) -> str:
@@ -59,9 +60,16 @@ class SolverNoTempo:
         self.log = caso / f"log.{nome}"
         self.log.write_text("", "utf-8")
         self.codigo: int | None = None
+        self.carregando = self.andar.demora
 
     def esperar(self, _segundos: float) -> int | None:
         time.sleep(0.0005)
+        if self.carregando:
+            self.carregando -= 1
+            if not self.carregando:              # como o solver: no fim de se carregar, ele apaga os sinais que já lá estejam
+                for sinal in (CONVERGIU, PARAR):
+                    (self.caso / sinal).unlink(missing_ok=True)
+            return None
         for _ in range(self.andar.por_olhada):
             if self.codigo is not None or self.solver.espera is not None and not self.solver.espera.is_set():
                 break

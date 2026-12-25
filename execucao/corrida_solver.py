@@ -22,7 +22,8 @@ def tirar_os_sinais(pasta: Path) -> None:
 
 
 def mandar_acabar(pasta: Path, gravando: bool = False) -> None:
-    """No fim do passo em que o solver está. `gravando`: se ele grava antes os campos desse passo."""
+    """No fim do passo em que o solver está. `gravando`: se ele grava antes os campos desse passo. Manda-se outra vez a cada olhada, até ele acabar: enquanto
+    se carrega, o que numa malha grande demora, o solver apaga o arquivo que já lá esteja."""
     (pasta / (PARAR if gravando else CONVERGIU)).touch()
 
 

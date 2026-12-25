@@ -225,10 +225,11 @@ def _resolver(c: _Corrida, desde: int, partida: float, ultimo: int) -> tuple[str
             if codigo is not None:
                 break
             if pedido_em is None and (assentou is not None or c.parar.is_set()):
-                corrida_solver.mandar_acabar(c.pasta)
                 pedido_em = time.monotonic()
             elif pedido_em is not None and time.monotonic() - pedido_em > corrida_solver.PACIENCIA:
                 break                                                       # encerrado na saída do «with»
+            if pedido_em is not None:
+                corrida_solver.mandar_acabar(c.pasta)
             if len(h) and h.iteracao[-1] > partida:
                 comecou = comecou or (comeco, float(h.iteracao[-1]))
                 andou = float(h.iteracao[-1]) - comecou[1]

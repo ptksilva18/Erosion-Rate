@@ -209,6 +209,15 @@ def test_parar_antes_de_haver_medias(pasta, monkeypatch):
     assert _simular(pasta)[0].fim == ASSENTOU
 
 
+def test_parar_enquanto_o_solver_se_carrega(pasta, monkeypatch):
+    """No fim de se carregar ele apaga a ordem que já lá está: ela manda-se outra vez, e ele não chega a um quadro."""
+    imitar(monkeypatch, no_tempo=AndarNoTempo(demora=4, por_olhada=1))
+    parar = Event()
+    with pytest.raises(Parado):
+        _simular(pasta, ouvinte=_Ouvinte(lambda aviso: parar.set() if aviso == RESOLVER else None), parar=parar)
+    assert tempo_disco.ler(pasta).fim == INTERROMPIDO
+
+
 def test_um_solver_que_nao_responde_e_encerrado(pasta, monkeypatch):
     imitar(monkeypatch, no_tempo=AndarNoTempo(surdo=True, por_olhada=20))
     monkeypatch.setattr(corrida_solver, "PACIENCIA", 0.0)

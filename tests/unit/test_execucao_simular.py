@@ -232,6 +232,15 @@ def test_parar_antes_de_o_solver_gravar(tmp_path, monkeypatch, em):
     assert not pastas.iteracoes(pasta) and not pastas.dos_processos(pasta) and not (pasta / "postProcessing").exists()
 
 
+@pytest.mark.parametrize("processos", [1, 2])
+def test_parar_enquanto_o_solver_se_carrega(tmp_path, monkeypatch, processos):
+    """No fim de se carregar ele apaga a ordem que já lá está: ela manda-se outra vez, e ele acaba na primeira iteração."""
+    imitar(monkeypatch, andar=Andar(demora=4, por_olhada=1))
+    parar = Event()
+    fim, _ = _simular(tmp_path / "caso", _pedido(_conta(), processos), _Ouvinte(lambda aviso: parar.set() if aviso == RESOLVER else None), parar)
+    assert (fim.escoamento.fim, fim.escoamento.iteracao) == (PAROU, 1)
+
+
 def test_parar_quando_so_falta_juntar_e_tarde(tmp_path, monkeypatch):
     imitar(monkeypatch)
     parar = Event()

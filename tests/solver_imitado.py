@@ -290,6 +290,9 @@ class _SolverAndando:
         time.sleep(0.001)
         if self.carregando:
             self.carregando -= 1
+            if not self.carregando:              # como o solver: no fim de se carregar, ele apaga os sinais que já lá estejam
+                for sinal in (CONVERGIU, PARAR):
+                    (self.caso / sinal).unlink(missing_ok=True)
             return None
         if self.solver.espera is not None and not self.solver.espera.is_set():
             return self.codigo

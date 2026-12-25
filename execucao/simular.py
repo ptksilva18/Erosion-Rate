@@ -286,10 +286,11 @@ def _resolver(c: _Corrida, res: ResultadoCFD, desde: int) -> tuple[str, int, His
                 break
             relogio.marcar(h)
             if pedido_em is None and (convergiu is not None or c.parar.is_set()):
-                corrida_solver.mandar_acabar(pasta, gravando=convergiu is None)
                 pedido_em = time.monotonic()
             elif pedido_em is not None and time.monotonic() - pedido_em > corrida_solver.PACIENCIA + PACIENCIA_ITERACOES * (relogio.segundos or 0.0):
                 break                                   # encerrado na saída do «with»
+            if pedido_em is not None:
+                corrida_solver.mandar_acabar(pasta, gravando=convergiu is None)
             c.avisar(Andamento(ultima, h, convergencia.avaliar(h, caso), relogio.segundos))
     if codigo:
         corrida_solver.explicar(pasta, resolve, lambda: _divergiu(pasta, resolve, h))
