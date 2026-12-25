@@ -1,6 +1,6 @@
 # Erosion Rate — User manual
 
-Edition 12 — 2026-12-24
+Edition 13 — 2026-12-25
 
 ## Contents
 
@@ -31,6 +31,8 @@ Edition 12 — 2026-12-24
 - [23 CFD mesh](#23-cfd-mesh)
 - [24 CFD flow](#24-cfd-flow)
 - [25 CFD erosion](#25-cfd-erosion)
+- [26 CFD equations](#26-cfd-equations)
+- [27 Wall that recedes with the erosion](#27-wall-that-recedes-with-the-erosion)
 - [Annex A (informative) Warnings and errors](#annex-a-informative-warnings-and-errors)
 
 ## Foreword
@@ -39,15 +41,16 @@ This document is the user manual of Erosion Rate, the program that calculates th
 piping components. It is kept in the same repository as the code, and every change to the screen updates its clause
 in the same documentation commit.
 
-This twelfth edition cancels and replaces the eleventh edition (2026-12-24). It is the English version of the thirteenth edition
-of the Portuguese user manual (2026-12-24), with the same organization (ISO/IEC Directives, Part 2; D-2026-12-20-1 and
+This thirteenth edition cancels and replaces the twelfth edition (2026-12-24). It is the English version of the fourteenth edition
+of the Portuguese user manual (2026-12-25), with the same organization (ISO/IEC Directives, Part 2; D-2026-12-20-1 and
 D-2026-12-20-2), the same clauses, the same figures and tables, and the screen names in English. The changes from the
 previous edition are:
 
-- in the CFD, the probe inside the mesh, with its rod, and the average loss on the tip face (Clauses 22, 23 and 25);
-- in the CFD, the choke: the dimensions of the cage, the windows and the plug, the mesh, the flow, always in time, and the erosion of each part (Clauses 22 to 25);
-- the 3D view of each component (Clause 11);
-- three more analyses in the example project (Clause 5);
+- the mouse, the keyboard and the standard views of the 3D view, with full rotation in any direction (Clause 11);
+- the smooth values and the colour palettes in the CFD drawings (Clause 24);
+- the equations written by the user over the CFD results (Clause 26);
+- the wall that recedes with the erosion (Clause 27);
+- two more analyses in the example project (Clause 5);
 - the new warnings and errors, in Annex A.
 
 Erosion Rate is an independent project; it is not affiliated with, nor endorsed by, DNV or API.
@@ -75,7 +78,7 @@ below it, that of a table above it. A clause of the technical manual is cited wi
 
 This manual describes the use of Erosion Rate through the screen: the installation, the main window, the window of
 each analysis type (the erosion of a component, the minimum choke opening, the route, the flexible riser, the sand rate
-from the probe, sand management, the material test, the choke failure diagnosis and the CFD setup, with the mesh, the flow and the impact erosion), the Model,
+from the probe, sand management, the material test, the choke failure diagnosis and the CFD setup, with the mesh, the flow, the impact erosion, the user equations and the receding wall), the Model,
 Results and Charts tabs, the project file, the CSV files, the export, and every warning and every error the screen can write (Annex A). It follows the example project, which has one analysis of each type (Clause 5).
 
 The manual does not describe the equations nor the calculation methods, which are in the technical manual.
@@ -85,7 +88,7 @@ The manual does not describe the equations nor the calculation methods, which ar
 The following document is referred to in the text in such a way that some or all of its content constitutes
 requirements of this manual.
 
-- Erosion Rate — Technical manual, 12th edition, 2026-12-24 ([`MANUAL_TECNICO.md`](MANUAL_TECNICO.md)).
+- Erosion Rate — Technical manual, 13th edition, 2026-12-25 ([`MANUAL_TECNICO.md`](MANUAL_TECNICO.md)).
 
 ## 3 Terms and definitions
 
@@ -136,6 +139,13 @@ along it (Clause 25).
 **3.17 cage, windows and plug**: the perforated part of a choke, its holes, through which the fluid passes, and the cylinder that travels inside it and
 covers them (Clause 22).
 
+**3.18 equation**: a calculation that you write with the variables of a simulation and that the program shows in a drawing, in a chart or as a number
+(Clause 26).
+
+**3.19 cavity**: the place of the wall that the sand has worn; its **depth** is the distance to the design wall (Clause 27).
+
+**3.20 stage**: a piece of the time in which the receding wall computation uses a single shape of the wall (Clause 27).
+
 ## 4 Installation and start-up
 
 The program is Python (3.13 or newer) with the interface in PyQt6. On Windows, in the program folder (the example
@@ -185,6 +195,8 @@ Table 1 — The analyses of the example project
 | **CFD setup 3** | on Erosion 3, with a 12.7 mm rod that enters up to the middle of the pipe and the coarser mesh | the predicted mesh has 147360 cells; the average loss on the tip face is in Clause 25 |
 | **Erosion 4 — Choke gallery** | the gallery of a choke in the same line as Erosion 1: a cage of 0.07 m radius, a 40 mm gap to the body, 0.12 m high | E_L,m = 0.024 mm/ton (0.024278451929320353); E_L,y = 0.002 mm/year (0.0024278451929320355) |
 | **CFD setup 4** | on Erosion 4, with four 40 mm windows opened 30 mm, the coarser mesh and a time step four times the starting one (Courant 40) | the cut geometry has 1.98 m; the predicted mesh has 150976 cells; the erosion of each part of the choke is in Clause 25 |
+| **Erosion 5 — Bend** | a 1.5 D bend in a 0.1 m gas line, v_gs = 20 m/s, gas of 80 kg/m³, 250 μm sand, 5 ton/year | E_L,m = 0.097 mm/ton (0.09741126121902582); E_L,y = 0.487 mm/year (0.4870563060951291) |
+| **CFD setup 5** | on Erosion 5, with larger cells and the receding wall on: 20 years in four stages, with a 6 mm wall | the cut geometry has 3.956 m; the predicted mesh has 522240 cells; the worn wall is in Clause 27 |
 
 The bend example matches what the calculation reference prints (0.014 mm/ton and 0.0014 mm/year): with 3 decimal
 places the annual loss shows as 0.001; with **View → Decimal places → 4** it shows as 0.0014. The full table of the
@@ -195,16 +207,16 @@ The thicknesses of the riser section (carcass 7.0 mm, internal pressure sheath 8
 outer sheath 10.0 mm) are example numbers, typed as a user would type them: no thickness comes from the flexible pipe
 specification, and the section is a drawing only. The loss measured by the probe, the allowance, the life, the sand
 volume and the risk level of the sand management, the losses of the material test (of no real material), the rod of the
-probe and the dimensions of the choke (of no real choke) are example numbers too.
+probe, the dimensions of the choke (of no real choke) and, in the gas line, the sand per year and the wall thickness are example numbers too.
 
 ## 6 Main window
 
 - **Menus**: **File** (**New**, **Open…**, **Save**, **Save As…**, **Exit**) · **Edit** (the actions on the
-  selected analysis — below) · **View** (shows and hides the panels; **Language** and **Decimal places**, Clause 9)
+  selected analysis — below) · **View** (shows and hides the panels; **Language** and **Decimal places**, Clause 9; **3D view**, Clause 11; **Colours of the CFD fields**, Clause 24)
   · **Tools** (**New erosion analysis…**, **New minimum choke opening analysis…**, **New route analysis…**, **New
   flexible riser analysis…**, **New material test analysis (K and n)…**, **New sand rate from probe analysis…**, **New
   sand management analysis…**, **New choke failure diagnosis…**, **New CFD setup analysis…**, **CFD environment…**
-  (Clause 23) and the **Example dialog…**, the model of the form of the program's windows, for its developers) · **Help** (**User manual** and **Technical manual** open the PDF of the manual in the screen language,
+  (Clause 23), **CFD equations…** (Clause 26) and the **Example dialog…**, the model of the form of the program's windows, for its developers) · **Help** (**User manual** and **Technical manual** open the PDF of the manual in the screen language,
   in the system PDF reader — the screen in Spanish opens the English manual; **About**). The toolbar repeats New,
   Open, Save and Save As, with icons (hover the mouse to see the name). The window title shows the project name; a
   **\*** after the name means there are unsaved changes.
@@ -245,7 +257,7 @@ probe and the dimensions of the choke (of no real choke) are example numbers too
   language too (only an error message that comes from the operating system stays as it came). Every possible warning
   and error is in [Annex A](#annex-a-informative-warnings-and-errors).
 - **Status bar**: the open project and the unit system and, while a mesh is being generated, a flow is being
-  simulated or an erosion is being computed, the progress, with the **Stop** button (Clauses 23 to 25).
+  simulated, an erosion is being computed or a wall is receding, the progress, with the **Stop** button (Clauses 23 to 27).
 - The window, the panels and their position come back as they were the last time.
 
 ## 7 Dialog windows
@@ -283,7 +295,8 @@ On opening, a file that is not a project this version reads is refused with the 
 with line and column, a repeated key, NaN or infinity, text that is not UTF-8) — nothing is read halfway and the open
 project stays the same; the error also appears in the Messages panel. The analyses go to the file with the inputs,
 the name, the dependencies, the drawing layout and the controls of the Charts tab — the results do not: on opening,
-every analysis comes back **Not calculated** and **Recalculate** redoes the calculation. An analysis whose inputs
+every analysis comes back **Not calculated** and **Recalculate** redoes the calculation. The equations of a CFD setup (Clause 26) and the colour range of each of its
+drawings (Clause 24) also go. An analysis whose inputs
 cannot be read, or of a type this version does not know, appears in the tree with the reason, the Messages panel
 warns, and it stays intact in the file. The file of an earlier version (format 1, with a single erosion case) opens
 normally: the case becomes the first analysis, the Messages panel warns, and the file on disk only changes (to format
@@ -331,7 +344,7 @@ has four tabs:
 - **User-defined material**, the last option of Target material: it opens a frame on the same tab with the numbers of a
   material that is not in the list.
   - **Material K and n**: **typed here**, or **from a material test analysis of the project** (Clause 18, with
-    Figure 34);
+    Figure 35);
   - **Erosion constant K**, **Velocity exponent n** and **Material density**: each one only enters the calculation with
     the **given** mark. A missing number is not filled in: the calculation says which one is missing;
   - **Angle curve F(α)**: **ductile** or **brittle**.
@@ -398,10 +411,10 @@ management 1, which depend on it, are **Out of date** until Recalculate.
 - The table under the drawing lists each quantity of the case with its value and unit.
 - **3D view**, in the box next to the title (the other choice is the **Dimensioned drawing**): the same component in volume (Figure 4), with the
   dimensions of the analysis. The wall on the side of the viewer does not appear, so that the inside can be seen, and the wall where the calculation gives
-  the loss is red. Drag to rotate, use the wheel to zoom, and **Fit view** returns to the whole component. What the analysis does not have is
+  the loss is red. What the analysis does not have is
   schematic, and the note under the drawing says what it is: the length of the straight pipes, the blind leg of the tee, the size of the probe
   element, the weld bead without a given height and the cage of the choke, which appears without its windows.
-- **Fit view** fits the drawing to the tab; the mouse wheel zooms in and out, and dragging the background moves the
+- **Fit view** fits the drawing to the tab; in the dimensioned drawing, the mouse wheel zooms in and out, and dragging the background moves the
   drawing. While you neither zoom nor move, the drawing refits itself when the window or the panels change size;
   after the wheel, a drag of the background or a key that scrolls the view, your zoom and the centre point of the
   view stay until Fit view (or until another analysis or drawing is chosen). Dragging a text or a dimension line
@@ -410,9 +423,40 @@ management 1, which depend on it, are **Out of date** until Recalculate.
 
 ![Figure 4 — The 3D view of Erosion 1](../capturas/en/componente_3d.png)
 
-Table 2 gives the nine drawings, with the example cases of the program's validation archive.
+**The mouse and the views in 3D** are the same in every 3D view of the program: that of the component, the route, the riser, the choke, the mesh and the CFD results. Table 2
+gives the gestures and the keys. The rotation is free: it stops neither at the top nor at the bottom.
 
-Table 2 — The drawings of the nine components
+Table 2 — The mouse and the keyboard in the 3D view
+
+| The gesture | What it does |
+|---|---|
+| Drag with the middle button | rotates about the point of the model under the cursor; off the model, about the middle of the scene |
+| Drag with the left button | rotates about the rotation centre, which at the start is the middle of the scene; a click on a point of the model puts it there, and the point goes to the middle of the view; a click off the model undoes it |
+| Ctrl + drag | moves |
+| Shift + drag | zooms in, upwards, and out, downwards |
+| Wheel | zooms in and out, with what is under the cursor staying in place |
+| Drag with the right button | marks the region to zoom into |
+| Click with the right button | opens the menu of the views |
+| 0, 1, 2, 3, 7, 8, 9 on the numeric keypad | the isometric, front, bottom, right, left, top and back views |
+| 4 and 6 on the numeric keypad | the previous view and the next one |
+| . and 5 on the numeric keypad | keeps the current view in key 0, and undoes that |
+| Arrows; Ctrl + arrows | move; rotate 15° at a time |
+| F7; H | the whole scene, from the current direction; the view in which it opened |
+
+- **The buttons above the view** (Figure 5) are the starting view, the seven standard views, the previous one, the next one and the **orthographic projection**, in which
+  parallel lines stay parallel. The last one opens the mouse choices. In a narrow window, those that do not fit go to the arrow at the end of the bar.
+- **Fit view** shows the whole scene without changing the direction from which it is seen.
+- **The axes in the corner**: a click on a tip turns that axis to face you, and a click on the ball in the middle gives the isometric view. Z is up; from the front, X goes to the
+  right. They also appear in the exported image.
+- **View → 3D view** keeps the habit of each person, for every project: **Ctrl + drag moves, Shift + drag zooms** or the other way round; the orthographic projection; and **The place of the cursor
+  chooses the rotation axis**, in which the rotation is free near the middle of the view, about the vertical axis by the sides, about the horizontal one by the top and the bottom, and about the
+  axis that comes out of the screen elsewhere.
+
+![Figure 5 — The Model tab with the 3D view of Route 1, the buttons of the views and the axes in the corner](../capturas/en/janela_vista_3d.png)
+
+Table 3 gives the nine drawings, with the example cases of the program's validation archive.
+
+Table 3 — The drawings of the nine components
 
 | | |
 |---|---|
@@ -424,18 +468,18 @@ Table 2 — The drawings of the nine components
 
 ## 12 Charts tab
 
-Choose the chart in **Chart** and press **Draw** (Figure 5): the program calculates the case of the analysis and
+Choose the chart in **Chart** and press **Draw** (Figure 6): the program calculates the case of the analysis and
 draws. Each point of a curve is the same calculation as the erosion window, with all the digits — nothing is
 interpolated. The Chart box lists only the charts that work with the analysis selected in the tree: with an erosion
 analysis (or none), the four below; with a route, the bars per component and the validation tests (Clause 14); with
 a riser, its two, the three case charts and the validation tests (Clause 15); with a choke opening, its two and the
 validation tests (Clause 13); with a sand rate from the probe, a sand management analysis or a material test, its own and
-the validation tests (Clauses 16 to 18); with a CFD setup, the three of the flow, the three of the erosion and the validation tests (Clauses 24 and 25); with a choke
+the validation tests (Clauses 16 to 18); with a CFD setup, the three of the flow, the three of the erosion, those of the equations, the two of the receding wall and the validation tests (Clauses 24 to 27); with a choke
 diagnosis, only the validation tests.
 
-![Figure 5 — The Charts tab with the sensitivity of Erosion 1](../capturas/en/janela_principal_graficos.png)
+![Figure 6 — The Charts tab with the sensitivity of Erosion 1](../capturas/en/janela_principal_graficos.png)
 
-- **Sensitivity to one input** (Figure 6): choose the input in **Input varied** (those of the flow in the chosen
+- **Sensitivity to one input** (Figure 7): choose the input in **Input varied** (those of the flow in the chosen
   mode — superficial velocities, mass flow rates or the black oil ones —, the particle size, the sand load and the
   geometry of the component; only those the case uses), the output in **Result plotted** (loss per ton, annual or
   accumulated), the range in **From** and **To** (at first, from 0.25× to 2× the value of the case) and the **Number of
@@ -443,22 +487,22 @@ diagnosis, only the validation tests.
   the curve, and the chart says how many were refused and why. A point outside a range (the application range of the model
   or the velocities of the material test) stays on the curve, and the text below the chart says how many there are.
 
-  ![Figure 6 — Sensitivity of Erosion 1 to the superficial liquid velocity](../figuras/en/grafico_sensibilidade.svg)
+  ![Figure 7 — Sensitivity of Erosion 1 to the superficial liquid velocity](../figuras/en/grafico_sensibilidade.svg)
 
-- **Accumulated loss and life** (Figure 7): the accumulated loss E(t) = E_L,y·t up to the **Time span**, the line of
+- **Accumulated loss and life** (Figure 8): the accumulated loss E(t) = E_L,y·t up to the **Time span**, the line of
   the **Erosion allowance** and the life until it is consumed (life = allowable thickness / E_L,y). The allowable
   thickness and the time span are data of your project (at first, 3.0 mm and 25 years). If the life is beyond the
   time span, the chart says so.
 
-  ![Figure 7 — Accumulated loss and life of Erosion 1](../figuras/en/grafico_vida.svg)
+  ![Figure 8 — Accumulated loss and life of Erosion 1](../figuras/en/grafico_vida.svg)
 
-- **Impact angle function F(α)** (Figure 8): the impact angle function of the target material (ductile or brittle),
+- **Impact angle function F(α)** (Figure 9): the impact angle function of the target material (ductile or brittle),
   from 0° to 90°, with the α of the case marked. The components whose model does not use F(α) (straight pipe, blinded
   tee, downstream weld) say so in place of the chart.
 
-  ![Figure 8 — F(α) of carbon steel, with the α = 30° of Erosion 1](../figuras/en/grafico_f_alfa.svg)
+  ![Figure 9 — F(α) of carbon steel, with the α = 30° of Erosion 1](../figuras/en/grafico_f_alfa.svg)
 
-- **Validation tests** (Figure 9): the program against the measured tests that validate the calculation reference
+- **Validation tests** (Figure 10): the program against the measured tests that validate the calculation reference
   (17 tests: bends with gas, with air and with gas and liquid, and the intrusive probe). It does not use the project
   case: it draws even without a case. Horizontal axis: the measured rate (the erosion depth divided by the sand mass
   of the test, exactly); vertical axis: the rate calculated by the program (circles) and the calculation the reference
@@ -467,7 +511,7 @@ diagnosis, only the validation tests.
   ratio (the exact value in the tooltip); the tests outside the factor of 2 are marked. Today: 13 of the 17 within the
   factor of 2 ([technical manual, 20.2](MANUAL_TECNICO.md#202-appendix-e-tests)).
 
-  ![Figure 9 — The validation tests](../figuras/en/grafico_validacao.svg)
+  ![Figure 10 — The validation tests](../figuras/en/grafico_validacao.svg)
 
 - The chart toolbar resets the view, zooms, moves and **exports** (Clause 21).
 - The controls you change (the input varied, the output, the range, the number of points, the allowable thickness and
@@ -482,10 +526,10 @@ diagnosis, only the validation tests.
 It opens with **Tools → New minimum choke opening analysis…**. An example guidance for cage chokes: the recommended
 minimum opening, in % of the maximum trim Cv, by the sand load and the throttling velocity. Each calculation is an
 analysis of the project, like the erosion one. The method is in the
-[technical manual, 13.1](MANUAL_TECNICO.md#131-recommended-minimum-opening). Figure 10 shows the window with the
+[technical manual, 13.1](MANUAL_TECNICO.md#131-recommended-minimum-opening). Figure 11 shows the window with the
 example, after Calculate.
 
-![Figure 10 — The Minimum choke opening window with the example, after Calculate](../capturas/en/janela_choke.png)
+![Figure 11 — The Minimum choke opening window with the example, after Calculate](../capturas/en/janela_choke.png)
 
 - **Pressures and mixture densities**: the **Upstream pressure P1** and the **Downstream pressure P2** [bara] and the
   upstream **ρ1,m** and downstream **ρ2,m** mixture densities [kg/m³]. P1 smaller than P2 is refused in the window
@@ -504,46 +548,46 @@ example, after Calculate.
 - **In the example**: V_c = (4·(100 − 40)·10⁵ / (300 + 200))^0.5 = 219.089 m/s; the load of 0.05 g/s falls in the
   row «0.01 ≤ sand < 0.1 g/s» of the table and V_c in the column «200 ≤ V_c ≤ 400 m/s»: minimum opening of 20 %,
   recommended range from 20 % to 100 %.
-- The **Model** tab, with the analysis selected: in the box next to the title, **Schematic cut** (Figure 11) or **3D
-  view** (Figure 12; the same choke, with the body and the cage cut away). It is a SCHEMATIC, not to scale and
+- The **Model** tab, with the analysis selected: in the box next to the title, **Schematic cut** (Figure 12) or **3D
+  view** (Figure 13; the same choke, with the body and the cage cut away). It is a SCHEMATIC, not to scale and
   without dimensions: the analysis does not have the choke dimensions; the position of the plug is illustrative and
   does not show the opening. The legend gives the inputs and, after Calculate, V_c, the load in g/s and the minimum
   opening.
 
-  ![Figure 11 — The schematic cut of the cage choke](../figuras/en/choke_corte.svg)
+  ![Figure 12 — The schematic cut of the cage choke](../figuras/en/choke_corte.svg)
 
-  ![Figure 12 — The 3D view of the cage choke](../capturas/en/choke_3d.png)
+  ![Figure 13 — The 3D view of the cage choke](../capturas/en/choke_3d.png)
 
-- The **Charts** tab: **Choke: minimum opening against V_c** (Figure 13: the steps of the row of the table that
+- The **Charts** tab: **Choke: minimum opening against V_c** (Figure 14: the steps of the row of the table that
   applies to the load of the case, the recommended range and the operating point; a filled circle says the end belongs
   to the range, a hollow one that it does not; above 400 m/s, the V_c of the case dashed) and **Choke: V_c against
-  the pressure drop** (Figure 14: the equation with ρ1,m, ρ2,m and P1 of the case fixed and P2 from P1 to zero; the
+  the pressure drop** (Figure 15: the equation with ρ1,m, ρ2,m and P1 of the case fixed and P2 from P1 to zero; the
   text gives the drop at which V_c reaches 50, 100, 200 and 400 m/s). In a real line ρ2,m changes with P2: the curve
   is the equation with the numbers of the case, not a flow model. The validation tests also appear in the list.
 
-  ![Figure 13 — Minimum opening against V_c](../figuras/en/grafico_choke_abertura.svg)
+  ![Figure 14 — Minimum opening against V_c](../figuras/en/grafico_choke_abertura.svg)
 
-  ![Figure 14 — V_c against the pressure drop](../figuras/en/grafico_choke_vc.svg)
+  ![Figure 15 — V_c against the pressure drop](../figuras/en/grafico_choke_vc.svg)
 
 ## 14 Route
 
 It opens with **Tools → New route analysis…**. The production line or the annulus line, node by node, with the
 annual loss of each component along the way. Each route is an analysis of the project and depends on ONE erosion
-analysis (the **base**): the route appears in the tree under it. Figure 15 shows the whole window with Route 1
-calculated; Figure 16 and Figure 17 show the table of the nodes and that of the results up close.
+analysis (the **base**): the route appears in the tree under it. Figure 16 shows the whole window with Route 1
+calculated; Figure 17 and Figure 18 show the table of the nodes and that of the results up close.
 
-![Figure 15 — The route window with Route 1 (overview)](../capturas/en/janela_rota.png)
+![Figure 16 — The route window with Route 1 (overview)](../capturas/en/janela_rota.png)
 
-![Figure 16 — Detail: the table of the nodes of Route 1](../capturas/en/janela_rota_nos.png)
+![Figure 17 — Detail: the table of the nodes of Route 1](../capturas/en/janela_rota_nos.png)
 
-![Figure 17 — Detail: the table of the results of Route 1, one item per row](../capturas/en/janela_rota_resultados.png)
+![Figure 18 — Detail: the table of the results of Route 1, one item per row](../capturas/en/janela_rota_resultados.png)
 
 - **Line**: the production line or the annulus line (the name of the analysis says which). **Base erosion
   analysis**: the erosion analysis from which come, the same for every component of the line, the inner diameter,
   the flow, the sand, the material, the impact layout and the geometry of the weld, of the probe and of the reducer.
   The component of the base itself is not used. The flexible carcass and the choke gallery cannot be a base. Without
   an erosion analysis in the project, the window says how to create one.
-- **Nodes (flow from the first to the last)** (Figure 16): x to the east, y to the north, z up, in metres; the flow
+- **Nodes (flow from the first to the last)** (Figure 17): x to the east, y to the north, z up, in metres; the flow
   goes from the first node to the last. Between two nodes there is a straight pipe. At each node, the **Component on
   the node**: a bend or a blinded tee at an inner node where the direction changes (the bend asks for **R** in pipe
   diameters); a weld (flow-facing or downstream) or a probe at a node where the direction does not change; a reducer
@@ -554,17 +598,17 @@ calculated; Figure 16 and Figure 17 show the table of the nodes and that of the 
   go together, as typed.
 - **Import CSV…**: Clause 20.
 - **Calculate** calculates each component with the same calculation as the erosion window, with all the digits: the
-  straight pipe of each stretch and the component of each node. The table (Figure 17) shows the loss per ton and the
+  straight pipe of each stretch and the component of each node. The table (Figure 18) shows the loss per ton and the
   annual loss of each item; the text below gives the item with the highest annual loss (or that everything is zero,
   if the base has no sand). The warnings go to the Messages panel. **OK** keeps; **Edit inputs…** reopens;
   **Recalculate** first calculates the base, if it is not calculated.
 - The bend model uses only the radius R: the deflection of each node is shown (in degrees), but it does not enter the
   calculation. A line uses a single flow state (that of the base): no hydraulics along the route; for pressure and
   velocity that change, split the line into routes, each with its own base.
-- **In the example**: the annual loss of each item, with all the digits, is in Table 3. The weld at node 4 uses the
+- **In the example**: the annual loss of each item, with all the digits, is in Table 4. The weld at node 4 uses the
   default bead angle of 60° (the base gave no other), and the Messages panel warns.
 
-Table 3 — The annual loss of each item of Route 1 (the exact value)
+Table 4 — The annual loss of each item of Route 1 (the exact value)
 
 | Item | E_L,y [mm/year] |
 |---|---|
@@ -575,27 +619,25 @@ Table 3 — The annual loss of each item of Route 1 (the exact value)
 | node 5 — Intrusive erosion probe | 0.0011586376529026281 |
 | node 6 — Reducer (D2 = 0.05 m, 30° cone, the defaults of the base) | 0.03094309860424217 |
 
-- **Model**: in the box next to the title, **Isometric** (Figure 18) or **3D view** (Figure 19). The isometric (the
+- **Model**: in the box next to the title, **Isometric** (Figure 19) or **3D view** (Figure 20). The isometric (the
   horizontal axes at 30°: the size on paper is not the true one; each dimension L is the true 3D length of the pipe)
   has the numbered nodes (the first as «1 (inlet)», the last as «N (outlet)»), a flow arrow at the start of the first
   pipe and another at the end of the last one, the reference axes and each component in the colour of its annual
   loss, from blue (the smallest) to red (the largest) of this route. The legend gives the total length, the
   deflection of each inner node and the annual loss of each item (with more than 8 rows, it scrolls).
 
-  ![Figure 18 — The isometric of Route 1](../figuras/en/rota_isometrico.svg)
+  ![Figure 19 — The isometric of Route 1](../figuras/en/rota_isometrico.svg)
 
 - **The 3D view of the route**: the route at true scale, with the pipe at the inner diameter D of the base, each
-  component in the colour of its loss (the same colours as the isometric). Drag with the left button to rotate; Ctrl +
-  drag, or drag with the middle button, to move; the wheel zooms in and out. **Fit view** brings back the whole route,
-  seen from the same direction as the isometric; while you neither rotate, move nor zoom, the view refits itself when
-  the window or the panels change size. Each bend is the arc of radius R·D tangent to the two pipes (the node is where
+  component in the colour of its loss (the same colours as the isometric), seen at the start from the same direction as it. The mouse and the standard views are in Clause 11; while you
+  neither rotate, move nor zoom, the view refits itself when the window or the panels change size. Each bend is the arc of radius R·D tangent to the two pipes (the node is where
   their centre lines cross); a bend that does not fit with its R between its neighbours is drawn as a corner and the
   note gives the nodes (the calculation uses R as given). The weld and the probe are a collar around the pipe, the
   blinded tee gets its closed side and the reducer is a cone down to D2, all of schematic size. In a long route the
   pipe is too thin to be seen from far away: the centre line, in the same colour, always stays visible. The choice
   (isometric or 3D) stays for the next routes you select.
 
-  ![Figure 19 — The 3D view of Route 1](../capturas/en/rota_3d.png)
+  ![Figure 20 — The 3D view of Route 1](../capturas/en/rota_3d.png)
 
 - The layout of the route drawing: drag with the mouse the number of a node, the name of an axis or the text of a
   dimension; it stays tied to its point by a dashed line. The line of a dimension is dragged only perpendicular to the
@@ -604,11 +646,11 @@ Table 3 — The annual loss of each item of Route 1 (the exact value)
   title gets the `*`), without changing any input or calculation: the analysis stays **Calculated**. It stays the
   same when the language changes. **Reset layout** goes back to the automatic drawing. Dragging the background moves
   the view.
-- **Results**: one row per item, in the order of the flow. **Charts**: **Route: loss per component** (Figure 20), the
+- **Results**: one row per item, in the order of the flow. **Charts**: **Route: loss per component** (Figure 21), the
   bars of the annual loss with the same colours, the item with the highest loss with a thick border and the exact
   numbers below.
 
-  ![Figure 20 — The loss per component of Route 1](../figuras/en/grafico_rota.svg)
+  ![Figure 21 — The loss per component of Route 1](../figuras/en/grafico_rota.svg)
 
 - **Properties**: the line, the base, the number of nodes and each node (the coordinates, the component, the R); the
   summary and the annual loss of each node and of each pipe.
@@ -620,10 +662,10 @@ radius of curvature at each point and, by choice, the annual loss at each point.
 project and depends on ONE erosion analysis of a **flexible pipe** (the **base**), under which it appears in the
 tree. From the base come the minimum inner diameter of the carcass D, the design minimum bend radius in operation
 (MBR), the flow, the sand, the carcass factor and the strip thickness. An erosion analysis of another component
-cannot be a base; without any flexible one, the window says how to create it. Figure 21 shows the window with the
+cannot be a base; without any flexible one, the window says how to create it. Figure 22 shows the window with the
 example.
 
-![Figure 21 — The riser window with Flexible riser 1](../capturas/en/janela_riser.png)
+![Figure 22 — The riser window with Flexible riser 1](../capturas/en/janela_riser.png)
 
 - **Profile source**: **Points (table or CSV file)** or **Static catenary**.
   - **Points**: x and y horizontal, z up, in metres, from the top to the bottom, at least 3, two in a row never
@@ -666,8 +708,8 @@ example.
   points, and the radius at the top is 12520.455 m. With the local radius box unticked, the loss that governs is that
   of the base with the MBR of 2.0 m: 4.134e-04 mm/year. As the smallest radius of the profile (242.511 m) is larger
   than the MBR, no warning of a radius below the MBR appears.
-- **Model**: the box next to the title chooses **Profile** (Figure 22), **Cross-section** (Figure 23) or **3D view**
-  (Figure 24). The profile is the developed view (the accumulated horizontal distance from the top × the height z, at
+- **Model**: the box next to the title chooses **Profile** (Figure 23), **Cross-section** (Figure 24) or **3D view**
+  (Figure 25). The profile is the developed view (the accumulated horizontal distance from the top × the height z, at
   the same scale), with the top, the TDP (or the bottom) and the smallest radius marked; on the catenary, the seabed
   and the dimensions h and X. With the local radius, each stretch in the colour of the loss of its lower point. The
   section draws the bore D and the layers to scale, with the names outside the circle tied to the layer. The texts
@@ -677,23 +719,23 @@ example.
   smallest radius; on the catenary, the seabed grid in the plane of the TDP. Rotate, move, zoom, Fit view and
   Export… as in the route.
 
-  ![Figure 22 — The profile of Flexible riser 1](../figuras/en/riser_perfil.svg)
+  ![Figure 23 — The profile of Flexible riser 1](../figuras/en/riser_perfil.svg)
 
-  ![Figure 23 — The cross-section of Flexible riser 1 (example thicknesses)](../figuras/en/riser_secao.svg)
+  ![Figure 24 — The cross-section of Flexible riser 1 (example thicknesses)](../figuras/en/riser_secao.svg)
 
-  ![Figure 24 — The 3D view of Flexible riser 1](../capturas/en/riser_3d.png)
+  ![Figure 25 — The 3D view of Flexible riser 1](../capturas/en/riser_3d.png)
 
-- **Charts**: **Riser: radius of curvature along the riser** (Figure 25: R on a logarithmic scale, the line of the
-  design MBR and the smallest radius marked) and **Riser: annual loss along the riser** (Figure 26: with the MBR, a
+- **Charts**: **Riser: radius of curvature along the riser** (Figure 26: R on a logarithmic scale, the line of the
+  design MBR and the smallest radius marked) and **Riser: annual loss along the riser** (Figure 27: with the MBR, a
   single loss; with the local radius, that of each point and the governing one marked). Change the chart and press
   Draw. With the calculated riser selected, the sensitivity, the life and F(α) also work: they use the governing case
   — that of the base with the design MBR, or that of the governing point with its local radius in place of the MBR
   —, given in the first line of the text below the chart. The sensitivity to the MBR then shows the loss against the
   radius of curvature. With the local radius, the other points do not enter these three charts.
 
-  ![Figure 25 — The radius of curvature along Flexible riser 1](../figuras/en/grafico_riser_raio.svg)
+  ![Figure 26 — The radius of curvature along Flexible riser 1](../figuras/en/grafico_riser_raio.svg)
 
-  ![Figure 26 — The annual loss along Flexible riser 1](../figuras/en/grafico_riser_perda.svg)
+  ![Figure 27 — The annual loss along Flexible riser 1](../figuras/en/grafico_riser_perda.svg)
 
 - **Results**: the outputs and the intermediate values of the calculation that governs (that of the base, or that
   of the governing point) and, with the local radius, the annual loss of each point. **Properties**: the base, the
@@ -706,9 +748,9 @@ It opens with **Tools → New sand rate from probe analysis…**. From the thick
 measured, the analysis deduces how much sand flows in the line. It depends on ONE erosion analysis with the component
 **Intrusive erosion probe** (the **base**), under which it appears in the tree. An analysis of another component cannot
 be the base; without any probe one, the window says how to create it. The method is in the
-[technical manual, 12.7](MANUAL_TECNICO.md#127-intrusive-probe). Figure 27 shows the window with the example.
+[technical manual, 12.7](MANUAL_TECNICO.md#127-intrusive-probe). Figure 28 shows the window with the example.
 
-![Figure 27 — The Sand rate from the erosion probe window with the example](../capturas/en/janela_sonda_inversa.png)
+![Figure 28 — The Sand rate from the erosion probe window with the example](../capturas/en/janela_sonda_inversa.png)
 
 - **Base**: the erosion analysis of the probe. From it come the pipe, the flow, the particle, the material and the probe
   angle. The sand load typed in the base is not used in the calculation: it is only compared with the deduced one.
@@ -725,14 +767,14 @@ be the base; without any probe one, the window says how to create it. The method
 - **Model**: the drawing of the probe of the base, with the note that says which analysis it belongs to. **Results**:
   **Deduced sand** (the four units, the sand typed in the base and the ratio between the two) and **Check: the base with
   the deduced sand** (the whole calculation of the base with that sand: the annual loss must be the measured one).
-- **Charts**: **Probe: deduced sand against velocity** (Figure 28): the sand that would give the same measured loss at
+- **Charts**: **Probe: deduced sand against velocity** (Figure 29): the sand that would give the same measured loss at
   other velocities, from 5 m/s to twice the velocity of the base (or to 10 m/s, if that of the base is below 5 m/s), with
   all flow rates of the base in the same proportion; the operating point marked and the lowest velocity for using the
   probe dashed. Each point is the whole calculation, not an approximate law. A point outside a range stays on the curve, and
   the text below the chart says how many there are. At low velocities, the most common cause is the concentration: the same
   measured loss asks for much more sand there.
 
-  ![Figure 28 — The deduced sand against velocity, for Sand rate from probe 1](../figuras/en/grafico_sonda_curva.svg)
+  ![Figure 29 — The deduced sand against velocity, for Sand rate from probe 1](../figuras/en/grafico_sonda_curva.svg)
 
 - **In the example**: the probe of Erosion 3 loses 0.01158637652902628 mm per ton of sand; the measured loss of
   0.01 mm/year gives 0.8630826017908121 ton/year (0.027368169767592977 g/s), 8.631 times the sand typed in the base
@@ -747,7 +789,7 @@ and the safeguards. It depends on ONE erosion analysis (the **base**): use that 
 line. The probe cannot be the base. The method is in the
 [technical manual, 10.2](MANUAL_TECNICO.md#102-acceptable-sand-and-sand-management).
 
-The window has two tabs. In **Acceptable sand** (Figure 29):
+The window has two tabs. In **Acceptable sand** (Figure 30):
 
 - **Base**: from it come the component's loss per ton of sand, the flow velocity and the sand produced today.
 - **Acceptable erosion**: the **Erosion allowance** [mm] and the **Remaining life** [years]. Both are those of today: the
@@ -771,12 +813,12 @@ The window has two tabs. In **Acceptable sand** (Figure 29):
 - **Calculate** shows the acceptable sand [ton/year], what limits it (erosion or the capacity), the sand of the base
   analysis and the ratio between the two; above 1, a warning says that the sand is above the acceptable one.
 
-![Figure 29 — The Acceptable sand tab of the Sand management window with the example](../capturas/en/janela_gestao_areia.png)
+![Figure 30 — The Acceptable sand tab of the Sand management window with the example](../capturas/en/janela_gestao_areia.png)
 
-In **Risk and safeguards** (Figure 30), the **Risk level** without and with the safeguards (**Not assessed**, **Low**,
+In **Risk and safeguards** (Figure 31), the **Risk level** without and with the safeguards (**Not assessed**, **Low**,
 **Medium**, **High**) and the **Safeguards in use**, one tick for each:
 
-![Figure 30 — The Risk and safeguards tab of the Sand management window with the example](../capturas/en/janela_gestao_risco.png)
+![Figure 31 — The Risk and safeguards tab of the Sand management window with the example](../capturas/en/janela_gestao_risco.png)
 
 - The risk level is YOUR assessment: it depends on the consequences of a failure and on the operator's criteria, which
   the program does not know. The program does not calculate the risk.
@@ -794,19 +836,19 @@ The other tabs of the main window:
   order of magnitude, at the mean velocity of the class, and it does not enter the calculation of the sand. In the reducer,
   the velocity of the class is the downstream one, the higher of the two; in a choke gallery, that of the pipe, not that of
   the gallery.
-- **Charts**: **Acceptable sand against velocity** (Figure 31): the sand that erosion accepts, from one quarter to twice
+- **Charts**: **Acceptable sand against velocity** (Figure 32): the sand that erosion accepts, from one quarter to twice
   the velocity of the base, with all flow rates in the same proportion; the sand that the capacity accepts, a straight
   line; the service class limits; and the sand of the base at the operating point. The sand scale is logarithmic. A point
   outside a range (the application range of the model, with the acceptable sand of the point, or that of the velocities of
   the material test) stays on the curve, and the text below the chart says how many there are.
 
-  ![Figure 31 — The acceptable sand against velocity, for Sand management 1](../figuras/en/grafico_gestao_curva.svg)
+  ![Figure 32 — The acceptable sand against velocity, for Sand management 1](../figuras/en/grafico_gestao_curva.svg)
 
-- **In the example**: the numbers, with all the digits, are in Table 4. Erosion would accept more than the capacity: the
+- **In the example**: the numbers, with all the digits, are in Table 5. Erosion would accept more than the capacity: the
   limit is the sand handling capacity, and the sand of the base uses 1.6 % of the acceptable one. No warning appears: the
   produced sand has its continuous measurement selected, and the risk with the safeguards is low.
 
-Table 4 — Sand management 1 (the exact value)
+Table 5 — Sand management 1 (the exact value)
 
 | Quantity | Value |
 |---|---|
@@ -823,10 +865,10 @@ Table 4 — Sand management 1 (the exact value)
 
 It opens with **Tools → New material test analysis (K and n)…**. The analysis fits the erosion constant K and the velocity
 exponent n of a material from an erosion test of it at several impact velocities. It does not depend on another analysis.
-The method is in the [technical manual, Clause 14](MANUAL_TECNICO.md#14-erosion-parameters-from-tests). Figure 32 shows
+The method is in the [technical manual, Clause 14](MANUAL_TECNICO.md#14-erosion-parameters-from-tests). Figure 33 shows
 the window with the example.
 
-![Figure 32 — The Material test window with the example](../capturas/en/janela_ensaio_material.png)
+![Figure 33 — The Material test window with the example](../capturas/en/janela_ensaio_material.png)
 
 - **Test points**: one row per velocity, with the impact velocity **U_p** [m/s] and the loss **E** [kg/kg], the mass the
   material lost divided by the mass of sand that hit it (1 mg/g = 0.001 kg/kg), measured at the angle where F(α) = 1. The
@@ -845,14 +887,14 @@ the window with the example.
 - **Results**: **Fit**, **Fitted loss K·U_p^n**, **Measured / fitted loss** (the scatter of the test around the curve),
   **Measured loss / library material** and **Exponent between neighbouring velocities** (their mean is n). **Model**: this
   analysis has no drawing, and the tab says so.
-- **Charts**: **Test: loss against impact velocity** (Figure 33), on a log-log scale: the test points, the fitted curve
+- **Charts**: **Test: loss against impact velocity** (Figure 34), on a log-log scale: the test points, the fitted curve
   and that of the library material, between the lowest and the highest velocity of the test.
 
-  ![Figure 33 — The loss against impact velocity, for Material test 1](../figuras/en/grafico_ensaio_curva.svg)
+  ![Figure 34 — The loss against impact velocity, for Material test 1](../figuras/en/grafico_ensaio_curva.svg)
 
 - **K and n in an erosion analysis**: in the erosion window (Clause 10), choose **User-defined material** and, in
   **Material K and n**, **from a material test analysis of the project**; **Material test** has the list of those of the
-  project (Figure 34). The density and the F(α) curve are typed there. The erosion analysis then depends on the test and
+  project (Figure 35). The density and the F(α) curve are typed there. The erosion analysis then depends on the test and
   appears under it in the tree: keeping other points in the test with **OK** makes it **Out of date**; **Calculate** in the
   test window, or **Recalculate**, redoes it with the new K and n. Its Properties show the name of the test and, once
   calculated, the two numbers that entered the calculation. The route, the riser, the sand rate from the probe and the
@@ -861,15 +903,15 @@ the window with the example.
   the tested velocities, because the loss there is an extrapolation of the fit (each component of the route is checked
   with its own velocity).
 
-  ![Figure 34 — The Erosion calculation window with the user-defined material and the K and n of Material test 1](../capturas/en/janela_erosao_material.png)
+  ![Figure 35 — The Erosion calculation window with the user-defined material and the K and n of Material test 1](../capturas/en/janela_erosao_material.png)
 
-- **In the example**: n = 2.4747127470988723 and K = 1.8601132440706026e-09 (m/s)^−n; the three points are in Table 5. The
+- **In the example**: n = 2.4747127470988723 and K = 1.8601132440706026e-09 (m/s)^−n; the three points are in Table 6. The
   exponent between 20 and 50 m/s is 2.440157518479031 and, between 50 and 200 m/s, 2.5092679757187137: the mean of the
-  two is n. The pipe bend of Erosion 1 with the material of Figure 34 (a density of 7750 kg/m³, an example number, and the
+  two is n. The pipe bend of Erosion 1 with the material of Figure 35 (a density of 7750 kg/m³, an example number, and the
   ductile curve) gives E_L,m = 0.009598290681588703 mm/ton, with two warnings: the one of the K angle and the one of the
   velocity, because the 15 m/s of the calculation are below the 20 m/s of the test.
 
-Table 5 — The points of Material test 1 (the exact value)
+Table 6 — The points of Material test 1 (the exact value)
 
 | U_p [m/s] | measured E [kg/kg] | fitted E [kg/kg] | measured / fitted |
 |---|---|---|---|
@@ -881,10 +923,10 @@ Table 5 — The points of Material test 1 (the exact value)
 
 It opens with **Tools → New choke failure diagnosis…**. You select what you observed in the choke, and the analysis lists
 the causes that explain at least one of the selected symptoms, with the typical origins of each one. It does not depend
-on another analysis. The method is in the [technical manual, 13.2](MANUAL_TECNICO.md#132-failure-diagnosis). Figure 35
+on another analysis. The method is in the [technical manual, 13.2](MANUAL_TECNICO.md#132-failure-diagnosis). Figure 36
 shows the window with the example.
 
-![Figure 35 — The Choke failure diagnosis window with the example](../capturas/en/janela_choke_diagnostico.png)
+![Figure 36 — The Choke failure diagnosis window with the example](../capturas/en/janela_choke_diagnostico.png)
 
 - **What was observed**: six symptoms — the choke does not open fully; it does not close; flow passes with the choke
   closed; there is less, or more, flow than calculated for the pressure drop; there is a leak to the outside. Select at
@@ -931,7 +973,7 @@ separator, and a wrong line is given by its number in the file.
   the arrows of the dimensions come out at the size they have on screen, in proportion to the drawing, and no text is
   cut at the edge; in the SVG the texts remain text (editable in an SVG editor), and the lines have the screen width in
   any SVG reader, Word included.
-- **3D view** (Model tab, **Export…** with the 3D view chosen): PNG, the image of the view as it is.
+- **3D view** (Model tab, **Export…** with the 3D view chosen): PNG, the image of the view as it is, with the axes of the corner.
 - **Chart** (the chart toolbar, the save icon): PNG, SVG or PDF.
 - **Messages** (**Export…** of the panel): a text file with the rows shown (the Show filter applies), with the exact
   values.
@@ -941,14 +983,15 @@ separator, and a wrong line is given by its number in the file.
 It opens with **Tools → New CFD setup analysis…**. It chooses the point of the line where the erosion is highest (the **hot
 spot**) and cuts the geometry around it, with the straight pipe a simulation needs before and after. It is the first step of a
 detailed erosion calculation, by computational fluid dynamics (CFD). The second is the mesh (Clause 23), the
-third, the flow (Clause 24), and the fourth, the sand and the erosion (Clause 25), in the other tabs of the same window. Each setup is an
+third, the flow (Clause 24), and the fourth, the sand and the erosion (Clause 25), in the other tabs of the same window. A fifth, which can almost always be left out, makes the
+wall recede with the erosion (Clause 27). Each setup is an
 analysis of the project and depends on ONE analysis, the base; it appears in the tree under it.
-The method is in the [technical manual, Clause 23](MANUAL_TECNICO.md#23-cfd-setup). Figure 36 shows the window with the
-example, and Figure 37 its second tab.
+The method is in the [technical manual, Clause 23](MANUAL_TECNICO.md#23-cfd-setup). Figure 37 shows the window with the
+example, and Figure 38 its second tab.
 
-![Figure 36 — The CFD setup window with the example, Hot spot tab](../capturas/en/janela_cfd.png)
+![Figure 37 — The CFD setup window with the example, Hot spot tab](../capturas/en/janela_cfd.png)
 
-![Figure 37 — The Lengths tab of the CFD setup window](../capturas/en/janela_cfd_comprimentos.png)
+![Figure 38 — The Lengths tab of the CFD setup window](../capturas/en/janela_cfd_comprimentos.png)
 
 - **Base analysis**: a route, a riser or the erosion analysis of one component. The hot spots, the geometry, the flow and the sand come from it.
   **Calculate** first calculates the base, if it is not calculated.
@@ -987,8 +1030,8 @@ example, and Figure 37 its second tab.
   shows it with a corner; the simulation cannot be of another geometry), a bend radius that is not larger than half of the
   diameter, a reducer at 90°, a weld bead that closes the pipe and a riser profile that folds back on itself. The message says the
   node or the point.
-- **Model**: in the box next to the title, **Hot spots** (Figure 38), **Cut geometry** (Figure 39) and **3D view**
-  (Figure 40); the other drawings of the box are those of the mesh (Clause 23), of the flow (Clause 24) and of the erosion (Clause 25). In the hot spots, the base appears with each point numbered in the order of the list, in the colour of its annual
+- **Model**: in the box next to the title, **Hot spots** (Figure 39), **Cut geometry** (Figure 40) and **3D view**
+  (Figure 41); the other drawings of the box are those of the mesh (Clause 23), of the flow (Clause 24) and of the erosion (Clause 25). In the hot spots, the base appears with each point numbered in the order of the list, in the colour of its annual
   loss, the target in red and, in a wide band, the piece that is cut; **a click on a number makes it the target** and calculates
   the analysis again. Where the numbers do not fit, only some of the points have one. The cut geometry is at true scale, with the
   lengths along the centre line; the dashed blue line across the pipe is the plane from which the inlet copies the flow (in the
@@ -996,11 +1039,11 @@ example, and Figure 37 its second tab.
   without the walls. The numbers and the dimensions can be dragged, as in the other drawings (Clause 14), and each target keeps
   its own arrangement. With the analysis of a single component there is no drawing of the hot spots.
 
-  ![Figure 38 — The hot spots of Route 1 and the piece that is cut](../figuras/en/cfd_registro.svg)
+  ![Figure 39 — The hot spots of Route 1 and the piece that is cut](../figuras/en/cfd_registro.svg)
 
-  ![Figure 39 — The cut geometry around the reducer at node 6](../figuras/en/cfd_corte.svg)
+  ![Figure 40 — The cut geometry around the reducer at node 6](../figuras/en/cfd_corte.svg)
 
-  ![Figure 40 — The 3D view of the cut geometry](../capturas/en/cfd_3d.png)
+  ![Figure 41 — The 3D view of the cut geometry](../capturas/en/cfd_3d.png)
 
 - **Probe rod diameter**, **Distance from the wall to the middle of the tip** and **Side where the rod enters** (only when the base has a probe):
   the erosion analysis does not have the dimensions of the rod. Without the diameter, the probe is only a mark on the drawing, and the cut that has it gets no mesh.
@@ -1017,10 +1060,10 @@ example, and Figure 37 its second tab.
   closer than the 4.721 m of the entrance length: with 57 D upstream, it enters the cut.
 
 **A probe in the cut.** The probe of the calculation is a rod: a straight cylinder that goes through the pipe wall, with its tip cut by a plane. The tip
-face looks against the flow and makes with it the angle of the erosion analysis (Figure 41). The 3D view opens where the rod is, since in the whole line it cannot be seen; the mouse
+face looks against the flow and makes with it the angle of the erosion analysis (Figure 42). The 3D view opens where the rod is, since in the whole line it cannot be seen; the mouse
 wheel moves away.
 
-![Figure 41 — The 3D view of the rod of CFD setup 3](../capturas/en/cfd_sonda_3d.png)
+![Figure 42 — The 3D view of the rod of CFD setup 3](../capturas/en/cfd_sonda_3d.png)
 
 - **Probe rod diameter**: that of the manufacturer. Without «given» ticked, the probe has no shape, and the cut gets no mesh.
 - **Distance from the wall to the middle of the tip**: how far the rod enters, in pipe diameters. The 0.5 at the start puts the tip on the axis.
@@ -1028,11 +1071,11 @@ wheel moves away.
   pipe, from the east. In a cut with a tee, the rod only enters in the plane of the tee or at 90° to it.
 - A cut has at most one probe, in a straight run. If two would fit, the screen says at which nodes they are, and a shorter length leaves one out.
 
-**A choke.** With the erosion analysis of a choke gallery as the base, the **Choke** tab appears (Figure 42). The erosion analysis has the diameter of the
+**A choke.** With the erosion analysis of a choke gallery as the base, the **Choke** tab appears (Figure 43). The erosion analysis has the diameter of the
 inlet pipe, the outer radius of the cage, the gap to the body and the height of the gallery. The other dimensions are those of the manufacturer, the program suggests none, and the
 missing ones appear with a dash.
 
-![Figure 42 — The Choke tab with CFD setup 4](../capturas/en/janela_cfd_choke.png)
+![Figure 43 — The Choke tab with CFD setup 4](../capturas/en/janela_cfd_choke.png)
 
 - **Body and outlet**: the height of the gallery (without «given» ticked, that of the erosion analysis), the length of the bore of the cage below the gallery floor, the diameter of the
   outlet pipe (without the tick, that of the bore) and the half angle of the cone between the two, when they differ.
@@ -1041,21 +1084,21 @@ missing ones appear with a dash.
 - **Plug**: a cylinder that fits closely inside the cage and covers the windows from the top down. The **opening** goes from the lower edge of the first row
   to the edge of the plug: with zero, the choke is closed, and with a little more than the diameter of a window, the first row is fully open.
 - Other kinds of trim (windows that are not round, stacked discs, needle and seat) do not fit in this calculation.
-- The target is the whole body. The outlet pipe is on the axis of the cage, at 90° to the inlet pipe (Figure 43).
+- The target is the whole body. The outlet pipe is on the axis of the cage, at 90° to the inlet pipe (Figure 44).
 - **The program refuses**, and says the dimension that works: windows too close to each other, to the floor or to the ceiling; a gallery lower than the inlet pipe; a
   bore that is too short; and an opening in which the edge of the plug stops almost at the edge of a window, because the slit does not fit in the mesh.
 
-![Figure 43 — The cut geometry of CFD setup 4, in 3D](../capturas/en/cfd_choke_3d.png)
+![Figure 44 — The cut geometry of CFD setup 4, in 3D](../capturas/en/cfd_choke_3d.png)
 
 ## 23 CFD mesh
 
 The mesh divides the cut geometry (Clause 22) into cells, in which the simulation calculates the flow (Clause 24). It belongs to the same
-analysis: the inputs are in the **Mesh** tab of the **CFD setup** window (Figure 44), and the generation, in the **Generate** tab
-(Figure 47). The program calculates the whole mesh — the place of every point, the numbers and the drawings — without any other
+analysis: the inputs are in the **Mesh** tab of the **CFD setup** window (Figure 45), and the generation, in the **Generate** tab
+(Figure 48). The program calculates the whole mesh — the place of every point, the numbers and the drawings — without any other
 program. To generate it on the disk, it uses the solver installed on the computer, without a terminal. The method is in the
 [technical manual, Clause 24](MANUAL_TECNICO.md#24-cfd-mesh).
 
-![Figure 44 — The Mesh tab of the CFD setup window with the example](../capturas/en/janela_cfd_malha.png)
+![Figure 45 — The Mesh tab of the CFD setup window with the example](../capturas/en/janela_cfd_malha.png)
 
 - **y⁺ of the first cell**: the distance from the centre of the first cell to the wall, in the scale of the friction, from which its
   height comes. The initial value, 50, lies in the region in which the wall law holds (from 30 up); the screen warns when it leaves it.
@@ -1082,32 +1125,32 @@ program. To generate it on the disk, it uses the solver installed on the compute
 - **What has no mesh**: a cut with a probe without the rod diameter, or with two probes; a choke with a missing dimension; a tee in which the direction changes by
   less than 45° or more than 135°; a tee without room for its mesh; and two tees of the same cut with the branches at an angle that is
   not a multiple of 90° from each other. The screen gives the reason, and the cut and the lengths still hold.
-- **Around a rod**, the mesh opens for it, with layers next to the rod like those of the pipe wall (Figure 45). It serves a rod of
+- **Around a rod**, the mesh opens for it, with layers next to the rod like those of the pipe wall (Figure 46). It serves a rod of
   0.02 to 0.3 of the pipe diameter, depending on the angle of the tip and on how far it enters: the screen gives the limits of your case.
-- **In the choke**, the mesh follows the gallery, each window, the plug and the bore (Figure 46). A narrow gallery, with less than 0.2 of the inlet pipe diameter
+- **In the choke**, the mesh follows the gallery, each window, the plug and the bore (Figure 47). A narrow gallery, with less than 0.2 of the inlet pipe diameter
   between the cage and the body, can give cells that are too skewed, and the checker refuses them. What solves it is a different size of the cells of the target; if that
   does not, this gallery has no mesh in this program.
 
-![Figure 45 — The mesh of CFD setup 3, cut along the axis](../figuras/en/cfd_sonda_malha_corte.svg)
+![Figure 46 — The mesh of CFD setup 3, cut along the axis](../figuras/en/cfd_sonda_malha_corte.svg)
 
-![Figure 46 — The mesh of CFD setup 4, on the plane of the windows](../figuras/en/cfd_choke_malha_secao.svg)
+![Figure 47 — The mesh of CFD setup 4, on the plane of the windows](../figuras/en/cfd_choke_malha_secao.svg)
 
 **The drawings** of the mesh are in the Model tab, in the box next to the title. They come from the same points that go to the solver and
-appear before the mesh is generated: **Mesh: cut along the axis** (Figure 48), **Mesh: section** (Figure 49) and **Mesh: wall in 3D**
-(Figure 50). The target wall is red in the cut and yellow in the 3D view; the blue arrows of the cut give the
-flow direction. Zoom in with the mouse wheel to see the layers near the wall. Figure 51 and Figure 52 show the mesh of a tee: that of the same analysis, with the tee at node 3 as the target.
+appear before the mesh is generated: **Mesh: cut along the axis** (Figure 49), **Mesh: section** (Figure 50) and **Mesh: wall in 3D**
+(Figure 51). The target wall is red in the cut and yellow in the 3D view; the blue arrows of the cut give the
+flow direction. Zoom in with the mouse wheel to see the layers near the wall. Figure 52 and Figure 53 show the mesh of a tee: that of the same analysis, with the tee at node 3 as the target.
 
-![Figure 47 — The Generate tab with the mesh of the example ready](../capturas/en/janela_cfd_gerar.png)
+![Figure 48 — The Generate tab with the mesh of the example ready](../capturas/en/janela_cfd_gerar.png)
 
-![Figure 48 — The mesh of the example, cut along the axis](../figuras/en/cfd_malha_corte.svg)
+![Figure 49 — The mesh of the example, cut along the axis](../figuras/en/cfd_malha_corte.svg)
 
-![Figure 49 — The section of the mesh of the example at the middle of the target](../figuras/en/cfd_malha_secao.svg)
+![Figure 50 — The section of the mesh of the example at the middle of the target](../figuras/en/cfd_malha_secao.svg)
 
-![Figure 50 — The mesh of the example on the wall, in 3D](../capturas/en/cfd_malha_3d.png)
+![Figure 51 — The mesh of the example on the wall, in 3D](../capturas/en/cfd_malha_3d.png)
 
-![Figure 51 — The mesh of the tee at node 3, cut along the axis](../figuras/en/cfd_te_malha_corte.svg)
+![Figure 52 — The mesh of the tee at node 3, cut along the axis](../figuras/en/cfd_te_malha_corte.svg)
 
-![Figure 52 — The mesh of the tee at node 3 on the wall, in 3D](../capturas/en/cfd_te_malha_3d.png)
+![Figure 53 — The mesh of the tee at node 3 on the wall, in 3D](../capturas/en/cfd_te_malha_3d.png)
 
 **Generate mesh** (in the **Generate** tab) calculates the analysis, if needed, and generates the mesh in the background, in five steps:
 write the case files, generate the blocks, put the points in place, check and store.
@@ -1124,9 +1167,9 @@ write the case files, generate the blocks, put the points in place, check and st
 - The program does not delete the mesh of an analysis deleted from the project: the Messages panel says where it is. A folder with files
   that are not from the program is not deleted nor overwritten either.
 
-**Tools → CFD environment…** (Figure 53) holds for every project on this computer:
+**Tools → CFD environment…** (Figure 54) holds for every project on this computer:
 
-![Figure 53 — The CFD environment window after the test](../capturas/en/janela_cfd_ambiente.png)
+![Figure 54 — The CFD environment window after the test](../capturas/en/janela_cfd_ambiente.png)
 
 - **Solver**: the OpenFOAM installed on the computer, in the distribution from www.openfoam.com. It does not come with Erosion Rate. The
   program looks for the installations and uses the newest one; **Choose the solver folder…** points to another. On Windows, it also
@@ -1147,12 +1190,12 @@ magnitude; the ratio between the two is 0.736 (0.7359839919423031).
 ## 24 CFD flow
 
 The simulation computes the flow on the mesh of Clause 23: the velocity, the pressure and the shear stress of the fluid on the wall.
-It belongs to the same analysis: the inputs are on the **Flow** tab of the **CFD setup** window (Figure 54), and the simulation, on the
-**Simulate** tab (Figure 55). The solver runs by itself, without a terminal, and the program shows the progress while it works. The sand
+It belongs to the same analysis: the inputs are on the **Flow** tab of the **CFD setup** window (Figure 55), and the simulation, on the
+**Simulate** tab (Figure 56). The solver runs by itself, without a terminal, and the program shows the progress while it works. The sand
 comes afterwards, in the finished flow (Clause 25). The method is in the
 [technical manual, Clause 25](MANUAL_TECNICO.md#25-cfd-flow).
 
-![Figure 54 — The Flow tab of the CFD setup window with the example](../capturas/en/janela_cfd_escoamento.png)
+![Figure 55 — The Flow tab of the CFD setup window with the example](../capturas/en/janela_cfd_escoamento.png)
 
 - **The fluid** is a single one, the mixture of the base analysis, with its density, viscosity and velocity. With gas and liquid
   together, droplets, films and slugs are not in the simulation. **The density** can be constant or change with pressure and temperature (see
@@ -1177,7 +1220,7 @@ comes afterwards, in the finished flow (Clause 25). The method is in the
 
 **Simulate** calculates the analysis, generates the mesh if it is not ready and solves the flow, in the background.
 
-![Figure 55 — The Simulate tab with the flow of the example converged](../capturas/en/janela_cfd_simular.png)
+![Figure 56 — The Simulate tab with the flow of the example converged](../capturas/en/janela_cfd_simular.png)
 
 - **Parallel processes**: without the «given» mark, the program uses the physical cores of this computer, up to the largest number the mesh
   can be divided among. More processes are not always faster: **Measure the best number** runs the first iterations with four numbers of
@@ -1205,27 +1248,42 @@ comes afterwards, in the finished flow (Clause 25). The method is in the
   change that the pressure would cause and the flow rate that comes back through the outlet. The Properties panel has the main ones.
 - **The warnings** of the result come with it: the flow that did not settle by the maximum number of iterations, the friction far from that
   of a long pipe, the y⁺ outside the region where the wall law holds, a density that would change too much and the backflow (Table A.1).
-- **Model**: six more drawings in the box. On the section through the axis, **Flow: velocity on the section** (Figure 56) and **Flow:
-  pressure on the section** (Figure 57); **Flow: velocity on the cross section** (Figure 58), at the middle of the target; and, in 3D, **wall
-  shear stress** (Figure 59), **wall pressure** and **y⁺ on the wall**. Each face has the colour of the value computed on it, with no
-  smoothing, and the legend gives the lowest and the highest of the drawing. The pressure is the difference from the one at the outlet,
-  without the weight of the fluid column.
-- **Charts**: **Flow: residuals** (Figure 60), **Flow: monitors** (Figure 61) and **Flow: wall along the pipe** (Figure 62), the pressure and
+- **Model**: six more drawings in the box. On the section through the axis, **Flow: velocity on the section** (Figure 57) and **Flow:
+  pressure on the section** (Figure 58); **Flow: velocity on the cross section** (Figure 59), at the middle of the target; and, in 3D, **wall
+  shear stress** (Figure 60), **wall pressure** and **y⁺ on the wall**. The legend gives the lowest and the highest computed value of the drawing; the colours are those of the
+  **Colours** button (below). The pressure is the difference from the one at the outlet, without the weight of the fluid column.
+- **Charts**: **Flow: residuals** (Figure 62), **Flow: monitors** (Figure 63) and **Flow: wall along the pipe** (Figure 64), the pressure and
   the shear stress averaged around the pipe, from the inlet to the outlet. The first two advance with the simulation.
 
-![Figure 56 — The velocity around the reducer of node 6, on the section through the axis](../capturas/en/cfd_campo_velocidade.png)
+![Figure 57 — The velocity around the reducer of node 6, on the section through the axis](../capturas/en/cfd_campo_velocidade.png)
 
-![Figure 57 — The pressure on the same section](../capturas/en/cfd_campo_pressao.png)
+![Figure 58 — The pressure on the same section](../capturas/en/cfd_campo_pressao.png)
 
-![Figure 58 — The velocity on the cross section at the middle of the target](../capturas/en/cfd_campo_secao.png)
+![Figure 59 — The velocity on the cross section at the middle of the target](../capturas/en/cfd_campo_secao.png)
 
-![Figure 59 — The shear stress of the fluid on the wall, in 3D](../capturas/en/cfd_campo_tensao.png)
+![Figure 60 — The shear stress of the fluid on the wall, in 3D](../capturas/en/cfd_campo_tensao.png)
 
-![Figure 60 — The residuals of the simulation of the example](../figuras/en/grafico_cfd_residuos.svg)
+**The colours.** The **Colours** button, next to the box of the drawings, holds for every CFD field, in 2D and in 3D, and for the report. Figure 61 shows the cut of Figure 57 in the
+other of the two ways.
 
-![Figure 61 — The monitors of the simulation of the example](../figuras/en/grafico_cfd_monitores.svg)
+- **Smooth values**, the choice at the start: the middle of each cell has the value computed in it, and from there the colour goes with no step to the corners, which have the average of the
+  cells that meet there. At the wall the velocity is zero. **One colour per cell** paints each cell with the value computed in it, and lets the mesh be seen.
+- **Palette**: **Blue to red**, the one at the start, goes through cyan, green and yellow. **Purple to yellow** can also be read in black and white. **Blue, white, red** suits a value
+  that changes sign. The last one is **Grey**.
+- **Number of colours**: **Continuous**, 50, 20 or 10. With few colours, the numbers of the legend are where one colour ends and the next one starts.
+- **Mesh lines**: draws the cells over the colour.
+- **Logarithmic scale** and **Range of values…** belong to each drawing, and are saved with the analysis. The range serves to compare two drawings with the same colours, or to see what
+  there is far from a peak: a value outside it has the colour of the nearest end. **Range of the drawing** goes back to the automatic one.
 
-![Figure 62 — The pressure and the shear stress on the wall along the pipe of the example](../figuras/en/grafico_cfd_ao_longo.svg)
+The colours change no number: the tables, the charts and the legend give the computed values.
+
+![Figure 61 — The velocity in the cut of the example, with one colour per cell](../capturas/en/cfd_campo_velocidade_celulas.png)
+
+![Figure 62 — The residuals of the simulation of the example](../figuras/en/grafico_cfd_residuos.svg)
+
+![Figure 63 — The monitors of the simulation of the example](../figuras/en/grafico_cfd_monitores.svg)
+
+![Figure 64 — The pressure and the shear stress on the wall along the pipe of the example](../figuras/en/grafico_cfd_ao_longo.svg)
 
 **What to check before using a result**: that it converged; that the friction factor in the inlet pipe is close to that of a long pipe;
 that the y⁺ is in the region where the wall law holds; that there is no backflow; and that another mesh, a finer one, gives almost the
@@ -1237,9 +1295,9 @@ tee with a short blind leg, the fluid swings from one side to the other, and cha
 does not make the variation of the monitors fall, do not use the numbers: they change from one iteration to the next. The
 [technical manual, Clause 25.4](MANUAL_TECNICO.md#254-convergence) gives a measured case. Go on to the **In time** tab.
 
-**A flow that changes in time.** When the steady one does not settle, the **In time** tab (Figure 63) goes on from it, now in time, and the sand then travels in the flow that changes. Check **Flow that carries the sand: changes in time**, and **Simulate**.
+**A flow that changes in time.** When the steady one does not settle, the **In time** tab (Figure 65) goes on from it, now in time, and the sand then travels in the flow that changes. Check **Flow that carries the sand: changes in time**, and **Simulate**.
 
-![Figure 63 — The In time tab with the tee of the example](../capturas/en/janela_cfd_tempo.png)
+![Figure 65 — The In time tab with the tee of the example](../capturas/en/janela_cfd_tempo.png)
 
 - **Time is measured in D/U**, what the fluid takes to travel one pipe diameter. The tab says how many seconds that is, how many instants the window has and how much disk it takes.
 - **Window in which the sand travels** and **Save the flow every**: the piece of the flow that stays on disk for the sand, and how often it is saved. A longer window gathers more oscillations. The slowest ones can last as long as the fluid takes to go through the geometry, and a short window gives the erosion of one moment, and not the average: a window shorter than that passage gives a warning.
@@ -1251,14 +1309,14 @@ does not make the variation of the monitors fall, do not use the numbers: they c
   still grows at the end, make the start that never counts longer and continue. In the first step the pressure has a spike, because the steady simulation is not an
   instant of the flow: it is left off the scale, and the text under the chart says from what to what it goes.
 
-**The result** brings, on **Results**, the section **Flow in time on disk**, with the averages, the error of each and how much they oscillate; on **Charts**, **Flow in time: monitors** (Figure 64); and on **Model**, three drawings of the section through the
-axis: the **velocity at an instant**, with a slider that goes from one instant to the next (Figure 65), the **average velocity** and **how much the velocity oscillates** (Figure 66). The colour scale is the same at every instant.
+**The result** brings, on **Results**, the section **Flow in time on disk**, with the averages, the error of each and how much they oscillate; on **Charts**, **Flow in time: monitors** (Figure 66); and on **Model**, three drawings of the section through the
+axis: the **velocity at an instant**, with a slider that goes from one instant to the next (Figure 67), the **average velocity** and **how much the velocity oscillates** (Figure 68). The colour scale is the same at every instant.
 
-![Figure 64 — The monitors of the tee of the example, in time](../figuras/en/grafico_cfd_no_tempo.svg)
+![Figure 66 — The monitors of the tee of the example, in time](../figuras/en/grafico_cfd_no_tempo.svg)
 
-![Figure 65 — The velocity in the tee of the example at an instant](../capturas/en/cfd_tempo_instante.png)
+![Figure 67 — The velocity in the tee of the example at an instant](../capturas/en/cfd_tempo_instante.png)
 
-![Figure 66 — How much the velocity oscillates in the tee of the example](../capturas/en/cfd_tempo_oscilacao.png)
+![Figure 68 — How much the velocity oscillates in the tee of the example](../capturas/en/cfd_tempo_oscilacao.png)
 
 **What to check**: that the averages settled; that the window in which the sand travels represents the whole average; and that there is no backflow. The program checks the three and warns. One is yours: a swing
 that comes and goes more slowly than everything that was simulated shows in no number. If the chart has a quiet stretch and a restless one, simulate long enough for each to appear several times.
@@ -1306,11 +1364,11 @@ weighs less than the chance of the particles. It would weigh more with less pres
 
 With the flow of Clause 24 computed, the program releases the sand grains in it, follows each one until it leaves, keeps each impact on the
 wall and adds up what the impacts remove. The result is the loss at each place of the wall, and not only at the point that the formulas of
-the base analysis predict. It belongs to the same analysis: the inputs are on the **Sand** tab of the **CFD setup** window (Figure 67), and
-the calculation, on the **Erosion** tab (Figure 68). The method is in the
+the base analysis predict. It belongs to the same analysis: the inputs are on the **Sand** tab of the **CFD setup** window (Figure 69), and
+the calculation, on the **Erosion** tab (Figure 70). The method is in the
 [technical manual, Clause 26](MANUAL_TECNICO.md#26-sand-and-impact-erosion-in-the-cfd).
 
-![Figure 67 — The Sand tab of the CFD setup window with the example](../capturas/en/janela_cfd_areia.png)
+![Figure 69 — The Sand tab of the CFD setup window with the example](../capturas/en/janela_cfd_areia.png)
 
 The grain (d50 and density), the sand load and the wall material are those of the base analysis. The inputs of this tab come filled in:
 
@@ -1336,7 +1394,7 @@ The grain (d50 and density), the sand load and the wall material are those of th
   smaller place, it would depend on a few impacts.
 - **Mesh study**: how much each coarser mesh differs from the previous one, in the sizes and in the first cell.
 
-![Figure 68 — The Erosion tab with the calculation of the example done](../capturas/en/janela_cfd_erosao.png)
+![Figure 70 — The Erosion tab with the calculation of the example done](../capturas/en/janela_cfd_erosao.png)
 
 **Compute the erosion** needs the flow (**Simulate** tab) and runs in the background, with the progress on the tab and in the status bar.
 
@@ -1363,38 +1421,38 @@ The grain (d50 and density), the sand load and the wall material are those of th
 
 **The result** is also on the other tabs:
 
-- **Model**: **Erosion: wall map in 3D** (Figure 72), with the colour of the loss on each face and the points of highest erosion numbered, and
-  **Erosion: particle trajectories in 3D** (Figure 73), with the paths of 200 particles in the colour of their velocity.
-- **Charts**: **Erosion: along the pipe** (Figure 74), **Erosion: number of particles** (Figure 75) and **Erosion: mesh study** (Figure 76).
+- **Model**: **Erosion: wall map in 3D** (Figure 74), with the colour of the loss on the wall (the **Colours** button, Clause 24) and the points of highest erosion numbered, and
+  **Erosion: particle trajectories in 3D** (Figure 75), with the paths of 200 particles in the colour of their velocity.
+- **Charts**: **Erosion: along the pipe** (Figure 76), **Erosion: number of particles** (Figure 77) and **Erosion: mesh study** (Figure 78).
   In the first one, the line of the empirical model shows only when it gives up to three times the highest CFD loss; above that, its value goes in the legend.
 - **Results** and **Properties**: the numbers of each point and of the two studies.
 
 **In a probe**, what it measures is the average loss on the tip face, and not a peak. **Results** and the **Erosion** tab bring it with its statistical error, next to that of the empirical model, which
 is for the same face. The **capture** is the ratio between the particles that hit the face and those it would see if the sand came evenly over the section: below 1, the fluid
-turns the grains around the rod. The chart **Erosion: along the pipe** marks the average of the face, and the map shows where the rod and the pipe wear (Figure 69).
+turns the grains around the rod. The chart **Erosion: along the pipe** marks the average of the face, and the map shows where the rod and the pipe wear (Figure 71).
 
-![Figure 69 — The erosion map of CFD setup 3](../capturas/en/cfd_sonda_mapa_erosao.png)
+![Figure 71 — The erosion map of CFD setup 3](../capturas/en/cfd_sonda_mapa_erosao.png)
 
 **In a choke**, the loss appears by part: the inlet mouth, the body, the outside of the cage, the windows, the plug and the bore. The table **Erosion: parts of the choke** and the chart of
-the same name (Figure 70) give, for each one, the point that loses most, the average and the impacts. The empirical model of the base analysis is that of the gallery, between the body and the cage: it only compares with those two parts, and in the chart its line passes only by them.
-Each point of highest erosion says the part where it is and, in a window, which window and which row. The map shows the body cut in half (Figure 71).
+the same name (Figure 72) give, for each one, the point that loses most, the average and the impacts. The empirical model of the base analysis is that of the gallery, between the body and the cage: it only compares with those two parts, and in the chart its line passes only by them.
+Each point of highest erosion says the part where it is and, in a window, which window and which row. The map shows the body cut in half (Figure 73).
 
 - **A grain may break** when it goes through a choke, and each of the pieces wears less. The calculation does not have that, and a warning reminds you.
 - A trim is usually made of a harder material than the pipe. The calculation uses a single material, that of the base analysis, in every part.
 
-![Figure 70 — The erosion of each part of the choke of CFD setup 4](../figuras/en/grafico_cfd_erosao_partes.svg)
+![Figure 72 — The erosion of each part of the choke of CFD setup 4](../figuras/en/grafico_cfd_erosao_partes.svg)
 
-![Figure 71 — The erosion map of CFD setup 4](../capturas/en/cfd_choke_mapa_erosao.png)
+![Figure 73 — The erosion map of CFD setup 4](../capturas/en/cfd_choke_mapa_erosao.png)
 
-![Figure 72 — The erosion map of the example](../capturas/en/cfd_mapa_erosao.png)
+![Figure 74 — The erosion map of the example](../capturas/en/cfd_mapa_erosao.png)
 
-![Figure 73 — The particle trajectories of the example](../capturas/en/cfd_caminhos.png)
+![Figure 75 — The particle trajectories of the example](../capturas/en/cfd_caminhos.png)
 
-![Figure 74 — The erosion of the example along the pipe](../figuras/en/grafico_cfd_erosao_ao_longo.svg)
+![Figure 76 — The erosion of the example along the pipe](../figuras/en/grafico_cfd_erosao_ao_longo.svg)
 
-![Figure 75 — The peak of the example against the number of particles](../figuras/en/grafico_cfd_erosao_particulas.svg)
+![Figure 77 — The peak of the example against the number of particles](../figuras/en/grafico_cfd_erosao_particulas.svg)
 
-![Figure 76 — The peak of the example on the three meshes](../figuras/en/grafico_cfd_erosao_malha.svg)
+![Figure 78 — The peak of the example on the three meshes](../figuras/en/grafico_cfd_erosao_malha.svg)
 
 **What to check before using a result.** The program checks and warns: whether the flow converged, whether the peak settled, whether the mesh
 study was run and what it gave, whether the constant restitutions are those of the reference, whether more than half of the peak comes from grains that
@@ -1426,12 +1484,108 @@ In the analysis **CFD setup 4**, the steady flow does not settle: the pressure d
 discard and window, the averages settle at 150.3 D/U, with a pressure drop of 399 kPa. This analysis takes about 8 hours on a computer with 10 processes. The sand needs two rounds, with 100000 particles, and the peak is on the
 plug, at the edge that lies across the middle of the front window: 0.540 mm/ton, with a statistical error of 3.7 % and 7.0 % between the pieces of the window, or 0.0540 mm/year with the sand of the base. There the grains come
 in through the window and hit the side of the plug head-on, at 75° and 53 m/s on average, and 81 % of the loss comes from the first impact of each. The point that loses most has 0.259 mm/ton in the bore and 0.201 mm/ton in the
-windows; in the body and on the outside of the cage it stays at 0.015 and 0.018 mm/ton (Figure 70). Only with these two parts does the empirical model of the base, that of a gallery, compare; it gives 0.024 mm/ton, and the CFD
+windows; in the body and on the outside of the cage it stays at 0.015 and 0.018 mm/ton (Figure 72). Only with these two parts does the empirical model of the base, that of a gallery, compare; it gives 0.024 mm/ton, and the CFD
 gives 0.75 times that there. That formula does not cover the windows, the plug and the bore, and in this choke they are the ones that wear fastest. The dimensions are those of an example, not of a real choke. The tab gives two
 warnings: the mesh study is missing, and the peak still changes by 6 % with the piece of the flow in which the sand travels, more than the 5 % asked for.
 
 The numbers change a little from one computer to another, within the error of the calculation. In the choke they change more than in the others: the same case, on another computer, gave 0.498 mm/ton at the same point of the plug. With a
 window of only 12 D/U, the two gave the peak in different parts (technical manual, 26.14): do not shorten the window of a choke.
+
+## 26 CFD equations
+
+A CFD setup keeps the equations that you write with its results: the velocity, the pressure, the wall shear stress, the erosion, the iterations, the time and the constants of the analysis. The program does the calculation at each point and
+shows it as it shows the results themselves, in a drawing, in a chart or as a number. The **CFD equations** window (Figure 79) opens with **Tools → CFD equations…** or with the **Equations…** button next to the box of the drawings, with a CFD setup
+selected. The method is in the [technical manual, Clause 27](MANUAL_TECNICO.md#27-user-equations).
+
+![Figure 79 — The CFD equations window with the example](../capturas/en/janela_equacoes.png)
+
+- **New** opens the list of the ready examples that suit this analysis, from the pressure coefficient to the Stokes number of the sand, and **Empty**. **Duplicate** copies the chosen one, and **Delete** removes it. An analysis keeps up to 50.
+- **Name** is what appears in the boxes and in the tables. **Expression** is the calculation. **Unit** is that of the result, such as `kPa`, `mm/year` or `kg/(m^2 s)`; empty, it is the SI one.
+- **What an equation can use** is the list of the variables, the functions and the regions of this analysis, with the unit and what each one is. A double click, or **Insert**, puts the name in the expression, where the cursor is.
+- Below, the program says whether the equation is right, the unit of the result and **where it appears**; if it is wrong, it says what is missing and marks the place.
+- **OK** saves the equations in the analysis. One with an error is saved too, with the reason, to be finished later.
+
+**How to write one**
+
+- The operations are `+`, `-`, `*`, `/` and `^` (or `**`), with parentheses, and the comparisons, `<`, `<=`, `>`, `>=`, `==`, `!=`, `and`, `or` and `not`. The decimal separator is the point.
+- The names are the same in every language, and upper and lower case matter: `k` is the turbulence energy, and `K_mat`, the constant of the material.
+- A number can carry its unit: `u.mag > 10 [m/s]`. The program checks the units: adding a pressure to a velocity is an error, and not a number.
+- A vector, such as the velocity `u`, has the parts `.x`, `.y` and `.z` and the magnitude `.mag`. A drawing shows a number at each point, and not a vector.
+- `if(condition, a, b)` gives `a` where the condition is true and `b` elsewhere. `grad`, `div` and `curl` are the derivatives in space. `average`, `minimum`, `maximum` and `integral` turn a region into a number, as in
+  `average(tau_w.mag, target)`. `time_average`, `time_std`, `time_minimum` and `time_maximum` do the same with what changes over the iterations or over time.
+
+Table 7 gives the main names, and the list of the window, all of them.
+
+Table 7 — The variables of an equation
+
+| The place | The names |
+|---|---|
+| In the whole fluid | `u` (velocity), `p` (pressure counted from the outlet), `k`, `omega` and `nut` (turbulence), `rho`; in a compressible fluid, `p_abs` and `T` |
+| On the wall | `tau_w` (shear stress), `y_plus`, `n` (normal), `area` and, with the erosion computed, `E_disc`, `E_face`, `E_rate` and `impacts` |
+| Position | `x`, `y`, `z`, `vol` |
+| Over the iterations | `iter`, `dp` (pressure at the inlet, counted from the outlet), `tau_target` (average shear stress on the target), `flow_in`, `flow_out`, `backflow`, the residuals `res_p`, `res_ux`… |
+| Over time | `t`, `dt` and the same monitors |
+| Constants of the analysis | `U_m`, `D`, `rho_m`, `mu_m`, `nu_m`, `Re`, `P`, `T_m`, `d_p`, `rho_p`, `m_p`, `rho_t`, `K_mat`, `n_mat`, `g`, `pi`, `e` |
+
+**Where the result appears** follows from what the equation uses, and is not chosen:
+
+- **With a value at each point of the fluid**, in the **Model** tab, in the cut through the axis and in the section of the target (Figure 80); with the flow in time on, also at each instant. **With a value at each point of the wall**, on the wall in 3D. The **Colours** button holds here too.
+- **Over the iterations or over time**, in the **Charts** tab (Figure 81).
+- **A single number**, in the **Results** tab and in the **Properties** panel, in the **Equations** section.
+
+The calculation of a drawing runs in the background, when asked for, and is kept while the program is open. Where the equation has no value, as in a division by zero, the drawing is left blank, and a face in 3D, grey. The
+equations go in the project file and change no calculation: the analysis does not go out of date because of them.
+
+![Figure 80 — The pressure coefficient in the cut of the example, from an equation](../capturas/en/cfd_equacao_corte.png)
+
+![Figure 81 — The pressure drop over the iterations, from an equation](../figuras/en/grafico_cfd_equacao_iteracoes.svg)
+
+**In the example**, the **CFD setup 1** analysis has three: **Cp**, the pressure coefficient, `p/(0.5*rho_m*U_m^2)`; **dp**, the pressure drop in kilopascals; and **St**, the Stokes number of the sand,
+`rho_p*d_p^2*U_m/(18*mu_m*D)`, which gives 4.02. Above 1, the grain does not follow the bends of the fluid and hits the wall.
+
+## 27 Wall that recedes with the erosion
+
+The erosion of Clause 25 is that of the design wall, and the life drawn from it assumes that the rate does not change while the wall wears. Almost always this is enough. When the cavity becomes deep compared with the diameter of the pipe, the flow
+inside it is no longer the one of before: the sand can hit more or less there, and the worst place can move. This computation follows that. It divides the time into stages; in each one, the wall recedes by what the sand took from it, the program moves the mesh
+with it, simulates the flow again and releases the sand again. The method is in the [technical manual, Clause 28](MANUAL_TECNICO.md#28-wall-that-recedes-with-the-erosion).
+
+It is off at the start, and **it is expensive**: each stage after the first is a whole simulation. The inputs and the button are in the **Receding wall** tab of the **CFD setup** window (Figure 82).
+
+![Figure 82 — The Receding wall tab with the computation of the example finished](../capturas/en/janela_cfd_recuo.png)
+
+- **Shape of the wall**: the mark **recedes with the erosion** turns the computation on. The erosion of the **Erosion** page is still that of the design wall, and is the first stage.
+- **Compute up to**: the time, in years, with the sand rate of the base analysis, always the same.
+- **Size of the stages**: by the **Number of stages**, all equal; or by the **Largest recession per stage**, in heights of the first cell of the mesh, with a **Maximum number of stages**.
+- **Pipe wall thickness**: optional. With it, the computation ends when the wall is perforated, and gives the time and the place. In a choke, it is that of the body.
+- **The computation does not look at the strength of the pipe.** Under pressure, a thin wall may burst before it is perforated: this is checked separately.
+
+**Compute the receding wall** needs the erosion and runs in the background, with the progress on the tab and in the status bar. **Stop** keeps the stages that have finished, and **Continue** starts from the last one. The stages stay in
+folders next to the folder of the analysis. Changing the sand, the mesh or the flow, or computing the erosion again, makes this computation no longer valid, and the program asks first.
+
+**The result**
+
+- **On the tab and in Results**, a row for each stage: from when to when, the highest rate and its error, the depth at the end and where. In the summary, the life with the recession and without it, and **How much the depth would change with shorter stages**.
+- **Model**: **Receding wall: depth in 3D** (Figure 83), with the worn shape at the scale of the drawing and a bar that goes from one stage to the next; and the cavity cut **along the flow** (Figure 84) and **across the flow**, with the design wall in
+  black, the worn one in red and, with the thickness given, the outer face.
+- **Charts**: **depth over time** (Figure 85), next to the one there would be without the recession, and **along the pipe** (Figure 86), at the end of the stages.
+
+![Figure 83 — The worn wall of the example in 3D, with the colour of the depth](../capturas/en/cfd_recuo_parede_gasta.png)
+
+![Figure 84 — The cavity of the example cut along the flow](../figuras/en/cfd_recuo_cova_ao_longo.svg)
+
+![Figure 85 — The depth of the example over time](../figuras/en/grafico_cfd_recuo_no_tempo.svg)
+
+![Figure 86 — The depth of the example along the pipe](../figuras/en/grafico_cfd_recuo_ao_longo.svg)
+
+**When the computation ends**: at the time asked for; when the wall is perforated; when a part inside the flow, such as the rod of a probe, is worn through from one side to the other; at the maximum number of stages; or when the mesh no longer follows the cavity. In this last case, the
+program gives the reason and the time it reached, and the finished stages stay: with smaller cells at the target, or shorter stages, it goes further.
+
+**What to check**: that each stage converged and settled; that shorter stages would not change the depth by more than 10 %; and that the mesh shows the whole cavity. The program checks the three and warns. What it does not know is whether the sand rate will be the same
+in all those years.
+
+**In the example**, the **CFD setup 5** analysis is a bend in a gas line, with 5 tonnes of sand per year and a 6 mm wall. With four stages of 5 years, the cavity reaches 3.47 mm in 20 years, just after the
+end of the bend: 18 % more than the 2.94 mm of the rate of the design wall, 0.147 mm/year. At the place where it ends deepest, the rate goes from 0.123 mm/year in the first stage to 0.264 in the last. The program warns that with shorter stages the depth would change by about
+16 %, more than the 10 % accepted. The empirical model, with 0.487 mm/year at the target, would give 9.74 mm in the same time, and the wall perforated in 12.3 years.
 
 ## Annex A (informative) Warnings and errors
 
@@ -1495,6 +1649,11 @@ Table A.1 — The warnings and errors on screen, by key
 | `aviso.cfd.pressao_da_entrada` | The pressure at the inlet ended {desvio} % away from the one asked for, more than {maximo} %: continue the simulation. |
 | `aviso.cfd.raio_do_perfil` | The base calculation uses the design MBR ({mbr} m) for the whole line; the cut geometry follows the curve of the profile, with a radius of {r} m at the target. |
 | `aviso.cfd.re_baixo` | The Reynolds number of the pipe ({valor}) is below {minimo}: the flow is not fully turbulent, and the entrance length used for comparison does not apply. |
+| `aviso.cfd.recuo_cova_rasa` | The mesh is coarse for the cavity: it shows only {parte} % of the greatest depth, and the other stages computed the flow in a cavity shallower than the computed one. Reduce the size of the target cells, on the Mesh page. |
+| `aviso.cfd.recuo_etapas` | The rate changes a lot from one stage to the next: with shorter stages, the final depth would change by about {erro} %, more than the {maximo} % the program accepts without a warning. Ask for more stages or for a smaller recession in each one. |
+| `aviso.cfd.recuo_nao_assentou` | The erosion peak did not settle in stage(s) {etapas} of the receding wall: from there on, the cavity carries more of the chance of the particles. Raise the maximum number of rounds, on the Sand page. |
+| `aviso.cfd.recuo_nao_convergiu` | The flow did not converge in stage(s) {etapas} of the receding wall: from there on, the cavity is worth as much as the flow is. |
+| `aviso.cfd.recuo_uma_etapa` | The receding wall computation has a single stage: it wears the wall at the rate of the design shape and does not say whether the cavity changes that rate. Ask for more stages. |
 | `aviso.cfd.refluxo` | The fluid comes back through the outlet: {parte} % of the flow rate. The outlet is too close to what disturbs the flow. Increase the downstream length or let the program lengthen it, on the Flow page. |
 | `aviso.cfd.restituicao` | The restitutions are {normal} perpendicular to the wall and {paralela} along it. The calculation reference recommends {de} to {ate} and {referencia}. |
 | `aviso.cfd.reto_entrada` | The riser is curved: {valor} m of straight pipe, tangent to it, were added at the inlet for the recycling. |
@@ -1668,13 +1827,17 @@ Table A.1 — The warnings and errors on screen, by key
 | `erro.cfd.medida_curta` | The measurement with {n} process(es) ended too soon to tell the time of an iteration: on a mesh of this size, any number will do. |
 | `erro.cfd.medir_sem_malha` | The measurement runs on the mesh of this analysis, and it is not ready on disk yet. Generate it first, on the Generate page. |
 | `erro.cfd.memoria` | Not enough memory to place the points of a mesh of {n} million cells. |
+| `erro.cfd.memoria_da_conta` | Not enough memory for this calculation. Close other programs or use a mesh with fewer cells. |
 | `erro.cfd.nao_abre` | The solver program {utilitario} did not open: {motivo} |
 | `erro.cfd.nao_cabe` | The components of nodes {de} and {ate} do not fit in the run between them: {falta} m are missing. |
+| `erro.cfd.parede_dobrada` | The worn wall folds over itself: the cavity is narrower than the mesh can follow. Reduce the size of the target cells or the recession of each stage. |
 | `erro.cfd.passo` | The solver program {utilitario} stopped with code {codigo}. The whole text is in {log}, and it ends like this: {final} |
 | `erro.cfd.pasta_alheia` | The folder {pasta} has files that are not from the program, and it does not write there. Change the case folder or move those files away. |
 | `erro.cfd.processos_demais` | {n} processes are too many for this mesh: it can be divided among up to {maximo}. |
 | `erro.cfd.raio_furo` | The bend radius of the centre line ({r} m) is not larger than half of the inner diameter (D = {d} m): no pipe has that shape. |
 | `erro.cfd.razoes_um` | The two ratios of the mesh study are 1, and the three meshes would be the same. Increase at least one. |
+| `erro.cfd.recuo_sem_areia` | The base analysis has no sand rate, and without it the wall never recedes. Give the sand in the erosion analysis. |
+| `erro.cfd.recuo_sem_erosao` | The first stage of the receding wall is the erosion of this analysis with the current inputs, and it is not computed, or the particles took off no wall. Compute it first, on the Erosion page. |
 | `erro.cfd.reducao_brusca` | The reducer with an angle of {alfa}° has no length: the cut geometry needs a cone, with an angle below 90°. |
 | `erro.cfd.riser_volta` | The riser profile folds back on itself at point {ponto}: no curve passes through it. |
 | `erro.cfd.sem_bash` | bash was not found, and the solver needs it on Linux. |
@@ -1703,6 +1866,62 @@ Table A.1 — The warnings and errors on screen, by key
 | `erro.ensaio_poucos` | Test data: at least 2 velocities are needed (got {n}). |
 | `erro.ensaio_tamanhos` | Test data: {n_u} velocities for {n_e} losses. |
 | `erro.ensaio_velocidades_repetidas` | Test data: the velocities must be distinct. |
+| `erro.equacao.argumentos` | Arguments of {nome}: {n}. There are {dados} here. |
+| `erro.equacao.argumentos_entre` | Arguments of {nome}: from {n} to {mais}. There are {dados} here. |
+| `erro.equacao.ausente_incompressivel` | The fluid of this analysis is incompressible, and {nome} only exists in a compressible one. |
+| `erro.equacao.ausente_laminar` | The flow of this analysis is laminar, and {nome} only exists in a turbulent one. |
+| `erro.equacao.ausente_permanente` | This analysis does not simulate the flow in time, and {nome} only exists there. |
+| `erro.equacao.ausente_sem_material` | The material of the erosion analysis is not complete, and {nome} depends on it. |
+| `erro.equacao.ausente_sem_pressao` | The erosion analysis does not give the pressure, which is what {nome} is. |
+| `erro.equacao.ausente_sem_temperatura` | The analysis does not give the temperature, which is what {nome} is. |
+| `erro.equacao.caractere` | This character cannot be used in an equation: {caractere} |
+| `erro.equacao.com_dimensao` | A number without a unit goes here, and this is in [{unidade}]. Divide it by a reference value. |
+| `erro.equacao.comparacao_seguida` | One comparison cannot be chained to another. Join two with and: (a < b) and (b < c). |
+| `erro.equacao.comprida` | The equation has more than {maximo} characters. |
+| `erro.equacao.derivada_do_que` | {nome} is only calculated for what exists in all the fluid of the steady flow, such as the velocity or the pressure. |
+| `erro.equacao.dimensoes` | The units do not match: [{a}] on one side and [{b}] on the other ([1] is a number without a unit). |
+| `erro.equacao.divide_por_vetor` | A vector cannot be a divisor. Divide by its magnitude, .mag, or by a component. |
+| `erro.equacao.dois_vetores` | Two vectors are multiplied with dot(a, b), which gives a number, or with cross(a, b), which gives a vector. |
+| `erro.equacao.escalar_no_lugar` | A vector goes here, and this is a number. |
+| `erro.equacao.expoente` | The exponent of a value with a unit must be a number written in the equation or the constant n_mat. |
+| `erro.equacao.falta_condicao` | A condition goes here, such as u.mag > 10 [m/s]. |
+| `erro.equacao.falta_fechar` | This parenthesis is not closed. |
+| `erro.equacao.falta_valor` | A value is missing before {pedaco}. |
+| `erro.equacao.fecha_a_mais` | This parenthesis closes without another one opening. |
+| `erro.equacao.funcao_desconhecido` | There is no function called {nome}. |
+| `erro.equacao.funcao_parecido` | There is no function called {nome}. Did you mean {perto}? |
+| `erro.equacao.funcao_sem_argumentos` | {nome} is a function: write what it uses in parentheses. |
+| `erro.equacao.funda` | Too many operations are inside one another. |
+| `erro.equacao.incompleta` | The equation ends too soon: a value is missing after this. |
+| `erro.equacao.logico_no_lugar` | A number goes here, and this is a yes or no. |
+| `erro.equacao.lugares` | The variables of the equation do not exist in the same place. The wall shear stress and the erosion exist only on the wall, a residual exists only on the curve of the iterations, and the average over a region is a number of the steady flow, which does not enter the instants or the curves. |
+| `erro.equacao.nome_caractere` | The name of the equation has a space at the start or at the end, or a character that cannot be seen. |
+| `erro.equacao.nome_comprido` | The name of the equation has more than {maximo} characters. |
+| `erro.equacao.nome_desconhecido` | There is no variable called {nome}. |
+| `erro.equacao.nome_parecido` | There is no variable called {nome}. Did you mean {perto}? |
+| `erro.equacao.nome_repetido` | There is already an equation with this name. |
+| `erro.equacao.nome_vazio` | The equation needs a name. |
+| `erro.equacao.numero_grande` | The number {pedaco} is too large. |
+| `erro.equacao.outra_unidade` | The unit [{unidade}] does not fit: the equation gives [{da_equacao}] ([1] is a number without a unit). |
+| `erro.equacao.parte` | Only x, y, z or mag can come after the point. |
+| `erro.equacao.parte_de_escalar` | Only a vector has .x, .y, .z and .mag, and this is a number. |
+| `erro.equacao.regiao` | The region of {nome} must be one of these: {regioes}. |
+| `erro.equacao.regiao_do_que` | {nome} is only calculated for what has a value at each point of the steady flow. |
+| `erro.equacao.regiao_sem_valor` | What is inside the function has no value in the region {regiao}. |
+| `erro.equacao.regiao_solta` | {nome} is a region, and is only used inside average, minimum, maximum or integral. |
+| `erro.equacao.resultado_logico` | The equation gives a yes or no. To get a number write if(condition, value if yes, value if no). |
+| `erro.equacao.resultado_vetor` | The equation gives a vector, and a drawing shows one number at each point. Choose a component, .x, .y or .z, or the magnitude, .mag. |
+| `erro.equacao.sem_erosao` | {nome} comes from the impact erosion, which has not been calculated in this analysis yet. |
+| `erro.equacao.sem_valor_nenhum` | The equation has no value at any point of the drawing. This comes from a division by zero, the root of a negative number or a logarithm of zero or less. |
+| `erro.equacao.sequencia_do_que` | {nome} is only calculated for what changes with time or with the iterations. |
+| `erro.equacao.sobra` | An operation is missing before {pedaco}. |
+| `erro.equacao.unidade` | The program does not know the unit {pedaco}. |
+| `erro.equacao.unidade_solta` | A unit only comes after a number, as in 10 [m/s]. |
+| `erro.equacao.variavel_chamada` | {nome} is a variable, not a function. To multiply write *. |
+| `erro.equacao.vazia` | Write the equation. |
+| `erro.equacao.vetor_com_escalar` | There is a vector on one side and a number on the other: both must be of the same kind. |
+| `erro.equacao.vetor_no_lugar` | A number goes here, and this is a vector. Choose a part of it: .x, .y, .z or .mag. |
+| `erro.equacao.virgula` | A comma only separates the arguments of a function. The decimal separator is the point. |
 | `erro.falta_propriedade` | The property {nome} is required for a phase that flows. |
 | `erro.fora_do_dominio` | {nome} = {valor} is outside [{minimo}, {maximo}]. |
 | `erro.gestao.base_componente` | The base analysis is of the component {componente}, which cannot be the base of the sand management: choose a component of the line. |

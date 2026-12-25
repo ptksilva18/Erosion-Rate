@@ -1,6 +1,6 @@
 # Erosion Rate — Manual técnico
 
-Edição 13 — 2026-12-24
+Edição 14 — 2026-12-25
 
 ## Sumário
 
@@ -32,6 +32,8 @@ Edição 13 — 2026-12-24
 - [24 Malha do CFD](#24-malha-do-cfd)
 - [25 Escoamento do CFD](#25-escoamento-do-cfd)
 - [26 Areia e erosão por impacto do CFD](#26-areia-e-erosão-por-impacto-do-cfd)
+- [27 Equações do usuário](#27-equações-do-usuário)
+- [28 Parede que recua com a erosão](#28-parede-que-recua-com-a-erosão)
 - [Anexo A (informativo) Matriz de rastreio](#anexo-a-informativo-matriz-de-rastreio)
 - [Bibliografia](#bibliografia)
 
@@ -42,14 +44,14 @@ em componentes de tubulação segundo a DNV-RP-O501. Ele é mantido no mesmo rep
 commit de documentação que muda uma conta ou um método. O manual do usuário diz o que a tela mostra; este diz como
 cada número é calculado.
 
-Esta 13.ª edição cancela e substitui a 12.ª edição (2026-12-24). A organização é a mesma, no estilo das Diretivas
+Esta 14.ª edição cancela e substitui a 13.ª edição (2026-12-24). A organização é a mesma, no estilo das Diretivas
 ISO/IEC, Parte 2 (D-2026-12-20-1). As mudanças em relação à edição anterior são:
 
-- a haste de uma sonda no CFD: a forma, a malha em volta dela e a perda média na face da ponta (ver 23.5, 24.8 e 26.13), com a comparação com um ensaio medido;
-- o choke no CFD: as medidas, a malha, o escoamento, sempre no tempo, e a erosão de cada parte (ver 23.6, 24.9, 25.9 e 26.14);
-- a vista 3D de cada componente (ver 19.7);
-- o que saiu das limitações (ver 22);
-- as funções e as réguas novas no Anexo A, e três referências na Bibliografia.
+- as cores dos campos do CFD, com os valores suaves (ver 19.5), e a câmera da vista 3D (ver 19.8);
+- as equações do usuário (Seção 27);
+- a parede que recua com a erosão (Seção 28);
+- o que saiu das limitações (Seção 22 e ver 26.11);
+- as funções e as réguas novas no Anexo A, e nove referências na Bibliografia.
 
 O Erosion Rate é um projeto independente; não é afiliado à DNV nem à API, nem endossado por elas.
 
@@ -100,11 +102,11 @@ com a seção e o número da equação na norma, o módulo do código que o calc
 componentes (DNV-RP-O501, 4.5 a 4.12), a areia aceitável e a gestão de areia, a abertura mínima de choke e o
 diagnóstico de falha dele e os parâmetros de erosão por ensaio; e os métodos
 que não vêm da norma: a rota, o riser flexível, a cadeia das análises, os gráficos de caso, os desenhos, a vista 3D, a
-preparação do CFD, a malha, o escoamento e a erosão por impacto dele. A Seção 20 compara o programa com os casos de validação da norma, e a Seção 22 diz o que o programa não
+preparação do CFD, a malha, o escoamento e a erosão por impacto dele, as equações do usuário e a parede que recua. A Seção 20 compara o programa com os casos de validação da norma, e a Seção 22 diz o que o programa não
 faz.
 
-O manual não descreve o uso da tela (é o manual do usuário). A erosão por CFD (DNV-RP-O501, Apêndice C) está em quatro seções: a escolha do
-ponto e o corte da geometria (Seção 23), a malha (Seção 24), o escoamento (Seção 25) e a areia (Seção 26).
+O manual não descreve o uso da tela (é o manual do usuário). A erosão por CFD (DNV-RP-O501, Apêndice C) está em seis seções: a escolha do
+ponto e o corte da geometria (Seção 23), a malha (Seção 24), o escoamento (Seção 25), a areia (Seção 26), as equações do usuário (Seção 27) e a parede que recua (Seção 28).
 
 ## 2 Referências normativas
 
@@ -1093,6 +1095,22 @@ dimensões do choke. A posição do obturador é ilustrativa e não mostra a abe
 Cada peça leva o índice do seu item, o mesmo nos desenhos 2D, no 3D, nas barras e na tabela; a cor vai do azul (a
 menor $E_{L,y}$ da análise) ao vermelho (a maior).
 
+**Os campos do CFD** (`core/geometria/suave.py`, `faixa.py`, `gui/desenhos/cores_campo.py`; D-2026-12-25-2). O solver dá um valor por célula. Com **uma cor por célula**, cada face desenhada tem a cor do valor da célula dela. Com os
+**valores suaves**, um canto que várias células têm em comum leva a média delas com o peso do inverso da área $A_i$ de cada uma no desenho,
+
+$$v_{\text{nó}} = \frac{\sum_i v_i/A_i}{\sum_i 1/A_i}, \tag{19.4}$$
+
+e cada quadrilátero sai em quatro triângulos, dos lados dele ao meio, com o valor da célula no meio e a cor linear em cada triângulo.
+
+- Numa malha de linhas perpendiculares, a Eq. (19.4) é a interpolação linear nas duas direções: um campo que varia a direito sai exato, com células de qualquer tamanho. Com a média simples, o canto entre uma célula fina e uma larga ficaria
+  deslocado para a larga.
+- O valor calculado continua no meio de cada célula: o maior e o menor do desenho são os da conta, e alisar não baixa um pico.
+- Na parede a velocidade é zero, a condição do solver ali, e não a média das células.
+- Numa superfície em 3D, a luz usa em cada canto a normal média das faces em volta, menos onde duas delas fazem uma quina.
+
+A cor sai do lugar do valor na faixa, $(v-a)/(b-a)$ na escala linear e $\ln(v/a)/\ln(b/a)$ na logarítmica, com $a$ e $b$ o menor e o maior valor calculado do desenho ou os que o usuário pediu. A legenda, os gráficos e as tabelas não passam por
+nada disto.
+
 ### 19.6 Números na tela
 
 Código: `idiomas/numeros.py`; D-2026-12-19-4.
@@ -1119,6 +1137,23 @@ por isso o tubo aparece aberto. A cor da parede em que a conta dá a perda é ou
 
 O que a análise não tem é do desenho, como no cotado: os trechos retos antes e depois, a perna cega de um tê, a altura de um cordão que não se deu, o tamanho do elemento de uma sonda e a
 deflexão de 90° de uma curva. Nenhum número sai desta vista.
+
+### 19.8 Câmera da vista 3D
+
+Código: `core/geometria/camera3d.py`, `gui/vista3d/navegador.py`; D-2026-12-25-1.
+
+A câmera olha para o ponto $C$, que aparece no meio da vista, à distância $d$ dele. O giro dela é um quatérnio unitário, e não um azimute e uma elevação: não tem polo, e a vista dá a volta inteira em torno de qualquer
+eixo. Com $R$ a matriz dele, de linhas a direita da tela, o alto dela e a direção de quem olha, um ponto $\mathbf p$ aparece em
+
+$$\mathbf q = R\,(\mathbf p-C),\qquad x = \frac{L}{2}+f\,\frac{q_x}{d-q_z},\quad y = \frac{H}{2}-f\,\frac{q_y}{d-q_z},\qquad f = \frac{L/2}{\tan(\beta/2)}, \tag{19.5}$$
+
+em pixels, com $L$ e $H$ os lados da vista e $\beta$ o ângulo horizontal dela. A projeção ortográfica é a mesma conta com $d$ no lugar de $d-q_z$: o plano de $C$ tem o mesmo tamanho nas duas.
+
+- **Girar em volta de um ponto** $P$ do modelo, com a rotação nova $R'$, deixa-o parado na tela: $R'(P-C') = R(P-C)$, e daí sai o centro novo, $C' = P-R'^{\mathsf T}R\,(P-C)$.
+- **O ângulo**: um arraste de $\ell$ pixels gira o modelo de $\pi\,\ell/\min(L, H)$, em volta do eixo da tela perpendicular a ele.
+- **O ponto debaixo do cursor** é o primeiro em que a reta do olho toca um triângulo do modelo [57]. Só contam as faces que se veem; num tubo mais fino que um pixel, vale a linha de centro.
+- **A roda** e o arraste de aproximar multiplicam $d$ por um fator e movem $C$ para o ponto debaixo do cursor não sair do lugar. **Ajustar à vista** acha o $d$ em que a esfera em volta da cena cabe, com 10 % de folga.
+- De uma vista padrão para outra, a câmera segue o giro mais curto entre os dois quatérnios.
 
 ## 20 Validação
 
@@ -1263,7 +1298,8 @@ com o produto exato do $C_{unit}$, e não com o arredondado (ver 20.3).
   importados de uma análise global (Seção 16).
 - Não considera corrosão combinada, erosão por gotas, cavitação nem a corrosão acelerada pelo escoamento (a norma
   trata só a erosão pura, DNV-RP-O501, 4.2).
-- Não muda a geometria com a erosão: a vida usa a geometria inicial o tempo todo.
+- Não muda a geometria com a erosão nas contas pelas fórmulas da norma: a vida delas usa a geometria inicial o tempo todo. No CFD, a parede só recua a pedido (Seção 28).
+- Não confere se uma parede gasta aguenta a pressão (ver 28.6).
 - Não simula, no CFD, o gás e o líquido como duas fases: o escoamento é o da mistura, com a densidade constante ou a que muda com a pressão e a temperatura
   (ver 25.1 e 25.8). O que a erosão por impacto deixa de fora está em 26.11.
 - No CFD, um escoamento que muda no tempo só tem as oscilações grandes, com a turbulência no modelo, e um pedaço dele repete-se para a areia (ver 25.7 e
@@ -1277,7 +1313,7 @@ com o produto exato do $C_{unit}$, e não com o arredondado (ver 20.3).
 
 ## 23 Preparação do CFD
 
-Referência: DNV-RP-O501, Apêndice C; D-2026-12-22-3; D-2026-12-22-4; D-2026-12-24-4 (a confirmar pelo dono).
+Referência: DNV-RP-O501, Apêndice C; D-2026-12-22-3; D-2026-12-22-4; D-2026-12-24-4.
 
 A conta de erosão em detalhe, pela dinâmica dos fluidos computacional (CFD), vem em etapas. Esta seção é a da primeira: da
 análise base calculada (uma rota, um riser ou um componente) ao pedaço de geometria que se vai simular. Ela não tem física
@@ -1453,7 +1489,7 @@ que passaria do teto; e a borda dele muito perto da de uma janela, menos de 0.2 
 
 ## 24 Malha do CFD
 
-Referência: DNV-RP-O501, Apêndice C, C.6 e C.10; D-2026-12-22-4; D-2026-12-24-4 (a confirmar pelo dono).
+Referência: DNV-RP-O501, Apêndice C, C.6 e C.10; D-2026-12-22-4; D-2026-12-24-4.
 
 A malha é estruturada, só de hexaedros: uma mesma seção, levada pela linha de centro exata de 23.2 em estações. O programa calcula o
 lugar de cada ponto. O gerador de blocos do solver só monta as células, a partir de um desenho de referência com as mesmas ligações e
@@ -1666,7 +1702,7 @@ O corpo de um choke (ver 23.6) é feito de blocos de hexaedros que se encostam p
 
 ## 25 Escoamento do CFD
 
-Referência: DNV-RP-O501, Apêndice C, C.1 a C.7; D-2026-12-23-1; D-2026-12-24-2; D-2026-12-24-3; D-2026-12-24-4 (a confirmar pelo dono).
+Referência: DNV-RP-O501, Apêndice C, C.1 a C.7; D-2026-12-23-1; D-2026-12-24-2; D-2026-12-24-3; D-2026-12-24-4.
 
 O escoamento é o de um fluido só, na malha da Seção 24, resolvido pelo solver instalado no computador. A densidade dele é constante ou, a pedido, muda com a
 pressão e a temperatura (ver 25.8). Ele é calculado em regime permanente e, onde esse não assenta, também no tempo (ver 25.7). O programa escreve o caso inteiro, acompanha o solver enquanto ele anda, decide quando a conta convergiu e confere o
@@ -2076,7 +2112,7 @@ dessas durações apanha um momento do escoamento, e não a média; o que muda n
 
 ## 26 Areia e erosão por impacto do CFD
 
-Referência: DNV-RP-O501, Apêndice C, C.2, C.3, C.4, C.6, C.8, C.9 e C.10; D-2026-12-23-2; D-2026-12-24-1; D-2026-12-24-2; D-2026-12-24-3; D-2026-12-24-4 (a confirmar pelo dono).
+Referência: DNV-RP-O501, Apêndice C, C.2, C.3, C.4, C.6, C.8, C.9 e C.10; D-2026-12-23-2; D-2026-12-24-1; D-2026-12-24-2; D-2026-12-24-3; D-2026-12-24-4.
 
 No escoamento da Seção 25, parado ou a mudar no tempo (ver 26.12), o programa leva uma amostra de grãos de areia, um a um, da entrada à saída, e registra cada choque com a
 parede. Com a Eq. 3.1 da norma ele calcula o que cada choque tira, e mede a perda na parede. O solver só faz a malha e o escoamento: a conta dos
@@ -2477,7 +2513,7 @@ Tabela 12 — A média na face da ponta de uma sonda contra o ensaio medido, em 
 
 ### 26.11 O que a conta não inclui
 
-- A parede não muda de forma enquanto se gasta. Uma perda grande muda o escoamento e os choques, e a taxa deixa de valer.
+- A parede não muda de forma enquanto se gasta. Uma perda grande muda o escoamento e os choques, e a taxa deixa de valer. A conta que segue a parede gasta é a da Seção 28.
 - Os grãos não se quebram nem ficam mais redondos no caminho. Num choke, em que eles batem depressa e muitas vezes, a norma avisa que isso acontece (DNV-RP-O501, C.3), e o programa repete-o.
 - **O ricochete é o que mais falta saber.** Os dois modelos medidos vêm de poucos pares de areia e metal, com a parede nova e seca [32, 33]; a sua areia e a sua parede podem dar outros. O que
   ele pesa está em 26.9 e 26.10, e o programa avisa quando mais de metade do pico vem de grãos que já tinham batido no alvo.
@@ -2576,6 +2612,130 @@ Tabela 13 — O maior valor em três partes do choke do projeto de exemplo, em m
 
 **Os grãos nestas células.** As trajetórias correm em tetraedros, como em 26.2. Uma célula fina e torcida, encostada numa parede curva, pode ter o centro do lado de fora de uma das faces, e um tetraedro sairia do avesso. Ali o vértice comum deles deixa de ser o centro: anda para dentro até ver todas as
 faces pelo lado certo, pelo método da relaxação de Agmon [56], e o campo nele é o do centro mais o gradiente vezes o desvio. Se nem assim serve, a malha é recusada.
+
+## 27 Equações do usuário
+
+Referência: D-2026-12-25-3 (a confirmar pelo dono).
+
+O usuário escreve uma expressão com as variáveis de uma simulação, e o programa calcula-a em cada ponto. Código: `core/equacoes/` (a linguagem, que não sabe o que é um tubo nem uma malha) e `core/cfd/variaveis/` (as variáveis, lidas do que
+o solver gravou).
+
+### 27.1 Leitura e conferência
+
+Um leitor próprio transforma o texto numa árvore. Ele só entende números, nomes da lista, as quatro operações, a potência, as comparações, `and`, `or`, `not` e as funções da lista: um projeto recebido de outra pessoa traz equações, e nada do
+que elas digam se executa como programa. A ordem das contas é a de sempre; $-a^2$ é $-(a^2)$, e $a^{b^c}$ é $a^{(b^c)}$.
+
+Antes de qualquer dado, cada pedaço da árvore tem três coisas conferidas:
+
+- **A dimensão**, os expoentes de quilograma, metro, segundo e kelvin, em frações exatas. Só se somam e se comparam valores da mesma, e um logaritmo ou um seno pedem um número sem dimensão. Uma velocidade elevada a 2.6 tem o expoente 13/5, sem
+  arredondamento. O expoente de um valor com dimensão tem de ser um número exato, senão não se sabe a do resultado. A constante $K$ do material tem a dimensão (m/s)$^{-n}$, com o $n$ dele.
+- **Se é um número, um vetor ou um sim ou não.**
+- **Os lugares em que tem valor**: as células, a parede, as bocas, a curva das iterações, a do tempo e os instantes gravados. Uma expressão vale na interseção dos lugares das variáveis dela, e é daí que sai se ela é um desenho, uma curva ou um
+  número. Vazia, a equação é recusada: um resíduo e a tensão na parede não se encontram em lugar nenhum.
+
+A conta faz-se no SI, em precisão dupla. Uma divisão por zero, a raiz de um negativo ou o logaritmo de zero dão um ponto sem valor, que segue sem valor até ao fim, também dentro de um `if`; uma média de uma região com um ponto desses não tem valor.
+
+### 27.2 De onde vêm os valores
+
+- **Numa célula**, o que o solver gravou nela. A pressão `p` conta-se da média na saída, sem o peso da coluna de fluido, como nos desenhos.
+- **Num ponto da parede**, o que o solver gravou na face; onde ele não grava nenhum, o da célula encostada, a condição de gradiente zero dele. A velocidade na parede é zero. A tensão `tau_w` é a que o fluido faz na parede, a do solver com o sinal trocado.
+- **Numa curva**, o que o solver mede a cada iteração ou a cada passo.
+- **O escoamento no tempo**: um desenho de um instante sai do quadro dele. Os outros valores são os do permanente de que ele partiu, e a tela diz isso.
+
+### 27.3 Gradiente
+
+`grad`, `div` e `curl` só se calculam no escoamento permanente. O gradiente numa célula $c$ é o de mínimos quadrados sobre as vizinhas e, na borda, sobre os centros das faces, com o peso do inverso do quadrado da distância:
+
+$$\mathbf g_c = \Big(\sum_j\mathbf e_j\mathbf e_j^{\mathsf T}\Big)^{-1}\sum_j\mathbf e_j\,\frac{\varphi_j-\varphi_c}{\lvert\mathbf d_j\rvert},\qquad \mathbf e_j = \frac{\mathbf d_j}{\lvert\mathbf d_j\rvert}, \tag{27.1}$$
+
+com $\mathbf d_j$ do centro da célula ao da vizinha. Um campo que varia a direito sai exato em qualquer malha. O de Gauss, que o solver usa na conta dele, erra o de um campo assim nas células tortas: nas malhas do projeto de exemplo, de 15 a 33 % na
+pior de cada cem. Numa face da parede, com $\mathbf d$ do centro da célula ao da face e $\mathbf n$ a normal, o gradiente fica com a parte que corre ao longo dela e troca a que a atravessa:
+
+$$\mathbf g = \mathbf g_c+\mathbf n\,\frac{\varphi_f-\varphi_c-\mathbf g_c\cdot\mathbf d}{\mathbf n\cdot\mathbf d}. \tag{27.2}$$
+
+### 27.4 Regiões e sequências
+
+`average` é $\sum w f/\sum w$ e `integral`, $\sum w f$, com $w$ o volume de cada célula ou a área de cada face. As funções no tempo são a média e o desvio com o peso de cada linha,
+
+$$\bar f = \frac{\sum_i w_i f_i}{\sum_i w_i},\qquad s_f = \sqrt{\frac{\sum_i w_i\,(f_i-\bar f)^2}{\sum_i w_i}}. \tag{27.3}$$
+
+- **Nas iterações**, cada uma pesa 1.
+- **No tempo**, numa curva, o peso é a duração que a linha representa, metade do passo antes dela e metade do de depois, e as contas começam onde as do programa começam, depois do começo que não conta (ver 25.7).
+- **Num desenho dos instantes**, todos os quadros da janela valem o mesmo, porque saem a intervalos iguais. Eles não cabem juntos na memória: a média e o desvio somam-se um quadro de cada vez, pela conta de Welford [58], e uma função dentro de outra pede
+  mais uma passagem pelos quadros. O desvio é o de cada célula, no tempo; num corte, o valor de cada quadrilátero é a média das duas células que se encostam nele.
+
+## 28 Parede que recua com a erosão
+
+Referência: DNV-RP-O501, Apêndice C, C.3; D6 do plano do CFD; D-2026-12-25-4 (a confirmar pelo dono).
+
+A norma diz que se pode mudar a geometria com a perda acumulada, que isso custa muito e que a forma parada serve na maioria dos casos (C.3). O programa faz isso a pedido, em etapas. Em cada uma, a geometria é uma só; no fim dela a parede recua o que a areia lhe
+tirou, e a etapa seguinte refaz o escoamento e a areia na forma nova. É a maneira de costume de juntar a erosão com uma malha que se deforma [59, 60, 61]. Código: `core/cfd/recuo.py`, `execucao/recuar.py`.
+
+### 28.1 Etapas
+
+A velocidade com que um lugar da parede recua é a perda dele por quilo de areia, a média no disco em volta (ver 26.5), vezes a vazão de areia da análise de base, que é sempre a mesma: $r = E_{L,m}\,\dot m_p$. Ela fica parada durante a etapa, e a parede anda
+$r\,\Delta t$. É o método de Euler explícito, e o erro dele cai na proporção do tamanho das etapas.
+
+- **O tamanho de cada uma** sai do número delas, $\Delta t = T/N$, ou do maior recuo que se deixa numa, em alturas $h_1$ da primeira célula: o que falta até $T$ divide-se então em partes iguais, as menos que caibam em $\Delta t\cdot\max r\le\lambda\,h_1$.
+- **O erro das etapas.** Com $r_k$ a taxa do lugar mais fundo na etapa $k$, o programa compara o que somou, $\sum r_k\Delta t_k$, com a regra do trapézio, em que a taxa varia em linha reta de uma etapa para a outra; a do fim da última não se calculou, e vale a reta das
+  duas últimas. A diferença, em partes da profundidade, vai para os resultados, e um aviso sai acima de 10 %.
+- **O começo do corte não recua.** O trecho de que a entrada copia o escoamento (ver 23.3) tem de ter a mesma seção nas duas pontas. A parede fica no lugar até ao plano copiado, e o recuo cresce de zero ao inteiro no diâmetro seguinte.
+- **A vida sem o recuo** é a de sempre, a espessura dividida pela maior taxa da parede de projeto (ver 18.2).
+
+### 28.2 Movimento da parede
+
+Código: `core/cfd/deformacao.py`.
+
+Cada face perde $\delta_f$ na normal dela. Um ponto da parede é de várias faces, e o que se pede a ele é que o plano de cada uma ande o que ela gastou, $\mathbf n_f\cdot\mathbf x = \delta_f$. A solução é a de mínimos quadrados, com o ângulo $w_f$ do canto de cada
+face por peso, escrita nos autovetores $\mathbf e_i$ de $A$, de autovalor $\lambda_i$:
+
+$$A = \sum_f w_f\,\mathbf n_f\mathbf n_f^{\mathsf T},\quad\mathbf b = \sum_f w_f\,\delta_f\,\mathbf n_f,\qquad\mathbf x = \sum_i\frac{\mathbf e_i\cdot\mathbf b}{\lambda_i}\,\mathbf e_i,\quad\text{com }\lambda_i>\lambda_1\tan^2\!\frac{45°}{2}. \tag{28.1}$$
+
+Numa parede lisa só sobra o primeiro autovetor, a normal, e o ponto anda por ela a média das profundidades. Numa quina, dois planos do mesmo peso com o ângulo $\theta$ entre as normais têm $\lambda_2/\lambda_1 = \tan^2(\theta/2)$: acima de 45° cada parede recua o que
+ela gastou, e a quina continua uma quina. É a maneira de Jiao [62] mover uma superfície pelos planos das faces dela, que ali pesam pela área; com o ângulo, uma face grande não esconde o plano de uma pequena ao lado.
+
+**O fundo de uma cova.** As médias nos pontos alisam o que se pede, e uma face no fundo de uma cova de poucas faces andaria menos do que gastou. O programa mede quanto cada face andou, soma a falta ao que pede e repete, duas vezes, sem nunca pedir menos que
+zero (a iteração de van Cittert [63]). O que mesmo assim a malha não mostra não se perde: soma-se à profundidade (ver 28.4).
+
+### 28.3 Pontos de dentro
+
+Código: `core/cfd/molas.py`.
+
+Os pontos de dentro da malha acompanham a parede por uma rede de molas, uma em cada aresta, com a rigidez do inverso do quadrado do comprimento dela. O deslocamento $\mathbf u$ de cada ponto solto é o do equilíbrio,
+
+$$\sum_b\frac{\mathbf u_b-\mathbf u_a}{\ell_{ab}^2} = 0, \tag{28.2}$$
+
+e acha-se pelos gradientes conjugados. As arestas curtas são duras: as células finas junto da parede andam inteiras com ela, e quem cede são as compridas, no meio do tubo. Batina [64] usa $1/\ell$; numa cova funda e estreita, com $1/\ell$ as arestas ao longo da
+parede puxam as camadas finas para fora dela, e as células cruzam-se. Um ponto da boca de saída só anda no plano dela, e um ponto da parede ainda escorrega ao longo dela.
+
+As células são sempre as mesmas, com os mesmos números, e o recuo conta-se sempre da malha de projeto. Por isso cada campo passa de uma etapa para a outra célula por célula, e o escoamento da etapa parte do da anterior. A malha nova é conferida duas vezes antes de se
+simular nela: o corte em tetraedros das trajetórias (ver 26.14) e o verificador do solver. Uma que não passa acaba a conta ali, com o motivo.
+
+### 28.4 Profundidade e furo
+
+Código: `core/cfd/profundidade.py`, `solido.py`.
+
+A profundidade de um lugar é a distância da parede gasta à de projeto, pelo ponto mais perto dos triângulos dela [65], mais a parte que a malha não mostrou. Somar o que cada face perdeu daria outro número onde a parede gasta ficou inclinada. Quando a malha mostra menos
+de 90 % da maior profundidade, um aviso diz que o escoamento foi refeito numa cova mais rasa que a da conta.
+
+A parede fura quando a profundidade chega à espessura $t$ dada: a do tubo, a do fundo de uma perna cega e a do corpo de um choke. O instante acha-se dentro da etapa. Uma peça que o escoamento cerca, como a haste de uma sonda, gasta-se dos dois lados: de cada face o
+programa segue o metal que há em frente a ela, $L = (\mathbf y-\mathbf x)\cdot\mathbf n$, com $\mathbf y$ o lugar da outra parede que a normal encontra, e ela acaba quando o primeiro $L$ chega a zero.
+
+### 28.5 Conferência
+
+- **Uma parede que recua por igual** fica onde devia, no pior ponto, a menos de $4\times10^{-16}$ do recuo num tubo reto, $5.3\times10^{-4}$ numa redução e $2.3\times10^{-3}$ numa curva. Num tê o pior ponto erra 1.3 %, e só 6 faces passam de 1 %; na haste de uma sonda, 12 %, em 32 faces do pé e da beira da ponta.
+- **Uma cova de 0.2 D**, com as células do alvo de início: a malha mostra 95 % dela, e a profundidade, com o que falta somado, sai a $10^{-7}$ da pedida.
+- **A mesma conta parada e continuada** dá os mesmos números, porque os deslocamentos de cada etapa se guardam.
+- **No exemplo do manual do usuário**, uma curva de 522 240 células em quatro etapas, a malha mostrou de 97 % a 99 % da maior profundidade e continuou boa: o maior ângulo de não ortogonalidade foi de 24.1° na primeira etapa a 24.7° na última. O erro estatístico do pico ficou entre
+  3.1 % e 4.1 % em todas.
+- O que 26.9 e 26.10 dizem da erosão calculada vale em cada etapa: o recuo segue a taxa do CFD, com os erros dela.
+
+### 28.6 O que a conta não inclui
+
+- **A resistência do tubo.** Uma parede fina pode romper pela pressão antes de furar. A espessura mínima que aguenta a pressão é de outra conta.
+- Uma cova mais estreita que umas poucas células do alvo, ou uma parede que se dobra sobre si mesma, acabam a conta. O programa não refaz a malha sobre a superfície gasta.
+- A aspereza da parede gasta é a da entrada, a mesma em todas as etapas, e a vazão de areia também.
+- A saída fica onde a análise a pôs: se a forma nova traz refluxo, um aviso diz, e o comprimento a jusante aumenta-se na análise.
 
 ## Anexo A (informativo) Matriz de rastreio
 
@@ -2828,6 +2988,28 @@ Tabela A.3 — Os métodos que não vêm da norma: a função e a régua
 | tetraedros de uma célula torcida (Agmon) | `core.cfd.livre.tetraedros.cortar` | `tests/unit/test_cfd_livre.py::test_os_tetraedros_enchem_as_celulas` |
 | pressão cortada pelo solver | `core.cfd.numerica_compressivel.cortada` | `tests/unit/test_execucao_compressivel.py::test_a_pressao_que_o_solver_cortou_diz_se` |
 | vista 3D de um componente | `core.geometria.componente_3d.cena_componente` | `tests/unit/test_componente_3d.py::test_a_casca_so_abre_na_entrada_e_na_saida` |
+| o ponto do modelo na tela e a reta do olho | `core.geometria.camera3d.projetados` | `tests/unit/test_camera3d.py::test_a_projecao_e_o_raio_dizem_o_mesmo_ponto` |
+| giro da câmera em volta de um ponto | `core.geometria.camera3d.girada` | `tests/unit/test_camera3d.py::test_o_que_cada_gesto_deixa_no_lugar` |
+| ponto debaixo do cursor (Möller e Trumbore) | `core.geometria.camera3d.primeiro_toque` | `tests/unit/test_camera3d.py::test_o_primeiro_toque_e_o_da_face_que_se_ve` |
+| valores suaves nos cantos das células | `core.geometria.suave.nos_valores` | `tests/unit/test_suave.py::test_um_campo_que_varia_a_direito_sai_exato` |
+| lugar de um valor na faixa de cores | `core.geometria.faixa.Faixa` | `tests/unit/test_suave.py::test_a_faixa_linear_e_a_logaritmica` |
+| leitura de uma equação do usuário | `core.equacoes.sintaxe.ler` | `tests/unit/test_equacoes.py::test_a_ordem_das_contas_e_a_de_sempre` |
+| dimensão e lugares de uma equação | `core.equacoes.tipos.conferir` | `tests/unit/test_equacoes.py::test_a_dimensao_e_onde_tem_valor` |
+| valor de uma equação em cada ponto | `core.equacoes.avaliar.avaliar` | `tests/unit/test_equacoes.py::test_o_valor_em_cada_ponto` |
+| gradiente numa célula por mínimos quadrados | `core.cfd.variaveis.malha_lida.MalhaLida.gradiente` | `tests/unit/test_equacoes_cfd.py::test_o_gradiente_de_um_campo_que_varia_a_direito_sai_exato` |
+| gradiente numa face da parede | `core.cfd.variaveis.malha_lida.MalhaLida.gradiente` | `tests/unit/test_equacoes_cfd.py::test_o_gradiente_na_parede_leva_a_parte_que_a_atravessa` |
+| média e integral numa região | `core.cfd.variaveis.no_permanente.NoPermanente` | `tests/unit/test_equacoes_cfd.py::test_as_regioes_contra_as_somas_face_a_face` |
+| média e desvio no tempo, um quadro de cada vez (Welford) | `core.equacoes.avaliar.Seguidos` | `tests/unit/test_equacoes.py::test_instante_a_instante_e_o_mesmo_que_todos_juntos` |
+| recuo dos pontos da parede (Jiao) | `core.cfd.deformacao.recuar` | `tests/unit/test_cfd_parede_gasta.py::test_um_recuo_igual_anda_igual_em_toda_a_parede` |
+| fundo de uma cova (van Cittert) | `core.cfd.deformacao.recuar` | `tests/unit/test_cfd_parede_gasta.py::test_as_passadas_aproximam_o_fundo_sem_ondas` |
+| molas dos pontos de dentro da malha | `core.cfd.molas.equilibrar` | `tests/unit/test_cfd_parede_gasta.py::test_as_molas_de_uma_fila_andam_na_conta_exata` |
+| fluido que o grão encontra na malha gasta | `core.cfd.meio_gasto.medir` | `tests/unit/test_cfd_parede_gasta.py::test_o_grao_anda_na_malha_gasta` |
+| profundidade até a parede de projeto | `core.cfd.profundidade.medir` | `tests/unit/test_cfd_parede_gasta.py::test_a_profundidade_e_a_distancia_a_parede_de_projeto` |
+| metal entre os dois lados de uma peça | `core.cfd.solido.procurar` | `tests/unit/test_cfd_parede_gasta.py::test_o_metal_de_uma_haste_e_o_diametro_dela` |
+| tamanho das etapas do recuo | `core.cfd.recuo.duracao` | `tests/unit/test_cfd_recuo.py::test_as_etapas_pelo_passo_nao_passam_dele` |
+| instante em que a parede fura | `core.cfd.recuo.avancar` | `tests/unit/test_cfd_recuo.py::test_a_parede_fura_quando_a_espessura_acaba` |
+| erro das etapas do recuo | `core.cfd.recuo.erro_das_etapas` | `tests/unit/test_cfd_recuo.py::test_o_erro_das_etapas_e_o_da_regra_do_trapezio` |
+| etapas da parede que recua | `execucao.recuar.recuar` | `tests/unit/test_execucao_recuar.py::test_cada_etapa_tem_a_malha_da_parede_gasta` |
 
 ## Bibliografia
 
@@ -2981,3 +3163,23 @@ Meshing Roundtable*, 231–240. Sandia National Laboratories.
 [55] Kirchhoff, G. (1869). Zur Theorie freier Flüssigkeitsstrahlen. *Journal für die reine und angewandte Mathematik*, 70, 289–298.
 
 [56] Agmon, S. (1954). The relaxation method for linear inequalities. *Canadian Journal of Mathematics*, 6, 382–392.
+
+[57] Möller, T.; Trumbore, B. (1997). Fast, minimum storage ray-triangle intersection. *Journal of Graphics Tools*, 2(1), 21–28.
+
+[58] Welford, B. P. (1962). Note on a method for calculating corrected sums of squares and products. *Technometrics*, 4(3), 419–420.
+
+[59] Nguyen, V. B.; Nguyen, Q. B.; Liu, Z. G.; Wan, S.; Lim, C. Y. H.; Zhang, Y. W. (2014). A combined numerical–experimental study on the effect of surface evolution on
+the water–sand multiphase flow characteristics and the material erosion behavior. *Wear*, 319(1–2), 96–109.
+
+[60] Agrawal, M.; Khanna, S.; Kopliku, A.; Lockett, T. (2019). Prediction of sand erosion in CFD with dynamically deforming pipe geometry and implementing proper treatment of
+turbulence dispersion in particle tracking. *Wear*, 426–427, 596–604.
+
+[61] Duarte, C. A. R.; de Souza, F. J. (2021). Dynamic mesh approaches for eroded shape predictions. *Wear*, 484–485, 203438.
+
+[62] Jiao, X. (2007). Face offsetting: a unified approach for explicit moving interfaces. *Journal of Computational Physics*, 220(2), 612–625.
+
+[63] van Cittert, P. H. (1931). Zum Einfluß der Spaltbreite auf die Intensitätsverteilung in Spektrallinien. II. *Zeitschrift für Physik*, 69(5–6), 298–308.
+
+[64] Batina, J. T. (1990). Unsteady Euler airfoil solutions using unstructured dynamic meshes. *AIAA Journal*, 28(8), 1381–1388.
+
+[65] Ericson, C. (2005). *Real-Time Collision Detection*. San Francisco: Morgan Kaufmann. (Seção 5.1.5.)

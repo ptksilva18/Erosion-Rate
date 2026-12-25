@@ -1,6 +1,6 @@
 # Erosion Rate — Technical manual
 
-Edition 12 — 2026-12-24
+Edition 13 — 2026-12-25
 
 ## Contents
 
@@ -32,6 +32,8 @@ Edition 12 — 2026-12-24
 - [24 CFD mesh](#24-cfd-mesh)
 - [25 CFD flow](#25-cfd-flow)
 - [26 Sand and impact erosion in the CFD](#26-sand-and-impact-erosion-in-the-cfd)
+- [27 User equations](#27-user-equations)
+- [28 Wall that recedes with the erosion](#28-wall-that-recedes-with-the-erosion)
 - [Annex A (informative) Traceability matrix](#annex-a-informative-traceability-matrix)
 - [Bibliography](#bibliography)
 
@@ -42,16 +44,16 @@ piping components according to DNV-RP-O501. It is kept in the same repository as
 documentation commit that changes a calculation or a method. The user manual says what the screen shows; this one
 says how each number is calculated.
 
-This twelfth edition cancels and replaces the eleventh edition (2026-12-24). It is the English version of the thirteenth edition
-of the Portuguese technical manual (2026-12-24), with the same organization (ISO/IEC Directives, Part 2;
+This thirteenth edition cancels and replaces the twelfth edition (2026-12-24). It is the English version of the fourteenth edition
+of the Portuguese technical manual (2026-12-25), with the same organization (ISO/IEC Directives, Part 2;
 D-2026-12-20-1 and D-2026-12-20-2): the same clauses, the same figures, tables and formulas with the same numbers, and
 the screen names in English. The changes from the previous edition are:
 
-- the rod of a probe in the CFD: the shape, the mesh around it and the average loss on the tip face (see 23.5, 24.8 and 26.13), with the comparison with a measured test;
-- the choke in the CFD: the dimensions, the mesh, the flow, always in time, and the erosion of each part (see 23.6, 24.9, 25.9 and 26.14);
-- the 3D view of each component (see 19.7);
-- what left the limitations (see 22);
-- the new functions and tests in Annex A, and three references in the Bibliography.
+- the colours of the CFD fields, with the smooth values (see 19.5), and the camera of the 3D view (see 19.8);
+- the user equations (Clause 27);
+- the wall that recedes with the erosion (Clause 28);
+- what left the limitations (Clause 22 and see 26.11);
+- the new functions and tests in Annex A, and nine references in the Bibliography.
 
 Erosion Rate is an independent project; it is not affiliated with, nor endorsed by, DNV or API.
 
@@ -107,11 +109,11 @@ redoes it by hand: the erosion response, the materials and the agents, the geome
 range of application, the component models (DNV-RP-O501, 4.5 to 4.12), the acceptable sand and the sand management, the
 minimum choke opening and the choke failure diagnosis, and the erosion parameters from tests; and the methods that do
 not come from the standard: the route, the flexible riser, the analysis chain, the case charts, the drawings, the 3D view,
-the CFD setup, its mesh, its flow and its impact erosion. Clause 20 compares the program with the validation cases of the standard, and Clause 22 says what the
+the CFD setup, its mesh, its flow and its impact erosion, the user equations and the receding wall. Clause 20 compares the program with the validation cases of the standard, and Clause 22 says what the
 program does not do.
 
-The manual does not describe the use of the screen (that is the user manual). The erosion by CFD (DNV-RP-O501, Appendix C) is in four
-clauses: the choice of the point and the cut of the geometry (Clause 23), the mesh (Clause 24), the flow (Clause 25) and the sand (Clause 26).
+The manual does not describe the use of the screen (that is the user manual). The erosion by CFD (DNV-RP-O501, Appendix C) is in six
+clauses: the choice of the point and the cut of the geometry (Clause 23), the mesh (Clause 24), the flow (Clause 25), the sand (Clause 26), the user equations (Clause 27) and the receding wall (Clause 28).
 
 ## 2 Normative references
 
@@ -1136,6 +1138,22 @@ does not have the dimensions of the choke. The position of the plug is illustrat
 Each piece carries the index of its item, the same in the 2D drawings, in the 3D, in the bars and in the table; the
 colour goes from blue (the smallest $E_{L,y}$ of the analysis) to red (the largest).
 
+**The fields of the CFD** (`core/geometria/suave.py`, `faixa.py`, `gui/desenhos/cores_campo.py`; D-2026-12-25-2). The solver gives one value per cell. With **one colour per cell**, each drawn face has the colour of the value of its cell. With the
+**smooth values**, a corner that several cells share takes their average, with the inverse of the area $A_i$ of each one in the drawing as its weight,
+
+$$v_{\text{node}} = \frac{\sum_i v_i/A_i}{\sum_i 1/A_i}, \tag{19.4}$$
+
+and each quadrilateral comes out as four triangles, from its sides to its middle, with the value of the cell in the middle and a linear colour in each triangle.
+
+- In a mesh of perpendicular lines, Eq. (19.4) is the linear interpolation in both directions: a field that varies linearly comes out exact, with cells of any size. With the plain average, the corner between a thin cell and a wide one would be
+  shifted towards the wide one.
+- The calculated value stays in the middle of each cell: the highest and the lowest of the drawing are those of the calculation, and the smoothing does not lower a peak.
+- At the wall the velocity is zero, the condition of the solver there, and not the average of the cells.
+- On a surface in 3D, the light uses at each corner the average normal of the faces around it, except where two of them make an edge.
+
+The colour comes from the place of the value in the range, $(v-a)/(b-a)$ on the linear scale and $\ln(v/a)/\ln(b/a)$ on the logarithmic one, with $a$ and $b$ the lowest and the highest calculated value of the drawing, or those that the user asked for. The legend, the charts and the
+tables do not go through any of this.
+
 ### 19.6 Numbers on screen
 
 Code: `idiomas/numeros.py`; D-2026-12-19-4.
@@ -1162,6 +1180,23 @@ that is why the pipe appears open. The colour of the wall where the calculation 
 
 What the analysis does not have belongs to the drawing, as in the dimensioned one: the straight runs before and after, the blind leg of a tee, the height of a bead that was not given, the size of the element of a probe and the
 90° deflection of a bend. No number comes from this view.
+
+### 19.8 Camera of the 3D view
+
+Code: `core/geometria/camera3d.py`, `gui/vista3d/navegador.py`; D-2026-12-25-1.
+
+The camera looks at the point $C$, which appears in the middle of the view, at the distance $d$ from it. Its rotation is a unit quaternion, and not an azimuth and an elevation: it has no pole, and the view goes all the way round about any
+axis. With $R$ its matrix, whose rows are the right of the screen, its top and the direction of the viewer, a point $\mathbf p$ appears at
+
+$$\mathbf q = R\,(\mathbf p-C),\qquad x = \frac{L}{2}+f\,\frac{q_x}{d-q_z},\quad y = \frac{H}{2}-f\,\frac{q_y}{d-q_z},\qquad f = \frac{L/2}{\tan(\beta/2)}, \tag{19.5}$$
+
+in pixels, with $L$ and $H$ the sides of the view and $\beta$ its horizontal angle. The orthographic projection is the same calculation with $d$ in place of $d-q_z$: the plane of $C$ has the same size in both.
+
+- **Rotating about a point** $P$ of the model, with the new rotation $R'$, leaves it still on the screen: $R'(P-C') = R(P-C)$, which gives the new centre, $C' = P-R'^{\mathsf T}R\,(P-C)$.
+- **The angle**: a drag of $\ell$ pixels turns the model by $\pi\,\ell/\min(L, H)$, about the axis of the screen perpendicular to it.
+- **The point under the cursor** is the first one at which the line of sight touches a triangle of the model [57]. Only the faces that are seen count; in a pipe thinner than a pixel, the centreline is used.
+- **The wheel** and the zoom drag multiply $d$ by a factor and move $C$ so that the point under the cursor does not leave its place. **Fit view** finds the $d$ at which the sphere around the scene fits, with a 10 % margin.
+- From one standard view to another, the camera follows the shortest rotation between the two quaternions.
 
 ## 20 Validation
 
@@ -1311,7 +1346,8 @@ digits, with the exact product of $C_{unit}$, and not with the rounded one (see 
   only enters as points imported from a global analysis (Clause 16).
 - It does not consider combined corrosion, droplet erosion, cavitation nor flow-accelerated corrosion (the standard
   covers only pure erosion, DNV-RP-O501, 4.2).
-- It does not change the geometry with erosion: the life uses the initial geometry the whole time.
+- It does not change the geometry with erosion in the calculations by the formulas of the standard: their life uses the initial geometry the whole time. In the CFD, the wall only recedes when asked (Clause 28).
+- It does not check whether a worn wall withstands the pressure (see 28.6).
 - It does not simulate, in the CFD, the gas and the liquid as two phases: the flow is that of the mixture, with a constant density or one that changes with
   the pressure and the temperature (see 25.1 and 25.8). What the impact erosion leaves out is in 26.11.
 - In the CFD, a flow that changes in time has only the large oscillations, with the turbulence in the model, and a stretch of it repeats itself for the sand (see 25.7
@@ -1325,7 +1361,7 @@ digits, with the exact product of $C_{unit}$, and not with the rounded one (see 
 
 ## 23 CFD setup
 
-Reference: DNV-RP-O501, Appendix C; D-2026-12-22-3; D-2026-12-22-4; D-2026-12-24-4 (to be confirmed by the owner).
+Reference: DNV-RP-O501, Appendix C; D-2026-12-22-3; D-2026-12-22-4; D-2026-12-24-4.
 
 The detailed erosion calculation, by computational fluid dynamics (CFD), comes in stages. This clause is that of the first one:
 from the calculated base analysis (a route, a riser or a component) to the piece of geometry to be simulated. It has no new
@@ -1508,7 +1544,7 @@ that would go past the ceiling; and its edge too close to that of a window, less
 
 ## 24 CFD mesh
 
-Reference: DNV-RP-O501, Appendix C, C.6 and C.10; D-2026-12-22-4; D-2026-12-24-4 (to be confirmed by the owner).
+Reference: DNV-RP-O501, Appendix C, C.6 and C.10; D-2026-12-22-4; D-2026-12-24-4.
 
 The mesh is structured, made only of hexahedra: one section, carried along the exact centre line of 23.2 in stations. The program
 calculates the place of every point. The block generator of the solver only builds the cells, from a reference drawing with the same
@@ -1726,7 +1762,7 @@ The body of a choke (see 23.6) is made of blocks of hexahedra that meet at the s
 
 ## 25 CFD flow
 
-Reference: DNV-RP-O501, Appendix C, C.1 to C.7; D-2026-12-23-1; D-2026-12-24-2; D-2026-12-24-3; D-2026-12-24-4 (to be confirmed by the owner).
+Reference: DNV-RP-O501, Appendix C, C.1 to C.7; D-2026-12-23-1; D-2026-12-24-2; D-2026-12-24-3; D-2026-12-24-4.
 
 The flow is that of a single fluid, on the mesh of Clause 24, solved by the solver installed on the computer. Its density is constant or, on request, changes with
 the pressure and the temperature (see 25.8). It is calculated as a steady flow and, where that does not settle, also in time (see 25.7). The program writes the whole case, follows the solver while it runs, decides when the calculation has converged and checks the
@@ -2151,7 +2187,7 @@ reach several of these durations catches one moment of the flow, and not the ave
 
 ## 26 Sand and impact erosion in the CFD
 
-Reference: DNV-RP-O501, Appendix C, C.2, C.3, C.4, C.6, C.8, C.9 and C.10; D-2026-12-23-2; D-2026-12-24-1; D-2026-12-24-2; D-2026-12-24-3; D-2026-12-24-4 (to be confirmed by the owner).
+Reference: DNV-RP-O501, Appendix C, C.2, C.3, C.4, C.6, C.8, C.9 and C.10; D-2026-12-23-2; D-2026-12-24-1; D-2026-12-24-2; D-2026-12-24-3; D-2026-12-24-4.
 
 In the flow of Clause 25, held still or changing in time (see 26.12), the program carries a sample of sand grains, one by one, from the inlet to the outlet, and records each
 impact on the wall. With Eq. 3.1 of the standard it calculates what each impact removes, and it measures the loss on the wall. The solver only makes the mesh and the
@@ -2555,7 +2591,7 @@ Table 12 — The mean on the face of the tip of a probe against the measured tes
 
 ### 26.11 What the calculation does not include
 
-- The wall does not change shape as it wears. A large loss changes the flow and the impacts, and the rate no longer holds.
+- The wall does not change shape as it wears. A large loss changes the flow and the impacts, and the rate no longer holds. The calculation that follows the worn wall is that of Clause 28.
 - The grains do not break or become rounder on the way. In a choke, where they hit fast and many times, the standard warns that this happens (DNV-RP-O501, C.3), and the program repeats it.
 - **The rebound is what we know least about.** The two measured models come from a few pairs of sand and metal, with a new, dry wall [32, 33]; your sand and your wall can give others. What
   it weighs is in 26.9 and 26.10, and the program warns when more than half of the peak comes from grains that had already hit the target.
@@ -2654,6 +2690,130 @@ Table 13 — The largest value in three parts of the choke of the example projec
 
 **The grains in these cells.** The trajectories run in tetrahedra, as in 26.2. A thin, skewed cell, next to a curved wall, can have its centre on the outer side of one of its faces, and a tetrahedron would come out inside out. There their common vertex is no longer the centre: it moves inwards until it sees all the
 faces from the right side, by Agmon's relaxation method [56], and the field at it is that of the centre plus the gradient times the offset. If even that does not work, the mesh is refused.
+
+## 27 User equations
+
+Reference: D-2026-12-25-3 (to be confirmed by the owner).
+
+The user writes an expression with the variables of a simulation, and the program calculates it at each point. Code: `core/equacoes/` (the language, which does not know what a pipe or a mesh is) and `core/cfd/variaveis/` (the variables, read from what
+the solver wrote).
+
+### 27.1 Reading and checking
+
+A reader of its own turns the text into a tree. It only understands numbers, the names of the list, the four operations, the power, the comparisons, `and`, `or`, `not` and the functions of the list: a project received from someone else brings equations, and nothing
+they say is run as a program. The order of the operations is the usual one; $-a^2$ is $-(a^2)$, and $a^{b^c}$ is $a^{(b^c)}$.
+
+Before any data, each piece of the tree has three things checked:
+
+- **The dimension**, the exponents of kilogram, metre, second and kelvin, in exact fractions. Only values of the same dimension are added and compared, and a logarithm or a sine asks for a dimensionless number. A velocity raised to 2.6 has the exponent 13/5, with no
+  rounding. The exponent of a value with a dimension must be an exact number, or else that of the result is not known. The constant $K$ of the material has the dimension (m/s)$^{-n}$, with its own $n$.
+- **Whether it is a number, a vector or a yes or no.**
+- **The places where it has a value**: the cells, the wall, the openings, the curve of the iterations, that of the time and the recorded instants. An expression holds in the intersection of the places of its variables, and this decides whether it is a drawing, a curve or a
+  number. If that is empty, the equation is refused: a residual and the wall shear stress do not meet anywhere.
+
+The calculation is done in SI units, in double precision. A division by zero, the root of a negative number or the logarithm of zero give a point without a value, which stays without a value to the end, inside an `if` too; an average over a region with such a point has no value.
+
+### 27.2 Where the values come from
+
+- **In a cell**, what the solver wrote in it. The pressure `p` is counted from the average at the outlet, without the weight of the fluid column, as in the drawings.
+- **At a point of the wall**, what the solver wrote on the face; where it writes none, that of the cell next to it, its own zero-gradient condition. The velocity at the wall is zero. The stress `tau_w` is the one that the fluid makes on the wall, that of the solver with the opposite sign.
+- **On a curve**, what the solver measures at each iteration or at each step.
+- **The flow in time**: a drawing of an instant comes from its frame. The other values are those of the steady flow from which it started, and the screen says so.
+
+### 27.3 Gradient
+
+`grad`, `div` and `curl` are only calculated in the steady flow. The gradient in a cell $c$ is the least-squares one over the neighbours and, at the boundary, over the centres of the faces, with the inverse of the square of the distance as its weight:
+
+$$\mathbf g_c = \Big(\sum_j\mathbf e_j\mathbf e_j^{\mathsf T}\Big)^{-1}\sum_j\mathbf e_j\,\frac{\varphi_j-\varphi_c}{\lvert\mathbf d_j\rvert},\qquad \mathbf e_j = \frac{\mathbf d_j}{\lvert\mathbf d_j\rvert}, \tag{27.1}$$
+
+with $\mathbf d_j$ from the centre of the cell to that of the neighbour. A field that varies linearly comes out exact in any mesh. The Gauss one, which the solver uses in its own calculation, misses that of such a field in the skewed cells: in the meshes of the example project, by 15 to 33 % in the
+worst of every hundred. On a wall face, with $\mathbf d$ from the centre of the cell to that of the face and $\mathbf n$ the normal, the gradient keeps the part that runs along it and changes the one that crosses it:
+
+$$\mathbf g = \mathbf g_c+\mathbf n\,\frac{\varphi_f-\varphi_c-\mathbf g_c\cdot\mathbf d}{\mathbf n\cdot\mathbf d}. \tag{27.2}$$
+
+### 27.4 Regions and sequences
+
+`average` is $\sum w f/\sum w$ and `integral`, $\sum w f$, with $w$ the volume of each cell or the area of each face. The functions in time are the average and the deviation with the weight of each row,
+
+$$\bar f = \frac{\sum_i w_i f_i}{\sum_i w_i},\qquad s_f = \sqrt{\frac{\sum_i w_i\,(f_i-\bar f)^2}{\sum_i w_i}}. \tag{27.3}$$
+
+- **Over the iterations**, each one weighs 1.
+- **Over time**, on a curve, the weight is the duration that the row stands for, half of the step before it and half of the one after it, and the calculations start where those of the program start, after the beginning that does not count (see 25.7).
+- **In a drawing of the instants**, all the frames of the window are worth the same, because they come at equal intervals. They do not fit in the memory together: the average and the deviation are added up one frame at a time, by Welford's calculation [58], and a function inside another one asks for
+  one more pass over the frames. The deviation is that of each cell, in time; in a cut, the value of each quadrilateral is the average of the two cells that touch it.
+
+## 28 Wall that recedes with the erosion
+
+Reference: DNV-RP-O501, Appendix C, C.3; D6 of the CFD plan; D-2026-12-25-4 (to be confirmed by the owner).
+
+The standard says that the geometry can be changed with the accumulated loss, that this costs a lot and that the fixed shape serves in most cases (C.3). The program does it when asked, in stages. In each one, the geometry is a single one; at its end the wall recedes by what the sand took
+from it, and the next stage redoes the flow and the sand in the new shape. It is the usual way of joining the erosion with a mesh that deforms [59, 60, 61]. Code: `core/cfd/recuo.py`, `execucao/recuar.py`.
+
+### 28.1 Stages
+
+The rate at which a place of the wall recedes is its loss per kilogram of sand, the average over the disc around it (see 26.5), times the sand rate of the base analysis, which is always the same: $r = E_{L,m}\,\dot m_p$. It stays fixed during the stage, and the wall moves by
+$r\,\Delta t$. This is the explicit Euler method, and its error falls in proportion to the size of the stages.
+
+- **The size of each one** comes from their number, $\Delta t = T/N$, or from the largest recession allowed in one, in heights $h_1$ of the first cell: what is left up to $T$ is then divided into equal parts, the fewest that fit in $\Delta t\cdot\max r\le\lambda\,h_1$.
+- **The error of the stages.** With $r_k$ the rate of the deepest place in stage $k$, the program compares what it added up, $\sum r_k\Delta t_k$, with the trapezoidal rule, in which the rate varies in a straight line from one stage to the next; that of the end of the last one was not calculated, and the
+  straight line of the last two is used. The difference, as a fraction of the depth, goes to the results, and a warning comes out above 10 %.
+- **The beginning of the cut does not recede.** The stretch from which the inlet copies the flow (see 23.3) must have the same section at its two ends. The wall stays in place up to the copied plane, and the recession grows from zero to the whole over the next diameter.
+- **The life without the recession** is the usual one, the thickness divided by the highest rate of the design wall (see 18.2).
+
+### 28.2 Movement of the wall
+
+Code: `core/cfd/deformacao.py`.
+
+Each face loses $\delta_f$ along its normal. A point of the wall belongs to several faces, and what is asked of it is that the plane of each one move by what it wore, $\mathbf n_f\cdot\mathbf x = \delta_f$. The solution is the least-squares one, with the angle $w_f$ of the corner of each
+face as its weight, written in the eigenvectors $\mathbf e_i$ of $A$, of eigenvalue $\lambda_i$:
+
+$$A = \sum_f w_f\,\mathbf n_f\mathbf n_f^{\mathsf T},\quad\mathbf b = \sum_f w_f\,\delta_f\,\mathbf n_f,\qquad\mathbf x = \sum_i\frac{\mathbf e_i\cdot\mathbf b}{\lambda_i}\,\mathbf e_i,\quad\text{with }\lambda_i>\lambda_1\tan^2\!\frac{45°}{2}. \tag{28.1}$$
+
+On a smooth wall only the first eigenvector is left, the normal, and the point moves along it by the average of the depths. At an edge, two planes of the same weight with the angle $\theta$ between their normals have $\lambda_2/\lambda_1 = \tan^2(\theta/2)$: above 45° each wall recedes by what
+it wore, and the edge stays an edge. It is Jiao's way [62] of moving a surface by the planes of its faces, which there weigh by their area; with the angle, a large face does not hide the plane of a small one next to it.
+
+**The bottom of a cavity.** The averages at the points smooth what is asked, and a face at the bottom of a cavity of a few faces would move by less than it wore. The program measures how much each face moved, adds what is missing to what it asks for and repeats, twice, never asking for less than
+zero (van Cittert's iteration [63]). What the mesh still does not show is not lost: it is added to the depth (see 28.4).
+
+### 28.3 Inner points
+
+Code: `core/cfd/molas.py`.
+
+The inner points of the mesh follow the wall through a network of springs, one on each edge, with the inverse of the square of its length as stiffness. The displacement $\mathbf u$ of each free point is that of the equilibrium,
+
+$$\sum_b\frac{\mathbf u_b-\mathbf u_a}{\ell_{ab}^2} = 0, \tag{28.2}$$
+
+and is found by conjugate gradients. The short edges are stiff: the thin cells next to the wall move whole with it, and those that give way are the long ones, in the middle of the pipe. Batina [64] uses $1/\ell$; in a deep and narrow cavity, with $1/\ell$ the edges along the
+wall pull the thin layers out of it, and the cells cross one another. A point of the outlet opening only moves in its plane, and a point of the wall still slides along it.
+
+The cells are always the same ones, with the same numbers, and the recession is always counted from the design mesh. That is why each field passes from one stage to the next cell by cell, and the flow of the stage starts from that of the previous one. The new mesh is checked twice before anything is
+simulated in it: the cut into tetrahedra of the trajectories (see 26.14) and the solver's checker. One that does not pass ends the calculation there, with the reason.
+
+### 28.4 Depth and perforation
+
+Code: `core/cfd/profundidade.py`, `solido.py`.
+
+The depth of a place is the distance from the worn wall to the design one, to the nearest point of its triangles [65], plus the part that the mesh did not show. Adding up what each face lost would give another number where the worn wall became sloped. When the mesh shows less
+than 90 % of the largest depth, a warning says that the flow was redone in a cavity shallower than that of the calculation.
+
+The wall is perforated when the depth reaches the given thickness $t$: that of the pipe, that of the end of a blind leg and that of the body of a choke. The time is found inside the stage. A part that the flow surrounds, such as the rod of a probe, wears from both sides: from each face the
+program follows the metal there is in front of it, $L = (\mathbf y-\mathbf x)\cdot\mathbf n$, with $\mathbf y$ the place of the other wall that the normal meets, and it ends when the first $L$ reaches zero.
+
+### 28.5 Checking
+
+- **A wall that recedes evenly** ends where it should, at the worst point, within $4\times10^{-16}$ of the recession in a straight pipe, $5.3\times10^{-4}$ in a reducer and $2.3\times10^{-3}$ in a bend. In a tee the worst point is off by 1.3 %, and only 6 faces exceed 1 %; on the rod of a probe, 12 %, on 32 faces of the foot and of the edge of the tip.
+- **A cavity of 0.2 D**, with the starting cells of the target: the mesh shows 95 % of it, and the depth, with what is missing added, comes out within $10^{-7}$ of the one asked for.
+- **The same calculation stopped and continued** gives the same numbers, because the displacements of each stage are kept.
+- **In the example of the user manual**, a bend of 522 240 cells in four stages, the mesh showed 97 % to 99 % of the largest depth and stayed good: the largest non-orthogonality angle went from 24.1° in the first stage to 24.7° in the last. The statistical error of the peak was between
+  3.1 % and 4.1 % in all of them.
+- What 26.9 and 26.10 say of the calculated erosion holds in each stage: the recession follows the rate of the CFD, with its errors.
+
+### 28.6 What the calculation does not include
+
+- **The strength of the pipe.** A thin wall may burst under the pressure before it is perforated. The smallest thickness that withstands the pressure belongs to another calculation.
+- A cavity narrower than a few cells of the target, or a wall that folds over itself, end the calculation. The program does not make the mesh again on the worn surface.
+- The roughness of the worn wall is that of the input, the same in every stage, and so is the sand rate.
+- The outlet stays where the analysis put it: if the new shape brings backflow, a warning says so, and the downstream length is increased in the analysis.
 
 ## Annex A (informative) Traceability matrix
 
@@ -2906,6 +3066,28 @@ Table A.3 — The methods that do not come from the standard: the function and t
 | tetrahedra of a skewed cell (Agmon) | `core.cfd.livre.tetraedros.cortar` | `tests/unit/test_cfd_livre.py::test_os_tetraedros_enchem_as_celulas` |
 | pressure cut by the solver | `core.cfd.numerica_compressivel.cortada` | `tests/unit/test_execucao_compressivel.py::test_a_pressao_que_o_solver_cortou_diz_se` |
 | 3D view of a component | `core.geometria.componente_3d.cena_componente` | `tests/unit/test_componente_3d.py::test_a_casca_so_abre_na_entrada_e_na_saida` |
+| the point of the model on the screen and the line of sight | `core.geometria.camera3d.projetados` | `tests/unit/test_camera3d.py::test_a_projecao_e_o_raio_dizem_o_mesmo_ponto` |
+| rotation of the camera about a point | `core.geometria.camera3d.girada` | `tests/unit/test_camera3d.py::test_o_que_cada_gesto_deixa_no_lugar` |
+| point under the cursor (Möller and Trumbore) | `core.geometria.camera3d.primeiro_toque` | `tests/unit/test_camera3d.py::test_o_primeiro_toque_e_o_da_face_que_se_ve` |
+| smooth values at the corners of the cells | `core.geometria.suave.nos_valores` | `tests/unit/test_suave.py::test_um_campo_que_varia_a_direito_sai_exato` |
+| place of a value in the colour range | `core.geometria.faixa.Faixa` | `tests/unit/test_suave.py::test_a_faixa_linear_e_a_logaritmica` |
+| reading of a user equation | `core.equacoes.sintaxe.ler` | `tests/unit/test_equacoes.py::test_a_ordem_das_contas_e_a_de_sempre` |
+| dimension and places of an equation | `core.equacoes.tipos.conferir` | `tests/unit/test_equacoes.py::test_a_dimensao_e_onde_tem_valor` |
+| value of an equation at each point | `core.equacoes.avaliar.avaliar` | `tests/unit/test_equacoes.py::test_o_valor_em_cada_ponto` |
+| gradient in a cell by least squares | `core.cfd.variaveis.malha_lida.MalhaLida.gradiente` | `tests/unit/test_equacoes_cfd.py::test_o_gradiente_de_um_campo_que_varia_a_direito_sai_exato` |
+| gradient on a wall face | `core.cfd.variaveis.malha_lida.MalhaLida.gradiente` | `tests/unit/test_equacoes_cfd.py::test_o_gradiente_na_parede_leva_a_parte_que_a_atravessa` |
+| average and integral over a region | `core.cfd.variaveis.no_permanente.NoPermanente` | `tests/unit/test_equacoes_cfd.py::test_as_regioes_contra_as_somas_face_a_face` |
+| average and deviation in time, one frame at a time (Welford) | `core.equacoes.avaliar.Seguidos` | `tests/unit/test_equacoes.py::test_instante_a_instante_e_o_mesmo_que_todos_juntos` |
+| movement of the wall points (Jiao) | `core.cfd.deformacao.recuar` | `tests/unit/test_cfd_parede_gasta.py::test_um_recuo_igual_anda_igual_em_toda_a_parede` |
+| bottom of a cavity (van Cittert) | `core.cfd.deformacao.recuar` | `tests/unit/test_cfd_parede_gasta.py::test_as_passadas_aproximam_o_fundo_sem_ondas` |
+| springs of the inner points of the mesh | `core.cfd.molas.equilibrar` | `tests/unit/test_cfd_parede_gasta.py::test_as_molas_de_uma_fila_andam_na_conta_exata` |
+| fluid that the grain meets in the worn mesh | `core.cfd.meio_gasto.medir` | `tests/unit/test_cfd_parede_gasta.py::test_o_grao_anda_na_malha_gasta` |
+| depth to the design wall | `core.cfd.profundidade.medir` | `tests/unit/test_cfd_parede_gasta.py::test_a_profundidade_e_a_distancia_a_parede_de_projeto` |
+| metal between the two sides of a part | `core.cfd.solido.procurar` | `tests/unit/test_cfd_parede_gasta.py::test_o_metal_de_uma_haste_e_o_diametro_dela` |
+| size of the recession stages | `core.cfd.recuo.duracao` | `tests/unit/test_cfd_recuo.py::test_as_etapas_pelo_passo_nao_passam_dele` |
+| time at which the wall is perforated | `core.cfd.recuo.avancar` | `tests/unit/test_cfd_recuo.py::test_a_parede_fura_quando_a_espessura_acaba` |
+| error of the recession stages | `core.cfd.recuo.erro_das_etapas` | `tests/unit/test_cfd_recuo.py::test_o_erro_das_etapas_e_o_da_regra_do_trapezio` |
+| stages of the receding wall | `execucao.recuar.recuar` | `tests/unit/test_execucao_recuar.py::test_cada_etapa_tem_a_malha_da_parede_gasta` |
 
 ## Bibliography
 
@@ -3059,3 +3241,23 @@ Meshing Roundtable*, 231–240. Sandia National Laboratories.
 [55] Kirchhoff, G. (1869). Zur Theorie freier Flüssigkeitsstrahlen. *Journal für die reine und angewandte Mathematik*, 70, 289–298.
 
 [56] Agmon, S. (1954). The relaxation method for linear inequalities. *Canadian Journal of Mathematics*, 6, 382–392.
+
+[57] Möller, T.; Trumbore, B. (1997). Fast, minimum storage ray-triangle intersection. *Journal of Graphics Tools*, 2(1), 21–28.
+
+[58] Welford, B. P. (1962). Note on a method for calculating corrected sums of squares and products. *Technometrics*, 4(3), 419–420.
+
+[59] Nguyen, V. B.; Nguyen, Q. B.; Liu, Z. G.; Wan, S.; Lim, C. Y. H.; Zhang, Y. W. (2014). A combined numerical–experimental study on the effect of surface evolution on
+the water–sand multiphase flow characteristics and the material erosion behavior. *Wear*, 319(1–2), 96–109.
+
+[60] Agrawal, M.; Khanna, S.; Kopliku, A.; Lockett, T. (2019). Prediction of sand erosion in CFD with dynamically deforming pipe geometry and implementing proper treatment of
+turbulence dispersion in particle tracking. *Wear*, 426–427, 596–604.
+
+[61] Duarte, C. A. R.; de Souza, F. J. (2021). Dynamic mesh approaches for eroded shape predictions. *Wear*, 484–485, 203438.
+
+[62] Jiao, X. (2007). Face offsetting: a unified approach for explicit moving interfaces. *Journal of Computational Physics*, 220(2), 612–625.
+
+[63] van Cittert, P. H. (1931). Zum Einfluß der Spaltbreite auf die Intensitätsverteilung in Spektrallinien. II. *Zeitschrift für Physik*, 69(5–6), 298–308.
+
+[64] Batina, J. T. (1990). Unsteady Euler airfoil solutions using unstructured dynamic meshes. *AIAA Journal*, 28(8), 1381–1388.
+
+[65] Ericson, C. (2005). *Real-Time Collision Detection*. San Francisco: Morgan Kaufmann. (Section 5.1.5.)

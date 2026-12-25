@@ -267,11 +267,11 @@ def _sem_as_medidas(linhas: list[str]) -> list[str]:
 @pytest.mark.parametrize("arquivo", [*TECNICOS, *USUARIOS], ids=lambda p: f"{p.parent.name}/{p.stem}")
 def test_nenhuma_constante_de_tabela_copiada(arquivo: Path):
     """O ano de uma obra na Bibliografia («[9] Autor (2000).») é uma data, e sai antes da busca; as seis tabelas de medidas
-    do programa com o solver também."""
+    do programa com o solver também, no manual técnico (as do manual do usuário com os mesmos números são outras)."""
     tecnico = arquivo.name == "MANUAL_TECNICO.md"
     proibidas = _proibidas(tecnico)
     inteiras = arquivo.read_text(encoding="utf-8").splitlines()
-    linhas = _sem_as_medidas(inteiras)
+    linhas = _sem_as_medidas(inteiras) if tecnico else inteiras
     fora = sum(a != b for a, b in zip(inteiras, linhas, strict=True))
     assert fora == (28 + 18 + 22 + 21 + 16 + 18 if tecnico else 0), fora   # as Tabelas 6 a 11, e nada mais
     achadas = []

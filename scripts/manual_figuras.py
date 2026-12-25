@@ -11,9 +11,9 @@ Uso (da raiz do repositório):
     python scripts/manual_figuras.py mensagens --lingua pt   # o apêndice das mensagens no manual do usuário
     python scripts/manual_figuras.py figuras --lingua pt     # figuras/<lingua>/*.svg e capturas/<lingua>/*.png
 
-`figuras` gera também a malha do exemplo, simula o escoamento nela, lança a areia, faz o estudo de malha, simula o tê de perna curta no tempo e corre a sonda e o
-choke até a erosão, com o solver instalado: sem ele, as capturas e os gráficos que saem disso não se refazem, e ficam os que estão no repositório (o script diz
-isso). A conta inteira leva mais de duas horas em quatro núcleos; ela fica em PASTA_TMP, e a corrida da outra língua a aproveita.
+`figuras` gera também a malha do exemplo, simula o escoamento nela, lança a areia, faz o estudo de malha, simula o tê de perna curta no tempo, corre a sonda e o
+choke até a erosão e gasta a parede de uma curva em quatro etapas, com o solver instalado: sem ele, as capturas e os gráficos que saem disso não se refazem, e ficam
+os que estão no repositório (o script diz isso). A conta inteira leva várias horas em quatro núcleos; ela fica em PASTA_TMP, e a corrida da outra língua a aproveita.
 
 `exemplo` e `mensagens` são determinísticos: a régua tests/unit/test_manuais.py confere que o arquivo do exemplo e
 o bloco das mensagens são o que este script gera (um texto de tela mudado sem refazer o apêndice cai na régua).
@@ -34,12 +34,14 @@ if str(RAIZ) not in sys.path:
     sys.path.insert(0, str(RAIZ))
 
 from core import analises as an  # noqa: E402
+from core import parametros_campos  # noqa: E402
 from core.cfd.caso_areia import CasoAreia  # noqa: E402
 from core.cfd.caso_cfd import CasoCFD, Identidade  # noqa: E402
 from core.cfd.caso_choke import CasoChoke  # noqa: E402
-from core.cfd.caso_disco import CONVERGIU  # noqa: E402
+from core.cfd.caso_disco import CONVERGIU, INTERROMPIDO, PAROU  # noqa: E402
 from core.cfd.caso_escoamento import CasoEscoamento  # noqa: E402
 from core.cfd.caso_malha import CasoMalha  # noqa: E402
+from core.cfd.caso_recuo import CasoRecuo  # noqa: E402
 from core.cfd.caso_tempo import CasoTempo  # noqa: E402
 from core.cfd.erosao_disco import ASSENTOU  # noqa: E402
 from core.cfd.estudo_malha import MALHAS  # noqa: E402
@@ -95,6 +97,8 @@ ID_CFD_TEMPO = "exemplo-12-te-no-tempo"
 ID_CFD_SONDA = "exemplo-13-sonda-no-cfd"
 ID_GALERIA = "exemplo-14-galeria-de-choke"
 ID_CFD_CHOKE = "exemplo-15-choke-no-cfd"
+ID_CURVA_DE_GAS = "exemplo-16-curva-de-gas"
+ID_CFD_RECUO = "exemplo-17-parede-que-recua"
 
 # A análise 1 é o exemplo de cálculo da secção 4.7 da norma, as entradas do acervo
 # (tests/baselines/fixture/casos_dnv.json, «secao_4_7_exemplo»).
@@ -163,6 +167,14 @@ ENTRADAS_GALERIA = {**{k: v for k, v in ENTRADAS_CURVA.items() if k not in ("com
 ENTRADAS_CFD_CHOKE = CasoCFD(choke=CasoChoke(d_furo=0.1, n_janelas=4, d_janela=0.04, abertura=0.03, l_furo=0.05),
                              malha=CasoMalha(y_mais=200.0, tamanho_alvo_d=0.14, tamanho_tubo_d=0.35, crescimento=1.4), escoamento=CasoEscoamento(p_bara=125.0),
                              tempo=CasoTempo(ligado=True, courant=40.0, quadro=0.3)).para_dict()
+# Uma curva numa linha de gás com muita areia, e a parede dela a recuar: a areia por ano e a espessura são NÚMEROS DE EXEMPLO. A pressão é a que dá os 80 kg/m³ a
+# 60 °C, com a massa molar 20 e Z = 0.9: ρ·Z·R·T/M = 99.7 bara.
+ENTRADAS_CURVA_DE_GAS = {**ENTRADAS_CURVA, "v_ls": 0.0, "v_gs": 20.0, "rho_g": 80.0, "carga_areia": 5.0}
+ENTRADAS_CFD_RECUO = CasoCFD(malha=CasoMalha(y_mais=200.0, tamanho_alvo_d=0.05, tamanho_tubo_d=0.2), escoamento=CasoEscoamento(p_bara=100.0),
+                             recuo=CasoRecuo(ligado=True, horizonte=20.0, etapas=4, espessura=6.0)).para_dict()
+# as equações da Preparação de CFD 1: os nomes são símbolos, que valem nas duas línguas
+EQUACOES_EXEMPLO = [{"nome": "Cp", "expressao": "p/(0.5*rho_m*U_m^2)", "unidade": ""}, {"nome": "dp", "expressao": "dp", "unidade": "kPa"},
+                    {"nome": "St", "expressao": "rho_p*d_p^2*U_m/(18*mu_m*D)", "unidade": ""}]
 
 
 def projeto_exemplo() -> Projeto:
@@ -181,11 +193,14 @@ def projeto_exemplo() -> Projeto:
         an.Analise(id=ID_GESTAO, tipo=an.TIPO_GESTAO, entradas=ENTRADAS_GESTAO, depende_de=[ID_CURVA]),
         an.Analise(id=ID_ENSAIO, tipo=an.TIPO_ENSAIO, entradas=ENTRADAS_ENSAIO),
         an.Analise(id=ID_DIAGNOSTICO, tipo=an.TIPO_DIAGNOSTICO, entradas=ENTRADAS_DIAGNOSTICO),
-        an.Analise(id=ID_CFD, tipo=an.TIPO_CFD, entradas=ENTRADAS_CFD, depende_de=[ID_ROTA]),
+        an.Analise(id=ID_CFD, tipo=an.TIPO_CFD, entradas=ENTRADAS_CFD, depende_de=[ID_ROTA],
+                   campos=parametros_campos.validar({parametros_campos.EQUACOES: EQUACOES_EXEMPLO})),
         an.Analise(id=ID_CFD_TEMPO, tipo=an.TIPO_CFD, entradas=ENTRADAS_CFD_TEMPO, depende_de=[ID_ROTA]),
         an.Analise(id=ID_CFD_SONDA, tipo=an.TIPO_CFD, entradas=ENTRADAS_CFD_SONDA, depende_de=[ID_SONDA]),
         an.Analise(id=ID_GALERIA, tipo=an.TIPO_EROSAO, entradas=Caso.de_dict(ENTRADAS_GALERIA).para_dict()),
         an.Analise(id=ID_CFD_CHOKE, tipo=an.TIPO_CFD, entradas=ENTRADAS_CFD_CHOKE, depende_de=[ID_GALERIA]),
+        an.Analise(id=ID_CURVA_DE_GAS, tipo=an.TIPO_EROSAO, entradas=Caso.de_dict(ENTRADAS_CURVA_DE_GAS).para_dict()),
+        an.Analise(id=ID_CFD_RECUO, tipo=an.TIPO_CFD, entradas=ENTRADAS_CFD_RECUO, depende_de=[ID_CURVA_DE_GAS]),
     ]
     for analise in lista:   # cada uma tem de ser lida pelo programa como está (nada de exemplo quebrado)
         an.TIPOS[analise.tipo].validar(analise.entradas)
@@ -276,6 +291,8 @@ GRAFICOS_EROSAO = ("cfd_erosao_ao_longo", "cfd_erosao_particulas", "cfd_erosao_m
 DESENHOS_ESCOAMENTO = ("campo_velocidade", "campo_pressao", "campo_secao", "campo_tensao")
 DESENHOS_EROSAO = ("mapa_erosao", "caminhos")
 GRAFICOS_TEMPO = ("cfd_no_tempo",)
+GRAFICOS_RECUO = ("cfd_recuo_no_tempo", "cfd_recuo_ao_longo")
+DESENHOS_RECUO = ("parede_gasta", "cova_ao_longo")
 DESENHOS_TEMPO = ("tempo_instante", "tempo_media", "tempo_oscilacao")
 DESENHOS_ANALISE = {   # a análise → (o prefixo do arquivo, os desenhos da caixa ao lado do título)
     ID_CURVA: ("componente", ("vista3d",)),
@@ -325,7 +342,9 @@ def gerar_figuras(lingua: str) -> list[Path]:
     """Abre a janela principal real com o projeto de exemplo na língua e grava cada desenho, gráfico e captura.
     Devolve os arquivos gravados, na ordem."""
     import matplotlib
-    from PyQt6.QtCore import QSettings
+    from PyQt6.QtCore import QPoint, QRect, QSettings
+    from PyQt6.QtGui import QPainter
+    from PyQt6.QtOpenGLWidgets import QOpenGLWidget
     from PyQt6.QtTest import QTest
     from PyQt6.QtWidgets import QApplication, QMessageBox, QTableWidget
 
@@ -385,7 +404,13 @@ def gerar_figuras(lingua: str) -> list[Path]:
     def capturar(widget, nome: str) -> None:
         app.processEvents()
         destino = capturas / nome
-        if not widget.grab().save(str(destino)):
+        foto = widget.grab()
+        for tela in widget.findChildren(QOpenGLWidget):      # a foto da janela traz a vista 3D sem os textos e os eixos, que se pintam por cima dela
+            if tela.isVisible():
+                pintor = QPainter(foto)
+                pintor.drawImage(QRect(tela.mapTo(widget, QPoint(0, 0)), tela.size()), tela.grabFramebuffer())
+                pintor.end()
+        if not foto.save(str(destino)):
             raise OSError(str(destino))
         gravados.append(destino)
 
@@ -395,6 +420,16 @@ def gerar_figuras(lingua: str) -> list[Path]:
         dialogo.abas.setCurrentIndex(indice)
         QTest.qWait(ESPERA_3D_MS)      # a página refaz a altura das notas, que quebram linha, em mais de uma volta de eventos
 
+    janela.selecionar(ID_ROTA)
+    janela.abas_centrais.setCurrentIndex(0)
+    caixa = janela.vista_modelo.escolha_desenho
+    caixa.setCurrentIndex(caixa.findData("vista3d"))
+    QTest.qWait(ESPERA_3D_MS)
+    janela.vista_modelo.vista3d.ajustar()
+    QTest.qWait(ESPERA_3D_MS)
+    capturar(janela, "janela_vista_3d.png")
+    caixa.setCurrentIndex(0)
+    app.processEvents()
     janela.selecionar(ID_CURVA)
     janela.abas_centrais.setCurrentIndex(0)
     capturar(janela, "janela_principal.png")
@@ -424,11 +459,7 @@ def gerar_figuras(lingua: str) -> list[Path]:
             # o tamanho da página do manual (a figura na tela tem o tamanho da aba, que depende da janela)
             painel.tela.figura.set_size_inches(*TAMANHO_GRAFICO_POL)
             exportar_grafico(painel.tela.figura, destino)
-            # o matplotlib põe comentários no SVG (o texto-fonte de cada rótulo matemático): texto escondido na
-            # renderização, que a varredura do repositório recusa; o desenho não muda sem eles
-            destino.write_text(DATA_SVG.sub("", COMENTARIO_SVG.sub("", destino.read_text(encoding="utf-8"))),
-                               encoding="utf-8",
-                               newline="\n")
+            _limpar_svg(destino)
             gravados.append(destino)
 
     for ident, tipos in GRAFICOS.items():
@@ -581,6 +612,7 @@ def gerar_figuras(lingua: str) -> list[Path]:
     app.processEvents()
     graficar(ID_CFD, (*GRAFICOS_ESCOAMENTO, *GRAFICOS_EROSAO))
     desenhar(ID_CFD, "cfd", (*DESENHOS_ESCOAMENTO, *DESENHOS_EROSAO))
+    _mais_do_campo(janela, capturas, figuras, capturar, gravados)
 
     # 8) o tê de perna curta: o permanente, que não assenta, e o escoamento dele no tempo
     analise_tempo = janela.analise(ID_CFD_TEMPO)
@@ -623,6 +655,30 @@ def gerar_figuras(lingua: str) -> list[Path]:
         graficar(ident, graficos)
         desenhar(ident, DESENHOS_ANALISE[ident][0], desenhos)
 
+    # 10) a curva de gás, com a parede que recua
+    _ate_a_erosao(janela, ID_CFD_RECUO, esperar_trabalho)
+    analise_recuo = janela.analise(ID_CFD_RECUO)
+
+    def recuo():
+        return janela.dados_do_recuo(analise_recuo, janela.calculos[ID_CFD_RECUO].resultado)
+
+    if recuo() is None or recuo().gravado.fim in (PAROU, INTERROMPIDO):
+        if not janela.calcular_recuo(ID_CFD_RECUO):
+            raise SystemExit("a parede que recua do exemplo não começou")
+        esperar_trabalho("a parede que recua do exemplo")
+    if recuo() is None or recuo().gravado.fim in (PAROU, INTERROMPIDO):
+        raise SystemExit(f"a parede que recua do exemplo não saiu: {janela.falhas_recuo.get(ID_CFD_RECUO)!r}")
+    print("a parede que recua do exemplo:", recuo().gravado)
+    janela.editar_analise()
+    app.processEvents()
+    dialogo = janela.dialogo_aberto
+    abrir_aba(dialogo, "ui.cfd.aba.recuo")
+    capturar(dialogo, "janela_cfd_recuo.png")
+    dialogo.close()
+    app.processEvents()
+    graficar(ID_CFD_RECUO, GRAFICOS_RECUO)
+    desenhar(ID_CFD_RECUO, "cfd_recuo", DESENHOS_RECUO)
+
     janela.abrir_ambiente_cfd()
     app.processEvents()
     ambiente = janela.janela_ambiente
@@ -632,6 +688,57 @@ def gerar_figuras(lingua: str) -> list[Path]:
     ambiente.close()
     app.processEvents()
     return gravados
+
+
+def _mais_do_campo(janela, capturas: Path, figuras: Path, capturar, gravados: list[Path]) -> None:
+    """O corte da velocidade com uma cor por célula, e as equações do exemplo: a janela, o desenho de uma e o gráfico de outra."""
+    from PyQt6.QtTest import QTest
+
+    from gui.desenhos.comandos_cores import POR_CELULA, SUAVE
+    from gui.graficos import equacao_cfd
+    from gui.graficos.tela import exportar as exportar_grafico
+
+    modelo = janela.vista_modelo
+    caixa = modelo.escolha_desenho
+    janela.abas_centrais.setCurrentIndex(0)
+    janela.selecionar(ID_CFD)
+    caixa.setCurrentIndex(caixa.findData("campo_velocidade"))
+    for modo, nome in ((POR_CELULA, "cfd_campo_velocidade_celulas.png"), (SUAVE, None)):
+        modelo.cores_campo.modos[modo].trigger()
+        QTest.qWait(ESPERA_3D_MS)
+        if nome is not None:
+            modelo.exportar(capturas / nome)
+            gravados.append(capturas / nome)
+    desenho = parametros_campos.do_desenho("corte", "Cp")
+    caixa.setCurrentIndex(caixa.findData(desenho))
+    ate = time.monotonic() + ESPERA_CFD_S
+    while modelo._com_cores != desenho:                       # a conta de uma equação corre em segundo plano
+        if time.monotonic() > ate:
+            raise SystemExit("a equação do exemplo não se calculou")
+        QTest.qWait(50)
+    modelo.exportar(capturas / "cfd_equacao_corte.png")
+    gravados.append(capturas / "cfd_equacao_corte.png")
+    janela.abrir_equacoes()
+    QTest.qWait(ESPERA_3D_MS)
+    capturar(janela.janela_equacoes, "janela_equacoes.png")
+    janela.janela_equacoes.close()
+    caixa.setCurrentIndex(0)
+    painel = janela.graficos
+    janela.abas_centrais.setCurrentIndex(2)
+    painel.tipo.setCurrentIndex(painel.tipo.findData(equacao_cfd.chave(equacao_cfd.ITERACOES, "dp")))
+    painel.desenhar()
+    QTest.qWait(ESPERA_3D_MS)
+    painel.tela.figura.set_size_inches(*TAMANHO_GRAFICO_POL)
+    destino = figuras / "grafico_cfd_equacao_iteracoes.svg"
+    exportar_grafico(painel.tela.figura, destino)
+    _limpar_svg(destino)
+    gravados.append(destino)
+
+
+def _limpar_svg(destino: Path) -> None:
+    """O matplotlib põe comentários no SVG (o texto-fonte de cada rótulo matemático): texto escondido na renderização, que a varredura do repositório recusa; o
+    desenho não muda sem eles."""
+    destino.write_text(DATA_SVG.sub("", COMENTARIO_SVG.sub("", destino.read_text(encoding="utf-8"))), encoding="utf-8", newline="\n")
 
 
 def _ate_a_erosao(janela, ident: str, esperar) -> None:
