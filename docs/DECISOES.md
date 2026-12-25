@@ -1421,7 +1421,8 @@
   (2026-12-24 14:35 UTC). No plano que ele aceitou, a sonda na malha, o choke e a vista 3D de cada componente são o que falta da F5. Entram num pacote só, com um roteiro só, e a F6 não começa sem ele dizer.
 - **O que entra**: a haste da sonda (`core/cfd/haste.py`, `core/cfd/sonda/`), as medidas do choke (`caso_choke.py`, `guarnicao.py`) e a malha dele (`core/cfd/choke/`), o que as duas malhas têm em comum (`core/cfd/avulsas/`, `core/cfd/livre/`), a perda média na ponta de uma sonda
   (`erosao_na_ponta.py`) e em cada parte de um choke (`erosao_por_parte.py`), a aba **Choke** e o gráfico das partes, e a vista 3D dos componentes (`core/geometria/componente_3d.py`).
-- **As leituras do programa (W5, a confirmar pelo dono no roteiro)**:
+- **As leituras do programa — CONFIRMADAS pelo dono** (2026-12-25, a Parte G de
+  `docs/sessions/ROTEIRO_VALIDACAO_UI_2026-12-24_cfd_sonda_choke_RESULTADO.md`):
   1. **A sonda é uma haste** que entra pela parede do tubo, com a ponta cortada por um plano que olha contra o escoamento, no ângulo da análise de erosão. A norma desenha também uma cunha no eixo do tubo, sem dizer o que a segura: essa não entra.
   2. **O diâmetro da haste, quanto ela entra e de que lado são entradas.** O diâmetro não tem valor de início, e sem ele o corte fica sem malha. A distância da parede ao meio da ponta começa em 0.5 D, a ponta no eixo.
   3. **O que se compara com a fórmula da norma é a média na face da ponta**, que é o que uma sonda mede, e não o pico. A captura diz quantos grãos chegam à face, contra os que chegariam em linha reta.

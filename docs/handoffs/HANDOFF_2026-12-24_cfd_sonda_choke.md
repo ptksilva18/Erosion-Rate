@@ -2,8 +2,8 @@
 
 ## Estado
 
-- A F5 está inteira no código: o escoamento no tempo, o fluido que se comprime, a sonda, o choke e a vista 3D de cada componente. ⛔ **A F6 não começa sem a palavra do dono**: «quando terminar a F5, espere por favor».
-- Este pacote traz a terceira, a quarta e a quinta partes, em cima de `b4bf8bb`, com um roteiro só (`docs/sessions/ROTEIRO_VALIDACAO_UI_2026-12-24_cfd_sonda_choke.md`) e 15 leituras W5 por confirmar (D-2026-12-24-4).
+- A F5 está inteira no código: o escoamento no tempo, o fluido que se comprime, a sonda, o choke e a vista 3D de cada componente. O dono deu início à F6 e à F7 em 2026-12-25; ⛔ **a F8 não**: «Não fazer a F8 ainda.»
+- Este pacote traz a terceira, a quarta e a quinta partes, em cima de `b4bf8bb`, com um roteiro só. O roteiro voltou todo ok (`docs/sessions/ROTEIRO_VALIDACAO_UI_2026-12-24_cfd_sonda_choke_RESULTADO.md`), as 15 leituras da D-2026-12-24-4 estão CONFIRMADAS, e o dono publicou: GitHub `7b6b4dd`.
 - A suíte: no Linux 2679 passed e 4 skipped, no Windows (uma cópia no computador do dono) 2671 passed e 12 skipped, sem falha nos dois.
 - Débitos abertos, 2: `NORMA-APENDICE-C` (em curso; falta a parede que recua com a perda, a F6 do plano, opcional) e `DES-ROTA-NUMEROS`.
 
