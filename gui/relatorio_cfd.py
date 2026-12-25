@@ -130,8 +130,9 @@ def _titulos_com_o_que_vem_depois(documento: QTextDocument) -> None:
         if bloco.blockFormat().headingLevel() > 0:
             titulo = bloco if titulo is None else titulo
         elif titulo is not None:
+            topo = onde(bloco).top()                 # antes da linha: é ele que faz o Qt compor o bloco, e sem isso não há linha nenhuma
             linha = bloco.layout().lineAt(0)
-            primeira = onde(bloco).top() + (linha.y() + linha.height() if linha.isValid() else 0.0)
+            primeira = topo + (linha.y() + linha.height() if linha.isValid() else 0.0)
             if int(onde(titulo).top() // altura) != int(primeira // altura):
                 formato = titulo.blockFormat()
                 formato.setPageBreakPolicy(QTextFormat.PageBreakFlag.PageBreak_AlwaysBefore)

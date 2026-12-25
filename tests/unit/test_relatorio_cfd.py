@@ -9,7 +9,7 @@ from dataclasses import replace
 
 import numpy as np
 import pytest
-from PyQt6.QtCore import QSizeF
+from PyQt6.QtCore import QBuffer, QIODevice, QSizeF
 from PyQt6.QtGui import QImage, QTextDocument, QTextFormat
 
 from core.cfd import conferencia_erosao
@@ -129,6 +129,30 @@ def test_um_titulo_nao_fica_sozinho_no_fim_da_folha(qapp):
                 passaram += bool(titulos[0].blockFormat().pageBreakPolicy() & QTextFormat.PageBreakFlag.PageBreak_AlwaysBefore)
                 titulos = []
             bloco = bloco.next()
+    assert passaram > 10
+
+
+def test_o_titulo_de_uma_figura_vai_com_ela(qapp):
+    """Uma figura que não cabe no resto da folha passa para a seguinte, e o título dela também. O Qt só compõe um bloco quando lhe perguntam onde ele
+    está: lida antes disso, a linha da figura não existia, e o título ficava sozinho no fim da folha (BUGS.md §51)."""
+    dados = QBuffer()
+    dados.open(QIODevice.OpenModeFlag.WriteOnly)
+    figura = QImage(300, 200, QImage.Format.Format_RGB32)
+    figura.fill(0xFF3366)
+    figura.save(dados, "PNG")
+    png = base64.b64encode(bytes(dados.data())).decode("ascii")
+    passaram = 0
+    for linhas in range(70, 110):                       # a partir de umas 75 linhas o Qt ainda não compôs a figura quando se chega nela
+        documento = QTextDocument()
+        documento.setPageSize(QSizeF(500.0, 380.0))
+        documento.setHtml("<p>linha de texto</p>" * linhas + f'<h3>Figura</h3><p><img width="300" src="data:image/png;base64,{png}"></p>')
+        relatorio_cfd._titulos_com_o_que_vem_depois(documento)
+        onde, titulo = documento.documentLayout().blockBoundingRect, documento.findBlockByNumber(linhas)
+        do_titulo, da_figura = onde(titulo).top(), onde(titulo.next()).top()
+        imagem = titulo.next().layout().lineAt(0)
+        assert titulo.text() == "Figura" and imagem.height() >= 200.0
+        assert int(do_titulo // 380.0) == int((da_figura + imagem.y() + imagem.height() - 1.0) // 380.0), linhas
+        passaram += bool(titulo.blockFormat().pageBreakPolicy() & QTextFormat.PageBreakFlag.PageBreak_AlwaysBefore)
     assert passaram > 10
 
 
