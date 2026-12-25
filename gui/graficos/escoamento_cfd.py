@@ -104,6 +104,7 @@ def ao_longo(eixos, a: AoLongo, alvo: tuple[float, float], t: TradutorDuplo) -> 
         titulo(eixo, t(chave))
         eixo.grid(True, alpha=0.3)
     eixos[-1].set_xlabel(t("ui.graf.cfd.s"), loc="right")
-    maior = int(np.argmax(a.tensao))
-    return juntar([t("ui.graf.cfd.ao_longo_texto"),
+    maior = int(np.nanargmax(a.tensao))
+    no_choke = [t("ui.graf.cfd.ao_longo_choke")] if np.isnan(a.tensao).any() else []          # o corpo de um não é um tubo
+    return juntar([t("ui.graf.cfd.ao_longo_texto"), *no_choke,
                    t("ui.graf.cfd.ao_longo_maior", tensao=float(a.tensao[maior]), s=float(a.s[maior]))])

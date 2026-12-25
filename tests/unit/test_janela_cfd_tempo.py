@@ -47,7 +47,7 @@ from tests.unit.test_janela_cfd_escoamento import SIMULAR, _desenhar, _desenhos,
 from tests.unit.test_janela_cfd_escoamento import principal as _principal
 from tests.unit.test_janela_cfd_malha import ENTRADAS, _ate, _cfd, _editar, _esperado, _esperar, _mensagens
 
-NO_TEMPO = 6                                        # a página da janela
+NO_TEMPO = 7                                        # a página da janela
 TEMPO = CasoTempo(ligado=True, descarte=0.0, janela=2.0, quadro=0.1, erro_pct=5.0, duracao=12.0)
 CASO = replace(ENTRADAS, tempo=TEMPO, areia=CasoAreia(erro_pct=20.0, rodadas=2))
 APERTADO = replace(CASO, tempo=replace(TEMPO, erro_pct=0.01))                 # as médias não assentam em 12 D/U
@@ -119,7 +119,8 @@ def test_a_pagina_no_tempo(j, qapp):
     conta = _esperado(replace(ENTRADAS, tempo=certo))
     du = conta.fluido.d / conta.fluido.u
     dialogo.atualizar_no_tempo()
-    tamanho = t("ui.cfd.tempo.tamanho", du=du, passagem=passagem.em_du(conta.dominio, conta.caso.d), n=135, gb=escrita_tempo.espaco(conta) / 1.0e9, areia=meio_disco.espaco(conta.malha, True, 135) / 1.0e9)
+    tamanho = t("ui.cfd.tempo.tamanho", du=du, passagem=passagem.em_du(conta.dominio, conta.caso.d), n=135,
+                gb=escrita_tempo.espaco(conta) / 1.0e9, areia=meio_disco.espaco(conta.malha, True, 135) / 1.0e9)
     assert dialogo.texto_tamanho.text() == tamanho and dialogo.texto_tempo.text() == t("ui.cfd.tempo.nao_simulado")
     assert repr(du) in dialogo.texto_tamanho.toolTip()
     dialogo.accept()

@@ -1,6 +1,8 @@
 """A janela da PREPARAÇÃO DO CFD (Tools → New CFD setup analysis…): a análise base (uma rota, um riser ou um componente), o
-ponto quente que se vai simular, os comprimentos do corte (core/cfd/dominio.py), a malha (gui/dialogs/cfd_malha.py), o escoamento
-(gui/dialogs/cfd_escoamento.py e, no tempo, cfd_tempo.py) e a areia (gui/dialogs/cfd_areia.py). As regras em gui/dialogs/analise.py.
+ponto quente que se vai simular, com as medidas que só a análise de CFD usa (as da haste de uma sonda em
+gui/dialogs/cfd_sonda.py; as de um choke, numa página só delas, em gui/dialogs/cfd_choke.py), os comprimentos do corte
+(core/cfd/dominio.py), a malha (gui/dialogs/cfd_malha.py), o escoamento (gui/dialogs/cfd_escoamento.py e, no tempo,
+cfd_tempo.py) e a areia (gui/dialogs/cfd_areia.py). As regras em gui/dialogs/analise.py.
 
 A lista dos pontos quentes sai da conta da base: com a base não calculada, ela só tem «o de maior perda» e o ponto já
 guardado, e o Calcular (que calcula a base antes) a preenche. Um ponto guardado que a base não tem mais continua na lista,
@@ -12,7 +14,7 @@ from typing import Any
 from PyQt6.QtWidgets import QCheckBox, QVBoxLayout, QWidget
 
 from core import analises as an
-from core.cfd import caso_areia, caso_cfd, caso_escoamento, caso_malha, caso_tempo, dominio
+from core.cfd import caso_areia, caso_cfd, caso_choke, caso_escoamento, caso_malha, caso_tempo, dominio
 from core.cfd.alvo import L_ALVO_RETO_D, MENOR_RAIO, PAREDES, PontoQuente
 from core.cfd.caso_cfd import CasoCFD, Identidade
 from core.cfd.comprimentos import L_JUSANTE_D
@@ -23,8 +25,10 @@ from core.dnv.componentes.solda import ALFA_PADRAO_GRAUS
 from core.geometria.rota import NO
 from gui.dialogs.analise import NUMERO_MAIS_LARGO, JanelaAnalise
 from gui.dialogs.cfd_areia import PaginasDaAreia
+from gui.dialogs.cfd_choke import PaginaDoChoke
 from gui.dialogs.cfd_escoamento import PaginasDoEscoamento
 from gui.dialogs.cfd_malha import PaginasDaMalha
+from gui.dialogs.cfd_sonda import CamposDaSonda
 from gui.dialogs.cfd_tempo import PaginaNoTempo
 from gui.tipos import linhas_cfd
 from gui.tipos.linhas_cfd import MAXIMO_NA_LISTA
@@ -41,7 +45,7 @@ OPCIONAIS = (("l_montante_d", "ui.cfd.l_montante", caso_cfd.L_RECICLO_D), ("l_ju
              ("l_alvo_d", "ui.cfd.l_alvo", L_ALVO_RETO_D))
 
 
-class JanelaCFD(PaginasDaMalha, PaginasDoEscoamento, PaginaNoTempo, PaginasDaAreia, JanelaAnalise):
+class JanelaCFD(CamposDaSonda, PaginaDoChoke, PaginasDaMalha, PaginasDoEscoamento, PaginaNoTempo, PaginasDaAreia, JanelaAnalise):
     TIPO = an.TIPO_CFD
     TITULO = "ui.cfd.titulo"
     NOTA_BASE = "ui.cfd.nota_base"
@@ -57,6 +61,7 @@ class JanelaCFD(PaginasDaMalha, PaginasDoEscoamento, PaginaNoTempo, PaginasDaAre
         self.marcas: dict[str, QCheckBox] = {}           # os campos que só valem com a marca «informado»
         self.caixas: dict[str, CaixaNumerica] = {}
         self.adicionar_aba(self._pagina_alvo(), self.t("ui.cfd.aba.alvo"))
+        self.pagina_choke = self.adicionar_aba(self._pagina_choke(), self.t("ui.cfd.aba.choke"))
         self.adicionar_aba(self._pagina_comprimentos(), self.t("ui.cfd.aba.comprimentos"))
         self.adicionar_aba(self._pagina_malha(), self.t("ui.cfd.aba.malha"))
         self.adicionar_aba(self._pagina_geracao(), self.t("ui.cfd.aba.gerar"))
@@ -97,6 +102,7 @@ class JanelaCFD(PaginasDaMalha, PaginasDoEscoamento, PaginaNoTempo, PaginasDaAre
             self.marcas[nome].toggled.connect(lambda _ligada: self._cordao_da_base())
         self.nota_cordao = rotulo_longo(self.t("ui.cfd.nota_cordao"))
         self.form_alvo.addRow(self.nota_cordao)
+        self._campos_da_sonda(self.form_alvo)
         alinhar_formularios(*self.formularios)
         self.montar_conta(coluna)
         return pagina
@@ -154,6 +160,8 @@ class JanelaCFD(PaginasDaMalha, PaginasDoEscoamento, PaginaNoTempo, PaginasDaAre
         self.form_alvo.setRowVisible(self.perna.parentWidget(), linhas_cfd.usa_perna(base))
         for campo in (self.caixas["h_cordao"].parentWidget(), self.caixas["alfa_cordao"].parentWidget(), self.nota_cordao):
             self.form_alvo.setRowVisible(campo, linhas_cfd.usa_cordao(base))
+        self._mostrar_sonda(base)
+        self._mostrar_choke(base)
         self.form_posicao.setRowVisible(self.posicao.parentWidget(), linhas_cfd.usa_posicao(base))
         self._cordao_da_base()
         self._listar(escolhido)
@@ -177,7 +185,7 @@ class JanelaCFD(PaginasDaMalha, PaginasDoEscoamento, PaginaNoTempo, PaginasDaAre
         if calculo is None:
             return [], self.t("ui.cfd.lista.sem_conta")
         try:
-            pontos = dominio.pontos_quentes(CasoCFD(), calculo.objeto, calculo.resultado)
+            pontos = dominio.pontos_quentes(CasoCFD(choke=caso_choke.validar(self._ler_choke())), calculo.objeto, calculo.resultado)
         except ErroEntrada as erro:
             return [], texto_motivo(erro, self.t)
         texto = self.t("ui.cfd.lista.ordem_raio" if pontos[0].motivo == MENOR_RAIO else "ui.cfd.lista.ordem",
@@ -218,6 +226,8 @@ class JanelaCFD(PaginasDaMalha, PaginasDoEscoamento, PaginaNoTempo, PaginasDaAre
         self._preencher_escoamento(caso_escoamento.validar(entradas["escoamento"]))
         self._preencher_tempo(caso_tempo.validar(entradas["tempo"]))
         self._preencher_areia(caso_areia.validar(entradas["areia"]))
+        self._preencher_sonda(entradas)
+        self._preencher_choke(caso_choke.validar(entradas["choke"]))
         self.perna.setValue(entradas["perna_cega_d"])
         self.n_tempos.setValue(entradas["n_tempos"])
         self.l_reciclo.setValue(entradas["l_reciclo_d"])
@@ -232,10 +242,11 @@ class JanelaCFD(PaginasDaMalha, PaginasDoEscoamento, PaginaNoTempo, PaginasDaAre
 
     def ler(self) -> dict[str, Any]:
         alvo = self.alvo_escolhido()
-        entradas = {**self.iniciais(), "alvo": None if alvo is None else alvo.para_dict(), "n_tempos": self.valor(self.n_tempos),
+        entradas = {"alvo": None if alvo is None else alvo.para_dict(), "n_tempos": self.valor(self.n_tempos),
                     "l_reciclo_d": self.valor(self.l_reciclo), "deflexao": self.valor(self.deflexao),
                     "sentido": self.sentido.currentData(), "perna_cega_d": self.valor(self.perna), "malha": self._ler_malha(),
-                    "escoamento": self._ler_escoamento(), "tempo": self._ler_tempo(), "areia": self._ler_areia()}
+                    "escoamento": self._ler_escoamento(), "tempo": self._ler_tempo(), "areia": self._ler_areia(), "choke": self._ler_choke(),
+                    **self._ler_sonda()}
         for nome, marca in self.marcas.items():
             entradas[nome] = self.valor(self.caixas[nome]) if marca.isChecked() else None
         return entradas

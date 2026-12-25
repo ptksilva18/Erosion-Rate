@@ -40,7 +40,7 @@ from tests.unit.test_janela_cfd_escoamento import SIMULAR, _desenhar, _desenhos,
 from tests.unit.test_janela_cfd_escoamento import principal as _principal
 from tests.unit.test_janela_cfd_malha import ENTRADAS, _ate, _cfd, _editar, _esperado, _esperar, _mensagens
 
-AREIA, EROSAO = 7, 8                               # as páginas da janela
+AREIA, EROSAO = 8, 9                               # as páginas da janela
 N = 50_000
 FOLGADO = replace(ENTRADAS, areia=CasoAreia(erro_pct=20.0))         # o pico assenta na primeira rodada
 APERTADO = replace(ENTRADAS, areia=CasoAreia(erro_pct=0.1, rodadas=2))

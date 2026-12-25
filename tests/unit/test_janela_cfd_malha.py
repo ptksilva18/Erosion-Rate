@@ -36,7 +36,7 @@ from tests.unit.test_janela_analises import _abrir, _erosao, _exatos, _secao
 
 CURVA = Caso(componente="curva", d=0.15, v_ls=2.0, v_gs=12.0, rho_g=100.0, unidade_areia="ton_ano", carga_areia=5.0)
 ENTRADAS = CasoCFD(malha=GROSSA, l_montante_d=8.0)
-MALHA, GERAR = 2, 3                                # as páginas da janela
+MALHA, GERAR = 3, 4                                # as páginas da janela
 
 
 @pytest.fixture

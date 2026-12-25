@@ -112,7 +112,7 @@ def test_os_numeros_dele_na_aba_results(principal, qapp, monkeypatch, tmp_path):
     a_media, = {y for linha in j.graficos.tela.figura.axes[0].get_lines()[1:2] for y in linha.get_ydata()}
     assert repr(float(a_media)) == media
     conta = _esperado(replace(ENTRADAS, escoamento=MUDA, tempo=tempo))
-    dialogo = _editar(j, qapp, analise, 6)
+    dialogo = _editar(j, qapp, analise, 7)
     com, sem = (escrita_tempo.espaco(_esperado(replace(ENTRADAS, escoamento=e, tempo=tempo))) for e in (MUDA, CasoEscoamento()))
     assert com > 1.2 * sem and conta.fluido.mistura is not None
     assert t.numero(com / 1.0e9) in dialogo.texto_tamanho.text()

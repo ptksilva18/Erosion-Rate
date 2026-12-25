@@ -74,6 +74,7 @@ from gui.graficos import ensaio_material as grafico_ensaio
 from gui.graficos import erosao_cfd as grafico_erosao
 from gui.graficos import escoamento_cfd as grafico_cfd
 from gui.graficos import gestao_areia as grafico_gestao
+from gui.graficos import partes_cfd as grafico_partes
 from gui.graficos import riser as grafico_riser
 from gui.graficos import sensibilidade as grafico_sensibilidade
 from gui.graficos import sonda_inversa as grafico_sonda
@@ -109,10 +110,13 @@ GRAFICOS_ANALISE: dict[str, tuple[str, Callable[..., str]]] = {
 }
 TIPOS = ("sensibilidade", "vida", "f_alfa", "validacao", "rota", "riser_raio", "riser_perda", "choke_abertura",
          "choke_vc", *(grafico for grafico, _ in GRAFICOS_ANALISE.values()), *grafico_cfd.GRAFICOS, grafico_tempo.NO_TEMPO,
-         *grafico_erosao.GRAFICOS)
+         *grafico_erosao.GRAFICOS, grafico_partes.PARTES)
 # os que não dependem do caso de erosão selecionado
 SEM_CASO = {"validacao", "rota", "riser_raio", "riser_perda", "choke_abertura", "choke_vc",
-            *(grafico for grafico, _ in GRAFICOS_ANALISE.values()), *grafico_cfd.GRAFICOS, grafico_tempo.NO_TEMPO, *grafico_erosao.GRAFICOS}
+            *(grafico for grafico, _ in GRAFICOS_ANALISE.values()), *grafico_cfd.GRAFICOS, grafico_tempo.NO_TEMPO, *grafico_erosao.GRAFICOS,
+            grafico_partes.PARTES}
+CFD, CFD_CHOKE = "cfd", "cfd_choke"      # a análise de CFD, e a de um corte com um choke, que tem mais um gráfico
+DO_CFD = (*grafico_cfd.GRAFICOS, grafico_tempo.NO_TEMPO, *grafico_erosao.GRAFICOS)
 # a caixa Chart lista só os gráficos que funcionam com o que a árvore selecionou (D-2026-12-19-3): uma análise de
 # erosão (ou nada), uma rota, um riser; a validação não depende do caso e vale sempre
 POR_SELECAO: dict[str, tuple[str, ...]] = {
@@ -120,7 +124,8 @@ POR_SELECAO: dict[str, tuple[str, ...]] = {
     "rota": ("rota", "validacao"),
     "riser": ("riser_raio", "riser_perda", "sensibilidade", "vida", "f_alfa", "validacao"),
     "choke": ("choke_abertura", "choke_vc", "validacao"),
-    "cfd": (*grafico_cfd.GRAFICOS, grafico_tempo.NO_TEMPO, *grafico_erosao.GRAFICOS, "validacao"),
+    CFD: (*DO_CFD, "validacao"),
+    CFD_CHOKE: (*DO_CFD, grafico_partes.PARTES, "validacao"),
     "sem_grafico": ("validacao",),   # um tipo de análise sem gráfico próprio
     **{tipo: (grafico, "validacao") for tipo, (grafico, _) in GRAFICOS_ANALISE.items()},
 }
@@ -358,7 +363,7 @@ class PainelGraficos(QWidget):
         selecionada (BUGS.md §24)."""
         if self.selecao in GRAFICOS_ANALISE:
             return "ui.graf.sem_conta"
-        return {"riser": "ui.graf.sem_riser", "choke": "ui.graf.sem_choke", "cfd": self.sem_cfd,
+        return {"riser": "ui.graf.sem_riser", "choke": "ui.graf.sem_choke", CFD: self.sem_cfd, CFD_CHOKE: self.sem_cfd,
                 "sem_grafico": "ui.graf.sem_grafico_tipo"}.get(self.selecao, "ui.graf.sem_caso")
 
     def _texto_sem_caso(self) -> str:
@@ -483,7 +488,7 @@ class PainelGraficos(QWidget):
                     texto = self._cfd(eixos, tipo)
                 elif tipo == grafico_tempo.NO_TEMPO:
                     texto = self._no_tempo(eixos)
-                elif tipo in grafico_erosao.GRAFICOS:
+                elif tipo in (*grafico_erosao.GRAFICOS, grafico_partes.PARTES):
                     texto = self._erosao(eixos, tipo)
                 elif tipo == "validacao":
                     texto = self._validacao(eixos)
@@ -750,16 +755,16 @@ class PainelGraficos(QWidget):
 
     # ---- o escoamento do CFD ---------------------------------------------------------------------
     def definir_cfd(self, dados: DadosDoEscoamento | None, sem: str = "ui.graf.cfd.sem_escoamento",
-                    erosao: DadosDaErosao | None = None, no_tempo: DadosNoTempo | None = None) -> None:
+                    erosao: DadosDaErosao | None = None, no_tempo: DadosNoTempo | None = None, choke: bool = False) -> None:
         """A análise de CFD selecionada: `dados` do escoamento dela, o que está no disco ou o que o solver está fazendo; sem eles, `sem` é
-        a chave do texto que diz por quê; `erosao`: a calculada nele; `no_tempo`: o escoamento dela no tempo. Vindo de outra de CFD, o gráfico escolhido fica; senão, abre nos
-        resíduos."""
-        vinha_de_cfd = self.selecao == "cfd"
+        a chave do texto que diz por quê; `erosao`: a calculada nele; `no_tempo`: o escoamento dela no tempo; `choke`: se o corte
+        tem um. Vindo de outra de CFD, o gráfico escolhido fica, quando o corte dela o tem; senão, abre nos resíduos."""
+        vinha_de_cfd = self.selecao in (CFD, CFD_CHOKE)
         tipo_antes = self.tipo.currentData()   # antes de definir_caso trocar a lista da caixa
         self.definir_caso(None, False)
         self.cfd, self.sem_cfd, self.erosao, self.no_tempo = dados, sem, erosao, no_tempo
-        self._selecionar("cfd")
-        escolhido = tipo_antes if vinha_de_cfd and tipo_antes in POR_SELECAO["cfd"] else grafico_cfd.RESIDUOS
+        self._selecionar(CFD_CHOKE if choke else CFD)
+        escolhido = tipo_antes if vinha_de_cfd and tipo_antes in POR_SELECAO[self.selecao] else grafico_cfd.RESIDUOS
         self.tipo.setCurrentIndex(self.tipo.findData(escolhido))
         if dados is None:
             dica_exata(self.situacao, self._texto_sem_caso())
@@ -768,7 +773,7 @@ class PainelGraficos(QWidget):
 
     def atualizar_cfd(self, dados: DadosDoEscoamento) -> None:
         """O solver andou: o gráfico à vista se refaz, menos com o zoom ou o mover ligado."""
-        if self.selecao != "cfd":
+        if self.selecao not in (CFD, CFD_CHOKE):
             return
         self.cfd = dados
         if self.tipo.currentData() in (grafico_cfd.RESIDUOS, grafico_cfd.MONITORES) and self.isVisible() and not self.tela.mexendo():
@@ -776,7 +781,7 @@ class PainelGraficos(QWidget):
 
     def atualizar_cfd_no_tempo(self, dados: DadosNoTempo | None) -> None:
         """O mesmo, com o solver a andar no tempo."""
-        if self.selecao != "cfd" or dados is None:
+        if self.selecao not in (CFD, CFD_CHOKE) or dados is None:
             return
         self.no_tempo = dados
         if self.tipo.currentData() == grafico_tempo.NO_TEMPO and self.isVisible() and not self.tela.mexendo():
@@ -808,7 +813,7 @@ class PainelGraficos(QWidget):
             eixos.set_axis_off()
             return t("ui.graf.cfd.sem_erosao")
         return {grafico_erosao.AO_LONGO: grafico_erosao.ao_longo, grafico_erosao.PARTICULAS: grafico_erosao.particulas,
-                grafico_erosao.MALHA: grafico_erosao.malha}[tipo](eixos, self.erosao, t)
+                grafico_erosao.MALHA: grafico_erosao.malha, grafico_partes.PARTES: grafico_partes.por_parte}[tipo](eixos, self.erosao, t)
 
     def ensaio(self, ponto: validacao.PontoValidacao) -> str:
         """O nome do ensaio na tela (sem o número da tabela da referência: regra 8)."""

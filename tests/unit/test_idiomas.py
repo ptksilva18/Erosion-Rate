@@ -13,7 +13,8 @@ import pytest
 
 import idiomas
 from core.cfd import alvo as cfd_alvo
-from core.cfd import cena_campos, desenho_campos, instantes_corte, linha_centro
+from core.cfd import caso_choke, cena_campos, desenho_campos, instantes_corte, linha_centro
+from core.cfd.choke import superficies
 from core.cfd.tracado import SENTIDOS
 from core.dnv import (
     agentes,
@@ -32,9 +33,10 @@ from core.geometria import secao_flexivel
 from execucao import gerar_malha, simular
 from gui.desenhos.vista_instantes import DO_TEMPO
 from gui.desenhos.vista_modelo import DESENHOS_CFD, DESENHOS_RISER, DESENHOS_ROTA, DO_CAMPO
+from gui.dialogs import cfd_choke
 from gui.dialogs.erosao import DIGITADOS, DO_ENSAIO
 from gui.graficos.painel import TIPOS as TIPOS_GRAFICO
-from gui.tipos import linhas_malha
+from gui.tipos import linhas_choke, linhas_malha
 from gui.widgets import campos_erosao
 from gui.widgets.formatacao import SAIDAS, UNIDADES_TRADUZIDAS
 
@@ -100,6 +102,10 @@ def _dinamicas() -> set[str]:
     chaves |= {chave + fim for chave in (*(chave for chave, _unidade in (*desenho_campos.NOMES.values(), *cena_campos.NOMES.values())),
                                          *instantes_corte.NOMES.values())
                for fim in ("_minima", "_maxima")}
+    # o choke do CFD: as medidas dele, as que podem faltar e as partes da parede
+    chaves |= {f"ui.cfd.choke.{campo}" for campo in linhas_choke.CAMPOS} | {f"ui.cfd.choke.parte.{p}" for p in superficies.PARTES}
+    chaves |= {f"ui.cfd.choke.{caixa}.{grupo}" for grupo, _campos in cfd_choke.GRUPOS for caixa in ("grupo", "nota")}
+    chaves |= {f"param.choke_{campo}" for campo in (*caso_choke.CasoChoke(n_fileiras=2).faltam, "alfa_saida")}
     for res in _resultados_de_todos():
         chaves |= {f"inter.{nome}" for nome in res.intermediarios}
     return chaves
@@ -126,11 +132,12 @@ def test_chave_repetida_entre_modulos_e_recusada():
         idiomas.juntar_tabelas({"ui.x": "1", "ui.y": "2"}, {"ui.x": "3"})
 
 
-@pytest.mark.parametrize("modulo", [idiomas.pt_analises, idiomas.pt_cfd, idiomas.pt_malha, idiomas.pt_escoamento],
-                         ids=["analises", "cfd", "malha", "escoamento"])
+@pytest.mark.parametrize("modulo", [idiomas.pt_analises, idiomas.pt_cfd, idiomas.pt_malha, idiomas.pt_escoamento, idiomas.pt_sonda,
+                                    idiomas.pt_choke],
+                         ids=["analises", "cfd", "malha", "escoamento", "sonda", "choke"])
 def test_toda_chave_das_analises_e_usada(modulo):
-    """Nenhum texto sobrando em idiomas/<língua>_analises.py, _cfd.py, _malha.py e _escoamento.py: toda chave deles está no código ou nas
-    tabelas do domínio (uma chave sem uso é um texto que ninguém confere)."""
+    """Nenhum texto sobrando nestes módulos de idiomas/: toda chave deles está no código ou nas tabelas do domínio (uma chave sem uso é um texto
+    que ninguém confere)."""
     usadas = set(_literais()) | _dinamicas()
     sobrando = sorted(set(modulo.TEXTOS) - usadas)
     print(f"{len(modulo.TEXTOS)} chaves de {modulo.__name__}")
@@ -211,6 +218,16 @@ def test_nenhum_numero_arredondado_nos_textos():
                         conferidos += 1
     print(f"{conferidos} números de avisos reais conferidos em repr")
     assert conferidos > 0, "nenhum número conferido — a régua não provaria nada"
+
+
+@pytest.mark.parametrize("lingua", idiomas.LINGUAS)
+def test_o_que_um_texto_cita_da_tela_existe(lingua):
+    """Uma página, uma marca ou um botão entre aspas num texto está na tela, na mesma língua, com as mesmas palavras."""
+    textos = idiomas.TEXTOS[lingua]
+    na_tela = {texto.rstrip(":… ") for texto in textos.values()}
+    citados = [(chave, nome) for chave, texto in textos.items() for nome in re.findall(r'"([^"]+)"', texto) if "{" not in nome]
+    assert len(citados) >= 10
+    assert [c for c in citados if c[1].rstrip(":… ") not in na_tela] == []
 
 
 def test_chave_ausente_aparece_e_lingua_invalida_cai_no_padrao():

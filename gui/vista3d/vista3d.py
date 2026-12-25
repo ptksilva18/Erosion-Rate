@@ -37,6 +37,7 @@ from idiomas import Tradutor
 LARGURA_LINHA = 3.0          # a linha de centro, em pixels da tela
 LARGURA_TRILHA = 1.5         # o caminho de uma partícula, idem
 TAMANHO_MARCA = 11.0         # as marcas dos componentes dos nós, idem
+TAMANHO_MARCA_PEQUENA = 5.0  # a de um mapa, que não pode tapar a cor que aponta
 COR_MARCA_SEM_ITEM = "#1f2933"   # a marca do menor raio do riser (não é um componente)
 COR_GRADE = "#dde3e9"       # as faces de uma malha do CFD fora do alvo: claras, para as linhas dela se verem
 COR_LINHA_GRADE = "#323f4b"
@@ -105,6 +106,8 @@ class DadosGL:
     centro: tuple[float, float, float] = (0.0, 0.0, 0.0)
     raio: float = 1.0                          # o raio da esfera em volta da caixa da cena, ou o do foco dela [m]
     frente: tuple[float, float, float] | None = None            # o que fica de frente ao ajustar (`direcao_ajustada`)
+    olhar: tuple[float, float, float] | None = None             # a direção exata para quem olha
+    tamanho_marcas: float = TAMANHO_MARCA
 
 
 def dados(cena: Cena3D, cores: dict[int, str], t: Tradutor) -> DadosGL:
@@ -151,7 +154,8 @@ def dados(cena: Cena3D, cores: dict[int, str], t: Tradutor) -> DadosGL:
                    np.array([cor(m.item, COR_MARCA_SEM_ITEM) for m in cena.marcas], dtype=float).reshape(-1, 4),
                    np.concatenate([*triangulos, np.empty((0, 3, 3))]), np.concatenate([*cores_g, np.empty((0, 4))]),
                    np.concatenate([*linhas_g, np.empty((0, 3))]), *_das_trilhas(cena),
-                   textos, eixos, _faixa(cena.escala, t), centro, raio if raio > 0.0 else 1.0, cena.frente)
+                   textos, eixos, _faixa(cena.escala, t), centro, raio if raio > 0.0 else 1.0, cena.frente, cena.olhar,
+                   TAMANHO_MARCA_PEQUENA if cena.marcas_pequenas else TAMANHO_MARCA)
 
 
 def _faixa(escala: Escala3D | None, t: Tradutor) -> tuple[str, list[tuple[float, str]]] | None:
@@ -319,9 +323,12 @@ def distancia_ajustada(raio: float, fov_graus: float, largura: int, altura: int)
     return FOLGA * raio / math.sin(min(meio_h, meio_v))
 
 
-def direcao_ajustada(frente: tuple[float, float, float] | None) -> tuple[float, float]:
+def direcao_ajustada(frente: tuple[float, float, float] | None, olhar: tuple[float, float, float] | None = None) -> tuple[float, float]:
     """(a elevação, o azimute) da câmera em graus: a direção do isométrico ou, com `frente`, a das oito iguais a ela, uma por canto do cubo,
-    que mais de frente a vê: sempre a menos de 55°."""
+    que mais de frente a vê: sempre a menos de 55°. Com `olhar`, a direção dada."""
+    if olhar is not None:
+        x, y, z = olhar
+        return math.degrees(math.atan2(z, math.hypot(x, y))), math.degrees(math.atan2(y, x)) % 360.0
     if frente is None:
         return ELEVACAO, AZIMUTE
     x, y, z = (1.0 if c >= 0.0 else -1.0 for c in frente)
@@ -406,7 +413,7 @@ class Vista3D(QWidget):
             vista.addItem(gl.GLLinePlotItem(pos=d.linhas, color=d.cores_linhas, width=LARGURA_LINHA, mode="lines",
                                             antialias=True, glOptions=por_cima))
         if len(d.marcas):
-            vista.addItem(gl.GLScatterPlotItem(pos=d.marcas, color=d.cores_marcas, size=TAMANHO_MARCA, pxMode=True,
+            vista.addItem(gl.GLScatterPlotItem(pos=d.marcas, color=d.cores_marcas, size=d.tamanho_marcas, pxMode=True,
                                                glOptions=por_cima))
         if d.eixos is not None:
             vista.addItem(gl.GLLinePlotItem(pos=d.eixos, color=rgba(COR_EIXOS), width=2.0, mode="lines",
@@ -449,7 +456,7 @@ class Vista3D(QWidget):
             return
         d = self.dados
         distancia = distancia_ajustada(d.raio, self.gl.opts["fov"], self.gl.width(), self.gl.height())
-        elevacao, azimute = direcao_ajustada(d.frente)
+        elevacao, azimute = direcao_ajustada(d.frente, d.olhar)
         self.gl.setCameraPosition(pos=QVector3D(*d.centro), distance=distancia, elevation=elevacao, azimuth=azimute)
         self.ajustada = True
 

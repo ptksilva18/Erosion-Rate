@@ -1,8 +1,10 @@
 """Os gráficos da EROSÃO POR IMPACTO da análise de CFD (a aba Charts e o relatório):
 
   ao longo     a maior perda em volta do tubo e a média em volta, da entrada à saída, com os pontos de maior erosão numerados, a perda do modelo
-               empírico no alvo (só o número, na legenda, quando ela passa de EMPIRICO_LONGE vezes a maior do CFD) e a faixa clara do alvo
+               empírico no alvo (só o número, na legenda, quando ela passa de EMPIRICO_LONGE vezes a maior do CFD) e a faixa clara do alvo. Numa
+               sonda, um losango marca a média na face da ponta dela, que é o que ela mede e o que o modelo empírico dá
   partículas   o pico com cada vez mais partículas e o erro estatístico dele: um pico que não assentou mostra-se aqui
+               No corpo de um choke, que não é um tubo, as curvas param: os pontos dele ficam à distância do pé da perpendicular na linha de centro
   malha        o pico nas malhas do estudo contra o tamanho relativo das células e, quando a conta de Roache vale, o valor para onde ele vai
 
 Tudo em mm por tonelada de areia. Cada função devolve o texto de baixo do gráfico, com as casas da tela e o exato
@@ -13,9 +15,12 @@ from __future__ import annotations
 from collections.abc import Callable
 from dataclasses import dataclass
 
+import numpy as np
+
 from core.cfd import estudo_malha, resultado_areia
 from core.cfd.dominio import ResultadoCFD
 from core.cfd.erosao_disco import ErosaoGravada
+from core.cfd.pernas import sondas
 from core.cfd.resultado_areia import MapaErosao
 from core.cfd.superficie import Superficie
 from core.cfd.tempo_disco import TempoGravado
@@ -23,10 +28,12 @@ from core.cfd.trajetorias import Trajetorias
 from core.dnv.componentes import saidas
 from gui.graficos import legenda
 from gui.widgets.celulas import TradutorDuplo, juntar
+from gui.widgets.lugar_choke import onde
 
 AO_LONGO, PARTICULAS, MALHA = "cfd_erosao_ao_longo", "cfd_erosao_particulas", "cfd_erosao_malha"
 GRAFICOS = (AO_LONGO, PARTICULAS, MALHA)
 COR_MAIOR, COR_MEDIA, COR_EMPIRICO, COR_FAIXA, COR_EXTRAPOLADO = "#0072B2", "#E69F00", "#d7191c", "#abd9e9", "#009E73"
+COR_PONTA = "#CC79A7"
 EMPIRICO_LONGE = 3.0            # acima de tantas vezes a maior perda do CFD, a linha do empírico achataria as curvas: a escala fica com elas
 SOBRA_NO_ALTO = 1.15            # e o eixo acaba um pouco acima da maior perda, com lugar para o número do ponto
 
@@ -44,6 +51,12 @@ class DadosDaErosao:
     tempo: TempoGravado | None = None                  # o escoamento no tempo em que os grãos andaram; None com o permanente
 
 
+def vezes_da_ponta(d: DadosDaErosao) -> float | None:
+    """Quantas vezes a perda do modelo empírico é a média na face da ponta de uma sonda; None sem uma, ou sem perda no modelo empírico."""
+    ponta, empirico = d.gravada.numeros.ponta, d.conta.alvo.e_lm_mm_ton
+    return None if ponta is None or not empirico > 0.0 else saidas.mm_por_ton(ponta.e_lm) / empirico
+
+
 def ao_longo(eixos, d: DadosDaErosao, t: TradutorDuplo) -> str:
     a, dominio = resultado_areia.ao_longo(*d.mapa()), d.conta.dominio
     if dominio.s1_alvo > dominio.s0_alvo:
@@ -52,7 +65,11 @@ def ao_longo(eixos, d: DadosDaErosao, t: TradutorDuplo) -> str:
         eixos.axvline(dominio.s0_alvo, color=COR_FAIXA, linewidth=2.0)
     eixos.plot(a.s, saidas.mm_por_ton(a.maior), color=COR_MAIOR, linewidth=1.2, label=t("ui.graf.cfd.erosao_maior"))
     eixos.plot(a.s, saidas.mm_por_ton(a.media), color=COR_MEDIA, linewidth=1.2, linestyle="--", label=t("ui.graf.cfd.erosao_media"))
-    empirico, maior = d.conta.alvo.e_lm_mm_ton, saidas.mm_por_ton(max([float(a.maior.max()), *(p.e_lm for p in d.gravada.numeros.pontos)]))
+    ponta, vezes = d.gravada.numeros.ponta, vezes_da_ponta(d)
+    if ponta is not None:
+        (s, _haste), = sondas(dominio)                 # no corte; o s do alvo da análise de base é o da linha dela
+        eixos.plot([s], [saidas.mm_por_ton(ponta.e_lm)], "D", color=COR_PONTA, markersize=6, label=t("ui.graf.cfd.erosao_ponta"))
+    empirico, maior = d.conta.alvo.e_lm_mm_ton, saidas.mm_por_ton(max([float(np.nanmax(a.maior)), *(p.e_lm for p in d.gravada.numeros.pontos)]))
     longe = 0.0 < EMPIRICO_LONGE * maior < empirico
     if longe:
         eixos.plot([], [], color=COR_EMPIRICO, linestyle=":", linewidth=1.5, label=t("ui.graf.cfd.erosao_empirica_longe", valor=empirico))
@@ -69,12 +86,18 @@ def ao_longo(eixos, d: DadosDaErosao, t: TradutorDuplo) -> str:
     if na_cega:
         linhas.append(t("ui.graf.cfd.erosao_na_cega", pontos=", ".join(na_cega)))
     pico = d.gravada.numeros.pico
+    if d.gravada.numeros.partes:
+        linhas.append(t("ui.graf.cfd.erosao_no_choke"))
     if pico is None:
         linhas.append(t("ui.cfd.areia.sem_erosao"))
+    elif pico.parte is not None:
+        linhas.append(t("ui.graf.cfd.erosao_pico_choke", pico=saidas.mm_por_ton(pico.e_lm), lugar=onde(d.conta, pico, t), empirico=empirico))
     else:
         valor = saidas.mm_por_ton(pico.e_lm)
-        linhas.append(t("ui.graf.cfd.erosao_pico", pico=valor, s=pico.s, empirico=empirico, vezes=valor / empirico) if empirico > 0.0
-                      else t("ui.graf.cfd.erosao_pico_so", pico=valor, s=pico.s))
+        linhas.append(t("ui.graf.cfd.erosao_pico", pico=valor, s=pico.s, empirico=empirico, vezes=valor / empirico)
+                      if empirico > 0.0 and ponta is None else t("ui.graf.cfd.erosao_pico_so", pico=valor, s=pico.s))
+    if vezes is not None:
+        linhas.append(t("ui.graf.cfd.erosao_ponta_texto", ponta=saidas.mm_por_ton(ponta.e_lm), empirico=empirico, vezes=vezes))
     eixos.set_ylim(0.0, SOBRA_NO_ALTO * maior if longe else None)
     _nomes(eixos, t("ui.graf.cfd.s"), t)
     legenda.embaixo(eixos)

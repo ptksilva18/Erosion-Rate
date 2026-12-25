@@ -145,7 +145,8 @@ class AnalisesPorDefinicao:
                                       self.instantes_do_cfd(analise, conta))
         dados = None if conta is None else self.dados_do_grafico(analise, conta)
         self.graficos.definir_cfd(dados, "ui.graf.cfd.sem_conta" if conta is None else "ui.graf.cfd.simulando"
-                                  if self._sendo_simulada(ident) else "ui.graf.cfd.sem_escoamento", erosao, self.dados_no_tempo(analise, conta))
+                                  if self._sendo_simulada(ident) else "ui.graf.cfd.sem_escoamento", erosao, self.dados_no_tempo(analise, conta),
+                                  conta is not None and any(c.choke is not None for c in conta.dominio.componentes))
 
     def escolher_alvo_cfd(self, ident: str, alvo: Identidade) -> None:
         """Um clique no número de um ponto quente, no desenho: ele vira o alvo da análise, que se calcula de novo."""

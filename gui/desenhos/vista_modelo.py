@@ -48,7 +48,7 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
-from core.cfd import cena_campos, cena_erosao, desenho_campos
+from core.cfd import cena_campos, cena_erosao, desenho_campos, desenho_choke
 from core.cfd import desenho as cfd_desenho
 from core.cfd.caso_cfd import Identidade
 from core.cfd.caso_escoamento import LAMINAR
@@ -120,6 +120,9 @@ COR_ALVO_MALHA = "#f0b429"      # a parede-alvo na malha 3D: a cor da perda ali 
 # do 3D); a entrada e a saída (LINHAS) na cor clara dos tubos
 CORES_CHOKE = {choke_3d.CORPO: "#9aa5b1", choke_3d.GAIOLA: "#2c7bb6", choke_3d.OBTURADOR: "#f0b429",
                choke_3d.JANELAS: "#1f2933", choke_3d.LINHAS: "#cbd2d9"}
+# as da guarnição dele no corte do CFD em 3D (core/cfd/desenho_choke.py): por cima das da perda
+CORES_GUARNICAO = {desenho_choke.GAIOLA: CORES_CHOKE[choke_3d.GAIOLA], desenho_choke.OBTURADOR: CORES_CHOKE[choke_3d.OBTURADOR],
+                   desenho_choke.JANELAS: CORES_CHOKE[choke_3d.JANELAS]}
 Linha = tuple[str, float | int | str | None, str, str | None]  # (a grandeza, o valor, a unidade, a cor) da legenda
 
 
@@ -385,8 +388,8 @@ class VistaModelo(InstantesNaVista, QWidget):
     def _notas_3d(self, cena: cena3d.Cena3D) -> list[str]:
         t = self.t
         # a ajuda dos gestos: o «Fit view» volta à linha inteira (a rota, o riser), ao choke inteiro ou ao alvo da malha
-        ajuda = {"choke": "ui.des3d.ajuda_choke", "cfd_malha": "ui.des3d.ajuda_malha",
-                 "cfd_campo": "ui.des3d.ajuda_malha"}.get(cena.tipo, "ui.des3d.ajuda")
+        do_resto = "ui.des3d.ajuda" if cena.foco is None else "ui.des3d.ajuda_malha"
+        ajuda = {"choke": "ui.des3d.ajuda_choke"}.get(cena.tipo, do_resto)
         return [t(chave, **dict(campos)) for chave, campos in cena.notas] + [t(ajuda)]
 
     # ---- o desenho ------------------------------------------------------------------------------
@@ -780,6 +783,7 @@ class VistaModelo(InstantesNaVista, QWidget):
             notas = self._notas_3d(cena)
             if self.cores:
                 notas.append(t(nota_cor))
+            self.cores = {**CORES_GUARNICAO, **self.cores}
         self.notas.setText("\n".join(notas))
         self.botao_exportar.setEnabled(True)
         self.botao_restaurar.setVisible(cena is None)

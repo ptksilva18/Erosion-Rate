@@ -37,7 +37,7 @@ from core.dnv.avisos import ErroEntrada
 from core.geometria.cena3d import Cena3D
 from core.versao_modelo import MODEL_VERSION
 from gui.graficos import erosao_cfd as grafico
-from gui.graficos import tempo_cfd
+from gui.graficos import partes_cfd, tempo_cfd
 from gui.graficos.erosao_cfd import DadosDaErosao
 from gui.graficos.tela import ESTILO
 from gui.graficos.tempo_cfd import DadosNoTempo
@@ -210,6 +210,8 @@ def _figuras(c: Conteudo, t: Tradutor) -> list[str]:
     except ErroEntrada as erro:                      # os caminhos são para ver: sem o arquivo deles, o relatório diz por quê e segue
         partes.append(f'<p class="legenda">{_seguro(t("ui.rel.fig.caminhos"))} {_seguro(texto_motivo(erro, t))}</p>')
     desenhos: list[tuple[str, Callable]] = [("ui.graf.tipo.cfd_erosao_ao_longo", grafico.ao_longo)]
+    if d.gravada.numeros.partes:
+        desenhos.append(("ui.graf.tipo.cfd_erosao_partes", partes_cfd.por_parte))
     if d.gravada.numeros.pico is not None:
         desenhos.append(("ui.graf.tipo.cfd_erosao_particulas", grafico.particulas))
     if d.estudo_atual:

@@ -35,7 +35,7 @@ from tests.solver_imitado import IMITADA, Andar, imitar
 from tests.unit.test_janela_analises import _exatos, _secao
 from tests.unit.test_janela_cfd_malha import ENTRADAS, _ate, _cfd, _editar, _esperado, _esperar, _mensagens
 
-ESCOAMENTO, SIMULAR = 4, 5                         # as páginas da janela
+ESCOAMENTO, SIMULAR = 5, 6                         # as páginas da janela
 CONVERGE = 250                                     # onde a conta de Andar converge (test_execucao_simular.py)
 VELOCIDADE = solver_imitado.velocidade
 EQUACOES = {nome: como for nome, como in graficos.EQUACOES.items() if nome != "h"}         # a da energia é só de um fluido que se comprime

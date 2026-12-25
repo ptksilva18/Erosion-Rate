@@ -37,7 +37,8 @@ from gui.dialogs.cfd import JanelaCFD
 from gui.dialogs.cfd_areia import SituacaoErosao
 from gui.graficos.erosao_cfd import DadosDaErosao
 from gui.servico_cfd import AREIA, ESTUDO, Trabalho
-from gui.tipos import linhas_areia
+from gui.tipos import linhas_areia, linhas_choke, linhas_haste
+from gui.widgets.lugar_choke import onde
 from gui.widgets import textos as tx
 from gui.widgets.celulas import TradutorDuplo
 from gui.widgets.formatacao import aviso_guardado, motivo_guardado, texto_motivo, textos_avisos
@@ -146,11 +147,21 @@ class ErosaoCFD:
             andamento=andamento, rodando=rodando, pode=pode, acabou=acabou,
             continuar=not acabou and lida.gravada is not None and lida.situacao in (estado.ATUAL, estado.OUTRA_MEDIDA),
             pontos=() if dados is None else tuple(map(tuple, linhas_areia.pontos(dados, duplo))),
-            empirico="" if dados is None else t("ui.cfd.areia.empirico", valor=conta.alvo.e_lm_mm_ton),
+            empirico=self._contra_o_empirico(dados, duplo),
             pode_estudar=pode and not sem_solver and dados is not None and dados.gravada.numeros.pico is not None,
             estudo="\n".join(p for p in (self._texto_do_estudo(dados, rodando and trabalho.tipo == ESTUDO, duplo),
                                          sem_solver if dados is not None else "") if p),
             niveis=() if dados is None else tuple(map(tuple, linhas_areia.niveis(dados, duplo))), pode_relatorio=dados is not None)
+
+    @staticmethod
+    def _contra_o_empirico(dados: DadosDaErosao | None, t: TradutorDuplo) -> str:
+        if dados is None:
+            return ""
+        if dados.gravada.numeros.ponta is not None:
+            return linhas_haste.contra_o_empirico(dados, t)
+        if dados.gravada.numeros.partes:
+            return linhas_choke.contra_o_empirico(dados, t)
+        return t("ui.cfd.areia.empirico", valor=dados.conta.alvo.e_lm_mm_ton)
 
     def _recado_da_erosao(self, ident: str | None, avisos: list | None, rodando: bool) -> str:
         """O que dizer embaixo dos botões."""
@@ -328,7 +339,12 @@ class ErosaoCFD:
         pico = g.numeros.pico
         fecho = tx.chave(linhas_areia.CHAVES_FIM[g.fim], n=g.lancadas, quando=linhas_areia.quando(g))
         nivel = INFO if g.fim == erosao_disco.ASSENTOU else AVISO
+        ponta = g.numeros.ponta
         texto = (tx.chave("ui.log.cfd.erodido_sem", nome=trabalho.nome, fim=fecho) if pico is None else
+                 tx.chave("ui.log.cfd.erodido_ponta", nome=trabalho.nome, fim=fecho, ponta=saidas.mm_por_ton(ponta.e_lm), erro=100.0 * ponta.erro,
+                          pico=saidas.mm_por_ton(pico.e_lm)) if ponta is not None else
+                 tx.chave("ui.log.cfd.erodido_choke", nome=trabalho.nome, fim=fecho, pico=saidas.mm_por_ton(pico.e_lm), erro=100.0 * pico.erro,
+                          parte=tx.chave("ui.cfd.choke.parte." + pico.parte)) if pico.parte is not None else
                  tx.chave("ui.log.cfd.erodido", nome=trabalho.nome, fim=fecho, pico=saidas.mm_por_ton(pico.e_lm),
                           erro=100.0 * pico.erro, s=pico.s))
         self.mensagens.registrar(texto, nivel, trabalho.nome, trabalho.ident)
@@ -409,7 +425,7 @@ class ErosaoCFD:
 
     # ---- as linhas ---------------------------------------------------------------------------------------------------------------------------------
     def linhas_da_erosao(self, analise: Analise, conta: ResultadoCFD, t: Tradutor) -> list[tuple[str, str | float]]:
-        """O Properties: em que pé ela está e, quando ela vale, o pico."""
+        """O Properties: em que pé ela está e, quando ela vale, o pico, a parte de um choke em que ele está e a média na face da ponta de uma sonda."""
         if conta.malha is None:
             return []
         texto = (t("ui.cfd.areia.calculando") if self._sendo_erodida(analise.id)
@@ -417,7 +433,12 @@ class ErosaoCFD:
         linhas: list[tuple[str, str | float]] = [(t("ui.cfd.disco.situacao_erosao"), texto)]
         dados = self.dados_da_erosao(analise, conta)
         if dados is not None and dados.gravada.numeros.pico is not None:
-            linhas.append((f"{t('ui.cfd.areia.num.pico')} [mm/ton]", saidas.mm_por_ton(dados.gravada.numeros.pico.e_lm)))
+            pico = dados.gravada.numeros.pico
+            linhas.append((f"{t('ui.cfd.areia.num.pico')} [mm/ton]", saidas.mm_por_ton(pico.e_lm)))
+            if pico.parte is not None:
+                linhas.append((t("ui.cfd.choke.lugar"), onde(conta, pico, t)))
+        if dados is not None and dados.gravada.numeros.ponta is not None:
+            linhas.append((f"{t('ui.cfd.areia.num.ponta')} [mm/ton]", saidas.mm_por_ton(dados.gravada.numeros.ponta.e_lm)))
         return linhas
 
     def secoes_da_erosao(self, analise: Analise, conta: ResultadoCFD, t: Tradutor) -> dict[str, linhas_areia.Linhas]:
