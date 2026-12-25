@@ -21,6 +21,12 @@ class Janela:
     def inteira(self) -> bool:
         return (self.a, self.b) == (0, self.malha.n_ao_longo)
 
+    @property
+    def com_avulsas(self) -> bool:
+        """Se as células que não são de tubo nenhum estão nela."""
+        delas = das_avulsas(self.malha)
+        return delas is not None and self.a < delas[1] and self.b > delas[0]
+
     def trechos(self) -> list[tuple[int, int, int]]:
         """(o tubo, a primeira estação dele no intervalo e a última) dos tubos da linha de centro."""
         saida, antes = [], 0
@@ -52,12 +58,18 @@ def estacoes_em_fila(malha: Malha) -> np.ndarray:
 
 
 def do_alvo(malha: Malha) -> tuple[int, int]:
-    """A primeira e a última estação da parede-alvo na fila."""
-    antes, pontas = 0, []
-    for tubo in malha.tubos[:malha.n_na_linha]:
-        if tubo.alvo1 > tubo.alvo0:
-            pontas += [antes + tubo.alvo0, antes + tubo.alvo1]
-        antes += tubo.n_ao_longo
+    """A primeira e a última estação do alvo na fila."""
+    antes = np.cumsum([0, *(tubo.n_ao_longo for tubo in malha.tubos)])
+    pontas = [int(antes[i]) + k for i, *estacoes in malha.alvo_nos_tubos() for k in estacoes]
+    return min(pontas), max(pontas)
+
+
+def das_avulsas(malha: Malha) -> tuple[int, int] | None:
+    """A primeira e a última estação da fila entre as quais há células que não são de tubo nenhum; None sem elas."""
+    if not malha.caixas_na_linha:
+        return None
+    antes = np.cumsum([0, *(tubo.n_ao_longo for tubo in malha.tubos)])
+    pontas = [int(antes[i]) + k for i, *estacoes in malha.caixas_na_linha for k in estacoes]
     return min(pontas), max(pontas)
 
 
@@ -67,11 +79,13 @@ def te_do_alvo(malha: Malha) -> Te | None:
 
 
 def estacao_do_meio(malha: Malha) -> tuple[int, int]:
-    """O tubo e a estação dele mais perto do meio do alvo; num tê, a do cruzamento dos eixos, no fim do tubo que chega: o meio do
+    """O tubo e a estação dele mais perto do meio do alvo; num tê e num choke, a do cruzamento dos eixos, no fim do tubo que chega: o meio do
     alvo só cai nela quando a dobra é de 90°."""
     te = te_do_alvo(malha)
     if te is not None:
         return te.chega, malha.tubos[te.chega].n_ao_longo
+    if malha.no_eixo_da_gaiola is not None:
+        return malha.no_eixo_da_gaiola
     meio = (malha.dominio.s0_alvo + malha.dominio.s1_alvo) / 2.0
     k = int(np.abs(estacoes_em_fila(malha) - meio).argmin())
     for i, tubo in enumerate(malha.tubos[:malha.n_na_linha]):
@@ -95,4 +109,7 @@ def em_volta_do_alvo(malha: Malha, celulas: int, margem: float | None = None) ->
         cabem = min(max(1, celulas - nas_cegas), alto - baixo)
         baixo = min(max((a0 + a1 - cabem) // 2, baixo), alto - cabem)
         alto = baixo + cabem
+    delas = das_avulsas(malha)
+    if delas is not None:                                         # o pedaço em que há avulsas não se parte
+        baixo, alto = (fora if delas[0] < k < delas[1] else k for k, fora in ((baixo, delas[0]), (alto, delas[1])))
     return Janela(malha, baixo, alto)

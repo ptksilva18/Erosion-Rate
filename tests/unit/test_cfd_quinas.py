@@ -176,7 +176,7 @@ def test_na_parede_o_gradiente_perpendicular_e_o_da_face():
     sorte = np.random.default_rng(8)
     g, dentro, u, celula, face, n = (sorte.normal(size=(6, *forma)) for forma in ((3, 3), (3,), (3,), (3,), (3,), (3,)))
     n /= np.linalg.norm(n, axis=1, keepdims=True)
-    for i, valor in enumerate(aceleracao._na_face(g, dentro, u, celula, face, n)):
+    for i, valor in enumerate(aceleracao.na_face(g, dentro, u, celula, face, n)):
         ao_longo = g[i] - np.outer(n[i], n[i] @ g[i])
         certo = ao_longo + np.outer(n[i], (u[i] - dentro[i]) / ((face[i] - celula[i]) @ n[i]))
         assert valor == pytest.approx(u[i] @ certo, rel=1.0e-9)

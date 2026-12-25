@@ -11,11 +11,13 @@ exato para o arco e para a catenária; numa reta, e1 não muda. Uma malha varrid
 Num TÊ a linha dobra de repente, da direção a para a b, e as direções giram com ela em volta da dobra a × b (`girar`): a parte
 perpendicular ao plano dos dois não muda, e a do lado de fora da dobra, a direção de (a·b)·a − b, passa à de a − (a·b)·b.
 
-Onde a seção começa apontando (`orientar`) sai do que está no domínio. A seção é simétrica em relação a e1, a e2 e às duas
-diagonais (core/cfd/secao_malha.py):
+Onde a seção começa apontando (`orientar`) sai do que está no domínio, na ordem do que a malha mais exige. A seção é simétrica em relação a e1, a e2
+e às duas diagonais (core/cfd/secao_malha.py):
   - com um tê, e1 é a direção do lado de fora da dobra dele, o do alvo quando o alvo é um: a dobra tem de ser uma linha da malha.
     Dois tês a um ângulo que não é múltiplo de 90° em volta do tubo não têm essa malha (core/cfd/projeto_malha.py);
-  - sem tê, e1 é a direção do extradorso da curva do alvo, e a malha fica simétrica em relação ao plano dela. Num alvo reto vale
+  - sem tê e com uma sonda, e1 é a direção por onde a haste dela entra: a caixa de células em volta dela é feita de linhas da malha
+    (core/cfd/sonda/coluna.py). Com os dois, ela tem de entrar a um múltiplo de 90° do plano do tê (core/cfd/sonda/projeto.py);
+  - sem nenhum dos dois, e1 é a direção do extradorso da curva do alvo, e a malha fica simétrica em relação ao plano dela. Num alvo reto vale
     a curva mais perto a montante, que ainda deixa o escoamento torto; sem nenhuma, a direção de baixo (a da gravidade), ou o
     leste num tubo vertical.
 """
@@ -27,6 +29,7 @@ from collections.abc import Sequence
 
 import numpy as np
 
+from core.cfd.haste import Haste
 from core.cfd.linha_centro import LinhaCentro, Reta, Segmento, angulo_entre
 from core.geometria.malha3d import Ponto3, diferenca, escalar, norma, soma, unitario, vetorial, vezes
 
@@ -82,13 +85,17 @@ def _curva_de_referencia(linha: LinhaCentro, a: float, b: float) -> int | None:
     return max(antes) if antes else None
 
 
-def _referencia(linha: LinhaCentro, a: float, b: float) -> tuple[int, Ponto3]:
+def _referencia(linha: LinhaCentro, a: float, b: float, sonda: tuple[float, Haste] | None) -> tuple[int, Ponto3]:
     """(o segmento em que e1 é escolhido, o e1 no começo dele): o docstring do módulo."""
     segs, tes = linha.segmentos, dobras(linha)
     if tes:
         k = next((k for k in tes if a < linha.s[k] < b), tes[0])
         chega, sai = segs[k - 1].peca.tangente(segs[k - 1].comprimento), segs[k].peca.tangente(0.0)
         return k, girar(lado_de_fora(chega, sai), chega, sai)
+    if sonda is not None:
+        s, haste = sonda
+        k = min(bisect.bisect_right(linha.s, s) - 1, len(segs) - 1)
+        return k, haste.direcao(segs[k].peca.tangente(0.0))
     curva = _curva_de_referencia(linha, a, b)
     if curva is not None:
         return curva, vezes(-1.0, segs[curva].peca.normal(0.0))
@@ -97,10 +104,10 @@ def _referencia(linha: LinhaCentro, a: float, b: float) -> tuple[int, Ponto3]:
     return 0, _no_plano(LESTE if vertical else BAIXO, t)
 
 
-def orientar(linha: LinhaCentro, s0_alvo: float, s1_alvo: float) -> tuple[Ponto3, ...]:
-    """O e1 no começo de cada segmento da linha."""
+def orientar(linha: LinhaCentro, s0_alvo: float, s1_alvo: float, sonda: tuple[float, Haste] | None = None) -> tuple[Ponto3, ...]:
+    """O e1 no começo de cada segmento da linha. `sonda`: (o s do eixo da haste, num tubo reto, ela)."""
     segs = linha.segmentos
-    i, direcao = _referencia(linha, s0_alvo, s1_alvo)
+    i, direcao = _referencia(linha, s0_alvo, s1_alvo, sonda)
     inicio: list[Ponto3] = [direcao] * len(segs)
     for k in range(i, len(segs) - 1):
         fim = segs[k].comprimento
@@ -147,14 +154,16 @@ class Varredura:
                 saida[quais] = [self.em(float(x)) for x in s[quais]]
         return saida
 
-    def quarto_do_te(self, sai: Ponto3) -> tuple[int, float]:
-        """A direção do lado de fora da dobra do tê em que a linha acaba, com o ramal na direção `sai`: (os quartos de volta dela a
-        partir de e1, no sentido de e2, e o que sobra [rad])."""
-        _p, t, e1, e2 = self.em(self.linha.comprimento)
-        fora = lado_de_fora(t, sai)
-        angulo = math.atan2(escalar(fora, e2), escalar(fora, e1))
+    def quarto_de(self, s: float, direcao: Ponto3) -> tuple[int, float]:
+        """(quantos quartos de volta `direcao`, perpendicular à linha em s, faz com e1, no sentido de e2; o que sobra [rad])."""
+        _p, _t, e1, e2 = self.em(s)
+        angulo = math.atan2(escalar(direcao, e2), escalar(direcao, e1))
         quarto = round(angulo / (math.pi / 2.0))
         return quarto % 4, angulo - quarto * math.pi / 2.0
+
+    def quarto_do_te(self, sai: Ponto3) -> tuple[int, float]:
+        """O da direção do lado de fora da dobra do tê em que a linha acaba, com o ramal na direção `sai`."""
+        return self.quarto_de(self.linha.comprimento, lado_de_fora(self.linha.tangente(self.linha.comprimento), sai))
 
     def fora_de_simetria(self) -> list[float]:
         """Para cada curva da linha, o ângulo [rad] entre o plano dela e o plano de simetria da seção mais perto (as simetrias

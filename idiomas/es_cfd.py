@@ -11,8 +11,7 @@ TEXTOS: dict[str, str] = {
     "ui.cfd.grupo.base": "Base",
     "ui.cfd.base": "Análisis base:",
     "ui.cfd.nota_base": "Los puntos calientes, la geometría, el flujo y la arena vienen del análisis base: una ruta, un riser o "
-                        "el análisis de erosión de un componente (menos la galería de estrangulador). Calcular también "
-                        "calcula la base, si no está calculada.",
+                        "el análisis de erosión de un componente. Calcular también calcula la base, si no está calculada.",
     "ui.cfd.sem_base": "El proyecto aún no tiene un análisis que sirva de base: cree uno en Herramientas → Nuevo análisis de "
                        "erosión… y, para la línea entera, un análisis de ruta o de riser por encima de él.",
     "ui.cfd.grupo.alvo": "Punto caliente que se va a simular",
@@ -157,9 +156,9 @@ TEXTOS: dict[str, str] = {
                                "muestra el tubo.",
     "des.nota.cfd_cotas": "Las cotas son longitudes a lo largo de la línea de centro: en una curva, mayores que la distancia "
                           "entre los dos extremos.",
-    "des.nota.cfd_sem_medida": "La sonda aparece solo como marca, sin su forma.",
+    "des.nota.cfd_sem_medida": "La sonda aparece solo como marca: el análisis no tiene el diámetro de su varilla.",
     "des3d.nota.cfd_cordao": "El cordón de la soldadura está dentro del tubo: el anillo por fuera muestra su lugar y su ancho.",
-    "des3d.nota.cfd_marcas": "La sonda y la soldadura sin cordón aparecen como un anillo de tamaño esquemático.",
+    "des3d.nota.cfd_marcas": "La sonda sin el diámetro de la varilla y la soldadura sin cordón aparecen como un anillo de tamaño esquemático.",
     # ---- os avisos ----
     "aviso.cfd.montante_curto": "La longitud aguas arriba indicada ({valor} m) es menor que el mínimo ({minimo} m): el flujo o "
                                 "la arena pueden llegar al objetivo sin estar listos.",
@@ -189,7 +188,6 @@ TEXTOS: dict[str, str] = {
                                 "la curva del perfil, con un radio de {r} m en el objetivo.",
     # ---- os erros ----
     "erro.cfd.base_tipo": "La base tiene que ser un análisis de ruta, de riser o de erosión del proyecto.",
-    "erro.cfd.base_choke": "La galería de estrangulador no sirve de base: el análisis no tiene las medidas de la jaula.",
     "erro.cfd.alvo_sumiu": "El punto caliente elegido ({componente}, posición {n}) ya no está en la base: elija otro.",
     "erro.cfd.nao_cabe": "Los componentes de los nodos {de} y {ate} no caben en el tramo entre ellos: faltan {falta} m.",
     "erro.cfd.cordao_alto": "Un cordón de soldadura de {h} mm cierra el tubo (D = {d} m): la altura tiene que ser menor que la "

@@ -37,12 +37,18 @@ def com_valores(grade: Grade3D, valores: np.ndarray) -> Grade3D:
     return replace(sem_linhas(grade), valores=np.concatenate([valores, valores]))
 
 
-def tubo(aneis: np.ndarray, item: int | None) -> Grade3D:
+def soltos(cantos: np.ndarray, item: int | None) -> Grade3D:
+    """A de quadriláteros dados pelos cantos, (faces, 4, 3): os cantos iguais são um vértice só."""
+    vertices, numeros = np.unique(cantos.reshape(-1, 3), axis=0, return_inverse=True)
+    return de_quadrilateros(vertices, numeros.reshape(-1, 4), item)
+
+
+def tubo(aneis: np.ndarray, item: int | None, existem: np.ndarray | None = None) -> Grade3D:
     """A superfície entre anéis seguidos, cada um fechado em volta: `aneis` (estações, pontos em volta, 3), com a normal
-    para fora quando os pontos giram no sentido anti-horário visto de jusante."""
+    para fora quando os pontos giram no sentido anti-horário visto de jusante. `existem` (estações − 1, pontos em volta): sem as outras faces."""
     n_aneis, volta, _tres = aneis.shape
     j = np.arange(volta)
     seguinte = (j + 1) % volta
     base = (np.arange(n_aneis - 1) * volta)[:, None]
     q = np.stack([base + j, base + seguinte, base + volta + seguinte, base + volta + j], axis=-1).reshape(-1, 4)
-    return de_quadrilateros(aneis.reshape(-1, 3), q, item)
+    return de_quadrilateros(aneis.reshape(-1, 3), q if existem is None else q[existem.ravel()], item)

@@ -192,7 +192,6 @@ TEXTOS: dict[str, str] = {
                                      "acima de {acima}, além do fim da região logarítmica ({teto}), ou abaixo de {abaixo}. "
                                      "Compare malhas com alturas diferentes.",
     # ---- os erros da malha ----
-    "erro.cfd.malha_peca": "{componente}: a malha ainda não sabe fazer este componente.",
     "erro.cfd.malha_te_perto": "O tê não tem espaço para a malha dele: faltam {falta} m de tubo entre a boca do ramal e o que vem "
                                "antes ou depois.",
     "erro.cfd.malha_te_perto_no": "O tê do nó {n} não tem espaço para a malha dele: faltam {falta} m de tubo entre a boca do ramal "

@@ -163,6 +163,15 @@ class Parede:
             z[quais], r[quais] = p.paralela(s[quais], desvio, e)
         return z, r
 
+    def reto_em_volta(self, s: float, e: float) -> tuple[float, float]:
+        """(de onde, até onde) em volta de s a parede é a de um tubo reto e nenhum desvio das quinas a toca, com as camadas de espessura e; s duas
+        vezes quando ali não é."""
+        i = int(self._pedaco_de(np.array([s]))[0])
+        p, (no_comeco, no_fim) = self.pedacos[i], self._desvios(e)[i]
+        if p.cordao is not None or p.inclinacao != 0.0:
+            return s, s
+        return min(p.s0 + ALCANCE_QUINA * abs(no_comeco), s), max(p.s1 - ALCANCE_QUINA * abs(no_fim), s)
+
     def espessura_maxima(self, teto: float, plana0: float, plana1: float) -> float:
         """A maior distância e, até `teto`, em que os desvios das duas pontas de cada pedaço cabem nele, sem contar o que está
         antes de `plana0` e depois de `plana1`: as zonas inclinadas dos tês, que não chegam a uma quina."""

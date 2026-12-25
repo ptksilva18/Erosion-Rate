@@ -11,6 +11,7 @@ from pathlib import Path
 
 import numpy as np
 
+from core.cfd.livre.tetraedros import TetraedrosLivres
 from core.cfd.malha_bloco import PAREDE, PAREDE_ALVO, Malha
 from core.cfd.meio_do_grao import Junto, Meio
 from core.cfd.tetraedros import Tetraedros
@@ -20,15 +21,20 @@ LUGARES = ("pontos", "centros")
 DO_ESCOAMENTO = ("velocidade", "excesso", "lam")              # as colunas de Junto que mudam com ele; as outras são da malha
 
 
-def _da_malha() -> list[tuple[str, str]]:
-    """(a parte do meio, o campo dela)."""
-    return [("tetra", campo.name) for campo in fields(Tetraedros)] + [("junto", c.name) for c in fields(Junto) if c.name not in DO_ESCOAMENTO]
+def _da_malha(classe: type) -> list[tuple[str, str]]:
+    """(a parte do meio, o campo dela); `classe`: a dos tetraedros."""
+    return [("tetra", campo.name) for campo in fields(classe)] + [("junto", c.name) for c in fields(Junto) if c.name not in DO_ESCOAMENTO]
+
+
+def _classe(pasta: Path) -> type:
+    """A dos tetraedros gravados: a que tem todos os campos dela na pasta."""
+    return next(c for c in (Tetraedros, TetraedrosLivres) if all((pasta / f"tetra_{campo.name}.npy").is_file() for campo in fields(c)))
 
 
 def gravar(pasta: Path, meio: Meio, quadro: int = 0) -> None:
     """`quadro`: o número do instante; o que é da malha grava-se com o zero."""
     if quadro == 0:
-        for parte, campo in _da_malha():
+        for parte, campo in _da_malha(type(meio.tetra)):
             np.save(pasta / f"{parte}_{campo}.npy", getattr(getattr(meio, parte), campo))
     dele = _do_quadro(pasta, quadro)
     dele.mkdir()
@@ -54,8 +60,9 @@ class Quadros:
     def __init__(self, pasta: Path) -> None:
         self.pasta = pasta
         self.n = sum(1 for _ in pasta.glob("quadro*"))
-        lidos = {(parte, campo): _ler(pasta / f"{parte}_{campo}.npy") for parte, campo in _da_malha()}
-        self._tetra = Tetraedros(**{campo: valores for (parte, campo), valores in lidos.items() if parte == "tetra"})
+        classe = _classe(pasta)
+        lidos = {(parte, campo): _ler(pasta / f"{parte}_{campo}.npy") for parte, campo in _da_malha(classe)}
+        self._tetra = classe(**{campo: valores for (parte, campo), valores in lidos.items() if parte == "tetra"})
         self._junto = {campo: valores for (parte, campo), valores in lidos.items() if parte == "junto"}
 
     def __len__(self) -> int:
@@ -78,6 +85,7 @@ def _do_quadro(pasta: Path, quadro: int) -> Path:
     return pasta / f"quadro{quadro}"
 
 
-def _ler(arquivo: Path) -> np.ndarray:
+def _ler(arquivo: Path) -> np.ndarray | int:
     # como arranjo comum: a classe do numpy para um arquivo aberto na memória custa em cada conta
-    return np.asarray(np.load(arquivo, mmap_mode="r", allow_pickle=False))
+    lido = np.asarray(np.load(arquivo, mmap_mode="r", allow_pickle=False))
+    return lido if lido.ndim else lido.item()

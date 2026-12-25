@@ -109,6 +109,9 @@ TEXTOS: dict[str, str] = {
     # ---- os avisos ----
     "aviso.cfd.tempo_comeco": "The start that never counts lasts {comeco} D/U, and the fluid takes {passagem} D/U to go through the geometry: when the averages "
                               "begin to count, there is still some of the starting flow near the outlet. Make this start longer, on the In time page.",
+    "aviso.cfd.tempo_janela_curta": "The window in which the sand travels lasts {janela} D/U, and the fluid takes {passagem} D/U to go through the geometry. The slowest "
+                                    "oscillations of the flow can last as long as that, and the erosion would be that of one moment, and not the average. Make the window "
+                                    "longer, on the In time page: the starting value is {inicio} D/U.",
     "aviso.cfd.tempo_nao_assentou": "The averages of the flow in time did not settle: the error is {pressao} % in the pressure drop and {tensao} % in the "
                                     "stress on the target, for at most {maximo} %, or the start has not passed yet. Continue the simulation, on the In "
                                     "time page.",

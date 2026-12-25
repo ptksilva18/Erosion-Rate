@@ -5,6 +5,9 @@ As duas começam na mesma entrada, com a mesma seção: a célula nova toma os v
 no mesmo tubo e à mesma distância do começo dele (a do meio de célula mais perto). Além da saída de antes valem os da última seção, com
 a velocidade girada com o tubo: ela vai pelas componentes dela na direção do tubo e nas duas da seção (core/cfd/varredura.py). Uma perna
 cega que não existia começa parada. É só o começo da conta: o que ela dá no fim não depende dele.
+
+NUMA MALHA COM UMA SONDA OU COM UM CHOKE, as células que não são dos tubos são as mesmas nas duas e levam os valores como estão. Uma célula nova que cai no lugar das que saíram dos
+tubos leva os da estação inteira mais perto.
 """
 from __future__ import annotations
 
@@ -24,10 +27,20 @@ def _direcoes(tubo: Tubo, s: np.ndarray) -> np.ndarray:
     return tubo.varredura.triedros(s)[:, 1:]
 
 
+def _sem_buracos(valores: np.ndarray, quais: np.ndarray) -> np.ndarray:
+    """Os das estações `quais`; onde a célula não existe, com nan, os da estação inteira mais perto."""
+    saida, vazias = valores[quais], np.isnan(valores).reshape(*valores.shape[:2], -1).any(axis=2)
+    if vazias.any():
+        inteiras = np.flatnonzero(~vazias.any(axis=1))
+        perto = inteiras[np.abs(inteiras[:, None] - quais).argmin(axis=0)]
+        saida[vazias[quais]] = valores[perto][vazias[quais]]
+    return saida
+
+
 def transportar(de: Malha, para: Malha, campos: dict[str, np.ndarray]) -> dict[str, np.ndarray] | None:
     """Os `campos` por célula de `de`, na ordem do solver, como campos por célula de `para`. None quando a seção das duas não é a
-    mesma, e a conta tem de partir do zero."""
-    if de.secao != para.secao:
+    mesma, ou as células fora dos tubos, e a conta tem de partir do zero."""
+    if de.secao != para.secao or len(de.fora_dos_tubos[0]) != len(para.fora_dos_tubos[0]):
         return None
     antes, depois = ordem_celulas.lugares(de), ordem_celulas.lugares(para)
     arrumados = {nome: antes.em_ordem(de, valores) for nome, valores in campos.items()}
@@ -49,8 +62,10 @@ def transportar(de: Malha, para: Malha, campos: dict[str, np.ndarray]) -> dict[s
         parado = tubo.cego and i not in pares
         giro = np.einsum("kai,kaj->kij", _direcoes(velho, _meios(velho))[quais], _direcoes(tubo, s))
         for nome, tubos in arrumados.items():
-            valores = tubos[fonte][quais]
+            valores = _sem_buracos(tubos[fonte], quais)
             if valores.ndim == 3:
                 valores = np.zeros_like(valores) if parado else np.einsum("kci,kij->kcj", valores, giro)
             saida[nome].append(valores)
+    for nome, tubos in arrumados.items():
+        saida[nome] += tubos[len(de.tubos):]
     return {nome: depois.no_solver(tubos) for nome, tubos in saida.items()}

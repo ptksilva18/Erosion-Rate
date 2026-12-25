@@ -81,8 +81,10 @@ TEXTOS: dict[str, str] = {
     "ui.cfd.areia.empirico": "The empirical model of the base analysis gives {valor} mm/ton at the target. The CFD / empirical column is "
                              "the CFD erosion divided by it.",
     "ui.cfd.areia.nota_pontos": "s is the distance to the inlet along the centreline. Around is the angle around the pipe, counted from "
-                                "the outer side of the bend or tee; with none in the cut, from a fixed direction of the section. The "
-                                "Results tab also gives the place in x, y and z.",
+                                "the outer side of the bend or tee; with none in the cut, from a fixed direction of the section. In a "
+                                "choke, s gives way to its part and the height z, counted from the middle of the gallery and positive away "
+                                "from the outlet, and around is about the cage axis, from the inlet side. The Results tab also gives the "
+                                "place in x, y and z.",
     "ui.cfd.areia.nao_se_compara": "off the target",
     "ui.cfd.areia.na_cega": "{s}, in the blind leg",
     "ui.cfd.areia.sem_erosao": "none: the particles removed no wall",

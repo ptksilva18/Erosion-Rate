@@ -22,7 +22,9 @@ from typing import Any
 import numpy as np
 
 ARQUITETURA = "LSB;label=32;scalar=64"      # o que os executáveis distribuídos do solver escrevem e leem
-ARQUITETURAS_LIDAS = (ARQUITETURA, "LSB;label=64;scalar=64")   # os vetores são os mesmos com índices de 32 ou de 64 bits
+ARQUITETURA_64 = "LSB;label=64;scalar=64"   # a de um solver de índices de 64 bits
+ARQUITETURAS_LIDAS = (ARQUITETURA, ARQUITETURA_64)   # os vetores são os mesmos com índices de 32 ou de 64 bits
+MAIOR_INDICE_32 = 2 ** 31 - 1
 RECUO = "    "
 
 
@@ -31,10 +33,10 @@ class ErroFormato(ValueError):
 
 
 # ---- escrever -----------------------------------------------------------------------------------------------------
-def cabecalho(classe: str, objeto: str, local: str = "", binario: bool = False) -> str:
+def cabecalho(classe: str, objeto: str, local: str = "", binario: bool = False, arquitetura: str = ARQUITETURA) -> str:
     linhas = ["FoamFile", "{", f"{RECUO}version     2.0;", f"{RECUO}format      {'binary' if binario else 'ascii'};"]
     if binario:
-        linhas.append(f'{RECUO}arch        "{ARQUITETURA}";')
+        linhas.append(f'{RECUO}arch        "{arquitetura}";')
     linhas.append(f"{RECUO}class       {classe};")
     if local:
         linhas.append(f'{RECUO}location    "{local}";')
@@ -186,6 +188,11 @@ _CABECALHO = re.compile(rb"FoamFile\s*\{(.*?)\}", re.S)
 _CONTAGEM = re.compile(rb"(?:\s|//[^\n]*\n)*(\d+)\s*\(")
 
 
+def _tipo(arquitetura: str) -> np.dtype:
+    """O dos índices."""
+    return np.dtype("<i8" if "label=64" in arquitetura else "<i4")
+
+
 def _abrir_lista(arquivo: Path) -> tuple[bytes, int, int, str | None]:
     """(os bytes, quantos elementos, onde o primeiro começa, a arquitetura dos binários; None num arquivo de texto)."""
     bruto = arquivo.read_bytes()
@@ -221,15 +228,66 @@ def ler_rotulos(arquivo: Path) -> np.ndarray:
     """Uma lista de números inteiros, como a da célula de cada face (o arquivo «owner»)."""
     bruto, n, inicio, arquitetura = _abrir_lista(arquivo)
     if arquitetura is not None:
-        tipo = np.dtype("<i8" if "label=64" in arquitetura else "<i4")
-        fim = inicio + tipo.itemsize * n
-        if bruto[fim:fim + 1] != b")":
-            raise ErroFormato(f"{arquivo.name}: a lista não tem os {n} números que diz")
-        return np.frombuffer(bruto, dtype=tipo, count=n, offset=inicio).astype(np.int64)
+        return _binaria(arquivo, bruto, n, inicio, _tipo(arquitetura))
     valores = np.array(bruto[inicio:bruto.rindex(b")")].split(), dtype=np.int64)
     if len(valores) != n:
         raise ErroFormato(f"{arquivo.name}: a lista não tem os {n} números que diz")
     return valores
+
+
+def _binaria(arquivo: Path, bruto: bytes, n: int, inicio: int, tipo: np.dtype) -> np.ndarray:
+    fim = inicio + tipo.itemsize * n
+    if bruto[fim:fim + 1] != b")":
+        raise ErroFormato(f"{arquivo.name}: a lista não tem os {n} números que diz")
+    return np.frombuffer(bruto, dtype=tipo, count=n, offset=inicio).astype(np.int64)
+
+
+def ler_faces(arquivo: Path) -> tuple[np.ndarray, np.ndarray]:
+    """As faces da malha: (os pontos de todas, em seguida; onde os de cada uma começam, com o fim da última). Em binário o solver grava as duas
+    listas, a dos começos antes; em texto, cada face com quantos pontos tem."""
+    bruto, n, inicio, arquitetura = _abrir_lista(arquivo)
+    if arquitetura is None:
+        corpo = np.array(bruto[inicio:bruto.rindex(b")")].translate(bytes.maketrans(b"()", b"  ")).split(), dtype=np.int64)
+        comecos, onde = np.zeros(n + 1, dtype=np.int64), 0
+        for i in range(n):
+            if onde >= len(corpo):
+                raise ErroFormato(f"{arquivo.name}: a lista não tem as {n} faces que diz")
+            onde += int(corpo[onde]) + 1
+            comecos[i + 1] = onde
+        if onde != len(corpo):
+            raise ErroFormato(f"{arquivo.name}: a lista não tem as {n} faces que diz")
+        dentro = np.ones(len(corpo), dtype=bool)
+        dentro[comecos[:-1]] = False
+        return corpo[dentro], comecos - np.arange(n + 1)
+    tipo = _tipo(arquitetura)
+    comecos = _binaria(arquivo, bruto, n, inicio, tipo)
+    conta = _CONTAGEM.match(bruto, inicio + tipo.itemsize * n + 1)
+    if conta is None or int(conta.group(1)) != comecos[-1]:
+        raise ErroFormato(f"{arquivo.name}: as duas listas não são das mesmas faces")
+    return _binaria(arquivo, bruto, int(conta.group(1)), conta.end(), tipo), comecos
+
+
+def escrever_rotulos(arquivo: Path, valores: np.ndarray, local: str) -> None:
+    """Uma lista de números inteiros, em binário."""
+    _escrever_listas(arquivo, "labelList", local, valores)
+
+
+def escrever_faces(arquivo: Path, das_faces: np.ndarray, inicio: np.ndarray, local: str) -> None:
+    """O caminho de volta de `ler_faces`, em binário."""
+    _escrever_listas(arquivo, "faceCompactList", local, inicio, das_faces)
+
+
+def _escrever_listas(arquivo: Path, classe: str, local: str, *listas: np.ndarray) -> None:
+    """Com números de 32 bits, que qualquer solver lê; com os de 64 quando um deles não cabe, e aí a malha já pede um solver de 64
+    (core/cfd/projeto_malha.cabe_em_32_bits)."""
+    grande = max(max(len(x), int(x.max(initial=0))) for x in listas) > MAIOR_INDICE_32
+    arquitetura = ARQUITETURA_64 if grande else ARQUITETURA
+    with arquivo.open("wb") as saida:
+        saida.write(cabecalho(classe, arquivo.name, local, binario=True, arquitetura=arquitetura).encode("ascii"))
+        for valores in listas:
+            saida.write(f"\n{len(valores)}\n(".encode("ascii"))
+            saida.write(np.ascontiguousarray(valores, dtype=_tipo(arquitetura)).tobytes())
+            saida.write(b")\n")
 
 
 def escrever_vetores(arquivo: Path, valores: np.ndarray, classe: str, local: str) -> None:
@@ -240,6 +298,12 @@ def escrever_vetores(arquivo: Path, valores: np.ndarray, classe: str, local: str
         saida.write(f"\n{len(corpo)}\n(".encode("ascii"))
         saida.write(corpo.tobytes())
         saida.write(b")\n")
+
+
+def escrever_contorno(arquivo: Path, regioes: dict[str, dict[str, Any]], local: str) -> None:
+    """O arquivo «boundary», o caminho de volta de `ler_contorno`."""
+    corpo = cabecalho("polyBoundaryMesh", arquivo.name, local) + f"\n{len(regioes)}\n(\n" + texto(regioes, 1) + ")\n"
+    arquivo.write_bytes(corpo.encode("ascii"))
 
 
 def ler_contorno(arquivo: Path) -> dict[str, dict[str, Any]]:

@@ -337,10 +337,10 @@ def _recusa(res, chave):
 
 
 def test_o_que_nao_tem_malha():
-    assert _recusa(isolado("sonda"), "malha_peca")["componente"] == "sonda"
+    assert _recusa(isolado("sonda"), "sem_haste") == {}
     # a sonda fora do alvo, mas dentro do corte
     nos = [_no(0, 0, 0), _no(3, 0, 0, "curva", 1.5), _no(3, 0.8, 0, "sonda"), _no(3, 4, 0)]
-    assert _recusa(rota(nos, Identidade("no", 2, "curva")), "malha_peca")["componente"] == "sonda"
+    assert _recusa(rota(nos, Identidade("no", 2, "curva")), "sem_haste") == {}
     for graus in (30.0, 150.0):
         p = _recusa(rota(dobra(graus), T2), "malha_te_angulo")
         assert math.isclose(p["angulo"], graus, rel_tol=1e-9) and (p["minimo"], p["maximo"]) == (45.0, 135.0) and p["n"] == 2

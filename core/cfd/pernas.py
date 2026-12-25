@@ -4,10 +4,14 @@ das células são de core/cfd/projeto_malha.py.
 
 A ZONA INCLINADA de uma ponta num tê (core/cfd/esquadria.py) vai do nó ao canto da boca e mais uma margem, MARGEM_D diâmetros. Ela
 não passa da ponta da perna, e fica com no máximo metade do espaço entre o canto da boca e o que vier depois: o canto de outro tê,
-um cone ou um cordão de solda (a outra metade é do outro tê, ou da volta da malha à normal da parede: core/cfd/parede.py). A
+um cone, um cordão de solda ou a caixa em volta de uma sonda (a outra metade é do outro tê, da volta da malha à normal da parede, core/cfd/parede.py,
+ou da seção que se aperta em volta da haste, core/cfd/sonda/desenho.py). A
 ponta de um alvo que não é o tê também a encurta, quando sobra ao menos MARGEM_MINIMA_D: assim a parede-alvo começa numa seção
 plana. Mais perto que isso, ela começa na estação inclinada que passa pela ponta do alvo no eixo. Com menos que MARGEM_MINIMA_D
 para a zona, o tê não tem malha, e o erro diz qual é e quanto falta.
+
+NUM CHOKE (core/cfd/caso_choke.py) a linha também dobra, no eixo da gaiola, e as duas pernas acabam ali sem tê nem zona inclinada: o corpo dele, que toma o lugar
+das estações de perto da dobra, tem as células dele (core/cfd/choke/projeto.py).
 
 A PERNA CEGA vai do nó ao fundo, na direção do tronco. As estações dela são planas junto do fundo, onde as células crescem da
 primeira altura ao tamanho do tubo; essa parte toma no máximo metade do que há entre o canto da boca e o fundo.
@@ -19,9 +23,11 @@ from collections.abc import Sequence
 from dataclasses import dataclass, replace
 
 from core.cfd import esquadria
+from core.cfd.haste import Haste
 from core.cfd.linha_centro import TUBO, LinhaCentro, Reta, Segmento, angulo_entre
 from core.cfd.parede import Parede, Pedaco, juntar
 from core.cfd.recorte import Dominio
+from core.cfd.sonda import forma
 from core.cfd.tracado import Componente
 from core.cfd.varredura import Varredura, dobras, orientar
 from core.dnv.avisos import ErroEntrada
@@ -132,25 +138,38 @@ def _por_as_zonas(dom: Dominio, varredura: Varredura, emendas: tuple[float, ...]
     canto0 = 0.0 if comeco is None else comeco.canto(comeco.inclinacoes.sai)
     canto1 = comprimento if fim is None else comprimento - fim.canto(fim.inclinacoes.chega)
     alvo = _alvo_nela(dom, linha, emendas) or ()
+    quinas = list(parede.quinas)
+    for s, haste in sondas(dom):
+        if emendas[0] <= s < emendas[-1]:
+            meia, _nucleo, _altura = forma.medidas(haste, dom.linha.diametro(s))
+            quinas += [s - emendas[0] - meia, s - emendas[0] + meia]
     plana0, plana1 = 0.0, comprimento
     if comeco is not None:
-        plana0 = _fim_da_zona(comeco, canto0, 1.0, comprimento, [*parede.quinas, *([canto1] if fim is not None else [])],
+        plana0 = _fim_da_zona(comeco, canto0, 1.0, comprimento, [*quinas, *([canto1] if fim is not None else [])],
                               () if comeco.no_alvo else alvo)
     if fim is not None:
-        plana1 = _fim_da_zona(fim, canto1, -1.0, 0.0, [*parede.quinas, *([canto0] if comeco is not None else [])],
+        plana1 = _fim_da_zona(fim, canto1, -1.0, 0.0, [*quinas, *([canto0] if comeco is not None else [])],
                               () if fim.no_alvo else alvo)
     return Perna(varredura, emendas, comeco, fim, plana0, plana1, parede)
 
 
+def sondas(dom: Dominio) -> list[tuple[float, Haste]]:
+    """(o s do eixo da haste, no domínio, ela) de cada sonda com o diâmetro dado."""
+    return [((c.s0 + c.s1) / 2.0, c.haste) for c in dom.componentes if c.haste is not None]
+
+
 def pernas(dom: Dominio) -> list[Perna]:
-    """As pernas da linha de centro, da entrada à saída; entre duas seguidas há um tê."""
+    """As pernas da linha de centro, da entrada à saída; entre duas seguidas há um tê ou um choke."""
     linha = dom.linha
-    segs, inicio, cortes = linha.segmentos, orientar(linha, dom.s0_alvo, dom.s1_alvo), dobras(linha)
+    segs, inicio, cortes = linha.segmentos, orientar(linha, dom.s0_alvo, dom.s1_alvo, next(iter(sondas(dom)), None)), dobras(linha)
     limites = [0, *cortes, len(segs)]
     varreduras = [Varredura(LinhaCentro(segs[a:b]) if cortes else linha, inicio[a:b]) for a, b in zip(limites, limites[1:])]
-    tes: list[TeNoDominio] = []
+    tes: list[TeNoDominio | None] = []
     for k, antes in zip(cortes, varreduras):
         componente = next(c for c in dom.componentes if c.s_no == linha.s[k])
+        if componente.choke is not None:
+            tes.append(None)
+            continue
         sai = segs[k].peca.tangente(0.0)
         quarto, sobra = antes.quarto_do_te(sai)
         if abs(sobra) > FOLGA_QUARTO:

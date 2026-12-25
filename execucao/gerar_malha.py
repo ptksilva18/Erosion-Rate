@@ -2,7 +2,8 @@
 
     1. escrever     a pasta nova e os dicionários (core/cfd/caso_disco.py)
     2. blocos       o gerador de blocos do solver monta as células do desenho de referência
-    3. pontos       o programa põe cada ponto no lugar dele
+    3. pontos       o programa põe cada ponto no lugar dele; numa malha com uma sonda, que o gerador de blocos não faz, ele grava também as faces, e o
+                    passo de antes não existe
     4. verificar    o verificador do solver mede a malha; o programa lê o relatório, compara-o com o que previu e recusa a
                     malha fora dos limites (core/cfd/qualidade.py)
     5. trocar       a malha pronta toma o lugar da anterior (execucao/pastas.py)
@@ -68,13 +69,17 @@ def _gerar(malha: Malha, instalacao: Instalacao, destino: Path, ao_passo: Callab
     passo(ESCREVER)
     nova = pastas.abrir_nova(destino)
     caso_disco.escrever_sistema(nova, malha)
-    passo(BLOCOS)
-    rodar(instalacao, nova, "blockMesh", "-dict", caso_disco.REFERENCIA, parar=parar)
-    passo(PONTOS)
-    try:
-        caso_disco.por_os_pontos(nova, malha)
-    except ValueError as erro:                       # ErroFormato é um ValueError
-        raise ErroExecucao("erro.cfd.arquivo_do_solver", arquivo=caso_disco.PONTOS, motivo=str(erro)) from erro
+    if malha.em_blocos:
+        passo(BLOCOS)
+        rodar(instalacao, nova, "blockMesh", "-dict", caso_disco.REFERENCIA, parar=parar)
+        passo(PONTOS)
+        try:
+            caso_disco.por_os_pontos(nova, malha)
+        except ValueError as erro:                   # ErroFormato é um ValueError
+            raise ErroExecucao("erro.cfd.arquivo_do_solver", arquivo=caso_disco.PONTOS, motivo=str(erro)) from erro
+    else:
+        passo(PONTOS)
+        caso_disco.escrever_a_malha(nova, malha)
     passo(VERIFICAR)
     texto = rodar(instalacao, nova, "checkMesh", parar=parar)
     try:

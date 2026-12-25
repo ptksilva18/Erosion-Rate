@@ -302,12 +302,12 @@ def test_cada_base_mostra_os_campos_que_usa(janela_principal, qapp):
     choke = _erosao(j, qapp, dataclasses.replace(CURVA, componente="choke_galeria"))
     dialogo = _abrir(j, qapp, an.TIPO_CFD)
     bases = [dialogo.base.itemData(i) for i in range(dialogo.base.count())]
-    assert bases == [curva.id, rota.id, flexivel.id, riser.id, te.id, solda.id] and choke.id not in bases
+    assert bases == [curva.id, rota.id, flexivel.id, riser.id, te.id, solda.id, choke.id]
     tamanho = dialogo.size()
     # a rota de test_janela_rota.py tem uma sonda, uma curva e um tê cego
     for base, campos in ((curva, (True, False, False, False)), (rota, (False, False, True, False)),
                          (flexivel, (True, False, False, False)), (riser, (False, True, False, False)),
-                         (te, (False, False, True, False)), (solda, (False, False, False, True))):
+                         (te, (False, False, True, False)), (solda, (False, False, False, True)), (choke, (False, False, False, False))):
         dialogo.base.setCurrentIndex(dialogo.base.findData(base.id))
         qapp.processEvents()
         assert _visiveis(dialogo) == campos, base.tipo

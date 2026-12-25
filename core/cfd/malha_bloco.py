@@ -20,6 +20,7 @@ import numpy as np
 
 from core.cfd import secao_malha
 from core.cfd.camada_limite import PrimeiraCelula
+from core.cfd.em_uma_dimensao import Gargalo
 from core.cfd.malha_tubo import Tubo
 from core.cfd.recorte import Dominio
 from core.cfd.secao_malha import Secao
@@ -27,6 +28,7 @@ from core.cfd.topologia import Te, Topologia
 
 ENTRADA, SAIDA, PAREDE, PAREDE_ALVO = "entrada", "saida", "parede", "parede_alvo"
 REGIOES = (ENTRADA, SAIDA, PAREDE, PAREDE_ALVO)
+NO_JATO = -1               # no lugar do tubo de uma célula: `Malha.fora_dos_tubos`
 VERSAO = 1                 # sobe quando a mesma entrada passa a dar outros pontos (a impressão digital conta com ela)
 
 
@@ -37,6 +39,21 @@ class Malha:
     secao: Secao
     tubos: tuple[Tubo, ...]        # os da linha de centro, da entrada à saída, e depois as pernas cegas
     tes: tuple[Te, ...] = ()
+
+    @property
+    def em_blocos(self) -> bool:
+        """Se o gerador de blocos do solver faz as células dela; a de um domínio com uma sonda quem grava inteira é o programa
+        (core/cfd/sonda/malha_sonda.py)."""
+        return True
+
+    @property
+    def antes_do_alvo(self) -> tuple[int, int]:
+        """(o tubo, a estação dele) em que começa a primeira camada inteira de células do alvo."""
+        return next((i, tubo.alvo0) for i, tubo in enumerate(self.tubos) if tubo.alvo1 > tubo.alvo0)
+
+    def alvo_nos_tubos(self) -> list[tuple[int, int, int]]:
+        """(o tubo, a primeira estação do alvo nele, a última) dos tubos da linha de centro."""
+        return [(i, tubo.alvo0, tubo.alvo1) for i, tubo in enumerate(self.tubos[:self.n_na_linha]) if tubo.alvo1 > tubo.alvo0]
 
     @property
     def n_na_linha(self) -> int:
@@ -68,6 +85,63 @@ class Malha:
         fundos_do_alvo = self.secao.n_celulas * sum(tubo.fundo_alvo for tubo in self.tubos)
         return {PAREDE_ALVO: no_alvo + fundos_do_alvo, PAREDE: em_volta - no_alvo + fundos - fundos_do_alvo,
                 ENTRADA: self.secao.n_celulas, SAIDA: self.secao.n_celulas}
+
+    # ---- as células que não são de tubo nenhum (core/cfd/avulsas/malha_avulsas.py) ----------------------------------------------------------------
+    @property
+    def caixas_na_linha(self) -> tuple[tuple[int, int, int], ...]:
+        """(o tubo, a estação dele em que um pedaço com elas começa, a em que acaba), na ordem do escoamento."""
+        return ()
+
+    @property
+    def paredes_avulsas(self) -> list[tuple[np.ndarray, slice, bool]]:
+        """(os cantos (faces, 4, 3) [m], onde os valores delas estão em core/cfd/faces_parede.NaParede.avulsas, se são da parede-alvo)."""
+        return []
+
+    @property
+    def no_eixo_da_gaiola(self) -> tuple[int, int] | None:
+        """Num choke, (o tubo, a estação dele) em que a linha de entrada chega ao eixo da gaiola; None sem um."""
+        return None
+
+    sonda_no_alvo = False            # se a haste de uma sonda é a parede-alvo
+
+    @property
+    def frente_de_dentro(self) -> tuple[float, float, float] | None:
+        """Num alvo que só se vê com o tubo aberto, a direção em que fica quem olha para ele; None nos outros, que se veem de fora."""
+        return None
+
+    @property
+    def caixa_da_sonda(self) -> tuple[int, int, int] | None:
+        """Numa malha com uma sonda, a única de `caixas_na_linha`; None sem uma."""
+        return None
+
+    def existem(self, i: int) -> np.ndarray:
+        """(células ao longo, faces em volta): se cada face da parede do tubo i é uma da malha."""
+        return np.ones((self.tubos[i].n_ao_longo, self.secao.n_volta), dtype=bool)
+
+    def na_estacao(self, _i: int, _k: int) -> np.ndarray:
+        """(células da seção,): se cada quadrilátero da seção é uma face da malha na estação k do tubo i."""
+        return np.ones(self.secao.n_celulas, dtype=bool)
+
+    def camada(self, i: int, estacao: int) -> tuple[int, int]:
+        """As células entre esta estação do tubo i e a seguinte, na ordem do programa: da primeira à que vem depois da última."""
+        primeira = (sum(tubo.n_ao_longo for tubo in self.tubos[:i]) + estacao) * self.secao.n_celulas
+        return primeira, primeira + self.secao.n_celulas
+
+    @property
+    def fora_dos_tubos(self) -> tuple[np.ndarray, np.ndarray]:
+        """As células que não são de tubo nenhum, na ordem em que vão depois das dos tubos: (o tubo em que cada uma está, a camada dele). NO_JATO no lugar do
+        tubo: a das janelas abertas de um choke, que não é de nenhum."""
+        nenhuma = np.zeros(0, dtype=np.int64)
+        return nenhuma, nenhuma
+
+    @property
+    def gargalo(self) -> Gargalo | None:
+        """As janelas de um choke, na conta em uma dimensão das estações dos tubos da linha de centro; None sem um."""
+        return None
+
+    def em_fila(self, por_tubo: list[np.ndarray]) -> np.ndarray:
+        """Os valores por tubo e por célula, os das células que existem, uns atrás dos outros na ordem do programa."""
+        return np.concatenate([x.reshape(-1, *x.shape[2:]) for x in por_tubo])
 
     def volume(self) -> float:
         """O volume do domínio como o solver o soma [m³]: as pirâmides de todas as faces até um ponto. Numa malha fechada as

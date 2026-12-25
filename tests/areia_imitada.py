@@ -19,6 +19,8 @@ import numpy as np
 from core.cfd import caso_disco, dicionario, meio_disco, tetraedros, trajetorias
 from core.cfd.impactos import Chegadas, Impactos, Levados
 from core.cfd.injecao_areia import Graos
+from core.cfd.livre import poliedros
+from core.cfd.livre.tetraedros import TetraedrosLivres
 from core.cfd.malha_bloco import FACES_DO_HEXAEDRO, PAREDE_ALVO
 from core.cfd.meio_do_grao import Meio
 from execucao.erros import ErroExecucao, Parado
@@ -109,6 +111,11 @@ class AreiaImitada:
 def centros_da_parede(meio: Meio) -> np.ndarray:
     """O de cada face, na ordem em que o meio as numera."""
     t = meio.tetra
+    if isinstance(t, TetraedrosLivres):                # os dois triângulos de cada face, pesados pela área
+        tetra, _vertice = np.nonzero(t.vizinhos <= tetraedros.PAREDE)
+        face, v = tetraedros.PAREDE - t.vizinhos[tetra].min(axis=1), t.pontos[t.de_fora[tetra]]
+        area = np.linalg.norm(np.cross(v[:, 1] - v[:, 0], v[:, 2] - v[:, 0]), axis=1)
+        return np.stack([np.bincount(face, area * x) for x in v.mean(axis=1).T], axis=1) / np.bincount(face, area)[:, None]
     celula, lado = np.nonzero(t.vizinhas <= tetraedros.PAREDE)
     centros = np.empty((len(celula), 3))
     centros[tetraedros.PAREDE - t.vizinhas[celula, lado]] = malha_util.centro_e_area(t.pontos[t.celulas[celula[:, None], FACES_DO_HEXAEDRO[lado]]])[0]
@@ -116,7 +123,11 @@ def centros_da_parede(meio: Meio) -> np.ndarray:
 
 
 def _centro_do_alvo(caso: Path) -> np.ndarray:
-    """O meio das faces da parede-alvo, na malha que o gerador imitado gravou (ele guarda os oito pontos de cada célula em «faces»)."""
+    """O meio das faces da parede-alvo, na malha que o gerador imitado gravou (ele guarda os oito pontos de cada célula em «faces») ou na que o programa
+    gravou inteira."""
+    if not (caso / caso_disco.REFERENCIA).exists():
+        inteira = poliedros.ler(caso)
+        return inteira.centros_das_faces[inteira.regiao(PAREDE_ALVO).faces].mean(axis=0)
     pontos = dicionario.ler_vetores(caso / caso_disco.PONTOS)
     celulas = dicionario.ler_rotulos(caso / "constant/polyMesh/faces").reshape(-1, 8)
     da_face, lado = malha_util.faces_do_contorno(dicionario.ler(caso / caso_disco.REFERENCIA))[PAREDE_ALVO]

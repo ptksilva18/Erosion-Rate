@@ -7,7 +7,7 @@ do ramal ocupa a linha do lugar em que ela se abre no tronco até o ramal voltar
 de 90°, D/2 de cada lado); a redução, no último nó, é o cone de comprimento (D1 − D2)/(2·tan α) no prolongamento
 do último trecho (core/geometria/componentes/reducao.py). A perna cega do tê segue o tronco, fora da linha; o comprimento dela
 é uma entrada da análise, porque a base não o tem. A solda ocupa a largura do cordão, com o nó no meio dele
-(core/cfd/cordao.py). A sonda é um PONTO da linha: a análise não tem o tamanho do elemento dela. Ao contrário do desenho
+(core/cfd/cordao.py), e a sonda, o diâmetro da haste dela (core/cfd/haste.py); sem ele, ela é um PONTO da linha. Ao contrário do desenho
 3D da rota, que mostra como canto uma curva que não cabe, o traçado RECUSA a rota em que os componentes de um trecho não
 cabem nele: aquela linha não se constrói, e um domínio de CFD não pode ser outra geometria.
 
@@ -16,7 +16,8 @@ ao fundo; o escoamento de produção sobe. O sentido é uma entrada da análise.
 
 UM COMPONENTE (`do_componente`, a análise de erosão isolada): o componente com a origem no começo dele, o escoamento em
 +x e a mudança de direção para +y. A curva e o flexível (R = MBR/D) têm a deflexão dada na análise: a norma não a usa, e a
-análise de erosão não a tem. O tubo reto não tem comprimento na análise: o dele é o do alvo.
+análise de erosão não a tem. O tubo reto não tem comprimento na análise: o dele é o do alvo. Um CHOKE (core/cfd/caso_choke.py) é uma linha com um canto no eixo
+da gaiola: vai do começo do pedaço da linha de entrada que é da malha do corpo até o fim do furo, e o cone da saída, quando há um, vem depois dele e também é dele.
 
 `Componente.s0` e `s1` são o começo e o fim do componente na linha [m]; o corte nunca passa no meio de um.
 """
@@ -26,8 +27,11 @@ import math
 from dataclasses import dataclass
 
 from core.cfd import biarcos
+from core.cfd.caso_choke import GALERIA, Choke
 from core.cfd.cordao import SOLDAS, Cordao
+from core.cfd.haste import SONDA, Haste
 from core.cfd.linha_centro import (
+    CHOKE,
     CURVA,
     EXTENSAO,
     REDUCAO,
@@ -52,14 +56,16 @@ SENTIDOS = (SUBINDO, DESCENDO)
 ORIGEM: Ponto3 = (0.0, 0.0, 0.0)
 LESTE: Ponto3 = (1.0, 0.0, 0.0)
 NORTE: Ponto3 = (0.0, 1.0, 0.0)
+NA_EMENDA = (*SOLDAS, SONDA)          # os componentes que ficam na emenda de dois tubos, sem peça deles na linha
 
 
 @dataclass(frozen=True)
 class Componente:
     """Um componente da linha: `item` é o índice dele na base (o da cor dos desenhos), `numero` o do nó (None na análise
-    isolada). Só num tê: `s_no`, o s do cruzamento dos eixos do tronco e do ramal (que só num tê de 90° é o meio da boca), e
+    isolada). Num tê e num choke, `s_no`: o s do cruzamento dos eixos do tronco e do ramal (que só num tê de 90° é o meio da boca), ou o do eixo da
+    gaiola. Só num tê,
     `fundo`, a distância dele ao fundo da perna cega, na direção do tronco [m]. Só numa solda: `cordao`, o que há entre `s0` e
-    `s1`."""
+    `s1`. Só numa sonda: `haste`, com o eixo no meio dos dois. Só num choke: `choke`."""
 
     chave: str
     item: int
@@ -69,6 +75,8 @@ class Componente:
     s_no: float | None = None
     fundo: float | None = None
     cordao: Cordao | None = None
+    haste: Haste | None = None
+    choke: Choke | None = None
 
 
 @dataclass(frozen=True)
@@ -98,7 +106,7 @@ def boca_do_te(d: float, delta: float) -> Boca:
     return Boca(perto, max(perto, longe), longe)
 
 
-def _recuo(rota: Rota, numero: int, delta: float | None, d: float, cordao: Cordao | None) -> tuple[float, float]:
+def _recuo(rota: Rota, numero: int, delta: float | None, d: float, cordao: Cordao | None, haste: Haste | None) -> tuple[float, float]:
     """Quanto o componente do nó ocupa antes e depois dele, ao longo da linha [m]."""
     no = rota.nos[numero - 1]
     if no.componente == "curva":
@@ -109,18 +117,20 @@ def _recuo(rota: Rota, numero: int, delta: float | None, d: float, cordao: Corda
         return boca.antes, boca.depois
     if no.componente in SOLDAS and cordao is not None:
         return cordao.largura / 2.0, cordao.largura / 2.0
+    if no.componente == SONDA and haste is not None:
+        return haste.raio, haste.raio
     return 0.0, 0.0
 
 
-def da_rota(rota: Rota, base: Caso, perna_cega_d: float = PERNA_CEGA_D, cordao: Cordao | None = None) -> Tracado:
-    """`perna_cega_d`: o comprimento da perna cega de cada tê, do fim da boca do ramal ao fundo [D]; `cordao`: o das soldas, ou
-    None quando elas são só um ponto."""
+def da_rota(rota: Rota, base: Caso, perna_cega_d: float = PERNA_CEGA_D, cordao: Cordao | None = None, haste: Haste | None = None) -> Tracado:
+    """`perna_cega_d`: o comprimento da perna cega de cada tê, do fim da boca do ramal ao fundo [D]; `cordao`: o das soldas, e `haste`, a das
+    sondas, ou None quando elas são só um ponto."""
     d = base.d
     p = [no.ponto for no in rota.nos]
     n = len(p)
     comp = comprimentos(rota)
     deltas = deflexoes(rota)
-    recuos = [_recuo(rota, i, deltas[i - 1], d, cordao) for i in range(1, n + 1)]
+    recuos = [_recuo(rota, i, deltas[i - 1], d, cordao, haste) for i in range(1, n + 1)]
     for i in range(1, n):
         ocupado = recuos[i - 1][1] + recuos[i][0]
         if ocupado > comp[i - 1]:
@@ -169,15 +179,16 @@ def da_rota(rota: Rota, base: Caso, perna_cega_d: float = PERNA_CEGA_D, cordao: 
             antes, depois = recuos[numero - 1]
             fundo = boca_do_te(d, math.radians(deltas[numero - 1])).fundo + perna_cega_d * d
             componentes.append(Componente(chave, item, numero, s0 - antes, s1 + depois, s0, fundo))
-        elif chave in SOLDAS:
+        elif chave in NA_EMENDA:
             antes, depois = recuos[numero - 1]
-            componentes.append(Componente(chave, item, numero, s0 - antes, s1 + depois, cordao=cordao))
+            componentes.append(Componente(chave, item, numero, s0 - antes, s1 + depois, cordao=cordao if chave in SOLDAS else None,
+                                          haste=haste if chave == SONDA else None))
         else:
             componentes.append(Componente(chave, item, numero, s0, s1))
     trechos = []
-    for i, emenda in retas:                                # a parte reta de um trecho acaba no pé do cordão, e não no meio dele
-        a = linha.s[emenda] + (recuos[i - 1][1] if rota.nos[i - 1].componente in SOLDAS else 0.0)
-        b = linha.s[emenda + 1] - (recuos[i][0] if rota.nos[i].componente in SOLDAS else 0.0)
+    for i, emenda in retas:                                # a parte reta de um trecho acaba no pé do cordão ou na haste, e não no meio deles
+        a = linha.s[emenda] + (recuos[i - 1][1] if rota.nos[i - 1].componente in NA_EMENDA else 0.0)
+        b = linha.s[emenda + 1] - (recuos[i][0] if rota.nos[i].componente in NA_EMENDA else 0.0)
         if a < b:
             trechos.append((indice[("trecho", i)], a, b))
     return Tracado(linha, tuple(componentes), trechos=tuple(trechos))
@@ -214,9 +225,9 @@ def do_riser(perfil: Perfil, d: float, sentido: str) -> Tracado:
 
 
 def do_componente(caso: Caso, deflexao: float, comprimento_reto: float, perna_cega_d: float = PERNA_CEGA_D,
-                  cordao: Cordao | None = None) -> Tracado:
+                  cordao: Cordao | None = None, haste: Haste | None = None, choke: Choke | None = None) -> Tracado:
     """Um componente sozinho, da origem para +x. `deflexao` [°]: a da curva e a do flexível; `comprimento_reto` [m]: o do
-    trecho reto, quando o componente é um tubo reto; `perna_cega_d` e `cordao`: como em `da_rota`."""
+    trecho reto, quando o componente é um tubo reto; `perna_cega_d`, `cordao` e `haste`: como em `da_rota`; `choke`: o de uma galeria."""
     d, c = caso.d, caso.componente
     if c in ("curva", "flexivel"):
         raio = caso.r * d if c == "curva" else caso.mbr
@@ -230,12 +241,21 @@ def do_componente(caso: Caso, deflexao: float, comprimento_reto: float, perna_ce
     if c == "reducao":
         linha = LinhaCentro([Segmento(Reta(ORIGEM, LESTE, _cone(caso)), REDUCAO, 0, d, caso.d2)])
         return Tracado(linha, (Componente(c, 0, None, 0.0, linha.comprimento),))
+    if c == GALERIA:
+        m = choke.medidas
+        ate_o_eixo, d_furo = m.raio_corpo + m.comprimento_boca, 2.0 * m.raio_furo
+        desce = Reta((ate_o_eixo, 0.0, 0.0), NORTE, m.altura / 2.0 + m.comprimento_furo)
+        segmentos = [Segmento(Reta(ORIGEM, LESTE, ate_o_eixo), CHOKE, 0, d, d), Segmento(desce, CHOKE, 0, d_furo, d_furo)]
+        if choke.cone > 0.0:
+            segmentos.append(Segmento(Reta(desce.ponto(desce.comprimento), NORTE, choke.cone), REDUCAO, 0, d_furo, choke.d_saida))
+        linha = LinhaCentro(segmentos)
+        return Tracado(linha, (Componente(c, 0, None, 0.0, linha.comprimento, linha.s[1], choke=choke),))
     if c == "tubo_reto":
         linha = LinhaCentro([Segmento(Reta(ORIGEM, LESTE, comprimento_reto), TUBO, 0, d, d)])
         return Tracado(linha, (), trechos=((0, 0.0, comprimento_reto),))
     # a solda e a sonda: na emenda de dois tubos (o corte os alonga: core/cfd/recorte.py)
-    meia = cordao.largura / 2.0 if c in SOLDAS and cordao is not None else 0.0
+    meia = cordao.largura / 2.0 if c in SOLDAS and cordao is not None else haste.raio if c == SONDA and haste is not None else 0.0
     tubo = d + meia
     linha = LinhaCentro([Segmento(Reta((-tubo, 0.0, 0.0), LESTE, tubo), EXTENSAO, None, d, d),
                          Segmento(Reta(ORIGEM, LESTE, tubo), EXTENSAO, None, d, d)])
-    return Tracado(linha, (Componente(c, 0, None, tubo - meia, tubo + meia, cordao=cordao if meia > 0.0 else None),))
+    return Tracado(linha, (Componente(c, 0, None, tubo - meia, tubo + meia, cordao=cordao if c in SOLDAS else None, haste=haste if c == SONDA else None),))

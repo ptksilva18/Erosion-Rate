@@ -232,7 +232,7 @@ class JanelaCFD(PaginasDaMalha, PaginasDoEscoamento, PaginaNoTempo, PaginasDaAre
 
     def ler(self) -> dict[str, Any]:
         alvo = self.alvo_escolhido()
-        entradas = {"alvo": None if alvo is None else alvo.para_dict(), "n_tempos": self.valor(self.n_tempos),
+        entradas = {**self.iniciais(), "alvo": None if alvo is None else alvo.para_dict(), "n_tempos": self.valor(self.n_tempos),
                     "l_reciclo_d": self.valor(self.l_reciclo), "deflexao": self.valor(self.deflexao),
                     "sentido": self.sentido.currentData(), "perna_cega_d": self.valor(self.perna), "malha": self._ler_malha(),
                     "escoamento": self._ler_escoamento(), "tempo": self._ler_tempo(), "areia": self._ler_areia()}

@@ -32,8 +32,13 @@ AS CAMADAS ocupam no máximo metade do menor raio. Num cone e num cordão, tamb�
 de cada pedaço da parede (core/cfd/parede.py). Num tê, o que deixa o desvio da esquadria acabar dentro da zona inclinada: com M o
 comprimento dela além do canto da boca e f a maior inclinação da ponta, espessura ≤ M/(ALCANCE_QUINA·f).
 
-O QUE ESTA MALHA NÃO FAZ: a sonda, porque a análise não tem as medidas do elemento dela. Um domínio que tem uma, no alvo ou fora
-dele, fica sem malha, com o motivo: tirar a peça do domínio seria simular outra geometria.
+NUMA SONDA as células de uma caixa em volta da haste dão lugar às que a acompanham (core/cfd/sonda/coluna.py), e a malha é uma MalhaComSonda. As estações
+da caixa são as dela, todas; as faces em volta do tubo, as que ela pede; e as camadas deixam espaço para o núcleo em que ela cabe. A malha fina do alvo
+vai de MARGEM diâmetros antes a depois da haste. Sem o diâmetro dela, que a análise de erosão não tem, um domínio com uma sonda, no alvo ou fora dele,
+fica sem malha, com o motivo: tirar a peça do domínio seria simular outra geometria.
+
+NUM CHOKE os dois tubos encontram o corpo dele, que tem as células dele (core/cfd/choke/projeto.py), e a malha é uma MalhaComChoke. As faces em volta dos tubos são
+as que as linhas das paredes do corpo pedem, e as camadas deixam espaço, no furo, para o bloco de cada janela.
 """
 from __future__ import annotations
 
@@ -45,8 +50,12 @@ import numpy as np
 from core.cfd import camada_limite, estacoes, qualidade, secao_malha
 from core.cfd.camada_limite import PrimeiraCelula
 from core.cfd.caso_malha import CasoMalha
+from core.cfd.choke import projeto as do_choke
+from core.cfd.choke.linhas import Linhas
+from core.cfd.choke.malha_choke import MalhaComChoke
 from core.cfd.comprimentos import Comprimentos
 from core.cfd.cordao import SOLDAS
+from core.cfd.dicionario import MAIOR_INDICE_32
 from core.cfd.esquadria import ALCANCE_QUINA, Esquadria
 from core.cfd.estacoes import Faixa
 from core.cfd.linha_centro import CURVA, REDUCAO, RISER, Segmento
@@ -56,15 +65,18 @@ from core.cfd.parede import Pedaco, juntar
 from core.cfd.pernas import Perna, alvo_na_perna, linha_cega, pernas
 from core.cfd.recorte import Dominio
 from core.cfd.secao_malha import Secao
+from core.cfd.sonda import forma
+from core.cfd.sonda.malha_sonda import MalhaComSonda
+from core.cfd.sonda.projeto import NaMalha, faixa, na_perna
+from core.cfd.sonda.projeto import do_dominio as sonda_do_dominio
+from core.cfd.sonda.tubo_sonda import TuboComHaste
 from core.cfd.topologia import Te
 from core.dnv.avisos import Aviso, ErroEntrada
 
-EM_BLOCOS = ("curva", "flexivel", "reducao", "te_cego", *SOLDAS)   # os componentes que esta malha faz (o trecho reto não é um)
 MULTIPLO = 8                                      # as faces em volta: a simetria da seção
 CELULAS_CORDAO = 12                               # as menos ao longo de um cordão: 10° de arco cada uma, com o ângulo de 60°
 ASPECTO_MAXIMO = 950.0                            # abaixo do limite do verificador, 1000, com folga para o arredondamento
 ESTACOES_MAXIMO = 2_000_000                       # um tamanho digitado errado não pode prender o programa
-MAIOR_INDICE_32 = 2 ** 31 - 1
 FOLGA_EMENDA = 1.0e-9                             # duas estações obrigatórias mais perto que isto [D] são a mesma
 # a memória de pico por célula, medida na v2606 com malhas de 0.23, 0.56 e 2.12 milhões de células: o gerador de blocos de 862
 # a 975 bytes; o escoamento permanente com o modelo k-ω SST de 1565 a 1942. São estimativas para mostrar, e não um limite
@@ -156,7 +168,11 @@ def _d_do_alvo(dom: Dominio) -> float:
     return min(min(seg.d0, seg.d1) for seg in dom.linha.recortar(dom.s0_alvo, dom.s1_alvo)) - 2.0 * max(no_alvo, default=0.0)
 
 
-def _secao(dom: Dominio, da_linha: Sequence[Perna], m: CasoMalha, celula: PrimeiraCelula) -> Secao:
+def _faces_em_volta(m: CasoMalha) -> int:
+    return MULTIPLO * max(1, math.ceil(math.pi / (MULTIPLO * m.tamanho_alvo_d) - 1.0e-9))
+
+
+def _secao(dom: Dominio, da_linha: Sequence[Perna], m: CasoMalha, celula: PrimeiraCelula, sonda: NaMalha | None, corpo: Linhas | None) -> Secao:
     """A seção da malha, com as camadas no que cabe (o docstring do módulo)."""
     maximo = secao_malha.FRACAO_CAMADAS * min(perna.parede.menor_raio for perna in da_linha)
     pontas = []                                         # (as inclinações, a zona além do canto da boca) de cada ponta num tê
@@ -172,7 +188,13 @@ def _secao(dom: Dominio, da_linha: Sequence[Perna], m: CasoMalha, celula: Primei
             pontas.append((cega, (perna.fim.componente.fundo - perna.fim.canto(cega)) / 2.0))
     for f, zona in pontas:
         maximo = min(maximo, zona / (ALCANCE_QUINA * max(abs(x) for x in f)))
-    n_volta = MULTIPLO * max(1, math.ceil(math.pi / (MULTIPLO * m.tamanho_alvo_d) - 1.0e-9))
+    n_volta = _faces_em_volta(m)
+    if sonda is not None:
+        maximo = min(maximo, forma.espessura_maxima(sonda.haste, sonda.d))
+        n_volta = forma.faces_em_volta(sonda.haste, sonda.d, celula.h1, n_volta)
+    if corpo is not None:
+        n_volta = 4 * corpo.n_lado
+        maximo = min(maximo, do_choke.CAMADAS_DO_FURO * min(perna.parede.menor_raio for perna in da_linha))
     secao = secao_malha.dimensionar(n_volta, celula.h1, m.crescimento, _d_do_alvo(dom) / 2.0, maximo, m.camadas)
     if secao is None:
         if m.camadas is not None:
@@ -183,19 +205,34 @@ def _secao(dom: Dominio, da_linha: Sequence[Perna], m: CasoMalha, celula: Primei
     return secao
 
 
-def _tubo_da_linha(dom: Dominio, perna: Perna, secao: Secao, faixas: Sequence[Faixa], g: float, no_cordao: int) -> Tubo:
-    """`no_cordao`: em quantas partes as estações partem o cordão de uma solda."""
+def _tubo_da_linha(dom: Dominio, perna: Perna, secao: Secao, faixas: Sequence[Faixa], g: float, no_cordao: int, sonda: NaMalha | None,
+                   no_corpo: Sequence[float]) -> Tubo:
+    """`no_cordao`: em quantas partes as estações partem o cordão de uma solda; `no_corpo`: onde o corpo de um choke começa e acaba, no domínio."""
     linha = perna.linha
-    alvo = alvo_na_perna(perna, dom)
+    ali = None if sonda is None else na_perna(sonda, perna, secao)
+    # o alvo que é a sonda são as paredes dela, e não um pedaço da do tubo
+    alvo = None if ali is not None and sonda.no_alvo else alvo_na_perna(perna, dom)
     obrigatorias = [0.0, linha.comprimento, perna.plana0, perna.plana1, *(alvo or ()), *perna.parede.quinas]
     obrigatorias += [x for p in perna.parede.pedacos if p.cordao is not None for x in p.dividir(no_cordao)]
+    obrigatorias += [x - perna.s0 for x in no_corpo if perna.emendas[0] < x < perna.emendas[-1]]
     locais = [Faixa(f.a - perna.s0, f.b - perna.s0, f.tamanho) for f in faixas]
-    s = np.array(estacoes.distribuir(locais, g, _fixas(obrigatorias, FOLGA_EMENDA * linha.segmentos[0].d0)))
+    folga = FOLGA_EMENDA * linha.segmentos[0].d0
+    if ali is None:
+        s = np.array(estacoes.distribuir(locais, g, _fixas(obrigatorias, folga)))
+    else:                                               # de cada lado da caixa, e as dela no meio
+        caixa = ali.estacoes
+        antes, depois = ([x for x in obrigatorias if x < caixa[0] - folga], [x for x in obrigatorias if x > caixa[-1] + folga])
+        s = np.concatenate([estacoes.distribuir(locais, g, _fixas([*antes, float(caixa[0])], folga)), caixa[1:-1],
+                            estacoes.distribuir(locais, g, _fixas([float(caixa[-1]), *depois], folga))])
     comeco = fim = None
     if perna.comeco is not None:
         comeco = Esquadria(_indice(s, perna.plana0), perna.comeco.quarto, *perna.comeco.inclinacoes.sai)
     if perna.fim is not None:
         fim = Esquadria(_indice(s, perna.plana1), perna.fim.quarto, *perna.fim.inclinacoes.chega)
+    if ali is not None:
+        k0 = _indice(s, float(ali.estacoes[0]))
+        a, b = (k0, k0) if alvo is None else (_indice(s, alvo[0]), _indice(s, alvo[1]))
+        return TuboComHaste(perna.varredura, secao, s, perna.parede, a, b, comeco, fim, desenho=ali.desenho, s_haste=ali.s, quarto=ali.quarto)
     a, b = (0, 0) if alvo is None else (_indice(s, alvo[0]), _indice(s, alvo[1]))
     return Tubo(perna.varredura, secao, s, perna.parede, a, b, comeco, fim)
 
@@ -219,30 +256,50 @@ def _tubo_cego(perna: Perna, secao: Secao, m: CasoMalha, h_no: float, h1: float)
 
 def dimensionar(dom: Dominio, c: Comprimentos, m: CasoMalha, *, rho: float, mu: float, d_p: float) -> Malha:
     """A malha do domínio, ou ErroEntrada com o motivo de ela não existir (o docstring do módulo)."""
-    fora = [k for k in dom.componentes if k.chave not in EM_BLOCOS]
-    if fora:
-        raise ErroEntrada("erro.cfd.malha_peca", componente=fora[0].chave)
+    sonda, choke = sonda_do_dominio(dom), do_choke.do_dominio(dom)
     da_linha = pernas(dom)
     d_ref = _d_do_alvo(dom)
     d_maximo = max(max(seg.d0, seg.d1) for seg in dom.linha.segmentos)
     celula = camada_limite.primeira_celula(
         y_mais=m.y_mais, h1=None if m.h1_um is None else m.h1_um * 1.0e-6, d=d_maximo,
         d_minimo=2.0 * min(perna.parede.menor_raio for perna in da_linha), u=c.u * (c.d / d_maximo) ** 2, rho=rho, mu=mu, d_p=d_p)
-    secao = _secao(dom, da_linha, m, celula)
+    das_linhas = None
+    if choke is not None:
+        tamanho = min(m.tamanho_alvo_d * d_ref, ASPECTO_MAXIMO * celula.h1)
+        tamanhos, das_linhas = do_choke.tracar(choke, m, celula, tamanho, _faces_em_volta(m), c.u * math.pi * c.d ** 2 / 4.0, rho, mu)
+    secao = _secao(dom, da_linha, m, celula, sonda, das_linhas)
+    no_corpo: tuple[float, ...] = ()
+    if choke is not None:
+        furo = da_linha[1]
+        reto = furo.s0 + furo.parede.reto_em_volta(choke.medidas.altura / 2.0, secao.espessura)[1]
+        do_corpo = choke.corpo_ate(reto)
+        no_corpo = (choke.s0, choke.s_no + do_corpo.altura / 2.0 + do_corpo.comprimento_furo)
     faixas, _encurtou = _faixas(dom, m, d_ref, celula.h1)
     faixas += _das_bocas(dom, celula.h1, m.crescimento)
     no_cordao, das_soldas = _dos_cordoes(dom, faixas, m.crescimento)
     faixas += das_soldas
+    if sonda is not None:
+        faixas.append(faixa(sonda, secao.n_volta))
     n_ao_longo = estacoes.contar(faixas, m.crescimento, [0.0, dom.linha.comprimento])
     if n_ao_longo > ESTACOES_MAXIMO:
         raise ErroEntrada("erro.cfd.malha_estacoes", n=n_ao_longo, maximo=ESTACOES_MAXIMO)
-    tubos = [_tubo_da_linha(dom, perna, secao, faixas, m.crescimento, no_cordao) for perna in da_linha]
+    tubos = [_tubo_da_linha(dom, perna, secao, faixas, m.crescimento, no_cordao, sonda, no_corpo) for perna in da_linha]
     tes = []
     for i, perna in enumerate(da_linha[:-1]):
+        if perna.fim is None:                           # a dobra no eixo da gaiola de um choke
+            continue
         tes.append(Te(i, i + 1, len(tubos), perna.fim.quarto))
         h_no = estacoes.tamanho(faixas, m.crescimento, perna.emendas[-1])
         tubos.append(_tubo_cego(perna, secao, m, h_no, celula.h1))
     malha = Malha(dom, celula, secao, tuple(tubos), tuple(tes))
+    if sonda is not None:
+        qual = next(i for i, tubo in enumerate(tubos) if isinstance(tubo, TuboComHaste))
+        malha = MalhaComSonda(dom, celula, secao, malha.tubos, malha.tes, qual, tubos[qual].coluna, sonda.no_alvo)
+    if choke is not None:
+        origem, eixos = do_choke.referencial(dom, choke)
+        malha = MalhaComChoke(dom, celula, secao, malha.tubos, (), do_corpo, do_choke.em_blocos(do_corpo, tamanhos, secao, das_linhas),
+                              tuple(origem.tolist()), tuple(map(tuple, eixos.tolist())), _indice(tubos[0].estacoes, no_corpo[0] - da_linha[0].s0),
+                              _indice(tubos[1].estacoes, no_corpo[1] - da_linha[1].s0))
     aspecto = malha.aspecto_dos_fundos()
     if aspecto > qualidade.ASPECTO_MAXIMO:
         raise ErroEntrada("erro.cfd.malha_aspecto_fundo", valor=aspecto, maximo=qualidade.ASPECTO_MAXIMO)

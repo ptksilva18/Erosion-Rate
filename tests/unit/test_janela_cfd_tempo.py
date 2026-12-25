@@ -119,7 +119,7 @@ def test_a_pagina_no_tempo(j, qapp):
     conta = _esperado(replace(ENTRADAS, tempo=certo))
     du = conta.fluido.d / conta.fluido.u
     dialogo.atualizar_no_tempo()
-    tamanho = t("ui.cfd.tempo.tamanho", du=du, passagem=passagem.em_du(conta.dominio.linha, conta.caso.d), n=135, gb=escrita_tempo.espaco(conta) / 1.0e9, areia=meio_disco.espaco(conta.malha, True, 135) / 1.0e9)
+    tamanho = t("ui.cfd.tempo.tamanho", du=du, passagem=passagem.em_du(conta.dominio, conta.caso.d), n=135, gb=escrita_tempo.espaco(conta) / 1.0e9, areia=meio_disco.espaco(conta.malha, True, 135) / 1.0e9)
     assert dialogo.texto_tamanho.text() == tamanho and dialogo.texto_tempo.text() == t("ui.cfd.tempo.nao_simulado")
     assert repr(du) in dialogo.texto_tamanho.toolTip()
     dialogo.accept()

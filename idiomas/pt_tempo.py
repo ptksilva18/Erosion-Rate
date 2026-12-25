@@ -107,6 +107,9 @@ TEXTOS: dict[str, str] = {
     # ---- os avisos ----
     "aviso.cfd.tempo_comeco": "O começo que nunca conta dura {comeco} D/U, e o fluido leva {passagem} D/U para atravessar a geometria: quando as médias começam a "
                               "contar, perto da saída ainda há do escoamento de partida. Aumente esse começo, na página No tempo.",
+    "aviso.cfd.tempo_janela_curta": "A janela em que a areia anda dura {janela} D/U, e o fluido leva {passagem} D/U para atravessar a geometria. As oscilações mais lentas do "
+                                    "escoamento podem durar tanto quanto isso, e a erosão seria a de um momento, e não a média. Aumente a janela, na página No tempo: "
+                                    "o valor de início é {inicio} D/U.",
     "aviso.cfd.tempo_nao_assentou": "As médias do escoamento no tempo não assentaram: o erro é de {pressao} % na queda de pressão e de {tensao} % na tensão "
                                     "no alvo, para no máximo {maximo} %, ou o começo ainda não passou. Continue a simulação, na página No tempo.",
     "aviso.cfd.tempo_janela": "A janela em que a areia anda não representa bem o escoamento: nela, a queda de pressão média está a {pressao} % da média inteira, e "

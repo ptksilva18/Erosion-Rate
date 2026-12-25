@@ -62,7 +62,6 @@ from core.cfd import flutuacao, impactos, ricochete, sorteio, tetraedros
 from core.cfd.impactos import Chegadas, Impactos
 from core.cfd.injecao_areia import Graos
 from core.cfd.meio_do_grao import RENTE, Meio, lei
-from core.cfd.tetraedros import CENTRO
 from core.geometria.malha3d import Ponto3
 
 MASSA_VIRTUAL = 0.5
@@ -170,6 +169,7 @@ class Caminhada:
         self.depois: Meio | None = None                           # o do instante `duracao` depois, num escoamento que muda no tempo
         self.duracao = np.inf
         self.meio, self.fisica, self.tetra, self.acompanhar = meio, fisica, meio.tetra, acompanhar
+        self.centro = meio.tetra.centro                           # a coluna do centro da célula em core/cfd/meio_do_grao.Junto
         self.peso = np.array(fisica.peso)
         self.n_encostadas = len(meio.junto.velocidade)
         self.choques: list[Impactos] = []
@@ -199,7 +199,7 @@ class Caminhada:
         n = len(numero)
         zeros = np.zeros(n)
         s = sorteio.normais(sorteio.TURBULENCIA, numero, np.zeros(n, dtype=np.int64))[:3].T
-        lote = _Lote(numero.copy(), d / 2.0, celula, np.zeros(n, dtype=np.int64), np.full((n, 4), 0.25), v.copy(), v.copy(), v.copy(),
+        lote = _Lote(numero.copy(), d / 2.0, celula, self.tetra.primeiro(celula), np.full((n, 4), 0.25), v.copy(), v.copy(), v.copy(),
                      np.full(n, np.inf), s, np.zeros((n, 3)), np.zeros((n, 3)), np.full(n, np.inf), zeros.copy(), np.zeros(n, dtype=bool),
                      zeros.copy(), zeros.copy(), zeros.copy(), zeros.copy(), np.zeros((n, 3)), zeros.copy(), zeros.copy(), np.ones(n, dtype=np.int64),
                      np.zeros(n, dtype=np.int64), np.zeros(n, dtype=bool))
@@ -245,8 +245,7 @@ class Caminhada:
     # ---- a geometria ---------------------------------------------------------------------------------------------------------------------------
     def _canto(self, lote: _Lote, i: np.ndarray | slice) -> _Canto:
         celula = lote.celula[i]
-        cantos = self.tetra.cantos(celula, lote.tetra[i])
-        pontos = self.tetra.celulas[celula[:, None], cantos]
+        cantos, pontos = self.tetra.canto(celula, lote.tetra[i])
         return _Canto(cantos, pontos, self.tetra.pontos[pontos] - self.tetra.centros[celula][:, None])
 
     def _lugar(self, lote: _Lote, i: np.ndarray | slice, canto: _Canto) -> np.ndarray:
@@ -267,17 +266,12 @@ class Caminhada:
     def _atravessar(self, lote: _Lote, i: np.ndarray, por_onde: np.ndarray, canto: _Canto) -> np.ndarray:
         """Passa os grãos `i` pela face oposta ao vértice `por_onde`. Devolve o que há do outro lado de quem chegou à borda (core/cfd/tetraedros.py),
         e 0 para os outros; os da borda ficam onde estão."""
-        t, celula, tetra = self.tetra, lote.celula[i], lote.tetra[i]
-        para_fora = por_onde == 0
-        vizinha = t.vizinhas[celula, tetra // 2]
-        borda = np.where(para_fora & (vizinha < 0), vizinha, 0)
-        nova_celula = np.where(para_fora & (vizinha >= 0), vizinha, celula)
-        novo = np.where(para_fora, t.do_outro[celula, tetra], tetraedros.AO_LADO[t.paridades[celula], tetra, np.maximum(por_onde - 1, 0)])
+        borda, nova_celula, novo = self.tetra.passar(lote.celula[i], lote.tetra[i], por_onde)
         lam = lote.lam[i]
         lam[np.arange(len(i)), por_onde] = 0.0
         vao = np.flatnonzero(borda == 0)
         nova_celula, novo = nova_celula[vao], novo[vao]
-        pontos = t.celulas[nova_celula[:, None], t.cantos(nova_celula, novo)]
+        _cantos, pontos = self.tetra.canto(nova_celula, novo)
         passada = np.empty((len(vao), 4))
         passada[:, 0] = lam[vao, 0]
         iguais = pontos[:, :, None] == canto.pontos[vao][:, None, :]
@@ -319,8 +313,8 @@ class Caminhada:
         """(os y_i, (n, 4), os seis (n_j − n_i)·(x_j − x_i)/2 na ordem de `_PARES`)."""
         junto = self.meio.junto
         y = np.empty((len(linha), 4))
-        y[:, 0], y[:, 1:] = junto.altura[linha, CENTRO], junto.altura[linha[:, None], canto.cantos]
-        n0 = junto.normal[linha, CENTRO]
+        y[:, 0], y[:, 1:] = junto.altura[linha, self.centro], junto.altura[linha[:, None], canto.cantos]
+        n0 = junto.normal[linha, self.centro]
         n = junto.normal[linha[:, None], canto.cantos] - n0[:, None]
         a, curva = canto.arestas, np.empty((len(linha), 6))
         for j in range(3):
@@ -343,16 +337,16 @@ class Caminhada:
         if len(perto):
             f = linha[perto, 0]
             c, w = _Canto(*(x[perto] for x in canto)), lam[perto]
-            u, n = (w[:, :1] * tudo[f, CENTRO] + w[:, 1:2] * tudo[f, c.cantos[:, 0]] + w[:, 2:3] * tudo[f, c.cantos[:, 1]]
+            u, n = (w[:, :1] * tudo[f, self.centro] + w[:, 1:2] * tudo[f, c.cantos[:, 0]] + w[:, 2:3] * tudo[f, c.cantos[:, 1]]
                     + w[:, 3:4] * tudo[f, c.cantos[:, 2]] for tudo in (junto.velocidade, junto.normal))
-            razao = np.maximum(self._altura(f, c, w), 0.0) / junto.altura[f, CENTRO]
+            razao = np.maximum(self._altura(f, c, w), 0.0) / junto.y_c[f]
             contra = (_ponto(u, n) / _ponto(n, n))[:, None] * n
             u = (u - contra) * lei(razao, junto.excesso[f], junto.lam[f])[:, None] + contra * razao[:, None]
             outra = linha[perto, 1]
             no_canto = np.flatnonzero((outra >= 0) & (outra < self.n_encostadas))
             if len(no_canto):
                 f = outra[no_canto]
-                razao = np.maximum(self._altura(f, _Canto(*(x[no_canto] for x in c)), w[no_canto]), 0.0) / junto.altura[f, CENTRO]
+                razao = np.maximum(self._altura(f, _Canto(*(x[no_canto] for x in c)), w[no_canto]), 0.0) / junto.y_c[f]
                 u[no_canto] *= lei(razao, junto.excesso[f], junto.lam[f])[:, None]
             saida[perto] = u
         return saida

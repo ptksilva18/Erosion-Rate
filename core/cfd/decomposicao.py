@@ -1,11 +1,13 @@
-"""A DIVISÃO DA MALHA entre os processos: fatias ao longo do tubo, com o mesmo número de estações cada uma.
+"""A DIVISÃO DA MALHA entre os processos: fatias ao longo do tubo, com o mesmo número de células cada uma.
 
-Todas as estações de todos os tubos têm as mesmas células na seção; fatias com o mesmo número de estações têm o mesmo número de
-células, e o que cada processo troca com o vizinho é uma seção. Os tubos se seguem na ordem em que o fluido os corre, com a perna cega
-de um tê logo depois do tubo que chega nele. A divisão é uma conta, e não uma busca: repete-se igual em qualquer computador.
+As células vão em PEDAÇOS que não se cortam, um atrás do outro na ordem em que o fluido os corre, e um pedaço vai para o processo em que cai a primeira
+célula dele. Numa malha de tubos um pedaço é uma estação inteira. Todas têm as mesmas células, as da seção: fatias com o mesmo número de estações, e o que
+cada processo troca com o vizinho é uma seção. A perna cega de um tê vem logo depois do tubo que chega nele. A divisão é uma conta, e não uma busca:
+repete-se igual em qualquer computador.
 """
 from __future__ import annotations
 
+from functools import singledispatch
 from pathlib import Path
 from typing import Any
 
@@ -18,15 +20,14 @@ from core.cfd.ordem_celulas import Lugares
 ARQUIVO = "constant/decomposicao"
 
 
+@singledispatch
 def maximo(malha: Malha) -> int:
-    """O maior número de processos: uma estação para cada um."""
+    """O maior número de processos: um pedaço para cada um. O de uma malha com células avulsas está em core/cfd/avulsas/ordem_avulsas.py."""
     return sum(tubo.n_ao_longo for tubo in malha.tubos)
 
 
-def processos(malha: Malha, lugares: Lugares, n: int) -> np.ndarray:
-    """O processo de cada célula, na ordem do solver."""
-    if not 1 <= n <= maximo(malha):
-        raise ValueError(f"{n} processos para {maximo(malha)} estações")
+def antes_de_cada_tubo(malha: Malha) -> np.ndarray:
+    """(tubos,): quantas estações vêm antes das de cada um, na ordem em que o fluido os corre."""
     cegas = {te.chega: te.cega for te in malha.tes}
     antes, soma = np.zeros(len(malha.tubos), dtype=np.int64), 0
     for i in range(malha.n_na_linha):
@@ -34,7 +35,22 @@ def processos(malha: Malha, lugares: Lugares, n: int) -> np.ndarray:
             if tubo is not None:
                 antes[tubo] = soma
                 soma += malha.tubos[tubo].n_ao_longo
-    return (antes[lugares.tubo] + lugares.estacao) * n // soma
+    return antes
+
+
+@singledispatch
+def pedacos(malha: Malha, lugares: Lugares) -> np.ndarray:
+    """O de cada célula, na ordem do solver: um número que cresce no sentido do escoamento."""
+    return antes_de_cada_tubo(malha)[lugares.tubo] + lugares.estacao
+
+
+def processos(malha: Malha, lugares: Lugares, n: int) -> np.ndarray:
+    """O processo de cada célula, na ordem do solver."""
+    if not 1 <= n <= maximo(malha):
+        raise ValueError(f"{n} processos, no máximo {maximo(malha)}")
+    _pedacos, qual, quantas = np.unique(pedacos(malha, lugares), return_inverse=True, return_counts=True)
+    antes = np.cumsum(quantas) - quantas
+    return (antes * n // malha.n_celulas)[qual.reshape(-1)]
 
 
 def escrever(pasta: Path, malha: Malha, lugares: Lugares, n: int) -> None:

@@ -277,11 +277,12 @@ def test_a_deflexao_dada_vale_para_a_curva_isolada():
     assert math.isclose(r.dominio.l_alvo, 0.15 * math.pi / 4.0, rel_tol=1e-12)
 
 
-def test_a_galeria_de_choke_nao_serve_de_base():
+def test_a_galeria_de_choke_pede_as_medidas_dele():
+    """A análise de erosão da galeria não tem as da guarnição (core/cfd/caso_choke.py)."""
     caso = Caso(**{**BASE.para_dict(), "componente": "choke_galeria"})
     with pytest.raises(ErroEntrada) as erro:
         dominio.calcular(_cfd(), caso, executor.calcular(caso))
-    assert erro.value.chave == "erro.cfd.base_choke"
+    assert erro.value.chave == "erro.cfd.choke_falta"
 
 
 # ---- as entradas -----------------------------------------------------------------------------------------------------------

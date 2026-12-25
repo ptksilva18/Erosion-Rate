@@ -10,6 +10,8 @@
     postProcessing/            os monitores (core/cfd/monitores.py)
     processors<n>/             os campos divididos entre os processos: só enquanto o solver roda, ou depois de uma queda dele
 
+UMA MALHA COM UMA SONDA (core/cfd/sonda/malha_sonda.py) o programa grava inteira, sem desenho de referência.
+
 O DESENHO DE REFERÊNCIA (core/cfd/referencia.py) não tem o nome que o gerador de blocos procura sozinho: quem o chamasse à mão
 na pasta trocaria a malha pelos quadrados de referência sem perceber. Com outro nome, ele para e diz que não achou o arquivo.
 
@@ -27,10 +29,12 @@ from typing import Any
 
 from core import disco
 from core.cfd import dicionario, referencia, resultado_escoamento
+from core.cfd.livre import poliedros
 from core.cfd.malha_bloco import Malha
 from core.cfd.monitores import P_ENTRADA, TENSAO
 from core.cfd.qualidade import Qualidade
 from core.cfd.resultado_escoamento import NumerosDoEscoamento
+from core.cfd.sonda.malha_sonda import MalhaComSonda
 from core.dnv.avisos import Aviso
 
 REGISTRO = "caso.json"
@@ -116,7 +120,13 @@ def escrever_sistema(pasta: Path, malha: Malha) -> None:
         "laplacianSchemes": {"default": "none"}, "interpolationSchemes": {"default": "linear"},
         "snGradSchemes": {"default": "corrected"}})
     dicionario.escrever(pasta / "system/fvSolution", {"solvers": {}})
-    dicionario.escrever(pasta / REFERENCIA, referencia.dicionario_blocos(malha))
+    if malha.em_blocos:
+        dicionario.escrever(pasta / REFERENCIA, referencia.dicionario_blocos(malha))
+
+
+def escrever_a_malha(pasta: Path, malha: MalhaComSonda) -> None:
+    """A que o gerador de blocos não faz: as faces e os pontos, de uma vez."""
+    poliedros.escrever(pasta, malha.poliedros)
 
 
 def por_os_pontos(pasta: Path, malha: Malha) -> None:

@@ -7,7 +7,6 @@ from dataclasses import dataclass
 from typing import Any
 
 from core import analises as an
-from core.cfd import dominio as cfd_dominio
 from core.dnv import gestao_areia, sonda_inversa
 from core.dnv.caso import Caso
 from gui.dialogs.analise import JanelaAnalise
@@ -60,7 +59,6 @@ DEFINICOES: dict[str, Definicao] = {d.tipo: d for d in (
               tem_grafico=False, cabecalhos=JanelaDiagnostico.CABECALHOS),
     Definicao(an.TIPO_CFD, "ui.analise.tipo.cfd", "ui.acao.cfd", JanelaCFD,
               linhas_cfd.entradas, linhas_cfd.resumo, linhas_cfd.secoes,
-              aceita_base=lambda caso: caso.componente not in cfd_dominio.SEM_BASE,
-              tipos_base=(an.TIPO_ROTA, an.TIPO_RISER), desenho_proprio=True,
+              aceita_base=lambda _caso: True, tipos_base=(an.TIPO_ROTA, an.TIPO_RISER), desenho_proprio=True,
               entradas_da_base=linhas_cfd.entradas_da_base),
 )}

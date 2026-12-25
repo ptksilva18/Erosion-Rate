@@ -9,6 +9,7 @@ duas, a do lado e a do fundo: quando as duas são da mesma parede, a do lado vem
 from __future__ import annotations
 
 from dataclasses import dataclass
+from functools import singledispatch
 from typing import Any
 
 import numpy as np
@@ -24,6 +25,8 @@ class NaParede:
 
     lados: list[np.ndarray]              # um por tubo: (células ao longo, faces em volta)
     fundos: dict[int, np.ndarray]        # o de cada perna cega: (células da seção,)
+    # numa malha com células avulsas (core/cfd/avulsas/malha_avulsas.py), o das faces delas; os lados têm nan nas caixas que elas tomaram
+    avulsas: np.ndarray | None = None
 
 
 @dataclass(frozen=True)
@@ -48,6 +51,7 @@ class FacesDaParede:
         return NaParede(lados, fundos)
 
 
+@singledispatch
 def localizar(malha: Malha, lugares: Lugares, dono: np.ndarray, contorno: dict[str, dict[str, Any]]) -> FacesDaParede:
     """`dono`: a célula de cada face da malha; `contorno`: o arquivo «boundary». ValueError quando eles não são os da malha."""
     volta = malha.secao.n_volta
@@ -81,6 +85,26 @@ def _do_alvo(n: int, a: int, b: int) -> np.ndarray:
     return (k >= a) & (k < b)
 
 
+@singledispatch
+def do_alvo(malha: Malha, valores: NaParede) -> np.ndarray:
+    """Os das faces da parede-alvo. As de uma malha com células avulsas estão em core/cfd/avulsas/parede_avulsas.py."""
+    return np.concatenate([*(lado[tubo.alvo0:tubo.alvo1].ravel() for lado, tubo in zip(valores.lados, malha.tubos)),
+                           *(valores.fundos[i] for i, tubo in enumerate(malha.tubos) if tubo.fundo_alvo)])
+
+
+@singledispatch
+def das_celulas(malha: Malha, por_tubo: list[np.ndarray]) -> NaParede:
+    """O valor da célula encostada em cada face da parede; `por_tubo`: os de core/cfd/ordem_celulas.Lugares.em_ordem."""
+    return NaParede([p[:, :malha.secao.n_volta] for p in por_tubo], {i: por_tubo[i][-1] for i, tubo in enumerate(malha.tubos) if tubo.cego})
+
+
+@singledispatch
+def em_volta(malha: Malha, valores: NaParede) -> list[np.ndarray]:
+    """Os das faces em volta de cada estação dos tubos da linha de centro, (células ao longo, faces), sem as pernas cegas."""
+    return valores.lados[:malha.n_na_linha]
+
+
+@singledispatch
 def areas(malha: Malha) -> NaParede:
     """A de cada face da parede [m²], pela regra do solver."""
     lados, fundos = [], {}

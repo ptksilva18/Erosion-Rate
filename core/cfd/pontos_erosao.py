@@ -43,9 +43,13 @@ class PontoErosao:
     velocidade: float                    # [m/s]
     primeiros: float
     maior: float
+    parte: str | None = None             # a da parede-alvo em que ele está, quando ela tem partes com nome (core/cfd/superficie.Superficie.por_parte)
 
     def para_dict(self) -> dict[str, Any]:
-        return asdict(self)
+        tudo = asdict(self)
+        if self.parte is None:
+            del tudo["parte"]                                     # como no registro de antes de haver partes
+        return tudo
 
 
 def achar(superficie: Superficie, medida: NoDisco, separacao: float) -> list[int]:
@@ -80,7 +84,7 @@ def descrever(superficie: Superficie, medida: NoDisco, area: np.ndarray, raio: f
         s=float(s[face]), volta=math.degrees(float(volta[face])), lugar=tuple(map(float, centro)), no_alvo=bool(superficie.no_alvo[face]),
         na_perna_cega=bool(superficie.na_perna_cega[face]), angulo=math.degrees(float((i.angulo[no_disco] * w).sum() / total)),
         velocidade=float((i.velocidade[no_disco] * w).sum() / total), primeiros=float(w[~repetido[no_disco]].sum() / total),
-        maior=float(np.bincount(de_quem, w).max() / total))
+        maior=float(np.bincount(de_quem, w).max() / total), parte=next((nome for nome, dela in superficie.por_parte.items() if dela[face]), None))
 
 
 def de_dict(bruto: Any) -> PontoErosao:
@@ -88,9 +92,10 @@ def de_dict(bruto: Any) -> PontoErosao:
     lido = dict(bruto)
     x, y, z = (numero(v) for v in lido.pop("lugar"))
     marcas = {nome: lido.pop(nome) for nome in ("no_alvo", "na_perna_cega")}
-    if not all(isinstance(v, bool) for v in marcas.values()):
+    parte = lido.pop("parte", None)
+    if not all(isinstance(v, bool) for v in marcas.values()) or not isinstance(parte, (str, type(None))):
         raise ValueError("ponto")
-    return PontoErosao(choques=inteiro(lido.pop("choques")), lugar=(x, y, z), **marcas, **{nome: numero(v) for nome, v in lido.items()})
+    return PontoErosao(choques=inteiro(lido.pop("choques")), lugar=(x, y, z), parte=parte, **marcas, **{nome: numero(v) for nome, v in lido.items()})
 
 
 def numero(valor: Any) -> float:

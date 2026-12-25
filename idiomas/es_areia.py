@@ -84,7 +84,9 @@ TEXTOS: dict[str, str] = {
                              "erosión del CFD dividida por él.",
     "ui.cfd.areia.nota_pontos": "s es la distancia a la entrada, en la línea central. La vuelta es el ángulo alrededor del tubo, contado "
                                 "desde el lado de fuera de la curva o de la te; sin ninguna en el corte, desde una dirección fija de la "
-                                "sección. La pestaña Resultados da también el lugar en x, y y z.",
+                                "sección. En un estrangulador, en vez de s viene su parte y la altura z, contada desde el medio de la "
+                                "galería y positiva hacia lejos de la salida, y la vuelta es alrededor del eje de la jaula, desde el lado de "
+                                "la entrada. La pestaña Resultados da también el lugar en x, y y z.",
     "ui.cfd.areia.nao_se_compara": "fuera del objetivo",
     "ui.cfd.areia.na_cega": "{s}, en la pierna ciega",
     "ui.cfd.areia.sem_erosao": "ninguna: las partículas no quitaron pared",

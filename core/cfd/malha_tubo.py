@@ -53,6 +53,11 @@ class Tubo:
         return self.n_estacoes - 1
 
     @property
+    def diametros_livres(self) -> np.ndarray:
+        """(estações,): o do círculo com a área por onde o fluido passa [m]."""
+        return 2.0 * self.raios
+
+    @property
     def n_faces_alvo(self) -> int:
         """As da parede-alvo em volta do tubo, sem as do fundo."""
         return self.secao.n_volta * (self.alvo1 - self.alvo0)

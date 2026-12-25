@@ -11,8 +11,7 @@ TEXTOS: dict[str, str] = {
     "ui.cfd.grupo.base": "Base",
     "ui.cfd.base": "Base analysis:",
     "ui.cfd.nota_base": "The hot spots, the geometry, the flow and the sand come from the base analysis: a route, a riser or "
-                        "the erosion analysis of one component (except the choke gallery). Calculate also calculates the "
-                        "base, if it is not calculated yet.",
+                        "the erosion analysis of one component. Calculate also calculates the base, if it is not calculated yet.",
     "ui.cfd.sem_base": "The project has no analysis that can be the base yet: create one in Tools → New erosion analysis… and, "
                        "for the whole line, a route or riser analysis on top of it.",
     "ui.cfd.grupo.alvo": "Hot spot to simulate",
@@ -157,9 +156,9 @@ TEXTOS: dict[str, str] = {
                                "shows the pipe.",
     "des.nota.cfd_cotas": "The dimensions are lengths along the centre line: in a curve, longer than the distance between the "
                           "two ends.",
-    "des.nota.cfd_sem_medida": "The probe appears only as a mark, without its shape.",
+    "des.nota.cfd_sem_medida": "The probe appears only as a mark: the analysis has no diameter for its rod.",
     "des3d.nota.cfd_cordao": "The weld bead is inside the pipe: the ring outside shows its place and its width.",
-    "des3d.nota.cfd_marcas": "The probe and a weld without a bead appear as a ring of schematic size.",
+    "des3d.nota.cfd_marcas": "A probe without the rod diameter and a weld without a bead appear as a ring of schematic size.",
     # ---- os avisos ----
     "aviso.cfd.montante_curto": "The upstream length given ({valor} m) is below the minimum ({minimo} m): the flow or the sand "
                                 "may reach the target before they are settled.",
@@ -187,7 +186,6 @@ TEXTOS: dict[str, str] = {
                                 "the curve of the profile, with a radius of {r} m at the target.",
     # ---- os erros ----
     "erro.cfd.base_tipo": "The base must be a route, riser or erosion analysis of the project.",
-    "erro.cfd.base_choke": "The choke gallery cannot be the base: the analysis does not have the dimensions of the cage.",
     "erro.cfd.alvo_sumiu": "The chosen hot spot ({componente}, position {n}) is no longer in the base: choose another one.",
     "erro.cfd.nao_cabe": "The components of nodes {de} and {ate} do not fit in the run between them: {falta} m are missing.",
     "erro.cfd.cordao_alto": "A weld bead of {h} mm closes the pipe (D = {d} m): the height must be less than half of D.",

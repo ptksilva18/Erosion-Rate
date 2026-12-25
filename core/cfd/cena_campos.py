@@ -37,27 +37,31 @@ def cena_pintada(res: ResultadoCFD, valores: NaParede, nome: str, unidade: str, 
     cena, janela = cena_da_parede(res, maximo)
     mostrados = []
     for t, a, b in _partes(janela):
-        mostrados.append(valores.lados[t][a:b].reshape(-1))
+        mostrados.append(valores.lados[t][a:b][res.malha.existem(t)[a:b]])
         if res.malha.tubos[t].cego:
             mostrados.append(valores.fundos[t])
+    mostrados += [valores.avulsas[quais] for _cantos, quais, _no_alvo in cena_malha.paredes_avulsas(janela)]
     cena.grades = [grade3d.com_valores(grade, na_parte) for grade, na_parte in zip(cena.grades, mostrados)]
     todos = np.concatenate(mostrados)
     cena.escala = Escala3D(float(todos.min()), float(todos.max()), nome, unidade)
     cena_malha.por_o_resto(cena, res, janela)
+    cena_malha.aberta(cena, res)
     cena.notas.insert(0, ("des3d.nota.cfd_campo", ()))
     return cena
 
 
 def cena_da_parede(res: ResultadoCFD, maximo: int) -> tuple[Cena3D, Janela]:
-    """A parede em volta do alvo sem cor nem linhas: uma grade para o lado de cada tubo e outra para cada fundo cego, na ordem de `_partes`."""
+    """A parede em volta do alvo sem cor nem linhas: uma grade para o lado de cada tubo e outra para cada fundo cego, na ordem de `_partes`; e as
+    das células que não são de tubo nenhum."""
     malha = res.malha
     janela = janela_malha.em_volta_do_alvo(malha, max(1, maximo // malha.secao.n_volta))
     cena, faces = Cena3D("cfd_campo", res.caso.d), secao_malha.quadrilateros(malha.secao)
     for t, a, b in _partes(janela):
         tubo = malha.tubos[t]
-        cena.grades.append(grade3d.sem_linhas(grade3d.tubo(tubo.secoes(slice(a, b + 1), aneis=1), None)))
+        cena.grades.append(grade3d.sem_linhas(grade3d.tubo(tubo.secoes(slice(a, b + 1), aneis=1), None, malha.existem(t)[a:b])))
         if tubo.cego:
             cena.grades.append(grade3d.sem_linhas(grade3d.de_quadrilateros(tubo.secoes(slice(-1, None))[0], faces, None)))
+    cena.grades += [grade3d.sem_linhas(grade3d.soltos(cantos, None)) for cantos, _quais, _no_alvo in cena_malha.paredes_avulsas(janela)]
     return cena, janela
 
 

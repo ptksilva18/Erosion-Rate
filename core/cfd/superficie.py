@@ -10,7 +10,7 @@ reta do tronco, a partir do nó do tê.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from functools import cached_property
+from functools import cached_property, singledispatch
 from typing import Any
 
 import numpy as np
@@ -18,6 +18,15 @@ import numpy as np
 from core.cfd import secao_malha
 from core.cfd.faces_parede import FacesDaParede, NaParede
 from core.cfd.malha_bloco import PAREDE, PAREDE_ALVO, Malha, centro_e_area
+
+
+@dataclass(frozen=True)
+class Ponta:
+    """A face da ponta da haste de uma sonda (core/cfd/haste.py)."""
+
+    faces: np.ndarray              # (faces,): se cada uma é dela
+    area: float                    # a exata: π·r²/cos α [m²]
+    parte_da_secao: float          # a projeção dela na seção do tubo, em partes da seção: r²·tan α/R²
 
 
 @dataclass(frozen=True)
@@ -80,6 +89,16 @@ class Superficie:
         lados = [np.full(tubo.n_ao_longo * self.malha.secao.n_volta, t >= n) for t, tubo in enumerate(tubos)]
         return np.concatenate([*lados, np.ones(len(self) - sum(map(len, lados)), dtype=bool)])
 
+    @property
+    def ponta(self) -> Ponta | None:
+        """A de uma sonda; None numa malha sem uma (core/cfd/sonda/parede_sonda.py)."""
+        return None
+
+    @property
+    def por_parte(self) -> dict[str, np.ndarray]:
+        """(faces,), se cada uma é dela, de cada parte com nome da parede-alvo: as de um choke (core/cfd/choke/parede_choke.py). Vazio nas outras malhas."""
+        return {}
+
     def na_parede(self, valores: np.ndarray) -> NaParede:
         """Um valor por face (um número ou um vetor), de volta ao tubo, à estação e ao lugar em volta."""
         lados, fundos, i = [], {}, 0
@@ -107,15 +126,22 @@ class Superficie:
         return saida
 
 
+def do_alvo(malha: Malha) -> np.ndarray:
+    """(faces,): se cada uma é da parede-alvo."""
+    lados = [np.repeat((np.arange(tubo.n_ao_longo) >= tubo.alvo0) & (np.arange(tubo.n_ao_longo) < tubo.alvo1), malha.secao.n_volta)
+             for tubo in malha.tubos]
+    return np.concatenate([*lados, *(np.full(malha.secao.n_celulas, tubo.fundo_alvo) for tubo in malha.tubos if tubo.cego)])
+
+
+@singledispatch
 def da_malha(malha: Malha) -> Superficie:
-    cantos, no_alvo, fundos = [], [], []
+    """A de uma malha com uma sonda está em core/cfd/sonda/parede_sonda.py, e a de um choke, em core/cfd/choke/parede_choke.py."""
+    cantos, fundos = [], []
     q = secao_malha.quadrilateros(malha.secao)
     for tubo in malha.tubos:
         p = tubo.pontos_da_parede()
         a, b = p[:-1], p[1:]
         cantos.append(np.stack([a, np.roll(a, -1, axis=1), np.roll(b, -1, axis=1), b], axis=2).reshape(-1, 4, 3))
-        estacao = np.arange(tubo.n_ao_longo)
-        no_alvo.append(np.repeat((estacao >= tubo.alvo0) & (estacao < tubo.alvo1), malha.secao.n_volta))
         if tubo.cego:
-            fundos.append((tubo.secoes(slice(-1, None))[0][q], np.full(len(q), tubo.fundo_alvo)))
-    return Superficie(malha, np.concatenate([*cantos, *(c for c, _alvo in fundos)]), np.concatenate([*no_alvo, *(a for _c, a in fundos)]))
+            fundos.append(tubo.secoes(slice(-1, None))[0][q])
+    return Superficie(malha, np.concatenate([*cantos, *fundos]), do_alvo(malha))

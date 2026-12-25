@@ -2,7 +2,7 @@
 densidade e a viscosidade dela, e duas escolhas que dependem dele: o modelo de turbulência e se o fluido incompressível serve.
 
 O MODELO. A equação do escoamento é a de Navier-Stokes em média de Reynolds (C.1), com o modelo k-ω SST (Menter, 1994; Menter, Kuntz
-e Langtry, 2003). «Automático» usa o Reynolds do tubo mais estreito e do mais largo do domínio: laminar quando nenhum passa de
+e Langtry, 2003). «Automático» usa o Reynolds do tubo mais estreito, o das janelas de um choke e o do tubo mais largo do domínio: laminar quando nenhum passa de
 RE_LAMINAR = 2300, turbulento nos outros casos. Entre 2300 e 4000 nenhum dos dois descreve o escoamento, e sai um aviso.
 
 O MACH. O solver trata o fluido como incompressível. Numa mistura homogênea de gás e líquido, com o mesmo α = V_gs/(V_ls + V_gs) da
@@ -14,7 +14,7 @@ fora (K_l é da ordem de 10⁹ Pa: a 100 bara e com metade de gás, ele é um ce
 As gotas trocam calor com o gás e seguram a temperatura dele; sem elas, a compressão do gás é adiabática e K_g = γ·P: o Mach de verdade
 é então √γ vezes menor. A conta fica do lado de quem avisa cedo. Num gás de fator Z que varia com a pressão, K_g = P/(1 − (P/Z)·∂Z/∂P), que
 a análise não tem.
-U é a velocidade média no diâmetro mais estreito. Acima de MACH_MAXIMO = 0.3 a densidade muda mais de Ma²/2 = 4.5 % entre o fluido
+U é a velocidade média no lugar mais estreito: o tubo mais fino ou, num choke, as janelas abertas. Acima de MACH_MAXIMO = 0.3 a densidade muda mais de Ma²/2 = 4.5 % entre o fluido
 que corre e o que para na parede, e sai um aviso. Depois da simulação, a mudança de densidade no domínio sai da pressão calculada
 (core/cfd/resultado_escoamento.py).
 
@@ -47,6 +47,12 @@ PA_POR_BAR = 1.0e5
 
 
 @dataclass(frozen=True)
+class Janelas:
+    area: float                # a de todas juntas [m²]
+    d: float                   # o diâmetro de uma [m]
+
+
+@dataclass(frozen=True)
 class Fluido:
     rho: float                 # [kg/m³]; num fluido que se comprime, a da entrada
     mu: float                  # [kg/(m·s)]
@@ -59,6 +65,7 @@ class Fluido:
     avisos: tuple[Aviso, ...] = ()
     mistura: Mistura | None = None     # a do fluido que se comprime; None no incompressível
     m_sobre_z: float | None = None     # a massa molar do gás dela sobre o fator de compressibilidade [kg/kmol]
+    estreita: float = 1.0              # a área da entrada sobre a do lugar mais estreito por onde a vazão passa inteira
 
     @property
     def nu(self) -> float:
@@ -76,18 +83,19 @@ class Fluido:
 
     @property
     def u_maxima(self) -> float:
-        """A velocidade média no diâmetro mais estreito: a vazão é a mesma."""
-        return self.u * (self.d / self.d_minimo) ** 2
+        """A velocidade média no lugar mais estreito: a vazão é a mesma."""
+        return self.u * self.estreita
 
     @property
     def re_maximo(self) -> float:
-        return self.u_maxima * self.d_minimo / self.nu
+        """O do tubo mais estreito."""
+        return self.u * (self.d / self.d_minimo) ** 2 * self.d_minimo / self.nu
 
     @property
     def mach(self) -> float | None:
         """None sem a pressão."""
         if self.mistura is not None:
-            return self.mistura.na_area(self.u, (self.d / self.d_minimo) ** 2)[1]
+            return self.mistura.na_area(self.u, self.estreita)[1]
         return None if self.p is None else mach(self.u_maxima, self.rho, self.alfa_gas, self.p)
 
 
@@ -117,11 +125,15 @@ def _mistura(caso: CasoEscoamento, estado: EstadoEscoamento, estreita: float, p:
 
 
 def do_caso(caso: CasoEscoamento, estado: EstadoEscoamento, d_minimo: float, d_maximo: float,
-            p_da_base: float | None, t_da_base: float | None = None) -> Fluido:
-    """`estado`: o da análise de erosão, no diâmetro da entrada; `p_da_base` e `t_da_base`: a pressão [Pa] e a temperatura [K] dela, quando as tem."""
+            p_da_base: float | None, t_da_base: float | None = None, janelas: Janelas | None = None) -> Fluido:
+    """`estado`: o da análise de erosão, no diâmetro da entrada; `p_da_base` e `t_da_base`: a pressão [Pa] e a temperatura [K] dela, quando as tem;
+    `janelas`: as abertas de um choke."""
     nu = estado.mu_m / estado.rho_m
     vazao = estado.v_m * estado.d ** 2                        # Re = U·D/ν é maior no diâmetro menor
-    re_maior, re_menor = vazao / (d_minimo * nu), vazao / (d_maximo * nu)
+    re_maior, re_menor, estreita = vazao / (d_minimo * nu), vazao / (d_maximo * nu), (estado.d / d_minimo) ** 2
+    if janelas is not None:
+        nas_janelas = math.pi / 4.0 * estado.d ** 2 / janelas.area
+        re_maior, estreita = max(re_maior, estado.v_m * nas_janelas * janelas.d / nu), max(estreita, nas_janelas)
     modelo = caso.modelo
     if modelo == AUTOMATICO:
         modelo = LAMINAR if re_maior <= RE_LAMINAR else K_OMEGA_SST
@@ -134,13 +146,14 @@ def do_caso(caso: CasoEscoamento, estado: EstadoEscoamento, d_minimo: float, d_m
     alfa = estado.v_gs / (estado.v_ls + estado.v_gs)
     comprime, mistura, m_sobre_z = caso.fluido == COMPRESSIVEL, None, None
     if comprime and alfa > 0.0:
-        mistura = _mistura(caso, estado, (estado.d / d_minimo) ** 2, p, t_da_base)
+        mistura = _mistura(caso, estado, estreita, p, t_da_base)
         m_sobre_z = estado.rho_g * GASES * mistura.t0 / mistura.p0
         if not M_SOBRE_Z[0] <= m_sobre_z <= M_SOBRE_Z[1]:
             avisos.append(Aviso("aviso.cfd.massa_molar", {"valor": m_sobre_z, "minimo": M_SOBRE_Z[0], "maximo": M_SOBRE_Z[1]}))
     elif comprime:
         avisos.append(Aviso("aviso.cfd.compressivel_sem_gas"))
-    fluido = Fluido(estado.rho_m, estado.mu_m, estado.d, estado.v_m, d_minimo, modelo, alfa, p, mistura=mistura, m_sobre_z=m_sobre_z)
+    fluido = Fluido(estado.rho_m, estado.mu_m, estado.d, estado.v_m, d_minimo, modelo, alfa, p, mistura=mistura, m_sobre_z=m_sobre_z,
+                    estreita=estreita)
     if alfa > 0.0 and mistura is None:
         if p is None:
             avisos.append(Aviso("aviso.cfd.sem_mach"))

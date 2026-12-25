@@ -194,7 +194,6 @@ TEXTOS: dict[str, str] = {
                                      "above {acima}, beyond the end of the logarithmic region ({teto}), or below {abaixo}. "
                                      "Compare meshes with different heights.",
     # ---- os erros da malha ----
-    "erro.cfd.malha_peca": "{componente}: the mesh cannot handle this component yet.",
     "erro.cfd.malha_te_perto": "The tee has no room for its mesh: {falta} m of pipe are missing between the branch opening and what "
                                "comes before or after it.",
     "erro.cfd.malha_te_perto_no": "The tee at node {n} has no room for its mesh: {falta} m of pipe are missing between the branch "

@@ -100,8 +100,7 @@ def ler(pasta: Path, malha: Malha, iteracao: int, por_pressao: float) -> CamposD
     p_saida = 0.0 if na_saida is None else por_pressao * float(np.mean(na_saida))
     pressao = lugares.em_ordem(malha, por_pressao * p.dentro - p_saida)
     temperatura = lugares.em_ordem(malha, lido(TEMPERATURA).dentro) if (tempo / TEMPERATURA).is_file() else None
-    na_parede = NaParede([p[:, :malha.secao.n_volta] for p in pressao],
-                         {i: p[-1] for i, (p, tubo) in enumerate(zip(pressao, malha.tubos)) if tubo.cego})
+    na_parede = faces_parede.das_celulas(malha, pressao)
     return CamposDaMalha(malha, iteracao, lugares.em_ordem(malha, np.linalg.norm(lido(VELOCIDADE).dentro, axis=1)), pressao,
                          na_parede, nas_faces(TENSAO_PAREDE, por_pressao),
                          nas_faces(Y_MAIS, 1.0) if (tempo / Y_MAIS).is_file() else None, p_saida, temperatura)
@@ -201,36 +200,33 @@ def medir(c: CamposDaMalha, fluido: Fluido, l_reciclo: float, rugosidade: float,
           conta: Convergencia) -> NumerosDoEscoamento:
     malha = c.malha
     area = faces_parede.areas(malha)
-    no_alvo = [slice(tubo.alvo0, tubo.alvo1) for tubo in malha.tubos]
-    fundos = [i for i, tubo in enumerate(malha.tubos) if tubo.fundo_alvo]
-
-    def do_alvo(v: NaParede) -> np.ndarray:
-        return np.concatenate([lado[quais].ravel() for lado, quais in zip(v.lados, no_alvo)] + [v.fundos[i] for i in fundos])
+    velocidade, pressao = (malha.em_fila(x) for x in (c.velocidade, c.pressao))
 
     def faixa(v: NaParede) -> Faixa:
-        valores, pesos = do_alvo(v), do_alvo(area)
+        valores, pesos = (faces_parede.do_alvo(malha, x) for x in (v, area))
         return Faixa(float(valores.min()), float((valores * pesos).sum() / pesos.sum()), float(valores.max()))
 
     # o trecho de entrada: as células inteiras entre a entrada e o plano de onde ela copia
     entrada = malha.tubos[0]
     n = max(1, int(np.searchsorted(entrada.estacoes, l_reciclo, side="right")) - 1)
     tensao = float((c.tensao.lados[0][:n] * area.lados[0][:n]).sum() / area.lados[0][:n].sum())
-    menor, maior = (float(f(np.concatenate([p.ravel() for p in c.pressao]))) for f in (np.min, np.max))
+    menor, maior = float(pressao.min()), float(pressao.max())
     densidade = fluido.alfa_gas * (maior - menor) / fluido.p if fluido.p is not None and fluido.alfa_gas > 0.0 else None
     queda, energia, do_som = fluido.por_pressao * float(h.p_entrada[-1]), fluido.rho * fluido.u ** 2, {}
     if fluido.mistura is not None:
         m = fluido.mistura
-        rho = [m.rho(p + c.p_saida, t) for p, t in zip(c.pressao, c.temperatura)]
-        densidade = (max(float(r.max()) for r in rho) - min(float(r.min()) for r in rho)) / fluido.rho
-        energia = (fluido.rho * fluido.u) ** 2 / float(rho[0][:n].mean())
-        do_som = {"mach": max(float((u / m.som(p + c.p_saida, t)).max()) for u, p, t in zip(c.velocidade, c.pressao, c.temperatura)),
-                  "temperatura": (min(float(t.min()) for t in c.temperatura), max(float(t.max()) for t in c.temperatura)),
+        temperatura = malha.em_fila(c.temperatura)
+        rho = m.rho(pressao + c.p_saida, temperatura)
+        densidade = (float(rho.max()) - float(rho.min())) / fluido.rho
+        energia = (fluido.rho * fluido.u) ** 2 / float(m.rho(c.pressao[0][:n] + c.p_saida, c.temperatura[0][:n]).mean())
+        do_som = {"mach": float((velocidade / m.som(pressao + c.p_saida, temperatura)).max()),
+                  "temperatura": (float(temperatura.min()), float(temperatura.max())),
                   "p_saida": c.p_saida, "desvio_p": (float(h.p_absoluta[-1]) - m.p0) / max(abs(queda), 0.01 * m.p0)}
     y_alvo = faixa(c.y_mais) if fluido.modelo == K_OMEGA_SST and c.y_mais is not None else None
     teto = None if y_alvo is None else y_alvo.medio * FRACAO_LOG * fluido.d_minimo / malha.secao.h1
     return NumerosDoEscoamento(
         c.iteracao, conta.residuos, conta.variacoes, queda, (menor, maior),
-        max(float(u.max()) for u in c.velocidade), faixa(c.tensao), y_alvo, teto, 8.0 * tensao / energia,
+        float(velocidade.max()), faixa(c.tensao), y_alvo, teto, 8.0 * tensao / energia,
         atrito_desenvolvido(fluido.re, fluido.modelo, rugosidade / fluido.d), densidade, float(h.refluxo[-1]), **do_som)
 
 
@@ -260,7 +256,8 @@ def avisos(n: NumerosDoEscoamento) -> list[Aviso]:
 class AoLongo:
     """Os valores médios em volta do tubo, por célula ao longo da linha de centro, da entrada à saída (sem as pernas cegas). Cada face
     pesa pelo tamanho dela EM VOLTA do tubo: pela área, numa curva o lado de fora, com faces mais compridas e mais pressão, contaria
-    mais que o de dentro, e a média daria um salto em cada ponta dela que o escoamento não tem."""
+    mais que o de dentro, e a média daria um salto em cada ponta dela que o escoamento não tem. Ao lado de uma sonda o tubo é reto e as faces não vão em
+    fileiras: ali cada uma pesa pela área. nan no corpo de um choke, que não é um tubo."""
 
     s: np.ndarray                        # o do meio de cada célula, contado da entrada [m]
     pressao: np.ndarray                  # a da parede [Pa]
@@ -270,13 +267,19 @@ class AoLongo:
 def ao_longo(c: CamposDaMalha) -> AoLongo:
     malha = c.malha
     s, partes, antes = [], [], 0.0
+    pressoes, tensoes, areas = (faces_parede.em_volta(malha, v) for v in (c.pressao_parede, c.tensao, faces_parede.areas(malha)))
     for i, tubo in enumerate(malha.tubos[:malha.n_na_linha]):
         s.append(antes + (tubo.estacoes[:-1] + tubo.estacoes[1:]) / 2.0)
         antes += float(tubo.estacoes[-1])
         parede = tubo.pontos_da_parede()
         em_volta = np.linalg.norm(np.roll(parede, -1, axis=1) - parede, axis=2)
         pesos = em_volta[:-1] + em_volta[1:]
-        pesos /= pesos.sum(axis=1, keepdims=True)
-        partes.append([(v.lados[i] * pesos).sum(axis=1) for v in (c.pressao_parede, c.tensao)])
+        if areas[i].shape != pesos.shape:                    # o tubo de uma sonda; nan: uma face que não existe
+            na_caixa = ~np.isnan(areas[i][:, pesos.shape[1]:]).all(axis=1)
+            pesos = np.where(na_caixa[:, None], areas[i], np.pad(pesos, ((0, 0), (0, areas[i].shape[1] - pesos.shape[1]))))
+        ha = ~np.isnan(areas[i]).all(axis=1)                 # o corpo de um choke não tem nenhuma
+        pesos[~ha] = np.nan
+        pesos[ha] /= np.nansum(pesos[ha], axis=1, keepdims=True)
+        partes.append([np.where(ha, np.nansum(v[i] * pesos, axis=1), np.nan) for v in (pressoes, tensoes)])
     pressao, tensao = (np.concatenate(parte) for parte in zip(*partes))
     return AoLongo(np.concatenate(s), pressao, tensao)

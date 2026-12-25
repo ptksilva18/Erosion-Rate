@@ -17,7 +17,7 @@ MALHAS = ("tubo_reto", "curva", "reducao", "te", "solda_te")
 def _todos(t: Tetraedros) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     """(a célula, o número e os três pontos de fora de cada tetraedro da malha)."""
     celula, tetra = np.repeat(np.arange(len(t)), POR_CELULA), np.tile(np.arange(POR_CELULA), len(t))
-    return celula, tetra, t.celulas[celula[:, None], t.cantos(celula, tetra)]
+    return celula, tetra, t.canto(celula, tetra)[1]
 
 
 @pytest.mark.parametrize("nome", MALHAS)
@@ -41,7 +41,7 @@ def test_do_outro_lado_de_cada_face_esta_o_que_tem_os_mesmos_pontos(nome):
     # da mesma célula: dois pontos em comum, e não o do vértice oposto
     for i in range(3):
         outro = AO_LADO[t.paridades[celula], tetra, i]
-        dele = t.celulas[celula[:, None], t.cantos(celula, outro)]
+        dele = t.canto(celula, outro)[1]
         em_comum = (dele[:, :, None] == pontos[:, None, :]).any(axis=1)
         assert (em_comum.sum(axis=1) == 2).all() and not em_comum[:, i].any()
         assert np.array_equal(np.argmax(AO_LADO[t.paridades[celula], outro] == tetra[:, None], axis=1), np.argmin(
@@ -50,7 +50,7 @@ def test_do_outro_lado_de_cada_face_esta_o_que_tem_os_mesmos_pontos(nome):
     vizinha = t.vizinhas[celula, tetra // 2]
     dentro = vizinha >= 0
     do_outro = t.do_outro[celula, tetra][dentro].astype(np.int64)
-    dele = t.celulas[vizinha[dentro][:, None], t.cantos(vizinha[dentro], do_outro)]
+    dele = t.canto(vizinha[dentro], do_outro)[1]
     assert np.array_equal(np.sort(dele, axis=1), np.sort(pontos[dentro], axis=1))
     assert np.array_equal(t.vizinhas[vizinha[dentro], do_outro // 2], celula[dentro])
     assert np.array_equal(t.do_outro[vizinha[dentro], do_outro], tetra[dentro])

@@ -68,9 +68,9 @@ def profundidades(h1: float, g: float, n: int) -> np.ndarray:
     return np.concatenate(([0.0], np.cumsum(h1 * g ** np.arange(n))))
 
 
-def tamanho_nucleo(raio_dentro: float, n_lado: int) -> float:
+def tamanho_nucleo(raio_dentro: float, n_lado: int, canto: float = CANTO) -> float:
     """O lado de uma célula do núcleo: a corda do lado dele em n_lado partes [m]."""
-    return math.sqrt(2.0) * CANTO * raio_dentro / n_lado
+    return math.sqrt(2.0) * canto * raio_dentro / n_lado
 
 
 def seguinte(altura: float, g: float, alvo: float) -> float:
@@ -79,7 +79,7 @@ def seguinte(altura: float, g: float, alvo: float) -> float:
 
 
 def dimensionar(n_volta: int, h1: float, g: float, raio: float, espessura_maxima: float,
-                camadas: int | None) -> Secao | None:
+                camadas: int | None, canto: float = CANTO) -> Secao | None:
     """A seção para o tubo de `raio`: as camadas crescem até a célula chegar ao tamanho do núcleo, ou até a espessura
     máxima (ou são as `camadas` pedidas), e a transição tem as células que faltam para nenhuma razão entre vizinhas passar
     de g. None quando nem as camadas pedidas, nem a primeira, cabem em `espessura_maxima`."""
@@ -94,13 +94,13 @@ def dimensionar(n_volta: int, h1: float, g: float, raio: float, espessura_maxima
             return None
         while True:
             fundo = float(profundidades(h1, g, n + 1)[-1])
-            if fundo > espessura_maxima or h1 * g ** n > tamanho_nucleo(raio - fundo, n_lado):
+            if fundo > espessura_maxima or h1 * g ** n > tamanho_nucleo(raio - fundo, n_lado, canto):
                 break
             n += 1
     dentro = raio - float(profundidades(h1, g, n)[-1])
-    alvo = tamanho_nucleo(dentro, n_lado)
+    alvo = tamanho_nucleo(dentro, n_lado, canto)
     # a linha mais comprida da transição é a do meio do lado do núcleo
-    falta = dentro - _borda_do_nucleo(n_lado)[n_lado // 2, 0] * dentro
+    falta = dentro - _borda_do_nucleo(n_lado, canto, MEIO_ANGULO_LADO)[n_lado // 2, 0] * dentro
     altura, passos, soma = h1 * g ** (n - 1), 0, 0.0
     while soma < falta or passos < 2:
         altura = seguinte(altura, g, alvo)
@@ -109,13 +109,13 @@ def dimensionar(n_volta: int, h1: float, g: float, raio: float, espessura_maxima
     return Secao(n_volta, n, passos, h1, g)
 
 
-def _borda_do_nucleo(n_lado: int) -> np.ndarray:
+def _borda_do_nucleo(n_lado: int, canto: float, meio_angulo: float) -> np.ndarray:
     """O lado do núcleo do lado de +e1, de −45° a +45°, com o raio de dentro das camadas igual a 1: n_lado + 1 pontos
-    igualmente espaçados num arco de 2·MEIO_ANGULO_LADO que passa pelos dois cantos."""
-    meio = CANTO * math.sqrt(0.5)                    # meia corda, e a distância dela ao eixo
-    raio = meio / math.sin(MEIO_ANGULO_LADO)
-    angulo = MEIO_ANGULO_LADO * (2.0 * np.arange(n_lado + 1) / n_lado - 1.0)
-    x = meio + raio * (np.cos(angulo) - math.cos(MEIO_ANGULO_LADO))
+    igualmente espaçados num arco de 2·`meio_angulo` que passa pelos dois cantos."""
+    meio = canto * math.sqrt(0.5)                    # meia corda, e a distância dela ao eixo
+    raio = meio / math.sin(meio_angulo)
+    angulo = meio_angulo * (2.0 * np.arange(n_lado + 1) / n_lado - 1.0)
+    x = meio + raio * (np.cos(angulo) - math.cos(meio_angulo))
     y = raio * np.sin(angulo)
     y = (y - y[::-1]) / 2.0                          # o par simétrico, igual ao bit
     x = (x + x[::-1]) / 2.0
@@ -128,13 +128,31 @@ def quadrilateros(s: Secao) -> np.ndarray:
     n, volta, j = s.n_lado, s.n_volta, np.arange(s.n_volta)
     aneis = [np.column_stack([(m + 1) * volta + j, m * volta + j, m * volta + (j + 1) % volta, (m + 1) * volta + (j + 1) % volta])
              for m in range(s.n_aneis - 1)]
-    borda, p = (s.n_aneis - 1) * volta, np.arange(n + 1)
-    nucleo = np.empty((n + 1, n + 1), dtype=np.int64)              # [i, k]: i ao longo de e1, k ao longo de e2
+    nucleo = pontos_do_nucleo(s)
+    dentro = np.stack([nucleo[:-1, :-1], nucleo[1:, :-1], nucleo[1:, 1:], nucleo[:-1, 1:]], axis=-1).reshape(-1, 4)
+    return np.concatenate([*aneis, dentro])
+
+
+def pontos_do_nucleo(s: Secao) -> np.ndarray:
+    """(n_lado + 1, n_lado + 1): os números dos pontos do núcleo e da borda dele, [i, k] com i ao longo de e1 e k ao longo de e2."""
+    n, volta, borda, p = s.n_lado, s.n_volta, (s.n_aneis - 1) * s.n_volta, np.arange(s.n_lado + 1)
+    nucleo = np.empty((n + 1, n + 1), dtype=np.int64)
     for lado, onde in enumerate(((n, p), (n - p, n), (0, n - p), (p, 0))):   # os lados de +e1, +e2, −e1 e −e2
         nucleo[onde] = borda + (lado * n + p - n // 2) % volta
     nucleo[1:n, 1:n] = volta * s.n_aneis + np.arange((n - 1) ** 2).reshape(n - 1, n - 1)
-    dentro = np.stack([nucleo[:-1, :-1], nucleo[1:, :-1], nucleo[1:, 1:], nucleo[:-1, 1:]], axis=-1).reshape(-1, 4)
-    return np.concatenate([*aneis, dentro])
+    return nucleo
+
+
+def girados(s: Secao, quarto: int) -> np.ndarray:
+    """O número do ponto em que cada ponto da seção cai com ela girada de `quarto` quartos de volta, de e1 para e2."""
+    n, volta = s.n_lado, s.n_volta
+    j = (np.arange(volta) + quarto * (volta // 4)) % volta
+    dentro = np.arange((n - 1) ** 2).reshape(n - 1, n - 1)
+    giro = np.empty_like(dentro)
+    i, k = np.meshgrid(np.arange(1, n) - n // 2, np.arange(1, n) - n // 2, indexing="ij")
+    ig, kg = _girar(i, k, quarto)
+    giro[i + n // 2 - 1, k + n // 2 - 1] = dentro[ig + n // 2 - 1, kg + n // 2 - 1]
+    return np.concatenate([(np.arange(s.n_aneis)[:, None] * volta + j).reshape(-1), volta * s.n_aneis + giro.reshape(-1)])
 
 
 def lados(s: Secao, quarto: int) -> np.ndarray:
@@ -176,9 +194,11 @@ class Forma:
     direcoes: np.ndarray       # (n_volta, 2): cos e sen de cada raio
     borda: np.ndarray          # (n_volta, 2): a borda do núcleo, na ordem dos raios
     nucleo: np.ndarray         # ((n_lado − 1)², 2): os pontos de dentro dele
+    canto: float = CANTO
 
 
-def forma(secao: Secao) -> Forma:
+def forma(secao: Secao, canto: float = CANTO, meio_angulo: float = MEIO_ANGULO_LADO) -> Forma:
+    """Com outro `canto` ou outro ângulo do lado, a seção de uma boca do corpo de um choke (core/cfd/choke/discos.py)."""
     n, volta = secao.n_lado, secao.n_volta
     # as direções: um oitavo de volta calculado, os outros por reflexão (a simetria vale ao bit)
     oitavo = volta // 8
@@ -186,7 +206,7 @@ def forma(secao: Secao) -> Forma:
     s = np.array([math.sin(2.0 * math.pi * j / volta) for j in range(oitavo + 1)])
     c[oitavo] = s[oitavo] = math.sqrt(0.5)
     direcoes = np.empty((volta, 2))
-    lado = _borda_do_nucleo(n)
+    lado = _borda_do_nucleo(n, canto, meio_angulo)
     borda = np.empty((volta, 2))
     for j in range(volta):
         quarto, resto = divmod(j, volta // 4)
@@ -200,7 +220,7 @@ def forma(secao: Secao) -> Forma:
     v = 2.0 * np.arange(n + 1) / n - 1.0
     x = np.outer(v, lado[:, 0] - lado[n, 0]) + lado[:, 1:2]
     nucleo = np.stack([x, x.T], axis=-1)[1:n, 1:n].reshape(-1, 2)
-    return Forma(direcoes, borda, nucleo)
+    return Forma(direcoes, borda, nucleo, canto)
 
 
 def _girar(x: float, y: float, quartos: int) -> tuple[float, float]:
@@ -238,7 +258,7 @@ def pontos_de_dentro(secao: Secao, f: Forma, raio_dentro: float) -> np.ndarray:
     comprimento = np.hypot(*(borda - fim).T)
     comprimento = _simetrizar(comprimento, secao.n_volta)
     ultima = secao.h1 * secao.crescimento ** (secao.n_camadas - 1)
-    primeira = seguinte(ultima, secao.crescimento, tamanho_nucleo(raio_dentro, secao.n_lado))
+    primeira = seguinte(ultima, secao.crescimento, tamanho_nucleo(raio_dentro, secao.n_lado, f.canto))
     t = progressao(comprimento, np.full(secao.n_volta, primeira), secao.n_transicao)
     aneis = [fim * (1.0 - t[:, i:i + 1]) + borda * t[:, i:i + 1] for i in range(1, secao.n_transicao)]
     return np.concatenate([*aneis, borda, f.nucleo * raio_dentro])

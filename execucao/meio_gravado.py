@@ -44,7 +44,7 @@ class Leitor:
         self.res, self.caso, self.parede, self.lugares = res, caso, parede, lugares
         self.nomes = (VELOCIDADE, *((K, OMEGA, NU_T) if res.fluido.modelo != LAMINAR else ()),
                       *(() if res.fluido.mistura is None else (PRESSAO, TEMPERATURA)))
-        self.medidas = meio_do_grao.Medidas(res.malha, parede, lancamento.maior_raio(res))
+        self.medidas = meio_do_grao.medir(res.malha, parede, lancamento.maior_raio(res))
         self._regioes: dict[str, np.ndarray] = {}         # as faces da superfície de cada região da parede, na ordem do solver
         if NU_T in self.nomes:
             with _explicando("polyMesh"):

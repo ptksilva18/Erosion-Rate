@@ -5,9 +5,8 @@ gerado.
 from __future__ import annotations
 
 from core.cfd import plano_corte
-from core.cfd.desenho_malha import legenda
+from core.cfd.desenho_malha import em_pontos, legenda
 from core.cfd.dominio import ResultadoCFD
-from core.cfd.plano_corte import em_pontos
 from core.geometria.primitivas import Desenho, Tracado
 
 
@@ -20,9 +19,12 @@ def desenhar_corte(res: ResultadoCFD) -> Desenho:
         comeca = 1 if a == 0 and res.malha.tubos[i].comeco is not None and corte.plano else 0
         linhas += [em_pontos(xy[k]) for k in range(comeca, b - a + 1)]
         linhas += [em_pontos(xy[:, j]) for j in range(1, xy.shape[1] - 1)]
+    for r in corte.retalhos:
+        linhas += [em_pontos(corte.papel_das_avulsas(linha)) for linha in r.linhas]
     des = Desenho("cfd_malha_corte")
     des.add(Tracado(tuple(linhas)), *corte.contorno())
     legenda(des, res.malha)
     des.anotar("des.leg.cfd.desenhado", corte.janela.comprimento(), "m", "malha")
-    des.notas += ["des.nota.cfd_malha_corte" if corte.plano else "des.nota.cfd_malha_esticada", "des.nota.cfd_malha_prevista"]
+    des.notas += ["des.nota.cfd_malha_corte" if corte.plano else "des.nota.cfd_malha_esticada",
+                  *(["des.nota.cfd_corte_projetado"] if corte.projeta else []), "des.nota.cfd_malha_prevista"]
     return des

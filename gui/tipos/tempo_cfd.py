@@ -158,7 +158,7 @@ class TempoCFD:
             rodando=rodando, pode=instalado and trabalho is None and permanente is not None, continuar=lido.situacao == estado.ATUAL and not acabou,
             acabou=acabou, dados=self.dados_no_tempo(analise, conta),
             versao=(ident, len(a.historico)) if a is not None else (ident, self.chave_do_tempo(analise, conta)),
-            tamanho=duplo("ui.cfd.tempo.tamanho", du=_du(conta), passagem=passagem.em_du(conta.dominio.linha, conta.caso.d), n=entradas.intervalos + 1,
+            tamanho=duplo("ui.cfd.tempo.tamanho", du=_du(conta), passagem=passagem.em_du(conta.dominio, conta.caso.d), n=entradas.intervalos + 1,
                           gb=escrita_tempo.espaco(conta) / 1.0e9, areia=meio_disco.espaco(conta.malha, conta.fluido.modelo != LAMINAR,
                                                                                          entradas.intervalos + 1, conta.fluido.mistura is not None) / 1.0e9))
 

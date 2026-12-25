@@ -17,6 +17,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
+from core.cfd import hexaedros
 from core.cfd.malha_bloco import FACES_DO_HEXAEDRO, Malha, centro_das_celulas
 
 POR_CELULA = 12
@@ -72,9 +73,30 @@ class Tetraedros:
     def __len__(self) -> int:
         return len(self.celulas)
 
-    def cantos(self, celula: np.ndarray, tetra: np.ndarray) -> np.ndarray:
-        """(k, 3): os cantos da célula nos três vértices de fora."""
-        return CANTOS[self.paridades[celula] >> (tetra // 2) & 1, tetra]
+    # ---- o que a conta das trajetórias pede, a mesma coisa que core/cfd/livre/tetraedros.py lhe dá -------------------------------------------------
+    @property
+    def centro(self) -> int:
+        """O número do centro da célula entre os «cantos» dela."""
+        return CENTRO
+
+    def primeiro(self, celula: np.ndarray) -> np.ndarray:
+        """Um tetraedro de cada célula."""
+        return np.zeros(len(celula), dtype=np.int64)
+
+    def canto(self, celula: np.ndarray, tetra: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+        """(os cantos da célula nos três vértices de fora, os números deles na malha), os dois (k, 3)."""
+        cantos = CANTOS[self.paridades[celula] >> (tetra // 2) & 1, tetra]
+        return cantos, self.celulas[celula[:, None], cantos]
+
+    def passar(self, celula: np.ndarray, tetra: np.ndarray, por_onde: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+        """Do outro lado da face oposta ao vértice `por_onde`: (o que há na borda, ou 0; a célula; o tetraedro). Quem chega à borda fica na célula em
+        que está."""
+        para_fora = por_onde == 0
+        vizinha = self.vizinhas[celula, tetra // 2]
+        borda = np.where(para_fora & (vizinha < 0), vizinha, 0)
+        nova = np.where(para_fora & (vizinha >= 0), vizinha, celula)
+        novo = np.where(para_fora, self.do_outro[celula, tetra], AO_LADO[self.paridades[celula], tetra, np.maximum(por_onde - 1, 0)])
+        return borda, nova, novo
 
 
 def cortar(celulas: np.ndarray, pontos: np.ndarray, borda: np.ndarray) -> Tetraedros:
@@ -82,20 +104,14 @@ def cortar(celulas: np.ndarray, pontos: np.ndarray, borda: np.ndarray) -> Tetrae
     quando uma face de dentro não tem a célula do outro lado, ou uma da borda tem."""
     n = len(celulas)
     faces = celulas[:, FACES_DO_HEXAEDRO].reshape(-1, 4)
-    menor = np.argmin(faces, axis=1)
-    linhas = np.arange(len(faces))
-    # numa malha, o ponto de menor número e o oposto dele na face são de uma face só
-    chave = faces[linhas, menor].astype(np.int64) * len(pontos) + faces[linhas, (menor + 2) % 4]
-    ordem = np.argsort(chave, kind="stable")
-    par = np.flatnonzero(chave[ordem][1:] == chave[ordem][:-1])
-    a, b = ordem[par], ordem[par + 1]
+    a, b = hexaedros.outro_lado(faces, len(pontos))
     outra = np.full(len(faces), -1, dtype=np.int64)
     outra[a], outra[b] = b, a
     dentro = outra >= 0
-    if np.any(np.diff(par) == 1) or np.any(dentro != (borda.ravel() == 0)):
+    if np.any(dentro != (borda.ravel() == 0)):
         raise ValueError("a malha não fecha")
     vizinhas = np.where(dentro, outra // 6, borda.ravel()).astype(np.int32).reshape(n, 6)
-    paridade = menor % 2
+    linhas, paridade = np.arange(len(faces)), np.argmin(faces, axis=1) % 2         # a diagonal passa pelo ponto de menor número
     paridades = (paridade.reshape(n, 6) << np.arange(6)).sum(axis=1).astype(np.uint8)
     # o vértice fora da diagonal diz que triângulo da outra célula é este
     fora = faces[linhas[:, None], (paridade[:, None] + (1, 3)) % 4]
@@ -113,17 +129,26 @@ def cortar(celulas: np.ndarray, pontos: np.ndarray, borda: np.ndarray) -> Tetrae
 
 
 def da_malha(malha: Malha) -> Tetraedros:
-    secao, topologia = malha.secao, malha.topologia
-    volta, m = secao.n_volta, secao.n_celulas
+    return cortar(celulas_dos_tubos(malha), malha.pontos(), borda_dos_tubos(malha))
+
+
+def celulas_dos_tubos(malha: Malha) -> np.ndarray:
+    """(n, 8), na ordem do programa."""
+    return np.concatenate([malha.topologia.celulas(i) for i in range(len(malha.tubos))])
+
+
+def borda_dos_tubos(malha: Malha) -> np.ndarray:
+    """(n, 6): o que há do outro lado das faces da borda, como em `cortar`; as da parede na ordem de core/cfd/superficie.py."""
+    volta, m = malha.secao.n_volta, malha.secao.n_celulas
     comeco = np.cumsum([0, *(tubo.n_ao_longo for tubo in malha.tubos)])
     borda = np.zeros((m * int(comeco[-1]), 6), dtype=np.int64)
     por_camada = borda.reshape(-1, m, 6)
     por_camada[0, :, DE_MONTANTE] = ENTRADA
     por_camada[comeco[malha.n_na_linha] - 1, :, DE_JUSANTE] = SAIDA
     por_camada[:, :volta, DA_PAREDE] = PAREDE - np.arange(volta * int(comeco[-1])).reshape(-1, volta)
-    fundo = volta * int(comeco[-1])                                   # a ordem de core/cfd/superficie.py
+    fundo = volta * int(comeco[-1])
     for i, tubo in enumerate(malha.tubos):
         if tubo.cego:
             por_camada[comeco[i + 1] - 1, :, DE_JUSANTE] = PAREDE - np.arange(fundo, fundo + m)
             fundo += m
-    return cortar(np.concatenate([topologia.celulas(i) for i in range(len(malha.tubos))]), malha.pontos(), borda)
+    return borda

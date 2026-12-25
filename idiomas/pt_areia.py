@@ -79,8 +79,9 @@ TEXTOS: dict[str, str] = {
     "ui.cfd.areia.empirico": "O modelo empírico da análise de base dá {valor} mm/ton no alvo. A coluna CFD / empírico é a erosão do CFD "
                              "dividida por ele.",
     "ui.cfd.areia.nota_pontos": "s é a distância à entrada, na linha de centro. A volta é o ângulo em volta do tubo, contado do lado de "
-                                "fora da curva ou do tê; sem nenhum no corte, de uma direção fixa da seção. A aba Resultados dá também o "
-                                "lugar em x, y e z.",
+                                "fora da curva ou do tê; sem nenhum no corte, de uma direção fixa da seção. Num choke, em vez de s vem a "
+                                "parte dele e a altura z, contada do meio da galeria e positiva para longe da saída, e a volta é em torno do "
+                                "eixo da gaiola, do lado da entrada. A aba Resultados dá também o lugar em x, y e z.",
     "ui.cfd.areia.nao_se_compara": "fora do alvo",
     "ui.cfd.areia.na_cega": "{s}, na perna cega",
     "ui.cfd.areia.sem_erosao": "nenhuma: as partículas não tiraram parede",

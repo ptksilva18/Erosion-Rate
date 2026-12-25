@@ -29,11 +29,13 @@ from typing import Any
 
 import numpy as np
 
-from core.cfd import areia_no_fundo, disco_erosao, erosao_impacto, erro_da_janela, estudo_particulas, lancamento, pontos_erosao
+from core.cfd import areia_no_fundo, disco_erosao, erosao_impacto, erosao_na_ponta, erosao_por_parte, erro_da_janela, estudo_particulas, faces_parede, lancamento, pontos_erosao
 from core.cfd.areia_no_fundo import NoFundo
 from core.cfd.caso_areia import E_NORMAL_REFERENCIA, E_PARALELA_REFERENCIA, CasoAreia
 from core.cfd.dicionario import ErroFormato
 from core.cfd.dominio import ResultadoCFD
+from core.cfd.erosao_na_ponta import NaPonta
+from core.cfd.erosao_por_parte import NaParte
 from core.cfd.estudo_particulas import Amostra
 from core.cfd.impactos import Levados
 from core.cfd.pontos_erosao import PontoErosao, inteiro, numero
@@ -64,12 +66,13 @@ class NumerosDaErosao:
     pontos: tuple[PontoErosao, ...]          # do maior para o menor; vazio quando nada tirou parede
     estudo: tuple[Amostra, ...]              # da menor parte das partículas para todas
     janela: float | None = None              # o erro do pico pelo pedaço do escoamento no tempo (core/cfd/erro_da_janela.py); None com o permanente
+    ponta: NaPonta | None = None             # a média na ponta de uma sonda; None numa malha sem uma
+    partes: tuple[NaParte, ...] = ()         # as de um choke; vazio nas outras malhas
 
     def para_dict(self) -> dict[str, Any]:
-        tudo = {**asdict(self), "pontos": [p.para_dict() for p in self.pontos], "estudo": [a.para_dict() for a in self.estudo]}
-        if self.janela is None:
-            del tudo["janela"]                                    # o registro de antes de haver o escoamento no tempo
-        return tudo
+        tudo = {**asdict(self), "pontos": [p.para_dict() for p in self.pontos], "estudo": [a.para_dict() for a in self.estudo],
+                "partes": [p.para_dict() for p in self.partes] or None}
+        return {campo: valor for campo, valor in tudo.items() if valor is not None}       # como o registro de antes de haver o que falta
 
     @property
     def pico(self) -> PontoErosao | None:
@@ -113,7 +116,8 @@ def medir(res: ResultadoCFD, superficie: Superficie, area: np.ndarray, levados: 
         no_pico = np.linalg.norm(i.posicao - np.array(pontos[0].lugar), axis=1) <= raio
         janela = erro_da_janela.medir(i.particula[no_pico], w[no_pico], intervalos)
     numeros = NumerosDaErosao(lancadas, dentro, len(i), media, fundo, pontos,
-                              estudo_particulas.estudar(i, w, superficie, area, raio, lancadas), janela)
+                              estudo_particulas.estudar(i, w, superficie, area, raio, lancadas), janela,
+                              erosao_na_ponta.medir(superficie, i, w, lancadas), erosao_por_parte.medir(superficie, medida.erosao, i, w))
     return numeros, MapaErosao(medida.erosao, erosao_impacto.por_face(i, w, superficie), medida.choques)
 
 
@@ -121,11 +125,13 @@ def de_dict(bruto: Any) -> NumerosDaErosao:
     """O caminho de volta do registro; ValueError quando ele não está inteiro."""
     try:
         lido = dict(bruto)
-        janela = lido.pop("janela", None)
+        janela, ponta = lido.pop("janela", None), lido.pop("ponta", None)
         return NumerosDaErosao(*(inteiro(lido.pop(nome)) for nome in ("lancadas", "dentro", "impactos")), numero(lido.pop("media_alvo")),
                                areia_no_fundo.de_dict(lido.pop("fundo")),
                                tuple(pontos_erosao.de_dict(p) for p in lido.pop("pontos")),
-                               tuple(estudo_particulas.de_dict(a) for a in lido.pop("estudo")), None if janela is None else numero(janela), **lido)
+                               tuple(estudo_particulas.de_dict(a) for a in lido.pop("estudo")), None if janela is None else numero(janela),
+                               None if ponta is None else erosao_na_ponta.de_dict(ponta),
+                               tuple(erosao_por_parte.de_dict(p) for p in lido.pop("partes", ())), **lido)
     except (TypeError, KeyError, AttributeError) as erro:
         raise ValueError(f"erosao: {erro}") from None
 
@@ -206,7 +212,8 @@ def ler(arquivo: Path, faces: int) -> MapaErosao:
 @dataclass(frozen=True)
 class AoLongo:
     """Por célula ao longo da linha de centro, da entrada à saída, sem as pernas cegas. Os dois saem do mesmo mapa, o da média no disco: a média
-    em volta das perdas de cada face, num anel mais estreito que o disco, passaria do maior onde a erosão se junta numa linha fina."""
+    em volta das perdas de cada face, num anel mais estreito que o disco, passaria do maior onde a erosão se junta numa linha fina. São os da parede do
+    tubo: a haste de uma sonda não entra. nan no corpo de um choke, que não é um tubo."""
 
     s: np.ndarray                            # [m]
     maior: np.ndarray                        # o maior valor em volta do tubo [m/kg]
@@ -215,11 +222,17 @@ class AoLongo:
 
 def ao_longo(superficie: Superficie, mapa: MapaErosao) -> AoLongo:
     malha = superficie.malha
-    n = malha.n_na_linha
-    no_disco, areas = (superficie.na_parede(v).lados[:n] for v in (mapa.no_disco, superficie.areas))
+    no_disco, areas = (faces_parede.em_volta(malha, superficie.na_parede(v)) for v in (mapa.no_disco, superficie.areas))
     antes, s = 0.0, []
-    for tubo in malha.tubos[:n]:
+    for tubo in malha.tubos[:malha.n_na_linha]:
         s.append(antes + (tubo.estacoes[:-1] + tubo.estacoes[1:]) / 2.0)
         antes += float(tubo.estacoes[-1])
-    return AoLongo(np.concatenate(s), np.concatenate([v.max(axis=1) for v in no_disco]),
-                   np.concatenate([(v * a).sum(axis=1) / a.sum(axis=1) for v, a in zip(no_disco, areas)]))
+    # nan: uma face que não existe, ao lado de uma sonda; no corpo de um choke, todas as de uma célula
+    maior, media = (np.full(sum(map(len, no_disco)), np.nan) for _ in range(2))
+    onde = 0
+    for v, a in zip(no_disco, areas):
+        ha = np.flatnonzero(~np.isnan(a).all(axis=1))
+        maior[onde + ha] = np.nanmax(v[ha], axis=1)
+        media[onde + ha] = np.nansum(v[ha] * a[ha], axis=1) / np.nansum(a[ha], axis=1)
+        onde += len(v)
+    return AoLongo(np.concatenate(s), maior, media)

@@ -11,8 +11,8 @@ TEXTOS: dict[str, str] = {
     "ui.cfd.grupo.base": "Base",
     "ui.cfd.base": "Análise base:",
     "ui.cfd.nota_base": "Os pontos quentes, a geometria, o escoamento e a areia vêm da análise base: uma rota, um riser ou a "
-                        "análise de erosão de um componente (menos a galeria de choke). Calcular também calcula a base, "
-                        "se ela não estiver calculada.",
+                        "análise de erosão de um componente. Calcular também calcula a base, se ela não estiver "
+                        "calculada.",
     "ui.cfd.sem_base": "O projeto ainda não tem análise que sirva de base: crie uma em Ferramentas → Nova análise de "
                        "erosão… e, para a linha inteira, uma análise de rota ou de riser por cima dela.",
     "ui.cfd.grupo.alvo": "Ponto quente a simular",
@@ -157,9 +157,9 @@ TEXTOS: dict[str, str] = {
                                "tubo.",
     "des.nota.cfd_cotas": "As cotas são comprimentos ao longo da linha de centro: numa curva, maiores que a distância entre as "
                           "duas pontas.",
-    "des.nota.cfd_sem_medida": "A sonda aparece só como marca, sem a forma dela.",
+    "des.nota.cfd_sem_medida": "A sonda aparece só como marca: a análise está sem o diâmetro da haste dela.",
     "des3d.nota.cfd_cordao": "O cordão da solda fica por dentro do tubo: o anel por fora mostra o lugar e a largura dele.",
-    "des3d.nota.cfd_marcas": "A sonda e a solda sem cordão aparecem como um anel de tamanho esquemático.",
+    "des3d.nota.cfd_marcas": "A sonda sem o diâmetro da haste e a solda sem cordão aparecem como um anel de tamanho esquemático.",
     # ---- os avisos ----
     "aviso.cfd.montante_curto": "O comprimento a montante informado ({valor} m) é menor que o mínimo ({minimo} m): o "
                                 "escoamento ou a areia podem chegar ao alvo sem estar prontos.",
@@ -188,7 +188,6 @@ TEXTOS: dict[str, str] = {
                                 "curva do perfil, com raio de {r} m no alvo.",
     # ---- os erros ----
     "erro.cfd.base_tipo": "A base tem de ser uma análise de rota, de riser ou de erosão do projeto.",
-    "erro.cfd.base_choke": "A galeria de choke não serve de base: a análise não tem as medidas da gaiola.",
     "erro.cfd.alvo_sumiu": "O ponto quente escolhido ({componente}, posição {n}) não está mais na base: escolha outro.",
     "erro.cfd.nao_cabe": "Os componentes dos nós {de} e {ate} não cabem no trecho entre eles: faltam {falta} m.",
     "erro.cfd.cordao_alto": "Um cordão de solda de {h} mm fecha o tubo (D = {d} m): a altura tem de ser menor que metade de D.",

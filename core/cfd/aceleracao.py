@@ -142,8 +142,14 @@ def medir(malha: Malha) -> Medidas:
 
 def calcular(medidas: Medidas, parede: Superficie, velocidade: list[np.ndarray], na_parede: np.ndarray, raio: float) -> Aceleracao:
     """`velocidade`: a das células, um arranjo (n, m, 3) por tubo; `na_parede`: a de cada face da parede, na ordem de `parede` [m/s]."""
+    saida = _por_celulas(medidas.malha, medidas.tubos, parede, velocidade, na_parede, medidas.encontros)
+    nas_quinas(medidas, parede, velocidade, na_parede, raio, saida)
+    return saida
+
+
+def nas_quinas(medidas: Medidas, parede: Superficie, velocidade: list[np.ndarray], na_parede: np.ndarray, raio: float, saida: Aceleracao) -> None:
+    """O tratamento delas, em cima da conta por células, que é `saida`: muda-a."""
     malha, tubos, encontros = medidas.malha, medidas.tubos, medidas.encontros
-    saida = _por_celulas(malha, tubos, parede, velocidade, na_parede, encontros)
     # as partes de cada tubo, nos mesmos arranjos: o que `_tratar` muda nelas muda na saída
     centros, normais, u_parede, nas_faces = (parede.na_parede(x).lados for x in (parede.centros, parede.normais, na_parede, saida.parede))
     das_quinas = sorted((x.tubo, x.camada + x.ponta) for encontro in encontros for x in (encontro.a, encontro.b))
@@ -157,7 +163,6 @@ def calcular(medidas: Medidas, parede: Superficie, velocidade: list[np.ndarray],
             i = lado.tubo
             _tratar(malha, tubos[i], velocidade[i], saida.celulas[i], u_parede[i], nas_faces[i], centros[i], normais[i], raio, lado,
                     _camadas(malha, lado, [plano for tubo, plano in das_quinas if tubo == i]), *meio_angulo)
-    return saida
 
 
 def _por_celulas(malha: Malha, tubos: list[_Tubo], parede: Superficie, velocidade: list[np.ndarray], na_parede: np.ndarray,
@@ -170,14 +175,14 @@ def _por_celulas(malha: Malha, tubos: list[_Tubo], parede: Superficie, velocidad
     for i, (t, u) in enumerate(zip(tubos, velocidade)):
         gradiente = _gradiente(t, u, nos_planos[i], u_parede.lados[i])
         nas_celulas.append(np.einsum("nmi,nmij->nmj", u, gradiente))
-        nos_lados.append(_na_face(gradiente[:, :volta], u[:, :volta], u_parede.lados[i], t.centro[:, :volta], centros.lados[i],
-                                  normais.lados[i]).reshape(-1, 3))
+        nos_lados.append(na_face(gradiente[:, :volta], u[:, :volta], u_parede.lados[i], t.centro[:, :volta], centros.lados[i],
+                                 normais.lados[i]).reshape(-1, 3))
         if i in u_parede.fundos:
-            fundos.append(_na_face(gradiente[-1], u[-1], u_parede.fundos[i], t.centro[-1], centros.fundos[i], normais.fundos[i]))
+            fundos.append(na_face(gradiente[-1], u[-1], u_parede.fundos[i], t.centro[-1], centros.fundos[i], normais.fundos[i]))
     return Aceleracao(nas_celulas, np.concatenate([*nos_lados, *fundos]))
 
 
-def _na_face(gradiente: np.ndarray, dentro: np.ndarray, u: np.ndarray, celula: np.ndarray, face: np.ndarray, normal: np.ndarray) -> np.ndarray:
+def na_face(gradiente: np.ndarray, dentro: np.ndarray, u: np.ndarray, celula: np.ndarray, face: np.ndarray, normal: np.ndarray) -> np.ndarray:
     """A de cada face da parede, com a parte perpendicular do gradiente trocada pela da face."""
     distancia = ((face - celula) * normal).sum(axis=-1, keepdims=True)
     perpendicular = (u - dentro) / distancia - (normal[..., None, :] @ gradiente)[..., 0, :]

@@ -8,6 +8,7 @@ from dataclasses import replace
 
 from core.cfd import dominio
 from core.cfd.caso_cfd import CasoCFD, Identidade
+from core.cfd.caso_choke import CasoChoke
 from core.cfd.caso_malha import CasoMalha
 from core.cfd.dominio import ResultadoCFD
 from core.dnv import executor
@@ -23,7 +24,11 @@ AGUA = replace(GAS, d=0.1, r=1.5, v_ls=5.0, v_gs=0.0, d_p_um=250.0)
 GROSSA = CasoMalha(y_mais=200.0, tamanho_alvo_d=0.1, tamanho_componentes_d=0.15, tamanho_tubo_d=0.25)
 MONTANTE_D = 8.0        # no lugar do comprimento da conta, que neste gás passa de 70 D
 D = GAS.d
+HASTE = 0.0127          # o diâmetro da haste das sondas destas réguas [m]
 T2, T3 = Identidade("no", 2, "te_cego"), Identidade("no", 3, "te_cego")
+# um choke pequeno: a galeria da análise de erosão, e a guarnição com as janelas abertas
+GALERIA = replace(GAS, componente="choke_galeria", d=0.1, r_galeria=0.07, folga=0.04, h_galeria=0.12)
+GUARNICAO = CasoChoke(d_furo=0.1, n_janelas=4, d_janela=0.04, abertura=0.045, l_furo=0.05)
 
 
 def isolado(componente: str, malha: CasoMalha = GROSSA, base: Caso = GAS, caso: dict | None = None, **cfd) -> ResultadoCFD:
@@ -31,6 +36,20 @@ def isolado(componente: str, malha: CasoMalha = GROSSA, base: Caso = GAS, caso: 
     objeto = replace(base, componente=componente, **(caso or {}))
     cfd.setdefault("l_montante_d", MONTANTE_D)
     return dominio.calcular(CasoCFD(malha=malha, **cfd), objeto, executor.calcular(objeto))
+
+
+def sonda(malha: CasoMalha = CasoMalha(h1_um=1500.0, tamanho_alvo_d=0.15, tamanho_componentes_d=0.2, tamanho_tubo_d=0.4, margem_d=0.0),
+          alfa: float = 45.0, **cfd) -> ResultadoCFD:
+    """Uma sonda sozinha, com o corte curto e uma malha de umas 30 mil células."""
+    entradas = {"d_haste": HASTE, "l_reciclo_d": 0.5, "l_montante_d": 2.5, "l_jusante_d": 2.5, **cfd}
+    return isolado("sonda", malha, caso={"alfa_sonda": alfa}, **entradas)
+
+
+def choke(malha: CasoMalha = CasoMalha(h1_um=1500.0, tamanho_alvo_d=0.14, tamanho_tubo_d=0.35, crescimento=1.4), guarnicao: dict | None = None,
+          caso: dict | None = None, **cfd) -> ResultadoCFD:
+    """Um choke com o corte curto e uma malha de umas 100 mil células; `guarnicao`: o que muda em GUARNICAO, e `caso`, em GALERIA."""
+    entradas = {"choke": replace(GUARNICAO, **(guarnicao or {})), "l_montante_d": 4.0, "l_jusante_d": 4.0, **cfd}
+    return isolado("choke_galeria", malha, GALERIA, caso, **entradas)
 
 
 def rota(nos: list[dict], alvo: Identidade, malha: CasoMalha = GROSSA, **cfd) -> ResultadoCFD:

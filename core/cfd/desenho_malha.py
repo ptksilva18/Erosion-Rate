@@ -1,21 +1,23 @@
 """A SEÇÃO da malha na aba Model: as células da estação do meio do alvo, em escala, vistas de quem acompanha o escoamento, com a
 vertical para cima (num trecho vertical, a direção da curva para cima). Ela sai dos pontos da malha calculada
-(core/cfd/malha_bloco.py), os mesmos que vão ao solver: não é preciso tê-la gerado.
+(core/cfd/malha_bloco.py), os mesmos que vão ao solver: não é preciso tê-la gerado. Quando o alvo é uma sonda, a estação passa pelo eixo da haste; num choke, o
+desenho é o de um plano perpendicular ao eixo da gaiola, visto do lado oposto ao da saída (core/cfd/choke/fatias.py).
 
 Numa redução, num cordão e junto de um tê a estação não é plana (core/cfd/malha_tubo.py): o papel é o plano perpendicular ao eixo.
 """
 from __future__ import annotations
 
 import math
-from collections.abc import Iterable
+from collections.abc import Callable, Sequence
 
 import numpy as np
 
-from core.cfd import janela_malha, secao_malha
+from core.cfd import janela_malha, retalho, secao_malha
 from core.cfd.dominio import ResultadoCFD
 from core.cfd.linha_centro import VERTICAL
 from core.cfd.malha_bloco import Malha
 from core.cfd.malha_tubo import Tubo
+from core.cfd.retalho import PlanoDaSecao, Retalho
 from core.cfd.varredura import VERTICAL_TUBO, lado_de_fora
 from core.geometria.malha3d import Ponto3, vezes
 from core.geometria.primitivas import Circulo, Desenho, Ponto, Rotulo, Tracado
@@ -44,11 +46,47 @@ def _lado_nomeado(malha: Malha, tubo: Tubo, k: int) -> tuple[Ponto3, str] | None
     return None if n is None else (vezes(-1.0, n), "des.cfd.extradorso")
 
 
+def no_papel(tubo: Tubo, k: int, pontos: np.ndarray) -> np.ndarray:
+    """(…, 2) [m] a partir do eixo: os `pontos` (…, 3) no papel da estação k."""
+    direita, cima = _papel(tubo, k)
+    p = pontos - np.array(tubo.varredura.em(float(tubo.estacoes[k]))[0])
+    return np.stack([p @ direita, p @ cima], axis=-1)
+
+
 def no_papel_da_secao(tubo: Tubo, k: int) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     """Os pontos da estação k no papel, (pontos, 2) [m] a partir do eixo, e as duas direções dele."""
-    direita, cima = _papel(tubo, k)
-    p = tubo.secoes(slice(k, k + 1))[0] - np.array(tubo.varredura.em(float(tubo.estacoes[k]))[0])
-    return np.column_stack([p @ direita, p @ cima]), direita, cima
+    return no_papel(tubo, k, tubo.secoes(slice(k, k + 1))[0]), *_papel(tubo, k)
+
+
+def na_haste(malha: Malha, i: int, k: int) -> bool:
+    """Se a estação k do tubo i corta a haste de uma sonda. Ela é então a do eixo dela: só uma sonda alvo tem ali o meio do alvo."""
+    caixa = malha.caixa_da_sonda
+    return caixa is not None and i == caixa[0] and caixa[1] < k < caixa[2]
+
+
+def da_haste(tubo: Tubo, k: int, retalhos: list[Retalho]) -> list[Tracado]:
+    """As paredes que não são a do tubo na seção k dele."""
+    return _paredes(retalhos, lambda p: no_papel(tubo, k, p))
+
+
+def contorno(plano: PlanoDaSecao, retalhos: list[Retalho]) -> list[Tracado]:
+    """As paredes numa seção que não é uma estação de um tubo."""
+    return _paredes(retalhos, plano.papel)
+
+
+def _paredes(retalhos: list[Retalho], papel: Callable[[np.ndarray], np.ndarray]) -> list[Tracado]:
+    grupos = (("parede", [p for r in retalhos for p in r.parede]), ("erosao", [p for r in retalhos for p in r.do_alvo]))
+    return [Tracado(tuple(em_pontos(papel(p)) for p in linhas), estilo) for estilo, linhas in grupos if linhas]
+
+
+def em_pontos(xy: Sequence[Sequence[float]] | np.ndarray) -> tuple[Ponto, ...]:
+    return tuple((float(x), float(y)) for x, y in xy)
+
+
+def _pedacos(numeros: np.ndarray, usados: np.ndarray) -> list[np.ndarray]:
+    """A linha dos pontos `numeros` sem os que a malha não usa: um pedaço de cada lado deles."""
+    pedacos = [p[usados[p]] for p in np.split(numeros, np.flatnonzero(~usados[numeros]))]
+    return [p for p in pedacos if len(p) > 1]
 
 
 def rotulo_do_lado(malha: Malha, i: int, k: int, direita: np.ndarray, cima: np.ndarray, raio: float) -> list[Rotulo]:
@@ -63,28 +101,41 @@ def rotulo_do_lado(malha: Malha, i: int, k: int, direita: np.ndarray, cima: np.n
 
 def desenhar_secao(res: ResultadoCFD) -> Desenho:
     malha = res.malha
+    plano = retalho.plano_da_secao(malha)
+    if plano is not None:
+        return _numa_fatia(malha, plano)
     s = malha.secao
     i, k = janela_malha.estacao_do_meio(malha)
     tubo = malha.tubos[i]
-    no_papel, direita, cima = no_papel_da_secao(tubo, k)
-    pontos: list[Ponto] = [(float(x), float(y)) for x, y in no_papel]
+    da_secao, direita, cima = no_papel_da_secao(tubo, k)
     volta, n_aneis = s.n_volta, s.n_aneis
-
-    def linha(numeros: Iterable[int]) -> tuple[Ponto, ...]:
-        return tuple(pontos[i] for i in numeros)
-
-    linhas = [linha([*range(m * volta, (m + 1) * volta), m * volta]) for m in range(1, n_aneis)]
-    linhas += [linha(range(j, n_aneis * volta, volta)) for j in range(volta)]
-    nucleo = secao_malha.quadrilateros(s)[volta * (n_aneis - 1):].reshape(s.n_lado, s.n_lado, 4)
+    quadrilateros, usados = secao_malha.quadrilateros(s), np.zeros(s.n_pontos, dtype=bool)
+    usados[quadrilateros[malha.na_estacao(i, k)]] = True
+    numeros = [[*range(m * volta, (m + 1) * volta), m * volta] for m in range(1, n_aneis)]
+    numeros += [range(j, n_aneis * volta, volta) for j in range(volta)]
+    nucleo = quadrilateros[volta * (n_aneis - 1):].reshape(s.n_lado, s.n_lado, 4)
     # as linhas de dentro do núcleo; as da borda já saíram com o último anel
-    linhas += [linha([*nucleo[i, :, 0], nucleo[i, -1, 3]]) for i in range(1, s.n_lado)]
-    linhas += [linha([*nucleo[:, i, 0], nucleo[-1, i, 1]]) for i in range(1, s.n_lado)]
+    numeros += [[*nucleo[i, :, 0], nucleo[i, -1, 3]] for i in range(1, s.n_lado)]
+    numeros += [[*nucleo[:, i, 0], nucleo[-1, i, 1]] for i in range(1, s.n_lado)]
+    linhas = [em_pontos(da_secao[p]) for linha in numeros for p in _pedacos(np.array(linha), usados)]
+    retalhos = retalho.no_plano(malha, False) if na_haste(malha, i, k) else []
+    linhas += [em_pontos(no_papel(tubo, k, linha)) for r in retalhos for linha in r.linhas]
     raio = float(tubo.raios[k])
     des = Desenho("cfd_malha")
-    des.add(Tracado(tuple(linhas)), Circulo((0.0, 0.0), raio, "parede"))
+    des.add(Tracado(tuple(linhas)), Circulo((0.0, 0.0), raio, "parede"), *da_haste(tubo, k, retalhos))
     des.add(*rotulo_do_lado(malha, i, k, direita, cima, raio))
     legenda(des, malha)
     des.notas += ["des.nota.cfd_malha_secao", "des.nota.cfd_malha_prevista"]
+    return des
+
+
+def _numa_fatia(malha: Malha, plano: PlanoDaSecao) -> Desenho:
+    """A seção que não é uma estação de um tubo."""
+    retalhos = retalho.no_plano(malha, False)
+    des = Desenho("cfd_malha")
+    des.add(Tracado(tuple(em_pontos(plano.papel(linha)) for r in retalhos for linha in r.linhas)), *contorno(plano, retalhos))
+    legenda(des, malha)
+    des.notas += ["des.nota.cfd_secao_choke", "des.nota.cfd_malha_prevista"]
     return des
 
 

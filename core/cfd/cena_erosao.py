@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import numpy as np
 
-from core.cfd import cena_campos, cena_malha
+from core.cfd import cena_campos, cena_malha, vista_do_pico
 from core.cfd.dominio import ResultadoCFD
 from core.cfd.pontos_erosao import PontoErosao
 from core.cfd.resultado_areia import MapaErosao
@@ -30,9 +30,14 @@ def cena_mapa(res: ResultadoCFD, parede: Superficie, mapa: MapaErosao, pontos: t
     for i, p in enumerate(pontos, start=1):
         cena.marcas.append(Marca3D(p.lugar, None))
         cena.rotulos.append(Rotulo3D(p.lugar, "des.cfd.ponto_erosao", (("n", i),)))
+    cena.marcas_pequenas = True
     cena.notas[0] = ("des3d.nota.cfd_mapa", (("d", res.entradas.areia.disco_d),))       # no lugar da de um valor calculado na face
     if pontos:
-        cena.frente = tuple(parede.normais[int(np.argmax(mapa.no_disco))].tolist())      # o pico à vista
+        do_pico = int(np.argmax(mapa.no_disco))
+        if not cena.por_dentro:
+            cena.frente = tuple(parede.normais[do_pico].tolist())                            # o pico à vista
+        elif not res.malha.sonda_no_alvo:                                                    # o de uma sonda já olha para a ponta dela
+            cena.olhar = vista_do_pico.direcao(parede, mapa.no_disco)                        # num choke, o obturador e a gaiola podem tapá-lo
         cena.notas.append(("des3d.nota.cfd_mapa_pontos", ()))
     return cena
 

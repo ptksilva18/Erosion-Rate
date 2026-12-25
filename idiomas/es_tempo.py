@@ -110,6 +110,9 @@ TEXTOS: dict[str, str] = {
     # ---- os avisos ----
     "aviso.cfd.tempo_comeco": "El comienzo que nunca cuenta dura {comeco} D/U, y el fluido tarda {passagem} D/U en atravesar la geometría: cuando las medias "
                               "empiezan a contar, cerca de la salida todavía queda flujo de partida. Aumente ese comienzo, en la página En el tiempo.",
+    "aviso.cfd.tempo_janela_curta": "La ventana en la que anda la arena dura {janela} D/U, y el fluido tarda {passagem} D/U en atravesar la geometría. Las oscilaciones más lentas del "
+                                    "flujo pueden durar tanto como eso, y la erosión sería la de un momento, y no la media. Aumente la ventana, en la página "
+                                    "En el tiempo: el valor inicial es {inicio} D/U.",
     "aviso.cfd.tempo_nao_assentou": "Las medias del flujo en el tiempo no se asentaron: el error es de {pressao} % en la caída de presión y de {tensao} % en la "
                                     "tensión en el objetivo, para como máximo {maximo} %, o el comienzo todavía no pasó. Continúe la simulación, en la página "
                                     "En el tiempo.",

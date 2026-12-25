@@ -9,8 +9,9 @@ de fora da linha, e o do nó em que ele está, do outro lado: juntos, um cairia 
 O CORTE (`desenhar_corte`): o domínio em ESCALA. Quando a linha de centro inteira cabe num plano (`plano_da_linha`), o papel é
 esse plano: as paredes saem a D/2 da linha de centro (as de um arco são arcos de raio R ± D/2; as da catenária, a curva
 paralela por pontos; as do tê se cruzam nos cantos da boca, core/cfd/tracado.py, e a perna cega vai até o fundo dela). O cordão
-de uma solda sai na forma dele, nas duas paredes (core/cfd/cordao.py). Um plano vertical aparece com a vertical para cima; um
-horizontal, visto de cima. Uma linha que não cabe num plano sai na projeção isométrica
+de uma solda sai na forma dele, nas duas paredes (core/cfd/cordao.py), e a haste de uma sonda, na dela
+(core/cfd/desenho_haste.py). Um choke sai cortado pelo plano dos eixos da linha de entrada e da gaiola (core/cfd/desenho_choke.py). Um plano vertical
+aparece com a vertical para cima; um horizontal, visto de cima. Uma linha que não cabe num plano sai na projeção isométrica
 (core/geometria/isometrico.py), só com a linha de centro. Nos dois, as cotas levam o comprimento ao longo da linha de centro,
 que numa parte curva é maior que a distância entre as duas pontas da cota.
 
@@ -23,9 +24,12 @@ from dataclasses import dataclass, replace
 
 from core.cfd.alvo import PontoQuente
 from core.cfd.caso_cfd import Identidade
+from core.cfd.desenho_choke import no_corte
+from core.cfd.desenho_haste import sombra
 from core.cfd.dominio import ResultadoCFD
+from core.cfd.haste import SONDA
 from core.cfd.linha_centro import Arco as ArcoLinha
-from core.cfd.linha_centro import VERTICAL, LinhaCentro, Reta, Segmento, angulo_entre
+from core.cfd.linha_centro import CHOKE, VERTICAL, LinhaCentro, Reta, Segmento, angulo_entre
 from core.cfd.recorte import Dominio
 from core.cfd.tracado import Componente
 from core.dnv.riser import ResultadoRiser
@@ -44,7 +48,6 @@ FRACAO_TEXTO = 0.04        # o afastamento dos números dos pontos quentes à li
 FRACAO_ENTRE = 0.07        # a menor distância entre dois pontos com número, idem
 FRACAO_SETA = 0.08         # o comprimento das setas do escoamento, idem
 CORTE = "corte"            # o estilo da faixa do corte
-SONDA = "sonda"            # o único componente do corte sem medidas: o desenho e a cena o mostram como uma marca
 COTAS = (("cota:montante", "des.cota.cfd.montante"), ("cota:alvo", "des.cota.cfd.alvo"),
          ("cota:jusante", "des.cota.cfd.jusante"))
 
@@ -325,6 +328,9 @@ def _tubo_em_escala(des: Desenho, plano: Plano, dom: Dominio) -> None:
         if isinstance(seg.peca, Reta):
             w = plano.direcao(seg.peca.direcao)
             # chegando a um tê: a parede do lado do ramal para no canto de montante, a outra segue até o fundo da perna cega
+            if seg.tipo == CHOKE:                         # as paredes são as dele, mais abaixo
+                des.add(Linha(a, b, "eixo"))
+                continue
             chega, sai = giros[i + 1], giros[i]
             t1, t0 = math.tan(abs(chega) / 2.0), math.tan(abs(sai) / 2.0)
             cega = next(c.fundo for c in dom.componentes if c.s_no == linha.s[i + 1]) if chega else 0.0
@@ -355,6 +361,12 @@ def _tubo_em_escala(des: Desenho, plano: Plano, dom: Dominio) -> None:
         no_eixo, w, raio = plano.papel(linha.ponto(meio)), plano.direcao(linha.tangente(meio)), linha.diametro(meio) / 2.0
         n, perfil = _esquerda(w), c.cordao.perfil(PASSO_GRAUS)
         des.add(*(Poligono(tuple(_somar(_somar(no_eixo, x, w), lado * (raio - y), n) for x, y in perfil)) for lado in (1.0, -1.0)))
+    for c in (c for c in dom.componentes if c.haste is not None):
+        meio = (c.s0 + c.s1) / 2.0
+        des.add(sombra(c.haste, linha.ponto(meio), linha.tangente(meio), linha.diametro(meio) / 2.0, plano.papel))
+    for c in (c for c in dom.componentes if c.choke is not None):
+        centro, x, z = plano.papel(linha.ponto(c.s_no)), plano.direcao(linha.tangente(c.s0)), plano.direcao(linha.tangente(c.s1))
+        des.add(*no_corte(c.choke.medidas, lambda a, b, o=centro, u=x, v=z: _somar(_somar(o, a, u), -b, v)))
 
 
 def _secoes(des: Desenho, plano: Plano, dom: Dominio, reciclo: float) -> None:
@@ -420,7 +432,7 @@ def desenhar_corte(res: ResultadoCFD) -> Desenho:
     _legenda(des, res)
     des.notas.append("des.nota.cfd_plano" if plano is not None else "des.nota.cfd_isometrico")
     des.notas.append("des.nota.cfd_cotas")
-    if any(c.chave == SONDA for c in dom.componentes):
+    if any(c.chave == SONDA and c.haste is None for c in dom.componentes):
         des.notas.append("des.nota.cfd_sem_medida")
     return des
 
@@ -441,3 +453,19 @@ def _legenda(des: Desenho, res: ResultadoCFD) -> None:
     if cordao is not None:
         des.anotar("des.leg.cfd.h_cordao", cordao.altura, "m", "corte")
         des.anotar("des.leg.cfd.alfa_cordao", cordao.angulo_graus, "°", "corte")
+    choke = next((c.choke for c in dom.componentes if c.choke is not None), None)
+    if choke is not None:
+        m = choke.medidas
+        des.anotar("des.leg.cfd.choke.d_corpo", 2.0 * m.raio_corpo, "m", "base")
+        des.anotar("des.leg.cfd.choke.d_gaiola", 2.0 * m.raio_gaiola, "m", "base")
+        des.anotar("des.leg.cfd.choke.h_galeria", m.altura, "m", "corte")
+        des.anotar("des.leg.cfd.choke.d_furo", 2.0 * m.raio_furo, "m", "corte")
+        des.anotar("des.leg.cfd.choke.d_janela", m.d_janela, "m", "corte")
+        des.anotar("des.leg.cfd.choke.abertura", m.abertura, "m", "corte")
+        des.anotar("des.leg.cfd.choke.area_aberta", m.area_aberta * 1.0e4, "cm²", "corte")
+    haste = next((c.haste for c in dom.componentes if c.haste is not None), None)      # a mesma em todas as sondas
+    if haste is not None:
+        des.anotar("des.leg.cfd.d_haste", 2.0 * haste.raio, "m", "corte")
+        des.anotar("des.leg.cfd.insercao", res.entradas.insercao_d * res.caso.d, "m", "corte")
+        des.anotar("des.leg.cfd.alfa_haste", haste.angulo_graus, "°", "base")
+        des.anotar("des.leg.cfd.giro_haste", haste.giro_graus, "°", "corte")

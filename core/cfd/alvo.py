@@ -16,12 +16,13 @@ O lugar esperado do impacto (`lugar`) sai da geometria do modelo do componente, 
   redução           o cone, em volta (o meio dele, no eixo);
   solda             em volta, no pé do cordão (no eixo): o de montante quando a conta é a da face dele, porque ali a parede
                     faz com o escoamento o ângulo do modelo, e o de jusante quando é a da parede a jusante;
-  sonda             o ponto dela, no eixo;
+  sonda             o meio da face da ponta da haste; sem o diâmetro dela, o ponto da sonda no eixo;
+  choke             as paredes todas da guarnição e do corpo (no eixo da gaiola, à altura da linha de entrada): a areia bate em muitas;
   trecho reto       em volta, no meio da parte reta.
 
 A região do alvo na linha de centro (`s0` a `s1`): a do componente, quando ele tem comprimento (o arco da curva, a boca do
-tê, o cone); na solda, o cordão e L_ALVO_SOLDA_D diâmetros de parede a jusante dele, sem entrar no componente seguinte: ali o
-escoamento que descolou no cordão volta a encostar; um ponto, na sonda; no trecho reto, L_ALVO_RETO_D diâmetros no meio dele,
+tê, o cone, o diâmetro da haste de uma sonda); na solda, o cordão e L_ALVO_SOLDA_D diâmetros de parede a jusante dele, sem entrar no componente seguinte: ali o
+escoamento que descolou no cordão volta a encostar; um ponto, na sonda sem o diâmetro; no trecho reto, L_ALVO_RETO_D diâmetros no meio dele,
 sem passar das pontas; no ponto de um riser, o arco
 
     L = 2·R·θ,      cos θ = (R − D/2)/(R + D/2),    isto é   θ = atan2(√(2·R·D), R − D/2)
@@ -34,6 +35,7 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass, replace
 
+from core.cfd.caso_choke import GALERIA
 from core.cfd.caso_cfd import COMPONENTE, PONTO, CasoCFD, Identidade
 from core.cfd.cordao import SOLDAS
 from core.cfd.linha_centro import Arco
@@ -53,7 +55,7 @@ L_ALVO_SOLDA_D = 1.0   # a parede do alvo a jusante de um cordão
 MAIOR_PERDA, PERDA, MENOR_RAIO, RAIO, ISOLADO = "maior_perda", "perda", "menor_raio", "raio", "isolado"
 # a parede em que o impacto se espera (as chaves «cfd.parede.<x>»)
 PAREDES = {"curva": "extradorso", "flexivel": "carcaca", "te_cego": "fundo_cego", "reducao": "cone",
-           TUBO_RETO: "em_volta", "solda_face": "face_solda", "solda_jusante": "jusante_solda", "sonda": "face_sonda"}
+           TUBO_RETO: "em_volta", "solda_face": "face_solda", "solda_jusante": "jusante_solda", "sonda": "face_sonda", GALERIA: "choke"}
 
 
 @dataclass(frozen=True)
@@ -100,6 +102,11 @@ def _do_componente(tracado: Tracado, c: Componente, caso: Caso
         return s, lugar, raio, passou
     if c.chave == "te_cego":
         return c.s_no, soma(linha.ponto(c.s_no), vezes(c.fundo, linha.tangente(c.s0))), None, None
+    if c.choke is not None:
+        return c.s_no, linha.ponto(c.s_no), None, None
+    if c.haste is not None:
+        s = (c.s0 + c.s1) / 2.0
+        return s, soma(linha.ponto(s), vezes(c.haste.ponta, c.haste.direcao(linha.tangente(s)))), None, None
     s = {"solda_face": c.s0, "solda_jusante": c.s1}.get(c.chave, (c.s0 + c.s1) / 2.0)
     na_linha = linha.dentro(s)     # o pé de um cordão no primeiro ou no último nó passa da ponta da linha
     return s, soma(linha.ponto(na_linha), vezes(s - na_linha, linha.tangente(na_linha))), None, None

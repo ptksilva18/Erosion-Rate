@@ -30,6 +30,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from dataclasses import dataclass
+from functools import singledispatch
 
 import numpy as np
 
@@ -61,6 +62,7 @@ class Junto:
     velocidade: np.ndarray           # (faces, 9, 3): a dividida pela lei de parede [m/s]
     excesso: np.ndarray              # (faces,): 1 + ν_w/ν
     lam: np.ndarray                  # (faces,): Λ; infinito onde a parede não tem região logarítmica
+    y_c: np.ndarray                  # (faces,): a altura do centro da célula, em que a lei de parede vale 1 [m]
 
 
 @dataclass(frozen=True)
@@ -161,7 +163,13 @@ def montar(malha: Malha, lugares: Lugares, parede: Superficie, velocidade: np.nd
            nu: float, raio: float, raio_maximo: float) -> Meio:
     """`velocidade` e `turbulencia` (k e ω): os das células, na ordem do solver; `nu_w`: a viscosidade turbulenta em cada face da parede, na ordem
     de `parede` [m²/s]; `raio`: o do d50; `raio_maximo`: o do maior grão [m]. ErroEntrada quando ele é grande demais para o tubo."""
-    return Medidas(malha, parede, raio_maximo).meio(lugares, velocidade, turbulencia, nu_w, nu, raio)
+    return medir(malha, parede, raio_maximo).meio(lugares, velocidade, turbulencia, nu_w, nu, raio)
+
+
+@singledispatch
+def medir(malha: Malha, parede: Superficie, raio_maximo: float) -> Medidas:
+    """As de uma malha com uma sonda estão em core/cfd/sonda/meio_sonda.py."""
+    return Medidas(malha, parede, raio_maximo)
 
 
 class Medidas:
@@ -328,7 +336,7 @@ class _Paredes:
         for quais in self.fundos:
             dividida[quais, 4:CENTRO] = _nos_cantos_da_secao(self.malha, u[encostadas[quais]])
         self._dividir(tetra, encostadas, dividida, nos_pontos, excesso, lam)
-        return Junto(self.linhas, self.face, self.altura, self.normal, self.vao, dividida, excesso, lam)
+        return Junto(self.linhas, self.face, self.altura, self.normal, self.vao, dividida, excesso, lam, self.altura[:self.n, CENTRO])
 
     def _dividir(self, tetra: Tetraedros, encostadas: np.ndarray, dividida: np.ndarray, nos_pontos: np.ndarray, excesso: np.ndarray,
                  lam: np.ndarray) -> None:

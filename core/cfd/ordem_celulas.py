@@ -10,6 +10,7 @@ desenho, reconhecidos como os pontos da malha.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from functools import singledispatch
 
 import numpy as np
 
@@ -61,7 +62,9 @@ def _dos_blocos(s: Secao) -> list[np.ndarray]:
     return saida
 
 
+@singledispatch
 def lugares(malha: Malha) -> Lugares:
+    """Os de uma malha com células avulsas estão em core/cfd/avulsas/ordem_avulsas.py."""
     blocos = _dos_blocos(malha.secao)
     tubos, estacoes, na_secao = [], [], []
     for i, tubo in enumerate(malha.tubos):

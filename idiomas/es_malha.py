@@ -193,7 +193,6 @@ TEXTOS: dict[str, str] = {
                                      "por encima de {acima}, más allá del final de la región logarítmica ({teto}), o por debajo "
                                      "de {abaixo}. Compare mallas con alturas diferentes.",
     # ---- os erros da malha ----
-    "erro.cfd.malha_peca": "{componente}: la malla todavía no sabe hacer este componente.",
     "erro.cfd.malha_te_perto": "La te no tiene espacio para su malla: faltan {falta} m de tubo entre la boca del ramal y lo que "
                                "viene antes o después.",
     "erro.cfd.malha_te_perto_no": "La te del nodo {n} no tiene espacio para su malla: faltan {falta} m de tubo entre la boca del "

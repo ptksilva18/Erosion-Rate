@@ -2,9 +2,9 @@
 
 O IMITADO faz o que os utilitários fazem com os arquivos da pasta. O gerador de blocos lê o dicionário dos blocos e grava os pontos (na
 ordem dele, embaralhada), a célula de cada face das paredes e a lista delas; o verificador escreve um relatório com os números medidos
-aqui. O solver do escoamento anda umas iterações a cada olhada do programa: escreve as linhas dos monitores, grava os campos quando o
-controle manda e obedece aos arquivos que o mandam acabar. A conta das trajetórias, que é do programa, também se imita
-(tests/areia_imitada.py). Como o de verdade, ele conta os passos da gravação pelo contador que achar ao lado dos campos de onde parte, e a
+aqui. Uma malha que o programa grava inteira, com as faces todas, lê-se do disco. O solver do escoamento anda umas iterações a cada olhada
+do programa: escreve as linhas dos monitores, grava os campos quando o controle manda e obedece aos arquivos que o mandam acabar. A conta
+das trajetórias, que é do programa, também se imita (tests/areia_imitada.py). Como o de verdade, ele conta os passos da gravação pelo contador que achar ao lado dos campos de onde parte, e a
 divisão entre os processos não o leva. Os campos dele não são um escoamento: são contas do lugar de cada célula e de cada face (PRESSAO,
 TENSAO, …), para a régua saber que valor cada uma tem de ter na tela."""
 from __future__ import annotations
@@ -22,6 +22,7 @@ import numpy as np
 
 from core.cfd import caso_disco, dicionario, numerica_compressivel_no_tempo, numerica_no_tempo
 from core.cfd.contorno import CLASSES, NU_T, PRESSAO, TEMPERATURA, VELOCIDADE
+from core.cfd.livre import medidas, poliedros
 from core.cfd.malha_bloco import PAREDE, PAREDE_ALVO, SAIDA
 from core.cfd.monitores import (CONVERGIU, FAIXA, FAIXA_P, P_ENTRADA, P_SAIDA, PARAR, PASTA, RESIDUOS, TENSAO, TENSAO_PAREDE, VAZAO, VAZAO_ABS,
                                 VAZAO_ENTRADA, Y_MAIS)
@@ -193,14 +194,23 @@ class SolverImitado:
         """Os oito pontos de cada célula. O programa não lê o arquivo «faces»: aqui ele os guarda."""
         return dicionario.ler_rotulos(caso / "constant/polyMesh/faces").reshape(-1, 8)
 
+    @staticmethod
+    def _do_programa(caso: Path) -> poliedros.Poliedros | None:
+        """A malha que ele gravou inteira; None com a do gerador de blocos imitado, que deixa vazio o arquivo das vizinhas."""
+        return poliedros.ler(caso) if (caso / "constant/polyMesh/neighbour").stat().st_size else None
+
+    def _centros(self, caso: Path) -> np.ndarray:
+        inteira = self._do_programa(caso)
+        return dicionario.ler_vetores(caso / caso_disco.PONTOS)[self._os_oito(caso)].mean(axis=1) if inteira is None else inteira.centros
+
     def _verificar(self, caso: Path) -> str:
-        pontos = dicionario.ler_vetores(caso / caso_disco.PONTOS)
-        celulas = self._os_oito(caso)
-        m = malha_util.medir(pontos, celulas)
+        pontos, inteira = dicionario.ler_vetores(caso / caso_disco.PONTOS), self._do_programa(caso)
+        m = malha_util.medir(pontos, self._os_oito(caso)) if inteira is None else {
+            "volumes": inteira.volumes, "aspecto": np.ones(1), "nao_ortogonal": medidas.nao_ortogonalidade(inteira), "distorcao": medidas.distorcao(inteira)}
         regioes = "\n".join(f"    {nome:<20}{r['nFaces']:<9}{r['nFaces'] + 9:<11}ok (non-closed singly connected)"
                             for nome, r in dicionario.ler_contorno(caso / "constant/polyMesh/boundary").items())
         texto = RELATORIO.format(
-            pontos=len(pontos), celulas=len(celulas), regioes=regioes, aspecto=float(m["aspecto"].max()),
+            pontos=len(pontos), celulas=len(m["volumes"]), regioes=regioes, aspecto=float(m["aspecto"].max()),
             menor=float(m["volumes"].min()), maior=float(m["volumes"].max()), volume=float(m["volumes"].sum()),
             nao_ortogonal=float(m["nao_ortogonal"].max()), media=float(m["nao_ortogonal"].mean()),
             distorcao=float(m["distorcao"].max()))
@@ -233,10 +243,9 @@ class SolverImitado:
 
     def gravar(self, caso: Path, iteracao: int | str, passos: int) -> None:
         """Os campos dela na pasta do caso, na ordem das células e das faces do solver, e o contador dos passos."""
-        pontos = dicionario.ler_vetores(caso / caso_disco.PONTOS)
         donos = dicionario.ler_rotulos(caso / "constant/polyMesh/owner")
         contorno = dicionario.ler_contorno(caso / "constant/polyMesh/boundary")
-        centros = pontos[self._os_oito(caso)].mean(axis=1)
+        centros = self._centros(caso)
         das_faces = {nome: centros[donos[r["startFace"]:r["startFace"] + r["nFaces"]]]
                      for nome, r in contorno.items() if nome in (PAREDE, PAREDE_ALVO)}
         pasta, resolvidos = caso / str(iteracao), [p.name for p in (caso / "0").iterdir() if p.name in CLASSES]

@@ -212,7 +212,7 @@ def test_a_passagem_e_o_volume_pela_vazao(componente, mais):
     conta = isolado(componente, **mais)
     s = (np.arange(20_000) + 0.5) * conta.dominio.linha.comprimento / 20_000
     a_mao = np.mean([(conta.dominio.linha.diametro(x) / conta.caso.d) ** 2 for x in s]) * conta.dominio.linha.comprimento / conta.caso.d
-    q = passagem.em_du(conta.dominio.linha, conta.caso.d)
+    q = passagem.em_du(conta.dominio, conta.caso.d)
     assert q == pytest.approx(a_mao, rel=2e-4)
     if componente == "reducao":
         assert q < 0.95 * conta.dominio.linha.comprimento / conta.caso.d
@@ -220,6 +220,11 @@ def test_a_passagem_e_o_volume_pela_vazao(componente, mais):
     for descarte, ligado, avisa in ((0.99 * q, True, True), (1.01 * q, True, False), (0.99 * q, False, False)):
         avisos = isolado(componente, tempo=CasoTempo(ligado=ligado, descarte=descarte), **mais).avisos
         assert [a.params for a in avisos if a.chave == "aviso.cfd.tempo_comeco"] == ([{"comeco": descarte, "passagem": q}] if avisa else [])
+    # e uma janela mais curta que ela
+    for janela, ligado, avisa in ((0.99 * q, True, True), (1.01 * q, True, False), (0.99 * q, False, False)):
+        avisos = isolado(componente, tempo=CasoTempo(ligado=ligado, janela=janela), **mais).avisos
+        assert [a.params for a in avisos if a.chave == "aviso.cfd.tempo_janela_curta"] == (
+            [{"janela": janela, "passagem": q, "inicio": 100.0}] if avisa else [])
 
 
 def test_uma_media_que_nao_se_sabe_nao_culpa_a_janela():

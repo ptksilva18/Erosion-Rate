@@ -58,6 +58,8 @@ REDUCAO_D = 1.0          # o comprimento da redução desenhada, em D (marca)
 FRACAO_EIXOS = 0.15      # o comprimento dos eixos de referência, em fração da extensão da cena
 FRACAO_FUNDO = 0.15      # quanto o fundo passa da linha, idem
 TUBO, CURVA, JUNTA, TOCO, TAMPA, COLAR, REDUCAO = "tubo", "curva", "junta", "toco", "tampa", "colar", "reducao"
+HASTE = "haste"            # a de uma sonda (core/cfd/desenho_haste.py)
+CHOKE = "choke"            # as peças de um (core/geometria/choke_3d.py, core/cfd/desenho_choke.py)
 EIXOS = (("des.rota.eixo_x", (1.0, 0.0, 0.0)), ("des.rota.eixo_y", (0.0, 1.0, 0.0)),
          ("des.rota.eixo_z", (0.0, 0.0, 1.0)))
 
@@ -137,6 +139,8 @@ class Cena3D:
     escala: Escala3D | None = None              # a das cores, quando as grades ou as trilhas levam um campo do CFD (core/cfd/cena_campos.py)
     trilhas: Trilhas3D | None = None            # os caminhos das partículas (core/cfd/cena_erosao.py)
     frente: Ponto3 | None = None                # a direção para onde olha o que não pode ficar escondido na vista ajustada; None = a de sempre
+    marcas_pequenas: bool = False               # as de um mapa: a cor que elas apontam tem de se ver em volta
+    olhar: Ponto3 | None = None                 # a direção para quem olha, exata, em vez de um canto escolhido por `frente`
     por_dentro: bool = False                    # as faces das grades voltadas para quem olha não se desenham: o tubo aberto
 
     def pontos(self) -> list[Ponto3]:

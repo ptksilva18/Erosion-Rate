@@ -45,21 +45,14 @@ def de_dict(bruto: Any) -> NoFundo:
     return NoFundo(**{nome: numero(valor) for nome, valor in dict(bruto).items()})
 
 
-def _onde_o_alvo_comeca(malha: Malha) -> tuple[int, int]:
-    """(o tubo, a estação dele)."""
-    return next((i, tubo.alvo0) for i, tubo in enumerate(malha.tubos) if tubo.alvo1 > tubo.alvo0)
-
-
 def camada_de_chegada(malha: Malha) -> tuple[int, int]:
-    """As células da primeira camada do alvo, na ordem do programa: da primeira à que vem depois da última."""
-    i, estacao = _onde_o_alvo_comeca(malha)
-    primeira = (sum(tubo.n_ao_longo for tubo in malha.tubos[:i]) + estacao) * malha.secao.n_celulas
-    return primeira, primeira + malha.secao.n_celulas
+    """As células da primeira camada do alvo, na ordem do programa: da primeira à que vem depois da última. Numa sonda, a camada logo antes dela."""
+    return malha.camada(*malha.antes_do_alvo)
 
 
 def medir(malha: Malha, peso: Ponto3, u: float, chegadas: Chegadas, lancadas: int) -> NoFundo:
     """`u`: a velocidade média do fluido onde o alvo começa [m/s]."""
-    i, estacao = _onde_o_alvo_comeca(malha)
+    i, estacao = malha.antes_do_alvo
     tubo = malha.tubos[i]
     centro, eixo = tubo.varredura.triedros(tubo.estacoes[estacao:estacao + 1])[0][:2]
     para_baixo = np.asarray(peso) / np.linalg.norm(peso)

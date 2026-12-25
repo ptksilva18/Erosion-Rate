@@ -18,8 +18,8 @@ peça de s = a a s = b) e `invertida()` (o escoamento ao contrário). Com 0 ≤ 
 As três são exatas: nenhuma amostra nem corda. A tela e a malha é que tomam pontos delas.
 
 A `LinhaCentro` junta os `Segmento`s (uma peça, o que ela é e os diâmetros nas duas pontas) e responde pelas mesmas
-perguntas no s da linha inteira. Onde duas peças se encontram, vale a de jusante (o s é o começo dela); num tê cego a
-tangente salta ali, e só ali.
+perguntas no s da linha inteira. Onde duas peças se encontram, vale a de jusante (o s é o começo dela); num tê cego e no
+eixo da gaiola de um choke a tangente salta ali, e só ali.
 """
 from __future__ import annotations
 
@@ -32,7 +32,7 @@ from core.geometria.malha3d import Ponto3, diferenca, norma, soma, vetorial, vez
 
 VERTICAL: Ponto3 = (0.0, 0.0, 1.0)
 # o que um segmento é
-TIPOS = TUBO, CURVA, REDUCAO, RISER, EXTENSAO = "tubo", "curva", "reducao", "riser", "extensao"
+TIPOS = TUBO, CURVA, REDUCAO, RISER, EXTENSAO, CHOKE = "tubo", "curva", "reducao", "riser", "extensao", "choke"
 
 
 def acumular(valores: Iterable[float]) -> list[float]:

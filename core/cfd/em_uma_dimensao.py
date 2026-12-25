@@ -15,15 +15,25 @@ Num gás ideal, β·u²/c_p = (γ − 1)·Ma² e ela é a de Fanno. A temperatur
 A PRESSÃO DO SOM NA SAÍDA (`p_do_som`). Com a vazão por área e a energia dadas, o Mach cresce quando a pressão desce, e chega a 1 numa pressão só. Uma saída
 subsônica não pode estar abaixo dela: é o piso da pressão da saída na simulação (core/cfd/contorno.py).
 
+UM GARGALO, as janelas de um choke (core/cfd/choke/): entre duas estações o escoamento passa por furos e sai deles atravessado no tubo seguinte.
+  Até eles, sem atrito, a energia e a entropia ficam as de antes. O jato aperta depois da quina e enche só uma parte C do furo: numa fenda de cantos vivos,
+  C = π/(π + 2) = 0.611 (Kirchhoff, 1869), e num gás perto da velocidade do som ela é maior. Se com o jato apertado a vazão não cabe, a conta é a do furo
+  cheio, e se nem assim ela cabe, o escoamento chega ali à velocidade do som.
+  Depois deles, os jatos entram de lado e não trazem força nenhuma ao longo do tubo. Entre a face fechada dele, onde a pressão é a dos jatos, p_j, e o lugar
+  em que o tubo corre cheio, a quantidade de movimento dá
+    p_j = p + G²·v(p),
+  com a energia da entrada. A raiz é a do lado subsônico; sem ela, o escoamento chega à velocidade do som no tubo.
+
 O λ é o do tubo desenvolvido com o diâmetro e o Reynolds do lugar (core/cfd/resultado_escoamento.atrito_desenvolvido, passado por quem chama).
 
-O QUE FICA DE FORA: a perda das curvas, dos tês e dos cordões, que só faz o som chegar antes, e a seção em que a velocidade não é uma só.
+O QUE FICA DE FORA: a perda das curvas, dos tês, dos cordões e da volta do escoamento na galeria de um choke, que só faz o som chegar antes, e a seção em que
+a velocidade não é uma só.
 """
 from __future__ import annotations
 
 import math
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 import numpy as np
 
@@ -31,6 +41,21 @@ from core.cfd.mistura_compressivel import VOLTAS, Mistura
 
 QUEDA_MAXIMA = 1.0e-3        # o quanto da pressão cai num passo da conta, no máximo
 PASSO_MINIMO = 1.0e-6        # em diâmetros: abaixo dele a queda não tem fim, e o escoamento chegou à velocidade do som
+CONTRACAO = math.pi / (math.pi + 2.0)
+
+
+@dataclass(frozen=True)
+class Gargalo:
+    depois: int              # a estação de que o escoamento parte para as janelas; na seguinte ele já corre no outro tubo
+    d: float                 # o diâmetro do círculo com a área aberta delas [m]
+
+
+@dataclass(frozen=True)
+class NoJato:
+    p: float                 # [Pa]
+    t: float                 # [K]
+    mach: float              # [-]
+    folga: float             # quanto a vazão ainda poderia crescer, com o jato a encher as janelas, até a velocidade do som [-]
 
 
 @dataclass(frozen=True)
@@ -40,6 +65,8 @@ class EmLinha:
     mach: np.ndarray         # [-]
     som: float | None        # o s em que o escoamento chega à velocidade do som [m]; None quando ele passa
     p_do_som: float          # a pressão que daria Mach 1 na saída [Pa]
+    jato: NoJato | None = None       # o que sai do gargalo; None sem um, ou quando a vazão não cabe nele
+    som_no_gargalo: bool = False     # se `som` é o de lá: a vazão não cabe nas janelas, ou no tubo depois delas
 
 
 def _estado(m: Mistura, h0: float, g: float, p: float) -> tuple[float, float, float, float]:
@@ -66,7 +93,36 @@ def _p_do_som(m: Mistura, h0: float, g: float) -> float:
     return alta
 
 
-def seguir(m: Mistura, u0: float, s: np.ndarray, d: np.ndarray, atrito: Callable[[float, float], float]) -> EmLinha:
+def _ate_o_jato(m: Mistura, u: float, estreita: float) -> NoJato | None:
+    """`m`: a mistura com a pressão e a temperatura de antes do gargalo, onde ela anda a `u`; `estreita`: a área dali sobre a das janelas."""
+    folga = m.vazao_maxima(u) / estreita - 1.0
+    for parte in (CONTRACAO, 1.0):
+        achado = m.na_area(u, max(estreita / parte, 1.0))       # janelas com mais área que o tubo não aceleram o escoamento
+        if achado is not None:
+            return NoJato(achado[0], m.t_isentropica(achado[0]), achado[1], folga)
+    return None
+
+
+def _depois_do_jato(m: Mistura, h0: float, g: float, p_jato: float) -> float | None:
+    """A pressão no tubo cheio, onde a vazão por área é `g`; None quando ela não cabe."""
+    baixa, alta = _p_do_som(m, h0, g), p_jato
+
+    def empurra(p: float) -> float:
+        return p + g * g * _estado(m, h0, g, p)[1]
+    if baixa >= alta or empurra(baixa) > p_jato:
+        return None
+    for _ in range(VOLTAS):                                      # do som para cima a soma cresce com a pressão
+        p = (baixa + alta) / 2.0
+        if p in (baixa, alta):
+            break
+        if empurra(p) > p_jato:
+            alta = p
+        else:
+            baixa = p
+    return baixa
+
+
+def seguir(m: Mistura, u0: float, s: np.ndarray, d: np.ndarray, atrito: Callable[[float, float], float], gargalo: Gargalo | None = None) -> EmLinha:
     """`s` e `d`: as estações e o diâmetro nelas, reto entre duas; `atrito`: o λ de (a vazão por área, o diâmetro). `u0` menor que a do som."""
     vazao = m.rho(m.p0, m.t0) * u0 * d[0] ** 2               # vezes π/4
     h0 = m.entalpia(m.p0, m.t0) + u0 * u0 / 2.0
@@ -94,9 +150,16 @@ def seguir(m: Mistura, u0: float, s: np.ndarray, d: np.ndarray, atrito: Callable
             k.append(valor)
         return p + dx * (k[0] + 2.0 * k[1] + 2.0 * k[2] + k[3]) / 6.0
 
-    pressoes, som = [m.p0], None
+    pressoes, som, jato, ali = [m.p0], None, None, False
     for i in range(len(s) - 1):
         p, x, dx = pressoes[-1], float(s[i]), float(s[i + 1] - s[i])            # zero entre dois tubos, no encontro de um tê
+        if som is None and gargalo is not None and i == gargalo.depois:
+            t, _v, u, _mach = _estado(m, h0, vazao / float(d[i]) ** 2, p)
+            jato = _ate_o_jato(replace(m, p0=float(p), t0=float(t)), float(u), (float(d[i]) / gargalo.d) ** 2)
+            novo = None if jato is None else _depois_do_jato(m, h0, vazao / float(d[i + 1]) ** 2, jato.p)
+            som, ali = (x, True) if novo is None else (None, False)
+            pressoes.append(p if novo is None else novo)
+            continue
         while x < s[i + 1] and som is None:
             dx = min(dx, float(s[i + 1]) - x)
             novo = passo(p, x, dx, i)
@@ -110,4 +173,4 @@ def seguir(m: Mistura, u0: float, s: np.ndarray, d: np.ndarray, atrito: Callable
     no_lugar = [_estado(m, h0, vazao / float(x) ** 2, p) for p, x in zip(pressoes, d)] if som is None else \
         [_estado(m, h0, vazao / float(x) ** 2, p) for p, x in zip(pressoes, np.where(s <= som, d, np.interp(som, s, d)))]
     t, mach = (np.array([e[k] for e in no_lugar]) for k in (0, 3))
-    return EmLinha(np.array(pressoes), t, mach, som, _p_do_som(m, h0, vazao / float(d[-1]) ** 2))
+    return EmLinha(np.array(pressoes), t, mach, som, _p_do_som(m, h0, vazao / float(d[-1]) ** 2), jato, ali)
