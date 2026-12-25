@@ -4,6 +4,13 @@
 > números ficam nas sessões (`docs/sessions/`).
 
 ## 2026-12-24
+- A sonda e o choke no CFD (D-2026-12-24-4, BUGS.md §49): um corte com uma sonda intrusiva ganha malha, com o diâmetro da haste, quanto ela entra e de que lado pedidos na página Hot spot, e o programa dá a perda média na face da ponta, que é o que uma sonda mede. A galeria de um
+  choke passa a ser base de uma análise de CFD, com uma página Choke em que se dão as medidas do fabricante: a gaiola, as janelas, o obturador, o furo e a saída. Ali o escoamento é sempre no tempo, e a erosão sai por parte. O programa não sugere medida nenhuma, e diz a que falta.
+  Um corte sem sonda e sem choke dá os mesmos números de antes, e nada do que já se calculou pede outro cálculo (MODEL_VERSION 2).
+- A vista 3D de cada componente de uma análise de erosão, na aba Model, com as medidas do desenho cotado e a parede exposta à areia em vermelho.
+- Três avisos novos na simulação no tempo: num gás que se expande, o passo de tempo grande demais (o número de Courant acima de 20) e a pressão que o solver cortou para continuar; em qualquer fluido, uma janela da areia mais curta do que ele leva para atravessar o corte.
+- No riser por catenária, um espaçamento dos pontos pequeno demais é recusado na hora (BUGS.md §49): antes a recusa vinha só depois de encher a memória, e um valor minúsculo prendia o programa. Os pontos de um espaçamento aceito são os mesmos.
+- Os manuais: o português na edição 13 e o inglês na edição 12.
 - O parar no Windows (BUGS.md §48): um processo do solver podia continuar depois de o usuário parar a simulação, quando o programa estava ocupado no instante de o abrir. O processo só anda agora depois de estar no grupo que o encerra, e o parar só volta quando
   cada um acabou. Achado pelo portão do push. Nenhum número e nenhuma tela mudam.
 - O fluido que se comprime no CFD (D-2026-12-24-3, BUGS.md §47): na página Flow, a densidade da mistura pode mudar com a pressão e a temperatura, com a energia do fluido na conta, no permanente e no tempo, e a areia sente a densidade

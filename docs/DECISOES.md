@@ -1412,3 +1412,31 @@
   9. **A areia sente a densidade de cada lugar**, e a fórmula de cada choque não muda.
   10. **O peso do fluido** fica fora, como no de densidade constante. Quando a coluna de fluido do corte mudaria a densidade mais de 4.5 %, sai um aviso.
 - **O que PROÍBE**: simular uma vazão que não cabe no lugar mais estreito; ajustar a densidade ou a pressão da entrada para a conta convergir.
+
+## D-2026-12-24-4 — a sonda e o choke no CFD, e a vista 3D de cada componente
+
+- **O contexto**: a análise de erosão de uma sonda tem o ângulo dela e mais nada, e a da galeria de um choke tem a linha de entrada, a gaiola por fora, a folga e a altura. Com isso não se faz uma malha: um corte com uma sonda ficava sem ela (`CFD-SONDA-MALHA`), e o choke
+  da tela era um esquema (`CHOKE-GEOMETRIA`). A norma manda simular um choke no tempo (C.4) e avisa que os grãos se quebram nele (C.3). E a aba Modelo só tinha a vista 3D da rota, do riser, do choke e do corte do CFD.
+- **A palavra do dono** (na letra): «Vamos para fase do CFD» (2026-12-22); «vamos manter o plano atual das fases» (2026-12-23 22:55 UTC); e «quando terminar a F5, espere por favor, engatilhamos uma atras da outra. tenho tres roteiros agora e não sei por qual começar»
+  (2026-12-24 14:35 UTC). No plano que ele aceitou, a sonda na malha, o choke e a vista 3D de cada componente são o que falta da F5. Entram num pacote só, com um roteiro só, e a F6 não começa sem ele dizer.
+- **O que entra**: a haste da sonda (`core/cfd/haste.py`, `core/cfd/sonda/`), as medidas do choke (`caso_choke.py`, `guarnicao.py`) e a malha dele (`core/cfd/choke/`), o que as duas malhas têm em comum (`core/cfd/avulsas/`, `core/cfd/livre/`), a perda média na ponta de uma sonda
+  (`erosao_na_ponta.py`) e em cada parte de um choke (`erosao_por_parte.py`), a aba **Choke** e o gráfico das partes, e a vista 3D dos componentes (`core/geometria/componente_3d.py`).
+- **As leituras do programa (W5, a confirmar pelo dono no roteiro)**:
+  1. **A sonda é uma haste** que entra pela parede do tubo, com a ponta cortada por um plano que olha contra o escoamento, no ângulo da análise de erosão. A norma desenha também uma cunha no eixo do tubo, sem dizer o que a segura: essa não entra.
+  2. **O diâmetro da haste, quanto ela entra e de que lado são entradas.** O diâmetro não tem valor de início, e sem ele o corte fica sem malha. A distância da parede ao meio da ponta começa em 0.5 D, a ponta no eixo.
+  3. **O que se compara com a fórmula da norma é a média na face da ponta**, que é o que uma sonda mede, e não o pico. A captura diz quantos grãos chegam à face, contra os que chegariam em linha reta.
+  4. **A malha serve para hastes de 2 % a 30 % do diâmetro do tubo**, num trecho reto, uma por corte. Fora disso, o programa diz o limite do caso.
+  5. **O choke é o de gaiola**: janelas redondas e iguais em fileiras, um obturador cilíndrico que as tapa de cima para baixo, e a saída por dentro da gaiola, a 90° da entrada. As outras guarnições não entram nesta conta.
+  6. **As medidas que a análise de erosão não tem são do fabricante**, e nenhuma tem valor sugerido. O que falta sai com o nome, e nada se simula. A abertura é a posição do obturador em milímetros: uma curva de Cv não entra nesta conta.
+  7. **Num choke o escoamento é sempre no tempo**, e a tela não deixa desligar. O permanente corre antes, só como partida.
+  8. **A erosão sai por parte**: a boca da entrada, o corpo, a gaiola por fora, as janelas, o obturador e o furo, cada uma com o ponto que mais perde, a média e os choques. A fórmula da norma, a da galeria, só se compara com o corpo e a gaiola por fora.
+  9. **Um material só**, o da análise de base, em todas as partes: para uma guarnição de outro material corre-se outra análise. **Os grãos não se quebram**, e um aviso lembra disso em todo choke.
+  10. **Com o fluido que se comprime**, o lugar mais apertado de um choke são as janelas, com o jato apertado depois da quina (61 % da abertura, o de uma fenda de cantos vivos). Se a vazão não cabe nem com as janelas cheias, a simulação não começa; se só cabe com elas cheias, sai um aviso.
+  11. **Com esse fluido, no tempo, um aviso sai com o maior número de Courant acima de 20**, em qualquer corte: com 40 um choke divergiu, e com 20 não. Se o solver cortar a pressão em algum lugar para continuar, outro aviso diz em que parte do tempo.
+  12. **Uma galeria estreita pode não ter malha que preste**: o verificador recusa-a, e o programa diz o que mudar. Em 54 chokes sorteados com a folga de pelo menos 0.2 D, 3 passaram do limite.
+  13. **O alvo é a peça inteira**: a haste, com o lado e a ponta, ou o corpo do choke com a guarnição.
+  14. **A vista 3D de um componente** é a segunda escolha na caixa da aba Modelo; o desenho cotado continua a primeira. As medidas são as mesmas do cotado, o tubo aparece aberto do lado de quem olha, a parede em que a conta dá a perda está em vermelho, e uma nota diz o que é
+     esquemático.
+  15. **Uma janela da areia mais curta do que o fluido leva para atravessar o corte dá um aviso**, em qualquer simulação no tempo. As oscilações mais lentas do escoamento podem durar tanto quanto isso, e a erosão seria a de um momento, e não a média: com 12 D/U, o choke do exemplo deu o pico no obturador num computador e no furo no outro (BUGS.md §49, o achado 16). O valor de início, 100 D/U, continua.
+- **O que PROÍBE**: sugerir uma medida de uma guarnição ou o diâmetro de uma haste; comparar a fórmula da galeria com as janelas, o obturador ou o furo; ajustar a malha, o modelo ou os coeficientes para o CFD acertar o ensaio da sonda.
+- **Fecha** os débitos `CFD-SONDA-MALHA` e `CHOKE-GEOMETRIA`.

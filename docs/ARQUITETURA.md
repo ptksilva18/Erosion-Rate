@@ -235,6 +235,10 @@
   que andam com a simulação, com a média e a janela); na Model, mais três desenhos do corte pelo eixo (`gui/desenhos/vista_instantes.py`: a velocidade em
   cada instante, com a barra de `barra_instantes.py`, a média e a oscilação), lidos do disco em segundo plano (`gui/leitor_instantes.py`). A classe de mistura
   `TempoCFD` (`gui/tipos/tempo_cfd.py`) pede o trabalho ao `gui/servico_cfd.py`.
+- **A sonda e o choke no CFD** (D-2026-12-24-4, BUGS.md §49): da mesma análise; a haste de uma sonda são três entradas soltas dela, e as medidas de um choke a chave «choke».
+  A página Choke é `gui/dialogs/cfd_choke.py`, e os campos da haste, `gui/dialogs/cfd_sonda.py`, no grupo do ponto quente: só aparecem com uma base que tem um deles (`gui/tipos/linhas_base.py`). As linhas, `gui/tipos/linhas_haste.py` e `linhas_choke.py`; na Charts, um gráfico
+  (`gui/graficos/partes_cfd.py`: a erosão de cada parte de um choke); na Model, os desenhos do corte trazem a haste e a guarnição.
+- **A vista 3D de um componente** (D-2026-12-24-4): a segunda escolha da caixa ao lado do título, com uma análise de erosão (`DESENHOS_COMPONENTE` em `gui/desenhos/vista_modelo.py`; a cena, `core/geometria/componente_3d.py`).
 - **A erosão que o programa não lê** (BUGS.md §30): `MainWindow._mostrar_vistas` leva o erro das entradas
   (`analises.erro_das_entradas`) às abas Model e Charts, que o dizem; «nenhuma análise de erosão selecionada» é só
   para quando não há seleção.
@@ -247,7 +251,7 @@ Toda janela de diálogo herda `JanelaAcessivel`. As regras e o porquê:
 |---|---|---|
 | A | o conteúdo rola; os botões de diálogo (OK, Cancel, Close…) numa barra FIXA fora da rolagem | numa tela pequena o usuário sempre alcança confirmar e cancelar |
 | B | com abas, CADA página na sua própria rolagem | o Qt dá ao conjunto de abas o tamanho da aba mais alta: com uma rolagem só, a aba alta infla a janela e deixa sobra nas outras |
-| C | nasce no tamanho NATURAL da página que abre, com a largura da barra vertical já contada, preso na área útil | numa tela grande nasce inteira; numa pequena, rola. Sem o lugar da barra vertical, a página que cresce depois (um motivo de recusa, um campo que se mostra) trazia também a horizontal (BUGS.md §29) |
+| C | nasce no tamanho NATURAL da página que abre, com a largura da barra vertical e a dos títulos de todas as abas já contadas, preso na área útil | numa tela grande nasce inteira; numa pequena, rola. Sem o lugar da barra vertical, a página que cresce depois (um motivo de recusa, um campo que se mostra) trazia também a horizontal (BUGS.md §29) |
 | C′ | uma janela pode declarar `fracao_inicial` (largura, altura) da área útil: nasce no MAIOR entre o natural e essa fração, medida por fora, presa na área útil (a de erosão: 0,57 × 0,784 — D-2026-12-18-1) | uma janela de trabalho com abas largas nasce no tamanho em que o usuário trabalha, em qualquer monitor |
 | C″ | junto da fração, `proporcao_maxima` (largura, altura) em inteiros: a largura da fração não passa de altura × largura // altura, nunca abaixo do natural (a de erosão: 1459 : 1091 — D-2026-12-18-4) | dois monitores entregues pelo sistema como uma tela só davam uma área útil de ~5120 px e uma janela esticada de ~2918 px |
 | D | depois de nascer, só o usuário muda o tamanho | o «dimensionamento automático» (um cálculo, uma aba, um aviso mexendo na janela) desorienta o usuário |
@@ -457,6 +461,31 @@ A areia: execucao/meio_gravado.py e simular_areia.py → meio_do_grao.py (ρ de 
 - O programa manda na pressão da saída, e o que se cumpre é a da entrada. A vazão que não passa vê-se assim: a saída presa na velocidade do som e a entrada a subir.
 - As réguas usam o solver imitado de sempre; o de verdade entra em `tests/unit/test_compressivel_de_verdade.py`, contra o balanço de um tubo e um pulso de som.
 
+## A sonda e o choke no CFD (`core/cfd/`) — a etapa F5 do plano, da terceira à quinta parte (D-2026-12-24-4)
+
+```
+As medidas: haste.py (o cilindro cortado de uma sonda) · caso_choke.py (as do fabricante, a leitura estrita) → guarnicao.py (o choke de gaiola)
+  └─ dominio.py (o corte) → projeto_malha.py (os tubos, e o que cada peça lhes pede)
+       ├─ sonda/  projeto.py (onde a haste cabe) · forma.py · desenho.py (os pontos em volta dela) · coluna.py (as ligações) · tubo_sonda.py → malha_sonda.py
+       └─ choke/  projeto.py · linhas.py · grades.py · discos.py · corpo.py · obturador.py · construtor.py (os blocos de células) → malha_choke.py
+            └─ avulsas/malha_avulsas.py (a malha de tubos sem as células de umas caixas, e com as avulsas no lugar)
+                 ├─ ordem_avulsas.py · parede_avulsas.py (que valor do disco é de que célula e de que face)
+                 └─ sonda/paredes.py · choke/superficies.py (as paredes exatas) → avulsas/meio_avulsas.py, choke/meio_choke.py (o que o grão encontra)
+livre/ (qualquer malha de células dadas pelas faces): poliedros.py · dos_hexaedros.py · tetraedros.py · pilhas.py · gauss.py · medidas.py · meio.py
+hexaedros.py (as células de oito pontos) · fatia.py · retalho.py (o que um plano corta das avulsas, para os desenhos)
+erosao_na_ponta.py (a perda média na face da ponta, a captura) · erosao_por_parte.py (a de cada parte de um choke)
+desenho_haste.py · desenho_choke.py (os dois nos desenhos do corte)
+```
+
+- Uma malha sem sonda e sem choke é a de antes, ao bit: a impressão digital não muda, e o que se calculou vale.
+- O gerador de blocos do solver não entra numa malha com avulsas: o programa grava as faces e os donos, na ordem que o solver pede, e o verificador confere-a como às outras.
+- Quem lê um campo do disco pergunta à malha de quem é cada valor: as células dos tubos têm estação e lugar na seção; as avulsas vêm por último, na ordem do programa.
+- Uma quina de uma haste ou de um choke separa duas paredes lisas (os PEDAÇOS); o grão usa a normal da parede em que bate. A média num disco conta o que está a um raio do ponto,
+  no espaço: perto de uma quina, ela apanha também a parede vizinha.
+- Num choke, o lugar mais estreito é a área aberta das janelas (`guarnicao.py`): o Mach, a turbulência e a vazão que cabe contam com ela, e o tempo de atravessar o corpo sai do volume dele.
+- As réguas: `tests/unit/test_cfd_haste.py`, `test_cfd_sonda.py`, `test_cfd_grao_na_sonda.py`, `test_cfd_livre.py`, `test_cfd_choke.py`, `test_cfd_choke_compressivel.py`, `test_cfd_grao_no_choke.py`, `test_componente_3d.py`, e na tela `test_janela_cfd_sonda.py` e
+  `test_janela_cfd_choke.py`.
+
 ## A areia e a erosão do CFD (`core/cfd/`, `execucao/`) — a etapa F4 do plano (D-2026-12-23-2) e o ricochete (D-2026-12-24-1)
 
 ```
@@ -479,7 +508,7 @@ Escoamento gravado (o da F3) + CasoAreia (caso_areia.py: as entradas da areia, a
             · areia_no_fundo.py (quanto da areia chega ao alvo pelo fundo do tubo)
             → resultado_areia.py (tudo junto, o mapa, os avisos) → erosao_disco.py (o registro da pasta)
   estudo_malha.py (as malhas mais grossas, Roache) · conferencia_erosao.py (os avisos da erosão com o estudo)
-  trajetorias.py (os caminhos) · cena_erosao.py (os desenhos em 3D)
+  trajetorias.py (os caminhos) · cena_erosao.py (os desenhos em 3D) · vista_do_pico.py (de que lado se vê o pico de um choke)
 
 execucao/simular_areia.py: semear → lançar (olhando quantas saíram) → medir → outra rodada, ou os caminhos
   └─ levar_graos.py (os grãos divididos por vários processos do Python, cada um com a conta de trajetoria.py)

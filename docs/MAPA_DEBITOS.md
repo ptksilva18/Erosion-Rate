@@ -8,7 +8,11 @@
 
 ## O placar
 
-2026-12-24 (o fluido que se comprime, a etapa F5, segunda parte, BUGS.md §47, D-2026-12-24-3) ·
+2026-12-24 (a sonda e o choke no CFD, e a vista 3D dos componentes, o fim da etapa F5, BUGS.md §49, D-2026-12-24-4) ·
+`abertos = 2 (A:0 B:0 C:1 D:0 E:0 F:1) | fechados = 30 | sem data de medição = 0` — 4 + 0 nascidos − 2 fechados (`CFD-SONDA-MALHA`, `CHOKE-GEOMETRIA`) = 2
+(os achados da §49 nasceram e fecharam na sessão; o `NORMA-APENDICE-C` segue em curso, com a F5 feita).
+
+Antes: 2026-12-24 (o fluido que se comprime, a etapa F5, segunda parte, BUGS.md §47, D-2026-12-24-3) ·
 `abertos = 4 (A:0 B:0 C:1 D:0 E:0 F:3) | fechados = 28 | sem data de medição = 0` — 4 + 0 nascidos − 0 fechados = 4
 (os achados da §47 nasceram e fecharam na sessão).
 
@@ -139,7 +143,5 @@ o número da descrição (vazia ⇒ conta como «sem data»).
 
 | ID | classe | aberto em | medido em | o que é (com o número) | onde (arquivo:linha) | a evidência (BUGS.md §) |
 |---|---|---|---|---|---|---|
-| `CFD-SONDA-MALHA` | F | 2026-12-22 | 2026-12-22 | um corte do CFD com uma sonda intrusiva fica sem malha, com o motivo na tela (`erro.cfd.malha_peca`): a análise só tem o ângulo dela, e faltam a haste, a ponta e a profundidade; o corte e os comprimentos valem. As medidas entram com as do choke (a F5 do plano) | `core/cfd/projeto_malha.py:224` | §41 |
-| `CHOKE-GEOMETRIA` | F | 2026-12-19 | 2026-12-19 | o corte e a vista 3D do choke são um ESQUEMA de choke de gaiola, sem escala e sem cota (D-2026-12-19-9, leituras 1 a 3): a análise não pede o diâmetro da gaiola, as janelas, o curso do obturador nem o corpo; essas entradas entram com o CFD do choke (a F5 do plano da fase CFD) | `core/geometria/choke_corte.py`, `core/geometria/choke_3d.py` | §24 |
 | `DES-ROTA-NUMEROS` | C | 2026-12-22 | 2026-12-22 | no isométrico da rota exportado, os números dos nós 2 a 6 do exemplo ficam em parte por baixo da marca do componente que está neles (o do nó 1, sem componente, não); na tela o usuário pode arrastá-los. O desenho dos pontos quentes já os põe do outro lado da marca | `core/geometria/isometrico.py:82` | §40 |
-| `NORMA-APENDICE-C` | F | 2026-12-17 | 2026-12-23 | o Apêndice C (CFD), em curso na fase CFD: a F1 (os pontos quentes, a linha de centro, os comprimentos e o corte), a F2 (a malha, gerada com o solver), a F3 (o escoamento) e a F4 (a areia, a erosão por impacto e os estudos de malha e de partículas) estão no código (D-2026-12-22-3, -4, D-2026-12-23-1 e -2); falta o que a F5 traz: o choke e a sonda no CFD, o escoamento no tempo e o gás compressível | `core/cfd/`, `execucao/` | §2.1, §40, §41, §42, §43 |
+| `NORMA-APENDICE-C` | F | 2026-12-17 | 2026-12-24 | o Apêndice C (CFD), em curso na fase CFD: a F1 (os pontos quentes, a linha de centro, os comprimentos e o corte), a F2 (a malha, gerada com o solver), a F3 (o escoamento), a F4 (a areia, a erosão por impacto e os estudos de malha e de partículas) e a F5 (o escoamento no tempo, o fluido que se comprime, a sonda e o choke) estão no código (D-2026-12-22-3, -4, D-2026-12-23-1 e -2, D-2026-12-24-1 a -4); falta a parede que recua com a perda (C.3), que no plano é a F6 e é opcional | `core/cfd/`, `execucao/` | §2.1, §40 a §43, §45 a §47, §49 |

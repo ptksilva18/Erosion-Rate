@@ -2163,3 +2163,79 @@ algum. Um que o sistema não deixe entrar no grupo não fica a andar sozinho.
 - **As iscas** (R2): as réguas novas sobre o código de antes, no computador do dono. `test_nenhum_escapa_quando_o_programa_se_atrasa` cai com um processo ainda de pé, que é o defeito. As duas só do Windows caem por falta do módulo novo, o que nada prova
   sobre elas. `test_abrir_nao_espera_por_um_programa_ocupado` passa no código de antes, que não tinha a procura lenta: ela guarda contra a primeira forma do conserto, em que se mediu a demora.
 - **O que NÃO mudou**: número nenhum, tela nenhuma e texto nenhum. Os três roteiros que o dono fez, e as 32 leituras, valem como estão.
+
+## §49 — 2026-12-24 — a sonda e o choke no CFD, e a vista 3D dos componentes (a etapa F5, da terceira à quinta parte; os débitos `CFD-SONDA-MALHA` e `CHOKE-GEOMETRIA`): o que se conferiu e o que se achou
+
+A decisão: D-2026-12-24-4. O código: `core/cfd/haste.py` e `core/cfd/sonda/` (a haste, a malha e a parede dela), `caso_choke.py`, `guarnicao.py` e `core/cfd/choke/` (as medidas, as paredes e a malha do choke), `avulsas/` e `livre/` (o que as duas malhas têm em comum: as células que não são de tubo
+nenhum, os poliedros e os tetraedros de uma célula qualquer), `erosao_na_ponta.py` e `erosao_por_parte.py`; na tela, `gui/dialogs/cfd_sonda.py` e `cfd_choke.py`, `gui/tipos/linhas_haste.py` e `linhas_choke.py`, `gui/graficos/partes_cfd.py`; e a vista 3D, `core/geometria/componente_3d.py`.
+
+- **O que NÃO mudou**: número nenhum da erosão pelas fórmulas da norma (a referência da catraca é idêntica), e nada do CFD de um corte sem sonda e sem choke. Com o código de antes e com o novo, as 26 malhas das réguas têm os mesmos pontos e a mesma impressão digital, o caso que o solver recebe é o
+  mesmo, e uma rodada de 50 000 grãos no tê do exemplo, no permanente e no tempo, dá os mesmos choques, o mesmo mapa e as mesmas trajetórias ao bit (`arquivos/261224_identico.py`: dos arquivos da rodada só o registro difere, e só na data).
+- **O que as réguas refazem à mão**: a distância e a normal de um ponto à haste, contra uma nuvem de pontos dela; a área que ela tapa em cada seção, contra a integral; o que falta ao volume do tubo, contra o da haste, com o erro das cordas a cair quatro vezes quando as faces em volta dobram; a área aberta e
+  o volume de um choke, contra somas finas; a qualidade de cada malha, medida de outro jeito; as faces de cada parte do choke nas paredes exatas delas, e a área que um corte mostra contra a exata; a média na ponta e em cada parte, a partir de choques postos à mão e dos que ficam no disco; o jato das janelas
+  contra o bocal de um gás ideal, e o furo depois dele contra as três leis de conservação; e, na vista 3D, cada vértice no toro, no cone ou no cilindro dele, e a casca aberta só na entrada e na saída.
+- **O grão nas paredes exatas**: numa haste e num choke, sem fluido, uma esfera encosta na superfície exata, e não na face plana da malha. Num fluido que anda igual em todo lugar, o grão acha a velocidade certa; num que muda em linha reta, o erro é uma parte do que muda numa célula.
+
+- **Num choke, o lugar mais estreito é a área aberta das janelas**: o Mach, o modelo de turbulência e a vazão que cabe contam com ela, com o Reynolds de uma janela. O tempo que o fluido leva para atravessar o corpo sai do volume dele, porque ali a linha de centro não diz nada.
+
+**A sonda contra o ensaio medido** (Tabela E-5 da norma, ensaio 0: gás a 29.3 m/s, areia de 280 µm, tubo de 97.8 mm a descer, ponta a 45°; 0.15 mm/ton medido, 0.151 pela fórmula do programa). O ensaio não diz o diâmetro da haste, quanto ela entrava nem o comprimento reto antes dela: a conta supõe 12.7 mm,
+a ponta no eixo, e dois comprimentos. Com 8 D, 0.228 mm/ton ± 3.1 % (1.52 vezes o medido); com 71 D, 0.115 ± 4.4 %, 0.0980 ± 4.7 % e 0.108 ± 4.5 %
+(0.77, 0.65 e 0.72) em 501176, 839784 e 2262420 células. No escoamento no tempo, com 8 D, 0.224 ± 3.1 %. As duas malhas mais finas são de antes do último ajuste das linhas da malha ao longo da haste, que as move até 1.1 mm longe
+da ponta; refeitas com o código final, as outras duas mudaram menos de 0.01 %.
+
+**O choke** não tem ensaio com que se compare: a norma não traz nenhum, e um ensaio publicado precisava das medidas da guarnição. O que se conferiu é que a conta fecha. No do projeto de exemplo (333 kg/m³, 15 m/s,
+quatro janelas de 40 mm abertas 30 mm, 150976 células, Courant 40), o permanente não assentou em 3000 iterações (a queda de pressão ainda variava 22 %), e no tempo, com o começo e a janela de início (50 e 100 D/U), as médias assentaram em 150.3 D/U, com a queda em 399 kPa e erro
+de 1.9 %. Duas rodadas, 100000 grãos, deram o pico no obturador, 0.540 mm/ton com 3.7 % de erro estatístico e 7.0 % entre os pedaços da janela; no furo, 0.259; nas janelas, 0.201; na gaiola por fora, 0.018; no corpo, 0.015. A fórmula da
+galeria dá 0.024. Todos os grãos saíram. No Windows, com 10 processos, as médias assentaram em 154.2 D/U, com a queda em 403 kPa, e o pico deu 0.498 mm/ton no mesmo ponto do obturador. Com um gás que se comprime (45 kg/m³, 50 m/s, 50 bar, 127488 células, Courant 20, com um começo e uma janela curtos, de 12 D/U, só para ver se a conta se segura), assentou em 24.9 D/U, com a queda em 474 kPa e a pressão nunca cortada; o pico, 1.76 mm/ton com 2.9 % de erro,
+também no obturador, a 66° e 56 m/s. Dos 50000 grãos, 5 ainda andavam no fim.
+
+Os achados, todos no que é novo, menos o 7, o 8, o 13 e o 17, que já existiam:
+
+1. **As células finas que se torciam junto da ponta.** Os níveis da malha da haste andavam com a ponta em proporção à distância à parede. A altura das células encostadas nela mudava de um lado ao outro delas, e com a primeira de 5·10⁻⁵ D a não ortogonalidade passava de 80°. Um nível anda agora
+   2u − u² do que a ponta anda, com u a parte da distância à parede, e nos cantos dos limites ela fica abaixo de 69°. Uma haste grossa e muito inclinada, com r·tan α acima de 0.16 D, é recusada com o maior ângulo que serve.
+2. **O centro que fica do outro lado da face.** Numa célula fina e torcida, encostada numa parede curva em que as linhas da malha não seguem o tubo, o centro cai fora dela, e um tetraedro sairia do avesso: um grão que entrasse nele não teria por onde sair. O vértice comum procura-se agora
+   (`core/cfd/livre/tetraedros.py`), e uma célula em que nada serve recusa a malha.
+3. **A borda do obturador rente à da janela.** Com a face do obturador na borda exata de uma janela, as duas paredes encontram-se num ponto e a célula ali não tem altura; um pouco antes ou um pouco depois sobra uma fresta que as células não enchem. O programa recusa as duas faixas e diz a abertura
+   mais perto de cada lado, com a folga do arredondamento, para que a que ele sugere sirva sempre. Embaixo da primeira fileira só há uma: a outra é o choke fechado, e a mensagem mandava usar «até 0.0 mm».
+4. **O primeiro cálculo de um choke com um gás, no tempo, divergiu.** Com o maior número de Courant em 40, que serve com a densidade constante, a pressão batia nos limites do solver desde 0.0017 s, muitas vezes, e a conta caiu em 0.0058 s, a 2.9 D/U. Partindo do mesmo instante, com 20 e com 10 ela não
+   bateu nenhuma vez. Entrou um aviso acima de 20, em qualquer corte com esse fluido (`core/cfd/caso_tempo.COURANT_COMPRIME`).
+5. **A pressão cortada não se via.** O solver corta a pressão que sai de 5 % a 300 % da da entrada, e segue. No permanente isso só acontece enquanto a conta se acha; no tempo, fica no resultado, e nada na tela o dizia. O programa mede agora em cada passo a menor e a maior pressão da malha, e um aviso diz
+   em que parte do tempo uma delas está no limite.
+6. **Uma galeria estreita que não tem malha.** Em 54 chokes sorteados com a folga de pelo menos 0.2 D, três ficaram acima dos 70° do verificador (70.3, 72.2 e 73.3). O verificador os recusa. É um limite desta malha, e o manual diz o que mudar.
+   E as linhas da galeria nem sempre se deixam traçar: com o tamanho de início das células do alvo (0.033 D), 258 de 270 chokes sorteados as têm; com 0.1 D, 187; com 0.15 D, 112
+   (`arquivos/261224_sorteio_linhas_choke.py`). A mensagem manda diminuir as células ou afastar as janelas.
+7. **O manual do usuário citava uma edição velha do técnico** nas referências normativas, nas duas línguas. Uma régua confere agora as edições nos sete lugares em que estão (`test_as_edicoes_combinam`).
+8. **A última página fora da vista.** A largura em que uma janela nasce não contava a fila dos títulos das páginas. Com a página do choke, em espanhol, o título **Erosión** ficava atrás das duas setas do Qt; com uma letra um pouco mais larga, aconteceria noutra língua. A janela nasce agora
+   com lugar para todos, também para os das páginas que só aparecem com outra base (`gui/widgets/accessible_window.py`).
+9. **Um nome que não era o da tela.** Uma nota do choke, em espanhol, falava da marca «informado», que na tela se chama «indicado». Uma régua confere agora que tudo o que um texto cita entre aspas existe na tela, com as mesmas palavras, nas três línguas.
+10. **Um choke na lista das bases ligava o tempo de vez.** Com a galeria como base o escoamento no tempo fica ligado e preso. Trocada a base por uma curva, a marca continuava ligada: quem só passava pela
+   galeria ao escolher a base saía com uma simulação no tempo que não pediu. A marca volta agora ao que era.
+11. **Um diâmetro de haste que ninguém deu.** A caixa mostrava 12.7 mm antes de alguém dizer o diâmetro, e bastava a marca «informado» para ele entrar na conta: era sugerir uma medida que o programa diz
+   não sugerir. Ela mostra agora um traço, e marcada sem um número é recusada à vista, como as do choke.
+12. **Uma galeria muito estreita que caía, e um giro de quase uma volta que não tinha malha.** Com 1 mm entre a gaiola e o corpo a conta acabava num erro do próprio programa; com menos de seis células ali, ele
+   diz agora quantas cabem e o que diminuir. E com a primeira janela a 359° da entrada, que é o mesmo que a −1°, as linhas da malha não chegavam à frente da entrada, e o programa mandava afastar as janelas. O giro
+   conta agora de −180° a 180°.
+13. **Um conselho fora do lugar no relatório.** Com a areia no escoamento no tempo, os avisos do relatório diziam também que o permanente não assentou, com o conselho de o continuar. Ele é só a partida: a erosão
+   não usa a última iteração dele. O mesmo valia para o refluxo e a pressão da entrada, que o escoamento no tempo mede de novo e de que tem os seus avisos. Os três ficam agora só na seção do permanente; os da
+   malha, do atrito, da densidade e do Mach continuam na lista.
+14. **O losango da ponta fora do lugar.** No gráfico da erosão ao longo do tubo, a média na face da ponta de uma sonda aparecia na distância que a sonda tem na linha da análise de base (0.106 m no exemplo), e não na
+   que ela tem no corte (0.706 m), onde estão a faixa do alvo e o pico. O valor estava certo; o lugar, não. Visto ao folhear o relatório da simulação do exemplo.
+
+15. **Um mapa que escondia o que mostrava.** O mapa da erosão de um choke abria do lado em que o obturador e a gaiola tapam o pico, com a peça pequena no meio da vista e as marcas por cima da cor. A vista abre agora do lado, dos 26 de um cubo, de que mais se vê da mancha que perde pelo menos metade do
+   pico (`core/cfd/vista_do_pico.py`), mais perto, e as marcas de um mapa são menores.
+16. **Um exemplo curto demais.** O projeto de exemplo pedia um começo de 24 D/U e uma janela de 12, para caber numa sessão. O mesmo choke deu o pico no obturador no Linux (0.637 mm/ton) e no furo no Windows (0.731), cada um com menos de 5 % de erro estatístico. As duas
+   corridas continuaram até ao começo e à janela de início do programa, 50 e 100 D/U, e dão então o pico no mesmo ponto do obturador, 0.540 e 0.498, com 7.0 % e 5.8 % de erro entre os pedaços da janela. O que demora é o giro do fluido dentro do furo, que
+   guarda memória de uns 11 D/U e fica 25 D/U no mesmo sentido (`arquivos/261225_giro_no_furo.py`): em oitavos da janela, o obturador vai de 0.362 a 0.710 numa corrida e o furo de 0.203 a 0.597 na outra. O exemplo ficou com os tempos de início, e um aviso sai agora
+   quando a janela é mais curta do que o fluido leva para atravessar o corte (22.4 D/U neste choke).
+17. **Um espaçamento que enchia a memória** (da fase 4, publicado). O perfil de um riser por catenária recusa um espaçamento que dá mais de 100 000 pontos, mas contava-os depois de fazer a lista inteira: num riser de 100 m, 1e-6 m gastava 4.7 GB antes da recusa, 1e-300 m não voltava nunca, e 5e-324 m
+   acabava num erro que não é uma recusa. Os pontos contam-se agora antes, pelo comprimento e pelo espaçamento (`core/geometria/catenaria.py`). Achou-o a suíte inteira, em que o Linux encerrou um processo por falta de memória. Em 400 risers sorteados, os pontos são os mesmos de antes, até o último algarismo.
+18. **Uma linha ao lado de partes que não são dela.** No gráfico da erosão por parte, a linha do modelo empírico ia de cima a baixo, também pelas janelas, pelo obturador e pelo furo, que a fórmula da galeria não cobre: quem olhasse compararia o obturador com ela. Passa agora só pelo corpo e
+   pela gaiola por fora (`gui/graficos/partes_cfd.py`).
+19. **As figuras dos manuais de uma página atrás.** O script escolhia as páginas da janela pelo número, e a página **Choke**, escondida quando não há choke, conta no número das que vêm depois: a figura da página Erosão mostrava a página Areia. Escolhe-as agora pelo título
+   (`scripts/manual_figuras.py`).
+
+- **As réguas dos achados**: 1, `test_uma_haste_grossa_com_celulas_finas`, `test_a_haste_que_a_malha_nao_comporta` e `test_o_maior_angulo_de_uma_haste_grossa`; 2, `test_o_centro_do_outro_lado_da_face` e `test_uma_celula_que_nao_se_corta`; 3, `test_a_borda_do_obturador_rente_a_da_janela`; 4, `test_o_courant_de_um_fluido_que_se_comprime`; 5, `test_a_pressao_que_o_solver_cortou_diz_se`;
+  7, `test_as_edicoes_combinam`; 9, `test_o_que_um_texto_cita_da_tela_existe`; 8, `test_os_titulos_das_paginas_cabem` e `test_a_janela_nasce_com_lugar_para_os_titulos`; 10, `test_passar_por_um_choke_nao_liga_o_tempo`; 11, `test_as_entradas_da_haste`; 12, `test_a_galeria_estreita_ou_larga_demais_para_as_celulas` e `test_o_giro_de_uma_volta_e_o_de_nenhuma`; 13, `test_o_que_o_permanente_diz_da_erosao` e `test_a_areia_anda_nele`; 14, `test_da_malha_a_erosao_na_ponta`; 15, `tests/unit/test_cfd_vista_do_pico.py`; 18, `test_da_malha_a_erosao_de_cada_parte`; 17, `test_catenaria_recusada`; 16, `test_a_passagem_e_o_volume_pela_vazao`. Sem o conserto, cada uma das que veem do 8 ao 16 cai.
+- **Os extremos**: 150 chokes e 150 sondas sorteados em faixas largas, também com medidas absurdas (`arquivos/261224_sorteio_extremos.py`), dão uma malha ou uma recusa dita por extenso; nenhum derruba a conta.
+- **As iscas** (R2): 55 defeitos postos um de cada vez numa cópia (`arquivos/261224_iscas_sonda_choke.py`). Na primeira volta sete passaram sem que régua nenhuma as visse, e uma foi interrompida: a haste grossa e inclinada demais, o centro de uma célula torcida, o volume do corpo na passagem, a primeira célula das janelas, o choke no permanente, o aviso da quebra e a parede de dentro de uma
+  curva apertada. Escreveram-se as réguas que faltavam. Com elas, e com quatro iscas a mais para o que a revisão achou, cada uma das 55 derruba pelo menos uma régua.
