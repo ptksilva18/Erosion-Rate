@@ -54,9 +54,9 @@ def _mostrar(vista, cena: str) -> None:
         vista.mostrar_choke(CHOKE, choke_abertura.calcular(**CHOKE))
 
 
-def _campo(logaritmica: bool, suave: bool):
+def _campo(logaritmica: bool, suave: bool, sem_valor: int = 0):
     """Um cilindro deitado, de poucas faces compridas, com um valor que só muda ao longo dele: sem alisar ficavam seis cores, e o que a placa interpola
-    entre os nós é o que a régua confere. Linear: de 100 a 200; logarítmico: de 1 a 1000."""
+    entre os nós é o que a régua confere. Linear: de 100 a 200; logarítmico: de 1 a 1000. `sem_valor`: quantos dos seis pedaços, no fim, não têm nenhum."""
     import numpy as np
 
     from core.geometria import grade3d
@@ -68,10 +68,11 @@ def _campo(logaritmica: bool, suave: bool):
     aneis = np.stack([np.broadcast_to(z[:, None], (7, 48)), 0.5 * np.broadcast_to(np.cos(w), (7, 48)), 0.5 * np.broadcast_to(np.sin(w), (7, 48))], axis=-1)
     meios = np.repeat((z[:-1] + z[1:]) / 2.0, 48) / 2.4
     valores = 10.0 ** (3.0 * meios) if logaritmica else 100.0 + 100.0 * meios
-    grade = grade3d.com_valores(grade3d.sem_linhas(grade3d.tubo(aneis, None)), valores)
-    faixa = FaixaPedida(logaritmica=logaritmica).em(valores)
-    escala = Escala3D(faixa, "des.leg.cfd.pressao", "Pa", (float(valores.min()), float(valores.max())))
-    return Cena3D("cfd_campo", 1.0, grades=[grade], escala=escala, superficie=grade3d.suavizar([grade]) if suave else None, frente=(0.0, 0.0, 1.0))
+    valores[len(valores) - 48 * sem_valor:] = np.nan
+    grades, tem = grade3d.com_e_sem_valor(grade3d.sem_linhas(grade3d.tubo(aneis, None)), valores), np.isfinite(valores)
+    faixa = FaixaPedida(logaritmica=logaritmica).em(valores[tem])
+    escala = Escala3D(faixa, "des.leg.cfd.pressao", "Pa", (float(valores[tem].min()), float(valores[tem].max())))
+    return Cena3D("cfd_campo", 1.0, grades=grades, escala=escala, superficie=grade3d.suavizar(grades) if suave else None, frente=(0.0, 0.0, 1.0))
 
 
 def gravar(pasta: Path) -> None:
@@ -118,8 +119,9 @@ def gravar(pasta: Path) -> None:
     from core.geometria.exibicao import Exibicao
     from gui.desenhos import cores_campo
 
-    for nome, logaritmica, suave in (("campo_linear", False, True), ("campo_log", True, True), ("campo_por_face", False, False)):
-        exibicao, cena = Exibicao(suave=suave), _campo(logaritmica, suave)
+    for nome, logaritmica, suave, sem_valor in (("campo_linear", False, True, 0), ("campo_log", True, True, 0), ("campo_por_face", False, False, 0),
+                                                ("campo_em_parte", False, True, 2)):
+        exibicao, cena = Exibicao(suave=suave), _campo(logaritmica, suave, sem_valor)
         vista._mostrar_3d(cena, exibicao)
         for _ in range(5):
             app.processEvents()

@@ -23,9 +23,11 @@ class Exibicao:
     linhas: bool = False
     faixa: FaixaPedida = FaixaPedida()
 
-    def notas(self, faixa: Faixa, zero_na_parede: bool = False) -> list[str]:
-        """As chaves do que as cores dizem. `faixa`: a que saiu da pedida; `zero_na_parede`: o do nó da parede não é a média das células."""
-        chaves = [("des.nota.cfd_suave_parede" if zero_na_parede else "des.nota.cfd_suave") if self.suave else "des.nota.cfd_por_celula"]
+    def notas(self, faixa: Faixa, zero_na_parede: bool = False, valor_na_parede: bool = False) -> list[str]:
+        """As chaves do que as cores dizem. `faixa`: a que saiu da pedida; `zero_na_parede` e `valor_na_parede`: o do nó da parede não é a média das células,
+        é zero ou o que o campo tem nela."""
+        suave = "des.nota.cfd_suave_parede" if zero_na_parede else "des.nota.cfd_suave_valor_parede" if valor_na_parede else "des.nota.cfd_suave"
+        chaves = [suave if self.suave else "des.nota.cfd_por_celula"]
         if self.faixa.minimo is not None or self.faixa.maximo is not None:
             chaves.append("des.nota.cfd_faixa_pedida")
         if self.faixa.logaritmica:

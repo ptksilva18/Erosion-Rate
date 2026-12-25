@@ -8,7 +8,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from core.cfd import campos, instantes_corte, ordem_celulas
+from core.cfd import campos, instantes_corte, ordem_celulas, plano_corte
 from core.cfd.contorno import VELOCIDADE
 from core.cfd.dicionario import ErroFormato
 from core.geometria.exibicao import Exibicao
@@ -37,15 +37,15 @@ def _lidos(res, pastas):
 
 @pytest.mark.parametrize("nome", ["curva", "te", "reducao"])
 def test_cada_instante_mostra_a_media_das_duas_celulas(tmp_path, nome):
-    res = caso(nome)
+    res, corte = caso(nome), plano_corte.do_corte(caso(nome))
     pastas, velocidades = _gravados(tmp_path, res)
     *antes, instantes = _lidos(res, pastas)
     assert antes == [None, None] and instantes.tempos == tuple(TEMPOS)
-    lugares, chaves = ordem_celulas.lugares(res.malha), [_chave(q) for q in instantes.faces.quadrilateros]
+    lugares, chaves = ordem_celulas.lugares(res.malha), [_chave(q) for q in instantes.papel.faces.quadrilateros]
     por_instante = []
     for u, da_leitura in zip(velocidades, instantes.velocidade):
         modulo = lugares.em_ordem(res.malha, np.array([math.hypot(*linha) for linha in u.tolist()]))
-        do_plano = _faces_do_plano(res.malha, modulo, np.array(instantes.corte.centro), instantes.corte.eixos)
+        do_plano = _faces_do_plano(res.malha, modulo, np.array(corte.centro), corte.eixos)
         por_instante.append([do_plano[c][0] for c in chaves])
         assert da_leitura.tolist() == pytest.approx(por_instante[-1], rel=1e-14)
     # os campos que saem de todos

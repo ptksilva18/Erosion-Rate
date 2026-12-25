@@ -45,8 +45,23 @@ def com_valores(grade: Grade3D, valores: np.ndarray) -> Grade3D:
     return replace(grade, valores=np.concatenate([valores, valores]))
 
 
-def suavizar(grades: list[Grade3D]) -> Superficie:
+def com_e_sem_valor(grade: Grade3D, valores: np.ndarray) -> list[Grade3D]:
+    """A mesma superfície: as faces que têm valor e, noutra grade, as que não têm (nan)."""
+    tem = np.isfinite(valores)
+    if tem.all():
+        return [com_valores(grade, valores)]
+    return [*([com_valores(_so(grade, tem), valores[tem])] if tem.any() else []), _so(grade, ~tem)]
+
+
+def _so(grade: Grade3D, quais: np.ndarray) -> Grade3D:
+    """As faces de alguns dos quadriláteros, com as linhas delas quando a grade as tem."""
+    dessas = de_quadrilateros(grade.vertices, grade.quadrilateros[quais], grade.item)
+    return dessas if len(grade.arestas) else sem_linhas(dessas)
+
+
+def suavizar(todas: list[Grade3D]) -> Superficie:
     """As que têm valores numa superfície só, com as cores a passar de uma face à outra sem degrau."""
+    grades = [g for g in todas if g.valores is not None]
     antes = np.cumsum([0, *(len(g.vertices) for g in grades[:-1])])
     return superficie(np.concatenate([g.vertices for g in grades]), np.concatenate([g.quadrilateros + n for g, n in zip(grades, antes)]),
                       np.concatenate([g.valores[:len(g.valores) // 2] for g in grades]))

@@ -61,6 +61,8 @@ TEXTOS: dict[str, str] = {
     "erro.equacao.ausente_sem_temperatura": "The analysis does not give the temperature, which is what {nome} is.",
     "erro.equacao.ausente_sem_material": "The material of the erosion analysis is not complete, and {nome} depends on it.",
     "erro.equacao.sem_erosao": "{nome} comes from the impact erosion, which has not been calculated in this analysis yet.",
+    "erro.equacao.sem_valor_nenhum": "The equation has no value at any point of the drawing. This comes from a division by zero, the root of a "
+                                     "negative number or a logarithm of zero or less.",
     "des.eq.var.u": "Velocity of the fluid (vector)",
     "des.eq.var.p": "Pressure, relative to the mean at the outlet",
     "des.eq.var.p_abs": "Absolute pressure",
@@ -157,4 +159,17 @@ TEXTOS: dict[str, str] = {
     "des.eq.regiao.target": "The target wall",
     "des.eq.regiao.inlet": "The inlet",
     "des.eq.regiao.outlet": "The outlet",
+    "des.leg.cfd.equacao": "Equation",
+    "des.leg.cfd.equacao_minima": "Smallest value drawn",
+    "des.leg.cfd.equacao_maxima": "Largest value drawn",
+    "des.nota.cfd_equacao_instantes": "The colour scale is the same at every instant: it goes from the smallest to the largest value of the window "
+                                      "in which the sand moves.",
+    "des.nota.cfd_equacao_janela": "The value comes from every recorded instant of the window in which the sand moves.",
+    "des.nota.cfd_sem_valor": "Blank where the equation has no value: a division by zero, the root of a negative number or a logarithm of zero or "
+                              "less.",
+    "des3d.nota.cfd_sem_valor": "In grey, the faces where the equation has no value: a division by zero, the root of a negative number or a "
+                                "logarithm of zero or less.",
+    "des.nota.cfd_suave_valor_parede": "The colours go from one cell to the next without a step: the middle of each one has the value calculated in "
+                                       "it, each corner, the average of the cells that meet there, and the corners on the wall, the value of the "
+                                       "equation there.",
 }

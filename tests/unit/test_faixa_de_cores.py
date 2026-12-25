@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import numpy as np
 import pytest
+from PyQt6.QtWidgets import QGraphicsScene, QGraphicsSimpleTextItem
 
 from core.geometria.exibicao import Exibicao
 from core.geometria.faixa import Faixa
@@ -42,6 +43,17 @@ def _folgas(cena, k: float) -> list[float]:
     lados = [(i.x() * k + i.transform().mapRect(i.boundingRect()).left(), i.x() * k + i.transform().mapRect(i.boundingRect()).right())
              for i in _numeros(cena) if i.isVisible()]
     return [b[0] - a[1] for a, b in zip(lados, lados[1:])]
+
+
+def test_o_nome_que_o_usuario_deu(vista):
+    """No lugar do da grandeza, com a unidade; sem unidade, só ele."""
+    faixa = ((0.0, 0.0), (0.2, 0.0), 0.006, Faixa(MINIMO, MAXIMO), "des.leg.cfd.pressao")
+    for unidade, nome, dito in (("Pa", "", f"{vista.t('des.leg.cfd.pressao')} [Pa]"), ("bar", "Pressão dinâmica", "Pressão dinâmica [bar]"), ("", "Cp", "Cp")):
+        des = Desenho("campo")
+        des.add(EscalaCores(*faixa, unidade, nome))
+        cena = QGraphicsScene()
+        cena_qt.desenhar(cena, des, vista.t)
+        assert dito in [i.text() for i in cena.items() if isinstance(i, QGraphicsSimpleTextItem)]
 
 
 def test_so_os_numeros_que_cabem(vista):

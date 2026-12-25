@@ -269,6 +269,15 @@ def test_dados_dos_caminhos(qapp):
     assert (sem.trilhas.shape, sem.cores_trilhas.shape, sem.frente) == ((0, 3), (0, 4), None)
 
 
+def test_o_nome_da_faixa_de_cores(qapp):
+    """O da grandeza ou, numa equação do usuário, o que ele lhe deu."""
+    for unidade, nome, dito in (("m/s", "", "[m/s]"), ("m/s", "Minha", "Minha [m/s]"), ("", "Cp", "Cp")):
+        cena = cena3d.Cena3D("cfd_campo", 0.1, trilhas=cena3d.Trilhas3D(np.zeros((1, 2, 3)), np.array([10.0])),
+                             escala=cena3d.Escala3D(Faixa(10.0, 20.0), "des.leg.cfd.velocidade_areia", unidade, (10.0, 20.0), nome))
+        na_faixa = v3.dados(cena, {}, Tradutor("en", 3)).faixa[0]
+        assert na_faixa == dito if nome else na_faixa == f"{Tradutor('en')('des.leg.cfd.velocidade_areia')} {dito}"
+
+
 def test_a_vista_ajustada_mostra_o_que_tem_de_se_ver():
     """A câmera fica a menos de 55° da frente do que se quer ver, venha ele de onde vier; sem isso, a direção do isométrico de sempre."""
     assert v3.direcao_ajustada(None) == (c3.ELEVACAO_ISOMETRICA, c3.AZIMUTE_ISOMETRICO)

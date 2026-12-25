@@ -1,6 +1,6 @@
 """A VELOCIDADE NO CORTE PELO EIXO em cada instante gravado do escoamento no tempo (core/cfd/tempo_disco.py), para a aba Model.
 
-De cada instante leem-se só as células que o corte mostra (core/cfd/desenho_campos.py), e a cor de cada quadrilátero é a média das duas que se encostam
+De cada instante leem-se só as células que o corte mostra (core/cfd/papel_campo.py), e a cor de cada quadrilátero é a média das duas que se encostam
 nele, como no permanente. Com todos lidos saem mais dois campos:
     a média        u_m = Σ u_k/n
     a oscilação    √(Σ (u_k − u_m)²/n),   o desvio padrão do módulo da velocidade em volta da média, onde o escoamento mais muda
@@ -18,11 +18,10 @@ from pathlib import Path
 
 import numpy as np
 
-from core.cfd import campos, desenho_campos, ordem_celulas, plano_corte
+from core.cfd import campos, desenho_campos, ordem_celulas, papel_campo
 from core.cfd.contorno import VELOCIDADE
 from core.cfd.dominio import ResultadoCFD
-from core.cfd.faces_no_papel import FacesNoPapel
-from core.cfd.plano_corte import PlanoDoCorte
+from core.cfd.papel_campo import Papel
 from core.geometria.exibicao import Exibicao
 from core.geometria.faixa import Faixa
 from core.geometria.primitivas import Desenho, Mapa
@@ -36,8 +35,7 @@ NOTAS = {INSTANTE: "des.nota.cfd_tempo_instante", MEDIA: "des.nota.cfd_tempo_med
 
 @dataclass(frozen=True)
 class Instantes:
-    corte: PlanoDoCorte
-    faces: FacesNoPapel
+    papel: Papel
     velocidade: np.ndarray           # (instantes, quadriláteros) [m/s]
     tempos: tuple[float, ...]        # o de cada um [s]
 
@@ -49,7 +47,7 @@ class Instantes:
 
     def mapa(self, campo: str, k: int = 0, exibicao: Exibicao = Exibicao()) -> Mapa:
         """O que se pinta; a escala de INSTANTE é a da janela inteira."""
-        return self.faces.mapa(self.valores(campo, k), exibicao, NA_PAREDE, self._da_janela(exibicao) if campo == INSTANTE else None)
+        return self.papel.faces.mapa(self.valores(campo, k), exibicao, NA_PAREDE, self._da_janela(exibicao) if campo == INSTANTE else None)
 
     @cached_property
     def _valores_da_janela(self) -> np.ndarray:
@@ -69,22 +67,19 @@ class Instantes:
 def ler(res: ResultadoCFD, pastas: list[Path], tempos: list[float]) -> Iterator[Instantes | None]:
     """Um passo por instante, para quem lê poder dizer quantos já leu e desistir no meio: None até ao último, e então todos. OSError, ErroFormato ou
     ValueError quando um arquivo não está lá, não se lê ou não é desta malha."""
-    malha, corte = res.malha, plano_corte.do_corte(res)
-    numeros = ordem_celulas.lugares(malha).em_ordem(malha, np.arange(malha.n_celulas))
-    vizinhas = desenho_campos.nas_celulas_do_corte(res, corte, numeros)
+    malha, papel = res.malha, papel_campo.do_corte(res)
+    vizinhas = papel.pegar(ordem_celulas.lugares(malha).em_ordem(malha, np.arange(malha.n_celulas)))
     velocidade = np.empty((len(pastas), len(vizinhas)))
     for k, pasta in enumerate(pastas):
         nas_celulas = campos.ler(pasta / VELOCIDADE).dentro
         if nas_celulas.shape != (malha.n_celulas, 3):
             raise ValueError(f"{pasta.name}/{VELOCIDADE}: não é um campo desta malha")
         velocidade[k] = np.linalg.norm(nas_celulas[vizinhas], axis=2).mean(axis=1)
-        yield None if k + 1 < len(pastas) else Instantes(corte, desenho_campos.faces_do_corte(corte), velocidade, tuple(tempos))
+        yield None if k + 1 < len(pastas) else Instantes(papel, velocidade, tuple(tempos))
 
 
 def desenhar(instantes: Instantes, campo: str, k: int = 0, exibicao: Exibicao = Exibicao()) -> Desenho:
-    corte, mapa = instantes.corte, instantes.mapa(campo, k, exibicao)
-    des = Desenho("cfd_campo")
-    des.add(mapa, *corte.contorno())
-    desenho_campos.com_escala(des, mapa, NOMES[campo], "m/s", instantes.extremos(exibicao) if campo == INSTANTE else None)
-    des.notas += ["des.nota.cfd_campo_corte" if corte.plano else "des.nota.cfd_campo_esticado", NOTAS[campo], *exibicao.notas(mapa.faixa, True)]
+    mapa = instantes.mapa(campo, k, exibicao)
+    des = instantes.papel.desenhar(mapa, NOMES[campo], "m/s", instantes.extremos(exibicao) if campo == INSTANTE else None)
+    des.notas += [NOTAS[campo], *exibicao.notas(mapa.faixa, True)]
     return des

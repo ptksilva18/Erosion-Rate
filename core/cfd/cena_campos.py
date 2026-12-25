@@ -34,9 +34,10 @@ def cena_campo(res: ResultadoCFD, campos: CamposDaMalha, campo: str, exibicao: E
     return cena
 
 
-def cena_pintada(res: ResultadoCFD, valores: NaParede, nome: str, unidade: str, exibicao: Exibicao = Exibicao(),
-                 maximo: int = cena_malha.FACES_DESENHO) -> Cena3D:
-    """A parede com um valor em cada face; `nome`: a chave do nome dele."""
+def cena_pintada(res: ResultadoCFD, valores: NaParede, chave: str, unidade: str, exibicao: Exibicao = Exibicao(),
+                 maximo: int = cena_malha.FACES_DESENHO, nome: str = "") -> Cena3D:
+    """A parede com um valor em cada face; `chave`: a do nome dele, e `nome`: o que o usuário lhe deu. Uma face com nan não tem valor, e sai sem cor; quando
+    nenhuma tem, a cena não leva escala."""
     cena, janela = cena_da_parede(res, maximo, exibicao.linhas)
     mostrados = []
     for t, a, b in _partes(janela):
@@ -44,15 +45,18 @@ def cena_pintada(res: ResultadoCFD, valores: NaParede, nome: str, unidade: str, 
         if res.malha.tubos[t].cego:
             mostrados.append(valores.fundos[t])
     mostrados += [valores.avulsas[quais] for _cantos, quais, _no_alvo in cena_malha.paredes_avulsas(janela)]
-    cena.grades = [grade3d.com_valores(grade, na_parte) for grade, na_parte in zip(cena.grades, mostrados)]
+    cena.grades = [parte for grade, na_parte in zip(cena.grades, mostrados) for parte in grade3d.com_e_sem_valor(grade, na_parte)]
     todos = np.concatenate(mostrados)
-    # a média em cada nó fica entre o menor e o maior: a escala é a mesma com as cores suaves e sem elas
-    cena.escala = Escala3D(exibicao.faixa.em(todos), nome, unidade, (float(todos.min()), float(todos.max())))
-    if exibicao.suave:
-        cena.superficie = grade3d.suavizar(cena.grades)
+    tem = np.isfinite(todos)
+    if tem.any():
+        # a média em cada nó fica entre o menor e o maior: a escala é a mesma com as cores suaves e sem elas
+        cena.escala = Escala3D(exibicao.faixa.em(todos[tem]), chave, unidade, (float(todos[tem].min()), float(todos[tem].max())), nome)
+        if exibicao.suave:
+            cena.superficie = grade3d.suavizar(cena.grades)
     cena_malha.por_o_resto(cena, res, janela)
     cena_malha.aberta(cena, res)
-    cena.notas[:0] = [("des3d.nota.cfd_campo", ()), *((chave, ()) for chave in exibicao.notas(cena.escala.faixa))]
+    das_cores = [] if cena.escala is None else exibicao.notas(cena.escala.faixa)
+    cena.notas[:0] = [("des3d.nota.cfd_campo", ()), *((nota, ()) for nota in das_cores), *([] if tem.all() else [("des3d.nota.cfd_sem_valor", ())])]
     return cena
 
 

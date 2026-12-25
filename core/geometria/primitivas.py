@@ -90,6 +90,7 @@ class EscalaCores:
     faixa: Faixa
     chave: str
     unidade: str
+    nome: str = ""               # o que o usuário deu à grandeza, no lugar do da `chave`
 
 
 @dataclass(frozen=True)

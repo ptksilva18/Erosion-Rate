@@ -13,7 +13,7 @@ import pytest
 
 import idiomas
 from core.cfd import alvo as cfd_alvo
-from core.cfd import caso_choke, cena_campos, desenho_campos, instantes_corte, linha_centro
+from core.cfd import caso_choke, cena_campos, desenho_campos, desenho_equacao, instantes_corte, linha_centro
 from core.cfd.choke import superficies
 from core.cfd.tracado import SENTIDOS
 from core.cfd.variaveis import catalogo_cfd
@@ -117,7 +117,7 @@ def _dinamicas() -> set[str]:
     # o escoamento do CFD: o título de cada desenho e os extremos de cada campo
     chaves |= {f"ui.des.titulo_cfd.{d}" for d in (*DO_CAMPO, *DO_TEMPO)}
     chaves |= {chave + fim for chave in (*(chave for chave, _unidade in (*desenho_campos.NOMES.values(), *cena_campos.NOMES.values())),
-                                         *instantes_corte.NOMES.values())
+                                         *instantes_corte.NOMES.values(), desenho_equacao.CHAVE)
                for fim in ("_minima", "_maxima")}
     # o choke do CFD: as medidas dele, as que podem faltar e as partes da parede
     chaves |= {f"ui.cfd.choke.{campo}" for campo in linhas_choke.CAMPOS} | {f"ui.cfd.choke.parte.{p}" for p in superficies.PARTES}

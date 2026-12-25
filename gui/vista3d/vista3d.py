@@ -173,8 +173,8 @@ def dados(cena: Cena3D, cores: dict[int, str], t: Tradutor, exibicao: Exibicao =
 def _faixa(escala: Escala3D | None, t: Tradutor, do_campo: cores_campo.Cores) -> tuple[str, list[tuple[float, str]]] | None:
     if escala is None:
         return None
-    nome = f"{t(escala.chave)} [{escala.unidade}]" if escala.unidade else t(escala.chave)
-    return nome, [(fracao, t.numero(valor)) for fracao, valor in do_campo.marcas(escala.faixa)]
+    nome = escala.nome or t(escala.chave)
+    return f"{nome} [{escala.unidade}]" if escala.unidade else nome, [(fracao, t.numero(valor)) for fracao, valor in do_campo.marcas(escala.faixa)]
 
 
 def _cores_da_grade(g: Grade3D, cores: dict[int, str], escala: Escala3D | None, do_campo: cores_campo.Cores) -> np.ndarray:
@@ -412,9 +412,13 @@ class Vista3D(QWidget):
             if self.cena.superficie is not None:
                 vista.addItem(classe_superficie()(self.cena.superficie, self.cena.escala.faixa, cores_campo.de(self.exibicao).tabela, LUZ_AMBIENTE,
                                                   self.cena.por_dentro, opcoes))
+                # as faces em que o campo não tem valor não são dela
+                uma_a_uma = np.concatenate([np.full(len(g.faces), g.valores is None) for g in self.cena.grades])
             else:
-                cores = np.repeat(d.grade_cores[:, None], 3, axis=1)
-                vista.addItem(gl.GLMeshItem(meshdata=gl.MeshData(vertexes=triangulos, vertexColors=cores), smooth=False, shader=_sombra(),
+                uma_a_uma = np.ones(len(triangulos), dtype=bool)
+            if uma_a_uma.any():
+                cores = np.repeat(d.grade_cores[uma_a_uma][:, None], 3, axis=1)
+                vista.addItem(gl.GLMeshItem(meshdata=gl.MeshData(vertexes=triangulos[uma_a_uma], vertexColors=cores), smooth=False, shader=_sombra(),
                                             glOptions=opcoes))
         if len(d.grade_linhas):
             vista.addItem(gl.GLLinePlotItem(pos=d.grade_linhas, color=(*rgba(COR_LINHA_GRADE)[:3], OPACIDADE_LINHA_GRADE),

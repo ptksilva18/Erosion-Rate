@@ -60,6 +60,8 @@ TEXTOS: dict[str, str] = {
     "erro.equacao.ausente_sem_temperatura": "A análise não diz a temperatura, e {nome} é ela.",
     "erro.equacao.ausente_sem_material": "O material da análise de erosão não está completo, e {nome} depende dele.",
     "erro.equacao.sem_erosao": "{nome} sai da erosão por impacto, que esta análise ainda não tem calculada.",
+    "erro.equacao.sem_valor_nenhum": "A equação não tem valor em nenhum ponto do desenho. Isso vem de uma divisão por zero, da raiz de um número "
+                                     "negativo ou de um logaritmo de zero ou de menos.",
     "des.eq.var.u": "Velocidade do fluido (vetor)",
     "des.eq.var.p": "Pressão, contada da média na saída",
     "des.eq.var.p_abs": "Pressão absoluta",
@@ -156,4 +158,15 @@ TEXTOS: dict[str, str] = {
     "des.eq.regiao.target": "A parede do alvo",
     "des.eq.regiao.inlet": "A entrada",
     "des.eq.regiao.outlet": "A saída",
+    "des.leg.cfd.equacao": "Equação",
+    "des.leg.cfd.equacao_minima": "Menor valor desenhado",
+    "des.leg.cfd.equacao_maxima": "Maior valor desenhado",
+    "des.nota.cfd_equacao_instantes": "A escala de cores é a mesma em todos os instantes: vai do menor ao maior valor da janela em que a areia anda.",
+    "des.nota.cfd_equacao_janela": "O valor sai de todos os instantes gravados da janela em que a areia anda.",
+    "des.nota.cfd_sem_valor": "Em branco, onde a equação não tem valor: uma divisão por zero, a raiz de um número negativo ou um logaritmo de zero "
+                              "ou de menos.",
+    "des3d.nota.cfd_sem_valor": "Em cinzento, as faces em que a equação não tem valor: uma divisão por zero, a raiz de um número negativo ou um "
+                                "logaritmo de zero ou de menos.",
+    "des.nota.cfd_suave_valor_parede": "As cores passam de uma célula à outra sem degrau: no meio de cada uma está o valor calculado nela, em cada "
+                                       "canto, a média das que se encontram nele, e nos cantos que estão na parede, o valor da equação nela.",
 }

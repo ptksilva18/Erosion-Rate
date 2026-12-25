@@ -285,7 +285,8 @@ def _escala_cores(cena: QGraphicsScene, e: EscalaCores, t: Tradutor, cores: core
         _por_texto(cena, item, QPointF(x, caixa.bottom()), COR_ROTULO)
         item.setTransform(QTransform.fromTranslate(-item.boundingRect().width() / 2.0, FOLGA_TEXTO_PX))
         _dica_exata(item, repr(valor))
-    nome = _texto(cena, f"{t(e.chave)} [{e.unidade}]" if e.unidade else t(e.chave), QPointF(caixa.center().x(), caixa.top()), COR_ROTULO)
+    grandeza = e.nome or t(e.chave)
+    nome = _texto(cena, f"{grandeza} [{e.unidade}]" if e.unidade else grandeza, QPointF(caixa.center().x(), caixa.top()), COR_ROTULO)
     nome.setTransform(QTransform.fromTranslate(-nome.boundingRect().width() / 2.0, -nome.boundingRect().height() - FOLGA_TEXTO_PX))
 
 

@@ -27,13 +27,14 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from gui.vista3d.vista3d import DESLOCAMENTO_TEXTO, LUZ_AMBIENTE, TAMANHO_MARCA
+from gui.vista3d.vista3d import COR_GRADE, DESLOCAMENTO_TEXTO, LUZ_AMBIENTE, TAMANHO_MARCA
 from tests.harness_janelas import VARIAVEL_FONTES
 
 pytestmark = pytest.mark.xdist_group("imagem_3d")   # um processo filho só para o arquivo inteiro
 RAIZ = Path(__file__).resolve().parents[2]
 CENAS = ("rota", "riser", "choke", "rota_virada")
 DOS_CAMPOS = ("campo_linear", "campo_log", "campo_por_face")
+EM_PARTE = "campo_em_parte"
 PASSO_COR = 10          # a diferença de cor aceita [0–255 por canal]: a borda suavizada da linha e o arredondamento
 RAIO_PX = 2             # a cor da linha é procurada a até 2 px do ponto projetado (a linha tem 3 px)
 SEGMENTO_MINIMO = 2.0   # o comprimento na tela de um segmento da linha para a cor dele se conferir [px]
@@ -246,3 +247,22 @@ def test_as_cores_de_um_campo(imagens, nome):
     assert (distintas == 6) if nome == "campo_por_face" else (distintas > 40)
     # o controle: ao contrário não passa
     assert np.abs(cores[::-1] - certas).max() > 100.0
+
+
+def test_onde_o_campo_nao_tem_valor(imagens):
+    """Os dois últimos pedaços do cilindro não têm: saem na cor de uma peça sem campo, e o nó entre eles e os outros leva só o valor dos que têm."""
+    cena = imagens[EM_PARTE]
+    ao_longo, cores = _na_linha_de_cima(cena)
+    menor, maior = cena["faixa"]
+    por_face = 100.0 + 100.0 * (np.arange(4) + 0.5) / 6.0
+    assert (menor, maior) == pytest.approx((por_face[0], por_face[-1]), rel=1.0e-14)
+    nos = np.concatenate([por_face[:1], (por_face[1:] + por_face[:-1]) / 2.0, por_face[-1:]])
+    valores = np.interp(ao_longo, np.arange(9) / 12.0, np.stack([nos[:-1], por_face], axis=1).ravel().tolist() + [nos[-1]])
+    tabela = np.array(cena["tabela"], dtype=float)
+    certas = tabela[np.clip(((valores - menor) / (maior - menor) * len(tabela)).astype(int), 0, len(tabela) - 1)]
+    com, sem = ao_longo < 4.0 / 6.0 - 0.005, ao_longo > 4.0 / 6.0 + 0.005
+    assert com.sum() > 60 and sem.sum() > 25 and np.abs(cores[com] - certas[com]).max() <= 8.0
+    cinza = np.array([int(COR_GRADE[i:i + 2], 16) for i in (1, 3, 5)], dtype=float)
+    cinza *= 255.0 / cinza.max()                 # como as outras, sem a luz
+    print("sem valor, a maior diferença para a cor de uma peça sem campo:", np.abs(cores[sem] - cinza).max())
+    assert np.abs(cores[sem] - cinza).max() <= 8.0

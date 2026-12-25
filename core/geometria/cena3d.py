@@ -123,6 +123,7 @@ class Escala3D:
     chave: str
     unidade: str
     extremos: tuple[float, float]      # o menor e o maior valor do que se desenha: a faixa que o usuário escolheu pode ser outra
+    nome: str = ""                     # o que o usuário deu à grandeza, no lugar do da `chave`
 
 
 @dataclass

@@ -60,6 +60,8 @@ TEXTOS: dict[str, str] = {
     "erro.equacao.ausente_sem_temperatura": "El análisis no indica la temperatura, que es lo que es {nome}.",
     "erro.equacao.ausente_sem_material": "El material del análisis de erosión no está completo, y {nome} depende de él.",
     "erro.equacao.sem_erosao": "{nome} sale de la erosión por impacto, que este análisis todavía no tiene calculada.",
+    "erro.equacao.sem_valor_nenhum": "La ecuación no tiene valor en ningún punto del dibujo. Eso viene de una división por cero, de la raíz de un "
+                                     "número negativo o de un logaritmo de cero o de menos.",
     "des.eq.var.u": "Velocidad del fluido (vector)",
     "des.eq.var.p": "Presión, contada desde la media en la salida",
     "des.eq.var.p_abs": "Presión absoluta",
@@ -156,4 +158,17 @@ TEXTOS: dict[str, str] = {
     "des.eq.regiao.target": "La pared del objetivo",
     "des.eq.regiao.inlet": "La entrada",
     "des.eq.regiao.outlet": "La salida",
+    "des.leg.cfd.equacao": "Ecuación",
+    "des.leg.cfd.equacao_minima": "Menor valor dibujado",
+    "des.leg.cfd.equacao_maxima": "Mayor valor dibujado",
+    "des.nota.cfd_equacao_instantes": "La escala de colores es la misma en todos los instantes: va del menor al mayor valor de la ventana en que la "
+                                      "arena se mueve.",
+    "des.nota.cfd_equacao_janela": "El valor sale de todos los instantes grabados de la ventana en que la arena se mueve.",
+    "des.nota.cfd_sem_valor": "En blanco, donde la ecuación no tiene valor: una división por cero, la raíz de un número negativo o un logaritmo de "
+                              "cero o de menos.",
+    "des3d.nota.cfd_sem_valor": "En gris, las caras en que la ecuación no tiene valor: una división por cero, la raíz de un número negativo o un "
+                                "logaritmo de cero o de menos.",
+    "des.nota.cfd_suave_valor_parede": "Los colores pasan de una celda a otra sin escalón: en el medio de cada una está el valor calculado en ella, "
+                                       "en cada esquina, la media de las que se encuentran allí, y en las esquinas que están en la pared, el valor "
+                                       "de la ecuación en ella.",
 }
