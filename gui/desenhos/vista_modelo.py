@@ -66,7 +66,7 @@ from core.dnv.riser import ResultadoRiser
 from core.dnv.rota import ResultadoRota
 from core.geometria import arranjo as arranjo_geo
 from core.dnv.choke_abertura import Abertura
-from core.geometria import cena3d, choke_3d, choke_corte, componente_3d, desenho_riser, isometrico
+from core.geometria import camadas_3d, cena3d, choke_3d, choke_corte, componente_3d, corte_camadas, desenho_riser, isometrico
 from core.geometria import riser as riser_geo
 from core.geometria.exibicao import Exibicao
 from core.geometria.primitivas import Desenho
@@ -84,7 +84,7 @@ from gui.leitor import Leitura
 from gui.tipos import linhas_cfd
 from gui.vista3d.navegador import CTRL_MOVE, SHIFT_MOVE
 from gui.vista3d.vista3d import Vista3D
-from gui.widgets import celulas
+from gui.widgets import celulas, texto_camadas
 from gui.widgets.formatacao import nome_item_rota, texto_motivo, unidade
 from gui.widgets.accessible_window import CaixaEscolha, rotulo_longo
 from gui.widgets.colunas import largura_coluna, sem_quebra
@@ -111,7 +111,8 @@ MARGEM = 0.08                    # a folga em volta do desenho, em fração do l
 BORDA_DO_AJUSTE = 2              # os px que o ajuste do Qt deixa de cada lado
 ESPACO_ARRASTE = 2.0             # quanto a vista pode ser arrastada além do desenho, em lados maiores
 DESENHOS_COMPONENTE = ("cotado", "vista3d")          # os do componente de uma análise de erosão («ui.des.componente.<chave>»)
-DESENHOS_RISER = ("perfil", "secao", "vista3d")  # os desenhos do riser (a caixa de escolha; «ui.des.riser.<chave>»)
+DAS_CAMADAS = CORTE_CAMADAS, CAMADAS_3D = "corte", "camadas3d"     # só de um riser com camadas (core/geometria/corte_camadas.py, camadas_3d.py)
+DESENHOS_RISER = ("perfil", "secao", *DAS_CAMADAS, "vista3d")  # os desenhos do riser (a caixa de escolha; «ui.des.riser.<chave>»)
 DESENHOS_ROTA = ("isometrico", "vista3d")          # os da rota («ui.des.rota.<chave>»)
 DESENHOS_CHOKE = ("corte", "vista3d")              # os da abertura de choke («ui.des.choke.<chave>»)
 DA_MALHA = MALHA_CORTE, MALHA_SECAO, MALHA_3D = "malha_corte", "malha_secao", "malha_3d"
@@ -137,6 +138,13 @@ CORES_GUARNICAO = {desenho_choke.GAIOLA: CORES_CHOKE[choke_3d.GAIOLA], desenho_c
 # as do componente em 3D (core/geometria/componente_3d.py): as mesmas do desenho cotado dele, com a parede na cor clara
 CORES_COMPONENTE = {componente_3d.EXPOSTA: "#d92d20", componente_3d.PECA: "#9aa5b1", componente_3d.ESCOAMENTO: "#2563eb",
                     componente_3d.TRAJETORIA: "#f0b429"}
+
+
+TITULOS_DO_DUTO = {"secao": "ui.des.titulo_secao", CORTE_CAMADAS: "ui.des.titulo_corte_camadas", CAMADAS_3D: "ui.des.titulo_camadas_3d"}
+# as camadas de um duto flexível em 3D: os metais em cinza e azul, os polímeros em cores quentes, as fitas claras
+CORES_CAMADAS = {"carcaca": "#aab4bf", "barreira_pressao": "#e3a14f", "armadura_pressao": "#6f8fb3", "anticolapso": "#e3a14f", "capa_intermediaria": "#e8b878",
+                 "fita_antidesgaste": "#efe3c8", "armadura_tracao": "#8195ab", "antiflambagem": "#f2d36b", "isolamento": "#9cc49b", "capa_externa": "#4b5563",
+                 "camada_externa": "#6b7280"}
 
 
 def area_com_textos(cena: QGraphicsScene, escala_de: Callable[[QRectF], float], menor: float = 0.0) -> QRectF:
@@ -656,7 +664,10 @@ class VistaModelo(EquacoesNaVista, RecuoNaVista, InstantesNaVista, CoresNaVista,
             return
         t = self.t
         entradas, resultado, base = self.riser
-        self._popular_escolha("riser")
+        tem_camadas = isinstance(entradas, EntradasRiser) and bool(entradas.camadas)
+        disponiveis = tuple(d for d in DESENHOS_RISER if tem_camadas or d not in DAS_CAMADAS)
+        escolha = self.escolhas["riser"] if self.escolhas["riser"] in disponiveis else disponiveis[0]
+        self._popular_escolha("riser", disponiveis, escolha)
         self.desenho = None
         self.textos_cotas = []
         self.cores = {}
@@ -665,15 +676,15 @@ class VistaModelo(EquacoesNaVista, RecuoNaVista, InstantesNaVista, CoresNaVista,
         if isinstance(entradas, ErroEntrada):
             self._sem_desenho(t("ui.des.erro", erro=texto_motivo(entradas, t)))
             return
-        secao = self.escolhas["riser"] == "secao"
-        tres_d = self.escolhas["riser"] == VISTA_3D   # o perfil em 3D: a mesma legenda do perfil
+        secao = escolha in ("secao", *DAS_CAMADAS)      # os do duto cortado: a base dá o D dele
+        tres_d = escolha == VISTA_3D   # o perfil em 3D: a mesma legenda do perfil
         linhas: list[Linha] = []
         if secao:
             if base is None:
                 self._sem_desenho(t("ui.des.riser.sem_base"))
                 return
-            desenho = desenho_riser.desenhar_secao(base.d, entradas.camadas)
-            titulo = t("ui.des.titulo_secao")
+            desenho = (desenho_riser.desenhar_secao if escolha == "secao" else corte_camadas.desenhar)(base.d, entradas.camadas)
+            titulo = t(TITULOS_DO_DUTO[escolha])
         else:
             try:
                 perfil = resultado.perfil if resultado is not None else riser_geo.perfil(entradas)
@@ -691,6 +702,8 @@ class VistaModelo(EquacoesNaVista, RecuoNaVista, InstantesNaVista, CoresNaVista,
         linhas += [(t(i.chave), i.valor, i.unidade, None) for i in desenho.legenda]
         if secao and entradas.familia is not None:
             linhas.append((t("ui.riser.familia"), t("ui.riser.familia." + entradas.familia.lower()), "", None))
+        if secao:
+            linhas += texto_camadas.linhas_das_contas(base.d, entradas.camadas, t)
         if not secao:
             if base is not None:
                 linhas.append((t("des.leg.riser.mbr"), base.mbr, "m", None))
@@ -703,6 +716,9 @@ class VistaModelo(EquacoesNaVista, RecuoNaVista, InstantesNaVista, CoresNaVista,
                 cor = self.cores.get(gov.ponto.numero - 1) if gov is not None else None
                 linhas.append((rotulo, resultado.resultado.e_ly_mm_ano, unidade("mm/ano", t), cor))
         cena = None
+        if escolha == CAMADAS_3D:
+            cena = camadas_3d.cena_camadas(base.d, entradas.camadas)
+            self.cores = {i: CORES_CAMADAS[camada.tipo] for i, camada in enumerate(entradas.camadas)}
         if tres_d:
             diametro = cena3d.diametro_riser(base.d, entradas.camadas) if base is not None else None
             cena = cena3d.cena_riser(perfil, diametro)

@@ -26,8 +26,6 @@ from PyQt6.QtWidgets import (
     QFileDialog,
     QFormLayout,
     QGroupBox,
-    QHBoxLayout,
-    QLabel,
     QLineEdit,
     QPushButton,
     QTableWidget,
@@ -41,11 +39,12 @@ from core.geometria.pontos_csv import ler_csv
 from core.geometria.riser import FONTES, validar
 from core.geometria.rota_csv import ler_numero
 from core.geometria.secao_flexivel import FAMILIAS, pilha_tipica
+from gui.dialogs.camada import JanelaCamada
 from gui.widgets.accessible_window import (
-    LARGURA_NUMERICA,
     JanelaAcessivel,
     alinhar_formularios,
     campo_escolha,
+    campo_texto,
     formulario,
     rotulo_longo,
 )
@@ -68,27 +67,16 @@ ENTRADAS_INICIAIS = {"fonte": "catenaria", "pontos": [], "h": None, "theta": Non
                      "r_do_perfil": False, "camadas": []}
 
 
-def _campo_texto(unid: str) -> tuple[QWidget, QLineEdit]:
-    """Um campo de número digitado (texto, sem arredondar) na largura padrão, com a unidade à direita."""
-    caixa = QLineEdit()
-    caixa.setFixedWidth(LARGURA_NUMERICA)
-    linha = QWidget()
-    layout = QHBoxLayout(linha)
-    layout.setContentsMargins(0, 0, 0, 0)
-    layout.addWidget(caixa)
-    layout.addWidget(QLabel(unid))
-    layout.addStretch(1)
-    return linha, caixa
-
-
 class JanelaRiser(JanelaAcessivel):
     def __init__(self, t: Tradutor, entradas: dict | None = None, base_id: str | None = None,
                  bases: list[tuple[str, str]] | None = None, calcular_fn: CalcularRiser | None = None,
-                 parent: QWidget | None = None) -> None:
+                 parent: QWidget | None = None, diametros: dict[str, float] | None = None) -> None:
         super().__init__(t("ui.riser.titulo"), parent, fracao_inicial=FRACAO_INICIAL,
                          proporcao_maxima=PROPORCAO_MAXIMA)
         self.t = t
         self.calcular_fn = calcular_fn
+        self.diametros = diametros or {}
+        self.janela_camada: JanelaCamada | None = None
         self.ao_erro: Callable[[], None] | None = None
         self.calculo: Calculo | None = None
         self.erro: ErroEntrada | None = None
@@ -126,7 +114,7 @@ class JanelaRiser(JanelaAcessivel):
         self.catenaria.setLayout(self.form_catenaria)
         self.campos: dict[str, QLineEdit] = {}
         for chave, rotulo, unid in CAMPOS_CATENARIA:
-            linha, campo = _campo_texto(unid)
+            linha, campo = campo_texto(unid)
             self.campos[chave] = campo
             self.form_catenaria.addRow(t(rotulo), linha)
         caixa_perfil.addWidget(self.catenaria)
@@ -152,6 +140,8 @@ class JanelaRiser(JanelaAcessivel):
         caixa_secao.addWidget(self.botao_pilha, 0, Qt.AlignmentFlag.AlignLeft)
         caixa_secao.addWidget(rotulo_longo(t("ui.riser.nota_familia")))
         self.camadas = TabelaCamadas(t)
+        self.camadas.diametro = lambda: self.diametros.get(self.base_id() or "")
+        self.camadas.ao_abrir_dados = self.abrir_camada
         caixa_secao.addWidget(self.camadas)
         caixa_secao.addWidget(rotulo_longo(t("ui.riser.nota_secao")))
         coluna.addWidget(moldura_secao)
@@ -172,6 +162,7 @@ class JanelaRiser(JanelaAcessivel):
         modelo_camadas.rowsInserted.connect(lambda *_a: self._botao_pilha_ativo())
         modelo_camadas.rowsRemoved.connect(lambda *_a: self._botao_pilha_ativo())
         self.botao_pilha.clicked.connect(self.preencher_pilha)
+        self.base.currentIndexChanged.connect(lambda _i: self.camadas.atualizar())
         self.preencher(entradas if entradas is not None else dict(ENTRADAS_INICIAIS), base_id)
         self.botao_calcular.clicked.connect(self.calcular)
 
@@ -211,6 +202,14 @@ class JanelaRiser(JanelaAcessivel):
         tipos = pilha_tipica(familia)
         self.camadas.definir_tipos(tipos)
         self.situacao.setText(self.t("ui.riser.pilha_preenchida", n=len(tipos), familia=familia))
+
+    def abrir_camada(self, linha: int) -> None:
+        """A janela dos dados da camada desta linha da tabela, por cima desta; o OK dela os põe na tabela."""
+        dentro, espessura = self.camadas.lugar(linha)
+        janela = JanelaCamada(self.t, self.camadas.caixa(linha).currentData(), linha + 1, dentro, espessura, self.camadas.dados(linha), self)
+        janela.accepted.connect(lambda: self.camadas.por_dados(linha, janela.ler()))
+        self.janela_camada = janela
+        janela.open()
 
     # ---- a tela ↔ as entradas -------------------------------------------------------------------
     def preencher(self, entradas: dict, base_id: str | None) -> None:

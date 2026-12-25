@@ -105,6 +105,7 @@ from gui.widgets.formatacao import (
 )
 from gui.widgets.mensagens import AVISO, PainelMensagens
 from gui.widgets.propriedades import PainelPropriedades
+from gui.widgets import texto_camadas
 from gui.widgets import textos as tx
 from idiomas import LINGUAS, NOMES, PADRAO, Tradutor
 from idiomas import numeros
@@ -919,8 +920,10 @@ class MainWindow(AnalisesPorDefinicao, MalhaCFD, EscoamentoCFD, TempoCFD, Erosao
         linhas.append((t("ui.riser.familia"), t("ui.riser.familia.nenhuma") if e.familia is None
                        else t("ui.riser.familia." + e.familia.lower())))
         for numero, camada in enumerate(e.camadas, start=1):
-            linhas.append((t("ui.riser.prop.camada", n=numero),
-                           f"{t('camada.' + camada.tipo)} · {t.numero(camada.espessura_mm)} mm"))
+            texto = f"{t('camada.' + camada.tipo)} · {t.numero(camada.espessura_mm)} mm"
+            if camada.dados is not None:
+                texto += f" · {texto_camadas.informados(camada.dados, t)}"
+            linhas.append((t("ui.riser.prop.camada", n=numero), texto))
         return linhas
 
     def _linhas_numericas(self, caso: Caso, nomes: list[str], t: Tradutor) -> list[tuple[str, str]]:
@@ -968,6 +971,8 @@ class MainWindow(AnalisesPorDefinicao, MalhaCFD, EscoamentoCFD, TempoCFD, Erosao
             if menor is not None:
                 linhas.append((t("des.leg.riser.r_min"), f"{t.numero(menor.r)} m · s = {t.numero(menor.s)} m"))
             linhas += [(nome, t.numero(valor)) for nome, valor in linhas_saidas(res.resultado, t)]
+            linhas += [(t("ui.riser.prop.camada", n=numero), texto)
+                       for numero, texto in texto_camadas.contas_por_camada(res.caso_base.d, res.entradas.camadas, t)]
             return linhas
         return [(nome, t.numero(valor)) for nome, valor in linhas_saidas(calculo.resultado, t)]
 
@@ -1270,12 +1275,18 @@ class MainWindow(AnalisesPorDefinicao, MalhaCFD, EscoamentoCFD, TempoCFD, Erosao
                 if a.id == atual or (a.tipo == an.TIPO_EROSAO and an.erro_das_entradas(a) is None
                                      and Caso.de_dict(a.entradas).componente == "flexivel")]
 
+    def _diametros(self, bases: list[tuple[str, str]]) -> dict[str, float]:
+        """O D de cada base [m]; sem a que não se lê."""
+        lidas = [a for ident, _nome in bases if (a := self.analise(ident)) is not None and a.tipo == an.TIPO_EROSAO and an.erro_das_entradas(a) is None]
+        return {a.id: Caso.de_dict(a.entradas).d for a in lidas}
+
     def abrir_riser(self, analise: Analise | None = None) -> None:
         """A janela do riser flexível: de uma análise existente ou de uma nova (Tools → New flexible riser…)."""
         analise = analise if isinstance(analise, Analise) else None  # o triggered do QAction passa um bool
         entradas = copy.deepcopy(analise.entradas) if self._avisar_padrao(analise) and analise is not None else None
         base_id = analise.depende_de[0] if analise is not None and len(analise.depende_de) == 1 else None
-        janela = JanelaRiser(self.t, entradas, base_id, self._bases_riser(base_id), None, self)
+        bases = self._bases_riser(base_id)
+        janela = JanelaRiser(self.t, entradas, base_id, bases, None, self, self._diametros(bases))
         janela.calcular_fn = lambda entradas_lidas, base: self._calcular_riser(janela, entradas_lidas, base)
         janela.ao_erro = lambda: self._erro_da_janela(janela)
         janela.accepted.connect(lambda: self._aceitar_riser(janela))

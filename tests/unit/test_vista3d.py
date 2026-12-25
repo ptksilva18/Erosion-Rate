@@ -161,7 +161,7 @@ def test_riser_em_3d(qapp):
     vista = VistaModelo(t)
     vista.mostrar_riser(entradas, resultado, base)
     assert [vista.escolha_desenho.itemData(i) for i in range(vista.escolha_desenho.count())] == \
-        ["perfil", "secao", "vista3d"]
+        ["perfil", "secao", "corte", "camadas3d", "vista3d"]
     _escolher(vista, "vista3d")
     assert vista.em_3d() and vista.titulo.text() == "Flexible riser — 3D view"
     diametro = cena3d.diametro_riser(base.d, entradas.camadas)

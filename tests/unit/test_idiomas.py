@@ -33,6 +33,8 @@ from core.equacoes.catalogo import FUNCOES, REGIOES
 from core.geometria import camera3d
 from core.geometria import riser as riser_geo
 from core.geometria import secao_flexivel
+from core.geometria.camadas import dados as dados_camada
+from core.geometria.camadas import numeros as numeros_camada
 from execucao import gerar_malha, recuar, simular
 from gui.desenhos.vista_instantes import DO_TEMPO
 from gui.desenhos.vista_modelo import DESENHOS_CFD, DESENHOS_COMPONENTE, DESENHOS_RISER, DESENHOS_ROTA, DO_CAMPO
@@ -100,6 +102,13 @@ def _dinamicas() -> set[str]:
     chaves |= {f"camada.{c}" for c in riser_geo.CAMADAS} | {f"ui.riser.fonte.{f}" for f in riser_geo.FONTES}
     chaves |= {f"ui.riser.familia.{f.lower()}" for f in secao_flexivel.FAMILIAS}
     chaves |= {f"ui.des.riser.{d}" for d in DESENHOS_RISER} | {f"ui.des.rota.{d}" for d in DESENHOS_ROTA}
+    # os dados das camadas: as formas, os campos, as opções, os botões das partes e as contas
+    chaves |= {"param.camada_forma"} | {f"ui.camada.{meio}.{f}" for f in dados_camada.FORMAS for meio in ("forma", "nota")}
+    chaves |= {f"ui.camada.conta.{c}" for c in numeros_camada.CHAVES}
+    for classe, campos in dados_camada.CAMPOS.items():
+        chaves |= {f"param.{dados_camada.param(classe, c.chave)}" for c in campos} | {f"ui.camada.opcao.{o}" for c in campos for o in c.opcoes}
+    for classe, (nome, _parte) in dados_camada.PARTES.items():
+        chaves |= {f"param.{dados_camada.param(classe, nome)}"} | {f"ui.camada.{botao}.{nome}" for botao in ("adicionar", "inserir", "remover")}
     chaves |= {f"ui.graf.tipo.{g}" for g in TIPOS_GRAFICO}
     # a gestão de areia e o diagnóstico de choke: as opções, as salvaguardas, as causas e as origens
     chaves |= {f"ui.ges.capacidade.{c}" for c in gestao_areia.CAPACIDADES}
@@ -164,8 +173,9 @@ def test_chave_repetida_entre_modulos_e_recusada():
 
 
 @pytest.mark.parametrize("modulo", [idiomas.pt_analises, idiomas.pt_cfd, idiomas.pt_malha, idiomas.pt_escoamento, idiomas.pt_sonda,
-                                    idiomas.pt_choke, idiomas.pt_componente_3d, idiomas.pt_vista3d, idiomas.pt_equacoes, idiomas.pt_recuo],
-                         ids=["analises", "cfd", "malha", "escoamento", "sonda", "choke", "componente_3d", "vista3d", "equacoes", "recuo"])
+                                    idiomas.pt_choke, idiomas.pt_componente_3d, idiomas.pt_vista3d, idiomas.pt_equacoes, idiomas.pt_recuo,
+                                    idiomas.pt_camadas],
+                         ids=["analises", "cfd", "malha", "escoamento", "sonda", "choke", "componente_3d", "vista3d", "equacoes", "recuo", "camadas"])
 def test_toda_chave_das_analises_e_usada(modulo):
     """Nenhum texto sobrando nestes módulos de idiomas/: toda chave deles está no código ou nas tabelas do domínio (uma chave sem uso é um texto
     que ninguém confere)."""

@@ -38,6 +38,7 @@ from PyQt6.QtWidgets import (
     QFrame,
     QHBoxLayout,
     QLabel,
+    QLineEdit,
     QScrollArea,
     QStyle,
     QStyleOptionComboBox,
@@ -148,6 +149,20 @@ def campo_numerico(
     outro, o texto que não é um número da faixa (gui/widgets/caixa_numerica.py). `rotulo` (a chave do nome do campo)
     e `t` são os da mensagem da recusa."""
     caixa = CaixaNumerica(decimais, minimo, maximo, valor, rotulo, t)
+    caixa.setFixedWidth(LARGURA_NUMERICA)
+    linha = QWidget()
+    layout = QHBoxLayout(linha)
+    layout.setContentsMargins(0, 0, 0, 0)
+    layout.addWidget(caixa)
+    if unidade:
+        layout.addWidget(QLabel(unidade))
+    layout.addStretch(1)
+    return linha, caixa
+
+
+def campo_texto(unidade: str = "") -> tuple[QWidget, QLineEdit]:
+    """Um campo de número digitado como TEXTO (sem arredondar) na largura padrão, com a unidade à direita; em branco quer dizer que falta."""
+    caixa = QLineEdit()
     caixa.setFixedWidth(LARGURA_NUMERICA)
     linha = QWidget()
     layout = QHBoxLayout(linha)
