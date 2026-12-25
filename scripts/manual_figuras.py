@@ -11,9 +11,9 @@ Uso (da raiz do repositório):
     python scripts/manual_figuras.py mensagens --lingua pt   # o apêndice das mensagens no manual do usuário
     python scripts/manual_figuras.py figuras --lingua pt     # figuras/<lingua>/*.svg e capturas/<lingua>/*.png
 
-`figuras` gera também a malha do exemplo, simula o escoamento nela, lança a areia, faz o estudo de malha e simula o tê de perna curta no tempo, com o
-solver instalado: sem ele, as capturas e os gráficos que saem disso não se refazem, e ficam os que estão no repositório (o script diz isso). A conta
-inteira leva uns setenta minutos em quatro núcleos; ela fica em PASTA_TMP, e a corrida da outra língua a aproveita.
+`figuras` gera também a malha do exemplo, simula o escoamento nela, lança a areia, faz o estudo de malha, simula o tê de perna curta no tempo e corre a sonda e o
+choke até a erosão, com o solver instalado: sem ele, as capturas e os gráficos que saem disso não se refazem, e ficam os que estão no repositório (o script diz
+isso). A conta inteira leva mais de duas horas em quatro núcleos; ela fica em PASTA_TMP, e a corrida da outra língua a aproveita.
 
 `exemplo` e `mensagens` são determinísticos: a régua tests/unit/test_manuais.py confere que o arquivo do exemplo e
 o bloco das mensagens são o que este script gera (um texto de tela mudado sem refazer o apêndice cai na régua).
@@ -36,6 +36,7 @@ if str(RAIZ) not in sys.path:
 from core import analises as an  # noqa: E402
 from core.cfd.caso_areia import CasoAreia  # noqa: E402
 from core.cfd.caso_cfd import CasoCFD, Identidade  # noqa: E402
+from core.cfd.caso_choke import CasoChoke  # noqa: E402
 from core.cfd.caso_disco import CONVERGIU  # noqa: E402
 from core.cfd.caso_escoamento import CasoEscoamento  # noqa: E402
 from core.cfd.caso_malha import CasoMalha  # noqa: E402
@@ -91,6 +92,9 @@ ID_ENSAIO = "exemplo-9-ensaio-de-material"
 ID_DIAGNOSTICO = "exemplo-10-diagnostico-de-choke"
 ID_CFD = "exemplo-11-preparacao-de-cfd"
 ID_CFD_TEMPO = "exemplo-12-te-no-tempo"
+ID_CFD_SONDA = "exemplo-13-sonda-no-cfd"
+ID_GALERIA = "exemplo-14-galeria-de-choke"
+ID_CFD_CHOKE = "exemplo-15-choke-no-cfd"
 
 # A análise 1 é o exemplo de cálculo da secção 4.7 da norma, as entradas do acervo
 # (tests/baselines/fixture/casos_dnv.json, «secao_4_7_exemplo»).
@@ -148,6 +152,17 @@ ENTRADAS_CFD = CasoCFD(escoamento=CasoEscoamento(p_bara=125.0), areia=CasoAreia(
 ALVO_TE = Identidade("no", 3, "te_cego")
 ENTRADAS_CFD_TEMPO = CasoCFD(alvo=ALVO_TE, perna_cega_d=0.2, malha=CasoMalha(y_mais=200.0, tamanho_alvo_d=0.1, tamanho_componentes_d=0.15, tamanho_tubo_d=0.25),
                              escoamento=CasoEscoamento(p_bara=125.0), tempo=CasoTempo(ligado=True)).para_dict()
+# A sonda da Erosão 3 numa haste de meia polegada até o eixo do tubo, um NÚMERO DE EXEMPLO, com uma malha grossa.
+ENTRADAS_CFD_SONDA = CasoCFD(d_haste=0.0127, insercao_d=0.5, malha=CasoMalha(y_mais=200.0, tamanho_alvo_d=0.066, tamanho_tubo_d=0.3),
+                             escoamento=CasoEscoamento(p_bara=125.0)).para_dict()
+# A galeria de um choke na mesma linha da Erosão 1, e o choke dela com quatro janelas de 40 mm abertas 30 mm. Todas as medidas são NÚMEROS DE EXEMPLO (de nenhum
+# choke real). A malha é grossa e o Courant alto, e mesmo assim a conta leva horas: o começo e a janela são os de início, porque uma janela curta dá a erosão de um
+# momento do escoamento, e não a média (BUGS.md §49, achado 16).
+ENTRADAS_GALERIA = {**{k: v for k, v in ENTRADAS_CURVA.items() if k not in ("componente", "r")},
+                    "componente": "choke_galeria", "r_galeria": 0.07, "folga": 0.04, "h_galeria": 0.12}
+ENTRADAS_CFD_CHOKE = CasoCFD(choke=CasoChoke(d_furo=0.1, n_janelas=4, d_janela=0.04, abertura=0.03, l_furo=0.05),
+                             malha=CasoMalha(y_mais=200.0, tamanho_alvo_d=0.14, tamanho_tubo_d=0.35, crescimento=1.4), escoamento=CasoEscoamento(p_bara=125.0),
+                             tempo=CasoTempo(ligado=True, courant=40.0, quadro=0.3)).para_dict()
 
 
 def projeto_exemplo() -> Projeto:
@@ -168,6 +183,9 @@ def projeto_exemplo() -> Projeto:
         an.Analise(id=ID_DIAGNOSTICO, tipo=an.TIPO_DIAGNOSTICO, entradas=ENTRADAS_DIAGNOSTICO),
         an.Analise(id=ID_CFD, tipo=an.TIPO_CFD, entradas=ENTRADAS_CFD, depende_de=[ID_ROTA]),
         an.Analise(id=ID_CFD_TEMPO, tipo=an.TIPO_CFD, entradas=ENTRADAS_CFD_TEMPO, depende_de=[ID_ROTA]),
+        an.Analise(id=ID_CFD_SONDA, tipo=an.TIPO_CFD, entradas=ENTRADAS_CFD_SONDA, depende_de=[ID_SONDA]),
+        an.Analise(id=ID_GALERIA, tipo=an.TIPO_EROSAO, entradas=Caso.de_dict(ENTRADAS_GALERIA).para_dict()),
+        an.Analise(id=ID_CFD_CHOKE, tipo=an.TIPO_CFD, entradas=ENTRADAS_CFD_CHOKE, depende_de=[ID_GALERIA]),
     ]
     for analise in lista:   # cada uma tem de ser lida pelo programa como está (nada de exemplo quebrado)
         an.TIPOS[analise.tipo].validar(analise.entradas)
@@ -260,11 +278,16 @@ DESENHOS_EROSAO = ("mapa_erosao", "caminhos")
 GRAFICOS_TEMPO = ("cfd_no_tempo",)
 DESENHOS_TEMPO = ("tempo_instante", "tempo_media", "tempo_oscilacao")
 DESENHOS_ANALISE = {   # a análise → (o prefixo do arquivo, os desenhos da caixa ao lado do título)
+    ID_CURVA: ("componente", ("vista3d",)),
     ID_ROTA: ("rota", ("isometrico", "vista3d")),
     ID_RISER: ("riser", ("perfil", "secao", "vista3d")),
     ID_CHOKE: ("choke", ("corte", "vista3d")),
     ID_CFD: ("cfd", ("registro", "corte", "vista3d", "malha_corte", "malha_secao", "malha_3d")),
+    ID_CFD_SONDA: ("cfd_sonda", ("vista3d", "malha_corte")),
+    ID_CFD_CHOKE: ("cfd_choke", ("vista3d", "malha_secao")),
 }
+# a sonda e o choke com a erosão calculada: (os gráficos, os desenhos)
+COM_EROSAO = {ID_CFD_SONDA: ((), ("mapa_erosao",)), ID_CFD_CHOKE: (("cfd_erosao_partes",), ("mapa_erosao",))}
 # a malha de um tê, que a do exemplo não tem: a mesma análise com o alvo no nó 3 (os mesmos desenhos, com outro prefixo)
 DESENHOS_TE = ("malha_corte", "malha_3d")
 # a análise → os recortes de detalhe da janela dela (o widget e o arquivo), além da captura inteira: a janela da rota
@@ -272,11 +295,13 @@ DESENHOS_TE = ("malha_corte", "malha_3d")
 DETALHES_JANELA = {
     ID_ROTA: lambda d: ((d.nos.tabela, "janela_rota_nos.png"), (d.tabela, "janela_rota_resultados.png")),
 }
-# a análise → as outras abas da janela dela que também se capturam (o índice da aba e o arquivo)
-ABAS_JANELA = {ID_GESTAO: ((1, "janela_gestao_risco.png"),),
-               ID_CFD: ((1, "janela_cfd_comprimentos.png"), (2, "janela_cfd_malha.png"), (4, "janela_cfd_escoamento.png"),
-                        (7, "janela_cfd_areia.png"))}
-GERAR, SIMULAR, NO_TEMPO, EROSAO = 3, 5, 6, 8      # as abas da janela de CFD com a malha no disco, com a simulação, com a do tempo e com a erosão
+# a análise → as outras abas da janela dela que também se capturam (a chave do título da aba e o arquivo). Pelo título, e não pelo número: a página
+# Choke, que só aparece com uma galeria, conta no número das que vêm depois dela
+ABAS_JANELA = {ID_GESTAO: (("ui.ges.aba.risco", "janela_gestao_risco.png"),),
+               ID_CFD: (("ui.cfd.aba.comprimentos", "janela_cfd_comprimentos.png"), ("ui.cfd.aba.malha", "janela_cfd_malha.png"),
+                        ("ui.cfd.aba.escoamento", "janela_cfd_escoamento.png"), ("ui.cfd.aba.areia", "janela_cfd_areia.png"))}
+# as da janela de CFD com a malha no disco, com a simulação e com a erosão; a do tempo é de outra análise
+ABAS_COM_A_CONTA = (("ui.cfd.aba.gerar", "janela_cfd_gerar.png"), ("ui.cfd.aba.simular", "janela_cfd_simular.png"), ("ui.cfd.aba.erosao", "janela_cfd_erosao.png"))
 # as janelas de entrada da rota e do riser nas capturas [px]: a largura em que as colunas das tabelas cabem sem
 # rolagem; as outras no tamanho em que abrem
 TAMANHO_DIALOGO = {ID_ROTA: (1100, 880), ID_RISER: (1100, 1300)}
@@ -363,6 +388,12 @@ def gerar_figuras(lingua: str) -> list[Path]:
         if not widget.grab().save(str(destino)):
             raise OSError(str(destino))
         gravados.append(destino)
+
+    def abrir_aba(dialogo, chave: str) -> None:
+        titulo = janela.t(chave)
+        [indice] = [i for i in range(dialogo.abas.count()) if dialogo.abas.isTabVisible(i) and dialogo.abas.tabText(i) == titulo]
+        dialogo.abas.setCurrentIndex(indice)
+        QTest.qWait(ESPERA_3D_MS)      # a página refaz a altura das notas, que quebram linha, em mais de uma volta de eventos
 
     janela.selecionar(ID_CURVA)
     janela.abas_centrais.setCurrentIndex(0)
@@ -467,8 +498,8 @@ def gerar_figuras(lingua: str) -> list[Path]:
             _tabela_inteira(widget)
             app.processEvents()
             capturar(widget, detalhe)
-        for indice, outra_aba in ABAS_JANELA.get(ident, ()):
-            dialogo.abas.setCurrentIndex(indice)
+        for chave, outra_aba in ABAS_JANELA.get(ident, ()):
+            abrir_aba(dialogo, chave)
             capturar(dialogo, outra_aba)
         dialogo.close()
         app.processEvents()
@@ -482,6 +513,17 @@ def gerar_figuras(lingua: str) -> list[Path]:
         raise SystemExit("a janela de erosão não ficou com a análise de ensaio do exemplo")
     QTest.qWait(ESPERA_3D_MS)   # a moldura que acabou de aparecer toma a altura dela em mais de uma volta de eventos
     capturar(dialogo, "janela_erosao_material.png")
+    dialogo.close()
+    app.processEvents()
+
+    # a página das medidas do choke, que só a preparação sobre uma galeria tem
+    janela.selecionar(ID_CFD_CHOKE)
+    janela.editar_analise()
+    app.processEvents()
+    dialogo = janela.dialogo_aberto
+    dialogo.botao_calcular.click()
+    abrir_aba(dialogo, "ui.cfd.aba.choke")
+    capturar(dialogo, "janela_cfd_choke.png")
     dialogo.close()
     app.processEvents()
 
@@ -532,9 +574,8 @@ def gerar_figuras(lingua: str) -> list[Path]:
     janela.editar_analise()
     app.processEvents()
     dialogo = janela.dialogo_aberto
-    for aba, nome in ((GERAR, "janela_cfd_gerar.png"), (SIMULAR, "janela_cfd_simular.png"), (EROSAO, "janela_cfd_erosao.png")):
-        dialogo.abas.setCurrentIndex(aba)
-        QTest.qWait(ESPERA_3D_MS)      # a página refaz a altura das notas, que quebram linha, em mais de uma volta de eventos
+    for chave, nome in ABAS_COM_A_CONTA:
+        abrir_aba(dialogo, chave)
         capturar(dialogo, nome)
     dialogo.close()
     app.processEvents()
@@ -563,8 +604,7 @@ def gerar_figuras(lingua: str) -> list[Path]:
     janela.editar_analise()
     app.processEvents()
     dialogo = janela.dialogo_aberto
-    dialogo.abas.setCurrentIndex(NO_TEMPO)
-    QTest.qWait(ESPERA_3D_MS)
+    abrir_aba(dialogo, "ui.cfd.aba.tempo")
     capturar(dialogo, "janela_cfd_tempo.png")
     dialogo.close()
     app.processEvents()
@@ -576,6 +616,13 @@ def gerar_figuras(lingua: str) -> list[Path]:
             raise SystemExit("os instantes do exemplo não se leram")
         QTest.qWait(50)
     desenhar(ID_CFD_TEMPO, "cfd", DESENHOS_TEMPO)
+
+    # 9) a sonda e o choke, da malha à erosão
+    for ident, (graficos, desenhos) in COM_EROSAO.items():
+        _ate_a_erosao(janela, ident, esperar_trabalho)
+        graficar(ident, graficos)
+        desenhar(ident, DESENHOS_ANALISE[ident][0], desenhos)
+
     janela.abrir_ambiente_cfd()
     app.processEvents()
     ambiente = janela.janela_ambiente
@@ -585,6 +632,28 @@ def gerar_figuras(lingua: str) -> list[Path]:
     ambiente.close()
     app.processEvents()
     return gravados
+
+
+def _ate_a_erosao(janela, ident: str, esperar) -> None:
+    """A análise `ident` simulada até a erosão: o permanente, o escoamento no tempo se ela o pede, e a areia. O que já está na pasta dela aproveita-se."""
+    analise = janela.analise(ident)
+    janela.selecionar(ident)
+    janela._perguntar_apagar_escoamento = janela._perguntar_apagar_tempo = janela._perguntar_apagar_erosao = lambda *_o_que: True
+    resultado = janela.calculos[ident].resultado
+    passos = [("o permanente", lambda: janela.estado_do_escoamento(analise, resultado).situacao == estado.ATUAL, janela.simular_escoamento)]
+    if resultado.entradas.tempo.ligado:
+        passos.append(("o escoamento no tempo", lambda: janela.estado_do_tempo(analise, resultado).situacao == estado.ATUAL, janela.simular_no_tempo))
+    passos.append(("a erosão", lambda: janela.dados_da_erosao(analise, resultado) is not None, janela.calcular_erosao))
+    for nome, pronto, comecar in passos:
+        if pronto():
+            continue
+        if not comecar(ident):
+            raise SystemExit(f"{nome} de {ident!r} não começou")
+        esperar(f"{nome} de {ident!r}")
+        if not pronto():
+            falhas = (janela.falhas_malha, janela.falhas_escoamento, janela.falhas_tempo, janela.falhas_erosao)
+            raise SystemExit(f"{nome} de {ident!r} não saiu: {[f[ident] for f in falhas if ident in f]!r}")
+    print(ident, "a erosão:", janela.dados_da_erosao(analise, resultado).gravada)
 
 
 def main(argv: list[str] | None = None) -> int:

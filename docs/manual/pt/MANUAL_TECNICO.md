@@ -1,6 +1,6 @@
 # Erosion Rate — Manual técnico
 
-Edição 12 — 2026-12-24
+Edição 13 — 2026-12-24
 
 ## Sumário
 
@@ -42,13 +42,14 @@ em componentes de tubulação segundo a DNV-RP-O501. Ele é mantido no mesmo rep
 commit de documentação que muda uma conta ou um método. O manual do usuário diz o que a tela mostra; este diz como
 cada número é calculado.
 
-Esta 12.ª edição cancela e substitui a 11.ª edição (2026-12-24). A organização é a mesma, no estilo das Diretivas
+Esta 13.ª edição cancela e substitui a 12.ª edição (2026-12-24). A organização é a mesma, no estilo das Diretivas
 ISO/IEC, Parte 2 (D-2026-12-20-1). As mudanças em relação à edição anterior são:
 
-- o fluido do CFD que se comprime, com a energia, a velocidade do som e a vazão que não passa (ver 25.8);
-- a densidade que cada grão sente (ver 26.2);
+- a haste de uma sonda no CFD: a forma, a malha em volta dela e a perda média na face da ponta (ver 23.5, 24.8 e 26.13), com a comparação com um ensaio medido;
+- o choke no CFD: as medidas, a malha, o escoamento, sempre no tempo, e a erosão de cada parte (ver 23.6, 24.9, 25.9 e 26.14);
+- a vista 3D de cada componente (ver 19.7);
 - o que saiu das limitações (ver 22);
-- as funções e as réguas novas no Anexo A, e cinco referências na Bibliografia.
+- as funções e as réguas novas no Anexo A, e três referências na Bibliografia.
 
 O Erosion Rate é um projeto independente; não é afiliado à DNV nem à API, nem endossado por elas.
 
@@ -980,7 +981,7 @@ Figura 2 — Cadeia das análises do projeto
 Cada cálculo é uma análise (`core/analises.py`): o identificador, o tipo, o nome, as entradas como o usuário as deixou
 e as dependências. Um registro de tipos diz como validar as entradas e como calcular. O resultado não vai ao arquivo:
 abrir um projeto não recalcula. A preparação do CFD aceita três tipos de base: uma rota, um riser ou a análise de erosão de um
-componente (menos a galeria de choke). Um tipo com base (a rota, o riser, a vazão de areia pela sonda, a gestão de areia e a
+componente. Um tipo com base (a rota, o riser, a vazão de areia pela sonda, a gestão de areia e a
 preparação do CFD) só
 calcula com a base **calculada**; «Recalcular» calcula antes as de cima que faltam. A gestão de areia aceita como base
 uma análise de erosão de qualquer componente menos a sonda. Uma análise de erosão só depende de outra num caso: o material
@@ -1106,6 +1107,18 @@ próximo do decimal escrito, e a caixa guarda esse float inteiro. Ela o mostra c
 inteiro (o texto, relido, é o mesmo float) e com o `repr` quando não; por isso o texto da caixa, relido, é sempre o valor
 guardado. Um texto que não é um número, ou um número fora da faixa do campo, é recusado: a conta recebe um erro com o
 nome do campo, nunca o valor de antes.
+
+### 19.7 Vista 3D de um componente
+
+Código: `core/geometria/componente_3d.py`.
+
+Cada componente de uma análise de erosão tem uma vista 3D com as mesmas medidas do desenho cotado dele. Todo vértice está na superfície exata da peça: o cilindro do
+tubo, o toro da curva, o cone da redução, os dois cilindros de um tê cortados na linha em que se encontram, o cordão da solda girado em volta do eixo e a parede do corpo de
+um choke com a boca da linha aberta nela. Os anéis têm 72 lados, e uma curva se parte em passos de 2.5° no máximo. A tela só desenha as faces que ficam para lá do escoamento, vistas do lado de quem olha, e
+por isso o tubo aparece aberto. A cor da parede em que a conta dá a perda é outra.
+
+O que a análise não tem é do desenho, como no cotado: os trechos retos antes e depois, a perna cega de um tê, a altura de um cordão que não se deu, o tamanho do elemento de uma sonda e a
+deflexão de 90° de uma curva. Nenhum número sai desta vista.
 
 ## 20 Validação
 
@@ -1255,7 +1268,8 @@ com o produto exato do $C_{unit}$, e não com o arredondado (ver 20.3).
   (ver 25.1 e 25.8). O que a erosão por impacto deixa de fora está em 26.11.
 - No CFD, um escoamento que muda no tempo só tem as oscilações grandes, com a turbulência no modelo, e um pedaço dele repete-se para a areia (ver 25.7 e
   26.12).
-- Não faz a malha de um corte com uma sonda, de que não tem as medidas, nem a das ondas da carcaça de um duto flexível (Seção 24).
+- Não faz a malha das ondas da carcaça de um duto flexível (Seção 24), nem a de um choke que não seja o de gaiola com janelas redondas e um obturador cilíndrico (ver 23.6).
+- No CFD de um choke, a parede é de um material só, o da análise de base, e os grãos não se quebram ao passar (ver 26.14).
 - Não confere os números de um material do usuário (Seção 7) contra uma medição: não sabe o ângulo nem a areia do ensaio de
   onde vieram, e avisa em vez de corrigir.
 - Não calcula o nível de risco (ver 10.2) nem a probabilidade de uma causa de falha de choke (ver 13.2): os dois dependem
@@ -1263,13 +1277,12 @@ com o produto exato do $C_{unit}$, e não com o arredondado (ver 20.3).
 
 ## 23 Preparação do CFD
 
-Referência: DNV-RP-O501, Apêndice C; D-2026-12-22-3 e D-2026-12-22-4.
+Referência: DNV-RP-O501, Apêndice C; D-2026-12-22-3; D-2026-12-22-4; D-2026-12-24-4 (a confirmar pelo dono).
 
 A conta de erosão em detalhe, pela dinâmica dos fluidos computacional (CFD), vem em etapas. Esta seção é a da primeira: da
 análise base calculada (uma rota, um riser ou um componente) ao pedaço de geometria que se vai simular. Ela não tem física
 nova da erosão, não simula e não usa outro programa. O estado do escoamento é o da base, um só: $U_p$, $\rho_m$ e $\mu_m$ da
-mistura no tubo de diâmetro $D$. A galeria de choke não serve de base, porque a análise não tem as medidas da gaiola. Código:
-`core/cfd/dominio.py`, que chama os outros módulos de `core/cfd/`.
+mistura no tubo de diâmetro $D$. Código: `core/cfd/dominio.py`, que chama os outros módulos de `core/cfd/`.
 
 ### 23.1 Pontos quentes
 
@@ -1292,7 +1305,7 @@ aviso `aviso.cfd.alem_da_curva`. No tê cego, é o fundo, na direção do tronco
 sonda, o ponto delas; no trecho reto, a parede em volta; num ponto de riser, a parede de fora, no próprio ponto.
 
 **A região do alvo** é a do componente: o arco da curva, a boca do tê, o cone; numa solda, o cordão (ver 24.4) e $1\,D$ de tubo
-depois dele, sem entrar no componente seguinte; a sonda é um ponto da linha. O trecho reto não tem um lugar pior que o outro: o alvo são 10 diâmetros no meio dele. Num ponto de riser, é o arco debaixo da maior corda
+depois dele, sem entrar no componente seguinte; numa sonda, a haste (ver 23.5), ou um ponto da linha quando a entrada não tem o diâmetro dela; num choke, o corpo inteiro (ver 23.6). O trecho reto não tem um lugar pior que o outro: o alvo são 10 diâmetros no meio dele. Num ponto de riser, é o arco debaixo da maior corda
 reta que cabe no furo, o trecho em que uma partícula vinda reta ainda pode bater na parede de fora:
 
 $$L_{alvo} = 2R_c\,\theta,\qquad \cos\theta = \frac{R_c - D/2}{R_c + D/2},\qquad
@@ -1397,12 +1410,50 @@ tangente a ele, e o comprimento a montante pedido continua inteiro na curva real
 distância dele à entrada; a menos de $L_h$, vai com o aviso `aviso.cfd.fora_perto`, que diz o comprimento que o traz para dentro.
 
 **O que a análise de erosão não tem** é uma entrada da preparação: o comprimento da perna cega do tê, contado da boca do ramal,
-$1\,D$ no início; e, do cordão da solda, a altura ou o ângulo que a conta da base não usa (ver 24.4). As medidas da sonda ainda
-não se pedem.
+$1\,D$ no início; do cordão da solda, a altura ou o ângulo que a conta da base não usa (ver 24.4); da sonda, as medidas de 23.5; e do choke, as de 23.6.
+
+### 23.5 Haste da sonda
+
+Código: `core/cfd/haste.py`.
+
+A sonda da norma é uma área exposta a um ângulo $\alpha$ (ver 12.7). No CFD ela é uma **haste**: um cilindro reto de raio $r$ que entra pela parede na direção do eixo do tubo, com a ponta
+cortada por um plano que olha para montante e faz $\alpha$ com o escoamento. No referencial com a origem no eixo do tubo, na estação da haste, $x$ no sentido do escoamento, $y$ para o lado por onde ela entra e
+$z$ de lado, a haste é o sólido
+
+$$x^2 + z^2 \le r^2,\qquad y \ge y_t - x\tan\alpha,\qquad y_t = D\,\big(\tfrac12 - i\big), \tag{23.12}$$
+
+com $i$ a inserção, a distância da parede ao meio da ponta em diâmetros do tubo. A face da ponta é uma elipse de semieixos $r$ e $r/\cos\alpha$, e a projeção dela na seção do tubo é a que a areia vê:
+
+$$A_h = \frac{\pi r^2}{\cos\alpha},\qquad A_h\sin\alpha = \pi r^2\tan\alpha. \tag{23.13}$$
+
+O ângulo é o da análise de base. O diâmetro da haste, a inserção e o lado por onde ela entra são entradas: a conta da norma não depende deles, e nenhum é sugerido como certo. O sólido é convexo, e de um ponto do fluido sai uma só distância a
+ele: ao lado do cilindro, ao plano da ponta ou à borda da elipse. A malha e os grãos usam essa superfície exata.
+
+### 23.6 Choke
+
+Código: `core/cfd/caso_choke.py` (as entradas) e `guarnicao.py` (a geometria).
+
+A análise de erosão de uma galeria tem quatro medidas (ver 12.9): o diâmetro $D$ da linha de entrada, o raio $R_o$ da gaiola por fora, a folga até o corpo e a altura da galeria. As outras são entradas da preparação, do fabricante; a que falta
+sai com o nome dela, e nada se simula. O choke é o de gaiola: um corpo cilíndrico de raio $R_c = R_o$ + folga, com a linha de entrada de lado, a gaiola no meio e a saída por dentro dela, para baixo. No referencial do eixo da gaiola, com $Z$ para longe da
+saída e $H$ a altura da galeria:
+
+- **a galeria** é $R_o \le R \le R_c$, $\lvert Z\rvert \le H/2$;
+- **o furo** é $R \le R_i$, do fim dele, $L_f$ abaixo do piso da galeria, à face do obturador, em $Z_o$. Se a linha de saída tem outro diâmetro, um cone os liga;
+- **as janelas** são furos redondos de diâmetro $d_j$ na parede da gaiola, apontados para o eixo dela, em $M$ fileiras de $N$, com os meios das fileiras em $Z_k$;
+- **o obturador** é um cilindro que corre justo por dentro da gaiola e tapa o que fica acima de $Z_o$. A abertura conta-se da borda de baixo da primeira fileira.
+
+A área aberta soma, de cada janela, o segmento de círculo que a borda do obturador deixa abaixo dela:
+
+$$A_j = N\,\frac{\pi d_j^2}{4}\sum_{k=1}^{M}\Big[1 - \frac{\arccos x_k - x_k\sqrt{1-x_k^2}}{\pi}\Big],\qquad x_k = \min\!\Big(1,\ \max\!\Big(-1,\ \frac{Z_o - Z_k}{d_j/2}\Big)\Big). \tag{23.14}$$
+
+**O que é recusado**, com a medida que serviria: a gaiola sem espessura; a linha de entrada mais larga que o corpo, ou a menos de $0.05\,D$ do piso ou do teto; janelas a menos de $0.2\,d_j$ uma da outra ou a menos de $0.05\,D$ do piso ou do teto; um obturador
+que passaria do teto; e a borda dele muito perto da de uma janela, menos de 0.2 do raio dela acima da borda de baixo ou de 0.9 a 1.02 do raio acima do meio. Ali sobra uma fresta, ou um bico entre as duas paredes, em que as células não cabem.
+
+**A região do alvo** é o corpo inteiro. A linha de centro vem pela linha de entrada até o eixo da gaiola e sai por ele. Na passagem do fluido pela geometria, a Eq. (25.8), o corpo entra pelo volume $\mathcal V$ dele, com $4\,\mathcal V/(\pi D^3)$, porque ali a velocidade média não segue a linha.
 
 ## 24 Malha do CFD
 
-Referência: DNV-RP-O501, Apêndice C, C.6 e C.10; D-2026-12-22-4.
+Referência: DNV-RP-O501, Apêndice C, C.6 e C.10; D-2026-12-22-4; D-2026-12-24-4 (a confirmar pelo dono).
 
 A malha é estruturada, só de hexaedros: uma mesma seção, levada pela linha de centro exata de 23.2 em estações. O programa calcula o
 lugar de cada ponto. O gerador de blocos do solver só monta as células, a partir de um desenho de referência com as mesmas ligações e
@@ -1410,7 +1461,7 @@ arestas retas; depois o programa põe cada ponto no lugar dele. Assim a parede f
 o arco do cordão), o que as arestas em arco do gerador não dão no meio de uma face curva nos dois sentidos. Código:
 `core/cfd/projeto_malha.py`, que chama os outros módulos de `core/cfd/`.
 
-A sonda não tem malha: a análise não tem as medidas dela, e tirá-la do corte seria simular outra geometria. Os valores iniciais
+Em volta da haste de uma sonda e no corpo de um choke, as células não são de tubo nenhum: o programa faz ele mesmo a malha inteira ali, ponto por ponto e célula por célula (ver 24.8 e 24.9). Os valores iniciais
 das entradas não são valores da norma, que pede o estudo com malhas diferentes (DNV-RP-O501, C.6): todos se editam.
 
 ### 24.1 Altura da primeira célula
@@ -1578,9 +1629,44 @@ A malha nova se faz numa pasta ao lado e só toma o lugar da anterior depois de 
 ou dele, e não apaga uma que tenha arquivos de outra origem. O solver é um processo à parte, sem terminal, com um ambiente montado
 pelo programa: nenhuma variável de outra instalação passa.
 
+### 24.8 Em volta de uma haste
+
+Código: `core/cfd/sonda/`.
+
+A malha do tubo abre-se numa caixa de parede a parede em volta da haste (ver 23.5). Saem dela as células das colunas do meio da seção, e entram outras (Figura 5): uma **casca**, em camadas do contorno da caixa ao cilindro
+da haste, em progressão a partir de $h_1$; e, abaixo da ponta, onde não há haste, a continuação da casca para dentro e um **miolo** quadrado. Os pontos do contorno da caixa são os da malha do tubo, e nada muda fora dela além do lugar deles: numa
+distância de até $1.8\,D$ de cada lado, o núcleo da seção alarga-se, sobe ou desce com a ponta e aperta as fileiras na altura dela. A primeira célula mede $h_1$ na parede do tubo e no lado da haste, e de $h_1$ a $1.14\,h_1$ na face da ponta.
+
+![Figura 5 — A malha em volta da haste da Preparação de CFD 3, cortada pelo eixo do tubo](../figuras/pt/cfd_sonda_malha_corte.svg)
+
+- **O que serve**: um diâmetro de haste de 2 % a 30 % de $D$; $\alpha \le 60°$ e $r\tan\alpha \le 0.16\,D$; e $\lvert y_t\rvert + r\tan\alpha \le 0.25\,D$. Fora disso as células se torcem demais, e a mensagem diz o limite do caso. A haste precisa de tubo reto na
+  caixa e de mais $1\,D$ de parede sem mudança de cada lado, e um corte só tem uma.
+- **A forma**. Quanto a caixa passa da haste, e onde fica o núcleo, muda com $r$, $\alpha$ e $y_t$ por uma regra só, tirada de uma procura em 18 hastes da menor não ortogonalidade. Nos cantos desses limites, com a primeira célula de $5\cdot10^{-5}$ a $10^{-3}\,D$, a
+  maior foi de 68.5°.
+- **As células finas não se torcem.** Os níveis perto da ponta andam com ela por inteiro, e os outros cada vez menos até as paredes: com $u$ a parte da distância à parede, um nível anda $2u-u^2$ do que a ponta anda. Com $u$, em proporção, a altura das células encostadas nela mudaria de um lado
+  ao outro delas, e com células de $5\cdot10^{-5}\,D$ a não ortogonalidade passava de 80°.
+
+O verificador do solver confere esta malha como as outras (ver 24.6). O que falta dela ao volume do tubo é o da haste, com o erro das cordas entre os pontos, que cai com o quadrado do número de faces em volta.
+
+### 24.9 Num choke
+
+Código: `core/cfd/choke/`.
+
+O corpo de um choke (ver 23.6) é feito de blocos de hexaedros que se encostam pelos mesmos pontos, sem emenda (Figura 6): a galeria, uma grade em volta da gaiola; um bloco em cada janela, que vai da galeria ao furo; outro na boca da linha de entrada; e o furo, com a seção de um tubo.
+
+![Figura 6 — A malha do choke da Preparação de CFD 4, cortada no meio da parte aberta das janelas](../figuras/pt/cfd_choke_malha_secao.svg)
+
+- **As camadas de um furo redondo.** O contorno de um bloco tem quatro cantos, e um círculo, nenhum. O bloco é forrado: os pontos das faces de fora ficam onde estão, o miolo encolhe, e entre os dois entram as camadas da parede, uma pilha em cima de cada face. É a dilatação de uma camada dual da malha,
+  de Mitchell e Tautges [54].
+- **O obturador.** Uma folha de camadas acompanha a face dele. Onde ele corta uma janela, ela sai pela borda dele e sobe no meio da parede da gaiola até o alto da janela. A borda é uma linha da malha, e o recanto acima dela, até a janela tapada, também tem células.
+- **Os tamanhos** são os do alvo. A primeira célula das janelas, em que se escoa muito mais depressa, é menor na razão que dá ali o mesmo $y^+$, com a velocidade $Q_m/A_j$ num tubo do diâmetro delas, até um quarto da das outras paredes.
+- **A forma dos blocos** muda até onde cada um entra na galeria e quanto encolhe, sem mudar a geometria nem o número de células. O programa experimenta três, sempre na mesma ordem, e fica com a primeira de não ortogonalidade até 67°, ou com a menor delas. As mesmas entradas dão sempre a mesma malha.
+- **O que não cabe.** Em 54 chokes sorteados, com a folga da galeria de pelo menos $0.2\,D$, 51 ficaram abaixo de 70° e 3 passaram, até 73.3°. O verificador recusa esses, e o programa diz por quê. Em galerias mais estreitas isso é mais comum. Mudar o tamanho das células do alvo ou a posição do obturador
+  costuma resolver; quando não resolve, o choke fica sem malha.
+
 ## 25 Escoamento do CFD
 
-Referência: DNV-RP-O501, Apêndice C, C.1 a C.7; D-2026-12-23-1; D-2026-12-24-2 e D-2026-12-24-3 (a confirmar pelo dono).
+Referência: DNV-RP-O501, Apêndice C, C.1 a C.7; D-2026-12-23-1; D-2026-12-24-2; D-2026-12-24-3; D-2026-12-24-4 (a confirmar pelo dono).
 
 O escoamento é o de um fluido só, na malha da Seção 24, resolvido pelo solver instalado no computador. A densidade dele é constante ou, a pedido, muda com a
 pressão e a temperatura (ver 25.8). Ele é calculado em regime permanente e, onde esse não assenta, também no tempo (ver 25.7). O programa escreve o caso inteiro, acompanha o solver enquanto ele anda, decide quando a conta convergiu e confere o
@@ -1871,7 +1957,7 @@ no primeiro quadro em que o começo dos dois monitores já passou, os dois erros
 últimos quadros gravados.
 
 **A janela representa o escoamento?** A areia só anda na janela, e as médias contam tudo depois do começo. O programa tira também a média de cada monitor só na janela, e avisa
-quando ela fica mais longe da outra do que o erro pedido e do que o erro da própria média: a areia andaria num pedaço mais agitado, ou mais quieto, que o escoamento inteiro. Todas estas médias, e o desvio padrão que diz quanto o
+quando ela fica mais longe da outra do que o erro pedido e do que o erro da própria média: a areia andaria num pedaço mais agitado, ou mais quieto, que o escoamento inteiro. Isso só se vê depois de simular; antes, um aviso sai quando a janela é mais curta que a passagem da Eq. (25.8), porque as oscilações mais lentas podem durar tanto quanto isso (ver 25.9). Todas estas médias, e o desvio padrão que diz quanto o
 monitor oscila, pesam cada passo do solver pela duração dele.
 
 **Parar e continuar** valem como no permanente (ver 25.5): a conta segue do último quadro inteiro, também com outra janela, outro erro pedido ou outro número de processos. O disco guarda os quadros da janela e mais uns poucos.
@@ -1944,6 +2030,10 @@ $$\frac{\partial P}{\partial t} + (V_n + c)\Big(\frac{\partial P}{\partial n} - 
 
 com $V_n$ a velocidade que sai e $G$ a inclinação da pressão que o atrito põe ali, medida no permanente quando ele convergiu e tirada da Eq. (25.14) quando não. $T_p$ é o maior entre quatro vezes o tempo que o som leva da saída à entrada e 10 $D/V_m$.
 
+O solver corta a pressão que sai de $0.05\,P_0$ a $3\,P_0$ em alguma célula, e segue. No permanente isso só acontece enquanto a conta se acha. No tempo, um instante com a pressão cortada não cumpre as equações e fica no resultado: o programa mede em cada passo a menor e a maior pressão da
+malha, e um aviso diz em que parte do tempo que conta uma delas está no limite. A causa é um passo grande demais. Num choke com o jato a $Ma = 0.5$, com o maior número de Courant em 40 a pressão foi cortada muitas vezes e a simulação divergiu em 2.9 $D/V_m$; com 20 e com 10, não foi cortada nenhuma vez, e acima de 20 sai um
+aviso antes de simular.
+
 **Os grãos** (ver 26.2) sentem a densidade do lugar em que estão, no arrasto, no empuxo e no gradiente de pressão, e a lei de parede usa a viscosidade cinemática de lá.
 
 **A conferência do resultado** é a de 25.6, mais duas: a pressão da entrada, que tem de ter ficado a menos de 1 % da queda de $P_0$, e o maior número de Mach. Acima de 1 há um lugar em que o gás passa da velocidade do som e volta com um choque, que a malha
@@ -1958,9 +2048,35 @@ espalha por algumas células. Isso acontece na volta de um canto com o tubo inte
 - **O som que sai**: um pulso de 5000 Pa no meio de um tubo parte-se em dois, e a entrada, onde a velocidade está dada, devolve o que chega a ela (com 4758 Pa de altura). Depois de os dois chegarem à saída sobram 218 Pa, que são a correção da
   média da entrada. Com uma pressão fixa na saída sobram 3996 Pa, e o tubo fica a soar.
 
+### 25.9 Escoamento num choke
+
+Código: `core/cfd/caso_tempo.py` e `em_uma_dimensao.py`.
+
+A norma manda simular um choke no tempo (DNV-RP-O501, C.4), e aqui ele o é sempre: os jatos das janelas batem uns nos outros dentro do furo e não param quietos. O permanente (ver 25.3) corre antes, como partida, sem precisar de convergir, e daí em diante vale tudo o que está em 25.7. O fluido, as condições de contorno e a parede
+são os dos outros cortes.
+
+**Um fluido que se comprime** (ver 25.8) tem nas janelas o lugar mais apertado do corte. Na conta em uma dimensão, a da Eq. (25.14), o escoamento chega a elas sem atrito, com a energia e a entropia de antes. O jato aperta depois da quina e enche só uma parte da abertura: numa fenda de cantos vivos, com um líquido,
+
+$$C = \frac{\pi}{\pi+2} = 0.611, \tag{25.16}$$
+
+da teoria das linhas de corrente livres (Kirchhoff [55]). Se a vazão por área $\rho_m V_m \pi D^2/(4\,C A_j)$ não cabe, com o jato apertado, a conta é a das janelas cheias; se nem assim ela cabe, o gás chega ali à velocidade do som, a vazão não passa, e a simulação não começa. Entre os dois casos sai um aviso com o que falta. Depois das janelas os
+jatos entram de lado e não trazem força nenhuma ao longo do furo: entre a face do obturador, com a pressão $P_j$ dos jatos, e o lugar em que o furo corre cheio, à pressão $P$, a quantidade de movimento dá
+
+$$P_j = P + \frac{G^2}{\rho(P)},\qquad G = \rho_m V_m\,\frac{D^2}{(2R_i)^2}, \tag{25.17}$$
+
+com a energia da entrada, no lado subsônico. É só de onde a simulação parte, e o aviso de antes dela: a perda de carga do choke sai da simulação.
+
+**Uma conferência com o solver.** No choke do projeto de exemplo, com um gás de 45 kg/m³ que entra a 50 m/s e a 50 bar, a conta em uma dimensão dá ao jato apertado o número de Mach 0.50. A simulação, com 127488 células, o maior número de Courant em 20 e um começo e uma janela curtos, de 12 D/U cada um, assentou em 24.9 D/U. O maior Mach
+de cada um dos 41 instantes gravados é, em média, 0.54, e o maior de todos, 0.63. A pressão cai 474 kPa, com erro de 2.2 %. Na conta de partida ela caía 759 kPa: por isso a perda de carga de um choke se tira da simulação, e não dela. Em nenhum passo o solver cortou a pressão. Com o Courant em 40 ele a cortou desde
+0.0017 s, e a conta divergiu a 2.9 D/U: daí o aviso acima de 20.
+
+**O que muda devagar.** Dentro do furo o fluido gira em volta do eixo dele, e o giro aparece e some sozinho. No mesmo choke, com o fluido do projeto de exemplo (333 kg/m³ a 15 m/s) e a janela de início, de 100 D/U, o momento angular por massa, em partes do raio
+do furo vezes $V_m$ e em médias de 5 em 5 D/U, não passou de 0.16 nos primeiros 30 D/U da janela e ficou entre 0.22 e 0.45, sempre no mesmo sentido, nos 25 seguintes. Ele guarda memória de uns 11 D/U, e o fluido leva 22.4 D/U para atravessar este corte. Uma janela da areia que não chega a várias
+dessas durações apanha um momento do escoamento, e não a média; o que muda na erosão está em 26.14.
+
 ## 26 Areia e erosão por impacto do CFD
 
-Referência: DNV-RP-O501, Apêndice C, C.2, C.3, C.4, C.6, C.8, C.9 e C.10; D-2026-12-23-2; D-2026-12-24-1, D-2026-12-24-2 e D-2026-12-24-3 (a confirmar pelo dono).
+Referência: DNV-RP-O501, Apêndice C, C.2, C.3, C.4, C.6, C.8, C.9 e C.10; D-2026-12-23-2; D-2026-12-24-1; D-2026-12-24-2; D-2026-12-24-3; D-2026-12-24-4 (a confirmar pelo dono).
 
 No escoamento da Seção 25, parado ou a mudar no tempo (ver 26.12), o programa leva uma amostra de grãos de areia, um a um, da entrada à saída, e registra cada choque com a
 parede. Com a Eq. 3.1 da norma ele calcula o que cada choque tira, e mede a perda na parede. O solver só faz a malha e o escoamento: a conta dos
@@ -2341,10 +2457,28 @@ Tabela 11 — O CFD dividido pelo medido, com cada modelo de ricochete
 
 Nenhuma entrada mudou por causa destes ensaios.
 
+**Uma sonda.** O ensaio 0 da Tabela E-5 é o de uma sonda com a ponta a 45°, num tubo de 97.8 mm que desce, com gás a 29.3 m/s e areia de 280 µm: 0.15 mm/ton medido, e 0.151 pela fórmula. Ele não diz o diâmetro da
+haste, até onde ela entrava nem quanto tubo reto havia antes dela. A conta supõe uma haste de 12.7 mm com a ponta no eixo do tubo, e dois comprimentos antes dela. A Tabela 12 traz a perda média na face da ponta (ver 26.13).
+
+Tabela 12 — A média na face da ponta de uma sonda contra o ensaio medido, em mm/ton
+
+| tubo antes da ponta | células | CFD | CFD / medido | captura |
+|---:|---:|---:|---:|---:|
+| $8\,D$ | 174548 | 0.228 ± 3.1 % | 1.52 | 1.21 |
+| $71\,D$ | 501176 | 0.115 ± 4.4 % | 0.77 | 0.62 |
+| $71\,D$ | 839784 | 0.0980 ± 4.7 % | 0.65 | 0.53 |
+| $71\,D$ | 2262420 | 0.108 ± 4.5 % | 0.72 | 0.58 |
+
+- **O tubo antes da ponta pesa mais que a malha.** De $8\,D$ para $71\,D$ a perda cai à metade: no tubo comprido chega menos areia ao eixo, onde a ponta está, e a captura diz quanto. O ensaio não dá este comprimento,
+  e por isso não se sabe qual dos dois está mais perto dele.
+- **As três malhas do tubo comprido diferem em até 15 %**, um pouco mais do que o acaso dos grãos explica.
+- **O escoamento no tempo não muda a perda aqui**: com $8\,D$ antes da ponta e menos tubo depois dela do que na tabela (163712 células), 0.224 ± 3.1 %, contra 0.231 ± 3.1 % no permanente da mesma malha.
+- **De 0.65 a 1.52 vezes o medido, dentro do fator 2.** É um ensaio só, com duas medidas supostas: mostra a ordem de grandeza, e não uma margem de erro.
+
 ### 26.11 O que a conta não inclui
 
 - A parede não muda de forma enquanto se gasta. Uma perda grande muda o escoamento e os choques, e a taxa deixa de valer.
-- Os grãos não se quebram nem ficam mais redondos no caminho.
+- Os grãos não se quebram nem ficam mais redondos no caminho. Num choke, em que eles batem depressa e muitas vezes, a norma avisa que isso acontece (DNV-RP-O501, C.3), e o programa repete-o.
 - **O ricochete é o que mais falta saber.** Os dois modelos medidos vêm de poucos pares de areia e metal, com a parede nova e seca [32, 33]; a sua areia e a sua parede podem dar outros. O que
   ele pesa está em 26.9 e 26.10, e o programa avisa quando mais de metade do pico vem de grãos que já tinham batido no alvo.
 - **Num líquido, o filme entre o grão e a parede amortece o choque**, e a conta não o inclui. Com $St = \rho_p\,U\,d/(9\mu_m)$, uma esfera não volta da parede com $St$ abaixo de uns 10, e só acima de uns quinhentos volta
@@ -2395,6 +2529,53 @@ mudasse, o aviso sairia uma vez em cada trinta. Um redemoinho que dure mais que 
 - com os quadros a 0.4 e a 0.8 $D/V_m$ em vez de 0.2, o pico é de 0.179 e 0.187 mm/ton, no mesmo lugar: a diferença cabe no erro.
 
 As iterações de um permanente que não assenta não são instantes do escoamento, e a erosão numa delas pode sair muito longe da do escoamento que muda: aqui, quase quatro vezes acima.
+
+### 26.13 Perda na ponta de uma sonda
+
+Código: `core/cfd/erosao_na_ponta.py`.
+
+Uma sonda mede a perda do elemento inteiro, a face da ponta (ver 23.5), e é também a face inteira que a fórmula da norma usa (ver 12.7). O número que se compara com os dois é a média nela, e não o pico num disco:
+
+$$\bar E_h = \frac{1}{A_h}\sum_{x_i \in \text{ponta}} w_i, \tag{26.17}$$
+
+com $w_i$ o de cada choque (ver 26.4), $A_h$ a da Eq. (23.13) e o erro estatístico da Eq. (26.12). A **captura** diz quantos grãos chegam à face, contra os $n_0$ que a veriam com a areia espalhada por igual na seção e a correr em linha reta, que é a hipótese da norma:
+
+$$C_h = \frac{n}{n_0},\qquad n_0 = N\,\frac{\pi r^2\tan\alpha}{\pi D^2/4}, \tag{26.18}$$
+
+com $n$ os grãos, dos $N$ lançados, que bateram nela ao menos uma vez. Abaixo de 1, o fluido desvia os grãos em volta da haste, ou a areia corre mais junto da parede; acima, ela vem mais no meio do tubo. O mapa, os pontos de maior erosão e o estudo de malha continuam a valer, na haste inteira.
+
+**A parede da haste é exata para o grão**: a distância e a normal são as do sólido da Eq. (23.12), e não as das faces planas da malha.
+
+### 26.14 Erosão em cada parte de um choke
+
+Código: `core/cfd/erosao_por_parte.py` e `core/cfd/choke/superficies.py`.
+
+A parede do alvo de um choke tem partes que se trocam em separado: o pedaço da linha de entrada, o corpo (com o piso e o teto da galeria), a gaiola por fora, as janelas, o obturador e o furo. De cada uma o programa dá a maior das médias num disco com o meio nela (ver 26.5), a média nela inteira, $\sum w_i$ sobre a área dela, e o número de choques. Perto de
+uma quina, o disco também apanha a parte vizinha.
+
+- A fórmula da galeria (ver 12.9) é para o corpo e a gaiola por fora: só essas duas partes se comparam com ela. Para as outras a norma não tem fórmula.
+- Uma guarnição costuma ser de um material mais duro que o do corpo. A conta usa em todas as partes o material da análise de base; com outro, corra outra análise.
+
+**Quanto tempo a areia precisa de andar.** A Tabela 13 traz o maior valor de três partes no choke do projeto de exemplo, em duas corridas do mesmo caso, a A em 4 processos e a B em 10, noutro computador. A conta é a mesma, mas os algarismos do fim mudam com o número de processos, e num escoamento
+turbulento isso basta para as duas se afastarem: são duas amostras do mesmo choke. A janela curta veio depois de um começo de uns 25 D/U, e a de início, depois de uns 50.
+
+Tabela 13 — O maior valor em três partes do choke do projeto de exemplo, em mm/ton, com uma janela curta e com a de início
+
+| janela da areia | corrida | obturador | furo | janelas |
+|---|---|---:|---:|---:|
+| 12 D/U | A | 0.637 | 0.301 | 0.236 |
+| 12 D/U | B | 0.355 | 0.731 | 0.383 |
+| 100 D/U | A | 0.540 | 0.259 | 0.201 |
+| 100 D/U | B | 0.498 | 0.313 | 0.225 |
+| cada oitavo dos 100 D/U | A | 0.362 a 0.710 | 0.261 a 0.400 | 0.148 a 0.277 |
+| cada oitavo dos 100 D/U | B | 0.388 a 0.632 | 0.203 a 0.597 | 0.144 a 0.337 |
+
+- **Com 12 D/U, uma corrida dá o pico no obturador e a outra no furo.** O erro estatístico dos dois picos era de 4.8 % e 2.5 %: ele conta os grãos, e não o que a janela deixou de ver.
+- **Com 100 D/U, as duas dão o pico no mesmo ponto do obturador**, a 8 % uma da outra. O erro de cada uma, medido entre os pedaços da janela (ver 26.12), é de 7.0 % na A e de 5.8 % na B, e o da diferença entre elas, de 9 %.
+- **O furo e o obturador mudam com o momento.** Num oitavo da janela, 12.5 D/U, o furo da corrida B passa do obturador duas vezes. Na A, os dois em que o obturador perde menos, com 0.422 e 0.362, são o terceiro e o quarto: o quarto cai inteiro no trecho em que o fluido mais gira (ver 25.9), e o terceiro, em mais da metade.
+
+**Os grãos nestas células.** As trajetórias correm em tetraedros, como em 26.2. Uma célula fina e torcida, encostada numa parede curva, pode ter o centro do lado de fora de uma das faces, e um tetraedro sairia do avesso. Ali o vértice comum deles deixa de ser o centro: anda para dentro até ver todas as
+faces pelo lado certo, pelo método da relaxação de Agmon [56], e o campo nele é o do centro mais o gradiente vezes o desvio. Se nem assim serve, a malha é recusada.
 
 ## Anexo A (informativo) Matriz de rastreio
 
@@ -2633,6 +2814,20 @@ Tabela A.3 — Os métodos que não vêm da norma: a função e a régua
 | saída que deixa o som sair | `core.cfd.numerica_compressivel_no_tempo.saida` | `tests/unit/test_compressivel_de_verdade.py::test_o_som_sai_do_corte` |
 | balanço de um tubo com gás que se expande | `execucao.simular.simular` | `tests/unit/test_compressivel_de_verdade.py::test_o_balanco_de_um_tubo_perto_da_velocidade_do_som` |
 | densidade que o grão sente | `execucao.simular_areia.erodir` | `tests/unit/test_execucao_compressivel.py::test_a_areia_sente_a_densidade_do_lugar` |
+| haste de uma sonda: distância e normal | `core.cfd.haste.Haste.distancia` | `tests/unit/test_cfd_haste.py::test_a_distancia_e_a_normal` |
+| malha em volta da haste | `core.cfd.sonda.desenho.Desenho` | `tests/unit/test_cfd_sonda.py::test_a_qualidade` |
+| células finas junto da ponta da haste | `core.cfd.sonda.desenho.Desenho` | `tests/unit/test_cfd_sonda.py::test_uma_haste_grossa_com_celulas_finas` |
+| grão que encosta na haste | `core.cfd.sonda.paredes.exatas` | `tests/unit/test_cfd_grao_na_sonda.py::test_sem_fluido_a_esfera_encosta_na_haste_exata` |
+| perda na ponta de uma sonda e captura | `core.cfd.erosao_na_ponta.medir` | `tests/unit/test_cfd_grao_na_sonda.py::test_a_media_na_ponta_a_mao` |
+| área aberta das janelas de um choke | `core.cfd.guarnicao.Medidas.area_aberta` | `tests/unit/test_cfd_choke.py::test_a_abertura_da_maior_para_a_menor` |
+| volume do corpo de um choke | `core.cfd.guarnicao.Medidas.volume` | `tests/unit/test_cfd_choke.py::test_o_volume_contra_uma_soma_fina` |
+| malha de um choke | `core.cfd.choke.corpo.montar` | `tests/unit/test_cfd_choke.py::test_a_qualidade` |
+| peças de um choke que não cabem | `core.cfd.guarnicao.conferir` | `tests/unit/test_cfd_choke.py::test_as_pecas_que_nao_cabem` |
+| jato das janelas (Kirchhoff) e o furo depois dele | `core.cfd.em_uma_dimensao.seguir` | `tests/unit/test_cfd_choke_compressivel.py::test_depois_do_jato_as_tres_leis` |
+| erosão em cada parte de um choke | `core.cfd.erosao_por_parte.medir` | `tests/unit/test_cfd_grao_no_choke.py::test_a_erosao_de_cada_parte_a_mao` |
+| tetraedros de uma célula torcida (Agmon) | `core.cfd.livre.tetraedros.cortar` | `tests/unit/test_cfd_livre.py::test_os_tetraedros_enchem_as_celulas` |
+| pressão cortada pelo solver | `core.cfd.numerica_compressivel.cortada` | `tests/unit/test_execucao_compressivel.py::test_a_pressao_que_o_solver_cortou_diz_se` |
+| vista 3D de um componente | `core.geometria.componente_3d.cena_componente` | `tests/unit/test_componente_3d.py::test_a_casca_so_abre_na_entrada_e_na_saida` |
 
 ## Bibliografia
 
@@ -2779,3 +2974,10 @@ Applied Meteorology*, 32(11), 1695–1707.
 Physics*, 101(1), 104–129.
 
 [53] Stohl, A.; Thomson, D. J. (1999). A density correction for Lagrangian particle dispersion models. *Boundary-Layer Meteorology*, 90(1), 155–167.
+
+[54] Mitchell, S. A.; Tautges, T. J. (1995). Pillowing doublets: refining a mesh to ensure that faces share at most one edge. Em: *Proceedings of the 4th International
+Meshing Roundtable*, 231–240. Sandia National Laboratories.
+
+[55] Kirchhoff, G. (1869). Zur Theorie freier Flüssigkeitsstrahlen. *Journal für die reine und angewandte Mathematik*, 70, 289–298.
+
+[56] Agmon, S. (1954). The relaxation method for linear inequalities. *Canadian Journal of Mathematics*, 6, 382–392.

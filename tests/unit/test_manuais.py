@@ -324,7 +324,7 @@ def test_imagens_e_links_existem(arquivo: Path):
         assert imagens >= 20, imagens   # os desenhos, os gráficos e as capturas do exemplo
 
 
-SO_LINHAS = {"cfd_malha_corte.svg", "cfd_malha_secao.svg", "cfd_te_malha_corte.svg"}
+SO_LINHAS = {"cfd_malha_corte.svg", "cfd_malha_secao.svg", "cfd_te_malha_corte.svg", "cfd_sonda_malha_corte.svg", "cfd_choke_malha_secao.svg"}
 
 
 def test_figuras_svg_com_texto():
@@ -499,6 +499,36 @@ def test_estrutura_iso(arquivo: Path):
     inicio, fim = titulos[0][0], titulos[1][0]
     itens = re.findall(r"^- \[([^\]]+)\]\(#([^)]+)\)$", "\n".join(linhas[inicio + 1:fim]), re.M)
     assert itens == [(t, _ancora(t)) for t in nomes[1:]], itens
+
+
+# o inglês escreve a edição por extenso no Prefácio e em algarismos nas referências
+_ORDINAIS = ("first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth", "tenth", "eleventh", "twelfth", "thirteenth",
+             "fourteenth", "fifteenth", "sixteenth", "seventeenth", "eighteenth", "nineteenth", "twentieth")
+
+
+def _edicao(arquivo: Path) -> tuple[int, str]:
+    numero, data = re.search(r"^(?:Edição|Edition) (\d+) — (\S+)$", arquivo.read_text(encoding="utf-8"), re.M).groups()
+    return int(numero), data
+
+
+def test_as_edicoes_combinam():
+    """A edição de um manual está em sete lugares: a dele, a que ele substitui, a do técnico nas referências do manual do usuário, a do
+    português no Prefácio do inglês e as duas do índice. Um que fica para trás manda o leitor a um manual que já não existe."""
+    edicoes = {(p.parent.name, p.stem): _edicao(p) for p in _MANUAIS_ISO}
+    for lingua in ("pt", "en"):
+        assert edicoes[lingua, "MANUAL_USUARIO"] == edicoes[lingua, "MANUAL_TECNICO"], edicoes
+    (pt, data_pt), (en, data_en) = edicoes["pt", "MANUAL_USUARIO"], edicoes["en", "MANUAL_USUARIO"]
+    for arquivo in _MANUAIS_ISO:
+        texto = " ".join(arquivo.read_text(encoding="utf-8").split())
+        if arquivo.parent.name == "pt":
+            assert f"Esta {pt}.ª edição cancela e substitui a {pt - 1}.ª edição (" in texto, arquivo
+        else:
+            assert f"This {_ORDINAIS[en - 1]} edition cancels and replaces the {_ORDINAIS[en - 2]} edition (" in texto, arquivo
+            assert f"English version of the {_ORDINAIS[pt - 1]} edition" in texto, arquivo
+    assert f"— Manual técnico, {pt}.ª edição, {data_pt} (" in (PASTA / "pt" / "MANUAL_USUARIO.md").read_text(encoding="utf-8")
+    cardinal = {1: "st", 2: "nd", 3: "rd"}.get(en % 10 if en % 100 not in (11, 12, 13) else 0, "th")
+    assert f"— Technical manual, {en}{cardinal} edition, {data_en} (" in (PASTA / "en" / "MANUAL_USUARIO.md").read_text(encoding="utf-8")
+    assert f"O inglês (edição {en}) é a versão da edição {pt} do português" in " ".join((PASTA / "MANUAL.md").read_text(encoding="utf-8").split())
 
 
 @pytest.mark.parametrize("arquivo", _MANUAIS_ISO, ids=lambda p: f"{p.parent.name}-{p.stem}")

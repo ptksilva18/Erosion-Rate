@@ -1,6 +1,6 @@
 # Erosion Rate — Technical manual
 
-Edition 11 — 2026-12-24
+Edition 12 — 2026-12-24
 
 ## Contents
 
@@ -42,15 +42,16 @@ piping components according to DNV-RP-O501. It is kept in the same repository as
 documentation commit that changes a calculation or a method. The user manual says what the screen shows; this one
 says how each number is calculated.
 
-This eleventh edition cancels and replaces the tenth edition (2026-12-24). It is the English version of the twelfth edition
+This twelfth edition cancels and replaces the eleventh edition (2026-12-24). It is the English version of the thirteenth edition
 of the Portuguese technical manual (2026-12-24), with the same organization (ISO/IEC Directives, Part 2;
 D-2026-12-20-1 and D-2026-12-20-2): the same clauses, the same figures, tables and formulas with the same numbers, and
 the screen names in English. The changes from the previous edition are:
 
-- the CFD fluid that compresses, with the energy, the speed of sound and the flow that does not pass (see 25.8);
-- the density that each grain feels (see 26.2);
+- the rod of a probe in the CFD: the shape, the mesh around it and the average loss on the tip face (see 23.5, 24.8 and 26.13), with the comparison with a measured test;
+- the choke in the CFD: the dimensions, the mesh, the flow, always in time, and the erosion of each part (see 23.6, 24.9, 25.9 and 26.14);
+- the 3D view of each component (see 19.7);
 - what left the limitations (see 22);
-- the new functions and tests in Annex A, and five references in the Bibliography.
+- the new functions and tests in Annex A, and three references in the Bibliography.
 
 Erosion Rate is an independent project; it is not affiliated with, nor endorsed by, DNV or API.
 
@@ -1018,7 +1019,7 @@ Figure 2 — Analysis chain of the project
 Each calculation is an analysis (`core/analises.py`): the identifier, the type, the name, the inputs as the user left
 them and the dependencies. A registry of types says how to validate the inputs and how to calculate. The result does
 not go to the file: opening a project does not recalculate. The CFD setup accepts three types of base: a route, a riser or
-the erosion analysis of one component (except the choke gallery). A type with a base (the route, the riser, the sand rate
+the erosion analysis of one component. A type with a base (the route, the riser, the sand rate
 from the probe, the sand management and the CFD setup) only calculates with the base **calculated**; «Recalculate» first
 calculates the ones above that are missing. The sand management accepts as base an erosion analysis of any component but the probe. An erosion
 analysis depends on another one in a single case: the user-defined material with the $K$ and $n$ of a material test
@@ -1149,6 +1150,18 @@ nearest to the decimal written, and the box keeps that whole float. It shows it 
 they say it in full (the text, read back, is the same float) and with the `repr` when they do not; so the text of the box,
 read back, is always the value kept. A text that is not a number, or a number outside the range of the field, is refused:
 the calculation gets an error with the name of the field, never the previous value.
+
+### 19.7 3D view of a component
+
+Code: `core/geometria/componente_3d.py`.
+
+Each component of an erosion analysis has a 3D view with the same dimensions as its dimensioned drawing. Every vertex is on the exact surface of the part: the cylinder of the
+pipe, the torus of the bend, the cone of the reducer, the two cylinders of a tee cut along the line where they meet, the weld bead turned round the axis and the body wall of
+a choke with the mouth of the pipe open in it. The rings have 72 sides, and a bend is split in steps of at most 2.5°. The screen only draws the faces that lie beyond the flow, seen from the side of the viewer, and
+that is why the pipe appears open. The colour of the wall where the calculation gives the loss is another one.
+
+What the analysis does not have belongs to the drawing, as in the dimensioned one: the straight runs before and after, the blind leg of a tee, the height of a bead that was not given, the size of the element of a probe and the
+90° deflection of a bend. No number comes from this view.
 
 ## 20 Validation
 
@@ -1303,8 +1316,8 @@ digits, with the exact product of $C_{unit}$, and not with the rounded one (see 
   the pressure and the temperature (see 25.1 and 25.8). What the impact erosion leaves out is in 26.11.
 - In the CFD, a flow that changes in time has only the large oscillations, with the turbulence in the model, and a stretch of it repeats itself for the sand (see 25.7
   and 26.12).
-- It does not make the mesh of a cut with a probe, whose dimensions it does not have, nor that of the waves of the carcass of a
-  flexible pipe (Clause 24).
+- It does not make the mesh of the waves of the carcass of a flexible pipe (Clause 24), nor that of a choke other than the cage type with round windows and a cylindrical plug (see 23.6).
+- In the CFD of a choke, the wall is of a single material, that of the base analysis, and the grains do not break as they pass (see 26.14).
 - It does not check the numbers of a user-defined material (Clause 7) against a measurement: it does not know the angle nor
   the sand of the test they came from, and warns instead of correcting.
 - It does not calculate the risk level (see 10.2) nor the probability of a cause of choke failure (see 13.2): both depend
@@ -1312,13 +1325,12 @@ digits, with the exact product of $C_{unit}$, and not with the rounded one (see 
 
 ## 23 CFD setup
 
-Reference: DNV-RP-O501, Appendix C; D-2026-12-22-3 and D-2026-12-22-4.
+Reference: DNV-RP-O501, Appendix C; D-2026-12-22-3; D-2026-12-22-4; D-2026-12-24-4 (to be confirmed by the owner).
 
 The detailed erosion calculation, by computational fluid dynamics (CFD), comes in stages. This clause is that of the first one:
 from the calculated base analysis (a route, a riser or a component) to the piece of geometry to be simulated. It has no new
 erosion physics, does not simulate and does not use another program. The flow state is that of the base, a single one: $U_p$,
-$\rho_m$ and $\mu_m$ of the mixture in the pipe of diameter $D$. The choke gallery cannot be a base, because the analysis does
-not have the dimensions of the cage. Code: `core/cfd/dominio.py`, which calls the other modules of `core/cfd/`.
+$\rho_m$ and $\mu_m$ of the mixture in the pipe of diameter $D$. Code: `core/cfd/dominio.py`, which calls the other modules of `core/cfd/`.
 
 ### 23.1 Hot spots
 
@@ -1343,7 +1355,7 @@ reducer, the cone, all around; in the weld and in the probe, their point; in the
 point, the outer wall, at the point itself.
 
 **The target region** is that of the component: the arc of the bend, the mouth of the tee, the cone; in a weld, the bead (see 24.4) and
-$1\,D$ of pipe after it, without entering the next component; the probe is one point of the line. The straight pipe has no place worse
+$1\,D$ of pipe after it, without entering the next component; in a probe, the rod (see 23.5), or one point of the line when the input does not have its diameter; in a choke, the whole body (see 23.6). The straight pipe has no place worse
 than another: the target is 10 diameters in the middle of it. At a riser point, it is the arc under the longest straight chord that fits in the bore, the stretch in which a particle that comes straight can
 still hit the outer wall:
 
@@ -1453,12 +1465,50 @@ component left out comes with its distance to the inlet; at less than $L_h$, it 
 the length that brings it in.
 
 **What the erosion analysis does not have** is an input of the setup: the length of the blind leg of the tee, counted from the mouth of
-the branch, $1\,D$ at the start; and, of the weld bead, the height or the angle that the calculation of the base does not use (see 24.4).
-The dimensions of the probe are not asked for yet.
+the branch, $1\,D$ at the start; of the weld bead, the height or the angle that the calculation of the base does not use (see 24.4); of the probe, the dimensions of 23.5; and of the choke, those of 23.6.
+
+### 23.5 Rod of the probe
+
+Code: `core/cfd/haste.py`.
+
+The probe of the standard is an area exposed at an angle $\alpha$ (see 12.7). In the CFD it is a **rod**: a straight cylinder of radius $r$ that enters through the wall in the direction of the pipe axis, with its tip
+cut by a plane that looks upstream and makes $\alpha$ with the flow. In the frame with its origin on the pipe axis, at the station of the rod, $x$ in the flow direction, $y$ towards the side where it enters and
+$z$ sideways, the rod is the solid
+
+$$x^2 + z^2 \le r^2,\qquad y \ge y_t - x\tan\alpha,\qquad y_t = D\,\big(\tfrac12 - i\big), \tag{23.12}$$
+
+with $i$ the insertion, the distance from the wall to the middle of the tip in pipe diameters. The tip face is an ellipse of semi-axes $r$ and $r/\cos\alpha$, and its projection on the pipe section is the one the sand sees:
+
+$$A_h = \frac{\pi r^2}{\cos\alpha},\qquad A_h\sin\alpha = \pi r^2\tan\alpha. \tag{23.13}$$
+
+The angle is that of the base analysis. The rod diameter, the insertion and the side where it enters are inputs: the calculation of the standard does not depend on them, and none is suggested as right. The solid is convex, and from a point of the fluid there is a single distance to
+it: to the side of the cylinder, to the plane of the tip or to the edge of the ellipse. The mesh and the grains use this exact surface.
+
+### 23.6 Choke
+
+Code: `core/cfd/caso_choke.py` (the inputs) and `guarnicao.py` (the geometry).
+
+The erosion analysis of a gallery has four dimensions (see 12.9): the diameter $D$ of the inlet pipe, the outer radius $R_o$ of the cage, the gap to the body and the height of the gallery. The others are inputs of the setup, from the manufacturer; a missing one
+comes out with its name, and nothing is simulated. The choke is the cage type: a cylindrical body of radius $R_c = R_o$ + gap, with the inlet pipe on its side, the cage in the middle and the outlet through the inside of the cage, downwards. In the frame of the cage axis, with $Z$ away from the
+outlet and $H$ the height of the gallery:
+
+- **the gallery** is $R_o \le R \le R_c$, $\lvert Z\rvert \le H/2$;
+- **the bore** is $R \le R_i$, from its end, $L_f$ below the gallery floor, to the face of the plug, at $Z_o$. If the outlet pipe has another diameter, a cone joins them;
+- **the windows** are round holes of diameter $d_j$ in the wall of the cage, pointing at its axis, in $M$ rows of $N$, with the middles of the rows at $Z_k$;
+- **the plug** is a cylinder that fits closely inside the cage and covers what lies above $Z_o$. The opening is counted from the lower edge of the first row.
+
+The open area adds, for each window, the segment of a circle that the edge of the plug leaves below it:
+
+$$A_j = N\,\frac{\pi d_j^2}{4}\sum_{k=1}^{M}\Big[1 - \frac{\arccos x_k - x_k\sqrt{1-x_k^2}}{\pi}\Big],\qquad x_k = \min\!\Big(1,\ \max\!\Big(-1,\ \frac{Z_o - Z_k}{d_j/2}\Big)\Big). \tag{23.14}$$
+
+**What is refused**, with the dimension that would do: a cage without thickness; an inlet pipe wider than the body, or less than $0.05\,D$ away from the floor or the ceiling; windows less than $0.2\,d_j$ from each other or less than $0.05\,D$ from the floor or the ceiling; a plug
+that would go past the ceiling; and its edge too close to that of a window, less than 0.2 of its radius above the lower edge or from 0.9 to 1.02 of the radius above the middle. There a slit is left, or a wedge between the two walls, in which the cells do not fit.
+
+**The target region** is the whole body. The centre line comes along the inlet pipe to the cage axis and leaves along it. In the passage of the fluid through the geometry, Eq. (25.8), the body enters through its volume $\mathcal V$, with $4\,\mathcal V/(\pi D^3)$, because there the mean velocity does not follow the line.
 
 ## 24 CFD mesh
 
-Reference: DNV-RP-O501, Appendix C, C.6 and C.10; D-2026-12-22-4.
+Reference: DNV-RP-O501, Appendix C, C.6 and C.10; D-2026-12-22-4; D-2026-12-24-4 (to be confirmed by the owner).
 
 The mesh is structured, made only of hexahedra: one section, carried along the exact centre line of 23.2 in stations. The program
 calculates the place of every point. The block generator of the solver only builds the cells, from a reference drawing with the same
@@ -1466,7 +1516,7 @@ connections and straight edges; then the program puts each point in its place. T
 cylinder, the torus, the cone, the arc of the bead), which the arc edges of the generator do not give in the middle of a face curved
 in both directions. Code: `core/cfd/projeto_malha.py`, which calls the other modules of `core/cfd/`.
 
-The probe has no mesh: the analysis does not have its dimensions, and taking it out of the cut would be simulating another geometry.
+Around the rod of a probe and in the body of a choke, the cells belong to no pipe: the program itself makes the whole mesh there, point by point and cell by cell (see 24.8 and 24.9).
 The initial values of the inputs are not values of the standard, which asks for a study with different meshes (DNV-RP-O501, C.6): all of
 them can be edited.
 
@@ -1639,9 +1689,44 @@ The new mesh is made in a folder next to it and only takes the place of the prev
 folder that is new, empty or its own, and does not delete one that has files from elsewhere. The solver is a separate process, without a
 terminal, with an environment built by the program: no variable of another installation gets through.
 
+### 24.8 Around a rod
+
+Code: `core/cfd/sonda/`.
+
+The pipe mesh opens in a box from wall to wall around the rod (see 23.5). The cells of the middle columns of the section leave it, and others enter (Figure 5): a **shell**, in layers from the contour of the box to the cylinder
+of the rod, in progression from $h_1$; and, below the tip, where there is no rod, the continuation of the shell inwards and a square **core**. The points of the contour of the box are those of the pipe mesh, and nothing changes outside it but their place: over a
+distance of up to $1.8\,D$ on each side, the core of the section widens, goes up or down with the tip and tightens the rows at its height. The first cell measures $h_1$ on the pipe wall and on the side of the rod, and from $h_1$ to $1.14\,h_1$ on the tip face.
+
+![Figure 5 — The mesh around the rod of CFD setup 3, cut along the pipe axis](../figuras/en/cfd_sonda_malha_corte.svg)
+
+- **What it serves**: a rod diameter from 2 % to 30 % of $D$; $\alpha \le 60°$ and $r\tan\alpha \le 0.16\,D$; and $\lvert y_t\rvert + r\tan\alpha \le 0.25\,D$. Outside that the cells become too skewed, and the message gives the limit of the case. The rod needs straight pipe in the
+  box and $1\,D$ more of unchanged wall on each side, and a cut has only one.
+- **The shape**. How far the box goes past the rod, and where the core lies, change with $r$, $\alpha$ and $y_t$ by a single rule, taken from a search in 18 rods for the smallest non-orthogonality. At the corners of these limits, with the first cell from $5\cdot10^{-5}$ to $10^{-3}\,D$, the
+  largest was 68.5°.
+- **The thin cells do not become skewed.** The levels near the tip move with it in full, and the others less and less up to the walls: with $u$ the part of the distance to the wall, a level moves $2u-u^2$ of what the tip moves. With $u$, in proportion, the height of the cells next to it would change from one side
+  of them to the other, and with cells of $5\cdot10^{-5}\,D$ the non-orthogonality went past 80°.
+
+The checker of the solver checks this mesh like the others (see 24.6). What it lacks of the volume of the pipe is that of the rod, with the error of the chords between the points, which falls with the square of the number of faces around.
+
+### 24.9 In a choke
+
+Code: `core/cfd/choke/`.
+
+The body of a choke (see 23.6) is made of blocks of hexahedra that meet at the same points, without a seam (Figure 6): the gallery, a grid around the cage; a block in each window, from the gallery to the bore; another one at the mouth of the inlet pipe; and the bore, with the section of a pipe.
+
+![Figure 6 — The mesh of the choke of CFD setup 4, cut in the middle of the open part of the windows](../figuras/en/cfd_choke_malha_secao.svg)
+
+- **The layers of a round hole.** The contour of a block has four corners, and a circle, none. The block is lined: the points of the outer faces stay where they are, the inside shrinks, and between the two enter the layers of the wall, a stack on top of each face. It is the inflation of a dual layer of the mesh,
+  by Mitchell and Tautges [54].
+- **The plug.** A sheet of layers follows its face. Where it cuts a window, the sheet leaves through its edge and goes up in the middle of the cage wall to the top of the window. The edge is a line of the mesh, and the recess above it, up to the covered window, also has cells.
+- **The sizes** are those of the target. The first cell of the windows, in which the flow is much faster, is smaller in the ratio that gives the same $y^+$ there, with the velocity $Q_m/A_j$ in a pipe of their diameter, down to a quarter of that of the other walls.
+- **The shape of the blocks** changes how far each one goes into the gallery and how much it shrinks, without changing the geometry or the number of cells. The program tries three, always in the same order, and keeps the first with a non-orthogonality up to 67°, or the one with the smallest. The same inputs always give the same mesh.
+- **What does not fit.** In 54 chokes drawn at random, with a gallery gap of at least $0.2\,D$, 51 stayed below 70° and 3 went past it, up to 73.3°. The checker refuses those, and the program says why. In narrower galleries this is more common. Changing the size of the cells of the target or the position of the plug
+  usually solves it; when it does not, the choke gets no mesh.
+
 ## 25 CFD flow
 
-Reference: DNV-RP-O501, Appendix C, C.1 to C.7; D-2026-12-23-1; D-2026-12-24-2 and D-2026-12-24-3 (to be confirmed by the owner).
+Reference: DNV-RP-O501, Appendix C, C.1 to C.7; D-2026-12-23-1; D-2026-12-24-2; D-2026-12-24-3; D-2026-12-24-4 (to be confirmed by the owner).
 
 The flow is that of a single fluid, on the mesh of Clause 24, solved by the solver installed on the computer. Its density is constant or, on request, changes with
 the pressure and the temperature (see 25.8). It is calculated as a steady flow and, where that does not settle, also in time (see 25.7). The program writes the whole case, follows the solver while it runs, decides when the calculation has converged and checks the
@@ -1941,7 +2026,7 @@ at the first frame in which the start of both monitors is over, both errors are 
 last frames written.
 
 **Does the window represent the flow?** The sand travels only in the window, and the averages count everything after the start. The program also takes the average of each monitor in the window alone, and
-warns when it is farther from the other than the requested error and than the error of the average itself: the sand would travel in a stretch more restless, or quieter, than the whole flow. All these averages, and the standard deviation that says how much the
+warns when it is farther from the other than the requested error and than the error of the average itself: the sand would travel in a stretch more restless, or quieter, than the whole flow. That can only be seen after the simulation; before it, a warning appears when the window is shorter than the passage of Eq. (25.8), because the slowest oscillations can last as long as that (see 25.9). All these averages, and the standard deviation that says how much the
 monitor oscillates, weigh each step of the solver by its duration.
 
 **Stopping and continuing** work as in the steady simulation (see 25.5): the calculation goes on from the last whole frame, also with another window, another error or another number of processes. The disk keeps the frames of the window and a few more.
@@ -2020,6 +2105,10 @@ $$\frac{\partial P}{\partial t} + (V_n + c)\Big(\frac{\partial P}{\partial n} - 
 with $V_n$ the velocity that leaves and $G$ the slope of the pressure that the friction puts there, measured in the steady flow when it converged and taken from Eq. (25.14) when it did not. $T_p$ is the larger of four times what the sound takes from the
 outlet to the inlet and 10 $D/V_m$.
 
+The solver cuts the pressure that leaves the range from $0.05\,P_0$ to $3\,P_0$ in some cell, and goes on. In the steady simulation this only happens while the calculation finds its way. In time, an instant with a cut pressure does not satisfy the equations and stays in the result: the program measures at each step the lowest and the highest pressure of the
+mesh, and a warning says during what part of the time that counts one of them is at the limit. The cause is a step that is too large. In a choke with the jet at $Ma = 0.5$, with the largest Courant number at 40 the pressure was cut many times and the simulation diverged in 2.9 $D/V_m$; with 20 and with 10 it was not cut at all, and above 20 a
+warning comes out before simulating.
+
 **The grains** (see 26.2) feel the density of the place where they are, in the drag, in the buoyancy and in the pressure gradient, and the law of the wall uses the kinematic viscosity there.
 
 **The check of the result** is that of 25.6, plus two: the pressure at the inlet, which has to have ended less than 1 % of the pressure drop away from $P_0$, and the largest Mach number. Above 1 there is a place where the gas goes past the speed of sound and
@@ -2034,9 +2123,35 @@ comes back with a shock, which the mesh spreads over a few cells. This happens a
 - **The sound that leaves**: a pulse of 5000 Pa in the middle of a pipe splits in two, and the inlet, where the velocity is given, sends back the one that reaches it (4758 Pa high there). After both reach the outlet, 218 Pa are left, which are the correction of the
   average at the inlet. With a fixed pressure at the outlet, 3996 Pa are left, and the pipe goes on ringing.
 
+### 25.9 Flow in a choke
+
+Code: `core/cfd/caso_tempo.py` and `em_uma_dimensao.py`.
+
+The standard asks for a choke to be simulated in time (DNV-RP-O501, C.4), and here it always is: the jets of the windows hit each other inside the bore and do not stay still. The steady simulation (see 25.3) runs before, as a starting point, without having to converge, and from there on everything in 25.7 holds. The fluid, the boundary conditions and the wall
+are those of the other cuts.
+
+**A fluid that compresses** (see 25.8) has in the windows the narrowest place of the cut. In the one-dimensional calculation, that of Eq. (25.14), the flow reaches them without friction, with the energy and the entropy from before. The jet narrows after the edge and fills only a part of the opening: in a slit with sharp corners, with a liquid,
+
+$$C = \frac{\pi}{\pi+2} = 0.611, \tag{25.16}$$
+
+from the theory of free streamlines (Kirchhoff [55]). If the flow rate per area $\rho_m V_m \pi D^2/(4\,C A_j)$ does not fit with the narrowed jet, the calculation is that of the filled windows; if it does not fit even then, the gas reaches the speed of sound there, the flow does not pass, and the simulation does not start. Between the two cases a warning says what is missing. After the windows the
+jets enter sideways and bring no force along the bore: between the face of the plug, with the pressure $P_j$ of the jets, and the place where the bore runs full, at the pressure $P$, the momentum gives
+
+$$P_j = P + \frac{G^2}{\rho(P)},\qquad G = \rho_m V_m\,\frac{D^2}{(2R_i)^2}, \tag{25.17}$$
+
+with the energy of the inlet, on the subsonic side. It is only where the simulation starts from, and the warning before it: the pressure drop of the choke comes from the simulation.
+
+**A check with the solver.** In the choke of the example project, with a gas of 45 kg/m³ that enters at 50 m/s and 50 bar, the one-dimensional calculation gives the narrowed jet the Mach number 0.50. The simulation, with 127488 cells, the highest Courant number at 20, and a short start and a short window, of 12 D/U each, settled at 24.9 D/U. The highest Mach number
+of each of the 41 saved instants is, on average, 0.54, and the highest of all, 0.63. The pressure drops by 474 kPa, with an error of 2.2 %. In the starting calculation it dropped by 759 kPa: that is why the pressure drop of a choke is taken from the simulation, and not from it. In no step did the solver cut the
+pressure. With the Courant number at 40 it cut it from 0.0017 s on, and the calculation diverged at 2.9 D/U: hence the warning above 20.
+
+**What changes slowly.** Inside the bore the fluid turns around its axis, and the swirl comes and goes by itself. In the same choke, with the fluid of the example project (333 kg/m³ at 15 m/s) and the starting window, of 100 D/U, the angular momentum per unit mass, as a fraction of the bore
+radius times $V_m$ and in averages over every 5 D/U, did not exceed 0.16 in the first 30 D/U of the window and stayed between 0.22 and 0.45, always in the same direction, in the next 25. It keeps a memory of about 11 D/U, and the fluid takes 22.4 D/U to cross this cut. A window for the sand that does not
+reach several of these durations catches one moment of the flow, and not the average; what this changes in the erosion is in 26.14.
+
 ## 26 Sand and impact erosion in the CFD
 
-Reference: DNV-RP-O501, Appendix C, C.2, C.3, C.4, C.6, C.8, C.9 and C.10; D-2026-12-23-2; D-2026-12-24-1, D-2026-12-24-2 and D-2026-12-24-3 (to be confirmed by the owner).
+Reference: DNV-RP-O501, Appendix C, C.2, C.3, C.4, C.6, C.8, C.9 and C.10; D-2026-12-23-2; D-2026-12-24-1; D-2026-12-24-2; D-2026-12-24-3; D-2026-12-24-4 (to be confirmed by the owner).
 
 In the flow of Clause 25, held still or changing in time (see 26.12), the program carries a sample of sand grains, one by one, from the inlet to the outlet, and records each
 impact on the wall. With Eq. 3.1 of the standard it calculates what each impact removes, and it measures the loss on the wall. The solver only makes the mesh and the
@@ -2419,10 +2534,29 @@ Table 11 — The CFD divided by the measured value, with each rebound model
 
 No input changed because of these tests.
 
+**A probe.** Test 0 of Table E-5 is that of a probe with its tip at 45°, in a 97.8 mm pipe that goes down, with gas at 29.3 m/s and 280 µm sand: 0.15 mm/ton measured, and 0.151 from the formula. It does not give the diameter
+of the rod, how far it went in or how much straight pipe there was before it. The calculation assumes a 12.7 mm rod with its tip on the axis of the pipe, and two lengths before it. Table 12 gives the mean loss on the face of the
+tip (see 26.13).
+
+Table 12 — The mean on the face of the tip of a probe against the measured test, in mm/ton
+
+| pipe before the tip | cells | CFD | CFD / measured | capture |
+|---:|---:|---:|---:|---:|
+| $8\,D$ | 174548 | 0.228 ± 3.1 % | 1.52 | 1.21 |
+| $71\,D$ | 501176 | 0.115 ± 4.4 % | 0.77 | 0.62 |
+| $71\,D$ | 839784 | 0.0980 ± 4.7 % | 0.65 | 0.53 |
+| $71\,D$ | 2262420 | 0.108 ± 4.5 % | 0.72 | 0.58 |
+
+- **The pipe before the tip weighs more than the mesh.** From $8\,D$ to $71\,D$ the loss falls to half: in the long pipe less sand reaches the axis, where the tip is, and the capture says how much. The test does not give this
+  length, and so it is not known which of the two is closer to it.
+- **The three meshes of the long pipe differ by up to 15 %**, a little more than the chance of the grains explains.
+- **The flow in time does not change the loss here**: with $8\,D$ before the tip and less pipe after it than in the table (163712 cells), 0.224 ± 3.1 %, against 0.231 ± 3.1 % in the steady flow on the same mesh.
+- **From 0.65 to 1.52 times the measured value, inside the factor of 2.** It is a single test, with two assumed dimensions: it shows the order of magnitude, and not an error margin.
+
 ### 26.11 What the calculation does not include
 
 - The wall does not change shape as it wears. A large loss changes the flow and the impacts, and the rate no longer holds.
-- The grains do not break or become rounder on the way.
+- The grains do not break or become rounder on the way. In a choke, where they hit fast and many times, the standard warns that this happens (DNV-RP-O501, C.3), and the program repeats it.
 - **The rebound is what we know least about.** The two measured models come from a few pairs of sand and metal, with a new, dry wall [32, 33]; your sand and your wall can give others. What
   it weighs is in 26.9 and 26.10, and the program warns when more than half of the peak comes from grains that had already hit the target.
 - **In a liquid, the film between the grain and the wall cushions the impact**, and the calculation does not include it. With $St = \rho_p\,U\,d/(9\mu_m)$, a sphere does not come back from the wall when $St$ is below some 10, and only
@@ -2473,6 +2607,53 @@ change, the warning would come out once in every thirty. An eddy that lasts long
 - with the frames 0.4 and 0.8 $D/V_m$ apart instead of 0.2, the peak is 0.179 and 0.187 mm/ton, at the same place: the difference is within the error.
 
 The iterations of a steady simulation that does not settle are not instants of the flow, and the erosion in one of them can come out very far from that of the flow that changes: here, almost four times above it.
+
+### 26.13 Loss at the tip of a probe
+
+Code: `core/cfd/erosao_na_ponta.py`.
+
+A probe measures the loss of the whole element, the tip face (see 23.5), and the whole face is also what the formula of the standard uses (see 12.7). The number that compares with both is the average over it, and not the peak in a disc:
+
+$$\bar E_h = \frac{1}{A_h}\sum_{x_i \in \text{tip}} w_i, \tag{26.17}$$
+
+with $w_i$ that of each impact (see 26.4), $A_h$ that of Eq. (23.13) and the statistical error of Eq. (26.12). The **capture** says how many grains reach the face, against the $n_0$ that would see it with the sand spread evenly over the section and moving in a straight line, which is the hypothesis of the standard:
+
+$$C_h = \frac{n}{n_0},\qquad n_0 = N\,\frac{\pi r^2\tan\alpha}{\pi D^2/4}, \tag{26.18}$$
+
+with $n$ the grains, out of the $N$ released, that hit it at least once. Below 1, the fluid turns the grains around the rod, or the sand runs closer to the wall; above, it comes more in the middle of the pipe. The map, the points of highest erosion and the mesh study still hold, over the whole rod.
+
+**The wall of the rod is exact for the grain**: the distance and the normal are those of the solid of Eq. (23.12), and not those of the flat faces of the mesh.
+
+### 26.14 Erosion in each part of a choke
+
+Code: `core/cfd/erosao_por_parte.py` and `core/cfd/choke/superficies.py`.
+
+The target wall of a choke has parts that are replaced separately: the piece of the inlet pipe, the body (with the floor and the ceiling of the gallery), the outside of the cage, the windows, the plug and the bore. For each one the program gives the largest of the averages in a disc with its centre in it (see 26.5), the average over the whole of it, $\sum w_i$ over its area, and the number of impacts. Near
+an edge, the disc also takes in the neighbouring part.
+
+- The formula of the gallery (see 12.9) is for the body and the outside of the cage: only those two parts compare with it. For the others the standard has no formula.
+- A trim is usually made of a harder material than the body. The calculation uses the material of the base analysis in every part; for another one, run another analysis.
+
+**How long the sand needs to travel.** Table 13 gives the largest value of three parts in the choke of the example project, in two runs of the same case, run A on 4 processes and run B on 10, on another computer. The calculation is the same, but the last digits change with the number of processes, and in a turbulent
+flow that is enough for the two to part: they are two samples of the same choke. The short window came after a start of about 25 D/U, and the starting one, after about 50.
+
+Table 13 — The largest value in three parts of the choke of the example project, in mm/ton, with a short window and with the starting one
+
+| window for the sand | run | plug | bore | windows |
+|---|---|---:|---:|---:|
+| 12 D/U | A | 0.637 | 0.301 | 0.236 |
+| 12 D/U | B | 0.355 | 0.731 | 0.383 |
+| 100 D/U | A | 0.540 | 0.259 | 0.201 |
+| 100 D/U | B | 0.498 | 0.313 | 0.225 |
+| each eighth of the 100 D/U | A | 0.362 to 0.710 | 0.261 to 0.400 | 0.148 to 0.277 |
+| each eighth of the 100 D/U | B | 0.388 to 0.632 | 0.203 to 0.597 | 0.144 to 0.337 |
+
+- **With 12 D/U, one run gives the peak on the plug and the other in the bore.** The statistical error of the two peaks was 4.8 % and 2.5 %: it counts the grains, and not what the window did not see.
+- **With 100 D/U, both give the peak at the same point of the plug**, 8 % apart. The error of each, measured between the pieces of the window (see 26.12), is 7.0 % in A and 5.8 % in B, and that of the difference between them, 9 %.
+- **The bore and the plug change with the moment.** In an eighth of the window, 12.5 D/U, the bore of run B passes the plug twice. In A, the two in which the plug loses least, with 0.422 and 0.362, are the third and the fourth: the fourth falls wholly in the stretch in which the fluid turns most (see 25.9), and the third, by more than half.
+
+**The grains in these cells.** The trajectories run in tetrahedra, as in 26.2. A thin, skewed cell, next to a curved wall, can have its centre on the outer side of one of its faces, and a tetrahedron would come out inside out. There their common vertex is no longer the centre: it moves inwards until it sees all the
+faces from the right side, by Agmon's relaxation method [56], and the field at it is that of the centre plus the gradient times the offset. If even that does not work, the mesh is refused.
 
 ## Annex A (informative) Traceability matrix
 
@@ -2711,6 +2892,20 @@ Table A.3 — The methods that do not come from the standard: the function and t
 | outlet that lets the sound leave | `core.cfd.numerica_compressivel_no_tempo.saida` | `tests/unit/test_compressivel_de_verdade.py::test_o_som_sai_do_corte` |
 | balance of a pipe with a gas that expands | `execucao.simular.simular` | `tests/unit/test_compressivel_de_verdade.py::test_o_balanco_de_um_tubo_perto_da_velocidade_do_som` |
 | density that the grain feels | `execucao.simular_areia.erodir` | `tests/unit/test_execucao_compressivel.py::test_a_areia_sente_a_densidade_do_lugar` |
+| rod of a probe: distance and normal | `core.cfd.haste.Haste.distancia` | `tests/unit/test_cfd_haste.py::test_a_distancia_e_a_normal` |
+| mesh around the rod | `core.cfd.sonda.desenho.Desenho` | `tests/unit/test_cfd_sonda.py::test_a_qualidade` |
+| fine cells next to the tip of the rod | `core.cfd.sonda.desenho.Desenho` | `tests/unit/test_cfd_sonda.py::test_uma_haste_grossa_com_celulas_finas` |
+| grain that touches the rod | `core.cfd.sonda.paredes.exatas` | `tests/unit/test_cfd_grao_na_sonda.py::test_sem_fluido_a_esfera_encosta_na_haste_exata` |
+| loss at the tip of a probe and capture | `core.cfd.erosao_na_ponta.medir` | `tests/unit/test_cfd_grao_na_sonda.py::test_a_media_na_ponta_a_mao` |
+| open area of the windows of a choke | `core.cfd.guarnicao.Medidas.area_aberta` | `tests/unit/test_cfd_choke.py::test_a_abertura_da_maior_para_a_menor` |
+| volume of the body of a choke | `core.cfd.guarnicao.Medidas.volume` | `tests/unit/test_cfd_choke.py::test_o_volume_contra_uma_soma_fina` |
+| mesh of a choke | `core.cfd.choke.corpo.montar` | `tests/unit/test_cfd_choke.py::test_a_qualidade` |
+| parts of a choke that do not fit | `core.cfd.guarnicao.conferir` | `tests/unit/test_cfd_choke.py::test_as_pecas_que_nao_cabem` |
+| jet of the windows (Kirchhoff) and the bore after it | `core.cfd.em_uma_dimensao.seguir` | `tests/unit/test_cfd_choke_compressivel.py::test_depois_do_jato_as_tres_leis` |
+| erosion in each part of a choke | `core.cfd.erosao_por_parte.medir` | `tests/unit/test_cfd_grao_no_choke.py::test_a_erosao_de_cada_parte_a_mao` |
+| tetrahedra of a skewed cell (Agmon) | `core.cfd.livre.tetraedros.cortar` | `tests/unit/test_cfd_livre.py::test_os_tetraedros_enchem_as_celulas` |
+| pressure cut by the solver | `core.cfd.numerica_compressivel.cortada` | `tests/unit/test_execucao_compressivel.py::test_a_pressao_que_o_solver_cortou_diz_se` |
+| 3D view of a component | `core.geometria.componente_3d.cena_componente` | `tests/unit/test_componente_3d.py::test_a_casca_so_abre_na_entrada_e_na_saida` |
 
 ## Bibliography
 
@@ -2857,3 +3052,10 @@ Applied Meteorology*, 32(11), 1695–1707.
 Physics*, 101(1), 104–129.
 
 [53] Stohl, A.; Thomson, D. J. (1999). A density correction for Lagrangian particle dispersion models. *Boundary-Layer Meteorology*, 90(1), 155–167.
+
+[54] Mitchell, S. A.; Tautges, T. J. (1995). Pillowing doublets: refining a mesh to ensure that faces share at most one edge. In: *Proceedings of the 4th International
+Meshing Roundtable*, 231–240. Sandia National Laboratories.
+
+[55] Kirchhoff, G. (1869). Zur Theorie freier Flüssigkeitsstrahlen. *Journal für die reine und angewandte Mathematik*, 70, 289–298.
+
+[56] Agmon, S. (1954). The relaxation method for linear inequalities. *Canadian Journal of Mathematics*, 6, 382–392.
