@@ -56,8 +56,8 @@ class TuboComHaste(Tubo):
         d = self.desenho
         return np.flatnonzero(np.abs(self.estacoes - self.s_haste) < d.caixa + d.alcance)
 
-    def secoes(self, quais: slice | None = None, aneis: int | None = None) -> np.ndarray:
-        saida = super().secoes(quais, aneis)
+    def _de_projeto(self, quais: slice | None, aneis: int | None) -> np.ndarray:
+        saida = super()._de_projeto(quais, aneis)
         pedidas = np.arange(self.n_estacoes)[quais if quais is not None else slice(None)]
         mudam = np.flatnonzero(np.isin(pedidas, self.perto))
         if len(mudam):

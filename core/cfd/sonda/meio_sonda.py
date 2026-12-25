@@ -28,4 +28,5 @@ def ver_celulas(malha: MalhaComSonda, parede: SuperficieComSonda) -> MalhaDeHexa
 @meio_do_grao.medir.register
 def medir(malha: MalhaComSonda, parede: SuperficieComSonda, raio_maximo: float) -> MedidasComAvulsas:
     m = ver_celulas(malha, parede)
-    return MedidasComAvulsas(malha, parede, m, raio_maximo, (exatas(m, malha, parede, raio_maximo),))
+    # uma haste que a areia já gastou não tem mais a forma de projeto: a altura e a normal são as das faces dela, como nas outras paredes
+    return MedidasComAvulsas(malha, parede, m, raio_maximo, (exatas(m, malha, parede, raio_maximo),) if malha.de_projeto is None else ())

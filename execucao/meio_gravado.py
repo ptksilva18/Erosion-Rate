@@ -16,7 +16,7 @@ from pathlib import Path
 import numpy as np
 
 from core.cfd import campos as dos_campos
-from core.cfd import dicionario, faces_parede, lancamento, meio_do_grao, ordem_celulas
+from core.cfd import dicionario, faces_parede, lancamento, meio_gasto, ordem_celulas
 from core.cfd.caso_escoamento import LAMINAR
 from core.cfd.contorno import K, NU_T, OMEGA, PRESSAO, TEMPERATURA, VELOCIDADE
 from core.cfd.dominio import ResultadoCFD
@@ -44,7 +44,7 @@ class Leitor:
         self.res, self.caso, self.parede, self.lugares = res, caso, parede, lugares
         self.nomes = (VELOCIDADE, *((K, OMEGA, NU_T) if res.fluido.modelo != LAMINAR else ()),
                       *(() if res.fluido.mistura is None else (PRESSAO, TEMPERATURA)))
-        self.medidas = meio_do_grao.medir(res.malha, parede, lancamento.maior_raio(res))
+        self.medidas = meio_gasto.medir(res.malha, parede, lancamento.maior_raio(res))
         self._regioes: dict[str, np.ndarray] = {}         # as faces da superfície de cada região da parede, na ordem do solver
         if NU_T in self.nomes:
             with _explicando("polyMesh"):

@@ -1,6 +1,6 @@
-"""A MALHA DE UM DOMÍNIO COM UM CHOKE: a dos dois tubos sem as estações que o corpo toma, e com as células dele (core/cfd/choke/corpo.py, obturador.py), que são
-as avulsas dela (core/cfd/avulsas/malha_avulsas.py), no lugar. As faces da parede das avulsas vão por pedaço da parede, na ordem de core/cfd/choke/superficies.py,
-e, em cada um, na das células.
+"""A MALHA DE UM DOMÍNIO COM UM CHOKE: a dos dois tubos sem as estações que o corpo toma, e com as células dele (core/cfd/choke/corpo.py,
+obturador.py), que são as avulsas dela (core/cfd/avulsas/malha_avulsas.py), no lugar. As faces da parede das avulsas vão por pedaço da parede, na
+ordem de core/cfd/choke/superficies.py, e, em cada um, na das células.
 
 O corpo é todo da parede-alvo. As duas seções em que ele encontra os tubos são as deles, giradas: a da linha de entrada tem o ângulo zero na direção oposta à da
 saída, e a do furo, na do escoamento que chega.
@@ -66,11 +66,13 @@ class MalhaComChoke(MalhaComAvulsas):
 
     @cached_property
     def _primeiro(self) -> Corpo:
-        return self._montar(FORMATOS[0])
+        return self._montar(FORMATOS[0]) if self.de_projeto is None else self.de_projeto._primeiro
 
     @cached_property
     def corpo(self) -> Corpo:
-        """No referencial do choke, com o melhor formato."""
+        """No referencial do choke, com o melhor formato; sempre o de projeto, antes de a areia gastar a parede."""
+        if self.de_projeto is not None:
+            return self.de_projeto.corpo
         melhor, menor = self._primeiro, math.inf
         for i, formato in enumerate(FORMATOS):
             feito = self._primeiro if i == 0 else self._montar(formato)
@@ -115,7 +117,7 @@ class MalhaComChoke(MalhaComAvulsas):
         novo[c.saida[secao_malha.girados(self.secao, QUARTO_DO_FURO)]] = topo.numeros(1, self.k_furo)
         return novo[c.celulas]
 
-    def todos_os_pontos(self) -> np.ndarray:
+    def pontos_de_projeto(self) -> np.ndarray:
         return np.concatenate([self.cheia.pontos(), self.no_dominio(self.corpo.pontos)])
 
     @cached_property

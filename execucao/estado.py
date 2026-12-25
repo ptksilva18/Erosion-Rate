@@ -3,16 +3,18 @@
 Quem decide é a impressão digital (core/cfd/malha_bloco.Malha.impressao) gravada no registro da pasta: uma malha gerada com
 outras entradas continua lá, inteira, mas não é a desta análise como ela está, e a tela diz isso. O escoamento tem a dele
 (core/cfd/escrita_escoamento.py), e só vale com a malha que vale. A erosão tem duas: a dos choques, que só valem com o escoamento que vale,
-e a da medida; com os choques certos e outra medida basta medir de novo, sem o solver (core/cfd/resultado_areia.py).
+e a da medida; com os choques certos e outra medida basta medir de novo, sem o solver (core/cfd/resultado_areia.py). A conta da parede que recua
+(core/cfd/recuo_disco.py) só vale com a erosão que vale, e é a daquela, e não a de outra com as mesmas entradas: a primeira etapa é ela.
 """
 from __future__ import annotations
 
 from dataclasses import dataclass
 from pathlib import Path
 
-from core.cfd import caso_disco, erosao_disco, tempo_disco
+from core.cfd import caso_disco, erosao_disco, recuo_disco, tempo_disco
 from core.cfd.caso_disco import EscoamentoGravado, ErroRegistro, MalhaGravada
 from core.cfd.erosao_disco import ErosaoGravada
+from core.cfd.recuo_disco import RecuoGravado
 from core.cfd.tempo_disco import TempoGravado
 
 NAO_GERADA = "nao_gerada"
@@ -124,3 +126,29 @@ def ler_erosao(malha: EstadoMalha, escoamento: EstadoEscoamento, choques: str, m
     if escoamento.situacao != ATUAL or (tempo is not None and tempo.situacao != ATUAL) or gravada.escoamento != de_quem or gravada.impressao != choques:
         return EstadoErosao(DE_OUTRAS, gravada)
     return EstadoErosao(ATUAL if gravada.medida == medida else OUTRA_MEDIDA, gravada)
+
+
+SITUACOES_RECUO = (NAO_CALCULADA, ATUAL, DE_OUTRAS, ILEGIVEL)
+
+
+@dataclass(frozen=True)
+class EstadoRecuo:
+    """O da conta da parede que recua."""
+
+    situacao: str
+    gravado: RecuoGravado | None = None
+    motivo: str = ""
+
+
+def ler_recuo(malha: EstadoMalha, erosao: EstadoErosao, impressao: str) -> EstadoRecuo:
+    """O da pasta de `malha`; `impressao`: a de core/cfd/recuo.impressao com as entradas de agora."""
+    if erosao.gravada is None:
+        return EstadoRecuo(NAO_CALCULADA)
+    try:
+        gravado = recuo_disco.ler(malha.pasta)
+    except (OSError, ErroRegistro) as erro:
+        return EstadoRecuo(ILEGIVEL, motivo=str(erro))
+    if gravado is None:
+        return EstadoRecuo(NAO_CALCULADA)
+    vale = erosao.situacao == ATUAL and gravado.erosao == (erosao.gravada.criada, erosao.gravada.rodadas) and gravado.impressao == impressao
+    return EstadoRecuo(ATUAL if vale else DE_OUTRAS, gravado)

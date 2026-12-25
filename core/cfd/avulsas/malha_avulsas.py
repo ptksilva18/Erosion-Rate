@@ -56,8 +56,8 @@ class MalhaComAvulsas(Malha):
         """(n, 6): o que há do outro lado das faces que são da borda, com os números de core/cfd/tetraedros.py e a parede contada da primeira face delas."""
 
     @abstractmethod
-    def todos_os_pontos(self) -> np.ndarray:
-        """Os da malha de tubos inteira e os novos [m], também os que nenhuma célula usa."""
+    def pontos_de_projeto(self) -> np.ndarray:
+        """Os da malha de tubos inteira e os novos [m], também os que nenhuma célula usa, antes de a areia gastar a parede."""
 
     @property
     @abstractmethod
@@ -124,6 +124,11 @@ class MalhaComAvulsas(Malha):
         return np.flatnonzero(usados), (np.cumsum(usados) - 1)[celulas]
 
     @property
+    def usados(self) -> np.ndarray:
+        """Os pontos que alguma célula usa, em ordem, na numeração de `todos_os_pontos`."""
+        return self._numeracao[0]
+
+    @property
     def celulas(self) -> np.ndarray:
         """(n, 8), na ordem de um hexaedro."""
         return self._numeracao[1]
@@ -139,9 +144,13 @@ class MalhaComAvulsas(Malha):
         return np.concatenate([dos_tubos, np.where(avulsas <= tetraedros.PAREDE, avulsas - int(self.faces_que_ficam.sum()), avulsas)])
 
     # ---- os pontos -------------------------------------------------------------------------------------------------------------------------------------
+    def todos_os_pontos(self) -> np.ndarray:
+        """Os de `pontos_de_projeto`, com o que a areia já tirou da parede (core/cfd/deformacao.py)."""
+        return self.pontos_de_projeto() if self.de_projeto is None else self.de_projeto.pontos_de_projeto() + self.desloca
+
     @cached_property
     def _pontos(self) -> np.ndarray:
-        return self.todos_os_pontos()[self._numeracao[0]]
+        return self.todos_os_pontos()[self.usados]
 
     def pontos(self) -> np.ndarray:
         return self._pontos

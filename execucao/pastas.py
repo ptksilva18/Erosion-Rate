@@ -25,7 +25,7 @@ from functools import partial
 from pathlib import Path, PurePosixPath
 
 from core import disco
-from core.cfd import caso_disco, contorno, erosao_disco, monitores, tempo_disco
+from core.cfd import caso_disco, contorno, erosao_disco, monitores, recuo_disco, tempo_disco
 from core.cfd.caso_disco import ErroRegistro
 from execucao.erros import ErroExecucao
 
@@ -49,7 +49,8 @@ DO_SOLVER = (
     r"|constant/(transportProperties|thermophysicalProperties|turbulenceProperties|decomposicao)|"
     rf"{monitores.PASTA}/({'|'.join((*monitores.LIDOS, monitores.P_SAIDA, monitores.Y_MAIS, monitores.TENSAO_PAREDE))})/{INSTANTE}/\w+\.dat"
     rf"|{monitores.CONVERGIU}|{monitores.PARAR}|{DA_ITERACAO}|{DOS_PROCESSOS}")
-DO_PROGRAMA = re.compile(rf"caso\.json(\.new)?|{DO_SOLVER}|{DA_EROSAO}"
+DO_RECUO = rf"{recuo_disco.PASTA}/({re.escape(recuo_disco.REGISTRO)}|etapa[0-9]+\.npz)(\.new)?"
+DO_PROGRAMA = re.compile(rf"caso\.json(\.new)?|{DO_SOLVER}|{DA_EROSAO}|{DO_RECUO}"
                          rf"|{tempo_disco.PASTA}/({re.escape(tempo_disco.REGISTRO)}(\.new)?|{DO_SOLVER})")
 
 

@@ -13,7 +13,7 @@ import pytest
 
 import idiomas
 from core.cfd import alvo as cfd_alvo
-from core.cfd import caso_choke, cena_campos, desenho_campos, desenho_equacao, instantes_corte, linha_centro, numero_equacao
+from core.cfd import caso_choke, cena_campos, cena_recuo, desenho_campos, desenho_equacao, desenho_recuo, instantes_corte, linha_centro, numero_equacao
 from core.cfd.choke import superficies
 from core.cfd.tracado import SENTIDOS
 from core.cfd.variaveis import catalogo_cfd, exemplos
@@ -33,7 +33,7 @@ from core.equacoes.catalogo import FUNCOES, REGIOES
 from core.geometria import camera3d
 from core.geometria import riser as riser_geo
 from core.geometria import secao_flexivel
-from execucao import gerar_malha, simular
+from execucao import gerar_malha, recuar, simular
 from gui.desenhos.vista_instantes import DO_TEMPO
 from gui.desenhos.vista_modelo import DESENHOS_CFD, DESENHOS_COMPONENTE, DESENHOS_RISER, DESENHOS_ROTA, DO_CAMPO
 from gui.dialogs import cfd_choke, equacoes
@@ -114,12 +114,13 @@ def _dinamicas() -> set[str]:
     chaves |= {f"ui.cfd.parede.{p}" for p in cfd_alvo.PAREDES.values()} | {f"ui.cfd.sentido.{s}" for s in SENTIDOS}
     chaves |= {f"ui.cfd.peca.{p}" for p in linha_centro.TIPOS} | {f"ui.des.cfd.{d}" for d in DESENHOS_CFD}
     # a malha do CFD: os passos da geração e o nome de cada medida dela
-    chaves |= {f"ui.cfd.passo.{p}" for p in (*gerar_malha.PASSOS, *simular.PASSOS)} | set(linhas_malha.nomes_da_prevista(lambda chave: chave))
+    chaves |= {f"ui.cfd.passo.{p}" for p in (*gerar_malha.PASSOS, *simular.PASSOS, *recuar.PASSOS)} | set(linhas_malha.nomes_da_prevista(lambda chave: chave))
     # o escoamento do CFD: o título de cada desenho e os extremos de cada campo
     chaves |= {f"ui.des.titulo_cfd.{d}" for d in (*DO_CAMPO, *DO_TEMPO)}
     chaves |= {chave + fim for chave in (*(chave for chave, _unidade in (*desenho_campos.NOMES.values(), *cena_campos.NOMES.values())),
-                                         *instantes_corte.NOMES.values(), desenho_equacao.CHAVE)
+                                         *instantes_corte.NOMES.values(), desenho_equacao.CHAVE, cena_recuo.PROFUNDIDADE)
                for fim in ("_minima", "_maxima")}
+    chaves |= {f"des.nota.cfd_{corte}" for corte in (desenho_recuo.AO_LONGO, desenho_recuo.ATRAVES)}      # as dos cortes da parede gasta
     # o choke do CFD: as medidas dele, as que podem faltar e as partes da parede
     chaves |= {f"ui.cfd.choke.{campo}" for campo in linhas_choke.CAMPOS} | {f"ui.cfd.choke.parte.{p}" for p in superficies.PARTES}
     chaves |= {f"ui.cfd.choke.{caixa}.{grupo}" for grupo, _campos in cfd_choke.GRUPOS for caixa in ("grupo", "nota")}
@@ -162,8 +163,8 @@ def test_chave_repetida_entre_modulos_e_recusada():
 
 
 @pytest.mark.parametrize("modulo", [idiomas.pt_analises, idiomas.pt_cfd, idiomas.pt_malha, idiomas.pt_escoamento, idiomas.pt_sonda,
-                                    idiomas.pt_choke, idiomas.pt_componente_3d, idiomas.pt_vista3d, idiomas.pt_equacoes],
-                         ids=["analises", "cfd", "malha", "escoamento", "sonda", "choke", "componente_3d", "vista3d", "equacoes"])
+                                    idiomas.pt_choke, idiomas.pt_componente_3d, idiomas.pt_vista3d, idiomas.pt_equacoes, idiomas.pt_recuo],
+                         ids=["analises", "cfd", "malha", "escoamento", "sonda", "choke", "componente_3d", "vista3d", "equacoes", "recuo"])
 def test_toda_chave_das_analises_e_usada(modulo):
     """Nenhum texto sobrando nestes módulos de idiomas/: toda chave deles está no código ou nas tabelas do domínio (uma chave sem uso é um texto
     que ninguém confere)."""

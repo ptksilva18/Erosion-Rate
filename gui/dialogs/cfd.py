@@ -14,7 +14,7 @@ from typing import Any
 from PyQt6.QtWidgets import QCheckBox, QVBoxLayout, QWidget
 
 from core import analises as an
-from core.cfd import caso_areia, caso_cfd, caso_choke, caso_escoamento, caso_malha, caso_tempo, dominio
+from core.cfd import caso_areia, caso_cfd, caso_choke, caso_escoamento, caso_malha, caso_recuo, caso_tempo, dominio
 from core.cfd.alvo import L_ALVO_RETO_D, MENOR_RAIO, PAREDES, PontoQuente
 from core.cfd.caso_cfd import CasoCFD, Identidade
 from core.cfd.comprimentos import L_JUSANTE_D
@@ -226,6 +226,7 @@ class JanelaCFD(CamposDaSonda, PaginaDoChoke, PaginasDaMalha, PaginasDoEscoament
         self._preencher_escoamento(caso_escoamento.validar(entradas["escoamento"]))
         self._preencher_tempo(caso_tempo.validar(entradas["tempo"]))
         self._preencher_areia(caso_areia.validar(entradas["areia"]))
+        self._recuo = caso_recuo.validar(entradas["recuo"])             # a janela guarda-o como veio
         self._preencher_sonda(entradas)
         self._preencher_choke(caso_choke.validar(entradas["choke"]))
         self.perna.setValue(entradas["perna_cega_d"])
@@ -245,7 +246,8 @@ class JanelaCFD(CamposDaSonda, PaginaDoChoke, PaginasDaMalha, PaginasDoEscoament
         entradas = {"alvo": None if alvo is None else alvo.para_dict(), "n_tempos": self.valor(self.n_tempos),
                     "l_reciclo_d": self.valor(self.l_reciclo), "deflexao": self.valor(self.deflexao),
                     "sentido": self.sentido.currentData(), "perna_cega_d": self.valor(self.perna), "malha": self._ler_malha(),
-                    "escoamento": self._ler_escoamento(), "tempo": self._ler_tempo(), "areia": self._ler_areia(), "choke": self._ler_choke(),
+                    "escoamento": self._ler_escoamento(), "tempo": self._ler_tempo(), "areia": self._ler_areia(),
+                    "recuo": self._recuo.para_dict(), "choke": self._ler_choke(),
                     **self._ler_sonda()}
         for nome, marca in self.marcas.items():
             entradas[nome] = self.valor(self.caixas[nome]) if marca.isChecked() else None

@@ -1,5 +1,5 @@
-"""A MALHA DE UM DOMÍNIO COM UMA SONDA: a de tubos sem as células de uma caixa em volta da haste e com as da casca e do miolo (core/cfd/sonda/coluna.py), que são
-as avulsas dela (core/cfd/avulsas/malha_avulsas.py), no lugar. As faces da parede das avulsas, em ordem:
+"""A MALHA DE UM DOMÍNIO COM UMA SONDA: a de tubos sem as células de uma caixa em volta da haste e com as da casca e do miolo
+(core/cfd/sonda/coluna.py), que são as avulsas dela (core/cfd/avulsas/malha_avulsas.py), no lugar. As faces da parede das avulsas, em ordem:
     as da parede do tubo embaixo da casca    do lado por onde a haste entra, camada por camada e em volta; e do lado oposto, com as do miolo no fim
     as do lado da haste                      nível por nível e em volta
     as da ponta                              camada por camada e em volta, e depois as do miolo
@@ -139,7 +139,7 @@ class MalhaComSonda(MalhaComAvulsas):
         return np.full(len(camadas), self.na_haste), camadas
 
     # ---- os pontos -------------------------------------------------------------------------------------------------------------------------------
-    def todos_os_pontos(self) -> np.ndarray:
+    def pontos_de_projeto(self) -> np.ndarray:
         caixa, casca = self._nos_nos
         tubo, c = self.tubo_da_sonda, self.coluna
         todos = np.empty((self.cheia.n_pontos + c.n_pontos_novos, 3))
@@ -151,9 +151,12 @@ class MalhaComSonda(MalhaComAvulsas):
 
     @cached_property
     def novos_pontos(self) -> tuple[np.ndarray, np.ndarray]:
-        """(os da casca, a partir do contorno da caixa, (níveis + 1, camadas + 1, faces em volta, 3); os do miolo, (níveis + 1, n_x + 1, n_x + 1, 3)) [m].
-        Os do contorno são os da malha de tubos, ao bit."""
+        """(os da casca, a partir do contorno da caixa, (níveis + 1, camadas + 1, faces em volta, 3); os do miolo, (níveis + 1, n_x + 1, n_x + 1, 3))
+        [m]. Os do contorno são os da malha de tubos, ao bit."""
         tubo, c = self.tubo_da_sonda, self.coluna
+        if self.de_projeto is not None:
+            todos, (caixa, casca) = self.todos_os_pontos(), self._nos_nos
+            return todos[casca], todos[c.do_miolo(caixa, casca)]
         caixa = c.na_caixa(np.arange((c.n_x + 1) * self.secao.n_pontos).reshape(c.n_x + 1, -1))
         nas_estacoes = tubo.secoes(slice(c.k0, c.k1 + 1)).reshape(-1, 3)[caixa]
         casca, miolo = tubo.desenho.novos(c, tubo.no_referencial(nas_estacoes))

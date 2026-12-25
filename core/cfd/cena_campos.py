@@ -35,22 +35,19 @@ def cena_campo(res: ResultadoCFD, campos: CamposDaMalha, campo: str, exibicao: E
 
 
 def cena_pintada(res: ResultadoCFD, valores: NaParede, chave: str, unidade: str, exibicao: Exibicao = Exibicao(),
-                 maximo: int = cena_malha.FACES_DESENHO, nome: str = "") -> Cena3D:
+                 maximo: int = cena_malha.FACES_DESENHO, nome: str = "", tambem: tuple[NaParede, ...] = ()) -> Cena3D:
     """A parede com um valor em cada face; `chave`: a do nome dele, e `nome`: o que o usuário lhe deu. Uma face com nan não tem valor, e sai sem cor; quando
-    nenhuma tem, a cena não leva escala."""
+    nenhuma tem, a cena não leva escala. `tambem`: os de outros instantes da mesma parede, que a escala cobre com estes: de um para o outro as cores
+    dizem o mesmo."""
     cena, janela = cena_da_parede(res, maximo, exibicao.linhas)
-    mostrados = []
-    for t, a, b in _partes(janela):
-        mostrados.append(valores.lados[t][a:b][res.malha.existem(t)[a:b]])
-        if res.malha.tubos[t].cego:
-            mostrados.append(valores.fundos[t])
-    mostrados += [valores.avulsas[quais] for _cantos, quais, _no_alvo in cena_malha.paredes_avulsas(janela)]
+    mostrados = _mostrados(janela, valores)
     cena.grades = [parte for grade, na_parte in zip(cena.grades, mostrados) for parte in grade3d.com_e_sem_valor(grade, na_parte)]
     todos = np.concatenate(mostrados)
     tem = np.isfinite(todos)
     if tem.any():
         # a média em cada nó fica entre o menor e o maior: a escala é a mesma com as cores suaves e sem elas
-        cena.escala = Escala3D(exibicao.faixa.em(todos[tem]), chave, unidade, (float(todos[tem].min()), float(todos[tem].max())), nome)
+        dela = np.concatenate([todos[tem], *(np.concatenate(_mostrados(janela, outro))[tem] for outro in tambem)])
+        cena.escala = Escala3D(exibicao.faixa.em(dela), chave, unidade, (float(dela.min()), float(dela.max())), nome)
         if exibicao.suave:
             cena.superficie = grade3d.suavizar(cena.grades)
     cena_malha.por_o_resto(cena, res, janela)
@@ -58,6 +55,16 @@ def cena_pintada(res: ResultadoCFD, valores: NaParede, chave: str, unidade: str,
     das_cores = [] if cena.escala is None else exibicao.notas(cena.escala.faixa)
     cena.notas[:0] = [("des3d.nota.cfd_campo", ()), *((nota, ()) for nota in das_cores), *([] if tem.all() else [("des3d.nota.cfd_sem_valor", ())])]
     return cena
+
+
+def _mostrados(janela: Janela, valores: NaParede) -> list[np.ndarray]:
+    """Os das faces que se desenham, uma parte por grade de `cena_da_parede`."""
+    malha, partes = janela.malha, []
+    for t, a, b in _partes(janela):
+        partes.append(valores.lados[t][a:b][malha.existem(t)[a:b]])
+        if malha.tubos[t].cego:
+            partes.append(valores.fundos[t])
+    return partes + [valores.avulsas[quais] for _cantos, quais, _no_alvo in cena_malha.paredes_avulsas(janela)]
 
 
 def cena_da_parede(res: ResultadoCFD, maximo: int, linhas: bool = False) -> tuple[Cena3D, Janela]:

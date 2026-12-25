@@ -18,7 +18,7 @@ da linha de centro, o da estação mais o deslocamento: a parede continua a exat
 """
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from functools import cached_property
 
 import numpy as np
@@ -42,6 +42,8 @@ class Tubo:
     fim: Esquadria | None = None       # a de um tê em que ele acaba (o tronco)
     cego: bool = False             # se acaba numa parede plana, o fundo da perna cega
     fundo_alvo: bool = False       # se essa parede é do alvo
+    # (estações, pontos da seção, 3): o que a parede gasta pela areia tirou do lugar (core/cfd/deformacao.py) [m]
+    desloca: np.ndarray | None = field(default=None, kw_only=True)
 
     @property
     def n_estacoes(self) -> int:
@@ -94,6 +96,13 @@ class Tubo:
     def secoes(self, quais: slice | None = None, aneis: int | None = None) -> np.ndarray:
         """Os pontos das estações `quais` (todas, sem ele): (estações, pontos da seção, 3) [m], na numeração de
         core/cfd/secao_malha.py. `aneis`: só os primeiros anéis (1 = só a parede)."""
+        saida = self._de_projeto(quais, aneis)
+        if self.desloca is not None:
+            saida += self.desloca[quais if quais is not None else slice(None), :saida.shape[1]]
+        return saida
+
+    def _de_projeto(self, quais: slice | None, aneis: int | None) -> np.ndarray:
+        """Os da geometria de projeto, antes de a areia gastar a parede."""
         secao = self.secao
         indices = range(self.n_estacoes)[quais if quais is not None else slice(None)]
         f = secao_malha.forma(secao)

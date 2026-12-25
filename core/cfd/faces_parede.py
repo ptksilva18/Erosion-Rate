@@ -104,6 +104,15 @@ def em_volta(malha: Malha, valores: NaParede) -> list[np.ndarray]:
     return valores.lados[:malha.n_na_linha]
 
 
+def s_das_celulas(malha: Malha) -> np.ndarray:
+    """O do meio de cada célula ao longo da linha de centro, na ordem de `em_volta` [m]."""
+    antes, s = 0.0, []
+    for tubo in malha.tubos[:malha.n_na_linha]:
+        s.append(antes + (tubo.estacoes[:-1] + tubo.estacoes[1:]) / 2.0)
+        antes += float(tubo.estacoes[-1])
+    return np.concatenate(s)
+
+
 @singledispatch
 def areas(malha: Malha) -> NaParede:
     """A de cada face da parede [m²], pela regra do solver."""

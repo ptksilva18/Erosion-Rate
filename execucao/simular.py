@@ -53,6 +53,7 @@ from execucao.erros import Divergiu, ErroExecucao, Parado
 from execucao.processo import JUNTOS, aberto, exigir_sucesso, rodar
 from execucao.relogio import Relogio
 
+Semente = Callable[[], dict[str, np.ndarray]]       # os campos de partida, na ordem do solver: lidos só quando a conta parte deles
 PREPARAR, DIVIDIR, PARTIR, RESOLVER, JUNTAR, MEDIR = "preparar", "dividir", "partir", "resolver", "juntar", "medir"
 PASSOS = (PREPARAR, DIVIDIR, PARTIR, RESOLVER, JUNTAR, MEDIR)
 PACIENCIA_ITERACOES = 10   # quantas iterações dele se esperam, além de corrida_solver.PACIENCIA, para o solver gravar e acabar
@@ -63,7 +64,8 @@ class Pedido:
     conta: ResultadoCFD                               # o domínio, com a malha e o fluido
     processos: int
     do_zero: bool                                     # não continuar o que está gravado
-    alongar: Callable[[float], ResultadoCFD]          # a mesma análise com outro comprimento a jusante [D]
+    alongar: Callable[[float], ResultadoCFD] | None   # a mesma análise com outro comprimento a jusante [D]; None para não mexer na saída
+    semente: Semente | None = None                    # de onde partir quando não há o que continuar; sem ela, do escoamento potencial
 
 
 @dataclass(frozen=True)
@@ -154,6 +156,8 @@ def _correr(c: _Corrida, res: ResultadoCFD, malha: MalhaGravada, semente: dict[s
     anterior, desde = _de_onde_partir(c, res.malha, impressao, semente is None and not c.pedido.do_zero)
     if desde:
         c.tentativas = list(anterior.tentativas)
+    elif semente is None and c.pedido.semente is not None:
+        semente = c.pedido.semente()
 
     def registro(fim: str, iteracao: int, numeros: resultado.NumerosDoEscoamento | None) -> EscoamentoGravado:
         agora = datetime.now(timezone.utc).isoformat(timespec="seconds")
@@ -337,20 +341,24 @@ def _alongar(c: _Corrida, res: ResultadoCFD, fim: EscoamentoGravado) -> tuple[Re
     """(o domínio com a saída mais longe, a malha dele no disco, os campos de partida); None quando não há mais tentativas ou quando
     a malha mais comprida não se faz."""
     caso = res.entradas.escoamento
-    if c.alongadas >= caso.saida_tentativas:
+    if c.pedido.alongar is None or c.alongadas >= caso.saida_tentativas:
         return None
     antes = saida_d(res)
     nova = c.pedido.alongar(antes + caso.saida_passo_d)
     if nova.malha is None:
         return None
-    nomes = [nome for nome in contorno.CLASSES if (c.pasta / str(fim.iteracao) / nome).is_file()]
-    lidos = {nome: dos_campos.ler(c.pasta / str(fim.iteracao) / nome).dentro for nome in nomes}
-    semente = partida.transportar(res.malha, nova.malha, {nome: _por_celula(v, nome, res.malha) for nome, v in lidos.items()})
+    semente = partida.transportar(res.malha, nova.malha, campos_gravados(c.pasta, fim.iteracao, res.malha))
     malha = _gerar_malha(c, nova)
     c.tentativas.append((antes, fim.numeros.refluxo))
     c.alongadas += 1
     c.avisar(Alongada(antes + caso.saida_passo_d, fim.numeros.refluxo))
     return nova, malha, semente
+
+
+def campos_gravados(pasta: Path, iteracao: int, malha: Malha) -> dict[str, np.ndarray]:
+    """Os de uma iteração do caso, por célula, na ordem do solver. OSError ou ErroFormato quando um não se lê."""
+    onde = pasta / str(iteracao)
+    return {nome: _por_celula(dos_campos.ler(onde / nome).dentro, nome, malha) for nome in contorno.CLASSES if (onde / nome).is_file()}
 
 
 def _por_celula(valores: np.ndarray, nome: str, malha: Malha) -> np.ndarray:

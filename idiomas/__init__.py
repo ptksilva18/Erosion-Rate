@@ -27,6 +27,7 @@ from idiomas import (
     en_equacoes,
     en_escoamento,
     en_malha,
+    en_recuo,
     en_sonda,
     en_tempo,
     en_vista3d,
@@ -40,6 +41,7 @@ from idiomas import (
     es_equacoes,
     es_escoamento,
     es_malha,
+    es_recuo,
     es_sonda,
     es_tempo,
     es_vista3d,
@@ -53,6 +55,7 @@ from idiomas import (
     pt_equacoes,
     pt_escoamento,
     pt_malha,
+    pt_recuo,
     pt_sonda,
     pt_tempo,
     pt_vista3d,
@@ -79,13 +82,13 @@ def juntar_tabelas(*tabelas: dict[str, str]) -> dict[str, str]:
 TEXTOS: dict[str, dict[str, str]] = {
     "pt": juntar_tabelas(pt.TEXTOS, pt_analises.TEXTOS, pt_cfd.TEXTOS, pt_malha.TEXTOS, pt_escoamento.TEXTOS,
                          pt_areia.TEXTOS, pt_tempo.TEXTOS, pt_sonda.TEXTOS, pt_choke.TEXTOS,
-                         pt_componente_3d.TEXTOS, pt_vista3d.TEXTOS, pt_campos.TEXTOS, pt_equacoes.TEXTOS),
+                         pt_componente_3d.TEXTOS, pt_vista3d.TEXTOS, pt_campos.TEXTOS, pt_equacoes.TEXTOS, pt_recuo.TEXTOS),
     "en": juntar_tabelas(en.TEXTOS, en_analises.TEXTOS, en_cfd.TEXTOS, en_malha.TEXTOS, en_escoamento.TEXTOS,
                          en_areia.TEXTOS, en_tempo.TEXTOS, en_sonda.TEXTOS, en_choke.TEXTOS,
-                         en_componente_3d.TEXTOS, en_vista3d.TEXTOS, en_campos.TEXTOS, en_equacoes.TEXTOS),
+                         en_componente_3d.TEXTOS, en_vista3d.TEXTOS, en_campos.TEXTOS, en_equacoes.TEXTOS, en_recuo.TEXTOS),
     "es": juntar_tabelas(es.TEXTOS, es_analises.TEXTOS, es_cfd.TEXTOS, es_malha.TEXTOS, es_escoamento.TEXTOS,
                          es_areia.TEXTOS, es_tempo.TEXTOS, es_sonda.TEXTOS, es_choke.TEXTOS,
-                         es_componente_3d.TEXTOS, es_vista3d.TEXTOS, es_campos.TEXTOS, es_equacoes.TEXTOS),
+                         es_componente_3d.TEXTOS, es_vista3d.TEXTOS, es_campos.TEXTOS, es_equacoes.TEXTOS, es_recuo.TEXTOS),
 }
 _TRADUZ_PARAMETRO = {"param": "param.", "material": "material.", "agente": "agente.", "componente": "componente."}
 

@@ -78,6 +78,11 @@ class NumerosDaErosao:
     def pico(self) -> PontoErosao | None:
         return self.pontos[0] if self.pontos else None
 
+    @property
+    def erro_do_pico(self) -> float | None:
+        """Num escoamento no tempo, o maior dos dois: o dos grãos e o do pedaço dele em que andaram (core/cfd/erro_da_janela.py)."""
+        return None if self.pico is None else max(self.pico.erro, self.janela or 0.0)
+
 
 @dataclass(frozen=True)
 class MapaErosao:
@@ -228,10 +233,6 @@ class AoLongo:
 def ao_longo(superficie: Superficie, mapa: MapaErosao) -> AoLongo:
     malha = superficie.malha
     no_disco, areas = (faces_parede.em_volta(malha, superficie.na_parede(v)) for v in (mapa.no_disco, superficie.areas))
-    antes, s = 0.0, []
-    for tubo in malha.tubos[:malha.n_na_linha]:
-        s.append(antes + (tubo.estacoes[:-1] + tubo.estacoes[1:]) / 2.0)
-        antes += float(tubo.estacoes[-1])
     # nan: uma face que não existe, ao lado de uma sonda; no corpo de um choke, todas as de uma célula
     maior, media = (np.full(sum(map(len, no_disco)), np.nan) for _ in range(2))
     onde = 0
@@ -240,4 +241,4 @@ def ao_longo(superficie: Superficie, mapa: MapaErosao) -> AoLongo:
         maior[onde + ha] = np.nanmax(v[ha], axis=1)
         media[onde + ha] = np.nansum(v[ha] * a[ha], axis=1) / np.nansum(a[ha], axis=1)
         onde += len(v)
-    return AoLongo(np.concatenate(s), maior, media)
+    return AoLongo(faces_parede.s_das_celulas(malha), maior, media)

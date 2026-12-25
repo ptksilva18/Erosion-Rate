@@ -21,7 +21,8 @@
   escoamento    as da simulação do escoamento (core/cfd/caso_escoamento.py)
   areia         as das partículas e da erosão (core/cfd/caso_areia.py)
   tempo         as do escoamento no tempo (core/cfd/caso_tempo.py)
-Um projeto gravado antes de existirem as onze últimas não as tem, e `validar` põe as iniciais.
+  recuo         as da parede que recua com a erosão (core/cfd/caso_recuo.py)
+Um projeto gravado antes de existirem as doze últimas não as tem, e `validar` põe as iniciais.
 
 O registro dos pontos quentes e o corte saem da conta da base e não são gravados: como todo resultado do programa, valem
 na sessão (core/analises.py). Fica no arquivo a ESCOLHA do usuário.
@@ -31,11 +32,12 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
-from core.cfd import caso_areia, caso_choke, caso_escoamento, caso_malha, caso_tempo
+from core.cfd import caso_areia, caso_choke, caso_escoamento, caso_malha, caso_recuo, caso_tempo
 from core.cfd.caso_areia import CasoAreia
 from core.cfd.caso_choke import CasoChoke
 from core.cfd.caso_escoamento import CasoEscoamento
 from core.cfd.caso_malha import CasoMalha
+from core.cfd.caso_recuo import CasoRecuo
 from core.cfd.caso_tempo import CasoTempo
 from core.cfd.tracado import SENTIDOS, SUBINDO
 from core.dnv import entradas as en
@@ -47,7 +49,7 @@ from core.geometria.rota import NO, TRECHO
 PONTO, COMPONENTE = "ponto", "componente"
 TIPOS_ALVO = (TRECHO, NO, PONTO, COMPONENTE)   # o trecho e o nó da rota, o ponto do riser, o componente isolado
 CHAVES = ("alvo", "n_tempos", "l_reciclo_d", "l_montante_d", "l_jusante_d", "l_alvo_d", "deflexao", "sentido",
-          "perna_cega_d", "h_cordao", "alfa_cordao", "d_haste", "insercao_d", "giro_haste", "choke", "malha", "escoamento", "areia", "tempo")
+          "perna_cega_d", "h_cordao", "alfa_cordao", "d_haste", "insercao_d", "giro_haste", "choke", "malha", "escoamento", "areia", "tempo", "recuo")
 CHAVES_ALVO = ("tipo", "inicio", "componente")
 N_TEMPOS = 5.0          # e⁻⁵ = 0.67 %: a diferença de velocidade cai abaixo de 1 % (a decisão do plano)
 L_RECICLO_D = 5.0       # o que a F0 usou (D-2026-12-22-3); sem fonte publicada que fixe um valor: visível e editável
@@ -91,6 +93,7 @@ class CasoCFD:
     escoamento: CasoEscoamento = CasoEscoamento()
     areia: CasoAreia = CasoAreia()
     tempo: CasoTempo = CasoTempo()
+    recuo: CasoRecuo = CasoRecuo()
 
     def para_dict(self) -> dict[str, Any]:
         return {"alvo": None if self.alvo is None else self.alvo.para_dict(), "n_tempos": self.n_tempos,
@@ -99,7 +102,7 @@ class CasoCFD:
                 "perna_cega_d": self.perna_cega_d, "h_cordao": self.h_cordao, "alfa_cordao": self.alfa_cordao,
                 "d_haste": self.d_haste, "insercao_d": self.insercao_d, "giro_haste": self.giro_haste,
                 "choke": self.choke.para_dict(), "malha": self.malha.para_dict(), "escoamento": self.escoamento.para_dict(),
-                "areia": self.areia.para_dict(), "tempo": self.tempo.para_dict()}
+                "areia": self.areia.para_dict(), "tempo": self.tempo.para_dict(), "recuo": self.recuo.para_dict()}
 
 
 def _positivo(bruto: dict[str, Any], chave: str) -> float:
@@ -126,7 +129,8 @@ def validar(entradas: Any) -> CasoCFD:
     if isinstance(entradas, dict):
         entradas = {"perna_cega_d": PERNA_CEGA_D, "h_cordao": None, "alfa_cordao": None, "d_haste": None, "insercao_d": INSERCAO_D,
                     "giro_haste": 0.0, "choke": CasoChoke().para_dict(), "malha": CasoMalha().para_dict(),
-                    "escoamento": CasoEscoamento().para_dict(), "areia": CasoAreia().para_dict(), "tempo": CasoTempo().para_dict(), **entradas}
+                    "escoamento": CasoEscoamento().para_dict(), "areia": CasoAreia().para_dict(), "tempo": CasoTempo().para_dict(),
+                    "recuo": CasoRecuo().para_dict(), **entradas}
     bruto = en.exatas(entradas, CHAVES)
     opcionais = {c: None if bruto[c] is None else _positivo(bruto, c)
                  for c in ("l_montante_d", "l_jusante_d", "l_alvo_d", "alfa_cordao", "d_haste")}
@@ -148,5 +152,5 @@ def validar(entradas: Any) -> CasoCFD:
                    l_reciclo_d=_positivo(bruto, "l_reciclo_d"), deflexao=deflexao,
                    sentido=en.opcao(bruto, "sentido", SENTIDOS), perna_cega_d=perna, h_cordao=altura, insercao_d=insercao, giro_haste=giro,
                    choke=caso_choke.validar(bruto["choke"]), malha=caso_malha.validar(bruto["malha"]), escoamento=caso_escoamento.validar(bruto["escoamento"]),
-                   areia=caso_areia.validar(bruto["areia"]), tempo=caso_tempo.validar(bruto["tempo"]),
+                   areia=caso_areia.validar(bruto["areia"]), tempo=caso_tempo.validar(bruto["tempo"]), recuo=caso_recuo.validar(bruto["recuo"]),
                    **opcionais)

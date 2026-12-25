@@ -13,7 +13,7 @@ from __future__ import annotations
 
 import hashlib
 import math
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from functools import cached_property
 
 import numpy as np
@@ -39,6 +39,9 @@ class Malha:
     secao: Secao
     tubos: tuple[Tubo, ...]        # os da linha de centro, da entrada à saída, e depois as pernas cegas
     tes: tuple[Te, ...] = ()
+    # numa parede que a areia gastou (core/cfd/deformacao.py): a malha de projeto, e quanto cada ponto dela saiu do lugar [m]
+    de_projeto: Malha | None = field(default=None, kw_only=True)
+    desloca: np.ndarray | None = field(default=None, kw_only=True)
 
     @property
     def em_blocos(self) -> bool:
@@ -145,8 +148,9 @@ class Malha:
 
     def volume(self) -> float:
         """O volume do domínio como o solver o soma [m³]: as pirâmides de todas as faces até um ponto. Numa malha fechada as
-        faces de dentro se cancelam, e ficam a parede e as pontas, que são planas. O verificador diz o dele no relatório, e os
-        dois têm de ser o mesmo número: é a prova de que os pontos gravados são estes."""
+        faces de dentro se cancelam, e ficam a parede e as pontas, que são planas, menos o fundo de uma perna cega que a areia já
+        gastou. O verificador diz o dele no relatório, e os dois têm de ser o mesmo número: é a prova de que os pontos gravados são
+        estes."""
         partes: list[float] = []
         origem = self.tubos[0].secoes(slice(0, 1), aneis=1)[0].mean(axis=0)
         for tubo in self.tubos:
@@ -155,7 +159,11 @@ class Malha:
             faces = np.stack([a, np.roll(a, -1, axis=1), np.roll(b, -1, axis=1), b], axis=2).reshape(-1, 4, 3)
             centro, area = centro_e_area(faces)
             partes.append(float((centro * area).sum()))
-            pontas = ([(p[0], 0, -1.0)] if tubo.comeco is None else []) + ([(p[-1], -1, 1.0)] if tubo.fim is None else [])
+            fundo_gasto = tubo.cego and tubo.desloca is not None             # deixou de ser plano: contam as faces dele
+            if fundo_gasto:
+                centro, area = centro_e_area(tubo.secoes(slice(-1, None))[0][secao_malha.quadrilateros(self.secao)] - origem)
+                partes.append(float((centro * area).sum()))
+            pontas = ([(p[0], 0, -1.0)] if tubo.comeco is None else []) + ([(p[-1], -1, 1.0)] if tubo.fim is None and not fundo_gasto else [])
             for anel, k, lado in pontas:
                 t = np.array(tubo.varredura.em(float(tubo.estacoes[k]))[1])
                 area_ponta = 0.5 * np.cross(anel, np.roll(anel, -1, axis=0)).sum(axis=0) @ t
@@ -165,6 +173,10 @@ class Malha:
     def impressao(self) -> str:
         """A impressão digital da malha (SHA-256): tudo o que decide o lugar dos pontos e as faces. Duas malhas com a mesma
         são a mesma, e uma malha gravada em disco com outra é a de outras entradas."""
+        if self.de_projeto is not None:
+            deslocada = hashlib.sha256(self.de_projeto.impressao().encode("ascii"))
+            deslocada.update(np.ascontiguousarray(self.desloca, dtype="<f8").tobytes())
+            return deslocada.hexdigest()
         s = self.secao
         soma = hashlib.sha256(repr((VERSAO, s.n_volta, s.n_camadas, s.n_transicao, float(s.h1), float(s.crescimento),
                                     self.tes)).encode("ascii"))

@@ -38,6 +38,9 @@ class SuperficieComSonda(SuperficieComAvulsas):
         tubo, faces = self.malha.tubo_da_sonda, np.zeros(len(self), dtype=bool)
         faces[self.faces(self.malha.faces_da_sonda.ponta)] = True
         haste, raio = tubo.desenho.haste, tubo.desenho.raio
+        if self.malha.de_projeto is not None:                      # a areia já lhe mudou a forma: a área e a projeção são as das faces dela
+            t = np.array(tubo.referencial[1][0])
+            return Ponta(faces, float(self.areas[faces].sum()), abs(float(self.areas[faces] @ self.normais[faces] @ t)) / (np.pi * raio ** 2))
         return Ponta(faces, haste.area_da_ponta, (haste.raio / raio) ** 2 * haste.inclinacao)
 
 
