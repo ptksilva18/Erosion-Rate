@@ -20,6 +20,7 @@ from idiomas import (
     en,
     en_analises,
     en_areia,
+    en_camadas,
     en_campos,
     en_cfd,
     en_choke,
@@ -34,6 +35,7 @@ from idiomas import (
     es,
     es_analises,
     es_areia,
+    es_camadas,
     es_campos,
     es_cfd,
     es_choke,
@@ -48,6 +50,7 @@ from idiomas import (
     pt,
     pt_analises,
     pt_areia,
+    pt_camadas,
     pt_campos,
     pt_cfd,
     pt_choke,
@@ -82,13 +85,16 @@ def juntar_tabelas(*tabelas: dict[str, str]) -> dict[str, str]:
 TEXTOS: dict[str, dict[str, str]] = {
     "pt": juntar_tabelas(pt.TEXTOS, pt_analises.TEXTOS, pt_cfd.TEXTOS, pt_malha.TEXTOS, pt_escoamento.TEXTOS,
                          pt_areia.TEXTOS, pt_tempo.TEXTOS, pt_sonda.TEXTOS, pt_choke.TEXTOS,
-                         pt_componente_3d.TEXTOS, pt_vista3d.TEXTOS, pt_campos.TEXTOS, pt_equacoes.TEXTOS, pt_recuo.TEXTOS),
+                         pt_componente_3d.TEXTOS, pt_vista3d.TEXTOS, pt_campos.TEXTOS, pt_equacoes.TEXTOS, pt_recuo.TEXTOS,
+                         pt_camadas.TEXTOS),
     "en": juntar_tabelas(en.TEXTOS, en_analises.TEXTOS, en_cfd.TEXTOS, en_malha.TEXTOS, en_escoamento.TEXTOS,
                          en_areia.TEXTOS, en_tempo.TEXTOS, en_sonda.TEXTOS, en_choke.TEXTOS,
-                         en_componente_3d.TEXTOS, en_vista3d.TEXTOS, en_campos.TEXTOS, en_equacoes.TEXTOS, en_recuo.TEXTOS),
+                         en_componente_3d.TEXTOS, en_vista3d.TEXTOS, en_campos.TEXTOS, en_equacoes.TEXTOS, en_recuo.TEXTOS,
+                         en_camadas.TEXTOS),
     "es": juntar_tabelas(es.TEXTOS, es_analises.TEXTOS, es_cfd.TEXTOS, es_malha.TEXTOS, es_escoamento.TEXTOS,
                          es_areia.TEXTOS, es_tempo.TEXTOS, es_sonda.TEXTOS, es_choke.TEXTOS,
-                         es_componente_3d.TEXTOS, es_vista3d.TEXTOS, es_campos.TEXTOS, es_equacoes.TEXTOS, es_recuo.TEXTOS),
+                         es_componente_3d.TEXTOS, es_vista3d.TEXTOS, es_campos.TEXTOS, es_equacoes.TEXTOS, es_recuo.TEXTOS,
+                         es_camadas.TEXTOS),
 }
 _TRADUZ_PARAMETRO = {"param": "param.", "material": "material.", "agente": "agente.", "componente": "componente."}
 

@@ -4,9 +4,9 @@ anti-horário. O domínio calcula as coordenadas; a tela (gui/desenhos/) só con
 Os estilos são nomes, não cores (a tela escolhe a cor): «parede» (a superfície interna do tubo), «eixo» (a linha
 de centro), «trajetoria» (o caminho de uma partícula), «tangente» (a reta de construção de um ângulo), «erosao» (a
 superfície que a norma indica como exposta), «carcaca» (a parede de carcaça intertravada, desenhada como símbolo),
-«componente» (um corpo sólido: o cordão de solda, o elemento da sonda, a gaiola do choke), «corte» (a faixa do que a
-análise de CFD corta), «malha» (as linhas da malha do CFD). Um `Mapa` leva os valores de um campo do CFD, e a `EscalaCores` diz
-que valor é cada cor dele; a tela escolhe as cores.
+«componente» (um corpo sólido: o cordão de solda, o elemento da sonda, a gaiola do choke, um fio do duto flexível),
+«fita» (uma fita dele), «corte» (a faixa do que a análise de CFD corta), «malha» (as linhas da malha do CFD). Um `Mapa`
+leva os valores de um campo do CFD, e a `EscalaCores` diz que valor é cada cor dele; a tela escolhe as cores.
 
 As cotas levam a CHAVE do texto (idiomas/), o VALOR exato (a tela mostra em repr) e a unidade: só a entrada do
 modelo (ou o que sai dela por uma equação da norma) ganha cota; um trecho sem cota é esquemático.

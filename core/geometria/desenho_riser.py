@@ -11,7 +11,9 @@ cotas da altura h e do alcance horizontal X (do topo ao TDP).
 
 A SEÇÃO (`desenhar_secao`): o furo com o D mínimo da carcaça (o D da base) e as camadas de dentro para fora, cada uma
 um círculo no raio de fora dela, nas espessuras que o usuário deu — o desenho em ESCALA, sem nenhum valor de
-especificação. Cada camada leva o seu nome num texto que se arrasta, posto fora do círculo numa coluna e ligado ao
+especificação. A camada que tem os dados dela (core/geometria/camadas/) mostra por dentro os fios, os perfis, as fitas
+ou a tira da carcaça, na forma e no ângulo deles (core/geometria/camadas/secoes.py), e uma capa em subcamadas, as
+divisões delas. Cada camada leva o seu nome num texto que se arrasta, posto fora do círculo numa coluna e ligado ao
 meio da camada pela linha de chamada (os nomes dentro dos anéis finos saíam uns em cima dos outros: captura da fase 4).
 
 Os tamanhos que não são dado (o afastamento das cotas, o fundo além do TDP) são frações da extensão do desenho:
@@ -21,7 +23,10 @@ from __future__ import annotations
 
 import math
 
-from core.geometria.primitivas import Circulo, Cota, Desenho, Linha, Marca, Rotulo, Tubo
+from core.geometria import corte_camadas
+from core.geometria.camadas import conferencia, secoes
+from core.geometria.camadas.medidas import Medida
+from core.geometria.primitivas import Circulo, Cota, Desenho, Linha, Marca, Poligono, Rotulo, Tubo
 from core.geometria.riser import Camada, Perfil
 
 FRACAO_COTA = 0.05     # o afastamento das cotas, em fração da extensão do desenho
@@ -85,19 +90,32 @@ def desenhar_perfil(perfil: Perfil) -> Desenho:
     return des
 
 
+def _estilo_da_face(camada: Camada, m: Medida) -> str:
+    """O das faces de uma camada. Uma carcaça com os dados dela já se vê na forma da tira: as faces são só até onde ela chega."""
+    if camada.tipo != "carcaca":
+        return "parede"
+    return "tangente" if secoes.formas(m) else "carcaca"
+
+
 def desenhar_secao(d: float, camadas: tuple[Camada, ...]) -> Desenho:
     """O furo de diâmetro `d` [m] e as camadas [mm] de dentro para fora (o docstring do módulo)."""
     des = Desenho("secao")
     raio = d / 2.0
-    des.add(Circulo((0.0, 0.0), raio, "carcaca" if camadas and camadas[0].tipo == "carcaca" else "parede"),
+    medidas = conferencia.medir(d, camadas).camadas
+    des.add(Circulo((0.0, 0.0), raio, _estilo_da_face(camadas[0], medidas[0]) if camadas else "parede"),
             Cota((-raio, 0.0), (raio, 0.0), 0.0, "des.cota.d_min", d, "m"))
     espessuras: list[float] = []
     meios: list[float] = []
-    for numero, camada in enumerate(camadas, start=1):
+    for m in medidas:
+        for f in secoes.formas(m):
+            des.add(*(Poligono(tuple((x / 1000.0, y / 1000.0) for x, y in p.tolist()), corte_camadas.estilo(m))
+                      for p in secoes.no_corte_transversal(f, m.dentro)))
+        des.add(*(Circulo((0.0, 0.0), r / 1000.0, "tangente") for r in corte_camadas.subcamadas(m)))
+    for camada, m in zip(camadas, medidas):
         espessuras.append(camada.espessura_mm)
         dentro = raio
         raio = d / 2.0 + math.fsum(espessuras) / 1000.0
-        des.add(Circulo((0.0, 0.0), raio, "carcaca" if camada.tipo == "carcaca" else "parede"))
+        des.add(Circulo((0.0, 0.0), raio, _estilo_da_face(camada, m)))
         meios.append((dentro + raio) / 2.0)
         des.anotar("camada." + camada.tipo, camada.espessura_mm, "mm", "usuário")
     # os nomes FORA do círculo, numa coluna à direita (a de dentro embaixo, a de fora em cima), cada um ligado ao meio
@@ -114,4 +132,6 @@ def desenhar_secao(d: float, camadas: tuple[Camada, ...]) -> Desenho:
     if camadas:
         des.anotar("des.leg.riser.d_externo", d + 2.0 * math.fsum(espessuras) / 1000.0, "m", "geometria")
     des.notas.append("des.nota.secao_usuario")
+    if any(camada.dados is not None for camada in camadas):
+        des.notas += corte_camadas.notas(medidas)
     return des

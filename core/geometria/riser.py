@@ -22,6 +22,9 @@ Tabela 1; as chaves dos sete tipos de antes ficam as mesmas (os arquivos gravado
 «fita_antidesgaste» é a camada antidesgaste da Tabela 1 (fita ou extrudada). A carcaça, quando existe, é a camada de
 dentro, e o seu diâmetro interno é o D da base (o D mínimo da carcaça).
 
+Os dados de cada camada (`dados`, D-2026-12-25-5): o que ela é por dentro, a tira, os fios, as fitas ou as subcamadas
+(core/geometria/camadas/dados.py). Também opcionais: a camada sem eles sai no arquivo como antes.
+
 A família de produto (`familia`, D-2026-12-19-6): None (não informada), "II" ou "III" (secao_flexivel.FAMILIAS). Ela
 só escolhe a pilha típica que a janela preenche e a conferência da pilha (avisos); a conta não a usa. É a única chave
 OPCIONAL: o arquivo de antes dela não a tem e se lê com None, e `para_dict` só a escreve quando há família (o arquivo
@@ -39,6 +42,8 @@ from typing import Any
 from core.dnv.avisos import ErroEntrada
 from core.geometria import catenaria as cat
 from core.geometria import curvatura
+from core.geometria.camadas import dados as dados_da_camada
+from core.geometria.camadas.dados import Dados
 from core.geometria.secao_flexivel import FAMILIAS
 
 FONTES = ("pontos", "catenaria")
@@ -48,6 +53,7 @@ CHAVES_PONTO = ("x", "y", "z")
 CAMADAS = ("carcaca", "barreira_pressao", "armadura_pressao", "anticolapso", "capa_intermediaria",
            "fita_antidesgaste", "armadura_tracao", "antiflambagem", "isolamento", "capa_externa", "camada_externa")
 CHAVES_CAMADA = ("tipo", "espessura_mm")
+DADOS = "dados"            # a chave opcional de uma camada
 PONTOS_MIN = 3
 
 
@@ -55,6 +61,13 @@ PONTOS_MIN = 3
 class Camada:
     tipo: str
     espessura_mm: float
+    dados: Dados | None = None
+
+    def para_dict(self) -> dict[str, Any]:
+        bruta: dict[str, Any] = {"tipo": self.tipo, "espessura_mm": self.espessura_mm}
+        if self.dados is not None:
+            bruta[DADOS] = dados_da_camada.para_dict(self.dados)
+        return bruta
 
 
 @dataclass(frozen=True)
@@ -72,7 +85,7 @@ class EntradasRiser:
         dados: dict[str, Any] = {
             "fonte": self.fonte, "pontos": [{"x": x, "y": y, "z": z} for x, y, z in self.pontos],
             "h": self.h, "theta": self.theta, "passo": self.passo, "r_do_perfil": self.r_do_perfil,
-            "camadas": [{"tipo": c.tipo, "espessura_mm": c.espessura_mm} for c in self.camadas]}
+            "camadas": [c.para_dict() for c in self.camadas]}
         if self.familia is not None:
             dados["familia"] = self.familia
         return dados
@@ -139,7 +152,7 @@ def _camadas(brutas: Any) -> tuple[Camada, ...]:
     for numero, bruta in enumerate(brutas, start=1):
         if not isinstance(bruta, dict):
             raise ErroEntrada("erro.riser.camada_campos", camada=numero, chaves=type(bruta).__name__)
-        diferentes = sorted(set(bruta) ^ set(CHAVES_CAMADA))
+        diferentes = sorted((set(bruta) - {DADOS}) ^ set(CHAVES_CAMADA))
         if diferentes:
             raise ErroEntrada("erro.riser.camada_campos", camada=numero, chaves=", ".join(diferentes))
         if bruta["tipo"] not in CAMADAS:
@@ -149,7 +162,8 @@ def _camadas(brutas: Any) -> tuple[Camada, ...]:
             raise ErroEntrada("erro.riser.camada_espessura", camada=numero, valor=espessura)
         if bruta["tipo"] == "carcaca" and numero != 1:
             raise ErroEntrada("erro.riser.carcaca_dentro", camada=numero)
-        camadas.append(Camada(bruta["tipo"], espessura))
+        dados = dados_da_camada.validar(bruta["tipo"], bruta[DADOS], numero) if bruta.get(DADOS) is not None else None
+        camadas.append(Camada(bruta["tipo"], espessura, dados))
     return tuple(camadas)
 
 

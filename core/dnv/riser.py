@@ -29,6 +29,7 @@ from core.dnv.caso import Caso
 from core.dnv.componentes.flexivel import R_MAX_DIAMETROS
 from core.dnv.resultado import Resultado
 from core.geometria import secao_flexivel
+from core.geometria.camadas import conferencia
 from core.geometria.riser import EntradasRiser, Perfil, PontoPerfil, perfil
 
 AVISO_R_MAXIMO = "aviso.flexivel_r_maximo"
@@ -78,6 +79,11 @@ class ResultadoRiser:
         return self.caso_base if g is None else g.caso
 
 
+def _da_secao(entradas: EntradasRiser, base: Caso) -> list[Aviso]:
+    """Os da pilha e os dos dados de cada camada; nenhum muda a conta."""
+    return secao_flexivel.conferir(entradas.camadas, entradas.familia) + conferencia.conferir(base.d, entradas.camadas, base.t_fita_mm)
+
+
 def calcular(entradas: EntradasRiser, base: Caso) -> ResultadoRiser:
     if base.componente != "flexivel":
         raise ErroEntrada("erro.riser.base_componente", componente=base.componente)
@@ -90,7 +96,7 @@ def calcular(entradas: EntradasRiser, base: Caso) -> ResultadoRiser:
         if menor is not None and menor.r < base.mbr:
             avisos.append(Aviso("aviso.riser.r_abaixo_mbr", {"r": menor.r, "ponto": menor.numero, "s": menor.s,
                                                               "mbr": base.mbr}))
-        avisos += secao_flexivel.conferir(entradas.camadas, entradas.familia)
+        avisos += _da_secao(entradas, base)
         return ResultadoRiser(entradas, base, prf, resultado_base, [], executor.sem_repeticao(avisos))
     if menor is None:
         raise ErroEntrada("erro.riser.sem_raio")
@@ -120,5 +126,5 @@ def calcular(entradas: EntradasRiser, base: Caso) -> ResultadoRiser:
     if acima_50:
         avisos.append(Aviso("aviso.riser.r_acima_50d", {"n": acima_50, "maximo": R_MAX_DIAMETROS,
                                                          "maior": maior_r_d}))
-    avisos += secao_flexivel.conferir(entradas.camadas, entradas.familia)
+    avisos += _da_secao(entradas, base)
     return ResultadoRiser(entradas, base, prf, resultado_base, calculados, executor.sem_repeticao(avisos))

@@ -702,10 +702,11 @@ TEXTOS: dict[str, str] = {
                        "conservador, el mismo en todo el riser. Marcada, cada punto con radio finito se calcula con "
                        "su propio radio y el punto de mayor pérdida anual gobierna; los avisos dicen dónde el radio "
                        "del perfil es menor o mayor que el MBR de diseño.",
-    "ui.riser.grupo.secao": "Sección transversal (solo dibujo)",
-    "ui.riser.nota_secao": "Capas de dentro hacia fuera, cada una con el espesor que usted escriba: la sección se "
-                           "dibuja desde el diámetro interno D de la base hacia fuera. No se supone ningún espesor, y "
-                           "las capas no entran en el cálculo.",
+    "ui.riser.grupo.secao": "Capas",
+    "ui.riser.nota_secao": "Capas de dentro hacia fuera, cada una con el espesor que usted escriba y, si quiere, sus "
+                           "datos: el fleje, los alambres, los perfiles, las cintas o las subcapas. Se dibujan desde "
+                           "el diámetro interno D de la base hacia fuera. No se supone nada, y las capas no entran en "
+                           "la fórmula de la erosión.",
     "ui.riser.col.ponto": "Punto",
     "ui.riser.col.s": "s [m]",
     "ui.riser.col.r": "R [m]",
@@ -829,8 +830,8 @@ TEXTOS: dict[str, str] = {
                                 "R = (a² + s²)/a, con s la longitud de arco desde el TDP.",
     "des.nota.riser_menger": "Puntos: el radio en cada punto interior es el del círculo que pasa por él y por sus dos "
                              "vecinos; el primer y el último punto no tienen.",
-    "des.nota.secao_usuario": "Espesores de las capas escritos por el usuario, dibujados a escala; no entran en el "
-                              "cálculo.",
+    "des.nota.secao_usuario": "Espesores de las capas escritos por el usuario, dibujados a escala; no entran en la "
+                              "fórmula de la erosión.",
     "des.nota.riser_cores": "Color: la pérdida anual de cada punto calculado con su propio radio, de la menor (azul) "
                             "a la mayor (rojo); cada tramo lleva el color de su punto de abajo. Los valores exactos "
                             "están en la pestaña Results.",

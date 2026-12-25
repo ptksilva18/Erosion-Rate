@@ -688,10 +688,11 @@ TEXTOS: dict[str, str] = {
                        "conservador, o mesmo no riser inteiro. Marcada, cada ponto com raio finito é calculado com o "
                        "seu raio e o ponto de maior perda anual governa; os avisos dizem onde o raio do perfil é "
                        "menor ou maior que o MBR de projeto.",
-    "ui.riser.grupo.secao": "Seção transversal (só desenho)",
-    "ui.riser.nota_secao": "Camadas de dentro para fora, cada uma com a espessura que você digitar: a seção é "
-                           "desenhada a partir do diâmetro interno D da base, para fora. Nenhuma espessura é suposta, "
-                           "e as camadas não entram no cálculo.",
+    "ui.riser.grupo.secao": "Camadas",
+    "ui.riser.nota_secao": "Camadas de dentro para fora, cada uma com a espessura que você digitar e, se quiser, os "
+                           "dados dela: a tira, os fios, os perfis, as fitas ou as subcamadas. Elas se desenham a "
+                           "partir do diâmetro interno D da base, para fora. Nada é suposto, e as camadas não entram "
+                           "na fórmula da erosão.",
     "ui.riser.col.ponto": "Ponto",
     "ui.riser.col.s": "s [m]",
     "ui.riser.col.r": "R [m]",
@@ -814,7 +815,7 @@ TEXTOS: dict[str, str] = {
     "des.nota.riser_menger": "Pontos: o raio em cada ponto interno é o do círculo que passa por ele e pelos dois "
                              "vizinhos; o primeiro e o último ponto não têm raio.",
     "des.nota.secao_usuario": "Espessuras das camadas digitadas pelo usuário, desenhadas em escala; elas não entram "
-                              "no cálculo.",
+                              "na fórmula da erosão.",
     "des.nota.riser_cores": "Cor: a perda anual de cada ponto calculado com o seu raio, da menor (azul) à maior "
                             "(vermelho); cada trecho leva a cor do seu ponto de baixo. Os valores exatos estão na aba "
                             "Results.",

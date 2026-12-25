@@ -212,7 +212,7 @@
   "core/dnv/parada_grao.py": "98fe6055b365ce8a006d26bce649cc584210d2ca96bb156ff2d5e8ad0dcabbce",
   "core/dnv/resposta.py": "f74a7fc8e95ba071b6409ec41132bc626953863c1bf92f331fbc338fe7a238ea",
   "core/dnv/resultado.py": "19f5d83375a0cfb54f443f753edfa782ea67ec6f9e1884e1ee6019d516172a8a",
-  "core/dnv/riser.py": "73fa538a8c6b27ad3237d8566133717d9b51143d7120398d6dac77dfbd877269",
+  "core/dnv/riser.py": "07cb6a5f81a3c3be26b08de0df85e851811d5a8c5cffc6b8adf103cdc94cdda5",
   "core/dnv/rota.py": "1e7b59f71deada2f76473af5b0e148f02fe393eefb3590f8d628ee1516018ed7",
   "core/dnv/salvaguardas.py": "d4c947b1efff6a7d5c3d9a8168990ffd56aed403cc8e84b04060d490b324c5e2",
   "core/dnv/sensibilidade.py": "ac9a72ce112fe5b48e7ed24e292a5bee2c00fa47db899f1da401776e525927ee",
@@ -229,6 +229,15 @@
   "core/equacoes/unidades.py": "c0d99b6e6337056cad5390f2c9cf8eff627665c9365e7a629e96bdbeb1fc52b1",
   "core/geometria/__init__.py": "59a06704d87618c51014a9d5e19ebe412c54e1debbd048d56fbdb12011f637e9",
   "core/geometria/arranjo.py": "0cef0a657dfc036efee3453b1f56f5b5ab8ea21de9351538b37469f8eacdc0c7",
+  "core/geometria/camadas/__init__.py": "d9833c0e61e874b9aa9a4c56e2fa8d0b0bf21b3ac269b6f9a6f8419f2bbd0687",
+  "core/geometria/camadas/conferencia.py": "9cdff79ec1728235ce11f5fb1680978b31c5044cef9d4e530e2cefee537975b6",
+  "core/geometria/camadas/dados.py": "7728a71a2ba9615935313599c5e13669c9e5c691d68715a4900627a638c999f3",
+  "core/geometria/camadas/helice.py": "f53dd1f4bb1817396473ef1912f6a9c786755e301b0b0bd2a5e24f28af65ad2c",
+  "core/geometria/camadas/medidas.py": "69bcefacc8cd7a3dd2c7aa548e2277661828b15d4994ff3da0a616f991ecda44",
+  "core/geometria/camadas/numeros.py": "4020d9b46e6b3565622047f92325a914781d7e9f1cd3c9bf4c77b7dd0f6bdead",
+  "core/geometria/camadas/secoes.py": "ae73b113706251340f2b8047a7a245b57f072681d1113bdc387acfb7e57f699a",
+  "core/geometria/camadas/tira.py": "37144cdcac7fb87259bb5c8b9451e89eec1dde1b3ce681e83c677b4307f400e7",
+  "core/geometria/camadas_3d.py": "7322b793cbb97dabef5b4a4d9ac5c491aa7451b4a473eece20db11a8efcadfd9",
   "core/geometria/camera3d.py": "2c44e68174f098aca879d9b7ea8ff9900f4fe4eb4d3a797c1fd089e299cf847f",
   "core/geometria/catenaria.py": "2edf698882d0d40fb1a1994233be6a6be8a885ba12a331f8e8b7164af3eda5ec",
   "core/geometria/cena3d.py": "9eba5b9209c8c39aab56e9333afc8eaf7e9bb243cf9bd3c8820ed338ec152f9f",
@@ -244,17 +253,18 @@
   "core/geometria/componentes/sonda.py": "c598d57ae486cf7444492104e25f5e88a54f5ecdd4281221f74a7b93478b9519",
   "core/geometria/componentes/te_cego.py": "60a7bd2fd2ddf28a6292875e1725a9846dd1f724d19d8a0dd62d842dacc50ba8",
   "core/geometria/componentes/tubo_reto.py": "d806244905faba7f8d42101a0ff9ba2d045d4202ee15fa246b0af469d797f708",
+  "core/geometria/corte_camadas.py": "dd0cd27f5831b575de349c4039a391b474bd0972821333d19986d66265fffebd",
   "core/geometria/curvatura.py": "353a762e05ce0a0e868eb6ae2bd10a8cd2815a58e667b9785d96a9876137378d",
   "core/geometria/desenho_componente.py": "6c4c9cc69a1f5b5e1f41316ca3b974dd8b6190661c8f80d573536e5cc321cba0",
-  "core/geometria/desenho_riser.py": "43def328aa541d14816119b3fdc06d6151e06d8d8f16f5da942cec5cd658ff90",
+  "core/geometria/desenho_riser.py": "2fa745e8f9bf5b5d3176c466739e51974819c5f0f6a03f69bff6570db56ead93",
   "core/geometria/exibicao.py": "5f1b4f494544a032984f17cad7f407ec6ed0a4130110efaddea4fec4c72e6a45",
   "core/geometria/faixa.py": "e2d30f8dca9d75b319d859c7da2bfb1bcc2a1511c9f5ceb1979c9b3732c20ed3",
   "core/geometria/grade3d.py": "a0e90c090840180f6a44f958cdacbda5b935e0577ff34896d2edcb224d14a4a5",
   "core/geometria/isometrico.py": "7f15404d187a8cb8517fe09b2eaf195d8415a70a6218d1389cb20b0470d42931",
   "core/geometria/malha3d.py": "046df60e465f997daa1c9c8a731b4fac60a8b7630c9f398ae1f04b8c2f539040",
   "core/geometria/pontos_csv.py": "5e464a70180c54428e4e7bef0104257570388789b3eb76f1ed0d61ea3306a43c",
-  "core/geometria/primitivas.py": "bb79637fff8100c2f96dd560026d4e18145ac7b7bfef6b7d5dce838a53ad8071",
-  "core/geometria/riser.py": "13e5b4818a99a9d61c89aa11c1590e7983c19663b920827aa304307f1614a6d7",
+  "core/geometria/primitivas.py": "263cd9984754c82e74cb656136c03120c6886a0bee30ee0878ebf46daabdfb0d",
+  "core/geometria/riser.py": "f21959356d538e16e16d308bd0b818c25f20852704d149881007686d5d3e8de8",
   "core/geometria/rota.py": "da99af7f2e0a0d7e070d8cbe2bd32ed7f798ecd66be4691fd69c42c2132b3ff5",
   "core/geometria/rota_csv.py": "9c1a9c61e0fbfdef337f525f0ed829f54aa18470ebccc694036754ab068d9d49",
   "core/geometria/secao_flexivel.py": "c8ecbc128275a4f31220fafcb774041a11e6b5b94d312373adde73893857a314",
@@ -1721,15 +1731,38 @@
    "numeros_diferentes": 8,
    "pior_relativa": 3.017767348568591e-16,
    "pior_ulps": 2
+  },
+  {
+   "data": "2026-12-26",
+   "tipo": "PROVA",
+   "head_antes": "d59fa97",
+   "versao": 2,
+   "plataforma": "linux",
+   "mudados": [
+    "core/dnv/riser.py",
+    "core/geometria/desenho_riser.py",
+    "core/geometria/primitivas.py",
+    "core/geometria/riser.py"
+   ],
+   "novos": [
+    "core/geometria/camadas/__init__.py",
+    "core/geometria/camadas/conferencia.py",
+    "core/geometria/camadas/dados.py",
+    "core/geometria/camadas/helice.py",
+    "core/geometria/camadas/medidas.py",
+    "core/geometria/camadas/numeros.py",
+    "core/geometria/camadas/secoes.py",
+    "core/geometria/camadas/tira.py",
+    "core/geometria/camadas_3d.py",
+    "core/geometria/corte_camadas.py"
+   ],
+   "retirados": [],
+   "referencia_igual": true
   }
  ],
  "plataformas": {
   "linux": {
-   "selo": "780af0a89ddd6b2409f4c2ee6531c49c1fbb8a9f78ca5a71f8c7f482ee2a3409",
-   "model_version": 2
-  },
-  "win32": {
-   "selo": "780af0a89ddd6b2409f4c2ee6531c49c1fbb8a9f78ca5a71f8c7f482ee2a3409",
+   "selo": "bd8988f2a939c6869ca9e828fb68c17c7611eaa09a14993f093915caef25e2e9",
    "model_version": 2
   }
  },

@@ -680,10 +680,11 @@ TEXTOS: dict[str, str] = {
                        "conservative value, the same along the whole riser. Ticked, each point with a finite radius "
                        "is calculated with its own radius and the point with the highest annual loss governs; the "
                        "warnings say where the profile radius is smaller or larger than the design MBR.",
-    "ui.riser.grupo.secao": "Cross-section (drawing only)",
-    "ui.riser.nota_secao": "Layers from the inside out, each with the thickness you type: the section is drawn from "
-                           "the inner diameter D of the base outwards. No thickness is assumed, and the layers do "
-                           "not enter the calculation.",
+    "ui.riser.grupo.secao": "Layers",
+    "ui.riser.nota_secao": "Layers from the inside out, each with the thickness you type and, if you wish, its data: "
+                           "the strip, the wires, the profiles, the tapes or the sublayers. They are drawn from the "
+                           "inner diameter D of the base outwards. Nothing is assumed, and the layers do not enter "
+                           "the erosion formula.",
     "ui.riser.col.ponto": "Point",
     "ui.riser.col.s": "s [m]",
     "ui.riser.col.r": "R [m]",
@@ -805,7 +806,7 @@ TEXTOS: dict[str, str] = {
     "des.nota.riser_menger": "Points: the radius at each inner point is that of the circle through it and its two "
                              "neighbours; the first and the last point have none.",
     "des.nota.secao_usuario": "Layer thicknesses typed by the user, drawn to scale; they do not enter the "
-                              "calculation.",
+                              "erosion formula.",
     "des.nota.riser_cores": "Colour: annual loss of each point calculated with its own radius, from the lowest "
                             "(blue) to the highest (red); each segment takes the colour of its lower point. The exact "
                             "values are in the Results tab.",
