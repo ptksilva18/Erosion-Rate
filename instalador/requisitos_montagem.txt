@@ -1,0 +1,3 @@
+# As ferramentas que montam o pacote e não vão nele.
+pyinstaller==6.22.3
+py7zr==1.1.5

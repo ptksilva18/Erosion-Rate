@@ -1,0 +1,87 @@
+THIRD-PARTY NOTICES OF EROSION RATE
+
+Erosion Rate itself is under the licence in LICENSE. This file lists the software by others that its Windows installer
+puts on the computer, the licence of each one, and where its source code is. In the installation, the full text of each
+licence is in the folder "licenses", and the one of the CFD solver is in solver\OpenFOAM-v2606\LICENSE.md.
+
+The source code of Erosion Rate for each release is at https://github.com/ptksilva18/Erosion-Rate, under the tag of the
+release, with the scripts that build the installer (folder "instalador").
+
+
+1. THE CFD SOLVER (an optional part of the installation; Erosion Rate runs it as a separate program)
+
+   OpenFOAM v2606
+     Licence: GNU General Public License, version 3 or later. Copyright OpenCFD Ltd., the OpenFOAM Foundation and the
+     contributors named in the source files.
+     What is here: nine executables, the libraries they need and the folder "etc", taken unchanged from the Windows
+     build that OpenCFD publishes (OpenFOAM-v2606-windows-mingw.exe). The rest of that build is not included. The list,
+     with the SHA-256 of each file, is instalador/solver.json in the source code of Erosion Rate.
+     Source code: https://sourceforge.net/projects/openfoam/files/v2606/OpenFOAM-v2606.tgz/download
+     SHA-256: 2a1310e3ed192cc4c521e1d22dcc176f57bec61160c878dc4348f21d6672294d
+     A copy of the same file is attached to the release of Erosion Rate that includes these executables.
+
+   Libraries of the compiler that came with those executables
+     libstdc++-6.dll, libgcc_s_seh-1.dll (GCC 9.2.0): GNU General Public License, version 3 or later, with the GCC
+     Runtime Library Exception 3.1. Source code: https://ftp.gnu.org/gnu/gcc/gcc-9.2.0/
+     libwinpthread-1.dll (mingw-w64): MIT and BSD licences. Source code: https://www.mingw-w64.org
+     libz.dll (zlib 1.2.11), Copyright 1995-2017 Jean-loup Gailly and Mark Adler: zlib licence.
+     Source code: https://github.com/madler/zlib/tree/v1.2.11
+
+   This offering is not approved or endorsed by OpenCFD Limited, producer and distributor of the OpenFOAM software via
+   www.openfoam.com, and owner of the OPENFOAM(R) and OpenCFD(R) trade marks, nor by Keysight Technologies.
+   OPENFOAM(R) is a registered trade mark of OpenCFD Limited.
+
+
+2. MICROSOFT MPI (not included)
+
+   The CFD solver does not open without it. When it is missing, the installer can download it from Microsoft
+   (msmpisetup.exe 10.1.12498.18) and open its own installer, in which the user accepts Microsoft's licence terms.
+   Erosion Rate does not distribute it, and uninstalling Erosion Rate does not remove it.
+
+
+3. THE LANGUAGE AND THE LIBRARIES OF THE PROGRAM
+
+   Python 3.14.3                   Python Software Foundation License 2.0, and the licences of the parts it includes
+                                   https://www.python.org/downloads/source/
+   PyQt6 6.12.1                    GNU General Public License, version 3. Riverbank Computing Limited
+                                   https://pypi.org/project/PyQt6/6.12.1/#files (the .tar.gz file)
+   PyQt6-Qt6 6.12.1 (Qt 6.12.1)    GNU Lesser General Public License, version 3. The Qt Company Ltd. and contributors
+                                   https://download.qt.io/archive/qt/6.12/6.12.1/
+                                   The Qt libraries are separate files, in _internal\PyQt6\Qt6\bin, and can be replaced
+                                   by a modified version. Third-party parts of Qt: https://doc.qt.io/qt-6/licenses-used-in-qt.html
+                                   opengl32sw.dll, which comes with it, is Mesa (MIT licence, https://www.mesa3d.org) with
+                                   LLVM (Apache License 2.0 with LLVM Exceptions, https://llvm.org)
+   PyQt6-sip 13.13.1               BSD-2-Clause
+                                   https://pypi.org/project/PyQt6-sip/13.13.1/#files
+   numpy 2.5.5                     BSD-3-Clause, with parts under 0BSD, MIT, Zlib and CC0-1.0; includes OpenBLAS (BSD-3-Clause)
+                                   https://github.com/numpy/numpy
+   matplotlib 3.11.2               Matplotlib licence (based on the PSF one); includes the DejaVu and STIX fonts, with
+                                   their own licences, in _internal\matplotlib\mpl-data\fonts
+                                   https://github.com/matplotlib/matplotlib
+   pyqtgraph 0.14.0                MIT                         https://github.com/pyqtgraph/pyqtgraph
+   PyOpenGL 4.0.0                  BSD-3-Clause                https://github.com/mcfletch/pyopengl
+   colorama 0.4.6                  BSD-3-Clause                https://github.com/tartley/colorama
+   contourpy 1.4.0                 BSD-3-Clause                https://github.com/contourpy/contourpy
+   cycler 0.12.1                   BSD-3-Clause                https://github.com/matplotlib/cycler
+   fonttools 4.69.1                MIT                         https://github.com/fonttools/fonttools
+   kiwisolver 1.5.1                BSD-3-Clause                https://github.com/nucleic/kiwi
+   packaging 26.4                  Apache-2.0 or BSD-2-Clause  https://github.com/pypa/packaging
+   pillow 13.0.0                   MIT-CMU                     https://github.com/python-pillow/Pillow
+   pyparsing 3.3.4                 MIT                         https://github.com/pyparsing/pyparsing
+   python-dateutil 4.0.0           BSD-3-Clause                https://github.com/dateutil/dateutil
+   tzdata 2026.6                   Apache-2.0                  https://github.com/python/tzdata
+
+
+4. THE TOOLS THAT BUILD THE INSTALLER
+
+   PyInstaller 6.22.3: its start-up code is part of the two executables of Erosion Rate. GNU General Public License,
+   version 2 or later, with an exception that lets it be distributed with programs under any licence.
+   https://github.com/pyinstaller/pyinstaller
+   Inno Setup 6.7.3: the installer and the uninstaller are made with it. Copyright (C) 1997-2026 Jordan Russell, portions
+   Copyright (C) 2000-2026 Martijn Laan. Inno Setup licence. https://jrsoftware.org
+
+
+5. THE STANDARDS
+
+   The recommended practices that the methods follow are licensed documents of their publishers. No copy, figure or text of
+   them comes with Erosion Rate: see "Reference and disclaimer" in the README of the project.

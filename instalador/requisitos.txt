@@ -1,0 +1,19 @@
+# As bibliotecas que vão no programa empacotado, nas versões exatas com que a suíte passou no Windows.
+# Mudar uma pede a suíte outra vez e a linha dela em THIRD_PARTY_NOTICES.txt.
+PyQt6==6.12.1
+PyQt6-Qt6==6.12.1
+PyQt6-sip==13.13.1
+numpy==2.5.5
+matplotlib==3.11.2
+pyqtgraph==0.14.0
+PyOpenGL==4.0.0
+colorama==0.4.6
+contourpy==1.4.0
+cycler==0.12.1
+fonttools==4.69.1
+kiwisolver==1.5.1
+packaging==26.4
+pillow==13.0.0
+pyparsing==3.3.4
+python-dateutil==4.0.0
+tzdata==2026.6
