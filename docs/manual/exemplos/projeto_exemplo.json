@@ -976,7 +976,7 @@
         },
         "sentido": "subindo",
         "tempo": {
-          "courant": 40.0,
+          "courant": 20.0,
           "descarte": 50.0,
           "duracao": 300.0,
           "erro_pct": 3.0,

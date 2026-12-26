@@ -190,13 +190,13 @@ ENTRADAS_CFD_TEMPO = CasoCFD(alvo=ALVO_TE, perna_cega_d=0.2, malha=CasoMalha(y_m
 ENTRADAS_CFD_SONDA = CasoCFD(d_haste=0.0127, insercao_d=0.5, malha=CasoMalha(y_mais=200.0, tamanho_alvo_d=0.066, tamanho_tubo_d=0.3),
                              escoamento=CasoEscoamento(p_bara=125.0)).para_dict()
 # A galeria de um choke na mesma linha da Erosão 1, e o choke dela com quatro janelas de 40 mm abertas 30 mm. Todas as medidas são NÚMEROS DE EXEMPLO (de nenhum
-# choke real). A malha é grossa e o Courant alto, e mesmo assim a conta leva horas: o começo e a janela são os de início, porque uma janela curta dá a erosão
-# de um momento do escoamento, e não a média (BUGS.md §49, achado 16).
+# choke real). A malha é grossa e o Courant é o maior que serve (core/cfd/caso_tempo.COURANT_MAXIMO), e mesmo assim a conta leva horas: o começo e a janela
+# são os de início, porque uma janela curta dá a erosão de um momento do escoamento, e não a média (BUGS.md §49, achado 16).
 ENTRADAS_GALERIA = {**{k: v for k, v in ENTRADAS_CURVA.items() if k not in ("componente", "r")},
                     "componente": "choke_galeria", "r_galeria": 0.07, "folga": 0.04, "h_galeria": 0.12}
 ENTRADAS_CFD_CHOKE = CasoCFD(choke=CasoChoke(d_furo=0.1, n_janelas=4, d_janela=0.04, abertura=0.03, l_furo=0.05),
                              malha=CasoMalha(y_mais=200.0, tamanho_alvo_d=0.14, tamanho_tubo_d=0.35, crescimento=1.4), escoamento=CasoEscoamento(p_bara=125.0),
-                             tempo=CasoTempo(ligado=True, courant=40.0, quadro=0.3)).para_dict()
+                             tempo=CasoTempo(ligado=True, courant=20.0, quadro=0.3)).para_dict()
 # Uma curva numa linha de gás com muita areia, e a parede dela a recuar: a areia por ano e a espessura são NÚMEROS DE EXEMPLO. A pressão é a que dá os 80 kg/m³
 # a 60 °C, com a massa molar 20 e Z = 0.9: ρ·Z·R·T/M = 99.7 bara.
 ENTRADAS_CURVA_DE_GAS = {**ENTRADAS_CURVA, "v_ls": 0.0, "v_gs": 20.0, "rho_g": 80.0, "carga_areia": 5.0}
@@ -349,7 +349,7 @@ DESENHOS_ANALISE = {   # a análise → (o prefixo do arquivo, os desenhos da ca
 }
 # a sonda, o choke e a carcaça com a erosão calculada: (os gráficos, os desenhos)
 COM_EROSAO = {ID_CFD_SONDA: ((), ("mapa_erosao",)), ID_CFD_CHOKE: (("cfd_erosao_partes",), ("mapa_erosao",)),
-              ID_CFD_CARCACA: (("cfd_erosao_partes",), ("campo_velocidade", "mapa_erosao"))}
+              ID_CFD_CARCACA: (("cfd_erosao_partes",), ("campo_velocidade", "campo_secao", "mapa_erosao"))}
 # os desenhos em volta do pico, como no relatório (gui/relatorio_cfd.py): com o alvo inteiro na figura cada tira é um risco
 DE_PERTO = {(ID_CFD_CARCACA, "mapa_erosao")}
 # os desenhos em que nove nomes não cabem na altura da vista: a captura é de uma janela mais alta

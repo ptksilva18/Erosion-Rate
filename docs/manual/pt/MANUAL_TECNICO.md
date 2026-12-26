@@ -49,7 +49,12 @@ cada número é calculado.
 Esta 16.ª edição cancela e substitui a 15.ª edição (2026-12-25). A organização é a mesma, no estilo das Diretivas
 ISO/IEC, Parte 2 (D-2026-12-20-1). As mudanças em relação à edição anterior são:
 
-- de que lado de um ponto se escreve o texto dele, em 2D e em 3D (Seção 19). Nenhuma conta mudou.
+- de que lado de um ponto se escreve o texto dele, em 2D e em 3D (Seção 19);
+- as cores suaves nas células finas e nas que o plano corta, e a parede e o metal da carcaça na seção (19.5 e 30.2);
+- a energia do fluido contra a com que ele entrou (25.6), o maior número de Courant que serve com qualquer fluido (25.7) e as camadas do
+  obturador de um choke onde o jato as atravessa (24.9), com a erosão de cada parte medida de novo (26.14).
+
+Nenhuma equação da norma mudou.
 
 O Erosion Rate é um projeto independente; não é afiliado à DNV nem à API, nem endossado por elas.
 
@@ -1108,12 +1113,18 @@ e cada quadrilátero sai em quatro triângulos, dos lados dele ao meio, com o va
 
 - Numa malha de linhas perpendiculares, a Eq. (19.4) é a interpolação linear nas duas direções: um campo que varia a direito sai exato, com células de qualquer tamanho. Com a média simples, o canto entre uma célula fina e uma larga ficaria
   deslocado para a larga.
-- O valor calculado continua no meio de cada célula: o maior e o menor do desenho são os da conta, e alisar não baixa um pico.
+- O valor calculado continua no meio de cada célula: onde o plano passa entre as células, o maior e o menor do desenho são os da conta, e alisar não baixa um pico.
+- Numa célula fina e comprida, o lado que ela tem em comum com a vizinha é muito maior que a distância entre os meios das duas, e a cor que passa de um ao outro pelas pontas dele sai em dentes. Onde os meios estão mais perto um do outro que essas
+  pontas, o campo vai direito de um meio ao outro, também numa superfície em 3D, que não sai do lugar (`core/geometria/suave.py`).
+- **Onde o plano corta as células**, na seção da carcaça exata e nas duas do corpo de um choke, o centro de uma célula está fora dele. O campo é então o do espaço, com a mesma regra: um nó da malha leva a média de todas as células que se encontram nele, também as
+  que o plano não corta, pela Eq. (19.4) com o volume $V_i$ no lugar da área $A_i$; o centro de cada célula tem o valor calculado; e o valor é linear em cada um dos 24 tetraedros que vão do centro da célula ao meio e aos lados de cada face dela. O desenho é o corte
+  desse campo pelo plano (`core/cfd/no_corte.py`). Numa malha de linhas perpendiculares um campo que varia a direito sai exato, e o desenho fica sempre entre o menor e o maior valor das células em volta. O pico de uma célula só está nele quando o
+  plano passa pelo centro dela; as tabelas de resultados dão sempre o calculado.
 - Na parede a velocidade é zero, a condição do solver ali, e não a média das células.
 - Numa superfície em 3D, a luz usa em cada canto a normal média das faces em volta, menos onde duas delas fazem uma quina.
 
-A cor sai do lugar do valor na faixa, $(v-a)/(b-a)$ na escala linear e $\ln(v/a)/\ln(b/a)$ na logarítmica, com $a$ e $b$ o menor e o maior valor calculado do desenho ou os que o usuário pediu. A legenda, os gráficos e as tabelas não passam por
-nada disto.
+A cor sai do lugar do valor na faixa, $(v-a)/(b-a)$ na escala linear e $\ln(v/a)/\ln(b/a)$ na logarítmica, com $a$ e $b$ o menor e o maior valor do desenho ou os que o usuário pediu. Eles são os calculados, menos onde o plano
+corta as células e os valores são suaves. Os gráficos e as tabelas de resultados não passam por nada disto.
 
 ### 19.6 Números na tela
 
@@ -1705,10 +1716,11 @@ O corpo de um choke (ver 23.6) é feito de blocos de hexaedros que se encostam p
 
 - **As camadas de um furo redondo.** O contorno de um bloco tem quatro cantos, e um círculo, nenhum. O bloco é forrado: os pontos das faces de fora ficam onde estão, o miolo encolhe, e entre os dois entram as camadas da parede, uma pilha em cima de cada face. É a dilatação de uma camada dual da malha,
   de Mitchell e Tautges [54].
-- **O obturador.** Uma folha de camadas acompanha a face dele. Onde ele corta uma janela, ela sai pela borda dele e sobe no meio da parede da gaiola até o alto da janela. A borda é uma linha da malha, e o recanto acima dela, até a janela tapada, também tem células.
+- **O obturador.** Uma folha de camadas acompanha a face dele. Onde ele corta uma janela, ela sai pela borda dele e sobe no meio da parede da gaiola até o alto da janela. A borda é uma linha da malha, e o recanto acima dela, até a janela tapada, também tem células. Na subida não há parede, e o jato da janela
+  atravessa a folha: ela toma ali 0.45 da célula que corta, em camadas iguais, porque células muito mais finas que a vizinha deixam a conta no tempo achar pressões que não existem (ver 25.7).
 - **Os tamanhos** são os do alvo. A primeira célula das janelas, em que se escoa muito mais depressa, é menor na razão que dá ali o mesmo $y^+$, com a velocidade $Q_m/A_j$ num tubo do diâmetro delas, até um quarto da das outras paredes.
 - **A forma dos blocos** muda até onde cada um entra na galeria e quanto encolhe, sem mudar a geometria nem o número de células. O programa experimenta três, sempre na mesma ordem, e fica com a primeira de não ortogonalidade até 67°, ou com a menor delas. As mesmas entradas dão sempre a mesma malha.
-- **O que não cabe.** Em 54 chokes sorteados, com a folga da galeria de pelo menos $0.2\,D$, 51 ficaram abaixo de 70° e 3 passaram, até 73.3°. O verificador recusa esses, e o programa diz por quê. Em galerias mais estreitas isso é mais comum. Mudar o tamanho das células do alvo ou a posição do obturador
+- **O que não cabe.** Em 54 chokes sorteados, com a folga da galeria de pelo menos $0.2\,D$, 48 ficaram abaixo de 70° e 6 passaram, até 73.3°. O verificador recusa esses, e o programa diz por quê. Em galerias mais estreitas isso é mais comum. Mudar o tamanho das células do alvo ou a posição do obturador
   costuma resolver; quando não resolve, o choke fica sem malha.
 
 ## 25 Escoamento do CFD
@@ -1967,6 +1979,12 @@ $$\frac{\Delta\rho}{\rho} = \alpha_g\,\frac{p_{max} - p_{min}}{P}. \tag{25.7}$$
 
 Acima de 4.5 %, o mesmo limite do $Ma$, sai um aviso.
 
+**A energia.** Sem uma bomba, o fluido não tem em lugar nenhum mais energia mecânica por quilograma do que a com que entrou: o atrito só a gasta. Contada da pressão $p_s$ da saída, pelo caminho sem atrito
+nem troca de calor que parte da entrada, ela é $e = \int_{p_s}^{p} v\,dp + \tfrac12 u^2$, com $v$ o volume de um quilograma do fluido; com a densidade constante, $e = (p-p_s)/\rho_m + \tfrac12 u^2$. O programa divide a maior $e$
+da malha pela maior das células encostadas na entrada, no permanente e em cada instante gravado de um escoamento no tempo (`core/cfd/energia.py`). A razão pode passar um pouco de 1: a pressão média de um escoamento turbulento leva
+também a parte normal das tensões, um escoamento que muda no tempo passa energia de um pedaço dele a outro, e a malha tem o erro dela. Nos exemplos do programa ela vai de 1.00 a 1.67 no permanente e chega a 2.16 no tempo.
+Acima de 3 sai um aviso: naquele lugar a simulação está errada, também quando os monitores assentam.
+
 **As médias ao longo do tubo**, no gráfico, pesam cada face pelo tamanho dela em volta do tubo. Pela área, numa curva o lado de fora, com
 faces mais compridas, contaria mais, e a média daria um salto em cada ponta que o escoamento não tem.
 
@@ -1980,6 +1998,9 @@ ou não, na mesma malha, com o mesmo fluido, o mesmo modelo de turbulência e as
 - **No tempo**, a derivada é a de três níveis para trás, implícita e de segunda ordem, a que a norma recomenda para não somar uma difusão que o escoamento não tem. O passo muda para o maior número de
   Courant do domínio, $Co = \tfrac12\sum_f\lvert q_f\rvert\,\Delta t/V$ com as vazões $q_f$ das faces de uma célula de volume $V$, não passar do pedido.
 - **A convecção** é a do permanente, inteira. **A pressão e a velocidade** se acoplam por voltas do PISO [45] dentro das do PIMPLE, sem relaxação. Com uma volta só, o Courant tem de ficar perto de 1.
+- **O maior Courant que serve.** As voltas de um passo grande demais não chegam a acertar a pressão nas células finas. No choke do projeto de exemplo, com o maior número de Courant em 40 e a folha do obturador a tomar só 0.15 da célula
+  que atravessa (ver 24.9), a pressão caía a −13 MPa em duas células dentro de uma janela, e delas saía um jato de mais de 300 m/s, com 37 vezes a energia da entrada (ver 25.6). A queda de pressão e a tensão média do alvo assentaram na mesma: os
+  monitores não o mostram. Com 40 e a folha de agora ele não nasceu nessa malha, mas nasceu numa mais fina; com 20 e a folha de agora, em nenhuma das duas. Por isso acima de 20 sai um aviso antes de simular, com qualquer fluido, e o de início é 10.
 
 **O começo que não conta.** Uma oscilação que nasce sozinha demora a nascer: ela cresce de um desvio pequeno, e até lá os monitores ficam quase parados. Nenhuma conta sobre eles distingue isso de um escoamento
 assentado. Por isso o programa deixa de lado um começo fixo, uma entrada em $D/V_m$, e só depois dele procura as médias e a janela. Quem conhece o seu escoamento pode mudá-lo. Ele não deve ser menor do que o fluido leva para
@@ -2078,7 +2099,7 @@ $$\frac{\partial P}{\partial t} + (V_n + c)\Big(\frac{\partial P}{\partial n} - 
 com $V_n$ a velocidade que sai e $G$ a inclinação da pressão que o atrito põe ali, medida no permanente quando ele convergiu e tirada da Eq. (25.14) quando não. $T_p$ é o maior entre quatro vezes o tempo que o som leva da saída à entrada e 10 $D/V_m$.
 
 O solver corta a pressão que sai de $0.05\,P_0$ a $3\,P_0$ em alguma célula, e segue. No permanente isso só acontece enquanto a conta se acha. No tempo, um instante com a pressão cortada não cumpre as equações e fica no resultado: o programa mede em cada passo a menor e a maior pressão da
-malha, e um aviso diz em que parte do tempo que conta uma delas está no limite. A causa é um passo grande demais. Num choke com o jato a $Ma = 0.5$, com o maior número de Courant em 40 a pressão foi cortada muitas vezes e a simulação divergiu em 2.9 $D/V_m$; com 20 e com 10, não foi cortada nenhuma vez, e acima de 20 sai um
+malha, e um aviso diz em que parte do tempo que conta uma delas está no limite. A causa é um passo grande demais. Num choke com o jato a $Ma = 0.5$, com o maior número de Courant em 40 a simulação divergiu em 0.9 $D/V_m$ (ver 25.9); com 20 a pressão não foi cortada nenhuma vez, e acima de 20 sai um
 aviso antes de simular.
 
 **Os grãos** (ver 26.2) sentem a densidade do lugar em que estão, no arrasto, no empuxo e no gradiente de pressão, e a lei de parede usa a viscosidade cinemática de lá.
@@ -2113,12 +2134,12 @@ $$P_j = P + \frac{G^2}{\rho(P)},\qquad G = \rho_m V_m\,\frac{D^2}{(2R_i)^2}, \ta
 
 com a energia da entrada, no lado subsônico. É só de onde a simulação parte, e o aviso de antes dela: a perda de carga do choke sai da simulação.
 
-**Uma conferência com o solver.** No choke do projeto de exemplo, com um gás de 45 kg/m³ que entra a 50 m/s e a 50 bar, a conta em uma dimensão dá ao jato apertado o número de Mach 0.50. A simulação, com 127488 células, o maior número de Courant em 20 e um começo e uma janela curtos, de 12 D/U cada um, assentou em 24.9 D/U. O maior Mach
-de cada um dos 41 instantes gravados é, em média, 0.54, e o maior de todos, 0.63. A pressão cai 474 kPa, com erro de 2.2 %. Na conta de partida ela caía 759 kPa: por isso a perda de carga de um choke se tira da simulação, e não dela. Em nenhum passo o solver cortou a pressão. Com o Courant em 40 ele a cortou desde
-0.0017 s, e a conta divergiu a 2.9 D/U: daí o aviso acima de 20.
+**Uma conferência com o solver.** No choke do projeto de exemplo, com um gás de 45 kg/m³ que entra a 50 m/s e a 50 bar, a conta em uma dimensão dá ao jato apertado o número de Mach 0.50. A simulação, com 127488 células, o maior número de Courant em 20 e um começo e uma janela curtos, de 12 D/U cada um, assentou em 24.3 D/U. O maior Mach
+de cada um dos 41 instantes gravados é, em média, 0.54, e o maior de todos, 0.63. A pressão cai 468 kPa, com erro de 1.6 %. Na conta de partida ela caía 759 kPa: por isso a perda de carga de um choke se tira da simulação, e não dela. Em nenhum passo o solver cortou a pressão. Com o Courant em 40 a conta
+divergiu a 0.9 D/U: daí o aviso acima de 20.
 
 **O que muda devagar.** Dentro do furo o fluido gira em volta do eixo dele, e o giro aparece e some sozinho. No mesmo choke, com o fluido do projeto de exemplo (333 kg/m³ a 15 m/s) e a janela de início, de 100 D/U, o momento angular por massa, em partes do raio
-do furo vezes $V_m$ e em médias de 5 em 5 D/U, não passou de 0.16 nos primeiros 30 D/U da janela e ficou entre 0.22 e 0.45, sempre no mesmo sentido, nos 25 seguintes. Ele guarda memória de uns 11 D/U, e o fluido leva 22.4 D/U para atravessar este corte. Uma janela da areia que não chega a várias
+do furo vezes $V_m$ e em médias de 5 em 5 D/U, vai de 0.41 num sentido a 0.39 no outro. Troca de sentido várias vezes, e uma vez fica 25 D/U seguidos no mesmo. Ele guarda memória de uns 10 D/U, e o fluido leva 22.4 D/U para atravessar este corte. Uma janela da areia que não chega a várias
 dessas durações apanha um momento do escoamento, e não a média; o que muda na erosão está em 26.14.
 
 ## 26 Areia e erosão por impacto do CFD
@@ -2603,30 +2624,29 @@ uma quina, o disco também apanha a parte vizinha.
 - A fórmula da galeria (ver 12.9) é para o corpo e a gaiola por fora: só essas duas partes se comparam com ela. Para as outras a norma não tem fórmula.
 - Uma guarnição costuma ser de um material mais duro que o do corpo. A conta usa em todas as partes o material da análise de base; com outro, corra outra análise.
 
-**Quanto tempo a areia precisa de andar.** A Tabela 13 traz o maior valor de três partes no choke do projeto de exemplo, em duas corridas do mesmo caso, a A em 4 processos e a B em 10, noutro computador. A conta é a mesma, mas os algarismos do fim mudam com o número de processos, e num escoamento
-turbulento isso basta para as duas se afastarem: são duas amostras do mesmo choke. A janela curta veio depois de um começo de uns 25 D/U, e a de início, depois de uns 50.
+**Quanto tempo a areia precisa de andar.** A Tabela 13 traz o maior valor de três partes no choke do projeto de exemplo, simulado em 4 processos, com a areia na janela toda e só em cada pedaço dela.
+A janela veio depois de um começo de uns 50 D/U.
 
-Tabela 13 — O maior valor em três partes do choke do projeto de exemplo, em mm/ton, com uma janela curta e com a de início
+Tabela 13 — O maior valor em três partes do choke do projeto de exemplo, em mm/ton, na janela toda e em cada pedaço dela
 
-| janela da areia | corrida | obturador | furo | janelas |
-|---|---|---:|---:|---:|
-| 12 D/U | A | 0.637 | 0.301 | 0.236 |
-| 12 D/U | B | 0.355 | 0.731 | 0.383 |
-| 100 D/U | A | 0.540 | 0.259 | 0.201 |
-| 100 D/U | B | 0.498 | 0.313 | 0.225 |
-| cada oitavo dos 100 D/U | A | 0.362 a 0.710 | 0.261 a 0.400 | 0.148 a 0.277 |
-| cada oitavo dos 100 D/U | B | 0.388 a 0.632 | 0.203 a 0.597 | 0.144 a 0.337 |
+| pedaço da janela | obturador | furo | janelas |
+|---|---:|---:|---:|
+| os 100 D/U | 0.129 | 0.097 | 0.044 |
+| cada metade | 0.113 e 0.145 | 0.097 e 0.106 | 0.046 e 0.052 |
+| cada quarto | 0.122 a 0.173 | 0.094 a 0.143 | 0.051 a 0.081 |
+| cada oitavo | 0.119 a 0.195 | 0.076 a 0.177 | 0.048 a 0.101 |
 
-- **Com 12 D/U, uma corrida dá o pico no obturador e a outra no furo.** O erro estatístico dos dois picos era de 4.8 % e 2.5 %: ele conta os grãos, e não o que a janela deixou de ver.
-- **Com 100 D/U, as duas dão o pico no mesmo ponto do obturador**, a 8 % uma da outra. O erro de cada uma, medido entre os pedaços da janela (ver 26.12), é de 7.0 % na A e de 5.8 % na B, e o da diferença entre elas, de 9 %.
-- **O furo e o obturador mudam com o momento.** Num oitavo da janela, 12.5 D/U, o furo da corrida B passa do obturador duas vezes. Na A, os dois em que o obturador perde menos, com 0.422 e 0.362, são o terceiro e o quarto: o quarto cai inteiro no trecho em que o fluido mais gira (ver 25.9), e o terceiro, em mais da metade.
+- **Com 12.5 D/U, o pico cai numa peça ou noutra.** Em quatro dos oitavos o furo perde mais que o obturador, e nos outros quatro, menos. Uma simulação com uma janela desse tamanho daria um deles, ao acaso.
+- **Só o obturador perde no mesmo lugar.** Em todos os pedaços o maior valor dele está na borda do meio da janela de trás, a menos de 7 mm do da janela toda. No furo ele anda pela parede toda, de um pedaço para outro.
+- **Um pedaço tem menos grãos, e o maior de vários valores incertos tende a sair maior.** Por isso as linhas de baixo passam da de cima. O erro da janela toda, medido entre os pedaços (ver 26.12), é de 8.4 % no pico, e o
+  estatístico, que só conta os grãos, de 3.5 %.
 
 **Os grãos nestas células.** As trajetórias correm em tetraedros, como em 26.2. Uma célula fina e torcida, encostada numa parede curva, pode ter o centro do lado de fora de uma das faces, e um tetraedro sairia do avesso. Ali o vértice comum deles deixa de ser o centro: anda para dentro até ver todas as
 faces pelo lado certo, pelo método da relaxação de Agmon [56], e o campo nele é o do centro mais o gradiente vezes o desvio. Se nem assim serve, a malha é recusada.
 
 ## 27 Equações do usuário
 
-Referência: D-2026-12-25-3 (a confirmar pelo dono).
+Referência: D-2026-12-25-3.
 
 O usuário escreve uma expressão com as variáveis de uma simulação, e o programa calcula-a em cada ponto. Código: `core/equacoes/` (a linguagem, que não sabe o que é um tubo nem uma malha) e `core/cfd/variaveis/` (as variáveis, lidas do que
 o solver gravou).
@@ -2677,7 +2697,7 @@ $$\bar f = \frac{\sum_i w_i f_i}{\sum_i w_i},\qquad s_f = \sqrt{\frac{\sum_i w_i
 
 ## 28 Parede que recua com a erosão
 
-Referência: DNV-RP-O501, Apêndice C, C.3; D6 do plano do CFD; D-2026-12-25-4 (a confirmar pelo dono).
+Referência: DNV-RP-O501, Apêndice C, C.3; D6 do plano do CFD; D-2026-12-25-4.
 
 A norma diz que se pode mudar a geometria com a perda acumulada, que isso custa muito e que a forma parada serve na maioria dos casos (C.3). O programa faz isso a pedido, em etapas. Em cada uma, a geometria é uma só; no fim dela a parede recua o que a areia lhe
 tirou, e a etapa seguinte refaz o escoamento e a areia na forma nova. É a maneira de costume de juntar a erosão com uma malha que se deforma [59, 60, 61]. Código: `core/cfd/recuo.py`, `execucao/recuar.py`.
@@ -2750,7 +2770,7 @@ programa segue o metal que há em frente a ela, $L = (\mathbf y-\mathbf x)\cdot\
 
 ## 29 Camadas do duto flexível
 
-Referência: API RP 17B, Tabela 1 (o que cada camada é); D7 do plano do CFD; D-2026-12-25-5 (a confirmar pelo dono).
+Referência: API RP 17B, Tabela 1 (o que cada camada é); D7 do plano do CFD; D-2026-12-25-5.
 
 Cada camada da seção (ver 16.4) pode ter os dados do fabricante, por forma: a tira intertravada, a capa extrudada, os fios, os perfis e as fitas. Nenhum entra na conta da erosão da norma. Servem às contas e aos desenhos, e os da carcaça, à malha exata
 (ver 30). Um dado que falta não é um erro: só não se calcula o que depende dele. Código: `core/geometria/camadas/`.
@@ -2802,7 +2822,7 @@ graus de volta, e cada camada acaba antes da que está por dentro dela. Os canto
 
 ## 30 Carcaça exata na malha do CFD
 
-Referência: DNV-RP-O501, 4.11 (o fator de geometria da carcaça); D7 do plano do CFD; D-2026-12-25-6 (a confirmar pelo dono).
+Referência: DNV-RP-O501, 4.11 (o fator de geometria da carcaça); D7 do plano do CFD; D-2026-12-25-6.
 
 Sem ela, a parede da malha de um flexível é um furo liso com o menor diâmetro interno, e a borda da tira, onde a areia tira mais, não existe. Com ela, as tiras entram na malha com a forma de 29.2, em hélice, pela linha de centro do duto (Figura 7). Código:
 `core/cfd/carcaca/`, `core/cfd/caso_carcaca.py`.
@@ -2841,6 +2861,11 @@ superfície de triângulos arredonda justamente a borda que se quer ver.
 - **Em volta do duto** o número de faces é um múltiplo de 8 e das colunas de uma volta da hélice, para as linhas da malha se encontrarem depois de cada volta. O encontro com o miolo do tubo, que continua em discos planos, salta de uma estação a cada poucos
   passos, e as faces do salto cortam-se pela diagonal, em dois triângulos.
 - **Nas duas pontas do corte** a parede é um furo liso, e ao longo de um passo ela passa à carcaça. O vão entre as tiras começa e acaba ali, numa parede sem espessura.
+
+**A parede e o metal nos desenhos** (`core/cfd/carcaca/tiras_no_plano.py`; D-2026-12-26-1, a confirmar pelo dono). Em volta do duto a malha segue a hélice por cordas, tantas quantas as faces de uma volta. A seção desenha a parede exata: cada ponto $(x, y)$ do
+perfil anda pela hélice da Eq. (30.1), e está no plano da seção, de centro $\mathbf C$ e normal $\mathbf t$, no ângulo $\psi$ em que $(\mathbf P(x,y;\psi)-\mathbf C)\cdot\mathbf t = 0$, que se acha pelo método de Newton. Uma volta na seção é por isso $E$ passos no perfil. O metal é o
+polígono inteiro da tira (ver 29.2), levado ao plano da mesma maneira, e no corte pelo eixo é o próprio perfil, no lugar de cada tira. Nada disto entra na malha nem numa conta. Numa curva tão fechada que um ponto do perfil passe mais de uma vez no plano, a parede
+que se desenha é a da malha, sem o metal.
 
 ### 30.3 Escoamento
 
@@ -3103,6 +3128,9 @@ Tabela A.3 — Os métodos que não vêm da norma: a função e a régua
 | números e atrito do escoamento | `core.cfd.resultado_escoamento.medir` | `tests/unit/test_cfd_campos.py::test_os_numeros` |
 | atrito do tubo desenvolvido | `core.cfd.resultado_escoamento.atrito_desenvolvido` | `tests/unit/test_cfd_campos.py::test_o_atrito_do_tubo_desenvolvido` |
 | mudança de densidade no domínio | `core.cfd.resultado_escoamento.medir` | `tests/unit/test_cfd_campos.py::test_a_densidade_e_o_laminar` |
+| energia do fluido contra a da entrada | `core.cfd.energia.medir` | `tests/unit/test_cfd_energia.py::test_a_maior_do_dominio_em_partes_da_maior_da_entrada` |
+| energia num fluido que se comprime | `core.cfd.energia.por_quilo` | `tests/unit/test_cfd_energia.py::test_num_fluido_que_se_comprime` |
+| energia em cada instante gravado | `core.cfd.energia.nos_quadros` | `tests/unit/test_cfd_energia.py::test_o_pior_dos_instantes_com_a_entrada_no_lugar_dela` |
 | médias ao longo do tubo | `core.cfd.resultado_escoamento.ao_longo` | `tests/unit/test_cfd_campos.py::test_ao_longo_do_tubo` |
 | impressão digital do escoamento | `core.cfd.escrita_escoamento.impressao` | `tests/unit/test_cfd_escoamento.py::test_a_impressao_digital_do_escoamento` |
 | escoamento levado a outra malha | `core.cfd.partida.transportar` | `tests/unit/test_cfd_campos.py::test_levar_o_escoamento_a_malha_com_a_saida_mais_longe` |
@@ -3183,6 +3211,8 @@ Tabela A.3 — Os métodos que não vêm da norma: a função e a régua
 | giro da câmera em volta de um ponto | `core.geometria.camera3d.girada` | `tests/unit/test_camera3d.py::test_o_que_cada_gesto_deixa_no_lugar` |
 | ponto debaixo do cursor (Möller e Trumbore) | `core.geometria.camera3d.primeiro_toque` | `tests/unit/test_camera3d.py::test_o_primeiro_toque_e_o_da_face_que_se_ve` |
 | valores suaves nos cantos das células | `core.geometria.suave.nos_valores` | `tests/unit/test_suave.py::test_um_campo_que_varia_a_direito_sai_exato` |
+| cores suaves de uma célula à seguinte | `core.geometria.suave.triangulos` | `tests/unit/test_suave.py::test_as_cores_nao_saem_em_dentes` |
+| cores suaves onde o plano corta as células | `core.cfd.no_corte.montar` | `tests/unit/test_cfd_no_corte.py::test_contra_as_celulas_da_malha` |
 | lugar de um valor na faixa de cores | `core.geometria.faixa.Faixa` | `tests/unit/test_suave.py::test_a_faixa_linear_e_a_logaritmica` |
 | leitura de uma equação do usuário | `core.equacoes.sintaxe.ler` | `tests/unit/test_equacoes.py::test_a_ordem_das_contas_e_a_de_sempre` |
 | dimensão e lugares de uma equação | `core.equacoes.tipos.conferir` | `tests/unit/test_equacoes.py::test_a_dimensao_e_onde_tem_valor` |
@@ -3213,6 +3243,8 @@ Tabela A.3 — Os métodos que não vêm da norma: a função e a régua
 | boca do vão entre duas tiras | `core.cfd.carcaca.vao.tocar` | `tests/unit/test_cfd_carcaca.py::test_a_boca_e_o_canto_do_bico` |
 | células de um passo da carcaça | `core.cfd.carcaca.molde.desenhar` | `tests/unit/test_cfd_carcaca.py::test_o_molde_enche_o_vao` |
 | malha da carcaça em hélice | `core.cfd.carcaca.projeto.projetar` | `tests/unit/test_cfd_carcaca.py::test_a_malha_fecha_e_tem_qualidade` |
+| parede exata e metal da tira na seção | `core.cfd.carcaca.tiras_no_plano.na_secao` | `tests/unit/test_cfd_tiras_no_plano.py::test_a_secao_na_tira_exata` |
+| metal das tiras no corte pelo eixo | `core.cfd.carcaca.tiras_no_plano.no_corte` | `tests/unit/test_cfd_tiras_no_plano.py::test_o_corte_na_tira_exata` |
 | atrito pela queda de pressão (30.3) | `core.cfd.resultado_escoamento.medir` | `tests/unit/test_cfd_carcaca_desenhos.py::test_a_perda_de_um_gas_que_se_expande` |
 | distância e normal exatas da tira (30.5) | `core.cfd.carcaca.paredes.exatas` | `tests/unit/test_cfd_grao_na_carcaca.py::test_a_altura_e_a_normal_sao_as_da_superficie_exata` |
 | partes da tira | `core.cfd.carcaca.linha.Molhada.parte` | `tests/unit/test_cfd_carcaca.py::test_a_parte_de_cada_ponto` |

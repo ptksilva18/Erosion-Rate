@@ -48,7 +48,9 @@ ISO/IEC, Parte 2 (D-2026-12-20-1). As mudanças em relação à edição anterio
 
 - o projeto de exemplo abre pelo menu Arquivo (Seção 5), e a Janela de exemplo do menu Ferramentas saiu;
 - os ícones de cada ação, de cada tipo de análise e de cada gravidade, e a janela Sobre, com a licença (Seção 6);
-- os textos dos desenhos, que já saem de cima das linhas e uns dos outros (Seções 11 e 14).
+- os textos dos desenhos, que já saem de cima das linhas e uns dos outros (Seções 11 e 14);
+- a seção da carcaça exata, com a parede exata e o metal da tira (Seções 24 e 29);
+- a conferência da energia do fluido e o limite do número de Courant com qualquer fluido (Seções 24 e 25), com o choke do exemplo simulado de novo.
 
 O Erosion Rate é um projeto independente; não é afiliado à DNV nem à API, nem endossado por elas.
 
@@ -197,7 +199,7 @@ Tabela 1 — As análises do projeto de exemplo
 | **Preparação de CFD 2** | sobre a Rota 1, com o alvo no tê do nó 3, a perna cega de 0.2 D, a malha mais grossa e o escoamento no tempo ligado | um escoamento que não assenta no permanente; a geometria cortada tem 1.8 m, 0.7 m antes do tê e 1 m depois; a malha prevista tem 49728 células; os números estão na Seção 24 |
 | **Preparação de CFD 3** | sobre a Erosão 3, com uma haste de 12.7 mm que entra até o meio do tubo e a malha mais grossa | a malha prevista tem 147360 células; a perda média na face da ponta está na Seção 25 |
 | **Erosão 4 — Galeria de choke** | a galeria de um choke na mesma linha da Erosão 1: gaiola de 0.07 m de raio, folga de 40 mm até o corpo, 0.12 m de altura | E_L,m = 0.024 mm/ton (0.024278451929320353); E_L,y = 0.002 mm/ano (0.0024278451929320355) |
-| **Preparação de CFD 4** | sobre a Erosão 4, com quatro janelas de 40 mm abertas 30 mm, a malha mais grossa e um passo de tempo quatro vezes o de início (Courant 40) | a geometria cortada tem 1.98 m; a malha prevista tem 150976 células; a erosão de cada parte do choke está na Seção 25 |
+| **Preparação de CFD 4** | sobre a Erosão 4, com quatro janelas de 40 mm abertas 30 mm, a malha mais grossa e um passo de tempo com o dobro do número de Courant de início (20) | a geometria cortada tem 1.98 m; a malha prevista tem 150976 células; a erosão de cada parte do choke está na Seção 25 |
 | **Erosão 5 — Curva** | uma curva de 1.5 D numa linha de gás de 0.1 m, v_gs = 20 m/s, gás de 80 kg/m³, areia de 250 μm, 5 ton/ano | E_L,m = 0.097 mm/ton (0.09741126121902582); E_L,y = 0.487 mm/ano (0.4870563060951291) |
 | **Preparação de CFD 5** | sobre a Erosão 5, com células maiores e a parede que recua ligada: 20 anos em quatro etapas, com uma parede de 6 mm | a geometria cortada tem 3.956 m; a malha prevista tem 522240 células; a parede gasta está na Seção 27 |
 | **Erosão 6 — Duto flexível (carcaça intertravada)** | um duto fino numa linha de gás: D = 0.0508 m, MBR = 0.508 m, fita de 0.8 mm, v_gs = 20 m/s, gás de 70 kg/m³, areia de 150 μm, 0.1 ton/ano | E_L,m = 0.246 mm/ton (0.24639834675135938); E_L,y = 0.025 mm/ano (0.02463983467513594) |
@@ -1234,7 +1236,8 @@ no escoamento pronto (Seção 25). O método está no
   tensão e o y⁺ calculados na parede do alvo, o fator de atrito no trecho de entrada contra o de um tubo longo, a mudança de densidade
   que a pressão causaria e a vazão que volta pela saída. O painel Propriedades traz os principais.
 - **Os avisos** do resultado vêm com ele: o escoamento que não assentou até o máximo de iterações, o atrito longe do de um tubo longo, o
-  y⁺ fora da região em que a lei de parede vale, a densidade que mudaria demais e o refluxo (Tabela A.1).
+  y⁺ fora da região em que a lei de parede vale, a densidade que mudaria demais, o refluxo e um lugar em que o fluido ganha energia sem
+  uma bomba (Tabela A.1).
 - **Modelo**: seis desenhos a mais na caixa. No corte pelo eixo, **Escoamento: velocidade no corte** (Figura 57) e **Escoamento:
   pressão no corte** (Figura 58); **Escoamento: velocidade na seção** (Figura 59), no meio do alvo; e, em 3D, **tensão na parede**
   (Figura 60), **pressão na parede** e **y⁺ na parede**. A legenda dá o menor e o maior valor calculado do desenho; as cores são as do botão **Cores** (abaixo). A
@@ -1254,7 +1257,8 @@ no escoamento pronto (Seção 25). O método está no
 Figura 57 do outro dos dois jeitos.
 
 - **Valores suaves**, a escolha do começo: no meio de cada célula está o valor calculado nela, e daí a cor passa sem degrau até aos cantos, onde está a média das células que
-  se encontram ali. Na parede a velocidade é zero. **Uma cor por célula** pinta cada célula com o valor calculado nela, e deixa ver a malha.
+  se encontram ali. Na parede a velocidade é zero. Na seção da carcaça exata e nos desenhos do corpo de um choke o plano corta as células fora do centro: a cor é ali a do
+  lugar em que ele passa. **Uma cor por célula** pinta cada célula com o valor calculado nela, e deixa ver a malha.
 - **Paleta**: **Azul a vermelho**, a do começo, passa por ciano, verde e amarelo. **Roxo a amarelo** lê-se também em preto e branco. **Azul, branco, vermelho** serve
   a um valor que muda de sinal. A última é **Cinza**.
 - **Número de cores**: **Contínuo**, 50, 20 ou 10. Com poucas cores, os números da legenda estão onde uma cor acaba e a seguinte começa.
@@ -1262,7 +1266,8 @@ Figura 57 do outro dos dois jeitos.
 - **Escala logarítmica** e **Faixa de valores…** são de cada desenho, e guardam-se com a análise. A faixa serve para comparar dois desenhos com as mesmas cores, ou para ver o
   que há longe de um pico: um valor fora dela leva a cor da ponta mais perto. **Faixa do desenho** volta à automática.
 
-As cores não mudam número nenhum: as tabelas, os gráficos e a legenda dão os valores calculados.
+As cores não mudam resultado nenhum: as tabelas de resultados e os gráficos dão os valores calculados. O menor e o maior valor da legenda também o são, menos onde o plano corta as células fora do
+centro: com valores suaves são os do que se desenha, com o zero da parede na velocidade; com uma cor por célula, os das células.
 
 ![Figura 61 — A velocidade no corte do exemplo, com uma cor por célula](../capturas/pt/cfd_campo_velocidade_celulas.png)
 
@@ -1273,8 +1278,8 @@ As cores não mudam número nenhum: as tabelas, os gráficos e a legenda dão os
 ![Figura 64 — A pressão e a tensão na parede ao longo do tubo do exemplo](../figuras/pt/grafico_cfd_ao_longo.svg)
 
 **O que conferir antes de usar um resultado**: que ele convergiu; que o fator de atrito no trecho de entrada está perto do de um
-tubo longo; que o y⁺ está na região em que a lei de parede vale; que não há refluxo; e que outra malha, mais fina, dá quase o mesmo.
-O programa faz as quatro primeiras e avisa. Para a erosão, a última é o estudo de malha, que ele também faz (Seção 25). Para o escoamento
+tubo longo; que o y⁺ está na região em que a lei de parede vale; que não há refluxo; que o fluido não ganha energia; e que outra malha,
+mais fina, dá quase o mesmo. O programa faz as cinco primeiras e avisa. Para a erosão, a última é o estudo de malha, que ele também faz (Seção 25). Para o escoamento
 sozinho, ela é sua: duplique a análise, diminua as **Faces na parede do alvo** e compare.
 
 **Quando ele não assenta**: a simulação é permanente, ou seja, procura um escoamento que não muda com o tempo, e alguns não o têm. Num tê
@@ -1291,7 +1296,8 @@ variação dos monitores cair, não use os números: eles mudam de uma iteraçã
 - **Erro das médias**: a simulação acaba quando a média da queda de pressão e a da tensão no alvo se sabem com esse erro, o começo já passou, e depois dele passou uma janela inteira.
 - **Começo que nunca conta**: as médias e a janela só se procuram depois dele. Um escoamento pode ficar quase parado por muito tempo e só depois começar a balançar. Ele também não deve ser menor do que o fluido leva para atravessar a geometria, que a aba mostra.
 - **Avançar, no máximo**: onde ela para se isso não acontecer. **Continuar** avança outro tanto.
-- **Maior número de Courant** e **Voltas em cada passo**: quanto menor o Courant, melhor a conta segue o que muda depressa, e mais ela demora. Com uma volta só, peça um perto de 1.
+- **Maior número de Courant** e **Voltas em cada passo**: quanto menor o Courant, melhor a conta segue o que muda depressa, e mais ela demora. Com uma volta só, peça um perto de 1. Acima de 20 sai um aviso, com qualquer
+  fluido: nas células finas a pressão pode cair a valores que não existem, com jatos que nenhum fluido faz, e as médias assentam na mesma.
 - **O andamento** tem o gráfico dos dois monitores desde o começo, e a faixa clara é a janela em que a areia anda. Olhe-o antes de usar o resultado: se o balanço
   ainda cresce no fim, aumente o começo que nunca conta e continue. No primeiro passo a pressão dá um pico, porque o permanente não é um instante do escoamento:
   ele fica fora da escala, e o texto embaixo do gráfico diz de quanto a quanto vai.
@@ -1305,7 +1311,7 @@ eixo: a **velocidade num instante**, com uma barra que passa de um instante ao o
 
 ![Figura 68 — Quanto a velocidade oscila no tê do exemplo](../capturas/pt/cfd_tempo_oscilacao.png)
 
-**O que conferir**: que as médias assentaram; que a janela em que a areia anda representa a média inteira; e que não há refluxo. O programa confere as três e avisa. Uma é sua: um balanço
+**O que conferir**: que as médias assentaram; que a janela em que a areia anda representa a média inteira; que não há refluxo; e que o fluido não ganha energia em nenhum instante. O programa confere as quatro e avisa. Uma é sua: um balanço
 que vem e vai mais devagar do que tudo o que se simulou não aparece em nenhum número. Se o gráfico tem um trecho quieto e outro agitado, simule o bastante para cada um deles aparecer várias vezes.
 
 **Um gás que se expande.** Um gás que perde pressão ocupa mais espaço e anda mais depressa, e a areia vai com ele. Quando sai o aviso de que a densidade mudaria demais, escolha, em **A densidade**, **Muda com a pressão e a temperatura**. A malha é a mesma, a
@@ -1323,10 +1329,9 @@ simulação passa a levar a energia do fluido, e a areia sente a densidade de ca
 e presa. O programa faz antes umas iterações do permanente, só como partida.
 
 - A conta demora: nas janelas o fluido anda várias vezes mais depressa que na linha, em células pequenas, e o passo de tempo tem de seguir as duas coisas. Comece com a
-  malha grossa e, com a densidade constante, com um número de Courant maior, como 40; veja quanto tempo ela leva, e só depois refine.
+  malha grossa e com o maior número de Courant em 20, o dobro do de início; veja quanto tempo ela leva, e só depois refine. Não passe de 20, com nenhum fluido.
 - **Um gás que se expande** é comum num choke, onde a pressão cai muito. Com a densidade que muda (acima), o programa diz antes de simular se a vazão não passa nas janelas
-  abertas sem o gás chegar à velocidade do som, e avisa quando falta pouco: o jato aperta depois da quina da janela e enche só parte dela. Aqui deixe o maior número de Courant em 20 ou menos: com 40, uma simulação
-  destas divergiu. Se a simulação tiver de cortar a pressão em algum lugar para continuar, um aviso diz em que parte do tempo isso aconteceu, e o resultado não serve.
+  abertas sem o gás chegar à velocidade do som, e avisa quando falta pouco: o jato aperta depois da quina da janela e enche só parte dela. Se a simulação tiver de cortar a pressão em algum lugar para continuar, um aviso diz em que parte do tempo isso aconteceu, e o resultado não serve.
 - **Resultados** traz a mais a área aberta das janelas e a velocidade média nelas e no furo.
 
 **No exemplo**, a análise **Preparação de CFD 2** é esse tê. O permanente não assenta: nas últimas 100 das 3000 iterações, a queda de pressão ainda varia 37 % e a tensão no alvo, 21 %. No tempo, a simulação acabou em 150 D/U,
@@ -1460,16 +1465,17 @@ Na análise **Preparação de CFD 3**, o escoamento converge na iteração 600, 
 0.0194 mm/ton, com 2.8 % de erro estatístico, ou 0.00194 mm/ano com a areia da base. O modelo empírico dá 0.0116 mm/ton, e o CFD 1.67 vez isso. Os dois contam com o fluido, que desvia da haste os grãos
 pequenos, e discordam de quanto. O modelo empírico corta a perda para 0.46 da que haveria sem desvio nenhum; no CFD batem na face 0.78 dos grãos que ela veria em linha reta, a 32° em vez de 45°, e a perda fica em 0.76 dessa.
 
-Na análise **Preparação de CFD 4**, o escoamento permanente não assenta: a queda de pressão ainda varia 22 % no fim, e ele só serve de partida. No tempo, com o começo e a janela de início, as médias assentam em
-150.3 D/U, com uma queda de pressão de 399 kPa. Esta análise leva umas 8 horas num computador com 10 processos. A areia precisa de duas rodadas, com 100000 partículas, e o pico está no obturador, na borda que fica
-no meio da janela da frente: 0.540 mm/ton, com 3.7 % de erro estatístico e 7.0 % entre os pedaços da janela, ou 0.0540 mm/ano com a areia da base. Ali os grãos entram pela janela e batem de frente no lado do
-obturador, a 75° e 53 m/s em média, e 81 % da perda vêm do primeiro choque de cada um. O ponto que mais perde tem 0.259 mm/ton no furo e 0.201 mm/ton nas janelas; no corpo e na gaiola por fora ele fica em 0.015 e
-0.018 mm/ton (Figura 72). Só com estas duas partes se compara o modelo empírico da base, o de uma galeria, que dá 0.024 mm/ton: ali o CFD dá 0.75 vez o valor dele. As janelas, o obturador e o furo essa fórmula não
-cobre, e neste choke são eles que gastam mais depressa. As medidas são de um exemplo, e não de um choke real. A aba dá dois avisos: falta o estudo de malha, e o pico ainda muda 6 % com o pedaço do escoamento em
-que a areia anda, mais que os 5 % pedidos.
+Na análise **Preparação de CFD 4**, o escoamento permanente não assenta: a queda de pressão ainda varia 26 % no fim, e ele só serve de partida. No tempo, com o começo e a janela de início, as médias assentam em
+150.3 D/U, com uma queda de pressão de 302 kPa. Esta análise leva umas 6 horas com 4 processos. A areia assenta numa rodada, com 50000 partículas, e o pico está no obturador, na borda que fica no meio da janela
+de trás: 0.129 mm/ton, com 3.5 % de erro estatístico e 8.4 % entre os pedaços da janela, ou 0.0129 mm/ano com a areia da base. Quase todos os grãos que batem ali já bateram antes noutro lugar do alvo: só 0.4 % da
+perda vem do primeiro choque de cada um. Na mesma borda, no meio da janela da frente, eles entram direto e batem no lado do obturador a 74° e 25 m/s em média: ali a perda é de 0.080 mm/ton, e 95 % dela vêm do
+primeiro choque. O ponto que mais perde tem 0.097 mm/ton no furo e 0.044 mm/ton nas janelas; no corpo e na gaiola por fora ele fica em 0.014 mm/ton (Figura 72). Só com estas duas partes se compara o modelo
+empírico da base, o de uma galeria, que dá 0.024 mm/ton: ali o CFD dá 0.57 vez o valor dele. As janelas, o obturador e o furo essa fórmula não cobre, e neste choke são eles que gastam mais depressa. As medidas são
+de um exemplo, e não de um choke real. A aba dá três avisos. O pico vem de grãos que já bateram antes, e pode depender do modelo de
+ricochete: aqui muda pouco, e com o de Forder dá 0.125 mm/ton, no mesmo lugar. Ele ainda muda 8 % com o pedaço do escoamento em que a areia anda, mais que os 5 % pedidos. E falta o estudo de malha.
 
-Os números mudam um pouco de um computador para outro, dentro do erro da conta. No choke mudam mais que nas outras: o mesmo caso, noutro computador, deu 0.498 mm/ton no mesmo ponto do obturador. Com uma janela de só
-12 D/U, os dois davam o pico em peças diferentes (manual técnico, 26.14): não encurte a janela de um choke.
+Os números mudam um pouco de um computador para outro, dentro do erro da conta. No choke mudam mais que nas outras, porque o escoamento não se repete. De um oitavo da janela para outro, 12.5 D/U cada um, o maior valor do
+obturador vai de 0.119 a 0.195 mm/ton, e em quatro dos oito é o furo que perde mais (manual técnico, 26.14): não encurte a janela de um choke.
 
 ## 26 Equações do CFD
 
@@ -1619,21 +1625,29 @@ que têm: o gancho, a face de dentro, a alma e o vão entre uma tira e a seguint
 - **O número de camadas junto da parede** sai da folga do vão, e o que se pede na aba **Malha** não vale; um aviso o diz.
 - **O que é recusado**, além da folga: um grão que não passa pelo vão, um corte curto demais para uma volta da carcaça e uma malha com mais de 20 milhões de faces na parede. A parede que recua (Seção 27) não se calcula com a carcaça exata.
 
-**Os desenhos.** O corte pelo eixo abre no lugar do alvo, e a roda do mouse aproxima até as células dentro dos vãos (Figura 91); com o escoamento simulado, os campos aparecem nele em cores (Figura 92). Na seção, as tiras aparecem cortadas pelo plano, que atravessa a hélice
-delas. A vista 3D da parede abre por dentro, sem a metade que ficaria à frente (Figura 93, já aproximada do pico).
+**Os desenhos.** O corte pelo eixo abre no lugar do alvo, e a roda do mouse aproxima até as células dentro dos vãos (Figura 91); com o escoamento simulado, os campos aparecem em cores nele (Figura 92) e na seção (Figura 93).
+A vista 3D da parede abre por dentro, sem a metade que ficaria à frente (Figura 94, já aproximada do pico).
+
+**Como ler a seção.** O plano da seção atravessa a hélice da tira: dar a volta no desenho é andar ao longo do perfil dela, e com uma tira só uma volta inteira é um passo da carcaça. Por isso o vão não é um anel: abre de um lado do duto, fecha do outro,
+e onde a tira volta aparece um degrau, que é a dobra do gancho. O vão acaba numa ponta fina, atrás do gancho.
+
+A linha vermelha é a parede exata do alvo, e em cinzento está o metal da tira, na seção e no corte pelo eixo. O metal não está na malha e não entra em conta nenhuma: serve para ler o desenho. Os braços dos ganchos só aparecem com a largura da tira dada.
+Perto das duas pontas do corte, onde a parede passa do furo liso à carcaça, o metal não aparece.
 
 ![Figura 91 — A malha da Preparação de CFD 6, cortada pelo eixo, em volta de duas tiras](../capturas/pt/cfd_carcaca_malha_corte.png)
 
 ![Figura 92 — A velocidade na Preparação de CFD 6, cortada pelo eixo](../capturas/pt/cfd_carcaca_campo_velocidade.png)
 
-![Figura 93 — A erosão nas tiras da Preparação de CFD 6, em volta do ponto 1](../capturas/pt/cfd_carcaca_mapa_erosao.png)
+![Figura 93 — A velocidade na seção do meio do alvo da Preparação de CFD 6, com o metal da tira](../capturas/pt/cfd_carcaca_campo_secao.png)
+
+![Figura 94 — A erosão nas tiras da Preparação de CFD 6, em volta do ponto 1](../capturas/pt/cfd_carcaca_mapa_erosao.png)
 
 **Os resultados**
 
 - **Conferência**: o menor e o maior passo no corte, a menor e a maior folga, a largura do vão no fundo e quantas tiras há no alvo.
 - **Escoamento**: o fator de atrito da carcaça, pela queda de pressão entre duas tiras do trecho antes do alvo, ao lado do de um tubo com a rugosidade da regra prática, o diâmetro interno dividido por 250. A diferença não é um erro: a regra é a mesma
   para qualquer forma de tira. O y⁺ é o da face de dentro das tiras.
-- **Erosão**: a parte da tira em que está cada ponto de maior erosão e, em **Erosão: cada parte** (Figura 94), a perda em cada uma: o **gancho**, a **face de dentro**, a **dobra para a alma**, a **alma** e o **fundo do vão**.
+- **Erosão**: a parte da tira em que está cada ponto de maior erosão e, em **Erosão: cada parte** (Figura 95), a perda em cada uma: o **gancho**, a **face de dentro**, a **dobra para a alma**, a **alma** e o **fundo do vão**.
 - **O fator de geometria da carcaça pelo CFD**: a análise de erosão de um flexível é o modelo da curva vezes um fator, de pelo menos 2, pela borda da tira. O programa divide a maior erosão do CFD nas tiras do alvo pelo modelo sem esse fator. O número
   depende do disco em que a erosão se mede, porque ela se junta na borda da tira, e por isso saem dois: **o do disco de um décimo do diâmetro** é o que se compara com o modelo da curva e com o fator da análise de erosão; o do disco pequeno da tira diz quanto a borda perde. Os dois levam
   também a diferença entre o CFD e o modelo de curva num furo liso; para a separar, faça outra análise de CFD do mesmo duto sem a carcaça exata.
@@ -1641,7 +1655,7 @@ delas. A vista 3D da parede abre por dentro, sem a metade que ficaria à frente 
 - **Com o disco pequeno da tira caem poucos grãos em cada lugar.** Se o pico não assenta, aumente as partículas por rodada na aba **Areia**.
 - **O relatório** (Seção 25) traz, além do mapa inteiro, o mapa em volta do ponto 1: com o alvo todo na figura, cada tira é um risco.
 
-![Figura 94 — A erosão em cada parte da tira na Preparação de CFD 6](../figuras/pt/grafico_cfd_carcaca_partes.svg)
+![Figura 95 — A erosão em cada parte da tira na Preparação de CFD 6](../figuras/pt/grafico_cfd_carcaca_partes.svg)
 
 **No exemplo**, a folga vai de 2.501 a 3.499 mm, e o fator de atrito pela queda de pressão é de 0.0347, contra 0.0284 da regra prática. O pico está na volta do gancho, 0.7 mm depois do fim da curva: 0.772 mm/ton, com erro de 4.3 %, no disco de 1.837 mm da tira. Dele, 98 % é de grãos que já tinham batido no alvo: depende do modelo de ricochete, e o programa avisa. Com o de Forder o pico vai a 1.001 mm/ton.
 No alvo são 0.756 mm/ton nesse disco e, no de um décimo do diâmetro, 0.315, 2.56 vezes os 0.123 que o modelo da curva dá sem o fator: é esse o número que se põe ao lado do 2 da análise de erosão. Com o ricochete de Forder, são 3.16 vezes. O mesmo CFD com um furo liso dá 0.129 mm/ton.
@@ -1678,6 +1692,7 @@ Tabela A.1 — Os avisos e os erros da tela, pela chave
 | `aviso.cfd.densidade` | A diferença de pressão calculada mudaria a densidade do fluido em {valor} %, mais que os {maximo} % aceitos: a simulação a trata como constante. Na página Escoamento há a opção em que ela muda. |
 | `aviso.cfd.disco_na_haste` | O disco da média ({disco} mm) é mais largo que a haste da sonda ({haste} mm): o pico junta paredes dos dois lados dela e pode sair menor. A média na face da ponta não depende do disco. |
 | `aviso.cfd.disco_na_tira` | O disco da erosão tem {disco} mm, e a volta da tira que recebe o escoamento cabe num de {volta} mm: a média apanha também a parede ao lado, e o pico fica abaixo do que ele é ali. |
+| `aviso.cfd.energia` | Num lugar da malha, o fluido tem {vezes} vezes a energia com que entrou, a {velocidade} m/s. Sem uma bomba, nenhum fluido a ganha: é um erro da simulação, e o escoamento e a erosão perto dali não são de confiança. Veja se ela convergiu; se sim, refine a malha, na página Malha, e simule de novo. |
 | `aviso.cfd.estudo_malha_nao_inteiro` | No estudo de malha, o escoamento não convergiu ou o pico não assentou na(s) malha(s) {malhas}, contadas da mais fina: a comparação vale menos. |
 | `aviso.cfd.estudo_malha_parcial` | O estudo de malha está pela metade, com {n} malha(s) das três. |
 | `aviso.cfd.extensao_jusante` | A linha acaba antes da saída do corte: {valor} m de tubo reto foram acrescentados depois dela. |
@@ -1731,7 +1746,8 @@ Tabela A.1 — Os avisos e os erros da tela, pela chave
 | `aviso.cfd.som_no_choke` | O gás chegaria à velocidade do som nas janelas ou no furo do choke: com esta pressão na entrada, a vazão não deve passar. Confira a pressão, a vazão e a abertura do obturador. |
 | `aviso.cfd.som_no_corte` | O gás chegaria à velocidade do som a {s} m da entrada do corte, que tem {comprimento} m, só com o atrito da parede: com esta pressão na entrada, a vazão não deve passar. Confira a pressão, a vazão e os diâmetros. |
 | `aviso.cfd.tempo_comeco` | O começo que nunca conta dura {comeco} D/U, e o fluido leva {passagem} D/U para atravessar a geometria: quando as médias começam a contar, perto da saída ainda há do escoamento de partida. Aumente esse começo, na página No tempo. |
-| `aviso.cfd.tempo_courant` | O maior número de Courant é {courant}, e o fluido se comprime: acima de {maximo}, a pressão pode sair da faixa que a simulação aceita em alguns lugares, e a simulação divergir depois de muito tempo de cálculo. Baixe-o, na página No tempo. |
+| `aviso.cfd.tempo_courant` | O maior número de Courant é {courant}: acima de {maximo}, a pressão pode cair, nas células finas, a valores que não existem, com jatos que nenhum fluido faz, ou a simulação divergir depois de muito tempo de cálculo. Baixe-o, na página No tempo. |
+| `aviso.cfd.tempo_energia` | No tempo, há um instante e um lugar da malha em que o fluido tem {vezes} vezes a energia com que entrou, a {velocidade} m/s. Sem uma bomba, nenhum fluido a ganha: é um erro da simulação, que aparece quando o passo é grande demais para as células finas, e a erosão dos grãos que passam ali não é de confiança. Baixe o maior número de Courant, na página No tempo, e simule de novo. |
 | `aviso.cfd.tempo_janela` | A janela em que a areia anda não representa bem o escoamento: nela, a queda de pressão média está a {pressao} % da média inteira, e a tensão no alvo, a {tensao} %, mais que os {maximo} % pedidos. Ele alterna mais devagar do que a janela dura. Aumente-a, na página No tempo, e continue a simulação. |
 | `aviso.cfd.tempo_janela_curta` | A janela em que a areia anda dura {janela} D/U, e o fluido leva {passagem} D/U para atravessar a geometria. As oscilações mais lentas do escoamento podem durar tanto quanto isso, e a erosão seria a de um momento, e não a média. Aumente a janela, na página No tempo: o valor de início é {inicio} D/U. |
 | `aviso.cfd.tempo_nao_assentou` | As médias do escoamento no tempo não assentaram: o erro é de {pressao} % na queda de pressão e de {tensao} % na tensão no alvo, para no máximo {maximo} %, ou o começo ainda não passou. Continue a simulação, na página No tempo. |

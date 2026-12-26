@@ -50,7 +50,9 @@ previous edition are:
 
 - the example project opens from the File menu (Clause 5), and the Example dialog of the Tools menu is gone;
 - the icons of each action, of each analysis type and of each severity, and the About window, with the licence (Clause 6);
-- the texts of the drawings, which now start clear of the lines and of each other (Clauses 11 and 14).
+- the texts of the drawings, which now start clear of the lines and of each other (Clauses 11 and 14);
+- the cross-section of the exact carcass, with the exact wall and the metal of the strip (Clauses 24 and 29);
+- the check of the energy of the fluid and the limit of the Courant number with any fluid (Clauses 24 and 25), with the choke of the example simulated again.
 
 Erosion Rate is an independent project; it is not affiliated with, nor endorsed by, DNV or API.
 
@@ -201,7 +203,7 @@ Table 1 — The analyses of the example project
 | **CFD setup 2** | on Route 1, with the target at the tee of node 3, the blind leg of 0.2 D, the coarser mesh and the flow in time on | a flow that does not settle in the steady simulation; the cut geometry has 1.8 m, 0.7 m before the tee and 1 m after it; the predicted mesh has 49728 cells; the numbers are in Clause 24 |
 | **CFD setup 3** | on Erosion 3, with a 12.7 mm rod that enters up to the middle of the pipe and the coarser mesh | the predicted mesh has 147360 cells; the average loss on the tip face is in Clause 25 |
 | **Erosion 4 — Choke gallery** | the gallery of a choke in the same line as Erosion 1: a cage of 0.07 m radius, a 40 mm gap to the body, 0.12 m high | E_L,m = 0.024 mm/ton (0.024278451929320353); E_L,y = 0.002 mm/year (0.0024278451929320355) |
-| **CFD setup 4** | on Erosion 4, with four 40 mm windows opened 30 mm, the coarser mesh and a time step four times the starting one (Courant 40) | the cut geometry has 1.98 m; the predicted mesh has 150976 cells; the erosion of each part of the choke is in Clause 25 |
+| **CFD setup 4** | on Erosion 4, with four 40 mm windows opened 30 mm, the coarser mesh and a time step with twice the starting Courant number (20) | the cut geometry has 1.98 m; the predicted mesh has 150976 cells; the erosion of each part of the choke is in Clause 25 |
 | **Erosion 5 — Bend** | a 1.5 D bend in a 0.1 m gas line, v_gs = 20 m/s, gas of 80 kg/m³, 250 μm sand, 5 ton/year | E_L,m = 0.097 mm/ton (0.09741126121902582); E_L,y = 0.487 mm/year (0.4870563060951291) |
 | **CFD setup 5** | on Erosion 5, with larger cells and the receding wall on: 20 years in four stages, with a 6 mm wall | the cut geometry has 3.956 m; the predicted mesh has 522240 cells; the worn wall is in Clause 27 |
 | **Erosion 6 — Flexible pipe (interlock carcass)** | a thin pipe in a gas line: D = 0.0508 m, MBR = 0.508 m, 0.8 mm strip, v_gs = 20 m/s, 70 kg/m³ gas, 150 μm sand, 0.1 ton/year | E_L,m = 0.246 mm/ton (0.24639834675135938); E_L,y = 0.025 mm/year (0.02463983467513594) |
@@ -1266,7 +1268,8 @@ comes afterwards, in the finished flow (Clause 25). The method is in the
   shear stress and the y⁺ computed on the target wall, the friction factor in the inlet pipe against that of a long pipe, the density
   change that the pressure would cause and the flow rate that comes back through the outlet. The Properties panel has the main ones.
 - **The warnings** of the result come with it: the flow that did not settle by the maximum number of iterations, the friction far from that
-  of a long pipe, the y⁺ outside the region where the wall law holds, a density that would change too much and the backflow (Table A.1).
+  of a long pipe, the y⁺ outside the region where the wall law holds, a density that would change too much, the backflow and a place where
+  the fluid gains energy without a pump (Table A.1).
 - **Model**: six more drawings in the box. On the section through the axis, **Flow: velocity on the section** (Figure 57) and **Flow:
   pressure on the section** (Figure 58); **Flow: velocity on the cross section** (Figure 59), at the middle of the target; and, in 3D, **wall
   shear stress** (Figure 60), **wall pressure** and **y⁺ on the wall**. The legend gives the lowest and the highest computed value of the drawing; the colours are those of the
@@ -1286,7 +1289,8 @@ comes afterwards, in the finished flow (Clause 25). The method is in the
 other of the two ways.
 
 - **Smooth values**, the choice at the start: the middle of each cell has the value computed in it, and from there the colour goes with no step to the corners, which have the average of the
-  cells that meet there. At the wall the velocity is zero. **One colour per cell** paints each cell with the value computed in it, and lets the mesh be seen.
+  cells that meet there. At the wall the velocity is zero. In the section of the exact carcass and in the drawings of the body of a choke, the plane cuts the cells away from their centre: the colour there is that of the
+  place where it passes. **One colour per cell** paints each cell with the value computed in it, and lets the mesh be seen.
 - **Palette**: **Blue to red**, the one at the start, goes through cyan, green and yellow. **Purple to yellow** can also be read in black and white. **Blue, white, red** suits a value
   that changes sign. The last one is **Grey**.
 - **Number of colours**: **Continuous**, 50, 20 or 10. With few colours, the numbers of the legend are where one colour ends and the next one starts.
@@ -1294,7 +1298,8 @@ other of the two ways.
 - **Logarithmic scale** and **Range of values…** belong to each drawing, and are saved with the analysis. The range serves to compare two drawings with the same colours, or to see what
   there is far from a peak: a value outside it has the colour of the nearest end. **Range of the drawing** goes back to the automatic one.
 
-The colours change no number: the tables, the charts and the legend give the computed values.
+The colours change no result: the tables of results and the charts give the computed values. So do the lowest and the highest value of the legend, except where the plane cuts the cells away from
+their centre: with smooth values they are those of what is drawn, with the zero of the wall in the velocity; with one colour per cell, those of the cells.
 
 ![Figure 61 — The velocity in the cut of the example, with one colour per cell](../capturas/en/cfd_campo_velocidade_celulas.png)
 
@@ -1305,8 +1310,8 @@ The colours change no number: the tables, the charts and the legend give the com
 ![Figure 64 — The pressure and the shear stress on the wall along the pipe of the example](../figuras/en/grafico_cfd_ao_longo.svg)
 
 **What to check before using a result**: that it converged; that the friction factor in the inlet pipe is close to that of a long pipe;
-that the y⁺ is in the region where the wall law holds; that there is no backflow; and that another mesh, a finer one, gives almost the
-same. The program does the first four and warns. For the erosion, the last one is the mesh study, which it also does (Clause 25). For the flow
+that the y⁺ is in the region where the wall law holds; that there is no backflow; that the fluid gains no energy; and that
+another mesh, a finer one, gives almost the same. The program does the first five and warns. For the erosion, the last one is the mesh study, which it also does (Clause 25). For the flow
 alone, it is yours: duplicate the analysis, make the **Faces on the target wall** smaller and compare.
 
 **When it does not settle**: the simulation is steady, that is, it looks for a flow that does not change with time, and some have none. In a
@@ -1323,7 +1328,8 @@ does not make the variation of the monitors fall, do not use the numbers: they c
 - **Error of the averages**: the simulation ends when the average of the pressure drop and that of the stress on the target are known within this error, the start is over, and a whole window has gone by after it.
 - **Start that never counts**: the averages and the window are only looked for after it. A flow can stay almost still for a long time and only then start to swing. It should not be shorter than the time the fluid takes to go through the geometry either, which the tab shows.
 - **Advance, at most**: where it stops if that does not happen. **Continue** advances as much again.
-- **Largest Courant number** and **Loops in each step**: the smaller the Courant number, the better the calculation follows what changes fast, and the longer it takes. With a single loop, ask for one near 1.
+- **Largest Courant number** and **Loops in each step**: the smaller the Courant number, the better the calculation follows what changes fast, and the longer it takes. With a single loop, ask for one near 1. Above 20 there is a warning, with any
+  fluid: in the thin cells the pressure may fall to values that do not exist, with jets that no fluid makes, and the averages settle all the same.
 - **The progress** has the chart of the two monitors from the start, and the light band is the window in which the sand travels. Look at it before you use the result: if the swing
   still grows at the end, make the start that never counts longer and continue. In the first step the pressure has a spike, because the steady simulation is not an
   instant of the flow: it is left off the scale, and the text under the chart says from what to what it goes.
@@ -1337,7 +1343,7 @@ axis: the **velocity at an instant**, with a slider that goes from one instant t
 
 ![Figure 68 — How much the velocity oscillates in the tee of the example](../capturas/en/cfd_tempo_oscilacao.png)
 
-**What to check**: that the averages settled; that the window in which the sand travels represents the whole average; and that there is no backflow. The program checks the three and warns. One is yours: a swing
+**What to check**: that the averages settled; that the window in which the sand travels represents the whole average; that there is no backflow; and that the fluid gains no energy at any instant. The program checks the four and warns. One is yours: a swing
 that comes and goes more slowly than everything that was simulated shows in no number. If the chart has a quiet stretch and a restless one, simulate long enough for each to appear several times.
 
 **A gas that expands.** A gas that loses pressure takes more room and travels faster, and the sand goes with it. When the warning that the density would change too much comes out, choose, in **The density**, **Changes with pressure and temperature**. The mesh is
@@ -1357,10 +1363,9 @@ the same, the simulation starts to follow the energy of the fluid, and the sand 
 and locked. Before that, the program makes some iterations of the steady simulation, only as a starting point.
 
 - The calculation takes long: in the windows the fluid travels several times faster than in the pipe, in small cells, and the time step has to follow both. Start with the
-  coarse mesh and, with a constant density, with a larger Courant number, such as 40; see how long it takes, and only then refine.
+  coarse mesh and with the largest Courant number at 20, twice the starting one; see how long it takes, and only then refine. Do not go above 20, with any fluid.
 - **A gas that expands** is common in a choke, where the pressure falls a lot. With the density that changes (above), the program says before simulating whether the flow does not pass through the open
-  windows without the gas reaching the speed of sound, and warns when little is missing: the jet narrows after the edge of the window and fills only part of it. Here, leave the largest Courant number at 20 or less: with 40, a simulation
-  like this one diverged. If the simulation has to cut the pressure somewhere to go on, a warning says during what part of the time it happened, and the result is of no use.
+  windows without the gas reaching the speed of sound, and warns when little is missing: the jet narrows after the edge of the window and fills only part of it. If the simulation has to cut the pressure somewhere to go on, a warning says during what part of the time it happened, and the result is of no use.
 - **Results** also brings the open area of the windows and the mean velocity in them and in the bore.
 
 **In the example**, the analysis **CFD setup 2** is that tee. The steady simulation does not settle: in the last 100 of its 3000 iterations, the pressure drop still varies by 37 % and the stress on the target by 21 %. In time, the
@@ -1499,16 +1504,18 @@ In the analysis **CFD setup 3**, the flow converges at iteration 600, and the sa
 0.0194 mm/ton, with a statistical error of 2.8 %, or 0.00194 mm/year with the sand of the base. The empirical model gives 0.0116 mm/ton, and the CFD 1.67 times that. Both take into account the fluid, which carries small grains
 round the rod, and they disagree on how much. The empirical model cuts the loss to 0.46 of what it would be with no deflection at all; in the CFD the face is hit by 0.78 of the grains that it would meet in a straight line, at 32° instead of 45°, and the loss is 0.76 of that.
 
-In the analysis **CFD setup 4**, the steady flow does not settle: the pressure drop still changes by 22 % at the end, and it only serves as the start. In time, with the starting
-discard and window, the averages settle at 150.3 D/U, with a pressure drop of 399 kPa. This analysis takes about 8 hours on a computer with 10 processes. The sand needs two rounds, with 100000 particles, and the peak is on the
-plug, at the edge that lies across the middle of the front window: 0.540 mm/ton, with a statistical error of 3.7 % and 7.0 % between the pieces of the window, or 0.0540 mm/year with the sand of the base. There the grains come
-in through the window and hit the side of the plug head-on, at 75° and 53 m/s on average, and 81 % of the loss comes from the first impact of each. The point that loses most has 0.259 mm/ton in the bore and 0.201 mm/ton in the
-windows; in the body and on the outside of the cage it stays at 0.015 and 0.018 mm/ton (Figure 72). Only with these two parts does the empirical model of the base, that of a gallery, compare; it gives 0.024 mm/ton, and the CFD
-gives 0.75 times that there. That formula does not cover the windows, the plug and the bore, and in this choke they are the ones that wear fastest. The dimensions are those of an example, not of a real choke. The tab gives two
-warnings: the mesh study is missing, and the peak still changes by 6 % with the piece of the flow in which the sand travels, more than the 5 % asked for.
+In the analysis **CFD setup 4**, the steady flow does not settle: the pressure drop still changes by 26 % at the end, and it only serves as the start. In time, with the starting
+discard and window, the averages settle at 150.3 D/U, with a pressure drop of 302 kPa. This analysis takes about 6 hours with 4 processes. The sand settles in one round, with 50000 particles, and the peak is on the
+plug, at the edge that lies across the middle of the back window: 0.129 mm/ton, with a statistical error of 3.5 % and 8.4 % between the pieces of the window, or 0.0129 mm/year with the sand of the base. Almost all the
+grains that hit there have already hit somewhere else on the target: only 0.4 % of the loss comes from the first impact of each. On the same edge, across the middle of the front window, they come straight in and hit the
+side of the plug at 74° and 25 m/s on average: there the loss is 0.080 mm/ton, and 95 % of it comes from the first impact. The point that loses most has 0.097 mm/ton in the bore and 0.044 mm/ton in the
+windows; in the body and on the outside of the cage it stays at 0.014 mm/ton (Figure 72). Only with these two parts does the empirical model of the base, that of a gallery, compare; it gives 0.024 mm/ton, and the CFD
+gives 0.57 times that there. That formula does not cover the windows, the plug and the bore, and in this choke they are the ones that wear fastest. The dimensions are those of an example, not of a real choke. The tab gives
+three warnings. The peak comes from grains that have already hit before, and may depend on the rebound model: here it changes little, and with that of Forder it is 0.125 mm/ton, at the same place. It still changes by 8 % with
+the piece of the flow in which the sand travels, more than the 5 % asked for. And the mesh study is missing.
 
-The numbers change a little from one computer to another, within the error of the calculation. In the choke they change more than in the others: the same case, on another computer, gave 0.498 mm/ton at the same point of the plug. With a
-window of only 12 D/U, the two gave the peak in different parts (technical manual, 26.14): do not shorten the window of a choke.
+The numbers change a little from one computer to another, within the error of the calculation. In the choke they change more than in the others, because the flow does not repeat itself. From one eighth of the window to
+another, 12.5 D/U each, the largest value of the plug goes from 0.119 to 0.195 mm/ton, and in four of the eight it is the bore that loses most (technical manual, 26.14): do not shorten the window of a choke.
 
 ## 26 CFD equations
 
@@ -1658,28 +1665,36 @@ strips in its place, with the shape they have: the hook, the inner face, the web
 - **The number of layers at the wall** comes from the gap between strips, and the one asked for in the **Mesh** tab is not used; a warning says so.
 - **What is refused**, besides the gap: a grain that does not go through the groove, a cut too short for one turn of the carcass, and a mesh with more than 20 million wall faces. The receding wall (Clause 27) is not calculated with the exact carcass.
 
-**The drawings.** The cut along the axis opens at the target, and the mouse wheel zooms in to the cells inside the grooves (Figure 91); with the flow simulated, the fields appear in it in colour (Figure 92). In the section, the strips appear cut by the plane, which crosses
-their helix. The 3D view of the wall is open from the inside, without the half that would be in front (Figure 93, already zoomed in on the peak).
+**The drawings.** The cut along the axis opens at the target, and the mouse wheel zooms in to the cells inside the grooves (Figure 91); with the flow simulated, the fields appear in colour in it (Figure 92) and in the section
+(Figure 93). The 3D view of the wall is open from the inside, without the half that would be in front (Figure 94, already zoomed in on the peak).
+
+**How to read the section.** The plane of the section crosses the helix of the strip: going round the drawing is moving along its profile, and with a single strip one whole turn is one pitch of the carcass. That is why the groove is not a ring: it opens on
+one side of the pipe, closes on the other, and where the strip comes round there is a step, which is the bend of the hook. The groove ends in a thin tip, behind the hook.
+
+The red line is the exact wall of the target, and in grey is the metal of the strip, in the section and in the cut along the axis. The metal is not in the mesh and enters no calculation: it is there to make the drawing readable. The arms of the hooks appear only
+when the width of the strip is given. Near the two ends of the cut, where the wall goes from the smooth bore to the carcass, the metal does not appear.
 
 ![Figure 91 — The mesh of CFD setup 6, cut along the axis, around two strips](../capturas/en/cfd_carcaca_malha_corte.png)
 
 ![Figure 92 — The velocity in CFD setup 6, cut along the axis](../capturas/en/cfd_carcaca_campo_velocidade.png)
 
-![Figure 93 — The erosion on the strips of CFD setup 6, around point 1](../capturas/en/cfd_carcaca_mapa_erosao.png)
+![Figure 93 — The velocity on the section at the middle of the target of CFD setup 6, with the metal of the strip](../capturas/en/cfd_carcaca_campo_secao.png)
+
+![Figure 94 — The erosion on the strips of CFD setup 6, around point 1](../capturas/en/cfd_carcaca_mapa_erosao.png)
 
 **The results**
 
 - **Check**: the smallest and the largest pitch in the cut, the smallest and the largest gap, the depth of the groove and how many strips there are in the target.
 - **Flow**: the friction factor of the carcass, from the pressure drop between two strips of the stretch before the target, next to that of a pipe with the rule-of-thumb roughness, the inner diameter divided by 250. The difference is not an error: the
   rule is the same for any shape of strip. The y⁺ is that of the inner face of the strips.
-- **Erosion**: the part of the strip where each point of highest erosion is and, in **Erosion: each part** (Figure 94), the loss in each one: the **hook**, the **inner face**, the **bend to the web**, the **web** and the **groove bottom**.
+- **Erosion**: the part of the strip where each point of highest erosion is and, in **Erosion: each part** (Figure 95), the loss in each one: the **hook**, the **inner face**, the **bend to the web**, the **web** and the **groove bottom**.
 - **The geometry factor of the carcass by CFD**: the erosion analysis of a flexible pipe is the bend model times a factor, of at least 2, for the edge of the strip. The program divides the highest erosion of the CFD on the strips of the target by the model without that factor.
   The number depends on the disc over which the erosion is measured, because the erosion gathers at the edge of the strip, and so there are two: **that of the disc of one tenth of the diameter** is the one to compare with the bend model and with the factor of the erosion analysis; that of the small disc of the strip says how much the edge loses. Both also carry the difference between the CFD and the bend model in a smooth bore; to separate it, make another CFD analysis of the same pipe without the exact carcass.
 - **The point of highest erosion can fall on a strip just after the target**, because the carcass runs along the whole cut. A warning says so: the loss in each part and the two factors count the target only.
 - **With the small disc of the strip few grains fall in each place.** If the peak does not settle, increase the particles per round in the **Sand** tab.
 - **The report** (Clause 25) carries, besides the whole map, the map around point 1: with the whole target in the figure, each strip is a thin line.
 
-![Figure 94 — The erosion on each part of the strip in CFD setup 6](../figuras/en/grafico_cfd_carcaca_partes.svg)
+![Figure 95 — The erosion on each part of the strip in CFD setup 6](../figuras/en/grafico_cfd_carcaca_partes.svg)
 
 **In the example**, the gap goes from 2.501 to 3.499 mm, and the friction factor from the pressure drop is 0.0347, against 0.0284 from the rule of thumb. The peak is on the rounded edge of the hook, 0.7 mm after the end of the pipe bend: 0.772 mm/ton, with an error of 4.3 %, over the 1.837 mm disc of the strip. Of it, 98 % is from grains that had already hit the target: it depends on the rebound model, and the program warns about it. With that of Forder the peak goes to 1.001 mm/ton.
 In the target it is 0.756 mm/ton over that disc and, over that of one tenth of the diameter, 0.315, 2.56 times the 0.123 that the bend model gives without the factor: that is the number to put beside the 2 of the erosion analysis. With the rebound of Forder, it is 3.16 times. The same CFD with a smooth bore gives 0.129 mm/ton.
@@ -1716,6 +1731,7 @@ Table A.1 — The warnings and errors on screen, by key
 | `aviso.cfd.densidade` | The computed pressure difference would change the density of the fluid by {valor} %, more than the {maximo} % accepted: the simulation treats it as constant. The Flow page has the option in which it changes. |
 | `aviso.cfd.disco_na_haste` | The averaging disc ({disco} mm) is wider than the probe rod ({haste} mm): the peak joins walls from both sides of it and may come out lower. The average on the tip face does not depend on the disc. |
 | `aviso.cfd.disco_na_tira` | The erosion disc is {disco} mm wide, and the bend of the strip that faces the flow fits in one of {volta} mm: the average also takes the wall beside it, and the peak comes out below what it is there. |
+| `aviso.cfd.energia` | At one place of the mesh, the fluid has {vezes} times the energy with which it came in, at {velocidade} m/s. Without a pump, no fluid gains it: it is an error of the simulation, and the flow and the erosion near that place are not to be trusted. See whether it converged; if so, refine the mesh, on the Mesh page, and simulate again. |
 | `aviso.cfd.estudo_malha_nao_inteiro` | In the mesh study, the flow did not converge or the peak did not settle on mesh(es) {malhas}, counted from the finest: the comparison is worth less. |
 | `aviso.cfd.estudo_malha_parcial` | The mesh study is unfinished, with {n} of the three mesh(es). |
 | `aviso.cfd.extensao_jusante` | The line ends before the outlet of the cut: {valor} m of straight pipe were added after it. |
@@ -1769,7 +1785,8 @@ Table A.1 — The warnings and errors on screen, by key
 | `aviso.cfd.som_no_choke` | The gas would reach the speed of sound in the windows or in the bore of the choke: with this inlet pressure, the flow rate should not pass. Check the pressure, the flow rate and the plug opening. |
 | `aviso.cfd.som_no_corte` | The gas would reach the speed of sound {s} m from the inlet of the cut, which is {comprimento} m long, with the wall friction alone: at this inlet pressure, the flow rate should not pass. Check the pressure, the flow rate and the diameters. |
 | `aviso.cfd.tempo_comeco` | The start that never counts lasts {comeco} D/U, and the fluid takes {passagem} D/U to go through the geometry: when the averages begin to count, there is still some of the starting flow near the outlet. Make this start longer, on the In time page. |
-| `aviso.cfd.tempo_courant` | The largest Courant number is {courant}, and the fluid compresses: above {maximo}, the pressure may leave the range that the simulation accepts at some places, and the simulation may diverge after a long calculation. Lower it, on the In time page. |
+| `aviso.cfd.tempo_courant` | The largest Courant number is {courant}: above {maximo}, the pressure may fall, in the thin cells, to values that do not exist, with jets that no fluid makes, or the simulation may diverge after a long calculation. Lower it, on the In time page. |
+| `aviso.cfd.tempo_energia` | In time, there is an instant and a place of the mesh where the fluid has {vezes} times the energy with which it came in, at {velocidade} m/s. Without a pump, no fluid gains it: it is an error of the simulation, which appears when the step is too large for the thin cells, and the erosion of the grains that go through that place is not to be trusted. Lower the largest Courant number, on the In time page, and simulate again. |
 | `aviso.cfd.tempo_janela` | The window in which the sand travels does not represent the flow well: in it, the average pressure drop is {pressao} % away from the whole average, and the stress on the target, {tensao} %, more than the {maximo} % asked for. The flow alternates more slowly than the window lasts. Make it longer, on the In time page, and continue the simulation. |
 | `aviso.cfd.tempo_janela_curta` | The window in which the sand travels lasts {janela} D/U, and the fluid takes {passagem} D/U to go through the geometry. The slowest oscillations of the flow can last as long as that, and the erosion would be that of one moment, and not the average. Make the window longer, on the In time page: the starting value is {inicio} D/U. |
 | `aviso.cfd.tempo_nao_assentou` | The averages of the flow in time did not settle: the error is {pressao} % in the pressure drop and {tensao} % in the stress on the target, for at most {maximo} %, or the start has not passed yet. Continue the simulation, on the In time page. |

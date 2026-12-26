@@ -51,7 +51,12 @@ of the Portuguese technical manual (2026-12-26), with the same organization (ISO
 D-2026-12-20-1 and D-2026-12-20-2): the same clauses, the same figures, tables and formulas with the same numbers, and
 the screen names in English. The changes from the previous edition are:
 
-- the side of a point on which its text is written, in 2D and in 3D (Clause 19). No calculation changed.
+- the side of a point on which its text is written, in 2D and in 3D (Clause 19);
+- the smooth colours in the thin cells and in those that the plane cuts, and the wall and the metal of the carcass on the cross-section (19.5 and 30.2);
+- the energy of the fluid against the one with which it came in (25.6), the largest Courant number that serves with any fluid (25.7) and the layers of
+  the plug of a choke where the jet crosses them (24.9), with the erosion of each part measured again (26.14).
+
+No equation of the standard changed.
 
 Erosion Rate is an independent project; it is not affiliated with, nor endorsed by, DNV or API.
 
@@ -1151,12 +1156,18 @@ and each quadrilateral comes out as four triangles, from its sides to its middle
 
 - In a mesh of perpendicular lines, Eq. (19.4) is the linear interpolation in both directions: a field that varies linearly comes out exact, with cells of any size. With the plain average, the corner between a thin cell and a wide one would be
   shifted towards the wide one.
-- The calculated value stays in the middle of each cell: the highest and the lowest of the drawing are those of the calculation, and the smoothing does not lower a peak.
+- The calculated value stays in the middle of each cell: where the plane passes between the cells, the highest and the lowest of the drawing are those of the calculation, and the smoothing does not lower a peak.
+- In a thin and long cell, the side it shares with the next one is much longer than the distance between the middles of the two, and the colour that goes from one to the other through its ends comes out in teeth. Where the middles are closer to each other than those
+  ends, the field goes straight from one middle to the other, also on a surface in 3D, which does not move (`core/geometria/suave.py`).
+- **Where the plane cuts the cells**, in the section of the exact carcass and in the two of the body of a choke, the centre of a cell is off the plane. The field is then the one in space, with the same rule: a node of the mesh takes the average of all the cells that
+  meet there, also of those that the plane does not cut, by Eq. (19.4) with the volume $V_i$ in the place of the area $A_i$; the centre of each cell has the calculated value; and the value is linear in each of the 24 tetrahedra that go from the centre of the cell to the
+  middle and to the sides of each of its faces. The drawing is the cut of that field by the plane (`core/cfd/no_corte.py`). In a mesh of perpendicular lines a field that varies linearly comes out exact, and the drawing always stays between the lowest and the highest
+  value of the cells around. The peak of a cell is in it only when the plane passes through its centre; the tables of results always give the calculated one.
 - At the wall the velocity is zero, the condition of the solver there, and not the average of the cells.
 - On a surface in 3D, the light uses at each corner the average normal of the faces around it, except where two of them make an edge.
 
-The colour comes from the place of the value in the range, $(v-a)/(b-a)$ on the linear scale and $\ln(v/a)/\ln(b/a)$ on the logarithmic one, with $a$ and $b$ the lowest and the highest calculated value of the drawing, or those that the user asked for. The legend, the charts and the
-tables do not go through any of this.
+The colour comes from the place of the value in the range, $(v-a)/(b-a)$ on the linear scale and $\ln(v/a)/\ln(b/a)$ on the logarithmic one, with $a$ and $b$ the lowest and the highest value of the drawing, or those that the user asked for. They are the calculated ones, except
+where the plane cuts the cells and the values are smooth. The charts and the tables of results do not go through any of this.
 
 ### 19.6 Numbers on screen
 
@@ -1765,10 +1776,11 @@ The body of a choke (see 23.6) is made of blocks of hexahedra that meet at the s
 
 - **The layers of a round hole.** The contour of a block has four corners, and a circle, none. The block is lined: the points of the outer faces stay where they are, the inside shrinks, and between the two enter the layers of the wall, a stack on top of each face. It is the inflation of a dual layer of the mesh,
   by Mitchell and Tautges [54].
-- **The plug.** A sheet of layers follows its face. Where it cuts a window, the sheet leaves through its edge and goes up in the middle of the cage wall to the top of the window. The edge is a line of the mesh, and the recess above it, up to the covered window, also has cells.
+- **The plug.** A sheet of layers follows its face. Where it cuts a window, the sheet leaves through its edge and goes up in the middle of the cage wall to the top of the window. The edge is a line of the mesh, and the recess above it, up to the covered window, also has cells. On the way up there is no wall, and
+  the jet of the window crosses the sheet: there it takes 0.45 of the cell that it cuts, in equal layers, because cells much thinner than their neighbour let the calculation in time find pressures that do not exist (see 25.7).
 - **The sizes** are those of the target. The first cell of the windows, in which the flow is much faster, is smaller in the ratio that gives the same $y^+$ there, with the velocity $Q_m/A_j$ in a pipe of their diameter, down to a quarter of that of the other walls.
 - **The shape of the blocks** changes how far each one goes into the gallery and how much it shrinks, without changing the geometry or the number of cells. The program tries three, always in the same order, and keeps the first with a non-orthogonality up to 67°, or the one with the smallest. The same inputs always give the same mesh.
-- **What does not fit.** In 54 chokes drawn at random, with a gallery gap of at least $0.2\,D$, 51 stayed below 70° and 3 went past it, up to 73.3°. The checker refuses those, and the program says why. In narrower galleries this is more common. Changing the size of the cells of the target or the position of the plug
+- **What does not fit.** In 54 chokes drawn at random, with a gallery gap of at least $0.2\,D$, 48 stayed below 70° and 6 went past it, up to 73.3°. The checker refuses those, and the program says why. In narrower galleries this is more common. Changing the size of the cells of the target or the position of the plug
   usually solves it; when it does not, the choke gets no mesh.
 
 ## 25 CFD flow
@@ -2036,6 +2048,12 @@ $$\frac{\Delta\rho}{\rho} = \alpha_g\,\frac{p_{max} - p_{min}}{P}. \tag{25.7}$$
 
 Above 4.5 %, the same limit as that of the $Ma$, there is a warning.
 
+**The energy.** Without a pump, the fluid has nowhere more mechanical energy per kilogram than the one with which it came in: friction only spends it. Counted from the pressure $p_s$ of the outlet, along the path without friction
+or heat exchange that starts at the inlet, it is $e = \int_{p_s}^{p} v\,dp + \tfrac12 u^2$, with $v$ the volume of one kilogram of the fluid; with a constant density, $e = (p-p_s)/\rho_m + \tfrac12 u^2$. The program divides the largest $e$
+of the mesh by the largest of the cells next to the inlet, in the steady flow and at each saved instant of a flow in time (`core/cfd/energia.py`). The ratio may go a little over 1: the mean pressure of a turbulent flow also carries
+the normal part of the stresses, a flow that changes in time passes energy from one piece of it to another, and the mesh has its own error. In the examples of the program it goes from 1.00 to 1.67 in the steady flow and reaches 2.16 in time.
+Above 3 there is a warning: at that place the simulation is wrong, even when the monitors settle.
+
 **The averages along the pipe**, in the chart, weigh each face by its size around the pipe. By area, in a bend the outer side, with longer
 faces, would count more, and the average would show at each end a jump that the flow does not have.
 
@@ -2049,6 +2067,9 @@ or not, on the same mesh, with the same fluid, the same turbulence model and the
 - **In time**, the derivative is the implicit backward one of three levels and second order, the one that the standard recommends so as not to add a diffusion that the flow does not have. The step changes so that the largest Courant
   number of the domain, $Co = \tfrac12\sum_f\lvert q_f\rvert\,\Delta t/V$ with the flow rates $q_f$ of the faces of a cell of volume $V$, does not go over the one asked for.
 - **Convection** is that of the steady simulation, unchanged. **Pressure and velocity** are coupled by PISO loops [45] inside the PIMPLE ones, without relaxation. With a single loop, the Courant number has to stay near 1.
+- **The largest Courant number that serves.** The loops of a step that is too large do not get the pressure right in the thin cells. In the choke of the example project, with the largest Courant number at 40 and the sheet of the plug taking only 0.15 of the
+  cell that it crosses (see 24.9), the pressure fell to −13 MPa in two cells inside a window, and a jet of more than 300 m/s came out of them, with 37 times the energy of the inlet (see 25.6). The pressure drop and the mean stress on the target settled all the same:
+  the monitors do not show it. With 40 and the present sheet it did not appear on that mesh, but it did on a finer one; with 20 and the present sheet, on neither. This is why above 20 a warning comes out before simulating, with any fluid, and the starting one is 10.
 
 **The start that does not count.** An oscillation that is born on its own takes time to be born: it grows from a small deviation, and until then the monitors stay almost still. No calculation on them tells this from a flow that
 has settled. So the program leaves aside a fixed start, an input in $D/V_m$, and only after it looks for the averages and the window. Those who know their flow may change it. It should not be shorter than the time the fluid takes to
@@ -2153,7 +2174,7 @@ with $V_n$ the velocity that leaves and $G$ the slope of the pressure that the f
 outlet to the inlet and 10 $D/V_m$.
 
 The solver cuts the pressure that leaves the range from $0.05\,P_0$ to $3\,P_0$ in some cell, and goes on. In the steady simulation this only happens while the calculation finds its way. In time, an instant with a cut pressure does not satisfy the equations and stays in the result: the program measures at each step the lowest and the highest pressure of the
-mesh, and a warning says during what part of the time that counts one of them is at the limit. The cause is a step that is too large. In a choke with the jet at $Ma = 0.5$, with the largest Courant number at 40 the pressure was cut many times and the simulation diverged in 2.9 $D/V_m$; with 20 and with 10 it was not cut at all, and above 20 a
+mesh, and a warning says during what part of the time that counts one of them is at the limit. The cause is a step that is too large. In a choke with the jet at $Ma = 0.5$, with the largest Courant number at 40 the simulation diverged in 0.9 $D/V_m$ (see 25.9); with 20 the pressure was not cut at all, and above 20 a
 warning comes out before simulating.
 
 **The grains** (see 26.2) feel the density of the place where they are, in the drag, in the buoyancy and in the pressure gradient, and the law of the wall uses the kinematic viscosity there.
@@ -2188,12 +2209,12 @@ $$P_j = P + \frac{G^2}{\rho(P)},\qquad G = \rho_m V_m\,\frac{D^2}{(2R_i)^2}, \ta
 
 with the energy of the inlet, on the subsonic side. It is only where the simulation starts from, and the warning before it: the pressure drop of the choke comes from the simulation.
 
-**A check with the solver.** In the choke of the example project, with a gas of 45 kg/m³ that enters at 50 m/s and 50 bar, the one-dimensional calculation gives the narrowed jet the Mach number 0.50. The simulation, with 127488 cells, the highest Courant number at 20, and a short start and a short window, of 12 D/U each, settled at 24.9 D/U. The highest Mach number
-of each of the 41 saved instants is, on average, 0.54, and the highest of all, 0.63. The pressure drops by 474 kPa, with an error of 2.2 %. In the starting calculation it dropped by 759 kPa: that is why the pressure drop of a choke is taken from the simulation, and not from it. In no step did the solver cut the
-pressure. With the Courant number at 40 it cut it from 0.0017 s on, and the calculation diverged at 2.9 D/U: hence the warning above 20.
+**A check with the solver.** In the choke of the example project, with a gas of 45 kg/m³ that enters at 50 m/s and 50 bar, the one-dimensional calculation gives the narrowed jet the Mach number 0.50. The simulation, with 127488 cells, the highest Courant number at 20, and a short start and a short window, of 12 D/U each, settled at 24.3 D/U. The highest Mach number
+of each of the 41 saved instants is, on average, 0.54, and the highest of all, 0.63. The pressure drops by 468 kPa, with an error of 1.6 %. In the starting calculation it dropped by 759 kPa: that is why the pressure drop of a choke is taken from the simulation, and not from it. In no step did the solver cut the
+pressure. With the Courant number at 40 the calculation diverged at 0.9 D/U: hence the warning above 20.
 
 **What changes slowly.** Inside the bore the fluid turns around its axis, and the swirl comes and goes by itself. In the same choke, with the fluid of the example project (333 kg/m³ at 15 m/s) and the starting window, of 100 D/U, the angular momentum per unit mass, as a fraction of the bore
-radius times $V_m$ and in averages over every 5 D/U, did not exceed 0.16 in the first 30 D/U of the window and stayed between 0.22 and 0.45, always in the same direction, in the next 25. It keeps a memory of about 11 D/U, and the fluid takes 22.4 D/U to cross this cut. A window for the sand that does not
+radius times $V_m$ and in averages over every 5 D/U, goes from 0.41 in one direction to 0.39 in the other. It changes direction several times, and once it stays 25 D/U in a row in the same one. It keeps a memory of about 10 D/U, and the fluid takes 22.4 D/U to cross this cut. A window for the sand that does not
 reach several of these durations catches one moment of the flow, and not the average; what this changes in the erosion is in 26.14.
 
 ## 26 Sand and impact erosion in the CFD
@@ -2681,30 +2702,29 @@ an edge, the disc also takes in the neighbouring part.
 - The formula of the gallery (see 12.9) is for the body and the outside of the cage: only those two parts compare with it. For the others the standard has no formula.
 - A trim is usually made of a harder material than the body. The calculation uses the material of the base analysis in every part; for another one, run another analysis.
 
-**How long the sand needs to travel.** Table 13 gives the largest value of three parts in the choke of the example project, in two runs of the same case, run A on 4 processes and run B on 10, on another computer. The calculation is the same, but the last digits change with the number of processes, and in a turbulent
-flow that is enough for the two to part: they are two samples of the same choke. The short window came after a start of about 25 D/U, and the starting one, after about 50.
+**How long the sand needs to travel.** Table 13 gives the largest value of three parts in the choke of the example project, simulated on 4 processes, with the sand in the whole window and in each piece of it alone.
+The window came after a start of about 50 D/U.
 
-Table 13 — The largest value in three parts of the choke of the example project, in mm/ton, with a short window and with the starting one
+Table 13 — The largest value in three parts of the choke of the example project, in mm/ton, in the whole window and in each piece of it
 
-| window for the sand | run | plug | bore | windows |
-|---|---|---:|---:|---:|
-| 12 D/U | A | 0.637 | 0.301 | 0.236 |
-| 12 D/U | B | 0.355 | 0.731 | 0.383 |
-| 100 D/U | A | 0.540 | 0.259 | 0.201 |
-| 100 D/U | B | 0.498 | 0.313 | 0.225 |
-| each eighth of the 100 D/U | A | 0.362 to 0.710 | 0.261 to 0.400 | 0.148 to 0.277 |
-| each eighth of the 100 D/U | B | 0.388 to 0.632 | 0.203 to 0.597 | 0.144 to 0.337 |
+| piece of the window | plug | bore | windows |
+|---|---:|---:|---:|
+| the 100 D/U | 0.129 | 0.097 | 0.044 |
+| each half | 0.113 and 0.145 | 0.097 and 0.106 | 0.046 and 0.052 |
+| each quarter | 0.122 to 0.173 | 0.094 to 0.143 | 0.051 to 0.081 |
+| each eighth | 0.119 to 0.195 | 0.076 to 0.177 | 0.048 to 0.101 |
 
-- **With 12 D/U, one run gives the peak on the plug and the other in the bore.** The statistical error of the two peaks was 4.8 % and 2.5 %: it counts the grains, and not what the window did not see.
-- **With 100 D/U, both give the peak at the same point of the plug**, 8 % apart. The error of each, measured between the pieces of the window (see 26.12), is 7.0 % in A and 5.8 % in B, and that of the difference between them, 9 %.
-- **The bore and the plug change with the moment.** In an eighth of the window, 12.5 D/U, the bore of run B passes the plug twice. In A, the two in which the plug loses least, with 0.422 and 0.362, are the third and the fourth: the fourth falls wholly in the stretch in which the fluid turns most (see 25.9), and the third, by more than half.
+- **With 12.5 D/U, the peak falls in one part or in another.** In four of the eighths the bore loses more than the plug, and in the other four, less. A simulation with a window of that size would give one of them, by chance.
+- **Only the plug loses at the same place.** In all the pieces its largest value is at the edge across the middle of the back window, less than 7 mm from that of the whole window. In the bore it moves over the whole wall from one piece to another.
+- **A piece has fewer grains, and the largest of several uncertain values tends to come out larger.** That is why the lower rows go above the top one. The error of the whole window, measured between the pieces (see 26.12), is 8.4 % at the peak, and
+  the statistical one, which only counts the grains, 3.5 %.
 
 **The grains in these cells.** The trajectories run in tetrahedra, as in 26.2. A thin, skewed cell, next to a curved wall, can have its centre on the outer side of one of its faces, and a tetrahedron would come out inside out. There their common vertex is no longer the centre: it moves inwards until it sees all the
 faces from the right side, by Agmon's relaxation method [56], and the field at it is that of the centre plus the gradient times the offset. If even that does not work, the mesh is refused.
 
 ## 27 User equations
 
-Reference: D-2026-12-25-3 (to be confirmed by the owner).
+Reference: D-2026-12-25-3.
 
 The user writes an expression with the variables of a simulation, and the program calculates it at each point. Code: `core/equacoes/` (the language, which does not know what a pipe or a mesh is) and `core/cfd/variaveis/` (the variables, read from what
 the solver wrote).
@@ -2755,7 +2775,7 @@ $$\bar f = \frac{\sum_i w_i f_i}{\sum_i w_i},\qquad s_f = \sqrt{\frac{\sum_i w_i
 
 ## 28 Wall that recedes with the erosion
 
-Reference: DNV-RP-O501, Appendix C, C.3; D6 of the CFD plan; D-2026-12-25-4 (to be confirmed by the owner).
+Reference: DNV-RP-O501, Appendix C, C.3; D6 of the CFD plan; D-2026-12-25-4.
 
 The standard says that the geometry can be changed with the accumulated loss, that this costs a lot and that the fixed shape serves in most cases (C.3). The program does it when asked, in stages. In each one, the geometry is a single one; at its end the wall recedes by what the sand took
 from it, and the next stage redoes the flow and the sand in the new shape. It is the usual way of joining the erosion with a mesh that deforms [59, 60, 61]. Code: `core/cfd/recuo.py`, `execucao/recuar.py`.
@@ -2828,7 +2848,7 @@ program follows the metal there is in front of it, $L = (\mathbf y-\mathbf x)\cd
 
 ## 29 Layers of the flexible pipe
 
-Reference: API RP 17B, Table 1 (what each layer is); D7 of the CFD plan; D-2026-12-25-5 (to be confirmed by the owner).
+Reference: API RP 17B, Table 1 (what each layer is); D7 of the CFD plan; D-2026-12-25-5.
 
 Each layer of the section (see 16.4) can have the manufacturer's data, by form: the interlocked strip, the extruded sheath, the wires, the shaped wires and the tapes. None enters the erosion calculation of the standard. They serve the calculations and the
 drawings, and those of the carcass, the exact mesh (see 30). Missing data are not an error: only what depends on them is not calculated. Code: `core/geometria/camadas/`.
@@ -2882,7 +2902,7 @@ layer ends before the one inside it. The corners of the profiles and of the tape
 
 ## 30 Exact carcass in the CFD mesh
 
-Reference: DNV-RP-O501, 4.11 (the geometry factor of the carcass); D7 of the CFD plan; D-2026-12-25-6 (to be confirmed by the owner).
+Reference: DNV-RP-O501, 4.11 (the geometry factor of the carcass); D7 of the CFD plan; D-2026-12-25-6.
 
 Without it, the wall of the mesh of a flexible pipe is a smooth bore with the smallest inner diameter, and the edge of the strip, where the sand removes most, does not exist. With it, the strips enter the mesh with the shape of 29.2, as a helix, along the
 centreline of the pipe (Figure 7). Code: `core/cfd/carcaca/`, `core/cfd/caso_carcaca.py`.
@@ -2922,6 +2942,11 @@ cubes by a surface of triangles rounds off exactly the edge that one wants to se
 - **Around the pipe** the number of faces is a multiple of 8 and of the columns of one turn of the helix, for the lines of the mesh to meet after each turn. The meeting with the core of the pipe, which stays in flat discs, jumps one station every few steps,
   and the faces of the jump are cut along the diagonal, into two triangles.
 - **At the two ends of the cut** the wall is a smooth bore, and over one pitch it becomes the carcass. The groove between the strips begins and ends there, at a wall with no thickness.
+
+**The wall and the metal in the drawings** (`core/cfd/carcaca/tiras_no_plano.py`; D-2026-12-26-1, to be confirmed by the owner). Around the pipe the mesh follows the helix by chords, as many as the faces of one turn. The section draws the exact wall: each point
+$(x, y)$ of the profile moves along the helix of Eq. (30.1), and is in the plane of the section, with centre $\mathbf C$ and normal $\mathbf t$, at the angle $\psi$ where $(\mathbf P(x,y;\psi)-\mathbf C)\cdot\mathbf t = 0$, which is found with Newton's method. One turn in the section is
+therefore $E$ pitches along the profile. The metal is the whole polygon of the strip (see 29.2), taken to the plane in the same way, and in the cut along the axis it is the profile itself, at the place of each strip. None of this enters the mesh or any calculation. In a
+bend so tight that a point of the profile passes through the plane more than once, the wall that is drawn is that of the mesh, without the metal.
 
 ### 30.3 Flow
 
@@ -3185,6 +3210,9 @@ Table A.3 — The methods that do not come from the standard: the function and t
 | numbers and friction of the flow | `core.cfd.resultado_escoamento.medir` | `tests/unit/test_cfd_campos.py::test_os_numeros` |
 | friction of the developed pipe | `core.cfd.resultado_escoamento.atrito_desenvolvido` | `tests/unit/test_cfd_campos.py::test_o_atrito_do_tubo_desenvolvido` |
 | density change over the domain | `core.cfd.resultado_escoamento.medir` | `tests/unit/test_cfd_campos.py::test_a_densidade_e_o_laminar` |
+| energy of the fluid against that of the inlet | `core.cfd.energia.medir` | `tests/unit/test_cfd_energia.py::test_a_maior_do_dominio_em_partes_da_maior_da_entrada` |
+| energy in a fluid that compresses | `core.cfd.energia.por_quilo` | `tests/unit/test_cfd_energia.py::test_num_fluido_que_se_comprime` |
+| energy at each saved instant | `core.cfd.energia.nos_quadros` | `tests/unit/test_cfd_energia.py::test_o_pior_dos_instantes_com_a_entrada_no_lugar_dela` |
 | averages along the pipe | `core.cfd.resultado_escoamento.ao_longo` | `tests/unit/test_cfd_campos.py::test_ao_longo_do_tubo` |
 | fingerprint of the flow | `core.cfd.escrita_escoamento.impressao` | `tests/unit/test_cfd_escoamento.py::test_a_impressao_digital_do_escoamento` |
 | flow taken to another mesh | `core.cfd.partida.transportar` | `tests/unit/test_cfd_campos.py::test_levar_o_escoamento_a_malha_com_a_saida_mais_longe` |
@@ -3265,6 +3293,8 @@ Table A.3 — The methods that do not come from the standard: the function and t
 | rotation of the camera about a point | `core.geometria.camera3d.girada` | `tests/unit/test_camera3d.py::test_o_que_cada_gesto_deixa_no_lugar` |
 | point under the cursor (Möller and Trumbore) | `core.geometria.camera3d.primeiro_toque` | `tests/unit/test_camera3d.py::test_o_primeiro_toque_e_o_da_face_que_se_ve` |
 | smooth values at the corners of the cells | `core.geometria.suave.nos_valores` | `tests/unit/test_suave.py::test_um_campo_que_varia_a_direito_sai_exato` |
+| smooth colours from one cell to the next | `core.geometria.suave.triangulos` | `tests/unit/test_suave.py::test_as_cores_nao_saem_em_dentes` |
+| smooth colours where the plane cuts the cells | `core.cfd.no_corte.montar` | `tests/unit/test_cfd_no_corte.py::test_contra_as_celulas_da_malha` |
 | place of a value in the colour range | `core.geometria.faixa.Faixa` | `tests/unit/test_suave.py::test_a_faixa_linear_e_a_logaritmica` |
 | reading of a user equation | `core.equacoes.sintaxe.ler` | `tests/unit/test_equacoes.py::test_a_ordem_das_contas_e_a_de_sempre` |
 | dimension and places of an equation | `core.equacoes.tipos.conferir` | `tests/unit/test_equacoes.py::test_a_dimensao_e_onde_tem_valor` |
@@ -3295,6 +3325,8 @@ Table A.3 — The methods that do not come from the standard: the function and t
 | mouth of the groove between two strips | `core.cfd.carcaca.vao.tocar` | `tests/unit/test_cfd_carcaca.py::test_a_boca_e_o_canto_do_bico` |
 | cells of one pitch of the carcass | `core.cfd.carcaca.molde.desenhar` | `tests/unit/test_cfd_carcaca.py::test_o_molde_enche_o_vao` |
 | helical mesh of the carcass | `core.cfd.carcaca.projeto.projetar` | `tests/unit/test_cfd_carcaca.py::test_a_malha_fecha_e_tem_qualidade` |
+| exact wall and metal of the strip in the section | `core.cfd.carcaca.tiras_no_plano.na_secao` | `tests/unit/test_cfd_tiras_no_plano.py::test_a_secao_na_tira_exata` |
+| metal of the strips in the cut along the axis | `core.cfd.carcaca.tiras_no_plano.no_corte` | `tests/unit/test_cfd_tiras_no_plano.py::test_o_corte_na_tira_exata` |
 | friction from the pressure drop (30.3) | `core.cfd.resultado_escoamento.medir` | `tests/unit/test_cfd_carcaca_desenhos.py::test_a_perda_de_um_gas_que_se_expande` |
 | exact distance and normal of the strip (30.5) | `core.cfd.carcaca.paredes.exatas` | `tests/unit/test_cfd_grao_na_carcaca.py::test_a_altura_e_a_normal_sao_as_da_superficie_exata` |
 | parts of the strip | `core.cfd.carcaca.linha.Molhada.parte` | `tests/unit/test_cfd_carcaca.py::test_a_parte_de_cada_ponto` |
