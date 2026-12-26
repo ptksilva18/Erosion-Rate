@@ -127,8 +127,8 @@ TEXTOS: dict[str, str] = {
     "aviso.cfd.tempo_energia": "No tempo, há um instante e um lugar da malha em que o fluido tem {vezes} vezes a energia com que entrou, a {velocidade} m/s. Sem uma "
                                "bomba, nenhum fluido a ganha: é um erro da simulação, que aparece quando o passo é grande demais para as células finas, e a "
                                "erosão dos grãos que passam ali não é de confiança. Baixe o maior número de Courant, na página No tempo, e simule de novo.",
-    "aviso.cfd.tempo_courant": "O maior número de Courant é {courant}, e o fluido se comprime: acima de {maximo}, a pressão pode sair da faixa que a "
-                               "simulação aceita em alguns lugares, e a simulação divergir depois de muito tempo de cálculo. Baixe-o, na página No tempo.",
+    "aviso.cfd.tempo_courant": "O maior número de Courant é {courant}: acima de {maximo}, a pressão pode cair, nas células finas, a valores que não existem, com "
+                               "jatos que nenhum fluido faz, ou a simulação divergir depois de muito tempo de cálculo. Baixe-o, na página No tempo.",
     "erro.cfd.tempo_janela": "A janela em que a areia anda ({janela} D/U) tem de ficar entre dois instantes gravados ({minimo} D/U) e o máximo que a simulação avança "
                              "({maximo} D/U).",
     "erro.cfd.tempo_nao_cabe": "O começo que nunca conta ({descarte} D/U) e a janela em que a areia anda ({janela} D/U), juntos, passam do máximo que a simulação avança "

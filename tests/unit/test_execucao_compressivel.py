@@ -155,11 +155,11 @@ def test_a_pressao_que_o_solver_cortou_diz_se(tmp_path, monkeypatch):
 
 
 @pytest.mark.parametrize("courant, ligado, avisa", [(40.0, True, True), (20.0, True, False), (40.0, False, False)])
-def test_o_courant_de_um_fluido_que_se_comprime(courant, ligado, avisa):
+def test_o_courant_alto_avisa_nos_dois_fluidos(courant, ligado, avisa):
     conta = _conta(60, ligado=ligado, courant=courant)
-    assert [a.params for a in conta.avisos if a.chave == "aviso.cfd.tempo_courant"] == ([{"courant": 40.0, "maximo": 20.0}] if avisa else [])
     constante = replace(conta.entradas, escoamento=replace(conta.entradas.escoamento, fluido=INCOMPRESSIVEL))
-    assert not any(a.chave == "aviso.cfd.tempo_courant" for a in dominio.calcular(constante, BASE.caso, executor.calcular(BASE.caso)).avisos)
+    for feita in (conta, dominio.calcular(constante, BASE.caso, executor.calcular(BASE.caso))):
+        assert [a.params for a in feita.avisos if a.chave == "aviso.cfd.tempo_courant"] == ([{"courant": 40.0, "maximo": 20.0}] if avisa else [])
 
 
 @pytest.mark.parametrize("no_tempo", [False, True])

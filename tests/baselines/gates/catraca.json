@@ -46,7 +46,7 @@
   "core/cfd/caso_escoamento.py": "a89188f6059455e7c5c86862cce91b85998b2f4b1ae6462e15ab9bb38a596379",
   "core/cfd/caso_malha.py": "4ff9a7df2d339770c65d9f5bd831344e14c20b1c7d8a159295012178f0e176f7",
   "core/cfd/caso_recuo.py": "3e6cdc72ac9f0a24dbfab33796138e624e19bed6a08e502bc8d8239198b12ca4",
-  "core/cfd/caso_tempo.py": "68aca192298a9537233232ac29fff2fede10d00279a2dd704a3a3299914fa6e3",
+  "core/cfd/caso_tempo.py": "5149839796b79b1a0c2b6283b9b4511b1a852a10b4b8b85c454e8c95c458e783",
   "core/cfd/cena.py": "3b718eac6f63cd806efa7bc4194cea4748fc79b7cd57b5e7e361d6faff146430",
   "core/cfd/cena_campos.py": "a3af11374b604598cb6ccabaade774fbe28bb54f8d6b659241356bf76bde6bda",
   "core/cfd/cena_erosao.py": "467b178660eac50dd7e4e994efadb942c6a773f133927a8c7fa89872a66f1921",
@@ -85,7 +85,7 @@
   "core/cfd/dicionario.py": "741a3dce0c6d9ee67f1972800fc1681e03f8354f9e341643d787e37865d9526a",
   "core/cfd/digital.py": "41808302bcac4f0d078361b73a8890c1e66a25ea4c2e494b812b6b35112e8f77",
   "core/cfd/disco_erosao.py": "1e2b5263f01c8d430668c8fe06f759b2bd62a64db8c389d06172620306c1176b",
-  "core/cfd/dominio.py": "934c26f1567c15c4b1a18f3f5cae564de4f149a4d205a1c7beb3f8477ad0d06f",
+  "core/cfd/dominio.py": "1398dbb4018f8e3cff0fc24139b7b668db44bd28d83b5bda275423c327344733",
   "core/cfd/em_uma_dimensao.py": "c6f14c13a6a211f3bceb6ff48ae98958b298293082a53d63faf94144c0d13406",
   "core/cfd/energia.py": "1c8e1ebadd4221b8deea67ba1b1dc350c15abc8f8fc0432bd6dde2cd28875a5f",
   "core/cfd/erosao_disco.py": "02d7314c546e500da3571bc35e9c3a6d47eef3976a7b161c7c3ad2358b4db436",
@@ -2085,11 +2085,25 @@
    "novos": [],
    "retirados": [],
    "referencia_igual": true
+  },
+  {
+   "data": "2026-12-26",
+   "tipo": "PROVA",
+   "head_antes": "8121e12",
+   "versao": 2,
+   "plataforma": "linux",
+   "mudados": [
+    "core/cfd/caso_tempo.py",
+    "core/cfd/dominio.py"
+   ],
+   "novos": [],
+   "retirados": [],
+   "referencia_igual": true
   }
  ],
  "plataformas": {
   "linux": {
-   "selo": "2cb4e30b54bbee1a65927a7f9bb50aa8a9a70117c26e5c5a68efc16ef41dd310",
+   "selo": "76a17d7ca04179c888386714bc02270eb61f9e3fa6a6990e19092867719015fe",
    "model_version": 2
   }
  },

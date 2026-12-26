@@ -132,8 +132,8 @@ def calcular(cfd: CasoCFD, objeto: Any, resultado: Any) -> ResultadoCFD:
         if fluido.mistura is not None:
             avisos += partida_compressivel.avisos(fluido, partida_compressivel.em_linha(fluido, malha, cfd.escoamento.rugosidade), malha,
                                                   gravidade.vetor(cfd.areia.posicao, isolado))
-            if cfd.tempo.ligado and cfd.tempo.courant > caso_tempo.COURANT_COMPRIME:
-                avisos.append(Aviso("aviso.cfd.tempo_courant", {"courant": cfd.tempo.courant, "maximo": caso_tempo.COURANT_COMPRIME}))
+        if cfd.tempo.ligado and cfd.tempo.courant > caso_tempo.COURANT_MAXIMO:
+            avisos.append(Aviso("aviso.cfd.tempo_courant", {"courant": cfd.tempo.courant, "maximo": caso_tempo.COURANT_MAXIMO}))
         atravessa = passagem.em_du(dominio, caso.d)
         if cfd.tempo.ligado and cfd.tempo.descarte < atravessa:
             avisos.append(Aviso("aviso.cfd.tempo_comeco", {"comeco": cfd.tempo.descarte, "passagem": atravessa}))

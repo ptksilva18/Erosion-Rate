@@ -131,8 +131,8 @@ TEXTOS: dict[str, str] = {
                                "m/s. Without a pump, no fluid gains it: it is an error of the simulation, which appears when the step is too large for the thin "
                                "cells, and the erosion of the grains that go through that place is not to be trusted. Lower the largest Courant number, on the In "
                                "time page, and simulate again.",
-    "aviso.cfd.tempo_courant": "The largest Courant number is {courant}, and the fluid compresses: above {maximo}, the pressure may leave the range that the "
-                               "simulation accepts at some places, and the simulation may diverge after a long calculation. Lower it, on the In time page.",
+    "aviso.cfd.tempo_courant": "The largest Courant number is {courant}: above {maximo}, the pressure may fall, in the thin cells, to values that do not exist, with jets "
+                               "that no fluid makes, or the simulation may diverge after a long calculation. Lower it, on the In time page.",
     "erro.cfd.tempo_janela": "The window in which the sand travels ({janela} D/U) has to be between two saved instants ({minimo} D/U) and the most the simulation "
                              "advances ({maximo} D/U).",
     "erro.cfd.tempo_nao_cabe": "The start that never counts ({descarte} D/U) and the window in which the sand travels ({janela} D/U) together are longer than the most "
