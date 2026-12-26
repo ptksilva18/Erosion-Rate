@@ -61,7 +61,7 @@
   "core/cfd/choke/linhas.py": "0daa0714bd27313184c52b318392cfcfe7599ab788976538abcdc7a881863258",
   "core/cfd/choke/malha_choke.py": "917754694845c0c73630728a46482713eb40f1a86d2378b04174343fdbeac316",
   "core/cfd/choke/meio_choke.py": "c26b93ab2b75c31478cce2f95c394d9599b95a19a835180ee2c1887bcb1acffc",
-  "core/cfd/choke/obturador.py": "5835539e990560ae88b5be02bfe5b8c867a263a0283d09b2f3df05a2e42d65e5",
+  "core/cfd/choke/obturador.py": "25b7f5c0be8a3af8d264b10847cd49fd68defaa90c07750906095d84298c1ec5",
   "core/cfd/choke/ordem_choke.py": "f352719bdd49979f1831b38f0d6af291cc7fe50ccd97b0e8cd7c0a975c26f28d",
   "core/cfd/choke/parede_choke.py": "456d52df41ccc78446dea3bc5cc7d0e7d5ad42a8337eb3b666a8b750c16f4c59",
   "core/cfd/choke/projeto.py": "b31d9b810fc7516c891cf35f11b6467ba44432ae513fcc9744b5744352b16645",
@@ -87,7 +87,7 @@
   "core/cfd/disco_erosao.py": "1e2b5263f01c8d430668c8fe06f759b2bd62a64db8c389d06172620306c1176b",
   "core/cfd/dominio.py": "1398dbb4018f8e3cff0fc24139b7b668db44bd28d83b5bda275423c327344733",
   "core/cfd/em_uma_dimensao.py": "c6f14c13a6a211f3bceb6ff48ae98958b298293082a53d63faf94144c0d13406",
-  "core/cfd/energia.py": "1c8e1ebadd4221b8deea67ba1b1dc350c15abc8f8fc0432bd6dde2cd28875a5f",
+  "core/cfd/energia.py": "7d2b2c2b4bb0cbd7efae5b0e288d0f0b3556da7ccf53e2d39f94ea23abc93074",
   "core/cfd/erosao_disco.py": "02d7314c546e500da3571bc35e9c3a6d47eef3976a7b161c7c3ad2358b4db436",
   "core/cfd/erosao_impacto.py": "8dbe4916b457184007435f4645e1c96309d30f309263cccbf756904e9c989fcc",
   "core/cfd/erosao_na_ponta.py": "ad29d523a501b7b65089105f4e6a1d12677cad6e0888c3c7ce579d7a0d34a32e",
@@ -2113,11 +2113,38 @@
    "novos": [],
    "retirados": [],
    "referencia_igual": true
+  },
+  {
+   "data": "2026-12-26",
+   "tipo": "PROVA",
+   "head_antes": "baa1ab0",
+   "versao": 2,
+   "plataforma": "linux",
+   "mudados": [
+    "core/cfd/choke/obturador.py",
+    "core/cfd/energia.py"
+   ],
+   "novos": [],
+   "retirados": [],
+   "referencia_igual": true
+  },
+  {
+   "data": "2026-12-26",
+   "tipo": "PROVA",
+   "head_antes": "baa1ab0",
+   "versao": 2,
+   "plataforma": "linux",
+   "mudados": [
+    "core/cfd/choke/obturador.py"
+   ],
+   "novos": [],
+   "retirados": [],
+   "referencia_igual": true
   }
  ],
  "plataformas": {
   "linux": {
-   "selo": "bf450e65ce8fad3401bf23b979579cf024e196f2961242adc9d44c424fdd092c",
+   "selo": "16385b8f90c7acd2d1c7416fad42a18ace0fd4fffac33da044ef9baf8462af09",
    "model_version": 2
   }
  },

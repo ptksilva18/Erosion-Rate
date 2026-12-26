@@ -9,7 +9,7 @@ diminui. A conta é
     a maior e do domínio / a maior e das células encostadas na entrada.
 
 QUANTO ELA PASSA DE 1 numa simulação boa: a pressão média de um escoamento turbulento leva também a parte normal das tensões, um escoamento que muda no tempo
-passa energia de um pedaço dele a outro, e a malha tem o erro dela. Nos exemplos do programa ela vai de 1.00 a 1.53 no permanente e chega a 1.80 no pior dos
+passa energia de um pedaço dele a outro, e a malha tem o erro dela. Nos exemplos do programa ela vai de 1.00 a 1.67 no permanente e chega a 2.16 no pior dos
 instantes de um escoamento no tempo, em células soltas (BUGS.md §52). Acima de VEZES_MAXIMO sai um aviso.
 
 O QUE ELA APANHOU. Um choke no tempo com o maior número de Courant em 40: a pressão da simulação caía a −13 MPa em duas células finas dentro de uma janela, e o
