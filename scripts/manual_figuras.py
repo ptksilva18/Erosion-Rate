@@ -11,9 +11,10 @@ Uso (da raiz do repositório):
     python scripts/manual_figuras.py mensagens --lingua pt   # o apêndice das mensagens no manual do usuário
     python scripts/manual_figuras.py figuras --lingua pt     # figuras/<lingua>/*.svg e capturas/<lingua>/*.png
 
-`figuras` gera também a malha do exemplo, simula o escoamento nela, lança a areia, faz o estudo de malha, simula o tê de perna curta no tempo, corre a sonda e o
-choke até a erosão e gasta a parede de uma curva em quatro etapas, com o solver instalado: sem ele, as capturas e os gráficos que saem disso não se refazem, e ficam
-os que estão no repositório (o script diz isso). A conta inteira leva várias horas em quatro núcleos; ela fica em PASTA_TMP, e a corrida da outra língua a aproveita.
+`figuras` gera também a malha do exemplo, simula o escoamento nela, lança a areia, faz o estudo de malha, simula o tê de perna curta no tempo, corre a sonda, o
+choke e a carcaça exata até a erosão e gasta a parede de uma curva em quatro etapas, com o solver instalado: sem ele, as capturas e os gráficos que saem disso
+não se refazem, e ficam os que estão no repositório (o script diz isso). A conta inteira leva várias horas em quatro núcleos;
+ela fica em PASTA_TMP, e a corrida da outra língua a aproveita.
 
 `exemplo` e `mensagens` são determinísticos: a régua tests/unit/test_manuais.py confere que o arquivo do exemplo e
 o bloco das mensagens são o que este script gera (um texto de tela mudado sem refazer o apêndice cai na régua).
@@ -36,6 +37,7 @@ if str(RAIZ) not in sys.path:
 from core import analises as an  # noqa: E402
 from core import parametros_campos  # noqa: E402
 from core.cfd.caso_areia import CasoAreia  # noqa: E402
+from core.cfd.caso_carcaca import CasoCarcaca  # noqa: E402
 from core.cfd.caso_cfd import CasoCFD, Identidade  # noqa: E402
 from core.cfd.caso_choke import CasoChoke  # noqa: E402
 from core.cfd.caso_disco import CONVERGIU, INTERROMPIDO, PAROU  # noqa: E402
@@ -47,7 +49,8 @@ from core.cfd.erosao_disco import ASSENTOU  # noqa: E402
 from core.cfd.estudo_malha import MALHAS  # noqa: E402
 from core.cfd.tempo_disco import ASSENTOU as ASSENTOU_NO_TEMPO  # noqa: E402
 from core.dnv.caso import Caso  # noqa: E402
-from core.geometria.secao_flexivel import pilha_tipica  # noqa: E402
+from core.geometria.camadas.dados import Tira  # noqa: E402
+from core.geometria.riser import Camada  # noqa: E402
 from core.projeto import Projeto, texto  # noqa: E402
 from execucao import estado  # noqa: E402
 
@@ -99,6 +102,8 @@ ID_GALERIA = "exemplo-14-galeria-de-choke"
 ID_CFD_CHOKE = "exemplo-15-choke-no-cfd"
 ID_CURVA_DE_GAS = "exemplo-16-curva-de-gas"
 ID_CFD_RECUO = "exemplo-17-parede-que-recua"
+ID_FLEXIVEL_FINO = "exemplo-18-flexivel-fino"
+ID_CFD_CARCACA = "exemplo-19-carcaca-no-cfd"
 
 # A análise 1 é o exemplo de cálculo da secção 4.7 da norma, as entradas do acervo
 # (tests/baselines/fixture/casos_dnv.json, «secao_4_7_exemplo»).
@@ -118,14 +123,39 @@ NOS_ROTA = [
 ]
 # A análise 3 é o caso canônico do flexível do acervo («flexivel»).
 ENTRADAS_FLEXIVEL = {"componente": "flexivel", "d": 0.15, "mbr": 2.0, "t_fita_mm": 1.0}
-# O riser pela catenária. As espessuras são NÚMEROS DE EXEMPLO digitados como o usuário digitaria: nenhuma
-# espessura vem da especificação (core/geometria/riser.py); a pilha é a típica da família II. O raio da conta é o
-# padrão, o MBR de projeto da base (D-2026-12-19-1); o manual mostra a caixa do raio local à parte.
-ESPESSURAS_EXEMPLO_MM = {"carcaca": 7.0, "barreira_pressao": 8.0, "armadura_tracao": 5.0, "capa_externa": 10.0}
+
+
+def _extrudada(material: str) -> dict:
+    return {"forma": "extrudada", "material": material, "subcamadas": []}
+
+
+def _fios(n: int, sentido: str) -> dict:
+    return {"forma": "fios", "n": n, "largura": 12.0, "angulo": 35.0, "avanco": None, "sentido": sentido, "material": "C-Mn"}
+
+
+def _fitas(n: int, largura: float, espessura: float, sobreposicao: float, sentidos: tuple[str, str], tecido: str | None, fibras: float | None,
+           material: str) -> dict:
+    return {"forma": "fitas", "n": n, "largura": largura, "espessura": espessura, "sobreposicao": sobreposicao,
+            "plies": [{"angulo": None, "sentido": s} for s in sentidos], "tecido": tecido, "fibras": fibras, "material": material}
+
+
+# As camadas do riser, de dentro para fora: a pilha da família III com as duas que quase todo duto tem a mais, a antidesgaste e a de aramida. Todas as
+# medidas são NÚMEROS DE EXEMPLO, digitados como o usuário digitaria (de nenhum fabricante), e os materiais têm a sigla que as três línguas usam.
+TIRA_EXEMPLO = {"forma": "tira", "espessura": 1.0, "largura": 48.0, "passo": 16.0, "entradas": 1, "folga": 3.0, "folga_min": 2.0, "folga_max": 4.5,
+                "r_gancho": 1.0, "r_alma": 1.0, "r_fundo": 1.0, "angulo_alma": 75.0, "sentido": "direita", "frente": "gancho", "material": "AISI 316L"}
+ANTIDESGASTE_EXEMPLO = _fitas(1, 80.0, 0.7, 8.0, ("esquerda", "direita"), None, None, "PA 11")
+CAMADAS_EXEMPLO = (
+    ("carcaca", 7.0, TIRA_EXEMPLO), ("barreira_pressao", 8.0, _extrudada("PVDF")),
+    ("armadura_pressao", 6.0, {"forma": "perfis", "perfil": "z", "n": 2, "largura": 14.0, "aba": 2.5, "angulo": None, "avanco": 20.0, "folga": 1.0,
+                               "sentido": "direita", "material": "C-Mn"}),
+    ("fita_antidesgaste", 1.5, ANTIDESGASTE_EXEMPLO), ("armadura_tracao", 5.0, _fios(41, "direita")),
+    ("fita_antidesgaste", 1.5, ANTIDESGASTE_EXEMPLO), ("armadura_tracao", 5.0, _fios(44, "esquerda")),
+    ("antiflambagem", 2.0, _fitas(2, 120.0, 0.9, 10.0, ("direita", "esquerda"), "unidirecional", 0.0, "PPTA")),
+    ("capa_externa", 10.0, _extrudada("PE-HD")))
+# O riser pela catenária. O raio da conta é o padrão, o MBR de projeto da base (D-2026-12-19-1); o manual mostra a caixa do raio local à parte.
 ENTRADAS_RISER = {"fonte": "catenaria", "pontos": [], "h": 1500.0, "theta": 8.0, "passo": 50.0,
-                  "r_do_perfil": False, "familia": "II",
-                  "camadas": [{"tipo": tipo, "espessura_mm": ESPESSURAS_EXEMPLO_MM[tipo]}
-                              for tipo in pilha_tipica("II")]}
+                  "r_do_perfil": False, "familia": "III",
+                  "camadas": [{"tipo": tipo, "espessura_mm": espessura, "dados": dados} for tipo, espessura, dados in CAMADAS_EXEMPLO]}
 # A abertura mínima de choke (a Figura 4-8): 100 bara → 40 bara, 300 → 200 kg/m³, 0.05 g/s.
 ENTRADAS_CHOKE = {"p1_bara": 100.0, "p2_bara": 40.0, "rho1_m": 300.0, "rho2_m": 200.0, "carga": 0.05,
                   "unidade": "g_s"}
@@ -160,18 +190,29 @@ ENTRADAS_CFD_TEMPO = CasoCFD(alvo=ALVO_TE, perna_cega_d=0.2, malha=CasoMalha(y_m
 ENTRADAS_CFD_SONDA = CasoCFD(d_haste=0.0127, insercao_d=0.5, malha=CasoMalha(y_mais=200.0, tamanho_alvo_d=0.066, tamanho_tubo_d=0.3),
                              escoamento=CasoEscoamento(p_bara=125.0)).para_dict()
 # A galeria de um choke na mesma linha da Erosão 1, e o choke dela com quatro janelas de 40 mm abertas 30 mm. Todas as medidas são NÚMEROS DE EXEMPLO (de nenhum
-# choke real). A malha é grossa e o Courant alto, e mesmo assim a conta leva horas: o começo e a janela são os de início, porque uma janela curta dá a erosão de um
-# momento do escoamento, e não a média (BUGS.md §49, achado 16).
+# choke real). A malha é grossa e o Courant alto, e mesmo assim a conta leva horas: o começo e a janela são os de início, porque uma janela curta dá a erosão
+# de um momento do escoamento, e não a média (BUGS.md §49, achado 16).
 ENTRADAS_GALERIA = {**{k: v for k, v in ENTRADAS_CURVA.items() if k not in ("componente", "r")},
                     "componente": "choke_galeria", "r_galeria": 0.07, "folga": 0.04, "h_galeria": 0.12}
 ENTRADAS_CFD_CHOKE = CasoCFD(choke=CasoChoke(d_furo=0.1, n_janelas=4, d_janela=0.04, abertura=0.03, l_furo=0.05),
                              malha=CasoMalha(y_mais=200.0, tamanho_alvo_d=0.14, tamanho_tubo_d=0.35, crescimento=1.4), escoamento=CasoEscoamento(p_bara=125.0),
                              tempo=CasoTempo(ligado=True, courant=40.0, quadro=0.3)).para_dict()
-# Uma curva numa linha de gás com muita areia, e a parede dela a recuar: a areia por ano e a espessura são NÚMEROS DE EXEMPLO. A pressão é a que dá os 80 kg/m³ a
-# 60 °C, com a massa molar 20 e Z = 0.9: ρ·Z·R·T/M = 99.7 bara.
+# Uma curva numa linha de gás com muita areia, e a parede dela a recuar: a areia por ano e a espessura são NÚMEROS DE EXEMPLO. A pressão é a que dá os 80 kg/m³
+# a 60 °C, com a massa molar 20 e Z = 0.9: ρ·Z·R·T/M = 99.7 bara.
 ENTRADAS_CURVA_DE_GAS = {**ENTRADAS_CURVA, "v_ls": 0.0, "v_gs": 20.0, "rho_g": 80.0, "carga_areia": 5.0}
 ENTRADAS_CFD_RECUO = CasoCFD(malha=CasoMalha(y_mais=200.0, tamanho_alvo_d=0.05, tamanho_tubo_d=0.2), escoamento=CasoEscoamento(p_bara=100.0),
                              recuo=CasoRecuo(ligado=True, horizonte=20.0, etapas=4, espessura=6.0)).para_dict()
+# Um flexível fino numa linha de gás, com a carcaça exata na malha. O duto, a tira e a areia são NÚMEROS DE EXEMPLO. O duto é fino e a curva é de 45° para a
+# malha ter dois milhões de células, e não dezenas. A pressão é a que dá os 70 kg/m³ a 60 °C, com a massa molar 20 e Z = 0.9: ρ·Z·R·T/M = 87.3 bara.
+ENTRADAS_FLEXIVEL_FINO = {**ENTRADAS_CURVA, "componente": "flexivel", "d": 0.0508, "v_ls": 0.0, "v_gs": 20.0, "rho_g": 70.0, "mu_g": 1.3e-05, "mbr": 0.508,
+                          "t_fita_mm": 0.8, "d_p_um": 150.0}
+ENTRADAS_FLEXIVEL_FINO.pop("r")
+TIRA_FINA = Tira(espessura=0.8, largura=45.0, passo=10.0, entradas=1, folga=3.0, folga_min=2.5, folga_max=3.6, r_gancho=0.4, r_alma=0.4, r_fundo=0.4,
+                 angulo_alma=75.0, sentido="direita", frente="gancho", material="AISI 316L")
+ENTRADAS_CFD_CARCACA = CasoCFD(
+    l_reciclo_d=2.5, l_montante_d=5.0, l_jusante_d=3.0, deflexao=45.0,
+    malha=CasoMalha(h1_um=100.0, crescimento=1.4, tamanho_alvo_d=0.07, tamanho_componentes_d=0.12, tamanho_tubo_d=0.3, margem_d=0.0),
+    escoamento=CasoEscoamento(p_bara=87.0), carcaca=CasoCarcaca(exata=True, camada=Camada("carcaca", 4.2, TIRA_FINA), tamanho=30.0)).para_dict()
 # as equações da Preparação de CFD 1: os nomes são símbolos, que valem nas duas línguas
 EQUACOES_EXEMPLO = [{"nome": "Cp", "expressao": "p/(0.5*rho_m*U_m^2)", "unidade": ""}, {"nome": "dp", "expressao": "dp", "unidade": "kPa"},
                     {"nome": "St", "expressao": "rho_p*d_p^2*U_m/(18*mu_m*D)", "unidade": ""}]
@@ -201,6 +242,8 @@ def projeto_exemplo() -> Projeto:
         an.Analise(id=ID_CFD_CHOKE, tipo=an.TIPO_CFD, entradas=ENTRADAS_CFD_CHOKE, depende_de=[ID_GALERIA]),
         an.Analise(id=ID_CURVA_DE_GAS, tipo=an.TIPO_EROSAO, entradas=Caso.de_dict(ENTRADAS_CURVA_DE_GAS).para_dict()),
         an.Analise(id=ID_CFD_RECUO, tipo=an.TIPO_CFD, entradas=ENTRADAS_CFD_RECUO, depende_de=[ID_CURVA_DE_GAS]),
+        an.Analise(id=ID_FLEXIVEL_FINO, tipo=an.TIPO_EROSAO, entradas=Caso.de_dict(ENTRADAS_FLEXIVEL_FINO).para_dict()),
+        an.Analise(id=ID_CFD_CARCACA, tipo=an.TIPO_CFD, entradas=ENTRADAS_CFD_CARCACA, depende_de=[ID_FLEXIVEL_FINO]),
     ]
     for analise in lista:   # cada uma tem de ser lida pelo programa como está (nada de exemplo quebrado)
         an.TIPOS[analise.tipo].validar(analise.entradas)
@@ -297,14 +340,27 @@ DESENHOS_TEMPO = ("tempo_instante", "tempo_media", "tempo_oscilacao")
 DESENHOS_ANALISE = {   # a análise → (o prefixo do arquivo, os desenhos da caixa ao lado do título)
     ID_CURVA: ("componente", ("vista3d",)),
     ID_ROTA: ("rota", ("isometrico", "vista3d")),
-    ID_RISER: ("riser", ("perfil", "secao", "vista3d")),
+    ID_RISER: ("riser", ("perfil", "secao", "corte", "camadas3d", "vista3d")),
     ID_CHOKE: ("choke", ("corte", "vista3d")),
     ID_CFD: ("cfd", ("registro", "corte", "vista3d", "malha_corte", "malha_secao", "malha_3d")),
     ID_CFD_SONDA: ("cfd_sonda", ("vista3d", "malha_corte")),
     ID_CFD_CHOKE: ("cfd_choke", ("vista3d", "malha_secao")),
+    ID_CFD_CARCACA: ("cfd_carcaca", ("malha_corte",)),
 }
-# a sonda e o choke com a erosão calculada: (os gráficos, os desenhos)
-COM_EROSAO = {ID_CFD_SONDA: ((), ("mapa_erosao",)), ID_CFD_CHOKE: (("cfd_erosao_partes",), ("mapa_erosao",))}
+# a sonda, o choke e a carcaça com a erosão calculada: (os gráficos, os desenhos)
+COM_EROSAO = {ID_CFD_SONDA: ((), ("mapa_erosao",)), ID_CFD_CHOKE: (("cfd_erosao_partes",), ("mapa_erosao",)),
+              ID_CFD_CARCACA: (("cfd_erosao_partes",), ("campo_velocidade", "mapa_erosao"))}
+# os desenhos em volta do pico, como no relatório (gui/relatorio_cfd.py): com o alvo inteiro na figura cada tira é um risco
+DE_PERTO = {(ID_CFD_CARCACA, "mapa_erosao")}
+# os desenhos em que nove nomes não cabem na altura da vista: a captura é de uma janela mais alta
+ALTURA_MAIOR = {(ID_RISER, "camadas3d"): 1400}
+# o corte da malha entre duas tiras: a largura à vista, em passos da tira, a altura em partes dela e a imagem em px
+TIRAS_DE_PERTO = {(ID_CFD_CARCACA, "malha_corte")}
+PASSOS_DE_PERTO, ALTURA_DE_PERTO, IMAGEM_DE_PERTO = 2.5, 0.6, (2000, 1200)
+# o gráfico que duas análises têm: o nome do arquivo da segunda
+OUTRO_NOME = {(ID_CFD_CARCACA, "cfd_erosao_partes"): "cfd_carcaca_partes"}
+# as páginas que só uma análise tem: a página e o arquivo
+PAGINA_DELA = {ID_CFD_CHOKE: ("ui.cfd.aba.choke", "janela_cfd_choke.png"), ID_CFD_CARCACA: ("ui.cfd.aba.carcaca", "janela_cfd_carcaca.png")}
 # a malha de um tê, que a do exemplo não tem: a mesma análise com o alvo no nó 3 (os mesmos desenhos, com outro prefixo)
 DESENHOS_TE = ("malha_corte", "malha_3d")
 # a análise → os recortes de detalhe da janela dela (o widget e o arquivo), além da captura inteira: a janela da rota
@@ -318,7 +374,8 @@ ABAS_JANELA = {ID_GESTAO: (("ui.ges.aba.risco", "janela_gestao_risco.png"),),
                ID_CFD: (("ui.cfd.aba.comprimentos", "janela_cfd_comprimentos.png"), ("ui.cfd.aba.malha", "janela_cfd_malha.png"),
                         ("ui.cfd.aba.escoamento", "janela_cfd_escoamento.png"), ("ui.cfd.aba.areia", "janela_cfd_areia.png"))}
 # as da janela de CFD com a malha no disco, com a simulação e com a erosão; a do tempo é de outra análise
-ABAS_COM_A_CONTA = (("ui.cfd.aba.gerar", "janela_cfd_gerar.png"), ("ui.cfd.aba.simular", "janela_cfd_simular.png"), ("ui.cfd.aba.erosao", "janela_cfd_erosao.png"))
+ABAS_COM_A_CONTA = (("ui.cfd.aba.gerar", "janela_cfd_gerar.png"), ("ui.cfd.aba.simular", "janela_cfd_simular.png"),
+                    ("ui.cfd.aba.erosao", "janela_cfd_erosao.png"))
 # as janelas de entrada da rota e do riser nas capturas [px]: a largura em que as colunas das tabelas cabem sem
 # rolagem; as outras no tamanho em que abrem
 TAMANHO_DIALOGO = {ID_ROTA: (1100, 880), ID_RISER: (1100, 1300)}
@@ -338,6 +395,32 @@ def _tabela_inteira(tabela) -> None:
     tabela.setFixedSize(largura, altura)
 
 
+def _tiras_de_perto(cena, conta, destino: Path) -> None:
+    """O corte da malha na aba Model, como se vê com a roda do mouse em cima de duas tiras: as do meio do alvo, por fora da curva."""
+    import numpy as np
+    from PyQt6.QtCore import QRectF
+    from PyQt6.QtGui import QColor, QImage, QPainter
+
+    from core.cfd import plano_corte
+    from gui.desenhos.cena import MM_POR_M
+
+    malha = conta.malha
+    centro = malha.tubo_da_carcaca.varredura.em((malha.dominio.s0_alvo + malha.dominio.s1_alvo) / 2.0)[0]
+    por_fora = np.asarray(centro) - conta.caso.d / 2.0 * np.asarray(malha.frente_de_dentro)
+    x, y = plano_corte.do_corte(conta).papel_das_avulsas(por_fora[None])[0]
+    largura = PASSOS_DE_PERTO * malha.enrolado.molde.vao.molhada.perfil.p
+    imagem = QImage(*IMAGEM_DE_PERTO, QImage.Format.Format_ARGB32)
+    imagem.setDevicePixelRatio(2.0)
+    imagem.fill(QColor("white"))
+    pintor = QPainter(imagem)
+    pintor.setRenderHint(QPainter.RenderHint.Antialiasing, True)
+    cena.render(pintor, QRectF(0, 0, imagem.width() / 2.0, imagem.height() / 2.0),
+                QRectF(x * MM_POR_M - largura / 2.0, -y * MM_POR_M - ALTURA_DE_PERTO * largura / 2.0, largura, ALTURA_DE_PERTO * largura))
+    pintor.end()
+    if not imagem.save(str(destino)):
+        raise OSError(str(destino))
+
+
 def gerar_figuras(lingua: str) -> list[Path]:
     """Abre a janela principal real com o projeto de exemplo na língua e grava cada desenho, gráfico e captura.
     Devolve os arquivos gravados, na ordem."""
@@ -351,6 +434,7 @@ def gerar_figuras(lingua: str) -> list[Path]:
     from gui.desenhos.vista_modelo import VistaModelo
     from gui.graficos.tela import exportar as exportar_grafico
     from gui.main import MainWindow
+    from gui.relatorio_cfd import LARGURA_DE_PERTO_D
     from gui.vista3d.vista3d import dividir_opengl
     from idiomas import Tradutor
 
@@ -455,7 +539,7 @@ def gerar_figuras(lingua: str) -> list[Path]:
                 # outro tamanho e a parte de baixo da aba fica sem pintar (o lixo listrado da captura anterior)
                 QTest.qWait(ESPERA_3D_MS)
                 capturar(janela, "janela_principal_graficos.png")
-            destino = figuras / f"grafico_{tipo}.svg"
+            destino = figuras / f"grafico_{OUTRO_NOME.get((ident, tipo), tipo)}.svg"
             # o tamanho da página do manual (a figura na tela tem o tamanho da aba, que depende da janela)
             painel.tela.figura.set_size_inches(*TAMANHO_GRAFICO_POL)
             exportar_grafico(painel.tela.figura, destino)
@@ -476,17 +560,26 @@ def gerar_figuras(lingua: str) -> list[Path]:
             modelo.escolha_desenho.setCurrentIndex(modelo.escolha_desenho.findData(desenho))
             app.processEvents()
             if modelo.em_3d():
+                janela.resize(TAMANHO_JANELA[0], ALTURA_MAIOR.get((ident, desenho), TAMANHO_JANELA[1]))
                 # a janela de OpenGL toma o tamanho dela depois de aparecer: espera, ajusta a câmera, espera
                 QTest.qWait(ESPERA_3D_MS)
                 modelo.vista3d.ajustar()
+                if (ident, desenho) in DE_PERTO:
+                    erosao = janela.dados_da_erosao(janela.analise(ident), janela.calculos[ident].resultado)
+                    modelo.vista3d.aproximar(erosao.gravada.numeros.pico.lugar, LARGURA_DE_PERTO_D * erosao.conta.caso.d)
                 QTest.qWait(ESPERA_3D_MS)
                 destino = capturas / f"{prefixo}_{'3d' if desenho == 'vista3d' else desenho}.png"
             elif desenho in (*DESENHOS_ESCOAMENTO, *DESENHOS_TEMPO):      # um mapa de cores tem dezenas de milhares de faces: em SVG passa de 1 MB
                 destino = capturas / f"{prefixo}_{desenho}.png"
             else:
                 destino = figuras / f"{prefixo}_{desenho}.svg"
-            modelo.exportar(destino)
+            if (ident, desenho) in TIRAS_DE_PERTO:
+                destino = capturas / f"{prefixo}_{desenho}.png"
+                _tiras_de_perto(modelo.cena, janela.calculos[ident].resultado, destino)
+            else:
+                modelo.exportar(destino)
             gravados.append(destino)
+        janela.resize(*TAMANHO_JANELA)
         modelo.escolha_desenho.setCurrentIndex(0)   # a escolha lembrada volta ao 2D (o arquivo não guarda)
         app.processEvents()
 
@@ -532,6 +625,11 @@ def gerar_figuras(lingua: str) -> list[Path]:
         for chave, outra_aba in ABAS_JANELA.get(ident, ()):
             abrir_aba(dialogo, chave)
             capturar(dialogo, outra_aba)
+        if ident == ID_RISER:
+            dialogo.abrir_camada(0)
+            QTest.qWait(ESPERA_3D_MS)
+            capturar(dialogo.janela_camada, "janela_camada.png")
+            dialogo.janela_camada.close()
         dialogo.close()
         app.processEvents()
 
@@ -547,16 +645,17 @@ def gerar_figuras(lingua: str) -> list[Path]:
     dialogo.close()
     app.processEvents()
 
-    # a página das medidas do choke, que só a preparação sobre uma galeria tem
-    janela.selecionar(ID_CFD_CHOKE)
-    janela.editar_analise()
-    app.processEvents()
-    dialogo = janela.dialogo_aberto
-    dialogo.botao_calcular.click()
-    abrir_aba(dialogo, "ui.cfd.aba.choke")
-    capturar(dialogo, "janela_cfd_choke.png")
-    dialogo.close()
-    app.processEvents()
+    # a página das medidas do choke, que só a preparação sobre uma galeria tem, e a da carcaça, que só a de um flexível tem
+    for ident, (chave, nome) in PAGINA_DELA.items():
+        janela.selecionar(ident)
+        janela.editar_analise()
+        app.processEvents()
+        dialogo = janela.dialogo_aberto
+        dialogo.botao_calcular.click()
+        abrir_aba(dialogo, chave)
+        capturar(dialogo, nome)
+        dialogo.close()
+        app.processEvents()
 
     # 7) a malha do exemplo gerada pelo solver, o escoamento nela, a areia nele e o estudo de malha; as páginas Gerar, Simular e Erosão com
     # tudo pronto, os gráficos, os campos, o mapa e as trajetórias; e a janela do ambiente de CFD
@@ -649,7 +748,7 @@ def gerar_figuras(lingua: str) -> list[Path]:
         QTest.qWait(50)
     desenhar(ID_CFD_TEMPO, "cfd", DESENHOS_TEMPO)
 
-    # 9) a sonda e o choke, da malha à erosão
+    # 9) a sonda, o choke e a carcaça, da malha à erosão
     for ident, (graficos, desenhos) in COM_EROSAO.items():
         _ate_a_erosao(janela, ident, esperar_trabalho)
         graficar(ident, graficos)

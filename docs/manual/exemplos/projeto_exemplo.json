@@ -170,27 +170,160 @@
       "entradas": {
         "camadas": [
           {
+            "dados": {
+              "angulo_alma": 75.0,
+              "entradas": 1,
+              "espessura": 1.0,
+              "folga": 3.0,
+              "folga_max": 4.5,
+              "folga_min": 2.0,
+              "forma": "tira",
+              "frente": "gancho",
+              "largura": 48.0,
+              "material": "AISI 316L",
+              "passo": 16.0,
+              "r_alma": 1.0,
+              "r_fundo": 1.0,
+              "r_gancho": 1.0,
+              "sentido": "direita"
+            },
             "espessura_mm": 7.0,
             "tipo": "carcaca"
           },
           {
+            "dados": {
+              "forma": "extrudada",
+              "material": "PVDF",
+              "subcamadas": []
+            },
             "espessura_mm": 8.0,
             "tipo": "barreira_pressao"
           },
           {
+            "dados": {
+              "aba": 2.5,
+              "angulo": null,
+              "avanco": 20.0,
+              "folga": 1.0,
+              "forma": "perfis",
+              "largura": 14.0,
+              "material": "C-Mn",
+              "n": 2,
+              "perfil": "z",
+              "sentido": "direita"
+            },
+            "espessura_mm": 6.0,
+            "tipo": "armadura_pressao"
+          },
+          {
+            "dados": {
+              "espessura": 0.7,
+              "fibras": null,
+              "forma": "fitas",
+              "largura": 80.0,
+              "material": "PA 11",
+              "n": 1,
+              "plies": [
+                {
+                  "angulo": null,
+                  "sentido": "esquerda"
+                },
+                {
+                  "angulo": null,
+                  "sentido": "direita"
+                }
+              ],
+              "sobreposicao": 8.0,
+              "tecido": null
+            },
+            "espessura_mm": 1.5,
+            "tipo": "fita_antidesgaste"
+          },
+          {
+            "dados": {
+              "angulo": 35.0,
+              "avanco": null,
+              "forma": "fios",
+              "largura": 12.0,
+              "material": "C-Mn",
+              "n": 41,
+              "sentido": "direita"
+            },
             "espessura_mm": 5.0,
             "tipo": "armadura_tracao"
           },
           {
+            "dados": {
+              "espessura": 0.7,
+              "fibras": null,
+              "forma": "fitas",
+              "largura": 80.0,
+              "material": "PA 11",
+              "n": 1,
+              "plies": [
+                {
+                  "angulo": null,
+                  "sentido": "esquerda"
+                },
+                {
+                  "angulo": null,
+                  "sentido": "direita"
+                }
+              ],
+              "sobreposicao": 8.0,
+              "tecido": null
+            },
+            "espessura_mm": 1.5,
+            "tipo": "fita_antidesgaste"
+          },
+          {
+            "dados": {
+              "angulo": 35.0,
+              "avanco": null,
+              "forma": "fios",
+              "largura": 12.0,
+              "material": "C-Mn",
+              "n": 44,
+              "sentido": "esquerda"
+            },
             "espessura_mm": 5.0,
             "tipo": "armadura_tracao"
           },
           {
+            "dados": {
+              "espessura": 0.9,
+              "fibras": 0.0,
+              "forma": "fitas",
+              "largura": 120.0,
+              "material": "PPTA",
+              "n": 2,
+              "plies": [
+                {
+                  "angulo": null,
+                  "sentido": "direita"
+                },
+                {
+                  "angulo": null,
+                  "sentido": "esquerda"
+                }
+              ],
+              "sobreposicao": 10.0,
+              "tecido": "unidirecional"
+            },
+            "espessura_mm": 2.0,
+            "tipo": "antiflambagem"
+          },
+          {
+            "dados": {
+              "forma": "extrudada",
+              "material": "PE-HD",
+              "subcamadas": []
+            },
             "espessura_mm": 10.0,
             "tipo": "capa_externa"
           }
         ],
-        "familia": "II",
+        "familia": "III",
         "fonte": "catenaria",
         "h": 1500.0,
         "passo": 50.0,
@@ -382,6 +515,13 @@
           "rodadas": 4,
           "turbulencia": true
         },
+        "carcaca": {
+          "camada": null,
+          "disco_mm": null,
+          "exata": false,
+          "passos": [],
+          "tamanho": 15.0
+        },
         "choke": {
           "abertura": null,
           "alfa_saida": null,
@@ -489,6 +629,13 @@
           "rodadas": 4,
           "turbulencia": true
         },
+        "carcaca": {
+          "camada": null,
+          "disco_mm": null,
+          "exata": false,
+          "passos": [],
+          "tamanho": 15.0
+        },
         "choke": {
           "abertura": null,
           "alfa_saida": null,
@@ -591,6 +738,13 @@
           "ricochete": "grant_tabakoff",
           "rodadas": 4,
           "turbulencia": true
+        },
+        "carcaca": {
+          "camada": null,
+          "disco_mm": null,
+          "exata": false,
+          "passos": [],
+          "tamanho": 15.0
         },
         "choke": {
           "abertura": null,
@@ -749,6 +903,13 @@
           "rodadas": 4,
           "turbulencia": true
         },
+        "carcaca": {
+          "camada": null,
+          "disco_mm": null,
+          "exata": false,
+          "passos": [],
+          "tamanho": 15.0
+        },
         "choke": {
           "abertura": 0.03,
           "alfa_saida": null,
@@ -906,6 +1067,13 @@
           "rodadas": 4,
           "turbulencia": true
         },
+        "carcaca": {
+          "camada": null,
+          "disco_mm": null,
+          "exata": false,
+          "passos": [],
+          "tamanho": 15.0
+        },
         "choke": {
           "abertura": null,
           "alfa_saida": null,
@@ -983,6 +1151,190 @@
         }
       },
       "id": "exemplo-17-parede-que-recua",
+      "nome": "",
+      "tipo": "cfd"
+    },
+    {
+      "depende_de": [],
+      "entradas": {
+        "agente": "quartzo",
+        "alfa_reducao": 30.0,
+        "alfa_solda": null,
+        "alfa_sonda": 45.0,
+        "arranjo": "isolado",
+        "carga_areia": 0.1,
+        "componente": "flexivel",
+        "d": 0.0508,
+        "d2": 0.05,
+        "d_p_um": 150.0,
+        "f_conservador": false,
+        "folga": 0.02,
+        "fracao_toleravel": 0.1,
+        "gf_carcaca": 2.0,
+        "gf_valor": null,
+        "gor": 100.0,
+        "h_galeria": 0.1,
+        "h_solda": 0.002,
+        "m_g": 0.0,
+        "m_l": 0.0,
+        "massa_total_ton": null,
+        "material": "aco_carbono",
+        "mbr": 0.508,
+        "modo_fluido": "velocidades",
+        "mu_g": 1.3e-05,
+        "mu_g_bo": 1.5e-05,
+        "mu_l": 0.001,
+        "mu_o": 0.001,
+        "mu_w": 0.001,
+        "mw": 20.0,
+        "p_bara": 50.0,
+        "q_o": 1000.0,
+        "r": 1.5,
+        "r_galeria": 0.1,
+        "rho_g": 70.0,
+        "rho_l": 800.0,
+        "rho_o": 800.0,
+        "rho_p": null,
+        "rho_w": 1000.0,
+        "t_c": 60.0,
+        "t_fita_mm": 0.8,
+        "unidade_areia": "ton_ano",
+        "v_gs": 20.0,
+        "v_ls": 0.0,
+        "wc": 0.0,
+        "z": 0.9
+      },
+      "id": "exemplo-18-flexivel-fino",
+      "nome": "",
+      "tipo": "erosao"
+    },
+    {
+      "depende_de": [
+        "exemplo-18-flexivel-fino"
+      ],
+      "entradas": {
+        "alfa_cordao": null,
+        "alvo": null,
+        "areia": {
+          "aspereza": 0.0,
+          "courant": 0.3,
+          "disco_d": 0.1,
+          "e_normal": 0.85,
+          "e_paralela": 1.0,
+          "erro_pct": 5.0,
+          "espalhamento": 0.1,
+          "particulas": 50000,
+          "posicao": "deitado",
+          "razao_malha": 1.5,
+          "razao_primeira": 1.5,
+          "ricochete": "grant_tabakoff",
+          "rodadas": 4,
+          "turbulencia": true
+        },
+        "carcaca": {
+          "camada": {
+            "dados": {
+              "angulo_alma": 75.0,
+              "entradas": 1,
+              "espessura": 0.8,
+              "folga": 3.0,
+              "folga_max": 3.6,
+              "folga_min": 2.5,
+              "forma": "tira",
+              "frente": "gancho",
+              "largura": 45.0,
+              "material": "AISI 316L",
+              "passo": 10.0,
+              "r_alma": 0.4,
+              "r_fundo": 0.4,
+              "r_gancho": 0.4,
+              "sentido": "direita"
+            },
+            "espessura_mm": 4.2,
+            "tipo": "carcaca"
+          },
+          "disco_mm": null,
+          "exata": true,
+          "passos": [],
+          "tamanho": 30.0
+        },
+        "choke": {
+          "abertura": null,
+          "alfa_saida": null,
+          "altura": null,
+          "base": null,
+          "d_furo": null,
+          "d_janela": null,
+          "d_saida": null,
+          "giro": 0.0,
+          "l_furo": null,
+          "n_fileiras": 1,
+          "n_janelas": null,
+          "passo": null
+        },
+        "d_haste": null,
+        "deflexao": 45.0,
+        "escoamento": {
+          "c_liquido": 4180.0,
+          "cp_gas": 2230.0,
+          "fluido": "incompressivel",
+          "iteracoes": 3000,
+          "janela": 100,
+          "modelo": "automatico",
+          "p_bara": 87.0,
+          "relaxacao_k": 0.7,
+          "relaxacao_p": 0.7,
+          "relaxacao_pc": 0.3,
+          "relaxacao_rho": 0.05,
+          "relaxacao_u": 0.7,
+          "residuo": 0.001,
+          "rugosidade_um": 0.0,
+          "saida_passo_d": 5.0,
+          "saida_tentativas": 2,
+          "t_c": null,
+          "variacao_pct": 0.1
+        },
+        "giro_haste": 0.0,
+        "h_cordao": null,
+        "insercao_d": 0.5,
+        "l_alvo_d": null,
+        "l_jusante_d": 3.0,
+        "l_montante_d": 5.0,
+        "l_reciclo_d": 2.5,
+        "malha": {
+          "camadas": null,
+          "crescimento": 1.4,
+          "h1_um": 100.0,
+          "margem_d": 0.0,
+          "tamanho_alvo_d": 0.07,
+          "tamanho_componentes_d": 0.12,
+          "tamanho_tubo_d": 0.3,
+          "y_mais": 50.0
+        },
+        "n_tempos": 5.0,
+        "perna_cega_d": 1.0,
+        "recuo": {
+          "espessura": null,
+          "etapas": 5,
+          "horizonte": 10.0,
+          "ligado": false,
+          "maximo": 20,
+          "passo": 1.0,
+          "por": "numero"
+        },
+        "sentido": "subindo",
+        "tempo": {
+          "courant": 10.0,
+          "descarte": 50.0,
+          "duracao": 300.0,
+          "erro_pct": 3.0,
+          "janela": 100.0,
+          "ligado": false,
+          "quadro": 0.2,
+          "voltas": 3
+        }
+      },
+      "id": "exemplo-19-carcaca-no-cfd",
       "nome": "",
       "tipo": "cfd"
     }

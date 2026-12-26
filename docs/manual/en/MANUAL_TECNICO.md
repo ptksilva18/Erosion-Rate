@@ -1,6 +1,6 @@
 # Erosion Rate — Technical manual
 
-Edition 13 — 2026-12-25
+Edition 14 — 2026-12-25
 
 ## Contents
 
@@ -34,6 +34,8 @@ Edition 13 — 2026-12-25
 - [26 Sand and impact erosion in the CFD](#26-sand-and-impact-erosion-in-the-cfd)
 - [27 User equations](#27-user-equations)
 - [28 Wall that recedes with the erosion](#28-wall-that-recedes-with-the-erosion)
+- [29 Layers of the flexible pipe](#29-layers-of-the-flexible-pipe)
+- [30 Exact carcass in the CFD mesh](#30-exact-carcass-in-the-cfd-mesh)
 - [Annex A (informative) Traceability matrix](#annex-a-informative-traceability-matrix)
 - [Bibliography](#bibliography)
 
@@ -44,16 +46,15 @@ piping components according to DNV-RP-O501. It is kept in the same repository as
 documentation commit that changes a calculation or a method. The user manual says what the screen shows; this one
 says how each number is calculated.
 
-This thirteenth edition cancels and replaces the twelfth edition (2026-12-24). It is the English version of the fourteenth edition
+This fourteenth edition cancels and replaces the thirteenth edition (2026-12-25). It is the English version of the fifteenth edition
 of the Portuguese technical manual (2026-12-25), with the same organization (ISO/IEC Directives, Part 2;
 D-2026-12-20-1 and D-2026-12-20-2): the same clauses, the same figures, tables and formulas with the same numbers, and
 the screen names in English. The changes from the previous edition are:
 
-- the colours of the CFD fields, with the smooth values (see 19.5), and the camera of the 3D view (see 19.8);
-- the user equations (Clause 27);
-- the wall that recedes with the erosion (Clause 28);
-- what left the limitations (Clause 22 and see 26.11);
-- the new functions and tests in Annex A, and nine references in the Bibliography.
+- the data of each layer of the flexible pipe: the helices, the carcass strip and the drawings (Clause 29);
+- the exact carcass in the CFD mesh: the cells, the friction, the grain next to the strip and the geometry factor (Clause 30);
+- what left the limitations (Clause 22);
+- the new functions and tests in Annex A, and four references in the Bibliography.
 
 Erosion Rate is an independent project; it is not affiliated with, nor endorsed by, DNV or API.
 
@@ -109,11 +110,11 @@ redoes it by hand: the erosion response, the materials and the agents, the geome
 range of application, the component models (DNV-RP-O501, 4.5 to 4.12), the acceptable sand and the sand management, the
 minimum choke opening and the choke failure diagnosis, and the erosion parameters from tests; and the methods that do
 not come from the standard: the route, the flexible riser, the analysis chain, the case charts, the drawings, the 3D view,
-the CFD setup, its mesh, its flow and its impact erosion, the user equations and the receding wall. Clause 20 compares the program with the validation cases of the standard, and Clause 22 says what the
+the CFD setup, its mesh, its flow and its impact erosion, the user equations, the receding wall, the layers of the flexible pipe and the exact carcass in the mesh. Clause 20 compares the program with the validation cases of the standard, and Clause 22 says what the
 program does not do.
 
-The manual does not describe the use of the screen (that is the user manual). The erosion by CFD (DNV-RP-O501, Appendix C) is in six
-clauses: the choice of the point and the cut of the geometry (Clause 23), the mesh (Clause 24), the flow (Clause 25), the sand (Clause 26), the user equations (Clause 27) and the receding wall (Clause 28).
+The manual does not describe the use of the screen (that is the user manual). The erosion by CFD (DNV-RP-O501, Appendix C) is in seven
+clauses: the choice of the point and the cut of the geometry (Clause 23), the mesh (Clause 24), the flow (Clause 25), the sand (Clause 26), the user equations (Clause 27), the receding wall (Clause 28) and the carcass of a flexible pipe (Clause 30).
 
 ## 2 Normative references
 
@@ -963,7 +964,7 @@ profile. Code: `core/geometria/catenaria.py`.
 
 Reference: D-2026-12-19-6 (confirmed); API RP 17B.
 
-The cross-section is **drawing only**: no layer enters the erosion calculation. The layer types, families II and III
+The cross-section **does not enter the erosion calculation**. The data of each layer, with its angle and the drawings, are in Clause 29. The layer types, families II and III
 and the check of the stack follow the specification of unbonded flexible pipes (the layers: API RP 17B, Table 1; the
 product families: API RP 17B, Table 2; API RP 17B, 4.3.4; the rough bore stack: API RP 17B, Figure 6 b)). Code:
 `core/geometria/secao_flexivel.py`, which cites the source of each rule.
@@ -1352,7 +1353,8 @@ digits, with the exact product of $C_{unit}$, and not with the rounded one (see 
   the pressure and the temperature (see 25.1 and 25.8). What the impact erosion leaves out is in 26.11.
 - In the CFD, a flow that changes in time has only the large oscillations, with the turbulence in the model, and a stretch of it repeats itself for the sand (see 25.7
   and 26.12).
-- It does not make the mesh of the waves of the carcass of a flexible pipe (Clause 24), nor that of a choke other than the cage type with round windows and a cylindrical plug (see 23.6).
+- It does not calculate the deformation of the layers of a flexible pipe nor the force between them: the gap of the carcass in a bend is that of the geometry (see 30.1).
+- It does not make the mesh of a choke other than the cage type with round windows and a cylindrical plug (see 23.6).
 - In the CFD of a choke, the wall is of a single material, that of the base analysis, and the grains do not break as they pass (see 26.14).
 - It does not check the numbers of a user-defined material (Clause 7) against a measurement: it does not know the angle nor
   the sand of the test they came from, and warns instead of correcting.
@@ -1613,7 +1615,7 @@ a tee in the cut, by that of the tee: a mesh that is not symmetric can divert th
 line without turning around the tangent (parallel transport), exact in each plane piece. Bends that lie in another plane give a warning,
 with the angle.
 
-In a flexible pipe, the mesh is that of a smooth bore of diameter $D$: the waves of the carcass are not in it, with a warning.
+In a flexible pipe, the mesh is that of a smooth bore of diameter $D$, with a warning, as long as the exact carcass is not asked for (Clause 30).
 
 ### 24.3 Sizes along the line
 
@@ -2815,6 +2817,190 @@ program follows the metal there is in front of it, $L = (\mathbf y-\mathbf x)\cd
 - The roughness of the worn wall is that of the input, the same in every stage, and so is the sand rate.
 - The outlet stays where the analysis put it: if the new shape brings backflow, a warning says so, and the downstream length is increased in the analysis.
 
+## 29 Layers of the flexible pipe
+
+Reference: API RP 17B, Table 1 (what each layer is); D7 of the CFD plan; D-2026-12-25-5 (to be confirmed by the owner).
+
+Each layer of the section (see 16.4) can have the manufacturer's data, by form: the interlocked strip, the extruded sheath, the wires, the shaped wires and the tapes. None enters the erosion calculation of the standard. They serve the calculations and the
+drawings, and those of the carcass, the exact mesh (see 30). Missing data are not an error: only what depends on them is not calculated. Code: `core/geometria/camadas/`.
+
+### 29.1 Helices
+
+Code: `core/geometria/camadas/helice.py`, `medidas.py`.
+
+Unrolled, the cylinder of the mean diameter $D_m$ of a layer is a strip of width $\pi D_m$, and $n$ equal pieces side by side are $n$ parallel lines on it, at the angle $\varphi$ from the axis of the pipe. With $L$ the lead of one turn of the same piece and
+$b$ its width,
+
+$$\tan\varphi = \frac{\pi D_m}{L},\qquad v = \frac{\pi D_m\cos\varphi}{n} = \frac{L\sin\varphi}{n},\qquad F = \frac{b}{v}, \tag{29.1}$$
+
+with $v$ the spacing, the perpendicular distance between the middle of one and that of its neighbour, and $F$ the part of the turn that they fill. $D_m$ is that of the middle of the thickness of the layer; that of each ply, the one of the middle of its
+part, with equal parts.
+
+- **Two data for the same angle** must agree within 0.1°: the angle and the lead or, in a tape, the width with the overlap, which give the spacing. Beyond that the layer is refused; within it, the lead is used, which is measured with more digits.
+- **Wires** that do not fit in the turn ($b>v$) are refused. **Shaped wires** that interlock are wider than the spacing; the difference, with the gap, is the overlap of the flanges, which does not exceed half of the profile.
+- **Tapes**: the overlap is what is left of the width beyond the spacing. The mean thickness of a ply is that of the tape times $b/v$; the largest, that of the tape times the smallest integer not below $b/v$. The thickness of the layer lies between that of
+  one tape in each ply and the largest; beyond that, a warning.
+- **Fibres**: those of a unidirectional tape make with the axis of the pipe the angle of the ply plus theirs with the axis of the tape, between −90° and 90°; those of a plain weave, that one and the one at 90° from it.
+
+### 29.2 Carcass strip
+
+Code: `core/geometria/camadas/tira.py`.
+
+In the section normal to the strip, in millimetres, $x$ runs along the pipe and $y$ from the bore outwards, with $y=0$ at the smallest inner diameter. Each strip is an S lying down: a straight part on the inner face, the web that rises, a straight part on
+the outside and, at each end, a hook that turns back inside its neighbour. This is the shape of the single-strip carcasses, with the folds as arcs of a circle, as described by a patent of the process [66], the finite element analysis of Gomes [67] and the
+tests of Belfroid et al. [68]. With the height $H$ of the layer, the thickness $t$ of the strip, the inner radii of the folds $r_g$, $r_a$ and $r_f$ and the angle $\alpha$ of the web to the axis,
+
+$$\begin{aligned}
+d &= H-t,\quad R_g = r_g+t,\quad R_a = r_a+t,\\
+\ell &= \frac{d-(R_a+r_f)(1-\cos\alpha)}{\sin\alpha},\quad a_c = p-g-R_g-R_a\tan\frac{\alpha}{2},
+\end{aligned} \tag{29.2}$$
+
+where $d$ is the depth of the groove, $\ell$ the straight part of the web, $a_c$ that of the inner face, $g$ the gap and $p = P\sin\varphi_h$ the pitch $P$ in the normal section, with $\varphi_h$ the angle of the helix.
+
+- **The gap** $g$ is the opening of the groove at the inner face, from the point where the web, extended, cuts it to the hook of the next strip. With a radial web, it is the width of the groove. It cannot be smaller than that of the hook against the web,
+  $g_c = (R_g+(d-R_g)\cos\alpha)/\sin\alpha-R_g$.
+- **The hook touches the bottom of the groove from inside**: this is what holds one strip to the other. Between the two there is a wedge with no height.
+- **What the fluid does not wet is only drawn.** The outer part has the length that leaves, on the sheath side, the same gap as on the bore side, and the arms of the hooks come from the width of the strip, which folding does not change on the line at the
+  middle of the thickness.
+
+### 29.3 Drawings
+
+Code: `core/geometria/camadas/secoes.py`, `corte_camadas.py`, `camadas_3d.py`.
+
+The shape of a piece is that of the section normal to it. With the layer unrolled, $s$ around the pipe and $z$ along it, the piece that turns to the side $\sigma$ ($+1$ to the right) has $x = z\sin\varphi-\sigma s\cos\varphi$. A cut by a plane with the axis
+of the pipe shows it at $z = x/\sin\varphi$, and a cross-section, at $s = \sigma(z\sin\varphi-x)/\cos\varphi$: this is why an armour wire appears wider in the section than it is. In 3D, the shape goes along the helix, every few degrees of the turn, and each
+layer ends before the one inside it. The corners of the profiles and of the tapes come out sharp. For a C or T profile, of which the layer does not have the dimensions of the shape, the space that it takes is drawn.
+
+## 30 Exact carcass in the CFD mesh
+
+Reference: DNV-RP-O501, 4.11 (the geometry factor of the carcass); D7 of the CFD plan; D-2026-12-25-6 (to be confirmed by the owner).
+
+Without it, the wall of the mesh of a flexible pipe is a smooth bore with the smallest inner diameter, and the edge of the strip, where the sand removes most, does not exist. With it, the strips enter the mesh with the shape of 29.2, as a helix, along the
+centreline of the pipe (Figure 7). Code: `core/cfd/carcaca/`, `core/cfd/caso_carcaca.py`.
+
+![Figure 7 — The cells between two strips of CFD setup 6, cut along the axis](../capturas/en/cfd_carcaca_malha_corte.png)
+
+### 30.1 Strips on any centreline
+
+Code: `core/cfd/carcaca/lugar.py`, `passo.py`.
+
+Each strip is rigid and follows the centreline. At the angle $\psi$ around the pipe, its section is in the plane that goes through the axis, with the origin at the place $s_t$ of the centreline $\mathbf C$:
+
+$$\mathbf P(x,y) = \mathbf C(s_t)+\frac{x-x_t}{\sin\varphi_h}\,\mathbf t(s_t)+\Big(\frac D2+y\Big)\,\mathbf e_r(s_t,\psi),\qquad s_t = s_0+q\,P\pm\frac{E\,P\,\psi}{2\pi}, \tag{30.1}$$
+
+with $x_t$ the middle of the strip, $q$ its number, $E$ how many go side by side and the sign by the direction of the helix. In a straight pipe all the gaps are equal. In a bend of radius $R_c$, the distance from one strip to the next is that of the
+centreline times $1+(D/2)\cos\psi/R_c$: the gap opens on the extrados and closes on the intrados.
+
+**The gap is checked around the whole turn and along the whole cut.** Outside $[g_{\min}, g_{\max}]$, which are data of the strip, that radius or that pitch are not those of an intact carcass, and the mesh is refused, with the place and the gap. This is a
+calculation of geometry. How much each gap opens in a real pipe depends on the stiffness of all the layers and on the friction between them, and the program does not calculate that: whoever has the result of such an analysis gives it in the pitch table.
+
+**The pitch along the pipe** is $P(s)$, linear between the places given and constant outside them. How many strips there are from one place to another is the integral of $1/P$, and in each piece, with $P = P_i+b\,x$,
+
+$$N-N_i = \frac{\ln(1+b\,x/P_i)}{b},\qquad x = \frac{P_i\,(e^{b(N-N_i)}-1)}{b}. \tag{30.2}$$
+
+### 30.2 Cells
+
+Code: `core/cfd/carcaca/linha.py`, `vao.py`, `molde.py`, `enrolado.py`, `projeto.py`.
+
+The mesh is the program's own: the section of one pitch, in quadrilaterals, wound as a helix in the place of the outer rings of the pipe mesh (see 24.2). Each wall point is on the exact surface, and the folds of the strip are arcs. A generator that cuts
+cubes by a surface of triangles rounds off exactly the edge that one wants to see.
+
+- **The size of the faces** on the strips is given in degrees of the outer arc of the hook.
+- **The layers at the wall** are those of the pipe mesh up to one fifth of the smaller of the two, the opening or the depth of the groove. If not even two fit, the first cell shrinks.
+- **The mouth of the groove** is where the largest circle that fits between the two strips touches them with 60° between the tangents: there the wall layer goes from the inner face into the groove, and three quadrilaterals meet with equal corners.
+- **The wedge** between the hook and the bottom has no height. The mesh ends in it where the opening is the larger of two: the one that the hook leaves 30° from the point where it touches, and 1.5 times the largest grain. A grain that still does not go
+  through is refused.
+- **Around the pipe** the number of faces is a multiple of 8 and of the columns of one turn of the helix, for the lines of the mesh to meet after each turn. The meeting with the core of the pipe, which stays in flat discs, jumps one station every few steps,
+  and the faces of the jump are cut along the diagonal, into two triangles.
+- **At the two ends of the cut** the wall is a smooth bore, and over one pitch it becomes the carcass. The groove between the strips begins and ends there, at a wall with no thickness.
+
+### 30.3 Flow
+
+The boundary conditions and the numerical schemes are those of 25. The plane that the inlet copies is inside the carcass, and the flow that reaches the target is already that of a pipe with it.
+
+**The friction factor** does not come from the wall shear stress: the flow also pushes the strips, and at the bottom of the groove it goes backwards. It comes from the drop of the mean pressure between two stations of the stretch before the target, a whole
+number of strips apart, at a distance $L$ from one another, with $G=\rho U$ and what the acceleration of the fluid takes:
+
+$$\lambda = \Big[(p_1-p_2)-G^2\Big(\frac1{\rho_2}-\frac1{\rho_1}\Big)\Big]\frac{2D\rho}{G^2L}. \tag{30.3}$$
+
+The program shows it next to that of Colebrook with the equivalent roughness of the rule of thumb, $\varepsilon = D/250$ (API RP 17B), which is the same for any shape of strip. The difference is shown without a warning. In CFD setup 6 of the example project they are 0.0347 and 0.0284.
+
+The $y^+$ of the checks is that of the inner face of the strips. Inside the groove the velocity near the wall is small, and the fluid goes backwards: the wall law is not the one there, nor is the shear stress that it gives.
+The faces that close the groove at the two ends of the cut are not a wall of the pipe: the $y^+$ drawing leaves them without colour, and a user equation (see 27) does not count them as wall.
+
+### 30.4 Grain next to the strip
+
+Code: `core/cfd/carcaca/paredes.py`.
+
+The trajectories are those of 26. What changes is the wall: the grain meets the exact strip, and not the flat faces of the mesh. In the plane that goes through the point and the axis, its coordinates in the section of the strip give the distance $d$ to the
+wetted line and its normal, $(n_x,n_y)$. The surface is that line taken along the helix. Going around, the foot moves along
+
+$$\mathbf T = A\,\big[(1-\rho\,\mathbf k\cdot\mathbf e_r)\,\mathbf t+z\,\mathbf k\big]+\rho\,\mathbf e_\psi, \tag{30.4}$$
+
+with $A$ the lead of the helix per radian, $\rho$ the radius of the foot, $z$ its distance to the place of the strip and $\mathbf k$ the curvature of the centreline. The distance does not change along $\mathbf T$, and from this come the normal and the
+distance to the surface:
+
+$$\mathbf m = n_x\sin\varphi_h\,\mathbf t+n_y\,\mathbf e_r,\qquad\mathbf g = \mathbf m-\frac{\mathbf m\cdot\mathbf T}{\mathbf T\cdot\mathbf e_\psi}\,\mathbf e_\psi,\qquad
+\mathbf n = \frac{\mathbf g}{\lVert\mathbf g\rVert},\qquad h = \frac d{\lVert\mathbf g\rVert}. \tag{30.5}$$
+
+Against the surface searched point by point, the distance comes out within $10^{-3}$ of the radius of the grain, and the normal, within 0.2°.
+
+**Between two steps around the pipe the face of the mesh is a chord**, and the exact wall passes it by $\frac D2(1-\cos\frac\pi n)$, with $n$ faces around. Where the chord goes into the fluid, the impact is on it. On a fold of small radius this changes the
+impact angle: with 16 faces around, 95 % of the impacts on the folds have the angle within 12° of the exact one; with 24, within 6°. The flat faces stay within 2°. The starting mesh has many more faces around than that.
+
+### 30.5 Disc, parts and geometry factor
+
+Code: `core/cfd/disco_erosao.py`, `core/cfd/carcaca/disco_do_duto.py`, `parede_carcaca.py`, `fator.py`.
+
+- **The disc** over which the erosion is measured (see 26.5) is $4R\sin(\theta/4)$ wide, with $R$ the outer radius and $\theta$ the turn of the fold that looks at the flow: with its centre at the middle of the arc, it ends at the two tips. A larger one
+  takes in the wall beside it, and a warning says how much.
+- **The parts** of the strip are the hook, the inner face, the bend to the web, the web and the groove bottom. For each one, the highest erosion over a disc and the average are given, in the target. A point of highest erosion on a strip outside it also says its part, with a warning: the mesh of the strips is the same along the whole cut, but the bend model only calculates the target.
+- **The geometry factor** of the erosion analysis is $GF\ge2$, on the bend model (see 12.8). That of the CFD is $GF_\text{CFD} = E_\text{CFD}/(E_\text{model}/GF)$, with $E_\text{CFD}$ the highest erosion on the strips of the target. **It depends on the disc**: the loss
+  gathers in a narrow band of the edge, and a larger disc mixes it with the wall beside it. So there are two. That of the disc $0.1\,D$ wide, the usual one (see 26.5), compares with the bend model, which is that of a smooth wall, and with a CFD of a smooth bore. That of the disc of the strip shows how much the edge loses. Both carry the difference between the CFD and the
+  bend model in a smooth bore; the same analysis without the exact carcass separates the two.
+
+### 30.6 Checking
+
+- **The cells** passed the checker of the solver in 13 variants: both hands of the helix, the web or the hook facing the flow, one and two strips side by side, a pitch that changes along the pipe, a bend, a thin first cell and an almost sharp corner. The highest
+  non-orthogonality lies between 50.7° and 56.0°, and the skewness stays below 1.4 (the limits of the solver are 70° and 4). The volume of the mesh is that of the bore plus that of the grooves.
+- **The wall** is checked against a helix written apart, with nothing in common with that of the mesh: its points, the distance and the normal that the grain uses and the area of each part of the strip.
+- **The pressure drop** of (30.3) is checked against a field written out in full, also with a gas that expands.
+
+**CFD setup 6 of the example project**, in a 45° bend of a 50.8 mm pipe with a radius of 10 diameters, has 2 070 601 cells. The same cut without the exact carcass, with a smooth bore, has 151 392. Table 14 gives the loss in each part of the strip, and Table 15, the highest erosion in the target over discs of different sizes, with the same impacts.
+
+Table 14 — The erosion in each part of the strip in CFD setup 6, over the disc of the strip
+
+| part | highest, in mm/ton | average, in mm/ton | impacts |
+|---|---:|---:|---:|
+| hook | 0.756 | 0.0216 | 183632 |
+| inner face | 0.452 | 0.0095 | 169801 |
+| bend to the web | 0.046 | $4.4\times10^{-5}$ | 420 |
+| web | $6.9\times10^{-5}$ | $1.3\times10^{-7}$ | 105 |
+| groove bottom | $1.5\times10^{-5}$ | $3.5\times10^{-8}$ | 58 |
+
+Table 15 — The highest erosion in the target of CFD setup 6, with a larger and larger disc
+
+| disc | in pipe diameters | highest, in mm/ton | error | geometry factor |
+|---|---:|---:|---:|---:|
+| 0.918 mm | 0.018 D | 1.221 | 7.0 % | 9.91 |
+| 1.837 mm (that of the strip) | 0.036 D | 0.756 | 4.3 % | 6.14 |
+| 3.048 mm | 0.060 D | 0.481 | 3.3 % | 3.90 |
+| 5.080 mm (the usual one) | 0.100 D | 0.315 | 2.3 % | 2.56 |
+| 10.160 mm | 0.200 D | 0.153 | 1.5 % | 1.24 |
+
+- **In the smooth bore the CFD and the bend model agree**: the highest erosion of the CFD is 0.129 mm/ton, with an error of 3.5 %, against 0.123 from the model without the carcass factor. What the carcass shows is its own.
+- **Over a disc of one tenth of the diameter the geometry factor is 2.56**, where the erosion analysis uses 2, the smallest that the reference allows. Against the CFD of the smooth bore, over the same disc, it is 2.44 times. Table 15 shows why it is always given with its disc: the same impacts give a factor of 9.91 over a disc of 0.918 mm and of 1.24 over one of 10.160 mm.
+- **The peak is on the rounded edge of the hook**, on the side of the strip that receives the flow, on the extrados, 0.7 mm after the end of the pipe bend: it is 0.772 mm/ton over the disc of the strip, against 0.756 in the target. That is where another published CFD of a flexible pipe bend finds it, with another strip, another sand and another gas [69]: on the edge of each strip that faces the flow. The values do not compare.
+- **Almost the whole peak comes from rebounds**: 98 % of its erosion is from grains that had already hit the target, and the program warns about it. With the rebound model of Forder in place of that of Grant and Tabakoff, in the same flow and with 100 000 grains, the peak becomes 1.001 mm/ton (error of 4.8 %), and the factor over the disc of one tenth of the diameter, 3.16. The place is the same. 26.9 says how much the rebound weighs in other cases.
+- **What this does not prove.** The erosion in a carcass was not compared with any test, and the example is a single strip, with example dimensions. The factor by CFD serves to compare strips, pitches and conditions; that of the erosion analysis remains the one the user puts there.
+
+### 30.7 What the calculation does not include
+
+- **The deformation of the strips and the friction between the layers.** The opening of the gaps is that of the geometry, or the one that the user gives.
+- **The clearance between the hook and the bottom.** In a real carcass the two touch in some places and leave slits in others; here they touch everywhere, and the fluid does not go behind the carcass.
+- **The crests** that many strips have at the tips, which are on the outside.
+- **The receding wall** (see 28): the strip has tenths of a millimetre of radius, and the recession changes its whole shape.
+
 ## Annex A (informative) Traceability matrix
 
 Each equation of the standard that the program uses → the function that calculates it → the test that redoes it by
@@ -3088,6 +3274,24 @@ Table A.3 — The methods that do not come from the standard: the function and t
 | time at which the wall is perforated | `core.cfd.recuo.avancar` | `tests/unit/test_cfd_recuo.py::test_a_parede_fura_quando_a_espessura_acaba` |
 | error of the recession stages | `core.cfd.recuo.erro_das_etapas` | `tests/unit/test_cfd_recuo.py::test_o_erro_das_etapas_e_o_da_regra_do_trapezio` |
 | stages of the receding wall | `execucao.recuar.recuar` | `tests/unit/test_execucao_recuar.py::test_cada_etapa_tem_a_malha_da_parede_gasta` |
+| angle and spacing of wound pieces (29.1) | `core.geometria.camadas.helice.vao` | `tests/unit/test_camadas_do_flexivel.py::test_a_helice_no_cilindro_desenrolado` |
+| dimensions of a layer of the flexible pipe | `core.geometria.camadas.medidas.medir` | `tests/unit/test_camadas_do_flexivel.py::test_as_fitas_de_cada_ply` |
+| angle of the fibres with the axis of the pipe | `core.geometria.camadas.medidas.fibras` | `tests/unit/test_camadas_do_flexivel.py::test_as_fibras_com_o_eixo_do_duto` |
+| profile of the carcass strip (29.2) | `core.geometria.camadas.tira.perfil` | `tests/unit/test_camadas_do_flexivel.py::test_a_linha_molhada_da_carcaca` |
+| width of the strip after folding | `core.geometria.camadas.tira.largura_desenvolvida` | `tests/unit/test_camadas_do_flexivel.py::test_a_tira_dobra_a_largura_dada_e_nao_entra_na_vizinha` |
+| a wound piece in the two sections | `core.geometria.camadas.secoes.no_corte_transversal` | `tests/unit/test_camadas_desenhos.py::test_os_dois_cortes_mostram_a_mesma_peca` |
+| strips along the centreline (30.1) | `core.cfd.carcaca.lugar.Tiras.pontos` | `tests/unit/test_cfd_carcaca.py::test_os_pontos_da_parede_estao_na_helice_exata` |
+| gap all around | `core.cfd.carcaca.lugar.Lugar.folgas` | `tests/unit/test_cfd_carcaca.py::test_a_folga_abre_no_extradorso_e_fecha_no_intradorso` |
+| pitch that changes along the pipe (30.2) | `core.cfd.carcaca.passo.Passo.s` | `tests/unit/test_cfd_carcaca.py::test_o_passo_que_muda` |
+| mouth of the groove between two strips | `core.cfd.carcaca.vao.tocar` | `tests/unit/test_cfd_carcaca.py::test_a_boca_e_o_canto_do_bico` |
+| cells of one pitch of the carcass | `core.cfd.carcaca.molde.desenhar` | `tests/unit/test_cfd_carcaca.py::test_o_molde_enche_o_vao` |
+| helical mesh of the carcass | `core.cfd.carcaca.projeto.projetar` | `tests/unit/test_cfd_carcaca.py::test_a_malha_fecha_e_tem_qualidade` |
+| friction from the pressure drop (30.3) | `core.cfd.resultado_escoamento.medir` | `tests/unit/test_cfd_carcaca_desenhos.py::test_a_perda_de_um_gas_que_se_expande` |
+| exact distance and normal of the strip (30.5) | `core.cfd.carcaca.paredes.exatas` | `tests/unit/test_cfd_grao_na_carcaca.py::test_a_altura_e_a_normal_sao_as_da_superficie_exata` |
+| parts of the strip | `core.cfd.carcaca.linha.Molhada.parte` | `tests/unit/test_cfd_carcaca.py::test_a_parte_de_cada_ponto` |
+| erosion disc on the strip | `core.cfd.carcaca.malha_carcaca.MalhaComCarcaca.disco_da_tira` | `tests/unit/test_cfd_carcaca_desenhos.py::test_o_disco_da_erosao_na_tira` |
+| highest erosion over a disc of the size of the pipe | `core.cfd.carcaca.disco_do_duto.medir` | `tests/unit/test_cfd_carcaca_desenhos.py::test_a_maior_erosao_num_disco_do_tamanho_do_duto` |
+| geometry factor of the CFD | `core.cfd.carcaca.fator.do_cfd` | `tests/unit/test_janela_cfd_carcaca.py::test_da_malha_a_erosao_na_tira` |
 
 ## Bibliography
 
@@ -3261,3 +3465,14 @@ turbulence dispersion in particle tracking. *Wear*, 426–427, 596–604.
 [64] Batina, J. T. (1990). Unsteady Euler airfoil solutions using unstructured dynamic meshes. *AIAA Journal*, 28(8), 1381–1388.
 
 [65] Ericson, C. (2005). *Real-Time Collision Detection*. San Francisco: Morgan Kaufmann. (Section 5.1.5.)
+
+[66] Jung, P. J. L.; Secher, P. (2012). *Flexible pipe for transporting hydrocarbons, which includes a tubular pipe carcass made of interlocked metal strip*. Patent US 8,100,150 B2,
+24 January 2012.
+
+[67] Gomes, C. A. P. M. (2017). *Finite element analysis of flexible pipes: bending combined with tensile load*. Master's dissertation, Universidade Federal do Rio de Janeiro.
+
+[68] Belfroid, S. P. C.; Shatto, D. P.; Peters, R. M. C. A. M. (2007). Flow induced pulsations caused by corrugated tubes. *ASME Pressure Vessels and Piping Conference*, San Antonio,
+PVP2007-26503.
+
+[69] Wong, C. Y.; Solnordal, C. B.; Morand, H. (2015). Flexible pipe erosion modelling. *11th International Conference on CFD in the Minerals and Process Industries*, CSIRO, Melbourne,
+7–9 December 2015.

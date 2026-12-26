@@ -1,6 +1,6 @@
 # Erosion Rate — Manual técnico
 
-Edição 14 — 2026-12-25
+Edição 15 — 2026-12-25
 
 ## Sumário
 
@@ -34,6 +34,8 @@ Edição 14 — 2026-12-25
 - [26 Areia e erosão por impacto do CFD](#26-areia-e-erosão-por-impacto-do-cfd)
 - [27 Equações do usuário](#27-equações-do-usuário)
 - [28 Parede que recua com a erosão](#28-parede-que-recua-com-a-erosão)
+- [29 Camadas do duto flexível](#29-camadas-do-duto-flexível)
+- [30 Carcaça exata na malha do CFD](#30-carcaça-exata-na-malha-do-cfd)
 - [Anexo A (informativo) Matriz de rastreio](#anexo-a-informativo-matriz-de-rastreio)
 - [Bibliografia](#bibliografia)
 
@@ -44,14 +46,13 @@ em componentes de tubulação segundo a DNV-RP-O501. Ele é mantido no mesmo rep
 commit de documentação que muda uma conta ou um método. O manual do usuário diz o que a tela mostra; este diz como
 cada número é calculado.
 
-Esta 14.ª edição cancela e substitui a 13.ª edição (2026-12-24). A organização é a mesma, no estilo das Diretivas
+Esta 15.ª edição cancela e substitui a 14.ª edição (2026-12-25). A organização é a mesma, no estilo das Diretivas
 ISO/IEC, Parte 2 (D-2026-12-20-1). As mudanças em relação à edição anterior são:
 
-- as cores dos campos do CFD, com os valores suaves (ver 19.5), e a câmera da vista 3D (ver 19.8);
-- as equações do usuário (Seção 27);
-- a parede que recua com a erosão (Seção 28);
-- o que saiu das limitações (Seção 22 e ver 26.11);
-- as funções e as réguas novas no Anexo A, e nove referências na Bibliografia.
+- os dados de cada camada do duto flexível: as hélices, a tira da carcaça e os desenhos (Seção 29);
+- a carcaça exata na malha do CFD: as células, o atrito, o grão junto da tira e o fator de geometria (Seção 30);
+- o que saiu das limitações (Seção 22);
+- as funções e as réguas novas no Anexo A, e quatro referências na Bibliografia.
 
 O Erosion Rate é um projeto independente; não é afiliado à DNV nem à API, nem endossado por elas.
 
@@ -102,11 +103,11 @@ com a seção e o número da equação na norma, o módulo do código que o calc
 componentes (DNV-RP-O501, 4.5 a 4.12), a areia aceitável e a gestão de areia, a abertura mínima de choke e o
 diagnóstico de falha dele e os parâmetros de erosão por ensaio; e os métodos
 que não vêm da norma: a rota, o riser flexível, a cadeia das análises, os gráficos de caso, os desenhos, a vista 3D, a
-preparação do CFD, a malha, o escoamento e a erosão por impacto dele, as equações do usuário e a parede que recua. A Seção 20 compara o programa com os casos de validação da norma, e a Seção 22 diz o que o programa não
+preparação do CFD, a malha, o escoamento e a erosão por impacto dele, as equações do usuário, a parede que recua, as camadas do duto flexível e a carcaça exata na malha. A Seção 20 compara o programa com os casos de validação da norma, e a Seção 22 diz o que o programa não
 faz.
 
-O manual não descreve o uso da tela (é o manual do usuário). A erosão por CFD (DNV-RP-O501, Apêndice C) está em seis seções: a escolha do
-ponto e o corte da geometria (Seção 23), a malha (Seção 24), o escoamento (Seção 25), a areia (Seção 26), as equações do usuário (Seção 27) e a parede que recua (Seção 28).
+O manual não descreve o uso da tela (é o manual do usuário). A erosão por CFD (DNV-RP-O501, Apêndice C) está em sete seções: a escolha do
+ponto e o corte da geometria (Seção 23), a malha (Seção 24), o escoamento (Seção 25), a areia (Seção 26), as equações do usuário (Seção 27), a parede que recua (Seção 28) e a carcaça de um duto flexível (Seção 30).
 
 ## 2 Referências normativas
 
@@ -925,7 +926,7 @@ nem o trecho apoiado depois do TDP: é um perfil de referência. Código: `core/
 
 Referência: D-2026-12-19-6 (confirmada); API RP 17B.
 
-A seção é **só desenho**: nenhuma camada entra na conta da erosão. Os tipos de camada, as famílias II e III e a
+A seção **não entra na conta da erosão**. Os dados de cada camada, com o ângulo dela e os desenhos, estão na Seção 29. Os tipos de camada, as famílias II e III e a
 conferência da pilha seguem a especificação de dutos flexíveis não aderidos (as camadas: API RP 17B, Tabela 1; as
 famílias de produto: API RP 17B, Tabela 2; API RP 17B, 4.3.4; a pilha do furo rugoso: API RP 17B, Figura 6 b)).
 Código: `core/geometria/secao_flexivel.py`, que cita a fonte de cada regra.
@@ -1304,7 +1305,8 @@ com o produto exato do $C_{unit}$, e não com o arredondado (ver 20.3).
   (ver 25.1 e 25.8). O que a erosão por impacto deixa de fora está em 26.11.
 - No CFD, um escoamento que muda no tempo só tem as oscilações grandes, com a turbulência no modelo, e um pedaço dele repete-se para a areia (ver 25.7 e
   26.12).
-- Não faz a malha das ondas da carcaça de um duto flexível (Seção 24), nem a de um choke que não seja o de gaiola com janelas redondas e um obturador cilíndrico (ver 23.6).
+- Não calcula a deformação das camadas de um duto flexível nem a força entre elas: a folga da carcaça numa curva é a da geometria (ver 30.1).
+- Não faz a malha de um choke que não seja o de gaiola com janelas redondas e um obturador cilíndrico (ver 23.6).
 - No CFD de um choke, a parede é de um material só, o da análise de base, e os grãos não se quebram ao passar (ver 26.14).
 - Não confere os números de um material do usuário (Seção 7) contra uma medição: não sabe o ângulo nem a areia do ensaio de
   onde vieram, e avisa em vez de corrigir.
@@ -1553,7 +1555,7 @@ corte, pelo do tê: uma malha que não é simétrica pode desviar o escoamento (
 girar em volta da tangente (o transporte paralelo), exato em cada peça plana. As curvas que ficam noutro plano dão um aviso, com o
 ângulo.
 
-Num duto flexível, a malha é a de um furo liso de diâmetro $D$: as ondas da carcaça não estão nela, com aviso.
+Num duto flexível, a malha é a de um furo liso de diâmetro $D$, com aviso, enquanto não se pede a carcaça exata (Seção 30).
 
 ### 24.3 Tamanhos ao longo da linha
 
@@ -2737,6 +2739,186 @@ programa segue o metal que há em frente a ela, $L = (\mathbf y-\mathbf x)\cdot\
 - A aspereza da parede gasta é a da entrada, a mesma em todas as etapas, e a vazão de areia também.
 - A saída fica onde a análise a pôs: se a forma nova traz refluxo, um aviso diz, e o comprimento a jusante aumenta-se na análise.
 
+## 29 Camadas do duto flexível
+
+Referência: API RP 17B, Tabela 1 (o que cada camada é); D7 do plano do CFD; D-2026-12-25-5 (a confirmar pelo dono).
+
+Cada camada da seção (ver 16.4) pode ter os dados do fabricante, por forma: a tira intertravada, a capa extrudada, os fios, os perfis e as fitas. Nenhum entra na conta da erosão da norma. Servem às contas e aos desenhos, e os da carcaça, à malha exata
+(ver 30). Um dado que falta não é um erro: só não se calcula o que depende dele. Código: `core/geometria/camadas/`.
+
+### 29.1 Hélices
+
+Código: `core/geometria/camadas/helice.py`, `medidas.py`.
+
+Desenrolado, o cilindro do diâmetro médio $D_m$ de uma camada é uma faixa de largura $\pi D_m$, e $n$ peças iguais lado a lado são $n$ retas paralelas nela, com o ângulo $\varphi$ do eixo do duto. Com $L$ o avanço de uma volta de uma mesma peça e $b$
+a largura dela,
+
+$$\tan\varphi = \frac{\pi D_m}{L},\qquad v = \frac{\pi D_m\cos\varphi}{n} = \frac{L\operatorname{sen}\varphi}{n},\qquad F = \frac{b}{v}, \tag{29.1}$$
+
+com $v$ o vão, a distância na perpendicular entre o meio de uma e o da vizinha, e $F$ a parte da volta que elas ocupam. $D_m$ é o do meio da espessura da camada; o de cada ply, o do meio da parte dele, com as partes iguais.
+
+- **Dois dados do mesmo ângulo** têm de bater a 0.1°: o ângulo e o avanço ou, numa fita, a largura com a sobreposição, que dão o vão. Fora disso a camada é recusada; dentro, vale o avanço, que se mede com mais algarismos.
+- **Fios** que não cabem na volta ($b>v$) são recusados. **Perfis** que se intertravam são mais largos que o vão; a diferença, com a folga, é o trespasse das abas, que não passa da metade do perfil.
+- **Fitas**: a sobreposição é o que sobra da largura além do vão. A espessura média de um ply é a da fita vezes $b/v$; a maior, a da fita vezes o menor inteiro que não é menor que $b/v$. A espessura da camada fica entre a de uma fita em cada ply e a
+  maior; fora disso, um aviso.
+- **Fibras**: as de uma fita unidirecional fazem com o eixo do duto o ângulo do ply mais o delas com o eixo da fita, entre −90° e 90°; as de um tecido plano, esse e o que está a 90° dele.
+
+### 29.2 Tira da carcaça
+
+Código: `core/geometria/camadas/tira.py`.
+
+No corte normal à tira, em milímetros, $x$ anda ao longo do duto e $y$ do furo para fora, com $y=0$ no menor diâmetro interno. Cada tira é um S deitado: um trecho reto na face de dentro, a alma que sobe, um trecho reto por fora e, em cada ponta, um
+gancho que volta por dentro da vizinha. É a forma das carcaças de uma tira só, com as dobras em arco de círculo, como a descrevem uma patente do processo [66], a análise por elementos finitos de Gomes [67] e os ensaios de Belfroid e outros [68]. Com a
+altura $H$ da camada, a espessura $t$ da tira, os raios por dentro das dobras $r_g$, $r_a$ e $r_f$ e o ângulo $\alpha$ da alma com o eixo,
+
+$$\begin{aligned}
+d &= H-t,\quad R_g = r_g+t,\quad R_a = r_a+t,\\
+\ell &= \frac{d-(R_a+r_f)(1-\cos\alpha)}{\operatorname{sen}\alpha},\quad a_c = p-g-R_g-R_a\tan\frac{\alpha}{2},
+\end{aligned} \tag{29.2}$$
+
+em que $d$ é a profundidade do vão, $\ell$ o pedaço reto da alma, $a_c$ o da face de dentro, $g$ a folga e $p = P\operatorname{sen}\varphi_h$ o passo $P$ no corte normal, com $\varphi_h$ o ângulo da hélice.
+
+- **A folga** $g$ é a abertura do vão na face de dentro, do ponto em que a alma, prolongada, a corta até ao gancho da tira seguinte. Com a alma radial, é a largura do vão. Não pode ser menor que a do gancho encostado na alma,
+  $g_c = (R_g+(d-R_g)\cos\alpha)/\operatorname{sen}\alpha-R_g$.
+- **O gancho encosta por cima no fundo do vão**: é o que prende uma tira na outra. Entre os dois fica um bico sem altura.
+- **O que o fluido não molha só se desenha.** O trecho de fora tem o comprimento que deixa, do lado da capa, a mesma folga do lado do furo, e os braços dos ganchos saem da largura da tira, que dobrar não muda na linha do meio da espessura.
+
+### 29.3 Desenhos
+
+Código: `core/geometria/camadas/secoes.py`, `corte_camadas.py`, `camadas_3d.py`.
+
+A forma de uma peça é a do corte normal a ela. Desenrolada a camada, com $s$ em volta do duto e $z$ ao longo dele, a peça que gira para o lado $\sigma$ ($+1$ à direita) tem $x = z\operatorname{sen}\varphi-\sigma s\cos\varphi$. Um corte por um plano com o
+eixo do duto mostra-a em $z = x/\operatorname{sen}\varphi$, e um corte transversal, em $s = \sigma(z\operatorname{sen}\varphi-x)/\cos\varphi$: por isso um fio de armadura aparece mais largo na seção do que é. Em 3D, a forma anda pela hélice, a cada poucos
+graus de volta, e cada camada acaba antes da que está por dentro dela. Os cantos dos perfis e das fitas saem vivos. De um perfil em C ou em T, de que a camada não tem as medidas da forma, desenha-se o vão que ele ocupa.
+
+## 30 Carcaça exata na malha do CFD
+
+Referência: DNV-RP-O501, 4.11 (o fator de geometria da carcaça); D7 do plano do CFD; D-2026-12-25-6 (a confirmar pelo dono).
+
+Sem ela, a parede da malha de um flexível é um furo liso com o menor diâmetro interno, e a borda da tira, onde a areia tira mais, não existe. Com ela, as tiras entram na malha com a forma de 29.2, em hélice, pela linha de centro do duto (Figura 7). Código:
+`core/cfd/carcaca/`, `core/cfd/caso_carcaca.py`.
+
+![Figura 7 — As células entre duas tiras da Preparação de CFD 6, cortadas pelo eixo](../capturas/pt/cfd_carcaca_malha_corte.png)
+
+### 30.1 Tiras numa linha de centro qualquer
+
+Código: `core/cfd/carcaca/lugar.py`, `passo.py`.
+
+Cada tira é rígida e acompanha a linha de centro. No ângulo $\psi$ em volta do duto, o corte dela está no plano que passa pelo eixo, com a origem no lugar $s_t$ da linha de centro $\mathbf C$:
+
+$$\mathbf P(x,y) = \mathbf C(s_t)+\frac{x-x_t}{\operatorname{sen}\varphi_h}\,\mathbf t(s_t)+\Big(\frac D2+y\Big)\,\mathbf e_r(s_t,\psi),\qquad s_t = s_0+q\,P\pm\frac{E\,P\,\psi}{2\pi}, \tag{30.1}$$
+
+com $x_t$ o meio da tira, $q$ o número dela, $E$ quantas vão lado a lado e o sinal pelo sentido da hélice. Num duto reto os vãos são todos iguais. Numa curva de raio $R_c$, a distância de uma tira à seguinte é a da linha de centro vezes
+$1+(D/2)\cos\psi/R_c$: o vão abre no extradorso e fecha no intradorso.
+
+**A folga é conferida em toda a volta e em todo o corte.** Fora de $[g_{\min}, g_{\max}]$, que são dados da tira, esse raio ou esse passo não são os de uma carcaça inteira, e a malha é recusada, com o lugar e a folga. A conta é de geometria. Quanto cada vão
+abre num duto de verdade depende da rigidez de todas as camadas e do atrito entre elas, e isso o programa não calcula: quem tem o resultado de uma análise dessas dá-o na tabela do passo.
+
+**O passo ao longo do duto** é $P(s)$, linear entre os lugares dados e constante fora deles. Quantas tiras há de um lugar a outro é a integral de $1/P$, e em cada pedaço, com $P = P_i+b\,x$,
+
+$$N-N_i = \frac{\ln(1+b\,x/P_i)}{b},\qquad x = \frac{P_i\,(e^{b(N-N_i)}-1)}{b}. \tag{30.2}$$
+
+### 30.2 Células
+
+Código: `core/cfd/carcaca/linha.py`, `vao.py`, `molde.py`, `enrolado.py`, `projeto.py`.
+
+A malha é do programa: um corte de um passo, em quadriláteros, enrolado em hélice no lugar dos anéis de fora da malha do tubo (ver 24.2). Cada ponto da parede está na superfície exata, e as dobras da tira são arcos. Um gerador que corta cubos por uma
+superfície de triângulos arredonda justamente a borda que se quer ver.
+
+- **O tamanho das faces** nas tiras é dado em graus do arco de fora do gancho.
+- **As camadas junto da parede** são as da malha do tubo até um quinto do que for menor, a abertura ou a profundidade do vão. Se nem duas cabem, a primeira célula encolhe.
+- **A boca do vão** fica onde o maior círculo que cabe entre as duas tiras as toca com 60° entre as tangentes: ali a camada da parede passa da face de dentro para o vão, e três quadriláteros se encontram com os cantos iguais.
+- **O bico** entre o gancho e o fundo não tem altura. A malha acaba nele onde a abertura é a maior de duas: a que o gancho deixa a 30° do ponto em que encosta e a de 1.5 vez o maior grão. Um grão que mesmo assim não passe é recusado.
+- **Em volta do duto** o número de faces é um múltiplo de 8 e das colunas de uma volta da hélice, para as linhas da malha se encontrarem depois de cada volta. O encontro com o miolo do tubo, que continua em discos planos, salta de uma estação a cada poucos
+  passos, e as faces do salto cortam-se pela diagonal, em dois triângulos.
+- **Nas duas pontas do corte** a parede é um furo liso, e ao longo de um passo ela passa à carcaça. O vão entre as tiras começa e acaba ali, numa parede sem espessura.
+
+### 30.3 Escoamento
+
+As condições de contorno e a numérica são as de 25. O plano que a entrada copia fica dentro da carcaça, e o escoamento que chega ao alvo já é o de um duto com ela.
+
+**O fator de atrito** não sai da tensão na parede: o escoamento também empurra as tiras, e no fundo do vão volta para trás. Sai da queda da pressão média entre duas estações do trecho antes do alvo, separadas por um número inteiro de tiras a um
+comprimento $L$ uma da outra, com $G=\rho U$ e o que a aceleração do fluido leva:
+
+$$\lambda = \Big[(p_1-p_2)-G^2\Big(\frac1{\rho_2}-\frac1{\rho_1}\Big)\Big]\frac{2D\rho}{G^2L}. \tag{30.3}$$
+
+O programa mostra-o ao lado do de Colebrook com a rugosidade equivalente da regra prática, $\varepsilon = D/250$ (API RP 17B), que é a mesma para qualquer forma de tira. A diferença diz-se sem aviso. Na Preparação de CFD 6 do projeto de exemplo são 0.0347 e 0.0284.
+
+O $y^+$ das conferências é o da face de dentro das tiras. Dentro do vão a velocidade junto da parede é pequena, e o fluido volta para trás: a lei de parede não é a de lá, e a tensão que ela dá também não.
+As faces que fecham o vão nas duas pontas do corte não são parede do duto: o desenho do $y^+$ deixa-as sem cor, e uma equação do usuário (ver 27) não as conta como parede.
+
+### 30.4 Grão junto da tira
+
+Código: `core/cfd/carcaca/paredes.py`.
+
+As trajetórias são as de 26. O que muda é a parede: o grão encontra a tira exata, e não as faces planas da malha. No plano que passa pelo ponto e pelo eixo, as cotas dele no corte da tira dão a distância $d$ à linha molhada e a normal dela,
+$(n_x,n_y)$. A superfície é essa linha levada pela hélice. Ao dar a volta, o pé anda ao longo de
+
+$$\mathbf T = A\,\big[(1-\rho\,\mathbf k\cdot\mathbf e_r)\,\mathbf t+z\,\mathbf k\big]+\rho\,\mathbf e_\psi, \tag{30.4}$$
+
+com $A$ o avanço da hélice por radiano, $\rho$ o raio do pé, $z$ a distância dele ao lugar da tira e $\mathbf k$ a curvatura da linha de centro. A distância não muda quando se anda por $\mathbf T$, e daí saem a normal e a distância da superfície:
+
+$$\mathbf m = n_x\operatorname{sen}\varphi_h\,\mathbf t+n_y\,\mathbf e_r,\qquad\mathbf g = \mathbf m-\frac{\mathbf m\cdot\mathbf T}{\mathbf T\cdot\mathbf e_\psi}\,\mathbf e_\psi,\qquad
+\mathbf n = \frac{\mathbf g}{\lVert\mathbf g\rVert},\qquad h = \frac d{\lVert\mathbf g\rVert}. \tag{30.5}$$
+
+Contra a superfície procurada ponto a ponto, a distância sai a menos de $10^{-3}$ do raio do grão, e a normal, a menos de 0.2°.
+
+**Entre dois passos em volta a face da malha é uma corda**, e a parede exata passa dela $\frac D2(1-\cos\frac\pi n)$, com $n$ faces em volta. Onde a corda passa para dentro do fluido, o choque é nela. Numa dobra de raio pequeno isso muda o ângulo de impacto:
+com 16 faces em volta, 95 % dos choques nas dobras têm o ângulo a menos de 12° do exato; com 24, a menos de 6°. As faces planas ficam a menos de 2°. A malha de início tem muito mais faces em volta que isso.
+
+### 30.5 Disco, partes e fator de geometria
+
+Código: `core/cfd/disco_erosao.py`, `core/cfd/carcaca/disco_do_duto.py`, `parede_carcaca.py`, `fator.py`.
+
+- **O disco** em que a erosão se mede (ver 26.5) tem $4R\operatorname{sen}(\theta/4)$ de diâmetro, com $R$ o raio de fora e $\theta$ o giro da dobra que olha para o escoamento: com o centro no meio do arco dela, ele acaba nas duas pontas. Um maior apanha a
+  parede ao lado, e um aviso diz quanto.
+- **As partes** da tira são o gancho, a face de dentro, a dobra para a alma, a alma e o fundo do vão. De cada uma sai a maior erosão num disco e a média, no alvo. Um ponto de maior erosão numa tira fora dele também diz a parte, com um aviso: a malha das tiras é a mesma no corte inteiro, mas o modelo de curva só calcula o alvo.
+- **O fator de geometria** da análise de erosão é $GF\ge2$, sobre o modelo de curva (ver 12.8). O do CFD é $GF_\text{CFD} = E_\text{CFD}/(E_\text{modelo}/GF)$, com $E_\text{CFD}$ a maior erosão nas tiras do alvo. **Ele depende do disco**: a perda junta-se numa faixa estreita da
+  borda, e um disco maior mistura-a com a parede ao lado. Saem por isso dois. O do disco de $0.1\,D$, o de sempre (ver 26.5), compara-se com o modelo de curva, que é o de uma parede lisa, e com um CFD de furo liso. O do disco da tira mostra quanto a borda perde. Os dois levam a diferença entre o CFD e o modelo de curva num
+  furo liso; a mesma análise sem a carcaça exata separa as duas.
+
+### 30.6 Conferência
+
+- **As células** passaram no verificador do solver em 13 variantes: as duas mãos da hélice, a alma ou o gancho de frente para o escoamento, uma e duas tiras lado a lado, um passo que muda ao longo do duto, uma curva, uma primeira célula fina e um canto quase vivo. A maior não
+  ortogonalidade fica entre 50.7° e 56.0°, e a distorção, abaixo de 1.4 (os limites do solver são 70° e 4). O volume da malha é o do furo mais o dos vãos.
+- **A parede** confere-se contra uma hélice escrita à parte, sem nada em comum com a da malha: os pontos dela, a distância e a normal que o grão usa e a área de cada parte da tira.
+- **A queda de pressão** da (30.3) confere-se contra um campo escrito por extenso, também com um gás que se expande.
+
+**A Preparação de CFD 6 do projeto de exemplo**, numa curva de 45° de um duto de 50.8 mm com raio de 10 diâmetros, tem 2 070 601 células. O mesmo corte sem a carcaça exata, com um furo liso, tem 151 392. A Tabela 14 traz a perda em cada parte da tira, e a Tabela 15, a maior erosão no alvo em discos de tamanhos diferentes, com os mesmos choques.
+
+Tabela 14 — A erosão em cada parte da tira na Preparação de CFD 6, no disco da tira
+
+| parte | a maior, em mm/ton | a média, em mm/ton | choques |
+|---|---:|---:|---:|
+| gancho | 0.756 | 0.0216 | 183632 |
+| face de dentro | 0.452 | 0.0095 | 169801 |
+| dobra para a alma | 0.046 | $4.4\times10^{-5}$ | 420 |
+| alma | $6.9\times10^{-5}$ | $1.3\times10^{-7}$ | 105 |
+| fundo do vão | $1.5\times10^{-5}$ | $3.5\times10^{-8}$ | 58 |
+
+Tabela 15 — A maior erosão no alvo da Preparação de CFD 6, com o disco cada vez maior
+
+| disco | em diâmetros do duto | a maior, em mm/ton | erro | fator de geometria |
+|---|---:|---:|---:|---:|
+| 0.918 mm | 0.018 D | 1.221 | 7.0 % | 9.91 |
+| 1.837 mm (o da tira) | 0.036 D | 0.756 | 4.3 % | 6.14 |
+| 3.048 mm | 0.060 D | 0.481 | 3.3 % | 3.90 |
+| 5.080 mm (o de sempre) | 0.100 D | 0.315 | 2.3 % | 2.56 |
+| 10.160 mm | 0.200 D | 0.153 | 1.5 % | 1.24 |
+
+- **No furo liso o CFD e o modelo de curva concordam**: a maior erosão do CFD é de 0.129 mm/ton, com erro de 3.5 %, contra 0.123 do modelo sem o fator da carcaça. O que se vê com a carcaça é dela.
+- **Com um disco de um décimo do diâmetro o fator de geometria é de 2.56**, onde a análise de erosão usa 2, o menor que a referência admite. Contra o CFD do furo liso, no mesmo disco, são 2.44 vezes. A Tabela 15 mostra por que ele se diz sempre com o disco: os mesmos choques dão um fator de 9.91 num disco de 0.918 mm e de 1.24 num de 10.160 mm.
+- **O pico está na volta do gancho**, do lado da tira que recebe o escoamento, no extradorso, 0.7 mm depois do fim da curva: são 0.772 mm/ton no disco da tira, contra 0.756 no alvo. É onde o acha outro CFD publicado de uma curva de duto flexível, com outra tira, outra areia e outro gás [69]: na borda de cada tira que olha para o escoamento. Os valores não se comparam.
+- **Quase todo o pico vem de ricochetes**: 98 % da erosão dele é de grãos que já tinham batido no alvo, e o programa avisa. Com o modelo de ricochete de Forder no lugar do de Grant e Tabakoff, no mesmo escoamento e com 100 000 grãos, o pico passa a 1.001 mm/ton (erro de 4.8 %), e o fator no disco de um décimo do diâmetro, a 3.16. O lugar é o mesmo. Em 26.9 está o que o ricochete pesa noutros casos.
+- **O que isto não prova.** A erosão numa carcaça não foi comparada com ensaio nenhum, e o exemplo é uma tira só, com medidas de exemplo. O fator pelo CFD serve para comparar tiras, passos e condições; o da análise de erosão continua a ser o que o usuário põe lá.
+
+### 30.7 O que a conta não inclui
+
+- **A deformação das tiras e o atrito entre as camadas.** A abertura dos vãos é a da geometria, ou a que o usuário dá.
+- **A folga entre o gancho e o fundo.** Numa carcaça de verdade os dois encostam em alguns lugares e deixam frestas noutros; aqui encostam em todos, e o fluido não passa da carcaça para trás.
+- **As cristas** que muitas tiras têm nas pontas, que ficam do lado de fora.
+- **A parede que recua** (ver 28): a tira tem décimos de milímetro de raio, e o recuo muda a forma dela inteira.
+
 ## Anexo A (informativo) Matriz de rastreio
 
 Cada equação da norma que o programa usa → a função que a calcula → a régua que a refaz à mão com as constantes
@@ -3010,6 +3192,24 @@ Tabela A.3 — Os métodos que não vêm da norma: a função e a régua
 | instante em que a parede fura | `core.cfd.recuo.avancar` | `tests/unit/test_cfd_recuo.py::test_a_parede_fura_quando_a_espessura_acaba` |
 | erro das etapas do recuo | `core.cfd.recuo.erro_das_etapas` | `tests/unit/test_cfd_recuo.py::test_o_erro_das_etapas_e_o_da_regra_do_trapezio` |
 | etapas da parede que recua | `execucao.recuar.recuar` | `tests/unit/test_execucao_recuar.py::test_cada_etapa_tem_a_malha_da_parede_gasta` |
+| ângulo e vão de peças enroladas (29.1) | `core.geometria.camadas.helice.vao` | `tests/unit/test_camadas_do_flexivel.py::test_a_helice_no_cilindro_desenrolado` |
+| medidas de uma camada do flexível | `core.geometria.camadas.medidas.medir` | `tests/unit/test_camadas_do_flexivel.py::test_as_fitas_de_cada_ply` |
+| ângulo das fibras com o eixo do duto | `core.geometria.camadas.medidas.fibras` | `tests/unit/test_camadas_do_flexivel.py::test_as_fibras_com_o_eixo_do_duto` |
+| perfil da tira da carcaça (29.2) | `core.geometria.camadas.tira.perfil` | `tests/unit/test_camadas_do_flexivel.py::test_a_linha_molhada_da_carcaca` |
+| largura da tira depois de dobrada | `core.geometria.camadas.tira.largura_desenvolvida` | `tests/unit/test_camadas_do_flexivel.py::test_a_tira_dobra_a_largura_dada_e_nao_entra_na_vizinha` |
+| uma peça enrolada nos dois cortes | `core.geometria.camadas.secoes.no_corte_transversal` | `tests/unit/test_camadas_desenhos.py::test_os_dois_cortes_mostram_a_mesma_peca` |
+| tiras ao longo da linha de centro (30.1) | `core.cfd.carcaca.lugar.Tiras.pontos` | `tests/unit/test_cfd_carcaca.py::test_os_pontos_da_parede_estao_na_helice_exata` |
+| folga em toda a volta | `core.cfd.carcaca.lugar.Lugar.folgas` | `tests/unit/test_cfd_carcaca.py::test_a_folga_abre_no_extradorso_e_fecha_no_intradorso` |
+| passo que muda ao longo do duto (30.2) | `core.cfd.carcaca.passo.Passo.s` | `tests/unit/test_cfd_carcaca.py::test_o_passo_que_muda` |
+| boca do vão entre duas tiras | `core.cfd.carcaca.vao.tocar` | `tests/unit/test_cfd_carcaca.py::test_a_boca_e_o_canto_do_bico` |
+| células de um passo da carcaça | `core.cfd.carcaca.molde.desenhar` | `tests/unit/test_cfd_carcaca.py::test_o_molde_enche_o_vao` |
+| malha da carcaça em hélice | `core.cfd.carcaca.projeto.projetar` | `tests/unit/test_cfd_carcaca.py::test_a_malha_fecha_e_tem_qualidade` |
+| atrito pela queda de pressão (30.3) | `core.cfd.resultado_escoamento.medir` | `tests/unit/test_cfd_carcaca_desenhos.py::test_a_perda_de_um_gas_que_se_expande` |
+| distância e normal exatas da tira (30.5) | `core.cfd.carcaca.paredes.exatas` | `tests/unit/test_cfd_grao_na_carcaca.py::test_a_altura_e_a_normal_sao_as_da_superficie_exata` |
+| partes da tira | `core.cfd.carcaca.linha.Molhada.parte` | `tests/unit/test_cfd_carcaca.py::test_a_parte_de_cada_ponto` |
+| disco da erosão na tira | `core.cfd.carcaca.malha_carcaca.MalhaComCarcaca.disco_da_tira` | `tests/unit/test_cfd_carcaca_desenhos.py::test_o_disco_da_erosao_na_tira` |
+| maior erosão num disco do tamanho do duto | `core.cfd.carcaca.disco_do_duto.medir` | `tests/unit/test_cfd_carcaca_desenhos.py::test_a_maior_erosao_num_disco_do_tamanho_do_duto` |
+| fator de geometria do CFD | `core.cfd.carcaca.fator.do_cfd` | `tests/unit/test_janela_cfd_carcaca.py::test_da_malha_a_erosao_na_tira` |
 
 ## Bibliografia
 
@@ -3183,3 +3383,14 @@ turbulence dispersion in particle tracking. *Wear*, 426–427, 596–604.
 [64] Batina, J. T. (1990). Unsteady Euler airfoil solutions using unstructured dynamic meshes. *AIAA Journal*, 28(8), 1381–1388.
 
 [65] Ericson, C. (2005). *Real-Time Collision Detection*. San Francisco: Morgan Kaufmann. (Seção 5.1.5.)
+
+[66] Jung, P. J. L.; Secher, P. (2012). *Flexible pipe for transporting hydrocarbons, which includes a tubular pipe carcass made of interlocked metal strip*. Patente US 8,100,150 B2,
+24 de janeiro de 2012.
+
+[67] Gomes, C. A. P. M. (2017). *Finite element analysis of flexible pipes: bending combined with tensile load*. Dissertação de mestrado, Universidade Federal do Rio de Janeiro.
+
+[68] Belfroid, S. P. C.; Shatto, D. P.; Peters, R. M. C. A. M. (2007). Flow induced pulsations caused by corrugated tubes. *ASME Pressure Vessels and Piping Conference*, San Antonio,
+PVP2007-26503.
+
+[69] Wong, C. Y.; Solnordal, C. B.; Morand, H. (2015). Flexible pipe erosion modelling. *11th International Conference on CFD in the Minerals and Process Industries*, CSIRO, Melbourne,
+7–9 de dezembro de 2015.

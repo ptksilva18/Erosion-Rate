@@ -1,6 +1,6 @@
 # Erosion Rate — User manual
 
-Edition 13 — 2026-12-25
+Edition 14 — 2026-12-25
 
 ## Contents
 
@@ -33,6 +33,8 @@ Edition 13 — 2026-12-25
 - [25 CFD erosion](#25-cfd-erosion)
 - [26 CFD equations](#26-cfd-equations)
 - [27 Wall that recedes with the erosion](#27-wall-that-recedes-with-the-erosion)
+- [28 Data of the layers of the flexible pipe](#28-data-of-the-layers-of-the-flexible-pipe)
+- [29 Exact carcass in the CFD](#29-exact-carcass-in-the-cfd)
 - [Annex A (informative) Warnings and errors](#annex-a-informative-warnings-and-errors)
 
 ## Foreword
@@ -41,16 +43,14 @@ This document is the user manual of Erosion Rate, the program that calculates th
 piping components. It is kept in the same repository as the code, and every change to the screen updates its clause
 in the same documentation commit.
 
-This thirteenth edition cancels and replaces the twelfth edition (2026-12-24). It is the English version of the fourteenth edition
+This fourteenth edition cancels and replaces the thirteenth edition (2026-12-25). It is the English version of the fifteenth edition
 of the Portuguese user manual (2026-12-25), with the same organization (ISO/IEC Directives, Part 2; D-2026-12-20-1 and
 D-2026-12-20-2), the same clauses, the same figures and tables, and the screen names in English. The changes from the
 previous edition are:
 
-- the mouse, the keyboard and the standard views of the 3D view, with full rotation in any direction (Clause 11);
-- the smooth values and the colour palettes in the CFD drawings (Clause 24);
-- the equations written by the user over the CFD results (Clause 26);
-- the wall that recedes with the erosion (Clause 27);
-- two more analyses in the example project (Clause 5);
+- the data of each layer of the flexible pipe, with their cut and 3D view (Clause 28);
+- the exact carcass in the CFD mesh, with the erosion of each part of the strip (Clause 29);
+- two more analyses in the example project, and the layers of its riser (Clause 5);
 - the new warnings and errors, in Annex A.
 
 Erosion Rate is an independent project; it is not affiliated with, nor endorsed by, DNV or API.
@@ -78,7 +78,7 @@ below it, that of a table above it. A clause of the technical manual is cited wi
 
 This manual describes the use of Erosion Rate through the screen: the installation, the main window, the window of
 each analysis type (the erosion of a component, the minimum choke opening, the route, the flexible riser, the sand rate
-from the probe, sand management, the material test, the choke failure diagnosis and the CFD setup, with the mesh, the flow, the impact erosion, the user equations and the receding wall), the Model,
+from the probe, sand management, the material test, the choke failure diagnosis and the CFD setup, with the mesh, the flow, the impact erosion, the user equations, the receding wall and the exact carcass), the Model,
 Results and Charts tabs, the project file, the CSV files, the export, and every warning and every error the screen can write (Annex A). It follows the example project, which has one analysis of each type (Clause 5).
 
 The manual does not describe the equations nor the calculation methods, which are in the technical manual.
@@ -88,7 +88,7 @@ The manual does not describe the equations nor the calculation methods, which ar
 The following document is referred to in the text in such a way that some or all of its content constitutes
 requirements of this manual.
 
-- Erosion Rate — Technical manual, 13th edition, 2026-12-25 ([`MANUAL_TECNICO.md`](MANUAL_TECNICO.md)).
+- Erosion Rate — Technical manual, 14th edition, 2026-12-25 ([`MANUAL_TECNICO.md`](MANUAL_TECNICO.md)).
 
 ## 3 Terms and definitions
 
@@ -146,6 +146,13 @@ covers them (Clause 22).
 
 **3.20 stage**: a piece of the time in which the receding wall computation uses a single shape of the wall (Clause 27).
 
+**3.21 strip**: the folded steel sheet of which the carcass is made, wound as a helix and locked to the next turn. The parts of it that the fluid wets are the **hook**, the
+**inner face**, the **web** and the bottom of the **groove** between one turn and the other (Clause 28).
+
+**3.22 gap**: the opening of the groove between two turns of the strip, at the inner face (Clause 28).
+
+**3.23 ply**: one full wrap of tapes in a layer that has several, each with its own angle and direction (Clause 28).
+
 ## 4 Installation and start-up
 
 The program is Python (3.13 or newer) with the interface in PyQt6. On Windows, in the program folder (the example
@@ -183,7 +190,7 @@ Table 1 — The analyses of the example project
 | **Erosion 1 — Pipe bend** | the calculation example of the reference: a 1.5 D bend in a 0.1 m pipe, v_ls = 5 m/s, v_gs = 10 m/s, 250 μm sand, 0.1 ton/year | E_L,m = 0.014 mm/ton (0.014395967310546785); E_L,y = 0.001 mm/year (0.0014395967310546786) |
 | **Route 1 — Production line** | six nodes on the base Erosion 1: bend at node 2, blinded tee at 3, weld (flow-facing) at 4, probe at 5, reducer at 6 | the item with the highest loss is the reducer at node 6: 0.031 mm/year (0.03094309860424217) |
 | **Erosion 2 — Flexible pipe (interlock carcass)** | D = 0.15 m, MBR = 2.0 m, 1.0 mm strip, the rest as the window default | E_L,m = 0.004 mm/ton (0.004133653121347108); E_L,y = 4.134e-04 mm/year (0.00041336531213471083) |
-| **Flexible riser 1** | static catenary with h = 1500 m, θ = 8°, Δs = 50 m, on Erosion 2, family II section | the calculation radius is the design MBR (the default): E_L,y = 4.134e-04 mm/year, equal to the base; smallest radius of the profile 242.511 m at the TDP |
+| **Flexible riser 1** | static catenary with h = 1500 m, θ = 8°, Δs = 50 m, on Erosion 2, family III section with nine layers (Clause 28) | the calculation radius is the design MBR (the default): E_L,y = 4.134e-04 mm/year, equal to the base; smallest radius of the profile 242.511 m at the TDP |
 | **Minimum choke opening 1** | P1 = 100 bara, P2 = 40 bara, ρ1,m = 300 kg/m³, ρ2,m = 200 kg/m³, 0.05 g/s | V_c = 219.089 m/s (219.08902300206645); minimum opening of 20 % of the maximum trim Cv |
 | **Erosion 3 — Intrusive erosion probe** | a probe at 45° in the same line as Erosion 1 (its pipe, flow, sand and material) | E_L,m = 0.012 mm/ton (0.01158637652902628) |
 | **Sand rate from probe 1** | the measured loss of 0.01 mm/year on the probe of Erosion 3 | deduced sand of 0.863 ton/year (0.8630826017908121) |
@@ -197,15 +204,16 @@ Table 1 — The analyses of the example project
 | **CFD setup 4** | on Erosion 4, with four 40 mm windows opened 30 mm, the coarser mesh and a time step four times the starting one (Courant 40) | the cut geometry has 1.98 m; the predicted mesh has 150976 cells; the erosion of each part of the choke is in Clause 25 |
 | **Erosion 5 — Bend** | a 1.5 D bend in a 0.1 m gas line, v_gs = 20 m/s, gas of 80 kg/m³, 250 μm sand, 5 ton/year | E_L,m = 0.097 mm/ton (0.09741126121902582); E_L,y = 0.487 mm/year (0.4870563060951291) |
 | **CFD setup 5** | on Erosion 5, with larger cells and the receding wall on: 20 years in four stages, with a 6 mm wall | the cut geometry has 3.956 m; the predicted mesh has 522240 cells; the worn wall is in Clause 27 |
+| **Erosion 6 — Flexible pipe (interlock carcass)** | a thin pipe in a gas line: D = 0.0508 m, MBR = 0.508 m, 0.8 mm strip, v_gs = 20 m/s, 70 kg/m³ gas, 150 μm sand, 0.1 ton/year | E_L,m = 0.246 mm/ton (0.24639834675135938); E_L,y = 0.025 mm/year (0.02463983467513594) |
+| **CFD setup 6** | on Erosion 6, with the exact carcass in the mesh: 0.8 mm strips with a 10 mm pitch, a 45° bend | the cut geometry has 0.805 m; the predicted mesh has 2070601 cells; the numbers are in Clause 29 |
 
 The bend example matches what the calculation reference prints (0.014 mm/ton and 0.0014 mm/year): with 3 decimal
 places the annual loss shows as 0.001; with **View → Decimal places → 4** it shows as 0.0014. The full table of the
 intermediate values (α, A, β, γ, G, F(α), U_p…) and the check are in the
 [technical manual, Clause 20](MANUAL_TECNICO.md#20-validation).
 
-The thicknesses of the riser section (carcass 7.0 mm, internal pressure sheath 8.0 mm, each tensile armour 5.0 mm,
-outer sheath 10.0 mm) are example numbers, typed as a user would type them: no thickness comes from the flexible pipe
-specification, and the section is a drawing only. The loss measured by the probe, the allowance, the life, the sand
+The thicknesses and the data of the layers of the riser and the dimensions of the strip of CFD setup 6 are example numbers, typed as a user would
+type them: none comes from the flexible pipe specification nor from a manufacturer. The loss measured by the probe, the allowance, the life, the sand
 volume and the risk level of the sand management, the losses of the material test (of no real material), the rod of the
 probe, the dimensions of the choke (of no real choke) and, in the gas line, the sand per year and the wall thickness are example numbers too.
 
@@ -689,8 +697,8 @@ example.
   layer**, **Insert layer**, **Remove layer**). The types are those of the unbonded flexible pipe specification:
   **Carcass**, **Internal pressure sheath**, **Pressure armour**, **Anticollapse sheath**, **Intermediate sheath**,
   **Antiwear layer**, **Tensile armour**, **Antibuckling layer**, **Insulation**, **Outer sheath** and **Outer
-  protective layer**. Drawing only: they do not enter the calculation and no thickness is assumed. The carcass can
-  only be the first.
+  protective layer**. They do not enter the erosion calculation, and no thickness is assumed. The carcass can
+  only be the first. **Layer data…** says how each one is made: the strip, the wires, the tapes, the angles (Clause 28).
   - **Product family**: **Not given** (the default), **II — Rough bore pipe** or **III — Rough bore reinforced pipe**
     (the two rough bore families, those with a carcass). With the layer table EMPTY, **Fill typical layers** puts the
     typical stack of the family, without thickness (you type it): II has carcass, internal pressure sheath, two
@@ -708,8 +716,8 @@ example.
   points, and the radius at the top is 12520.455 m. With the local radius box unticked, the loss that governs is that
   of the base with the MBR of 2.0 m: 4.134e-04 mm/year. As the smallest radius of the profile (242.511 m) is larger
   than the MBR, no warning of a radius below the MBR appears.
-- **Model**: the box next to the title chooses **Profile** (Figure 23), **Cross-section** (Figure 24) or **3D view**
-  (Figure 25). The profile is the developed view (the accumulated horizontal distance from the top × the height z, at
+- **Model**: the box next to the title chooses **Profile** (Figure 23), **Cross-section** (Figure 24), **3D view**
+  (Figure 25) or, with layers, the two drawings of Clause 28. The profile is the developed view (the accumulated horizontal distance from the top × the height z, at
   the same scale), with the top, the TDP (or the bottom) and the smallest radius marked; on the catenary, the seabed
   and the dimensions h and X. With the local radius, each stretch in the colour of the loss of its lower point. The
   section draws the bore D and the layers to scale, with the names outside the circle tied to the layer. The texts
@@ -721,7 +729,7 @@ example.
 
   ![Figure 23 — The profile of Flexible riser 1](../figuras/en/riser_perfil.svg)
 
-  ![Figure 24 — The cross-section of Flexible riser 1 (example thicknesses)](../figuras/en/riser_secao.svg)
+  ![Figure 24 — The cross-section of Flexible riser 1 (example dimensions)](../figuras/en/riser_secao.svg)
 
   ![Figure 25 — The 3D view of Flexible riser 1](../capturas/en/riser_3d.png)
 
@@ -947,7 +955,7 @@ shows the window with the example.
 
 ## 20 CSV files
 
-Two places read CSV; in both, the separator is `;`, tab or `,`, the point is the decimal mark, without a thousands
+Three places read CSV; in all three, the separator is `;`, tab or `,`, the point is the decimal mark, without a thousands
 separator, and a wrong line is given by its number in the file.
 
 - **Route** (**Import CSV…** in the route window): the header `x, y, z, component, r` in any order (`component` or
@@ -966,6 +974,8 @@ separator, and a wrong line is given by its number in the file.
 
 - **Riser from points** (**Import CSV…** in the riser window): the header `x, y, z` in any order; another column
   refuses the file. The points go from the top to the bottom, in metres, z up.
+- **Carcass pitch** (**Import the carcass pitch**, in the **Carcass** tab of the CFD setup, Clause 29): the header `s, pitch` in any order. The `s` is the
+  distance from the start of the target, in metres, positive in the flow direction, and must grow from one line to the next; the `pitch` is the pitch there, in millimetres.
 
 ## 21 Export of drawings, charts and messages
 
@@ -1089,6 +1099,8 @@ missing ones appear with a dash.
   bore that is too short; and an opening in which the edge of the plug stops almost at the edge of a window, because the slit does not fit in the mesh.
 
 ![Figure 44 — The cut geometry of CFD setup 4, in 3D](../capturas/en/cfd_choke_3d.png)
+
+**A flexible pipe.** With a flexible pipe or a riser as the base, the **Carcass** tab appears, which puts the strips of the carcass in the mesh (Clause 29). Without that, the wall is that of a smooth bore.
 
 ## 23 CFD mesh
 
@@ -1433,7 +1445,7 @@ turns the grains around the rod. The chart **Erosion: along the pipe** marks the
 
 ![Figure 71 — The erosion map of CFD setup 3](../capturas/en/cfd_sonda_mapa_erosao.png)
 
-**In a choke**, the loss appears by part: the inlet mouth, the body, the outside of the cage, the windows, the plug and the bore. The table **Erosion: parts of the choke** and the chart of
+**In a choke**, the loss appears by part: the inlet mouth, the body, the outside of the cage, the windows, the plug and the bore. The table **Erosion: each part** and the chart of
 the same name (Figure 72) give, for each one, the point that loses most, the average and the impacts. The empirical model of the base analysis is that of the gallery, between the body and the cage: it only compares with those two parts, and in the chart its line passes only by them.
 Each point of highest erosion says the part where it is and, in a window, which window and which row. The map shows the body cut in half (Figure 73).
 
@@ -1587,6 +1599,84 @@ in all those years.
 end of the bend: 18 % more than the 2.94 mm of the rate of the design wall, 0.147 mm/year. At the place where it ends deepest, the rate goes from 0.123 mm/year in the first stage to 0.264 in the last. The program warns that with shorter stages the depth would change by about
 16 %, more than the 10 % accepted. The empirical model, with 0.487 mm/year at the target, would give 9.74 mm in the same time, and the wall perforated in 12.3 years.
 
+## 28 Data of the layers of the flexible pipe
+
+In the riser window (Clause 15), each layer has a type and a thickness. With a row of the table selected, **Layer data…** opens the window that says how the layer is made (Figure 87): the strip of the carcass, the wires, the shaped wires, the tapes, and the
+angle, the direction and the material of each one. The method is in the [technical manual, Clause 29](MANUAL_TECNICO.md#29-layers-of-the-flexible-pipe).
+
+![Figure 87 — The Layer data window with the carcass of Flexible riser 1](../capturas/en/janela_camada.png)
+
+- **No value is suggested.** The dimensions are the manufacturer's. A blank field is missing data: the layer is kept all the same, the window says which one is missing, and only calculates what it already can. The **Data** column of the riser table shows
+  where each layer stands.
+- **The data do not change the erosion of the calculation reference.** They serve the drawings, the calculations of this window and, those of the carcass, the exact mesh of the CFD (Clause 29).
+- **Interlocked strip** (carcass): the thickness and the width of the strip, the pitch, the number of strips side by side, the nominal, the smallest and the largest gap, the radii of the folds, the angle of the web, the direction of the helix and the face
+  that looks at the flow. The dimensions are those of the section normal to the strip.
+- **Extruded sheath** (pressure sheath, outer sheaths, insulation): the material, and the sublayers when there is more than one.
+- **Wound shaped wires** (pressure armour): the shape of the profile, Z, C, T or rectangular, how many go side by side, the width, the thickness of the flanges, the angle or the lead of one turn, the gap and the direction.
+- **Wound wires** (tensile armour): how many wires, the width of one, the angle or the lead, and the direction. Two consecutive armours to the same side give a warning, because they are usually crossed.
+- **Wound tapes** (antiwear and antibuckling, the aramid ones among them): how many side by side, the width, the thickness and the overlap of a tape; each ply with its own angle and direction; and the construction of the fabric, with the angle of the
+  fibres to the axis of the tape.
+- **All angles are measured from the axis of the pipe**: 90° is a ring. When two data give the same angle, such as the angle and the lead, they must agree within 0.1°; if they do not, the layer is refused, with the two numbers.
+- **Calculated from these data**, at the bottom, changes as you type: the angle, the lead, the space between two neighbours, how much of the turn they fill, the overlap, the direction of the fibres and, in the carcass, the dimensions of the profile.
+
+**The drawings.** With the data, the **Cross-section** (Figure 24) shows each wire, profile and tape in its place. The box next to the title gets two more drawings: **Cut through the layers** (Figure 88), the wall of the pipe cut along the axis, and
+**Layers in 3D** (Figure 89), the pipe peeled back, with each layer ending before the one inside it. A layer with missing data appears with its thickness only. For a C or T profile, the space that it takes is shown, because the layer does not have the
+dimensions of its shape.
+
+![Figure 88 — The layers of Flexible riser 1 cut along the pipe](../figuras/en/riser_corte.svg)
+
+![Figure 89 — The layers of Flexible riser 1 in 3D](../capturas/en/riser_camadas3d.png)
+
+**In the example**, all the dimensions are example numbers, and not those of a manufacturer. The pipe has 150 mm inside and 242 mm outside.
+The carcass strip makes 88.142° with the axis, the grooves are 6.000 mm deep, and with the hook against the web the gap is 1.142 mm. The Z profiles make 88.040° and overlap each other by 5.006 mm. In the tensile armours, the 41 wires of the inner one
+fill 95.592 % of the turn and the 44 of the outer one, 96.325 %: between a wire and its neighbour there are 0.553 mm and 0.458 mm left.
+
+## 29 Exact carcass in the CFD
+
+In a CFD analysis (Clause 22) with a flexible pipe as the base, the wall of the mesh is, at the start, that of a smooth bore with the smallest inner diameter of the carcass, and a warning says so. The **Carcass** tab (Figure 90) puts the interlocked
+strips in its place, with the shape they have: the hook, the inner face, the web and the groove between one strip and the next, as a helix, along the curved centreline of the pipe. The method is in the
+[technical manual, Clause 30](MANUAL_TECNICO.md#30-exact-carcass-in-the-cfd-mesh).
+
+![Figure 90 — The Carcass tab of the CFD setup window with CFD setup 6](../capturas/en/janela_cfd_carcaca.png)
+
+- **Mesh the exact carcass** turns it on. It **is expensive**: the mesh has millions of cells, and the simulation takes hours. It is worth it when what you want to know is the erosion of the edge of the strip.
+- **Thickness of the carcass layer** and **Strip data**: those of the **Layer data** window (Clause 28). When the base is a riser that already has the carcass layer, the ones there are used, and these fields disappear.
+- **Side of the faces on the strips**: in degrees of the hook arc. The 15° at the start put six faces in the quarter of a turn that receives the flow.
+- **Erosion disc on the strip**: the erosion of a point is the average over a disc around it. The usual one, one tenth of the pipe diameter wide, is as wide as a whole strip and mixes its edge with the wall beside it. Without «given» ticked, the disc
+  covers only the bend of the strip that receives the flow. The usual one, that of the **Sand** tab, still serves for the geometry factor.
+- **The pitch along the pipe**: the table is optional. Without it, the pitch of the strip is used in the whole cut. With it, the pitch is that of the manufacturer, or that of a structural analysis made elsewhere, at some places; between two of them it
+  changes in a straight line. **Import the carcass pitch** reads a CSV file with the columns `s`, in metres, and `pitch`, in millimetres (Clause 20).
+- **The bend opens and closes the gaps.** Each strip is rigid and follows the pipe: the gap grows on the extrados and shrinks on the intrados. The program checks the gap all around the pipe and along the whole cut, and refuses the mesh when it leaves
+  what the interlock allows, with the place and the gap. This is geometry, not an analysis of the forces in the layers.
+- **The number of layers at the wall** comes from the gap between strips, and the one asked for in the **Mesh** tab is not used; a warning says so.
+- **What is refused**, besides the gap: a grain that does not go through the groove, a cut too short for one turn of the carcass, and a mesh with more than 20 million wall faces. The receding wall (Clause 27) is not calculated with the exact carcass.
+
+**The drawings.** The cut along the axis opens at the target, and the mouse wheel zooms in to the cells inside the grooves (Figure 91); with the flow simulated, the fields appear in it in colour (Figure 92). In the section, the strips appear cut by the plane, which crosses
+their helix. The 3D view of the wall is open from the inside, without the half that would be in front (Figure 93, already zoomed in on the peak).
+
+![Figure 91 — The mesh of CFD setup 6, cut along the axis, around two strips](../capturas/en/cfd_carcaca_malha_corte.png)
+
+![Figure 92 — The velocity in CFD setup 6, cut along the axis](../capturas/en/cfd_carcaca_campo_velocidade.png)
+
+![Figure 93 — The erosion on the strips of CFD setup 6, around point 1](../capturas/en/cfd_carcaca_mapa_erosao.png)
+
+**The results**
+
+- **Check**: the smallest and the largest pitch in the cut, the smallest and the largest gap, the depth of the groove and how many strips there are in the target.
+- **Flow**: the friction factor of the carcass, from the pressure drop between two strips of the stretch before the target, next to that of a pipe with the rule-of-thumb roughness, the inner diameter divided by 250. The difference is not an error: the
+  rule is the same for any shape of strip. The y⁺ is that of the inner face of the strips.
+- **Erosion**: the part of the strip where each point of highest erosion is and, in **Erosion: each part** (Figure 94), the loss in each one: the **hook**, the **inner face**, the **bend to the web**, the **web** and the **groove bottom**.
+- **The geometry factor of the carcass by CFD**: the erosion analysis of a flexible pipe is the bend model times a factor, of at least 2, for the edge of the strip. The program divides the highest erosion of the CFD on the strips of the target by the model without that factor.
+  The number depends on the disc over which the erosion is measured, because the erosion gathers at the edge of the strip, and so there are two: **that of the disc of one tenth of the diameter** is the one to compare with the bend model and with the factor of the erosion analysis; that of the small disc of the strip says how much the edge loses. Both also carry the difference between the CFD and the bend model in a smooth bore; to separate it, make another CFD analysis of the same pipe without the exact carcass.
+- **The point of highest erosion can fall on a strip just after the target**, because the carcass runs along the whole cut. A warning says so: the loss in each part and the two factors count the target only.
+- **With the small disc of the strip few grains fall in each place.** If the peak does not settle, increase the particles per round in the **Sand** tab.
+- **The report** (Clause 25) carries, besides the whole map, the map around point 1: with the whole target in the figure, each strip is a thin line.
+
+![Figure 94 — The erosion on each part of the strip in CFD setup 6](../figuras/en/grafico_cfd_carcaca_partes.svg)
+
+**In the example**, the gap goes from 2.501 to 3.499 mm, and the friction factor from the pressure drop is 0.0347, against 0.0284 from the rule of thumb. The peak is on the rounded edge of the hook, 0.7 mm after the end of the pipe bend: 0.772 mm/ton, with an error of 4.3 %, over the 1.837 mm disc of the strip. Of it, 98 % is from grains that had already hit the target: it depends on the rebound model, and the program warns about it. With that of Forder the peak goes to 1.001 mm/ton.
+In the target it is 0.756 mm/ton over that disc and, over that of one tenth of the diameter, 0.315, 2.56 times the 0.123 that the bend model gives without the factor: that is the number to put beside the 2 of the erosion analysis. With the rebound of Forder, it is 3.16 times. The same CFD with a smooth bore gives 0.129 mm/ton.
+
 ## Annex A (informative) Warnings and errors
 
 Every warning (**Warning**: the calculation goes on) and every error (**Error**: the calculation stops, or the file
@@ -1602,6 +1692,10 @@ Table A.1 — The warnings and errors on screen, by key
 | Key | Text on screen |
 |---|---|
 | `aviso.agente_so_aco_usuario` | For {agente}, there is guidance on steel only: check that the user-defined material is a steel. |
+| `aviso.camada.espessura_fitas` | The thickness of layer {camada} ({espessura} mm) is not that of its tapes, which go from {minimo} mm, with one in each ply, to {maximo} mm, with the turns stacked. |
+| `aviso.camada.mesmo_sentido` | The tensile armours of layers {dentro} and {fora} are wound the same way. They usually go crossed, so that tension does not twist the pipe: check the direction. |
+| `aviso.camada.recusada` | The data of layer {camada} do not agree, and it was drawn with its thickness only. {erro} |
+| `aviso.camada.tira_base` | The carcass strip is {tira} mm thick in the data of layer {camada} and {base} mm in the base erosion analysis, which gives the tolerable erosion. Check which one is right. |
 | `aviso.cfd.alem_da_curva` | The impact angle of the model ({alfa}°) is larger than the deflection of the bend: a particle that goes straight passes the bend and hits the pipe after it. The place of the impact was put at the end of the bend. |
 | `aviso.cfd.areia_carga` | The sand weighs {parte} % of the fluid. With this load the grains also hit one another, and the calculation does not include that: its peak tends to come out higher than the real one. |
 | `aviso.cfd.areia_dentro` | {n} particles ({parte} %) had not left the pipe at the end of the calculation. The impacts they would make are not in the erosion. |
@@ -1609,10 +1703,12 @@ Table A.1 — The warnings and errors on screen, by key
 | `aviso.cfd.areia_nao_assentou` | The erosion peak did not settle: with {n} particles, its statistical error is {erro} %, and the limit is {maximo} %; or half of the particles still give another peak. Continue the calculation. |
 | `aviso.cfd.areia_no_fundo` | {parte} % of the particles reach the target along the bottom of the pipe, at {v} m/s, with the fluid at {u} m/s. What they wear away there depends on how much the rebound lifts them from the wall, and sand that only scrapes does not count in the erosion: the calculation can give several times less than a test. Compare it with that of the empirical model, with another rebound model and with the roughness of your wall. |
 | `aviso.cfd.atrito` | The friction factor computed in the inlet pipe ({calculado}) is {desvio} % away from the one of a long pipe ({tubo}), more than the {maximo} % accepted: the mesh near the wall is not suitable, or the calculation has not converged yet. |
+| `aviso.cfd.carcaca_camadas` | With the exact carcass, the number of layers at the wall comes from the gap between strips, and the {n} asked for are not used. |
 | `aviso.cfd.choke_quebra` | A grain that goes through a choke may break, and each piece wears less. The calculation does not include this: each grain crosses the whole cut with its size at the inlet. |
 | `aviso.cfd.compressivel_sem_gas` | The fluid of the base analysis has no gas: its density does not change, and the simulation treats it as constant. |
 | `aviso.cfd.densidade` | The computed pressure difference would change the density of the fluid by {valor} %, more than the {maximo} % accepted: the simulation treats it as constant. The Flow page has the option in which it changes. |
 | `aviso.cfd.disco_na_haste` | The averaging disc ({disco} mm) is wider than the probe rod ({haste} mm): the peak joins walls from both sides of it and may come out lower. The average on the tip face does not depend on the disc. |
+| `aviso.cfd.disco_na_tira` | The erosion disc is {disco} mm wide, and the bend of the strip that faces the flow fits in one of {volta} mm: the average also takes the wall beside it, and the peak comes out below what it is there. |
 | `aviso.cfd.estudo_malha_nao_inteiro` | In the mesh study, the flow did not converge or the peak did not settle on mesh(es) {malhas}, counted from the finest: the comparison is worth less. |
 | `aviso.cfd.estudo_malha_parcial` | The mesh study is unfinished, with {n} of the three mesh(es). |
 | `aviso.cfd.extensao_jusante` | The line ends before the outlet of the cut: {valor} m of straight pipe were added after it. |
@@ -1646,6 +1742,7 @@ Table A.1 — The warnings and errors on screen, by key
 | `aviso.cfd.perto_do_som_choke` | With the jet filling the open windows of the choke, the flow rate could grow by {folga} % before the gas reaches the speed of sound there. The jet narrows after the edge and may fill only {cheio} % of them: the flow rate may not pass, or there may be a place faster than sound, which the simulation does not describe well. |
 | `aviso.cfd.peso_do_fluido` | The weight of the fluid would change its density by {valor} % between the lowest and the highest point of the cut, more than the {maximo} % accepted, and the simulation does not take it into account. A cut that is shorter vertically reduces this difference. |
 | `aviso.cfd.pico_fora` | The point of highest erosion is off the target, {s} m from the inlet, where the mesh is coarser. Make an analysis with the target at that place. |
+| `aviso.cfd.pico_fora_na_tira` | The point of highest erosion is off the target, {s} m from the inlet. The mesh of the strips is the same there. The geometry factor and the loss in each part of the strip count the target only. |
 | `aviso.cfd.pressao_da_entrada` | The pressure at the inlet ended {desvio} % away from the one asked for, more than {maximo} %: continue the simulation. |
 | `aviso.cfd.raio_do_perfil` | The base calculation uses the design MBR ({mbr} m) for the whole line; the cut geometry follows the curve of the profile, with a radius of {r} m at the target. |
 | `aviso.cfd.re_baixo` | The Reynolds number of the pipe ({valor}) is below {minimo}: the flow is not fully turbulent, and the entrance length used for comparison does not apply. |
@@ -1756,6 +1853,22 @@ Table A.1 — The warnings and errors on screen, by key
 | `erro.black_oil_sem_oleo` | The black oil model needs oil (water cut below 1). |
 | `erro.caixa.faixa` | {campo} "{texto}" is outside the range the field accepts, from {minimo} to {maximo}. |
 | `erro.caixa.numero` | {campo} "{texto}" is not a number (use a decimal point, no thousands separator). |
+| `erro.camada.aba` | Layer {camada}: the flanges of two neighbouring profiles lie one over the other, and at {aba} mm each they do not fit in the height of the layer: the maximum is {maximo} mm. |
+| `erro.camada.angulo_avanco` | Layer {camada}: the angle ({angulo}°) and the lead ({avanco} mm) are not of the same helix, which with that lead would be at {outro}°. Give only one, or correct the wrong one. |
+| `erro.camada.angulo_largura` | Layer {camada}: the angle ({angulo}°) is not the one that the width and the space between turns give at this diameter, {outro}°. Give only one, or correct the wrong one. |
+| `erro.camada.fora` | Layer {camada}, {param}: {valor} is outside what is accepted, from {minimo} to {maximo}. |
+| `erro.camada.nao_cabem` | Layer {camada}: {n} with a width of {largura} mm do not fit side by side round the pipe, where each has {vao} mm. |
+| `erro.camada.sobreposicao` | Layer {camada}: the overlap ({sobreposicao} mm) must be smaller than the tape width ({largura} mm). |
+| `erro.camada.subcamadas` | Layer {camada}: the sublayers add up to {soma} mm, and the layer is {espessura} mm thick. |
+| `erro.camada.texto` | {param}: "{texto}" is not a number (use a decimal point, without a thousands separator). |
+| `erro.camada.tira_altura` | The carcass is {altura} mm high, and its profile needs at least {minimo} mm: the strip runs through it four times, and the hook folds inside it. |
+| `erro.camada.tira_dobras` | The two folds of the web do not fit in the height of the carcass, {altura} mm: with these radii and this angle it would have to be at least {minimo} mm. |
+| `erro.camada.tira_encosta` | The minimum gap of the carcass ({folga} mm) is smaller than that of the hook against the web, {minimo} mm: the two strips would overlap each other. |
+| `erro.camada.tira_folgas` | The nominal gap of the carcass ({folga} mm) must be between the minimum ({minimo} mm) and the maximum ({maximo} mm). |
+| `erro.camada.tira_largura` | The strip is {largura} mm wide, and this profile takes at least {minimo} mm of it. |
+| `erro.camada.tira_passo` | With this gap and these folds, the carcass pitch must be at least {minimo} mm, and it is {passo} mm. |
+| `erro.camada.trespasse` | Layer {camada}: with this width, this gap and this angle, the overlap of the flanges would be {trespasse} mm, and it must be greater than zero and at most {maximo} mm, half of the width. |
+| `erro.camada.valor` | Layer {camada}, {param}: invalid value ({valor!r}). |
 | `erro.caso_chave_desconhecida` | Unknown field(s) in the case: {chaves}. |
 | `erro.catenaria.altura` | The height of the top above the seabed must be greater than zero (got {valor!r} m). |
 | `erro.catenaria.angulo` | The top angle from the vertical must be between 0° and 90°, both excluded (got {valor!r}°). |
@@ -1765,6 +1878,19 @@ Table A.1 — The warnings and errors on screen, by key
 | `erro.cfd.arquivo_do_solver` | The solver file {arquivo} is not what the program expects: {motivo} |
 | `erro.cfd.base_tipo` | The base must be a route, riser or erosion analysis of the project. |
 | `erro.cfd.bashrc` | The etc/bashrc file of the solver in {pasta} did not set up the environment: {motivo} |
+| `erro.cfd.carcaca_curta` | The cut is {comprimento} m long, and the exact carcass needs at least {minimo} m. Make the stretch before or after the target longer. |
+| `erro.cfd.carcaca_distancia` | Place {n} of the pitch table: the distance ({valor} m) is above {maximo} m. |
+| `erro.cfd.carcaca_faces` | The mesh would have {n} million wall faces, and the limit is {maximo} million. Check the carcass pitch and increase the side of the faces on the strips. |
+| `erro.cfd.carcaca_falta` | {param} is missing (missing strip dimensions: {n}), and without all of them the exact carcass does not enter the mesh. |
+| `erro.cfd.carcaca_folga` | At {s} m from the start of the target the gap between two strips would be {folga} mm, and the interlock only allows {minimo} to {maximo} mm. Check the bend radius, the pitch there and the limits of the gap. |
+| `erro.cfd.carcaca_grao` | The grain is {d} µm, and the groove between two strips only lets one of up to {maximo} µm through: the particle calculation does not hold there. |
+| `erro.cfd.carcaca_ordem` | Place {n} of the pitch table: the distance ({valor} m) must be larger than that of the place before it ({anterior} m). |
+| `erro.cfd.carcaca_passo` | Place {n} of the pitch table: the pitch ({valor} mm) must be above zero and at most {maximo} mm. |
+| `erro.cfd.carcaca_sem_dados` | The thickness and the strip data of the carcass are missing. Give them on the "Carcass" page, or turn the exact carcass off. |
+| `erro.cfd.carcaca_sem_dados_no_riser` | The carcass layer of the riser analysis has no strip data. Give them in that analysis, in "Layer data…", or turn the exact carcass off. |
+| `erro.cfd.carcaca_sem_espessura` | Give the thickness of the carcass layer to keep its data. |
+| `erro.cfd.carcaca_texto` | Place {n} of the pitch table: "{texto}" is not a number. Use the decimal point. |
+| `erro.cfd.carcaca_vao` | With a gap of {folga} mm in a pitch of {passo} mm, the mouth of the groove between two strips leaves no room for the mesh. |
 | `erro.cfd.choke_curso` | With an opening of {valor} mm, the plug goes past the ceiling of the gallery. The largest opening is {maximo} mm. |
 | `erro.cfd.choke_entrada` | The inlet pipe is {d} mm wide and the gallery is {altura} mm high: the mesh needs a gallery of at least {minimo} mm. |
 | `erro.cfd.choke_entrada_larga` | The inlet pipe ({d} mm) must be narrower than the choke body ({corpo} mm). |
@@ -1793,7 +1919,6 @@ Table A.1 — The warnings and errors on screen, by key
 | `erro.cfd.estudo_sem_erosao` | On one of the meshes of the study the particles removed no wall, and there is no peak to compare. |
 | `erro.cfd.falta_dll` | The solver program {utilitario} did not open because a DLL is missing, almost always the MS-MPI one. See Tools → CFD environment… |
 | `erro.cfd.garganta_sonica` | The flow rate does not pass at the narrowest place: it needs {pedida} times the flow rate per area of the inlet, and at the speed of sound only {cabe} fit. |
-| `erro.cfd.grao_entre_paredes` | A mesh cell touches more than two walls, and the particle calculation handles only two. Reduce the size of the target cells and generate the mesh again. |
 | `erro.cfd.grao_grande` | The grain is too large for this pipe: its radius ({raio} µm) exceeds the distance between the wall and the core of the mesh ({altura} µm). The particle calculation assumes a small grain. |
 | `erro.cfd.graos` | The particle calculation stopped with code {codigo}. The whole text is in {log}, and it ends like this: {final} |
 | `erro.cfd.graos_nao_abre` | The particle calculation did not open: {motivo} |
@@ -1836,6 +1961,7 @@ Table A.1 — The warnings and errors on screen, by key
 | `erro.cfd.processos_demais` | {n} processes are too many for this mesh: it can be divided among up to {maximo}. |
 | `erro.cfd.raio_furo` | The bend radius of the centre line ({r} m) is not larger than half of the inner diameter (D = {d} m): no pipe has that shape. |
 | `erro.cfd.razoes_um` | The two ratios of the mesh study are 1, and the three meshes would be the same. Increase at least one. |
+| `erro.cfd.recuo_com_carcaca` | The receding wall is not calculated with the exact carcass. Use the smooth-bore mesh, or compare the erosion of this analysis with the strip thickness. |
 | `erro.cfd.recuo_sem_areia` | The base analysis has no sand rate, and without it the wall never recedes. Give the sand in the erosion analysis. |
 | `erro.cfd.recuo_sem_erosao` | The first stage of the receding wall is the erosion of this analysis with the current inputs, and it is not computed, or the particles took off no wall. Compute it first, on the Erosion page. |
 | `erro.cfd.reducao_brusca` | The reducer with an angle of {alfa}° has no length: the cut geometry needs a cone, with an angle below 90°. |

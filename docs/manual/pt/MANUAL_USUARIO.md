@@ -1,6 +1,6 @@
 # Erosion Rate — Manual do usuário
 
-Edição 14 — 2026-12-25
+Edição 15 — 2026-12-25
 
 ## Sumário
 
@@ -33,6 +33,8 @@ Edição 14 — 2026-12-25
 - [25 Erosão do CFD](#25-erosão-do-cfd)
 - [26 Equações do CFD](#26-equações-do-cfd)
 - [27 Parede que recua com a erosão](#27-parede-que-recua-com-a-erosão)
+- [28 Dados das camadas do duto flexível](#28-dados-das-camadas-do-duto-flexível)
+- [29 Carcaça exata no CFD](#29-carcaça-exata-no-cfd)
 - [Anexo A (informativo) Avisos e erros](#anexo-a-informativo-avisos-e-erros)
 
 ## Prefácio
@@ -41,14 +43,12 @@ Este documento é o manual do usuário do Erosion Rate, o programa que calcula a
 em componentes de tubulação. Ele é mantido no mesmo repositório do código, e cada mudança da tela atualiza a seção
 dela no mesmo commit de documentação.
 
-Esta 14.ª edição cancela e substitui a 13.ª edição (2026-12-24). A organização é a mesma, no estilo das Diretivas
+Esta 15.ª edição cancela e substitui a 14.ª edição (2026-12-25). A organização é a mesma, no estilo das Diretivas
 ISO/IEC, Parte 2 (D-2026-12-20-1). As mudanças em relação à edição anterior são:
 
-- o mouse, o teclado e as vistas padrão da vista 3D, com o giro completo em qualquer direção (Seção 11);
-- os valores suaves e as paletas de cores nos desenhos do CFD (Seção 24);
-- as equações escritas pelo usuário sobre os resultados do CFD (Seção 26);
-- a parede que recua com a erosão (Seção 27);
-- duas análises a mais no projeto de exemplo (Seção 5);
+- os dados de cada camada do duto flexível, com o corte e a vista 3D delas (Seção 28);
+- a carcaça exata na malha do CFD, com a erosão de cada parte da tira (Seção 29);
+- duas análises a mais no projeto de exemplo, e as camadas do riser dele (Seção 5);
 - os avisos e os erros novos, no Anexo A.
 
 O Erosion Rate é um projeto independente; não é afiliado à DNV nem à API, nem endossado por elas.
@@ -77,7 +77,7 @@ embaixo dela, a da tabela em cima. Uma seção do manual técnico é citada com 
 Este manual descreve o uso do Erosion Rate pela tela: a instalação, a janela principal, as janelas de cada tipo de
 análise (a erosão de um componente, a abertura mínima de choke, a rota, o riser flexível, a vazão de areia pela
 sonda, a gestão de areia, o ensaio de material, o diagnóstico de falha de choke e a preparação do CFD, com a malha, o
-escoamento, a erosão por impacto, as equações do usuário e a parede que recua), as abas Modelo, Resultados e Gráficos, o arquivo do projeto, os arquivos CSV, a exportação e cada aviso e cada erro que a tela pode escrever
+escoamento, a erosão por impacto, as equações do usuário, a parede que recua e a carcaça exata), as abas Modelo, Resultados e Gráficos, o arquivo do projeto, os arquivos CSV, a exportação e cada aviso e cada erro que a tela pode escrever
 (Anexo A). Ele segue o projeto de exemplo, que tem uma análise de cada tipo (Seção 5).
 
 O manual não descreve as equações nem os métodos de cálculo, que estão no manual técnico.
@@ -86,7 +86,7 @@ O manual não descreve as equações nem os métodos de cálculo, que estão no 
 
 O documento a seguir é citado no texto de forma que parte ou todo o seu conteúdo constitui requisito deste manual.
 
-- Erosion Rate — Manual técnico, 14.ª edição, 2026-12-25 ([`MANUAL_TECNICO.md`](MANUAL_TECNICO.md)).
+- Erosion Rate — Manual técnico, 15.ª edição, 2026-12-25 ([`MANUAL_TECNICO.md`](MANUAL_TECNICO.md)).
 
 ## 3 Termos e definições
 
@@ -142,6 +142,13 @@ tapa (Seção 22).
 
 **3.20 etapa**: um pedaço do tempo em que a conta da parede que recua usa uma forma só da parede (Seção 27).
 
+**3.21 tira**: a chapa de aço dobrada de que a carcaça é feita, enrolada em hélice e presa na volta seguinte. As partes dela que o fluido molha são o **gancho**, a
+**face de dentro**, a **alma** e o fundo do **vão** entre uma volta e a outra (Seção 28).
+
+**3.22 folga**: a abertura do vão entre duas voltas da tira, na face de dentro (Seção 28).
+
+**3.23 ply**: uma volta inteira de fitas numa camada que tem várias, cada uma com o ângulo e o sentido dela (Seção 28).
+
 ## 4 Instalação e abertura
 
 O programa é Python (3.13 ou mais novo) com a interface em PyQt6. No Windows, na pasta do programa (o exemplo usa
@@ -179,7 +186,7 @@ Tabela 1 — As análises do projeto de exemplo
 | **Erosão 1 — Curva** | o exemplo de cálculo da referência: curva de 1.5 D num tubo de 0.1 m, v_ls = 5 m/s, v_gs = 10 m/s, areia de 250 μm, 0.1 ton/ano | E_L,m = 0.014 mm/ton (0.014395967310546785); E_L,y = 0.001 mm/ano (0.0014395967310546786) |
 | **Rota 1 — Linha de produção** | seis nós com a base Erosão 1: curva no nó 2, tê cego no 3, solda (face) no 4, sonda no 5, redução no 6 | o item de maior perda é a redução do nó 6: 0.031 mm/ano (0.03094309860424217) |
 | **Erosão 2 — Duto flexível (carcaça intertravada)** | D = 0.15 m, MBR = 2.0 m, fita de 1.0 mm, o resto como o padrão da janela | E_L,m = 0.004 mm/ton (0.004133653121347108); E_L,y = 4.134e-04 mm/ano (0.00041336531213471083) |
-| **Riser flexível 1** | catenária estática com h = 1500 m, θ = 8°, Δs = 50 m, sobre a Erosão 2, seção da família II | o raio da conta é o MBR de projeto (o padrão): E_L,y = 4.134e-04 mm/ano, igual à base; menor raio do perfil 242.511 m no TDP |
+| **Riser flexível 1** | catenária estática com h = 1500 m, θ = 8°, Δs = 50 m, sobre a Erosão 2, seção da família III com nove camadas (Seção 28) | o raio da conta é o MBR de projeto (o padrão): E_L,y = 4.134e-04 mm/ano, igual à base; menor raio do perfil 242.511 m no TDP |
 | **Abertura mínima de choke 1** | P1 = 100 bara, P2 = 40 bara, ρ1,m = 300 kg/m³, ρ2,m = 200 kg/m³, 0.05 g/s | V_c = 219.089 m/s (219.08902300206645); abertura mínima de 20 % do Cv máximo da gaiola |
 | **Erosão 3 — Sonda intrusiva de erosão** | uma sonda a 45° na mesma linha da Erosão 1 (o tubo, o escoamento, a areia e o material dela) | E_L,m = 0.012 mm/ton (0.01158637652902628) |
 | **Areia pela sonda 1** | a perda medida de 0.01 mm/ano na sonda da Erosão 3 | areia deduzida de 0.863 ton/ano (0.8630826017908121) |
@@ -193,15 +200,16 @@ Tabela 1 — As análises do projeto de exemplo
 | **Preparação de CFD 4** | sobre a Erosão 4, com quatro janelas de 40 mm abertas 30 mm, a malha mais grossa e um passo de tempo quatro vezes o de início (Courant 40) | a geometria cortada tem 1.98 m; a malha prevista tem 150976 células; a erosão de cada parte do choke está na Seção 25 |
 | **Erosão 5 — Curva** | uma curva de 1.5 D numa linha de gás de 0.1 m, v_gs = 20 m/s, gás de 80 kg/m³, areia de 250 μm, 5 ton/ano | E_L,m = 0.097 mm/ton (0.09741126121902582); E_L,y = 0.487 mm/ano (0.4870563060951291) |
 | **Preparação de CFD 5** | sobre a Erosão 5, com células maiores e a parede que recua ligada: 20 anos em quatro etapas, com uma parede de 6 mm | a geometria cortada tem 3.956 m; a malha prevista tem 522240 células; a parede gasta está na Seção 27 |
+| **Erosão 6 — Duto flexível (carcaça intertravada)** | um duto fino numa linha de gás: D = 0.0508 m, MBR = 0.508 m, fita de 0.8 mm, v_gs = 20 m/s, gás de 70 kg/m³, areia de 150 μm, 0.1 ton/ano | E_L,m = 0.246 mm/ton (0.24639834675135938); E_L,y = 0.025 mm/ano (0.02463983467513594) |
+| **Preparação de CFD 6** | sobre a Erosão 6, com a carcaça exata na malha: tiras de 0.8 mm com passo de 10 mm, uma curva de 45° | a geometria cortada tem 0.805 m; a malha prevista tem 2070601 células; os números estão na Seção 29 |
 
 O exemplo da curva bate com o que a referência de cálculo imprime (0.014 mm/ton e 0.0014 mm/ano): com 3 casas a perda
 anual aparece como 0.001; em **Exibir → Casas decimais → 4** ela aparece como 0.0014. A tabela completa dos
 intermediários (α, A, β, γ, G, F(α), U_p…) e a conferência estão no
 [manual técnico, Seção 20](MANUAL_TECNICO.md#20-validação).
 
-As espessuras da seção do riser (carcaça 7.0 mm, barreira de pressão interna 8.0 mm, cada armadura de tração 5.0 mm,
-capa externa 10.0 mm) são números de exemplo, digitados como o usuário digitaria: nenhuma espessura vem da
-especificação de dutos flexíveis, e a seção é só desenho. Também são números de exemplo a perda medida pela sonda, a
+As espessuras e os dados das camadas do riser e as medidas da tira da Preparação de CFD 6 são números de exemplo, digitados como o usuário
+digitaria: nenhum vem da especificação de dutos flexíveis nem de um fabricante. Também são números de exemplo a perda medida pela sonda, a
 sobre-espessura, a vida, o volume de areia e o nível de risco da gestão, as perdas do ensaio de material (de nenhum
 material real), a haste da sonda, as medidas do choke (de nenhum choke real) e, na linha de gás, a areia por ano e a espessura da parede.
 
@@ -674,8 +682,8 @@ nenhuma de flexível, a janela diz como criar. A Figura 22 mostra a janela com o
   digitar (**Adicionar camada**, **Inserir camada**, **Remover camada**). Os tipos são os da especificação de dutos
   flexíveis não aderidos: **Carcaça**, **Barreira de pressão interna**, **Armadura de pressão**, **Capa
   anticolapso**, **Capa intermediária**, **Camada antidesgaste**, **Armadura de tração**, **Camada antiflambagem**,
-  **Isolamento**, **Capa externa** e **Camada externa de proteção**. Só desenho: não entram na conta e nenhuma
-  espessura é suposta. A carcaça só pode ser a primeira.
+  **Isolamento**, **Capa externa** e **Camada externa de proteção**. Não entram na conta da erosão, e nenhuma
+  espessura é suposta. A carcaça só pode ser a primeira. **Dados da camada…** diz como cada uma é feita: a tira, os fios, as fitas, os ângulos (Seção 28).
   - **Família do produto**: **Não informada** (o padrão), **II — Duto de furo rugoso** ou **III — Duto de furo
     rugoso reforçado** (as duas famílias de furo rugoso, as que têm carcaça). Com a tabela de camadas VAZIA,
     **Preencher camadas típicas** põe a pilha típica da família, sem espessura (você digita): a II tem carcaça,
@@ -692,8 +700,8 @@ nenhuma de flexível, a janela diz como criar. A Figura 22 mostra a janela com o
   comprimento do topo ao TDP e alcance horizontal X = 645.152 m; com Δs = 50 m são 36 pontos, e o raio no topo é
   12520.455 m. Com a caixa do raio local desmarcada, a perda que vale é a da base com o MBR de 2.0 m: 4.134e-04
   mm/ano. Como o menor raio do perfil (242.511 m) é maior que o MBR, nenhum aviso de raio abaixo do MBR aparece.
-- **Modelo**: a caixa ao lado do título escolhe **Perfil** (Figura 23), **Seção transversal** (Figura 24) ou **Vista
-  3D** (Figura 25). O perfil é a vista desenvolvida (a distância horizontal acumulada desde o topo × a altura z, na
+- **Modelo**: a caixa ao lado do título escolhe **Perfil** (Figura 23), **Seção transversal** (Figura 24), **Vista
+  3D** (Figura 25) ou, com camadas, os dois desenhos da Seção 28. O perfil é a vista desenvolvida (a distância horizontal acumulada desde o topo × a altura z, na
   mesma escala), com o topo, o TDP (ou o fundo) e o menor raio marcados; na catenária, o fundo e as cotas h e X. Com o
   raio local, cada trecho na cor da perda do seu ponto de baixo. A seção desenha o furo D e as camadas em escala, com
   os nomes fora do círculo ligados à camada. Os textos e as linhas de cota arrastam-se como na rota; **Restaurar
@@ -704,7 +712,7 @@ nenhuma de flexível, a janela diz como criar. A Figura 22 mostra a janela com o
 
   ![Figura 23 — O perfil do Riser flexível 1](../figuras/pt/riser_perfil.svg)
 
-  ![Figura 24 — A seção transversal do Riser flexível 1 (espessuras de exemplo)](../figuras/pt/riser_secao.svg)
+  ![Figura 24 — A seção transversal do Riser flexível 1 (medidas de exemplo)](../figuras/pt/riser_secao.svg)
 
   ![Figura 25 — A vista 3D do Riser flexível 1](../capturas/pt/riser_3d.png)
 
@@ -921,7 +929,7 @@ depende de outra análise. O método está no
 
 ## 20 Arquivos CSV
 
-Dois lugares leem CSV; nos dois, o separador é `;`, tabulação ou `,`, o ponto é o decimal, sem separador de milhar, e
+Três lugares leem CSV; nos três, o separador é `;`, tabulação ou `,`, o ponto é o decimal, sem separador de milhar, e
 a linha errada é dita pelo número dela no arquivo.
 
 - **Rota** (**Importar CSV…** na janela da rota): o cabeçalho `x, y, z, component, r` em qualquer ordem
@@ -940,6 +948,8 @@ a linha errada é dita pelo número dela no arquivo.
 
 - **Riser por pontos** (**Importar CSV…** na janela do riser): o cabeçalho `x, y, z` em qualquer ordem; outra
   coluna recusa o arquivo. Os pontos vão do topo para o fundo, em metros, z para cima.
+- **Passo da carcaça** (**Importar o passo da carcaça**, na aba **Carcaça** da preparação do CFD, Seção 29): o cabeçalho `s, pitch` em qualquer ordem.
+  O `s` é a distância do começo do alvo, em metros, positiva no sentido do escoamento, e tem de crescer de uma linha à outra; o `pitch` é o passo ali, em milímetros.
 
 ## 21 Exportação de desenhos, gráficos e mensagens
 
@@ -1062,6 +1072,8 @@ que falta aparece com um traço.
   furo curto demais; e uma abertura em que a borda do obturador para quase na borda de uma janela, porque a fresta não cabe na malha.
 
 ![Figura 44 — O corte da Preparação de CFD 4, em 3D](../capturas/pt/cfd_choke_3d.png)
+
+**Um duto flexível.** Com um flexível ou um riser como base, aparece a aba **Carcaça**, que põe as tiras da carcaça na malha (Seção 29). Sem isso, a parede é a de um furo liso.
 
 ## 23 Malha do CFD
 
@@ -1396,7 +1408,7 @@ desvia os grãos em volta da haste. O gráfico **Erosão: ao longo do tubo** mar
 
 ![Figura 71 — O mapa da erosão da Preparação de CFD 3](../capturas/pt/cfd_sonda_mapa_erosao.png)
 
-**Num choke**, a perda aparece por parte: a boca da entrada, o corpo, a gaiola por fora, as janelas, o obturador e o furo. A tabela **Erosão: partes do choke** e o gráfico do
+**Num choke**, a perda aparece por parte: a boca da entrada, o corpo, a gaiola por fora, as janelas, o obturador e o furo. A tabela **Erosão: cada parte** e o gráfico do
 mesmo nome (Figura 72) dão de cada uma o ponto que mais perde, a média e os choques. O modelo empírico da análise de base é o da galeria, entre o corpo e a gaiola: só se compara com essas duas partes, e no gráfico a linha dele passa só por elas.
 Cada ponto de maior erosão diz a parte em que está e, numa janela, qual janela e qual fileira. O mapa mostra o corpo aberto pela metade (Figura 73).
 
@@ -1549,6 +1561,84 @@ em todos esses anos.
 fim da curva: 18 % mais que os 2.94 mm da taxa da parede de projeto, 0.147 mm/ano. No lugar em que ela acaba mais funda, a taxa sobe de 0.123 mm/ano na primeira etapa a 0.264 na última. O programa avisa que com etapas mais curtas a profundidade mudaria cerca de
 16 %, mais que os 10 % aceitos. O modelo empírico, com 0.487 mm/ano no alvo, daria 9.74 mm no mesmo tempo, e a parede furada em 12.3 anos.
 
+## 28 Dados das camadas do duto flexível
+
+Na janela do riser (Seção 15), cada camada tem o tipo e a espessura. Com uma linha da tabela selecionada, **Dados da camada…** abre a janela em que se diz como ela é feita (Figura 87): a tira da carcaça, os fios, os perfis, as fitas e o ângulo, o
+sentido e o material de cada um. O método está no [manual técnico, Seção 29](MANUAL_TECNICO.md#29-camadas-do-duto-flexível).
+
+![Figura 87 — A janela Dados da camada com a carcaça do Riser flexível 1](../capturas/pt/janela_camada.png)
+
+- **Nenhum valor é sugerido.** As medidas são do fabricante. Um campo em branco é um dado que falta: a camada guarda-se assim mesmo, a janela diz qual falta, e só faz as contas que já pode. A coluna **Dados** da tabela do riser mostra em que pé cada
+  camada está.
+- **Os dados não mudam a erosão da referência de cálculo.** Eles servem aos desenhos, às contas desta janela e, os da carcaça, à malha exata do CFD (Seção 29).
+- **Tira intertravada** (carcaça): a espessura e a largura da tira, o passo, o número de tiras lado a lado, a folga nominal, a mínima e a máxima, os raios das dobras, o ângulo da alma, o sentido da hélice e a face que olha para o escoamento. As medidas
+  são as do corte normal à tira.
+- **Capa extrudada** (barreira de pressão, capas, isolamento): o material, e as subcamadas quando há mais de uma.
+- **Perfis enrolados** (armadura de pressão): a forma do perfil, Z, C, T ou retangular, quantos vão lado a lado, a largura, a espessura das abas, o ângulo ou o avanço de uma volta, a folga e o sentido.
+- **Fios enrolados** (armadura de tração): quantos fios, a largura de um, o ângulo ou o avanço, e o sentido. Duas armaduras seguidas para o mesmo lado dão um aviso, porque elas costumam ir cruzadas.
+- **Fitas enroladas** (antidesgaste e antiflambagem, as de aramida entre elas): quantas lado a lado, a largura, a espessura e a sobreposição de uma fita; cada ply com o ângulo e o sentido dele; e a construção do tecido, com o ângulo das fibras em relação
+  ao eixo da fita.
+- **Todos os ângulos contam-se do eixo do duto**: 90° é um anel. Quando dois dados dizem o mesmo ângulo, como o ângulo e o avanço, têm de bater a menos de 0.1°; se não batem, a camada é recusada, com os dois números.
+- **Contas com estes dados**, embaixo, muda enquanto se digita: o ângulo, o avanço, o espaço entre dois vizinhos, quanto da volta eles ocupam, a sobreposição, a direção das fibras e, na carcaça, as cotas do perfil.
+
+**Os desenhos.** Com os dados, a **Seção transversal** (Figura 24) mostra cada fio, perfil e fita no lugar dele. A caixa ao lado do título ganha mais dois desenhos: **Corte das camadas** (Figura 88), a parede do duto cortada ao longo do eixo, e **Camadas
+em 3D** (Figura 89), o duto descascado, com cada camada a acabar antes da que está por dentro dela. Uma camada a que faltam dados aparece só com a espessura. De um perfil em C ou em T aparece o lugar que ele ocupa, porque a camada não tem as medidas da
+forma dele.
+
+![Figura 88 — As camadas do Riser flexível 1 cortadas ao longo do duto](../figuras/pt/riser_corte.svg)
+
+![Figura 89 — As camadas do Riser flexível 1 em 3D](../capturas/pt/riser_camadas3d.png)
+
+**No exemplo**, todas as medidas são números de exemplo, e não de um fabricante. O duto tem 150 mm por dentro e 242 mm por fora. A
+tira da carcaça faz 88.142° com o eixo, os vãos têm 6.000 mm de profundidade, e com o gancho encostado na alma a folga é de 1.142 mm. Os perfis em Z fazem 88.040° e cobrem 5.006 mm um do outro. Nas armaduras de tração, os 41 fios da de dentro ocupam
+95.592 % da volta e os 44 da de fora, 96.325 %: entre um fio e o vizinho sobram 0.553 mm e 0.458 mm.
+
+## 29 Carcaça exata no CFD
+
+Numa análise de CFD (Seção 22) com um duto flexível na base, a parede da malha é, no começo, a de um furo liso com o menor diâmetro interno da carcaça, e um aviso o diz. A aba **Carcaça** (Figura 90) põe no lugar dela as tiras intertravadas, com a forma
+que têm: o gancho, a face de dentro, a alma e o vão entre uma tira e a seguinte, em hélice, pela linha de centro curva do duto. O método está no [manual técnico, Seção 30](MANUAL_TECNICO.md#30-carcaça-exata-na-malha-do-cfd).
+
+![Figura 90 — A aba Carcaça da janela Preparação de CFD com a Preparação de CFD 6](../capturas/pt/janela_cfd_carcaca.png)
+
+- **Malhar a carcaça exata** liga-a. Ela **custa caro**: a malha tem milhões de células, e a simulação leva horas. Vale quando o que se quer saber é a erosão da borda da tira.
+- **Espessura da camada da carcaça** e **Dados da tira**: os da janela **Dados da camada** (Seção 28). Quando a base é um riser que já tem a camada da carcaça, valem os de lá, e estes campos somem.
+- **Lado das faces nas tiras**: em graus do arco do gancho. Os 15° do início põem seis faces no quarto de volta que recebe o escoamento.
+- **Disco da erosão na tira**: a erosão de um ponto é a média num disco em volta dele. O de sempre, com um décimo do diâmetro do duto, é largo como uma tira inteira e mistura a borda dela com a parede ao lado. Sem a marca «informado», o disco cobre só a
+  volta da tira que recebe o escoamento. O de sempre, o da aba **Areia**, continua a servir para o fator de geometria.
+- **O passo ao longo do duto**: a tabela é opcional. Sem ela, vale o passo da tira em todo o corte. Com ela, é o do fabricante, ou o de uma análise estrutural feita fora, em alguns lugares; entre dois, ele muda em linha reta. **Importar o passo da
+  carcaça** lê um arquivo CSV com as colunas `s`, em metros, e `pitch`, em milímetros (Seção 20).
+- **A curva abre e fecha os vãos.** Cada tira é rígida e acompanha o duto: a folga cresce no extradorso e diminui no intradorso. O programa confere a folga em toda a volta e em todo o corte, e recusa a malha quando ela sai do que o intertravamento deixa,
+  com o lugar e a folga. Isto é geometria, e não uma análise das forças nas camadas.
+- **O número de camadas junto da parede** sai da folga do vão, e o que se pede na aba **Malha** não vale; um aviso o diz.
+- **O que é recusado**, além da folga: um grão que não passa pelo vão, um corte curto demais para uma volta da carcaça e uma malha com mais de 20 milhões de faces na parede. A parede que recua (Seção 27) não se calcula com a carcaça exata.
+
+**Os desenhos.** O corte pelo eixo abre no lugar do alvo, e a roda do mouse aproxima até as células dentro dos vãos (Figura 91); com o escoamento simulado, os campos aparecem nele em cores (Figura 92). Na seção, as tiras aparecem cortadas pelo plano, que atravessa a hélice
+delas. A vista 3D da parede abre por dentro, sem a metade que ficaria à frente (Figura 93, já aproximada do pico).
+
+![Figura 91 — A malha da Preparação de CFD 6, cortada pelo eixo, em volta de duas tiras](../capturas/pt/cfd_carcaca_malha_corte.png)
+
+![Figura 92 — A velocidade na Preparação de CFD 6, cortada pelo eixo](../capturas/pt/cfd_carcaca_campo_velocidade.png)
+
+![Figura 93 — A erosão nas tiras da Preparação de CFD 6, em volta do ponto 1](../capturas/pt/cfd_carcaca_mapa_erosao.png)
+
+**Os resultados**
+
+- **Conferência**: o menor e o maior passo no corte, a menor e a maior folga, a largura do vão no fundo e quantas tiras há no alvo.
+- **Escoamento**: o fator de atrito da carcaça, pela queda de pressão entre duas tiras do trecho antes do alvo, ao lado do de um tubo com a rugosidade da regra prática, o diâmetro interno dividido por 250. A diferença não é um erro: a regra é a mesma
+  para qualquer forma de tira. O y⁺ é o da face de dentro das tiras.
+- **Erosão**: a parte da tira em que está cada ponto de maior erosão e, em **Erosão: cada parte** (Figura 94), a perda em cada uma: o **gancho**, a **face de dentro**, a **dobra para a alma**, a **alma** e o **fundo do vão**.
+- **O fator de geometria da carcaça pelo CFD**: a análise de erosão de um flexível é o modelo da curva vezes um fator, de pelo menos 2, pela borda da tira. O programa divide a maior erosão do CFD nas tiras do alvo pelo modelo sem esse fator. O número
+  depende do disco em que a erosão se mede, porque ela se junta na borda da tira, e por isso saem dois: **o do disco de um décimo do diâmetro** é o que se compara com o modelo da curva e com o fator da análise de erosão; o do disco pequeno da tira diz quanto a borda perde. Os dois levam
+  também a diferença entre o CFD e o modelo de curva num furo liso; para a separar, faça outra análise de CFD do mesmo duto sem a carcaça exata.
+- **O ponto de maior erosão pode cair numa tira logo depois do alvo**, porque a carcaça vai pelo corte inteiro. Um aviso o diz: a perda em cada parte e os dois fatores contam só o alvo.
+- **Com o disco pequeno da tira caem poucos grãos em cada lugar.** Se o pico não assenta, aumente as partículas por rodada na aba **Areia**.
+- **O relatório** (Seção 25) traz, além do mapa inteiro, o mapa em volta do ponto 1: com o alvo todo na figura, cada tira é um risco.
+
+![Figura 94 — A erosão em cada parte da tira na Preparação de CFD 6](../figuras/pt/grafico_cfd_carcaca_partes.svg)
+
+**No exemplo**, a folga vai de 2.501 a 3.499 mm, e o fator de atrito pela queda de pressão é de 0.0347, contra 0.0284 da regra prática. O pico está na volta do gancho, 0.7 mm depois do fim da curva: 0.772 mm/ton, com erro de 4.3 %, no disco de 1.837 mm da tira. Dele, 98 % é de grãos que já tinham batido no alvo: depende do modelo de ricochete, e o programa avisa. Com o de Forder o pico vai a 1.001 mm/ton.
+No alvo são 0.756 mm/ton nesse disco e, no de um décimo do diâmetro, 0.315, 2.56 vezes os 0.123 que o modelo da curva dá sem o fator: é esse o número que se põe ao lado do 2 da análise de erosão. Com o ricochete de Forder, são 3.16 vezes. O mesmo CFD com um furo liso dá 0.129 mm/ton.
+
 ## Anexo A (informativo) Avisos e erros
 
 Todo aviso (**Aviso**: a conta segue) e todo erro (**Erro**: a conta para, ou o arquivo não abre) que o programa pode
@@ -1564,6 +1654,10 @@ Tabela A.1 — Os avisos e os erros da tela, pela chave
 | Chave | Texto na tela |
 |---|---|
 | `aviso.agente_so_aco_usuario` | Para {agente}, só há orientação sobre aço: confira se o material do usuário é um aço. |
+| `aviso.camada.espessura_fitas` | A espessura da camada {camada} ({espessura} mm) não é a das fitas dela, que vão de {minimo} mm, com uma em cada ply, a {maximo} mm, com as voltas empilhadas. |
+| `aviso.camada.mesmo_sentido` | As armaduras de tração das camadas {dentro} e {fora} enrolam-se para o mesmo lado. Elas costumam ir cruzadas, para a tração não torcer o duto: confira o sentido. |
+| `aviso.camada.recusada` | Os dados da camada {camada} não batem, e ela foi desenhada só com a espessura. {erro} |
+| `aviso.camada.tira_base` | A tira da carcaça tem {tira} mm nos dados da camada {camada} e {base} mm na análise de erosão base, de onde sai a erosão tolerável. Confira qual está certa. |
 | `aviso.cfd.alem_da_curva` | O ângulo de impacto do modelo ({alfa}°) é maior que a deflexão da curva: uma partícula que segue reta passa da curva e bate no tubo depois dela. O lugar do impacto foi posto no fim da curva. |
 | `aviso.cfd.areia_carga` | A areia pesa {parte} % do fluido. Com essa carga os grãos também batem uns nos outros, e a conta não inclui isso: o pico dela tende a sair maior que o real. |
 | `aviso.cfd.areia_dentro` | {n} partículas ({parte} %) ainda não tinham saído do tubo no fim da conta. Os choques que elas dariam não estão na erosão. |
@@ -1571,10 +1665,12 @@ Tabela A.1 — Os avisos e os erros da tela, pela chave
 | `aviso.cfd.areia_nao_assentou` | O pico da erosão não assentou: com {n} partículas, o erro estatístico dele é {erro} %, e o limite é {maximo} %; ou metade das partículas ainda dá outro pico. Continue a conta. |
 | `aviso.cfd.areia_no_fundo` | {parte} % das partículas chegam ao alvo pelo fundo do tubo, a {v} m/s, com o fluido a {u} m/s. O que elas gastam ali depende de quanto o ricochete as levanta da parede, e a areia que só raspa não conta na erosão: a conta pode dar várias vezes menos que um ensaio. Compare-a com a do modelo empírico, com outro modelo de ricochete e com a aspereza da sua parede. |
 | `aviso.cfd.atrito` | O fator de atrito calculado no trecho de entrada ({calculado}) está a {desvio} % do de um tubo longo ({tubo}), mais que os {maximo} % aceitos: a malha junto à parede não serve, ou a conta ainda não convergiu. |
+| `aviso.cfd.carcaca_camadas` | Com a carcaça exata, o número de camadas junto da parede sai da folga do vão, e as {n} pedidas não valem. |
 | `aviso.cfd.choke_quebra` | Um grão que passa por um choke pode quebrar, e os pedaços gastam menos cada um. A conta não tem isso: cada grão atravessa o corte inteiro com o tamanho da entrada. |
 | `aviso.cfd.compressivel_sem_gas` | O fluido da análise de base não tem gás: a densidade dele não muda, e a simulação a trata como constante. |
 | `aviso.cfd.densidade` | A diferença de pressão calculada mudaria a densidade do fluido em {valor} %, mais que os {maximo} % aceitos: a simulação a trata como constante. Na página Escoamento há a opção em que ela muda. |
 | `aviso.cfd.disco_na_haste` | O disco da média ({disco} mm) é mais largo que a haste da sonda ({haste} mm): o pico junta paredes dos dois lados dela e pode sair menor. A média na face da ponta não depende do disco. |
+| `aviso.cfd.disco_na_tira` | O disco da erosão tem {disco} mm, e a volta da tira que recebe o escoamento cabe num de {volta} mm: a média apanha também a parede ao lado, e o pico fica abaixo do que ele é ali. |
 | `aviso.cfd.estudo_malha_nao_inteiro` | No estudo de malha, o escoamento não convergiu ou o pico não assentou na(s) malha(s) {malhas}, contadas da mais fina: a comparação vale menos. |
 | `aviso.cfd.estudo_malha_parcial` | O estudo de malha está pela metade, com {n} malha(s) das três. |
 | `aviso.cfd.extensao_jusante` | A linha acaba antes da saída do corte: {valor} m de tubo reto foram acrescentados depois dela. |
@@ -1608,6 +1704,7 @@ Tabela A.1 — Os avisos e os erros da tela, pela chave
 | `aviso.cfd.perto_do_som_choke` | Com o jato a encher as janelas abertas do choke, a vazão poderia crescer {folga} % até o gás chegar nelas à velocidade do som. O jato aperta depois da quina e pode encher só {cheio} % delas: há o risco de a vazão não passar, ou de haver ali um lugar mais rápido que o som, que a simulação não descreve bem. |
 | `aviso.cfd.peso_do_fluido` | O peso do fluido mudaria a densidade dele em {valor} % entre o ponto mais baixo e o mais alto do corte, mais que os {maximo} % aceitos, e a simulação não o conta. Um corte mais curto na vertical diminui essa diferença. |
 | `aviso.cfd.pico_fora` | O ponto de maior erosão está fora do alvo, a {s} m da entrada, onde a malha é mais grossa. Faça uma análise com o alvo nesse lugar. |
+| `aviso.cfd.pico_fora_na_tira` | O ponto de maior erosão está fora do alvo, a {s} m da entrada. A malha das tiras é a mesma ali. O fator de geometria e a perda em cada parte da tira contam só o alvo. |
 | `aviso.cfd.pressao_da_entrada` | A pressão na entrada ficou {desvio} % longe da pedida, mais que {maximo} %: continue a simulação. |
 | `aviso.cfd.raio_do_perfil` | A conta da base usa o MBR de projeto ({mbr} m) na linha inteira; a geometria cortada segue a curva do perfil, com raio de {r} m no alvo. |
 | `aviso.cfd.re_baixo` | O número de Reynolds do tubo ({valor}) está abaixo de {minimo}: o escoamento não é turbulento de todo, e o comprimento de entrada usado para comparar não vale. |
@@ -1718,6 +1815,22 @@ Tabela A.1 — Os avisos e os erros da tela, pela chave
 | `erro.black_oil_sem_oleo` | O modelo black oil precisa de óleo (corte de água abaixo de 1). |
 | `erro.caixa.faixa` | {campo} "{texto}" está fora da faixa que o campo aceita, de {minimo} a {maximo}. |
 | `erro.caixa.numero` | {campo} "{texto}" não é um número (use ponto decimal, sem separador de milhar). |
+| `erro.camada.aba` | Camada {camada}: as abas de dois perfis vizinhos ficam uma sobre a outra, e com {aba} mm cada uma não cabem na altura da camada: o máximo é {maximo} mm. |
+| `erro.camada.angulo_avanco` | Camada {camada}: o ângulo ({angulo}°) e o avanço ({avanco} mm) não são da mesma hélice, que com esse avanço faria {outro}°. Informe só um, ou corrija o que está errado. |
+| `erro.camada.angulo_largura` | Camada {camada}: o ângulo ({angulo}°) não é o que a largura e o espaço entre as voltas dão neste diâmetro, {outro}°. Informe só um, ou corrija o que está errado. |
+| `erro.camada.fora` | Camada {camada}, {param}: {valor} está fora do que se aceita, de {minimo} a {maximo}. |
+| `erro.camada.nao_cabem` | Camada {camada}: {n} de {largura} mm de largura não cabem lado a lado na volta, em que cada um tem {vao} mm. |
+| `erro.camada.sobreposicao` | Camada {camada}: a sobreposição ({sobreposicao} mm) tem de ser menor que a largura da fita ({largura} mm). |
+| `erro.camada.subcamadas` | Camada {camada}: as subcamadas somam {soma} mm, e a camada tem {espessura} mm. |
+| `erro.camada.texto` | {param}: "{texto}" não é um número (use ponto decimal, sem separador de milhar). |
+| `erro.camada.tira_altura` | A carcaça tem {altura} mm de altura, e o perfil dela precisa de pelo menos {minimo} mm: a tira passa por ela quatro vezes, e o gancho dobra dentro dela. |
+| `erro.camada.tira_dobras` | As duas dobras da alma não cabem na altura da carcaça, {altura} mm: com estes raios e este ângulo ela teria de ter pelo menos {minimo} mm. |
+| `erro.camada.tira_encosta` | A folga mínima da carcaça ({folga} mm) é menor que a do gancho encostado na alma, {minimo} mm: as duas tiras entrariam uma na outra. |
+| `erro.camada.tira_folgas` | A folga nominal da carcaça ({folga} mm) tem de estar entre a mínima ({minimo} mm) e a máxima ({maximo} mm). |
+| `erro.camada.tira_largura` | A tira tem {largura} mm de largura, e este perfil gasta pelo menos {minimo} mm dela. |
+| `erro.camada.tira_passo` | Com esta folga e estas dobras, o passo da carcaça tem de ser de pelo menos {minimo} mm, e é de {passo} mm. |
+| `erro.camada.trespasse` | Camada {camada}: com esta largura, esta folga e este ângulo, o trespasse das abas daria {trespasse} mm, e tem de ser maior que zero e no máximo {maximo} mm, a metade da largura. |
+| `erro.camada.valor` | Camada {camada}, {param}: valor inválido ({valor!r}). |
 | `erro.caso_chave_desconhecida` | Campo(s) desconhecido(s) no caso: {chaves}. |
 | `erro.catenaria.altura` | A altura do topo acima do fundo tem de ser maior que zero (veio {valor!r} m). |
 | `erro.catenaria.angulo` | O ângulo do topo com a vertical tem de estar entre 0° e 90°, sem os dois (veio {valor!r}°). |
@@ -1727,6 +1840,19 @@ Tabela A.1 — Os avisos e os erros da tela, pela chave
 | `erro.cfd.arquivo_do_solver` | O arquivo {arquivo} do solver não é o que o programa espera: {motivo} |
 | `erro.cfd.base_tipo` | A base tem de ser uma análise de rota, de riser ou de erosão do projeto. |
 | `erro.cfd.bashrc` | O arquivo etc/bashrc do solver em {pasta} não montou o ambiente: {motivo} |
+| `erro.cfd.carcaca_curta` | O corte tem {comprimento} m, e a carcaça exata precisa de pelo menos {minimo} m. Alongue o trecho antes ou depois do alvo. |
+| `erro.cfd.carcaca_distancia` | Lugar {n} da tabela do passo: a distância ({valor} m) passa de {maximo} m. |
+| `erro.cfd.carcaca_faces` | A malha teria {n} milhões de faces na parede, e o máximo é {maximo} milhões. Confira o passo da carcaça e aumente o lado das faces nas tiras. |
+| `erro.cfd.carcaca_falta` | Falta {param} (medidas da tira que faltam: {n}), e sem todas elas a carcaça exata não entra na malha. |
+| `erro.cfd.carcaca_folga` | A {s} m do começo do alvo a folga entre duas tiras seria de {folga} mm, e o intertravamento só deixa de {minimo} a {maximo} mm. Confira o raio da curva, o passo ali e os limites da folga. |
+| `erro.cfd.carcaca_grao` | O grão tem {d} µm, e o vão entre duas tiras só deixa passar um de até {maximo} µm: a conta das partículas não vale ali. |
+| `erro.cfd.carcaca_ordem` | Lugar {n} da tabela do passo: a distância ({valor} m) tem de ser maior que a do lugar anterior ({anterior} m). |
+| `erro.cfd.carcaca_passo` | Lugar {n} da tabela do passo: o passo ({valor} mm) tem de ser maior que zero e no máximo {maximo} mm. |
+| `erro.cfd.carcaca_sem_dados` | Faltam a espessura e os dados da tira da carcaça. Informe-os na página "Carcaça", ou desligue a carcaça exata. |
+| `erro.cfd.carcaca_sem_dados_no_riser` | A camada da carcaça da análise do riser não tem os dados da tira. Informe-os naquela análise, em "Dados da camada…", ou desligue a carcaça exata. |
+| `erro.cfd.carcaca_sem_espessura` | Informe a espessura da camada da carcaça para guardar os dados dela. |
+| `erro.cfd.carcaca_texto` | Lugar {n} da tabela do passo: "{texto}" não é um número. Use o ponto decimal. |
+| `erro.cfd.carcaca_vao` | Com a folga de {folga} mm num passo de {passo} mm, a boca do vão entre duas tiras não deixa lugar para a malha. |
 | `erro.cfd.choke_curso` | Com {valor} mm de abertura, o obturador passa do teto da galeria. A maior abertura é {maximo} mm. |
 | `erro.cfd.choke_entrada` | A linha de entrada tem {d} mm e a galeria, {altura} mm de altura: a malha precisa de uma galeria de pelo menos {minimo} mm. |
 | `erro.cfd.choke_entrada_larga` | A linha de entrada ({d} mm) tem de ser mais estreita que o corpo do choke ({corpo} mm). |
@@ -1755,7 +1881,6 @@ Tabela A.1 — Os avisos e os erros da tela, pela chave
 | `erro.cfd.estudo_sem_erosao` | Numa das malhas do estudo as partículas não tiraram parede, e não há um pico para comparar. |
 | `erro.cfd.falta_dll` | O programa {utilitario} do solver não abriu porque falta uma DLL, quase sempre a do MS-MPI. Veja Ferramentas → Ambiente de CFD… |
 | `erro.cfd.garganta_sonica` | A vazão não passa no lugar mais estreito: ele pede {pedida} vezes a vazão por área da entrada, e na velocidade do som cabem {cabe}. |
-| `erro.cfd.grao_entre_paredes` | Uma célula da malha encosta em mais de duas paredes, e a conta das partículas só leva em conta duas. Diminua o tamanho das células do alvo e gere a malha de novo. |
 | `erro.cfd.grao_grande` | O grão é grande demais para este tubo: o raio dele ({raio} µm) passa da distância entre a parede e o núcleo da malha ({altura} µm). A conta das partículas supõe um grão pequeno. |
 | `erro.cfd.graos` | A conta das partículas parou com o código {codigo}. O texto inteiro está em {log}, e acaba assim: {final} |
 | `erro.cfd.graos_nao_abre` | A conta das partículas não abriu: {motivo} |
@@ -1798,6 +1923,7 @@ Tabela A.1 — Os avisos e os erros da tela, pela chave
 | `erro.cfd.processos_demais` | {n} processos são demais para esta malha: ela se divide em até {maximo}. |
 | `erro.cfd.raio_furo` | O raio de curvatura da linha de centro ({r} m) não é maior que metade do diâmetro interno (D = {d} m): não existe tubo com essa forma. |
 | `erro.cfd.razoes_um` | As duas razões do estudo de malha são 1, e as três malhas seriam a mesma. Aumente pelo menos uma. |
+| `erro.cfd.recuo_com_carcaca` | A parede que recua não se calcula com a carcaça exata. Use a malha de furo liso, ou compare a erosão desta análise com a espessura da tira. |
 | `erro.cfd.recuo_sem_areia` | A análise de base não tem vazão de areia, e sem ela a parede não recua em tempo nenhum. Informe a areia na análise de erosão. |
 | `erro.cfd.recuo_sem_erosao` | A primeira etapa da parede que recua é a erosão desta análise com as entradas de agora, e ela não está calculada, ou as partículas não tiraram parede. Calcule-a antes, na página Erosão. |
 | `erro.cfd.reducao_brusca` | A redução com ângulo de {alfa}° não tem comprimento: a geometria cortada precisa de um cone, com ângulo menor que 90°. |
