@@ -17,7 +17,7 @@ import numpy as np
 
 from core.cfd import cena_campos, cena_malha, papel_campo
 from core.cfd.dominio import ResultadoCFD
-from core.cfd.faces_no_papel import FacesNoPapel
+from core.cfd.faces_no_papel import FacesNoPapel, pontas
 from core.cfd.papel_campo import Papel
 from core.cfd.superficie import Superficie
 from core.cfd.variaveis import catalogo_cfd, no_papel, nos_instantes
@@ -49,18 +49,21 @@ def desenhos_de(c: Conferida) -> tuple[str, ...]:
 class EquacaoNoPapel:
     conferida: Conferida
     onde: NoPapel
-    valores: np.ndarray                  # (instantes, Q); uma linha só quando ela não muda de um para outro
-    na_parede: np.ndarray                # (instantes, W): nos quadriláteros de `onde.na_parede`
+    valores: np.ndarray                  # (instantes, Q + V), como em core/cfd/faces_no_papel.py; uma linha só quando ela não muda de um para outro
+    na_parede: np.ndarray                # (instantes, W): nas linhas de `onde.na_parede`
     tempos: tuple[float, ...] = ()       # o de cada um [s]; vazio num desenho só
     nota: str | None = None              # a que diz de que escoamento sai, numa análise que tem os dois
 
     @cached_property
     def _extremos(self) -> tuple[np.ndarray, np.ndarray]:
-        """O menor e o maior valor de todos os instantes e o menor acima de zero, que é o mínimo de uma escala logarítmica: nas faces, e também nos nós da
-        parede. Cada nó de dentro fica entre os das faces em volta dele."""
-        com_paredes = [k for k in range(len(self.valores)) if len(self.onde.na_parede) and self._tem(k).any()]
-        nos_das_paredes = [self._faces(k).nos_da_parede(self._paredes(k)) for k in com_paredes]
-        return _tres(self.valores), _tres(np.concatenate([self.valores.reshape(-1), *nos_das_paredes]))
+        """As de todos os instantes (core/cfd/faces_no_papel.pontas), com uma cor por célula e com as cores suaves."""
+        com = [k for k in range(len(self.valores)) if self._tem(k)[:self._q].any()]
+        desenhados = [self._faces(k).desenhados(self.valores[k][self._tem(k)], self._paredes(k)) for k in com]
+        return pontas(self.valores[:, :self._q]), pontas(np.concatenate([pontas(v) for v in desenhados]))
+
+    @property
+    def _q(self) -> int:
+        return len(self.onde.papel.faces.quadrilateros)
 
     def _tem(self, k: int) -> np.ndarray:
         return np.isfinite(self.valores[k])
@@ -68,8 +71,10 @@ class EquacaoNoPapel:
     def _faces(self, k: int) -> FacesNoPapel:
         return self.onde.papel.faces.so(self._tem(k))
 
-    def _paredes(self, k: int) -> np.ndarray:
-        """O da parede de cada face que tem valor no instante."""
+    def _paredes(self, k: int) -> np.ndarray | None:
+        """O da parede de cada um dos `valores` que há no instante; None quando ela não se calcula lá."""
+        if not len(self.onde.na_parede):
+            return None
         todas = np.full(self.valores.shape[1], np.nan)
         todas[self.onde.na_parede] = self.na_parede[k]
         return todas[self._tem(k)]
@@ -82,9 +87,9 @@ class EquacaoNoPapel:
     def mapa(self, exibicao: Exibicao, k: int = 0) -> Mapa:
         tem = self._tem(k)
         faixa = self._faixa(exibicao) if len(self.valores) > 1 else None
-        if not tem.any():                                        # num instante só: sem valor em nenhum, `_desenhada` já o disse
+        if not tem[:self._q].any():                              # num instante só: sem valor em nenhum, `_desenhada` já o disse
             return Mapa(self.onde.papel.faces.quadrilateros[:0], self.valores[k][:0], faixa)
-        return self._faces(k).mapa(self.valores[k][tem], exibicao, self._paredes(k) if len(self.onde.na_parede) else None, faixa)
+        return self._faces(k).mapa(self.valores[k][tem], exibicao, self._paredes(k), faixa)
 
     def _faixa(self, exibicao: Exibicao) -> Faixa:
         return exibicao.faixa.em(self._extremos[exibicao.suave])
@@ -94,15 +99,10 @@ class EquacaoNoPapel:
         des = self.onde.papel.desenhar(mapa, CHAVE, self.conferida.nome_da_unidade, self.extremos(exibicao), self.conferida.equacao.nome)
         if self.nota is not None:
             des.notas.append(self.nota)
-        if not np.isfinite(self.valores).all():
+        if not np.isfinite(self.valores[:, :self._q]).all():
             des.notas.append("des.nota.cfd_sem_valor")
-        des.notas += exibicao.notas(mapa.faixa, valor_na_parede=len(self.onde.na_parede) > 0)
+        des.notas += exibicao.notas(mapa.faixa, valor_na_parede=len(self.onde.na_parede) > 0, cortadas=self.onde.papel.faces.corte is not None)
         return des
-
-
-def _tres(valores: np.ndarray) -> np.ndarray:
-    v = valores[np.isfinite(valores)]
-    return np.array([v.min(), v.max(), v[v > 0.0].min() if (v > 0.0).any() else v.max()])
 
 
 @dataclass(frozen=True)
@@ -164,6 +164,6 @@ def _com_algum(valores: np.ndarray) -> np.ndarray:
 
 def _desenhada(e: EquacaoNoPapel) -> EquacaoNoPapel:
     """Com os extremos contados: quem a mostra não espera por eles."""
-    _com_algum(e.valores)
+    _com_algum(e.valores[:, :len(e.onde.papel.faces.quadrilateros)])
     e.extremos(Exibicao())
     return e

@@ -32,6 +32,8 @@ TEXTOS: dict[str, str] = {
                           "corner, the average of the cells that meet there.",
     "des.nota.cfd_suave_parede": "The colours go from one cell to the next with no step: the middle of each cell has the value computed in it, each "
                                  "corner, the average of the cells that meet there, and at the wall the velocity is zero.",
+    "des.nota.cfd_suave_cortadas": "In the cells that the plane cuts away from the centre, the colour is that of the place where it passes, between "
+                                   "the value computed at the centre of the cell and, at each corner of it, the average of the cells that meet there.",
     "des.nota.cfd_por_celula": "Each cell has a single colour, that of the value computed in it.",
     "des.nota.cfd_faixa_pedida": "The colour range is the one you chose: a value outside it has the colour of the nearest end.",
     "des.nota.cfd_log": "The colour scale is logarithmic; a value equal to or lower than zero has the first colour.",

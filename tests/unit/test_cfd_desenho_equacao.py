@@ -68,7 +68,7 @@ def test_em_que_desenhos(texto, no_permanente, no_tempo):
 
 
 # ---- o permanente ---------------------------------------------------------------------------------------------------------------------------------
-@pytest.mark.parametrize("nome", ["curva", "te", "sonda"])
+@pytest.mark.parametrize("nome", ["curva", "te", "sonda", "carcaca"])
 @pytest.mark.parametrize("exibicao", [SUAVE, POR_CELULA], ids=["suave", "por_celula"])
 def test_a_velocidade_e_a_do_programa(gravado, nome, exibicao):  # noqa: F811
     """No corte e na seção: o mesmo mapa, os mesmos extremos, a mesma faixa de cores, com o nome que o usuário deu."""
@@ -84,7 +84,9 @@ def test_a_velocidade_e_a_do_programa(gravado, nome, exibicao):  # noqa: F811
         assert (mapa.faixa.minimo, mapa.faixa.maximo) == pytest.approx((do_dele.faixa.minimo, do_dele.faixa.maximo), rel=1.0e-13)
         assert e.extremos(exibicao) == pytest.approx(do_dele.extremos(), rel=1.0e-13)
         assert [x.valor for x in des.legenda if x.chave.startswith(desenho_equacao.CHAVE)] == list(e.extremos(exibicao))
-        assert des.notas[-1] == ("des.nota.cfd_suave_valor_parede" if exibicao.suave else "des.nota.cfd_por_celula")
+        # o plano da seção de uma carcaça corta as células; os outros passam entre elas
+        esperadas = ["des.nota.cfd_suave_valor_parede", *(["des.nota.cfd_suave_cortadas"] if (nome, desenho) == ("carcaca", SECAO) else [])]
+        assert [n for n in des.notas if "suave" in n or "por_celula" in n] == (esperadas if exibicao.suave else ["des.nota.cfd_por_celula"])
 
 
 @pytest.mark.parametrize("nome", ["curva", "te", "sonda"])

@@ -32,6 +32,8 @@ TEXTOS: dict[str, str] = {
                           "esquina, la media de las que se encuentran allí.",
     "des.nota.cfd_suave_parede": "Los colores pasan de una celda a otra sin escalón: en el medio de cada una está el valor calculado en ella, en "
                                  "cada esquina, la media de las que se encuentran allí, y en la pared la velocidad es cero.",
+    "des.nota.cfd_suave_cortadas": "En las celdas que el plano corta fuera del centro, el color es el del lugar por donde pasa, entre el valor "
+                                   "calculado en el centro de la celda y la media, en cada esquina de ella, de las que se encuentran allí.",
     "des.nota.cfd_por_celula": "Cada celda tiene un solo color, el del valor calculado en ella.",
     "des.nota.cfd_faixa_pedida": "El rango de colores es el que eligió usted: un valor fuera de él lleva el color del extremo más cercano.",
     "des.nota.cfd_log": "La escala de colores es logarítmica; un valor igual o menor que cero lleva el primer color.",

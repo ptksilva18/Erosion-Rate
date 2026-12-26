@@ -92,7 +92,8 @@ def _gravar(res, pasta: Path) -> _Gravado:
 
 @pytest.fixture(scope="module")
 def gravado(tmp_path_factory):
-    return functools.cache(lambda nome: _gravar(malha_casos.sonda() if nome == "sonda" else malha_casos.caso(nome), tmp_path_factory.mktemp(nome) / "caso"))
+    return functools.cache(lambda nome: _gravar(getattr(malha_casos, nome)() if nome in ("sonda", "carcaca") else malha_casos.caso(nome),
+                                               tmp_path_factory.mktemp(nome) / "caso"))
 
 
 # ---- a malha ------------------------------------------------------------------------------------------------------------------------------------

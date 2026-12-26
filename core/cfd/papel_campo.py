@@ -4,7 +4,8 @@ dele (core/cfd/instantes_corte.py) e os que o usuário escreve (core/cfd/desenho
 
 O VALOR DE CADA FACE. O plano do corte passa entre as células: o de cada quadrilátero é a média das duas que se encostam nele, a interpolação linear do solver
 num plano de simetria da malha. A seção é uma estação da malha, também entre duas camadas de células: a média das duas ou, na ponta de um tubo, a da camada que
-ele tem ali. No corpo de um choke os planos não são linhas da malha, e na carcaça de um duto flexível o da seção não é: o valor é o da célula que eles cortam.
+ele tem ali. No corpo de um choke os planos não são linhas da malha, e na carcaça de um duto flexível o da seção não é: com uma cor por célula o valor é o da
+célula que eles cortam, e com as cores suaves, o do lugar do plano dentro dela (core/cfd/no_corte.py).
 """
 from __future__ import annotations
 
@@ -13,10 +14,11 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from core.cfd import desenho_malha, janela_malha, ordem_celulas, plano_corte, retalho, secao_malha
+from core.cfd import desenho_malha, janela_malha, no_corte, ordem_celulas, plano_corte, retalho, secao_malha
 from core.cfd.dominio import ResultadoCFD
 from core.cfd.faces_no_papel import FacesNoPapel, numeradas, pontos_de
 from core.cfd.malha_bloco import Malha
+from core.cfd.no_corte import NoCorte
 from core.cfd.plano_corte import PlanoDoCorte
 from core.cfd.retalho import PlanoDaSecao
 from core.cfd.secao_malha import Secao
@@ -31,7 +33,8 @@ LARGURA_MINIMA_ESCALA = 0.6   # um desenho mais alto que largo: a faixa tem pelo
 @dataclass(frozen=True)
 class Papel:
     faces: FacesNoPapel
-    # um campo arrumado por tubo (core/cfd/ordem_celulas.Lugares.em_ordem) → (quadriláteros, 2): o que ele tem nas duas células de cada um
+    # um campo arrumado por tubo (core/cfd/ordem_celulas.Lugares.em_ordem) → (Q + V, 2): o que ele tem nas duas células de cada quadrilátero e, depois, em
+    # cada célula em volta das cortadas, duas vezes
     pegar: Callable[[list[np.ndarray]], np.ndarray]
     enfeites: tuple[Peca, ...]
     notas: tuple[str, ...]
@@ -60,16 +63,24 @@ def do_corte(res: ResultadoCFD) -> Papel:
     corte = plano_corte.do_corte(res)
     dos_tubos = [_da_grade(corte.papel(parte)) for parte in corte.partes()]
     paredes, do_alvo = corte.paredes()
+    inteiras = sum(len(q) for q in dos_tubos)
+    cortadas = no_corte.montar(res.malha, corte.retalhos, inteiras)
     faces = FacesNoPapel(np.concatenate([*dos_tubos, *(corte.papel_das_avulsas(r.quadrilateros) for r in corte.retalhos)]),
-                         numeradas(sum(len(q) for q in dos_tubos), [r.celulas for r in corte.retalhos]),
-                         pontos_de([Tracado(tuple(paredes)), Tracado(tuple(do_alvo))]))
+                         numeradas(inteiras, [r.celulas for r in corte.retalhos]), pontos_de([Tracado(tuple(paredes)), Tracado(tuple(do_alvo))]), cortadas)
     vizinhas = _vizinhas_do_diametro(res.malha.secao, corte.diametro)
 
     def pegar(por_tubo: list[np.ndarray]) -> np.ndarray:
         return np.concatenate([*(por_tubo[i][a:b][:, vizinhas[fora:len(vizinhas) - fora]].reshape(-1, 2) for i, a, b, fora in corte.partes()),
-                               *(por_tubo[-1][r.celulas] for r in corte.retalhos)])
+                               *(por_tubo[-1][r.celulas] for r in corte.retalhos), *_em_volta(res.malha, cortadas, por_tubo)])
 
     return Papel(faces, pegar, tuple(corte.contorno()), _notas_do_corte(corte), corte.janela.comprimento())
+
+
+def _em_volta(malha: Malha, cortadas: NoCorte | None, por_tubo: list[np.ndarray]) -> list[np.ndarray]:
+    """(V, 2): o de cada uma das células em volta, duas vezes. Nenhum quando o plano não corta nenhuma."""
+    if cortadas is None:
+        return []
+    return [np.repeat(ordem_celulas.lugares(malha).no_solver(por_tubo)[cortadas.celulas][:, None], 2, axis=1)]
 
 
 def _notas_do_corte(corte: PlanoDoCorte) -> tuple[str, ...]:
@@ -106,12 +117,13 @@ def da_secao(res: ResultadoCFD) -> Papel:
     existem = (numeros[i][camadas] >= 0).all(axis=0)         # na caixa de uma sonda ou de uma carcaça falta o que é delas
     da_estacao = pontos[secao_malha.quadrilateros(malha.secao)[existem]]
     paredes = desenho_malha.das_avulsas(tubo, k, das_avulsas)
+    cortadas = no_corte.montar(malha, das_avulsas, len(da_estacao))
     faces = FacesNoPapel(np.concatenate([da_estacao, *(desenho_malha.no_papel(tubo, k, r.quadrilateros) for r in das_avulsas)]),
                          numeradas(len(da_estacao), [r.celulas for r in das_avulsas]),
-                         np.concatenate([pontos[:malha.secao.n_volta if redonda else 0], pontos_de(paredes)]))
+                         np.concatenate([pontos[:malha.secao.n_volta if redonda else 0], pontos_de(paredes)]), cortadas)
 
     def pegar(por_tubo: list[np.ndarray]) -> np.ndarray:
-        return np.concatenate([por_tubo[i][camadas][:, existem].T, *(por_tubo[-1][r.celulas] for r in das_avulsas)])
+        return np.concatenate([por_tubo[i][camadas][:, existem].T, *(por_tubo[-1][r.celulas] for r in das_avulsas), *_em_volta(malha, cortadas, por_tubo)])
 
     raio = float(tubo.raios[k])
     circulo = [Circulo((0.0, 0.0), raio, "parede")] if redonda else []
@@ -123,6 +135,8 @@ def _numa_fatia(malha: Malha, plano: PlanoDaSecao) -> Papel:
     """A seção que não é uma estação de um tubo."""
     partes = retalho.no_plano(malha, False)
     paredes = desenho_malha.contorno(plano, partes)
-    faces = FacesNoPapel(np.concatenate([plano.papel(r.quadrilateros) for r in partes]), numeradas(0, [r.celulas for r in partes]), pontos_de(paredes))
-    return Papel(faces, lambda por_tubo: np.concatenate([por_tubo[-1][r.celulas] for r in partes]), tuple(paredes),
-                 ("des.nota.cfd_secao_choke", "des.nota.cfd_campo_fatia"))
+    cortadas = no_corte.montar(malha, partes, 0)
+    faces = FacesNoPapel(np.concatenate([plano.papel(r.quadrilateros) for r in partes]), numeradas(0, [r.celulas for r in partes]), pontos_de(paredes),
+                         cortadas)
+    return Papel(faces, lambda por_tubo: np.concatenate([*(por_tubo[-1][r.celulas] for r in partes), *_em_volta(malha, cortadas, por_tubo)]),
+                 tuple(paredes), ("des.nota.cfd_secao_choke",))

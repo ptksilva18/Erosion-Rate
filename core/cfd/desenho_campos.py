@@ -38,5 +38,6 @@ def desenhar_secao(res: ResultadoCFD, campos: CamposDaMalha, exibicao: Exibicao 
 def _desenhar(papel: Papel, por_tubo: list[np.ndarray], campo: str, exibicao: Exibicao) -> Desenho:
     mapa = papel.faces.mapa(papel.pegar(por_tubo).mean(axis=1), exibicao, NA_PAREDE[campo])
     des = papel.desenhar(mapa, *NOMES[campo])
-    des.notas += [*(["des.nota.cfd_pressao"] if campo == PRESSAO else []), *exibicao.notas(mapa.faixa, campo == VELOCIDADE)]
+    des.notas += ["des.nota.cfd_pressao"] if campo == PRESSAO else []
+    des.notas += exibicao.notas(mapa.faixa, campo == VELOCIDADE, cortadas=papel.faces.corte is not None)
     return des

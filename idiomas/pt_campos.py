@@ -31,6 +31,8 @@ TEXTOS: dict[str, str] = {
                           "média das que se encontram nele.",
     "des.nota.cfd_suave_parede": "As cores passam de uma célula à outra sem degrau: no meio de cada uma está o valor calculado nela, em cada canto, "
                                  "a média das que se encontram nele, e na parede a velocidade é zero.",
+    "des.nota.cfd_suave_cortadas": "Nas células que o plano corta fora do centro, a cor é a do lugar em que ele passa, entre o valor calculado no "
+                                   "centro da célula e a média, em cada canto dela, das que se encontram ali.",
     "des.nota.cfd_por_celula": "Cada célula tem uma cor só, a do valor calculado nela.",
     "des.nota.cfd_faixa_pedida": "A faixa de cores é a que você escolheu: um valor fora dela leva a cor da ponta mais perto.",
     "des.nota.cfd_log": "A escala de cores é logarítmica; um valor igual ou menor que zero leva a primeira cor.",

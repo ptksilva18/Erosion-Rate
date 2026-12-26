@@ -10,10 +10,9 @@ from __future__ import annotations
 
 import numpy as np
 
-from core.cfd import fatia, janela_malha, retalho, tetraedros
+from core.cfd import fatia, janela_malha, retalho
 from core.cfd.carcaca.enrolado import FECHO, LADO_0
 from core.cfd.carcaca.malha_carcaca import MalhaComCarcaca
-from core.cfd.malha_bloco import FACES_DO_HEXAEDRO
 from core.cfd.retalho import Retalho, Trecho
 
 PERTO = 2                      # a quantas tiras do plano da seção se procuram as células que ele corta
@@ -22,7 +21,7 @@ PERTO = 2                      # a quantas tiras do plano da seção se procuram
 @retalho.no_plano.register
 def no_plano(malha: MalhaComCarcaca, pelo_eixo: bool, trecho: Trecho | None = None) -> list[Retalho]:
     if not pelo_eixo:
-        return _da_secao(malha)
+        return [_da_secao(malha)]
     de, ate = next(((a, b) for i, a, b in trecho.estacoes if i == malha.na_carcaca), (0, 0))
     n = malha.secao.n_volta
     return [_num_passo(malha, (trecho.quarto * (n // 4) + lado) % n, de, ate) for lado in (0, n // 2)]
@@ -69,18 +68,8 @@ def _num_passo(malha: MalhaComCarcaca, ponto: int, de: int, ate: int) -> Retalho
 
 
 # ---- a seção ----------------------------------------------------------------------------------------------------------------------------------------------
-def _da_secao(malha: MalhaComCarcaca) -> list[Retalho]:
+def _da_secao(malha: MalhaComCarcaca) -> Retalho:
     x, (i, k) = malha.enrolado, janela_malha.estacao_do_meio(malha)
     tubo, (_tubo, estacao) = malha.tubos[i], malha.fora_dos_tubos
     centro, tangente, _e1, _e2 = tubo.varredura.triedros(tubo.estacoes[k:k + 1])[0]
-    perto = np.flatnonzero(np.abs(estacao - k) <= PERTO * x.m)
-    celulas = malha.celulas[malha.n_dos_tubos:][perto]
-    f = fatia.cortar(malha.pontos(), celulas, centro, tangente)
-    lados, celula, face = f.segmentos()
-    na_parede = malha.borda_das_avulsas[perto[celula], face] <= tetraedros.PAREDE
-    dentro = np.flatnonzero(~na_parede)
-    nos = np.sort(celulas[celula[dentro, None], FACES_DO_HEXAEDRO[face[dentro]]], axis=1)
-    _nos, primeiro = np.unique(nos, axis=0, return_index=True)
-    quadrilateros, donas = f.quadrilateros()
-    donas = perto[donas]
-    return [Retalho(list(lados[dentro[primeiro]]), quadrilateros, np.stack([donas, donas], axis=1), [], list(lados[na_parede]))]
+    return fatia.retalho_de(malha, np.flatnonzero(np.abs(estacao - k) <= PERTO * x.m), centro, tangente)

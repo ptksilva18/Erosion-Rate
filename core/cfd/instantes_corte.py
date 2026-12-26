@@ -21,6 +21,7 @@ import numpy as np
 from core.cfd import campos, desenho_campos, ordem_celulas, papel_campo
 from core.cfd.contorno import VELOCIDADE
 from core.cfd.dominio import ResultadoCFD
+from core.cfd.faces_no_papel import pontas
 from core.cfd.papel_campo import Papel
 from core.geometria.exibicao import Exibicao
 from core.geometria.faixa import Faixa
@@ -36,7 +37,7 @@ NOTAS = {INSTANTE: "des.nota.cfd_tempo_instante", MEDIA: "des.nota.cfd_tempo_med
 @dataclass(frozen=True)
 class Instantes:
     papel: Papel
-    velocidade: np.ndarray           # (instantes, quadriláteros) [m/s]
+    velocidade: np.ndarray           # (instantes, Q + V): nos quadriláteros e nas células em volta dos cortados (core/cfd/faces_no_papel.py) [m/s]
     tempos: tuple[float, ...]        # o de cada um [s]
 
     def valores(self, campo: str, k: int = 0) -> np.ndarray:
@@ -50,18 +51,19 @@ class Instantes:
         return self.papel.faces.mapa(self.valores(campo, k), exibicao, NA_PAREDE, self._da_janela(exibicao) if campo == INSTANTE else None)
 
     @cached_property
-    def _valores_da_janela(self) -> np.ndarray:
-        """O menor e o maior valor de todos os instantes e o menor acima de zero, que é o mínimo de uma escala logarítmica [m/s]."""
-        v = self.velocidade
-        return np.array([v.min(), v.max(), v[v > 0.0].min() if np.any(v > 0.0) else v.max()])
+    def _pontas(self) -> tuple[np.ndarray, np.ndarray]:
+        """As de todos os instantes (core/cfd/faces_no_papel.pontas), com uma cor por célula e com as cores suaves [m/s]."""
+        faces = self.papel.faces
+        return (pontas(self.velocidade[:, :len(faces.quadrilateros)]),
+                pontas(np.concatenate([pontas(faces.desenhados(u, NA_PAREDE)) for u in self.velocidade])))
 
     def extremos(self, exibicao: Exibicao) -> tuple[float, float]:
         """O menor e o maior desenhados na janela inteira [m/s]."""
-        menor, maior = self._valores_da_janela[:2].tolist()
-        return (min(menor, NA_PAREDE), max(maior, NA_PAREDE)) if exibicao.suave else (menor, maior)
+        menor, maior, _positivo = self._pontas[exibicao.suave].tolist()
+        return menor, maior
 
     def _da_janela(self, exibicao: Exibicao) -> Faixa:
-        return exibicao.faixa.em(self._valores_da_janela, np.array(self.extremos(exibicao)))
+        return exibicao.faixa.em(self._pontas[exibicao.suave])
 
 
 def ler(res: ResultadoCFD, pastas: list[Path], tempos: list[float]) -> Iterator[Instantes | None]:
@@ -81,5 +83,5 @@ def ler(res: ResultadoCFD, pastas: list[Path], tempos: list[float]) -> Iterator[
 def desenhar(instantes: Instantes, campo: str, k: int = 0, exibicao: Exibicao = Exibicao()) -> Desenho:
     mapa = instantes.mapa(campo, k, exibicao)
     des = instantes.papel.desenhar(mapa, NOMES[campo], "m/s", instantes.extremos(exibicao) if campo == INSTANTE else None)
-    des.notas += [NOTAS[campo], *exibicao.notas(mapa.faixa, True)]
+    des.notas += [NOTAS[campo], *exibicao.notas(mapa.faixa, True, cortadas=instantes.papel.faces.corte is not None)]
     return des

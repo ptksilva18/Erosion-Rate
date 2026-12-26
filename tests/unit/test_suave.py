@@ -261,7 +261,9 @@ def test_a_faixa_pedida():
 def test_o_que_o_desenho_diz_das_cores():
     f, log = Faixa(0.0, 1.0), Faixa(0.1, 1.0, logaritmica=True)
     assert Exibicao().notas(f) == ["des.nota.cfd_suave"] and Exibicao().notas(f, True) == ["des.nota.cfd_suave_parede"]
-    assert Exibicao(suave=False).notas(f, True) == ["des.nota.cfd_por_celula"]
+    assert Exibicao(suave=False).notas(f, True) == Exibicao(suave=False).notas(f, True, cortadas=True) == ["des.nota.cfd_por_celula"]
+    assert Exibicao(faixa=FaixaPedida(maximo=1.0)).notas(f, True, cortadas=True) == [
+        "des.nota.cfd_suave_parede", "des.nota.cfd_suave_cortadas", "des.nota.cfd_faixa_pedida"]
     assert Exibicao(faixa=FaixaPedida(maximo=1.0)).notas(f) == ["des.nota.cfd_suave", "des.nota.cfd_faixa_pedida"]
     assert Exibicao(faixa=FaixaPedida(logaritmica=True)).notas(log)[1:] == ["des.nota.cfd_log"]
     assert Exibicao(faixa=FaixaPedida(logaritmica=True)).notas(f)[1:] == ["des.nota.cfd_sem_log"]

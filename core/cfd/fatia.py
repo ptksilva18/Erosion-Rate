@@ -5,6 +5,8 @@ Cada célula que o plano atravessa dá um polígono. Os cantos dele são os pont
 dela. A ordem sai das faces, sem supor o polígono convexo: andando em volta de uma face com a normal para fora, cada aresta que passa de trás do plano para a
 frente liga-se à seguinte que volta; e uma aresta corre em sentidos opostos nas duas faces da célula que a têm, de modo que cada canto sai de uma e entra na
 outra, e a volta fecha. Um ponto que está no plano conta como à frente dele: num plano que passa entre duas células, só a de trás dá o polígono.
+
+De cada canto fica também a aresta da malha que ele corta, e em que parte dela: é de onde saem as cores suaves (core/cfd/no_corte.py).
 """
 from __future__ import annotations
 
@@ -13,7 +15,10 @@ from functools import cached_property
 
 import numpy as np
 
+from core.cfd import tetraedros
+from core.cfd.avulsas.malha_avulsas import MalhaComAvulsas
 from core.cfd.malha_bloco import FACES_DO_HEXAEDRO
+from core.cfd.retalho import Cortes, Retalho
 
 NO_PLANO = 1.0e-9                    # um ponto mais perto do plano do que esta parte da extensão da malha está nele
 # as doze arestas de um hexaedro, e a de cada lado de cada face: (6, 4)
@@ -28,6 +33,8 @@ class Fatia:
     n_cantos: np.ndarray             # (polígonos,)
     face: np.ndarray                 # (polígonos, 12): a face da célula, 0 a 5, em que está o lado que sai de cada canto
     celula: np.ndarray               # (polígonos,): a célula de cada um, na ordem das que se cortaram
+    nos: np.ndarray                  # (polígonos, 12, 2): as pontas da aresta que cada canto corta, na numeração dos pontos dados
+    parte: np.ndarray                # (polígonos, 12): em que parte dela, da primeira para a segunda
 
     def __len__(self) -> int:
         return len(self.celula)
@@ -43,15 +50,24 @@ class Fatia:
         seguinte = np.where(j + 1 < self.n_cantos[i], j + 1, 0)
         return np.stack([self.cantos[i, j], self.cantos[i, seguinte]], axis=1), self.celula[i], self.face[i, j]
 
+    @cached_property
+    def _leque(self) -> tuple[np.ndarray, np.ndarray]:
+        """((n, 1) o polígono, (n, 4) os cantos dele) de cada quadrilátero em que os polígonos se dividem, a partir do primeiro canto."""
+        ultimo, partes = self.cantos.shape[1] - 1, []
+        for j in range(1, ultimo, 2):
+            quem = np.flatnonzero(self.n_cantos > j + 1)
+            partes.append(np.stack([quem, *(np.full(len(quem), canto) for canto in (0, j, j + 1, min(j + 2, ultimo)))], axis=1))
+        juntos = np.concatenate(partes)
+        return juntos[:, :1], juntos[:, 1:]
+
     def quadrilateros(self) -> tuple[np.ndarray, np.ndarray]:
-        """((n, 4, 3) [m]; a célula de cada um): cada polígono em leque, a partir do primeiro canto; um triângulo tem o último repetido."""
-        partes, celulas = [], []
-        for j in range(1, self.cantos.shape[1] - 1, 2):
-            quais = self.n_cantos > j + 1
-            c = self.cantos[quais]
-            partes.append(np.stack([c[:, 0], c[:, j], c[:, j + 1], c[:, min(j + 2, self.cantos.shape[1] - 1)]], axis=1))
-            celulas.append(self.celula[quais])
-        return np.concatenate(partes), np.concatenate(celulas)
+        """((n, 4, 3) [m]; a célula de cada um); um triângulo tem o último canto repetido."""
+        quem, cantos = self._leque
+        return self.cantos[quem, cantos], self.celula[quem[:, 0]]
+
+    def cortes(self) -> Cortes:
+        """Os dos cantos dos `quadrilateros`."""
+        return Cortes(self.nos[self._leque], self.parte[self._leque])
 
 
 def cortar(pontos: np.ndarray, celulas: np.ndarray, origem: np.ndarray, normal: np.ndarray) -> Fatia:
@@ -85,8 +101,22 @@ def cortar(pontos: np.ndarray, celulas: np.ndarray, origem: np.ndarray, normal: 
         onde.append(volta)
     quem, onde = np.concatenate(quem), np.concatenate(onde)
     n = (onde >= 0).sum(axis=1)
-    cheio = np.where(onde >= 0, onde, onde[np.arange(len(onde)), n - 1][:, None])
-    return Fatia(no_plano[quem[:, None], cheio], n, da_face[quem[:, None], cheio], cortadas[quem])
+    lugar = quem[:, None], np.where(onde >= 0, onde, onde[np.arange(len(onde)), n - 1][:, None])
+    return Fatia(no_plano[lugar], n, da_face[lugar], cortadas[quem], np.stack([a[lugar], b[lugar]], axis=2), parte[lugar][..., 0])
+
+
+def retalho_de(malha: MalhaComAvulsas, perto: np.ndarray, origem: np.ndarray, normal: np.ndarray) -> Retalho:
+    """O que o plano corta das avulsas `perto`, por número entre elas. Um lado que não é da parede está em duas células, e conta-se uma vez."""
+    celulas = malha.celulas[malha.n_dos_tubos:][perto]
+    f = cortar(malha.pontos(), celulas, origem, normal)
+    lados, celula, face = f.segmentos()
+    na_parede = malha.borda_das_avulsas[perto[celula], face] <= tetraedros.PAREDE
+    dentro = np.flatnonzero(~na_parede)
+    nos = np.sort(celulas[celula[dentro, None], FACES_DO_HEXAEDRO[face[dentro]]], axis=1)
+    _nos, primeiro = np.unique(nos, axis=0, return_index=True)
+    quadrilateros, donas = f.quadrilateros()
+    donas = perto[donas]
+    return Retalho(list(lados[dentro[primeiro]]), quadrilateros, np.stack([donas, donas], axis=1), [], list(lados[na_parede]), f.cortes())
 
 
 def _ligar(nos: np.ndarray) -> tuple[np.ndarray, np.ndarray]:

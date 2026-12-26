@@ -8,10 +8,9 @@ from __future__ import annotations
 
 import numpy as np
 
-from core.cfd import fatia, retalho, tetraedros
+from core.cfd import fatia, retalho
 from core.cfd.choke.malha_choke import MalhaComChoke
 from core.cfd.guarnicao import Medidas
-from core.cfd.malha_bloco import FACES_DO_HEXAEDRO
 from core.cfd.retalho import PlanoDaSecao, Retalho, Trecho
 
 
@@ -31,13 +30,4 @@ def plano_da_secao(malha: MalhaComChoke) -> PlanoDaSecao:
 def no_plano(malha: MalhaComChoke, pelo_eixo: bool, _trecho: Trecho | None = None) -> list[Retalho]:
     _x, y, z = np.array(malha.eixos)
     origem, normal = (np.array(malha.origem), y) if pelo_eixo else (plano_da_secao(malha).centro, z)
-    celulas = malha.celulas[malha.n_dos_tubos:]
-    f = fatia.cortar(malha.pontos(), celulas, origem, normal)
-    lados, celula, face = f.segmentos()
-    na_parede = malha.borda_das_avulsas[celula, face] <= tetraedros.PAREDE
-    # um lado que não é da parede está em duas células, e conta-se uma vez
-    dentro = np.flatnonzero(~na_parede)
-    nos = np.sort(celulas[celula[dentro, None], FACES_DO_HEXAEDRO[face[dentro]]], axis=1)
-    _nos, primeiro = np.unique(nos, axis=0, return_index=True)
-    quadrilateros, donas = f.quadrilateros()
-    return [Retalho(list(lados[dentro[primeiro]]), quadrilateros, np.stack([donas, donas], axis=1), [], list(lados[na_parede]))]
+    return [fatia.retalho_de(malha, np.arange(malha.n_avulsas), origem, normal)]

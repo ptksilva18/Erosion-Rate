@@ -3,6 +3,8 @@ equação que se desenha calcula-se só neles, e o valor de cada quadrilátero s
 
     o do meio        a média das duas células que se encostam nele; sem valor numa, ele não tem nenhum
     o da parede      a média das faces que as células dele têm nela, que as cores suaves levam aos nós que lá estão (core/cfd/faces_no_papel.py)
+
+Depois dos quadriláteros vêm, com as mesmas contas, as células em volta das que o plano corta pelo meio (core/cfd/no_corte.py), cada uma com o valor dela.
 """
 from __future__ import annotations
 
@@ -20,13 +22,13 @@ from core.equacoes.catalogo import Lugar
 class NoPapel:
     papel: Papel
     pontos: Pontos
-    das_celulas: np.ndarray              # (Q, 2): onde está em `pontos.celulas` cada uma das duas de cada quadrilátero
-    encostam: np.ndarray                 # (E,): um quadrilátero que tem uma célula na parede
+    das_celulas: np.ndarray              # (Q + V, 2): onde está em `pontos.celulas` cada uma das duas de cada quadrilátero, ou a que está em volta
+    encostam: np.ndarray                 # (E,): uma linha de `das_celulas` que tem uma célula na parede
     das_faces: np.ndarray                # (E,): onde está em `pontos.faces` a face dela
-    na_parede: np.ndarray                # (W,): os quadriláteros que têm alguma, em ordem
+    na_parede: np.ndarray                # (W,): as que têm alguma, em ordem
 
     def nos_quadrilateros(self, valores: np.ndarray) -> np.ndarray:
-        """(Q,) `valores`: um por ponto."""
+        """(Q + V,) `valores`: um por ponto."""
         return valores[:len(self.pontos.celulas)][self.das_celulas].mean(axis=1)
 
     def nas_paredes(self, valores: np.ndarray) -> np.ndarray:

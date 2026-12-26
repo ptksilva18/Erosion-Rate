@@ -23,11 +23,11 @@ class Exibicao:
     linhas: bool = False
     faixa: FaixaPedida = FaixaPedida()
 
-    def notas(self, faixa: Faixa, zero_na_parede: bool = False, valor_na_parede: bool = False) -> list[str]:
+    def notas(self, faixa: Faixa, zero_na_parede: bool = False, valor_na_parede: bool = False, cortadas: bool = False) -> list[str]:
         """As chaves do que as cores dizem. `faixa`: a que saiu da pedida; `zero_na_parede` e `valor_na_parede`: o do nó da parede não é a média das células,
-        é zero ou o que o campo tem nela."""
+        é zero ou o que o campo tem nela; `cortadas`: o plano corta células, em vez de passar entre elas (core/cfd/no_corte.py)."""
         suave = "des.nota.cfd_suave_parede" if zero_na_parede else "des.nota.cfd_suave_valor_parede" if valor_na_parede else "des.nota.cfd_suave"
-        chaves = [suave if self.suave else "des.nota.cfd_por_celula"]
+        chaves = [suave, *(["des.nota.cfd_suave_cortadas"] if cortadas else [])] if self.suave else ["des.nota.cfd_por_celula"]
         if self.faixa.minimo is not None or self.faixa.maximo is not None:
             chaves.append("des.nota.cfd_faixa_pedida")
         if self.faixa.logaritmica:

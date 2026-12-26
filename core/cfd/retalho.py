@@ -13,12 +13,21 @@ from core.cfd.malha_bloco import Malha
 
 
 @dataclass(frozen=True)
+class Cortes:
+    """Onde cada canto dos quadriláteros de um retalho corta uma aresta da malha (core/cfd/fatia.py)."""
+
+    nos: np.ndarray                  # (n, 4, 2): os pontos das pontas dela
+    parte: np.ndarray                # (n, 4): em que parte dela, da primeira para a segunda
+
+
+@dataclass(frozen=True)
 class Retalho:
     linhas: list[np.ndarray]         # as da malha, (pontos, 3) [m] cada uma
     quadrilateros: np.ndarray        # (n, 4, 3) [m]
     celulas: np.ndarray              # (n, 2): as duas células que dão a cor de cada um, contadas da primeira que não é de tubo nenhum
     parede: list[np.ndarray]         # as linhas que são a parede de fora do alvo, (pontos, 3) cada uma
     do_alvo: list[np.ndarray]        # as que são a do alvo
+    cortes: Cortes | None = None     # quando o plano corta as células, em vez de ser uma linha da malha
 
 
 @dataclass(frozen=True)
