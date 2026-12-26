@@ -8,7 +8,11 @@
 
 ## O placar
 
-2026-12-26 (a seção da carcaça e o jato do choke, BUGS.md §52, D-2026-12-26-1) ·
+2026-12-26 (a licença e o instalador do Windows, BUGS.md §54, D-2026-12-26-4) ·
+`abertos = 0 (A:0 B:0 C:0 D:0 E:0 F:0) | fechados = 32 | sem data de medição = 0` — 0 + 0 nascidos − 0 fechados = 0
+(os achados da §54 nasceram e fecharam na sessão).
+
+Antes: 2026-12-26 (a seção da carcaça e o jato do choke, BUGS.md §52, D-2026-12-26-1) ·
 `abertos = 0 (A:0 B:0 C:0 D:0 E:0 F:0) | fechados = 32 | sem data de medição = 0` — 0 + 0 nascidos − 0 fechados = 0
 (os achados da §52 nasceram e fecharam na sessão).
 

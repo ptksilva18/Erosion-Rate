@@ -27,6 +27,8 @@ python -m venv .venv
 
 (no Linux e no macOS, `.venv/bin/python` no lugar de `.venv/Scripts/python.exe`)
 
+O instalador do Windows: `py -3.14 -m instalador.montar`; um lançamento, passo a passo: `docs/LANCAMENTO.md`.
+
 ## A árvore
 
 `docs/ARQUITETURA.md` — as camadas, onde cada peça entra e as regras das janelas.
@@ -47,7 +49,7 @@ python -m venv .venv
 - Texto de tela só em `idiomas/` (pt, en, es; uma chave, três línguas — D-2026-12-17-4); o domínio devolve chaves.
 - ⛔ «DNV» ou «O501» em texto de tela (D-2026-12-18-2): a tela diz «a referência de cálculo»; a referência e o aviso
   de independência moram no README.
-- O nome do solver do CFD só nos lugares da D-2026-12-22-4 (leitura 13), sempre com o aviso de que não há endosso; nada no código é
+- O nome do solver do CFD só nos lugares da D-2026-12-22-4 (leitura 13) e da D-2026-12-26-4 (leitura 6), sempre com o aviso de que não há endosso; nada no código é
   de um computador só (a instalação e a pasta dos casos acham-se ou escolhem-se na tela).
 - Cada equação no docstring com o número dela na norma; leitura de ambiguidade da norma só por decisão (D-2026-12-17-2).
 - ⛔ exportar `QT_QPA_PLATFORM` no shell: anula a tela declarada das réguas (o conftest e o arnês a definem).
@@ -221,4 +223,6 @@ pressão dela, a erosão de cada parte da tira e o fator de geometria que o CFD 
 (`gui/dialogs/sobre.py`), **File → Open example project** no lugar da janela-modelo, os textos dos desenhos que não se cobrem em 2D, em 3D e nos arquivos exportados (`core/geometria/lado_livre.py`), o Properties sem linha cortada, os botões da aba Model do mesmo tamanho, e um projeto simulado noutro computador que abre com os resultados válidos (`core/cfd/digital.py`); os manuais na edição 16 (pt) e
 15 (en) (`docs/handoffs/HANDOFF_2026-12-26_acabamentos.md`; à espera do roteiro do dono); por cima, a seção da carcaça e o choke (D-2026-12-26-1, BUGS.md §52): as cores suaves sem dentes, também onde o plano corta as células fora do centro (`core/geometria/suave.py`, `core/cfd/no_corte.py`), e a parede exata e o
 metal da tira nos desenhos (`core/cfd/carcaca/tiras_no_plano.py`); e um defeito publicado com a F5, em que o escoamento no tempo do choke do exemplo tinha um jato de 300 m/s que nenhum fluido faz: as camadas do obturador já não apertam o jato, o aviso do Courant acima de 20 sai com qualquer fluido, e a energia do
-fluido confere-se em qualquer simulação (`core/cfd/energia.py`); um choke já simulado simula-se de novo, e o do exemplo foi (`docs/handoffs/HANDOFF_2026-12-26_secao_choke.md`, o mais recente; à espera do roteiro do dono). A F8 fica para outra revisão: «o F8 vamos em uma nova revisão daqui a um tempo».
+fluido confere-se em qualquer simulação (`core/cfd/energia.py`); um choke já simulado simula-se de novo, e o do exemplo foi (`docs/handoffs/HANDOFF_2026-12-26_secao_choke.md`; à espera do roteiro do dono); por cima, a licença e o instalador do Windows (D-2026-12-26-4, BUGS.md §54), sem mudar número nenhum: `LICENSE` (GPL
+versão 3 ou posterior), `THIRD_PARTY_NOTICES.txt`, e `instalador/`, que monta, prova e ensaia um instalador com a parte do solver que o programa usa; o Microsoft MPI fica de fora e baixa-se do site dela; empacotado, o solver do pacote vem primeiro (`execucao/ambiente.py`) e a areia tem um executável dela
+(`execucao/levar_graos.py`); os passos de um lançamento, `docs/LANCAMENTO.md` (`docs/handoffs/HANDOFF_2026-12-26_instalador.md`, o mais recente; à espera do roteiro do dono). A F8 fica para outra revisão: «o F8 vamos em uma nova revisão daqui a um tempo».
