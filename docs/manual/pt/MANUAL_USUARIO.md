@@ -1191,6 +1191,7 @@ no escoamento pronto (Seção 25). O método está no
   de Colebrook. Zero é a parede lisa.
 - **Pressão absoluta**: com a densidade constante ela não muda o escoamento. Serve para avisar quando a densidade do gás mudaria demais.
   Sem a marca «informado», vale a da análise de base, quando ela tem uma; sem nenhuma, um aviso pede a pressão.
+  Dada ou mudada depois de simular, ela não pede outra simulação: a conferência da densidade refaz-se com ela.
 - **Quando a simulação acaba**: o programa olha a cada 50 iterações, contadas de onde ela parte. Ela converge quando o **Resíduo de cada equação** está abaixo do
   limite e, na **Janela dos monitores**, a queda de pressão, a tensão média na parede do alvo e a vazão na saída variam menos que a
   **Variação dos monitores**. Ela para também no **Máximo de iterações**, e então diz que não convergiu.

@@ -1218,6 +1218,7 @@ comes afterwards, in the finished flow (Clause 25). The method is in the
   Colebrook's formula. Zero is a smooth wall.
 - **Absolute pressure**: with a constant density it does not change the flow. It is there to warn when the density of the gas would change too
   much. Without the «given» mark, it is that of the base analysis, when it has one; without any, a warning asks for the pressure.
+  Given or changed after the simulation, it calls for no other simulation: the check of the density is made again with it.
 - **When the simulation ends**: the program looks every 50 iterations, counted from where it starts. It converges when the **Residual of each equation** is below the
   limit and, over the **Window of the monitors**, the pressure drop, the average shear stress on the target wall and the flow rate at the
   outlet vary by less than the **Variation of the monitors**. It also stops at the **Maximum number of iterations**, and then it says that
