@@ -157,13 +157,14 @@ def test_as_cores_nao_saem_em_dentes():
 
 
 def test_so_se_cruza_um_lado_que_a_linha_dos_meios_atravessa():
-    """Uma célula muito deitada em cima de outra: a linha entre os meios, mais curta que o lado comum, passa por fora dele, e ele fica como estava. E um
-    lado de três células (uma aba) também: não se sabe com qual."""
+    """Uma célula muito deitada em cima de outra: a linha entre os meios, mais curta que o lado comum, passa por fora dele, por uma ponta ou pela outra, e ele
+    fica como estava. E um lado de três células (uma aba) também: não se sabe com qual."""
     deitada = np.array([[(0.0, -0.6), (5.0, -0.6), (5.0, 0.0), (0.0, 0.0)], [(0.0, 0.0), (5.0, 0.0), (14.0, 0.04), (9.0, 0.04)]])
     assert math.dist(*deitada.mean(axis=1)) < 5.0
-    n = suave.nos(deitada)
-    t = suave.triangulos(n, np.zeros(len(n.pontos)), np.array([1.0, 2.0]))
-    assert ((t.lados >= len(n.pontos)).sum(axis=1) == 1).all()
+    for q in (deitada, (deitada * (-1.0, 1.0))[:, ::-1]):
+        n = suave.nos(q)
+        t = suave.triangulos(n, np.zeros(len(n.pontos)), np.array([1.0, 2.0]))
+        assert ((t.lados >= len(n.pontos)).sum(axis=1) == 1).all()
     aba = np.array([[(0.0, 0.0), (1.0, 0.0), (1.0, y), (0.0, y)] for y in (0.1, -0.1, -0.2)])
     for quantas, cruzados in ((2, 2), (3, 0)):
         n = suave.nos(aba[:quantas])
