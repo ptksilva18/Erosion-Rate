@@ -2343,6 +2343,78 @@ Os achados. O 1, o 2, o 3, o 14 e o 18 já existiam, publicados; os outros são 
 - **As iscas** (R2): 34 na primeira parte (`arquivos/261225_iscas_f7a.py`) e 77 na segunda (`261225_iscas_f7b.py`), uma de cada vez, numa cópia. Na primeira volta da segunda parte três passaram sem que régua nenhuma as visse. Uma não mudava nada, e trocou-se. As outras duas pediram réguas que faltavam: a do grão entre dois
   planos da malha, que achou o defeito 9, e a das faces da tira nas malhas do estudo. As do segundo disco também pediram uma régua mais dura. Com elas cada uma das 111 derruba pelo menos uma régua.
 
+## §52 — 2026-12-26 — a seção da carcaça que parecia distorcida, e o jato do choke que nenhum fluido faz: o que era do desenho e o que era da simulação
+
+A pergunta do dono, com o print da velocidade na seção da carcaça exata: «Pq ficou distorcido assim?». A decisão: D-2026-12-26-1. O código: `core/geometria/suave.py`, `core/cfd/no_corte.py`, `faces_no_papel.py` e `papel_campo.py` (as cores); `core/cfd/carcaca/tiras_no_plano.py` e `core/cfd/desenho_malha.py`
+(a parede e o metal).
+
+- **O que NÃO mudou**: número nenhum das fórmulas da norma (a referência da catraca é idêntica), e, fora de um choke, nenhum do CFD: a malha, o caso do solver, a areia, a erosão, as tabelas e os gráficos são os de antes. Com uma cor por célula os campos são os de antes. O que mudou num choke está no fim desta seção.
+- **O que é real, e fica**: o plano da seção atravessa a hélice, e uma volta nela é um passo, 10 mm, ao longo do perfil da tira. Por isso o vão abre de um lado e fecha do outro, o degrau é a volta do gancho da tira seguinte, e a linha que parecia solta é o fim estreito do vão, atrás do gancho. A tira
+  exata, calculada à parte, cai em cima do contorno que o programa desenhava, a menos de 0.062 mm: as cordas da malha.
+
+Os achados, publicados com a F6 e a F7, todos só do desenho:
+
+1. **As cores suaves saíam em dentes nas células finas e compridas.** A cor ia do meio de uma célula ao da vizinha pelas pontas do lado que as duas têm em comum, que ali estão longe. Onde os meios estão mais perto um do outro que essas pontas, o campo vai agora direito entre eles, em 2D e em 3D. O valor do meio de
+   cada célula e a superfície não mudam.
+2. **As células que o plano corta fora do centro davam a cor do centro delas ao pedaço cortado**: o centro está fora do plano, às vezes quase na célula do lado, e saíam riscos que o campo não tem. É a seção da carcaça e são os dois planos do corpo de um choke. O campo suave é agora o do espaço, e o desenho, o corte dele
+   (`core/cfd/no_corte.py`). A legenda diz o menor e o maior do que se desenha: no permanente do choke do exemplo, a maior velocidade na seção passa de 57.17 para 53.49 m/s, e no corte pelo eixo de 51.50 para 51.86 m/s, com a menor pressão ali de −167.0 para −144.0 kPa. As células que davam os números de antes têm o centro fora do
+   plano. As tabelas de resultados não passam por isto.
+3. **A parede da carcaça na seção era a das cordas da malha**, 48 numa volta, quando a de um tubo liso já era o círculo. É agora a linha exata, achada ponto a ponto onde o plano corta cada tira.
+4. **Sem o metal o desenho não se explicava.** A seção e o corte pelo eixo mostram agora o metal da tira, em cinzento, com a forma inteira dela. Sem a largura da tira não se sabe o comprimento dos braços dos ganchos: eles não aparecem, e uma nota o diz.
+5. **Um erro dentro do que um gesto chama não derrubava régua nenhuma.** O Qt entrega-o ao `sys.excepthook`, o do pyqtgraph escreve-o no terminal, e a régua seguia verde. Viu-o uma isca que tirou o estilo do metal. A régua em que ele acontece cai agora (`tests/conftest.py`), e nenhuma das 786 de tela tinha um escondido.
+
+- **O que se achou antes de entrar**: uma face que some num prisma dava valores sem número em 129 das 192 células de cinco faces (o volume e o centro são agora os dos 24 tetraedros da célula, a menos de 5·10⁻⁵ dos do solver); e a conta da linha exata não chegava ao fim numa curva de seis diâmetros. Ela procura agora entre
+  dois passos da volta. A quatro diâmetros um ponto do perfil passa mais de uma vez no plano, e o desenho fica com a parede da malha, sem o metal.
+- **As réguas**: `tests/unit/test_suave.py` (as cores sem dentes, em 2D e em 3D), `test_cfd_no_corte.py` (cada peso contra o tetraedro em que o ponto está; as três malhas com células cortadas), `test_cfd_tiras_no_plano.py` (cada ponto do metal e da parede contra a hélice feita à parte, a menos de 10⁻⁶ mm; a área do metal pela
+  integral; a da parede pela do furo e dos vãos; as pontas e as curvas fechadas).
+- **As iscas** (R2, `arquivos/261226_iscas_secao.py`): 9 nas cores sem dentes, 21 nas células cortadas e 26 na parede e no metal, uma de cada vez, numa cópia. Seis passaram na primeira volta: o lado que a linha dos meios passa por fora da outra ponta, o nó de um prisma contado duas vezes, um volume de arredondamento tomado por uma face, a segunda tira posta no lugar da primeira junto das pontas,
+  o desenho com a parede das cordas e o estilo do metal, que levou ao achado 5. As réguas ficaram mais duras, e cada uma das 56 derruba agora pelo menos uma.
+
+**O jato que nenhum fluido faz, no choke do projeto de exemplo.** Ao conferir os desenhos do choke, a velocidade no corte passava de 300 m/s num dos instantes, onde o permanente não passa de 45. É um defeito da simulação, publicado com a F5 (`7b6b4dd`), e não do desenho.
+
+- **O que era.** Na Preparação de CFD 4 a pressão de duas células finas, dentro da janela da frente, caía a −13 MPa em alguns instantes, e delas saía um jato de 302 a 322 m/s, com 37.1 vezes a energia com que o fluido entra. Os monitores não o mostravam: a queda de pressão e a tensão média do alvo assentavam. Os grãos que passavam
+  ali batiam com essa velocidade, e por isso **os números da erosão desse exemplo (§49, os manuais até às edições 15 e 14) não valem**.
+- **As duas causas.** (a) As camadas da face do obturador, onde sobem pelo meio de uma janela cortada, atravessam o jato sem parede nenhuma por perto, e tomavam 0.15 da célula que cortam: 13 vezes mais finas que a vizinha com duas camadas, 33 com cinco. (b) Com o maior número de Courant em 40, as voltas de cada passo não acertavam a pressão delas.
+  O §49 (achado 4) dizia que 40 «serve com a densidade constante»: não serve.
+
+| malha | subida | Courant | até | o que se viu |
+|---|---:|---:|---:|---|
+| a do exemplo, 150976 células, 2 camadas | 0.15 | 40 | 4 ms | o jato nasce, 147 a 190 m/s |
+| | 0.15 | 20 | 10 ms | nada, 59.5 m/s no máximo |
+| | 0.15 | 10 | 4 ms | nada |
+| | 0.45 | 40 | 8 ms | nada, 59.1 m/s |
+| com o y⁺ 50, 267168 células, 5 camadas | 0.45 | 40 | | jatos de até 338.6 m/s |
+| | 0.15 | 20 | 0.17 ms | diverge |
+| | 0.45 | 20 | 4 ms | nada, 58.3 m/s |
+| a de início do programa, 1548720 células, 6 camadas | 0.45 | 20 | 7.7 ms | nada, 49.1 m/s onde a energia é maior |
+
+6. **A subida das camadas toma agora 0.45 da célula que corta** (`Formato.na_subida`, `core/cfd/choke/corpo.py`): 4 vezes mais finas que a vizinha com duas camadas, 11 com cinco. O número de células não muda. Com 0.6 a quina da folha passa dos 67° na maior parte dos chokes medidos. Nos 54 chokes sorteados da F5, com as mesmas sementes, o pior ângulo não muda, 73.3°, mas passam dos 70° do
+   verificador 6, e não 3: mais três, que tinham de 62.0° a 68.4° e ficam em 70.4°, 70.7° e 71.7°. É o preço da subida mais larga; o verificador recusa-os, e o programa diz o que mudar.
+   A malha de um choke tem agora outra impressão digital, e um choke simulado antes tem de ser simulado de novo; o programa di-lo, e os outros cortes não mudam.
+7. **O aviso do Courant acima de 20 sai com qualquer fluido**, e não só com o que se comprime (`core/cfd/caso_tempo.py`). O de início continua a ser 10.
+8. **A energia do fluido contra a com que ele entrou** (`core/cfd/energia.py`): uma conferência nova, no permanente e em cada instante gravado, que apanha um erro destes onde ele estiver. Sem uma bomba o fluido não a ganha; acima de 3 vezes sai um aviso. Nos exemplos: a curva 1.141, a carcaça e o recuo 1.0, a sonda 1.060, o tê 1.533 no permanente e
+   1.796 no pior instante, e o choke, já com o conserto, 1.671 no permanente e 2.162 no tempo, onde a velocidade é de 59.8 m/s. O mesmo choke com a malha de início dá 1.778 e 1.892, e com um gás que se comprime, 1.490 e 2.146.
+
+- **O choke do exemplo simulado de novo**, com a malha nova e o Courant em 20, no Linux, com 4 processos: as médias assentam em 150.3 D/U, como antes, mas o escoamento é outro. O jato mudava até quanto passa por cada janela.
+
+| | com o jato | agora |
+|---|---:|---:|
+| a queda de pressão, média no tempo | 399 kPa | 302 kPa |
+| a vazão pela janela da frente, pelas dos lados e pela de trás | 33 %, 30 %, 28 % e 9 % | 28 %, 24 %, 25 % e 23 % |
+| a maior velocidade nos instantes gravados | 322 m/s | 71 m/s |
+| a maior energia contra a da entrada | 37.1 | 2.16 |
+| o pico da erosão, no obturador | 0.540 mm/ton | 0.129 mm/ton |
+| onde, na borda do meio | da janela da frente | da janela de trás |
+| o maior no furo | 0.259 mm/ton | 0.097 mm/ton |
+| o maior nas janelas | 0.201 mm/ton | 0.044 mm/ton |
+| o maior no corpo e na gaiola por fora | 0.015 e 0.018 mm/ton | 0.014 e 0.014 mm/ton |
+
+  A maior velocidade de agora está num trecho de umas cem células, na borda de uma janela, e não numa ou duas soltas. O pico tem 3.5 % de erro estatístico e 8.4 % entre os pedaços da janela, com 50000 grãos. Só 0.4 % dele vem do primeiro choque de cada grão, e por isso o programa avisa que ele pode depender do modelo de ricochete. Aqui muda pouco: com o de Forder dá 0.125 mm/ton, no mesmo lugar.
+- **O que do §49 veio de corridas com o jato**: os números do choke do exemplo, o achado 16 (a janela curta demais) e o giro no furo. Medidos de novo, o que eles diziam fica: num oitavo da janela, 12.5 D/U, o pico cai no obturador quatro vezes e no furo outras quatro, e o giro do fluido no furo guarda memória de 9.5 D/U (manual técnico, 25.9 e 26.14).
+- **O choke com um gás que se comprime, na malha nova** (45 kg/m³, 50 m/s, 50 bar; `arquivos/261226_choke_conferencias.py`, no computador do dono): com o Courant em 20 assenta em 24.3 D/U, com a queda de 468 kPa e o maior Mach em 0.63, e a pressão não é cortada nenhuma vez; com 40 a conta diverge a 0.87 D/U.
+- **As iscas** destas três (R2, `arquivos/261226_iscas_choke.py`): 29, uma de cada vez. Uma passou na primeira volta, a energia contada sem a pressão da saída, porque a régua tinha o maior valor junto da entrada; ganhou uma célula a 250 m/s, e as 29 derrubam agora pelo menos uma.
+- **As réguas**: `tests/unit/test_cfd_energia.py`, `test_cfd_choke.py::test_a_folha_nao_deixa_celulas_finas_dentro_do_jato` e a qualidade das malhas dos casos com o limite de 67°.
+
 ## §53 — 2026-12-26 — os acabamentos antes da primeira versão pública: o que se conferiu e o que se achou
 
 A decisão: D-2026-12-26-2. A revisão foi de todas as telas, nas três línguas, na janela principal real, no tema claro e no escuro (`arquivos/261226_captura_telas.py`, 73 imagens antes e 73 depois).

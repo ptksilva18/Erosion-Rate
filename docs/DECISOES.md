@@ -1556,6 +1556,24 @@
   14. **Na seção, as tiras aparecem cortadas pela hélice**: cada pedaço ali é de uma célula só. A vista 3D da carcaça abre-se por dentro, com metade da parede retirada.
 - **O que PROÍBE**: sugerir uma medida de fabricante; ajustar a forma da tira ou um coeficiente aos ensaios; chamar de análise estrutural a cinemática da leitura 4.
 
+## D-2026-12-26-1 — a seção da carcaça (as cores onde o plano corta as células, a parede exata e o metal da tira) e o jato sem física do choke
+
+- **O contexto**: a seção de um duto com a carcaça exata atravessa a hélice da tira, e o desenho dela lia-se mal: as cores saíam serrilhadas junto da parede, a parede em trechos retos, e sem o metal não se via por que o contorno abre de um lado e tem um degrau do outro.
+  Ao conferir os desenhos do choke achou-se que o escoamento no tempo do exemplo tinha, em duas células, um jato de 300 m/s que nenhum fluido faz (BUGS.md §52).
+- **A palavra do dono** (na letra): «Pq ficou distorcido assim?» (2026-12-26 11:48 UTC, com o print da velocidade na seção).
+- **O que entra**: as cores suaves direitas de um meio de célula ao outro nas células finas; o campo do espaço cortado pelo plano, na seção da carcaça e nos dois desenhos do corpo de um choke; a parede exata na seção; e o metal da tira na seção e no corte pelo eixo; as camadas do obturador que não apertam o jato; o aviso do Courant com qualquer fluido; e a energia do fluido conferida contra a da entrada. A conta está no manual técnico, 19.5, 24.9, 25.6, 25.7 e 30.2.
+- **As leituras do programa — W5, a confirmar pelo dono**:
+  1. **Nas células cortadas pelo plano, a cor suave é a do lugar em que o plano passa**, e não a do centro da célula, que está fora dele. O desenho fica entre o menor e o maior valor das células em volta. Com uma cor por célula, cada pedaço continua com o valor da célula dele.
+  2. **A legenda desses desenhos diz o menor e o maior do que se desenha.** No choke do exemplo o maior da seção baixa um pouco (de 57.17 para 53.49 m/s), porque a célula de antes tem o centro fora do plano. As tabelas de resultados, os gráficos e a erosão continuam com os valores calculados.
+  3. **A parede da seção é a exata**, como o círculo de um tubo liso já era. A malha segue-a por cordas, e no desenho da malha a diferença vê-se: até 0.06 mm no exemplo.
+  4. **O metal da tira aparece em cinzento, só para ler o desenho.** Ele não está na malha e não entra em conta nenhuma. Sem a largura da tira, os braços dos ganchos não aparecem, e uma nota o diz: o programa não os inventa.
+  5. **Perto das duas pontas do corte e numa curva fechada demais a parede é a da malha, sem o metal**: nas pontas ela ainda passa do furo liso à carcaça, e numa curva de quatro diâmetros o plano passa mais de uma vez no mesmo ponto da tira.
+  6. **As camadas do obturador, onde o jato de uma janela as atravessa, tomam 0.45 da célula que cortam**, e não 0.15: ali não há parede. A malha de um choke com uma janela cortada muda, e o programa pede que qualquer choke já simulado se simule de novo. O preço são mais algumas galerias sem malha que preste: em 54 chokes sorteados, 6 passam do limite do verificador, e não 3. As outras malhas são as de antes, ao bit.
+  7. **O aviso do maior número de Courant acima de 20 sai com qualquer fluido.** Isto muda a leitura 11 da D-2026-12-24-4, que o dava só com o fluido que se comprime. É um aviso, e não uma recusa: o valor de início é 10.
+  8. **Um lugar da malha em que o fluido tem mais de 3 vezes a energia com que entrou dá um aviso**, no permanente e no tempo. Nas contas boas que se mediram a razão não passa de 2.2, em chokes; o 3 deixa margem para os dois lados, e não se ajustou a ensaio nenhum.
+  9. **O choke do projeto de exemplo corre com o Courant em 20**, e não 40, e leva por isso mais tempo. Os números dele nos manuais são os da simulação nova.
+- **O que PROÍBE**: apagar ou cortar o jato no resultado, em vez de o impedir na conta ou de o dizer; usar o valor de um canto numa tabela, num gráfico ou numa conta; desenhar o metal com uma medida que o usuário não deu.
+
 ## D-2026-12-26-2 — os acabamentos da primeira versão pública
 
 - **O contexto**: antes de publicar o primeiro instalador, a revisão das telas e dos débitos abertos.

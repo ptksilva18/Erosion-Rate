@@ -412,7 +412,7 @@ Malha (a da F2) + CasoEscoamento (caso_escoamento.py: as entradas do escoamento,
        └─ campos.py · dicionario.py (o formato de arquivo) · caso_disco.py (o registro da pasta, também pelo core/disco.py)
   monitores.py (a leitura, enquanto o solver roda) → convergencia.py (os resíduos E os monitores)
   ordem_celulas.py · faces_parede.py (de que tubo, estação e lugar é cada valor do disco)
-       → resultado_escoamento.py (os campos, os números, as conferências e os avisos)
+       → resultado_escoamento.py (os campos, os números, as conferências e os avisos) ── energia.py (a do fluido em cada célula contra a da entrada; também em cada instante gravado)
             → plano_corte.py · desenho_campos.py · cena_campos.py (os desenhos)
 
 execucao/simular.py: a malha de agora → preparar → dividir → partir → resolver (olhando os monitores) → juntar → medir
@@ -509,6 +509,7 @@ desenho_haste.py · desenho_choke.py (os dois nos desenhos do corte)
 
 ```
 suave.py (o valor em cada canto da malha, a média das células com o peso do inverso da área; o do centro de cada célula não muda) · faixa.py (linear ou logarítmica)
+  ├─ core/cfd/no_corte.py (onde o plano corta as células fora do centro: o campo do espaço, em cada ponto do corte) ── faces_no_papel.py (os pedaços, com o ponto de cada um)
   └─ core/cfd/papel_campo.py (o papel de um campo dado por célula: o corte, a seção) → desenho_campos.py · instantes_corte.py · desenho_equacao.py
 
 core/equacoes/ (não sabe o que é um tubo)
@@ -521,10 +522,11 @@ core/cfd/variaveis/ (quem traz os dados)
   → core/cfd/numero_equacao.py (um número) · desenho_equacao.py (em cores) · gui/graficos/equacao_cfd.py (uma curva)
 ```
 
-- Os valores suaves são do DESENHO. A legenda, as tabelas, os gráficos e as equações usam os valores calculados, um por célula.
+- Os valores suaves são do DESENHO. As tabelas de resultados, os gráficos e as equações usam os valores calculados, um por célula. A legenda também, menos onde o plano corta as células fora do centro (a seção da carcaça, o corpo de um choke): ali diz o menor
+  e o maior do que se desenha.
 - Uma equação confere-se inteira antes de se calcular: a escrita, as unidades e os lugares em que tem valor. O que está errado sai com o pedaço do texto em que está.
 - O gradiente é o dos mínimos quadrados nas células vizinhas, exato num campo que varia em linha reta em qualquer malha. O solver tem outro, e a tensão na parede que ele grava é a dele.
-- As réguas: `tests/unit/test_suave.py`, `test_faixa_de_cores.py`, `test_equacoes.py`, `test_equacoes_cfd.py`, `test_numero_equacao.py`, `test_cfd_desenho_equacao.py`, e na tela `test_janela_cores_campo.py` e `test_janela_equacoes.py`.
+- As réguas: `tests/unit/test_suave.py`, `test_cfd_no_corte.py`, `test_faixa_de_cores.py`, `test_equacoes.py`, `test_equacoes_cfd.py`, `test_numero_equacao.py`, `test_cfd_desenho_equacao.py`, e na tela `test_janela_cores_campo.py` e `test_janela_equacoes.py`.
 
 ## A parede que recua (`core/cfd/`, `execucao/`) — a etapa F6 do plano (D-2026-12-25-4)
 
@@ -567,7 +569,7 @@ CasoCarcaca (caso_carcaca.py: a tira, o passo em alguns lugares, o lado das face
        └─ malha_carcaca.py (a malha do domínio, uma das de avulsas/) ── livre/costura.py (as faces, com os prismas e as faces cortadas pela diagonal)
             ├─ ordem_carcaca.py · parede_carcaca.py (de que célula e de que face é cada valor, e em que parte da tira)
             ├─ paredes.py → meio_carcaca.py (a tira exata que o grão encontra: a altura e a normal)
-            └─ retalhos.py (o corte pelo eixo e a seção, para os desenhos)
+            └─ retalhos.py (o corte pelo eixo e a seção, para os desenhos) · tiras_no_plano.py (a parede exata e o metal da tira no plano do desenho; nada disto entra na malha)
   carcaca/disco_do_duto.py (a maior erosão num disco de um décimo do diâmetro) → fator.py (o fator de geometria que o CFD dá)
 ```
 
@@ -575,7 +577,7 @@ CasoCarcaca (caso_carcaca.py: a tira, o passo em alguns lugares, o lado das face
 - Cada tira é rígida e acompanha a linha de centro. Quem muda numa curva é o vão, e uma folga fora do que o intertravamento deixa recusa a malha.
 - As paredes que fecham o vão nas duas pontas não são do duto: ficam fora do alvo, fora do y⁺ e fora do contorno das tiras nos desenhos.
 - A posição e a normal exatas de um ponto da parede saem da mesma linha que faz a malha; as réguas comparam-nas com uma hélice feita à parte (`tests/carcaca_util.py`).
-- As réguas: `tests/unit/test_cfd_carcaca.py`, `test_cfd_grao_na_carcaca.py`, `test_cfd_carcaca_desenhos.py`, e na tela `test_janela_cfd_carcaca.py`.
+- As réguas: `tests/unit/test_cfd_carcaca.py`, `test_cfd_grao_na_carcaca.py`, `test_cfd_carcaca_desenhos.py`, `test_cfd_tiras_no_plano.py`, e na tela `test_janela_cfd_carcaca.py`.
 
 ## A areia e a erosão do CFD (`core/cfd/`, `execucao/`) — a etapa F4 do plano (D-2026-12-23-2) e o ricochete (D-2026-12-24-1)
 

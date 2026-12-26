@@ -9,6 +9,10 @@
 - O Properties já não corta linhas ao meio.
 - Um projeto simulado num computador abre noutro com os resultados válidos, também do Windows para o Linux e ao contrário. Antes o programa dizia que eram de outras entradas.
   Nenhum número muda, e nada do que já se calculou pede outro cálculo (MODEL_VERSION 2).
+- A seção da carcaça exata que se lê (D-2026-12-26-1, BUGS.md §52): o metal da tira aparece em cinzento, também no corte pelo eixo, a parede é a linha exata, e não a dos lados da malha, e as cores suaves já não saem serrilhadas junto da parede. Nos desenhos de um choke, em que o plano também corta as células,
+  a cor é a do lugar em que ele passa. Os números são os de antes (MODEL_VERSION 2).
+- O choke no CFD (BUGS.md §52): no projeto de exemplo, com um passo de tempo grande e células finas atravessadas pelo jato de uma janela, a simulação dava em alguns instantes um jato de 300 m/s que nenhum fluido faz, e a erosão dele não valia. A malha do obturador mudou, o aviso do número de Courant acima de 20 sai com
+  qualquer fluido, e o programa confere agora, em qualquer simulação, que o fluido não ganha energia em lugar nenhum. **Um choke já simulado tem de ser simulado de novo.** O do exemplo foi, e os números dele nos manuais são os novos. As fórmulas da norma e os outros cortes não mudam.
 - Os manuais: o português na edição 16 e o inglês na edição 15.
 
 ## 2026-12-25
