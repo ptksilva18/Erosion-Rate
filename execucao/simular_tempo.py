@@ -27,7 +27,7 @@ from threading import Event
 
 import numpy as np
 
-from core.cfd import assentou_no_tempo, contorno, decomposicao, erosao_disco, escrita_escoamento, escrita_tempo, numerica
+from core.cfd import assentou_no_tempo, contorno, decomposicao, digital, erosao_disco, escrita_escoamento, escrita_tempo, numerica
 from core.cfd import numerica_compressivel, numerica_compressivel_no_tempo, numerica_no_tempo, ordem_celulas, tempo_disco
 from core.cfd.assentou_no_tempo import NoTempo
 from core.cfd.caso_disco import INTERROMPIDO, PAROU, EscoamentoGravado, ErroRegistro
@@ -176,7 +176,7 @@ def _de_onde_partir(c: _Corrida) -> int:
     except ErroRegistro:
         antes = None
     vale = (antes is not None and not c.pedido.do_zero and antes.escoamento == erosao_disco.do_escoamento(c.permanente)
-            and antes.impressao == tempo_disco.impressao(c.res.entradas.tempo, c.quadro))
+            and digital.mesma(antes.impressao, tempo_disco.impressao(c.res.entradas.tempo, c.quadro)))
     if not vale:
         return 0
     if antes.fim != INTERROMPIDO:

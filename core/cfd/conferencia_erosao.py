@@ -6,7 +6,7 @@ Aqui eles se juntam, na ordem em que se leem: o que falta à conta, e depois o q
 """
 from __future__ import annotations
 
-from core.cfd import estudo_malha, lancamento, resultado_areia
+from core.cfd import digital, estudo_malha, lancamento, resultado_areia
 from core.cfd.caso_disco import CONVERGIU, EscoamentoGravado
 from core.cfd.dominio import ResultadoCFD
 from core.cfd.erosao_disco import ErosaoGravada
@@ -27,8 +27,8 @@ def do_permanente(escoamento: EscoamentoGravado, tempo: TempoGravado | None) -> 
 
 
 def estudo_atual(res: ResultadoCFD, gravada: ErosaoGravada) -> bool:
-    return gravada.estudo is not None and gravada.estudo.impressao == estudo_malha.impressao(
-        lancamento.impressao(res), resultado_areia.impressao(res), res.entradas)
+    return gravada.estudo is not None and digital.mesma(gravada.estudo.impressao, estudo_malha.impressao(
+        lancamento.impressao(res), resultado_areia.impressao(res), res.entradas))
 
 
 def celula_do_grao(res: ResultadoCFD) -> float:

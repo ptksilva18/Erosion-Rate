@@ -35,7 +35,7 @@ from typing import Any
 
 import numpy as np
 
-from core.cfd import deformacao, lancamento, profundidade, resultado_areia, solido
+from core.cfd import deformacao, digital, lancamento, profundidade, resultado_areia, solido
 from core.cfd.caso_recuo import NUMERO
 from core.cfd.choke import superficies as do_choke
 from core.cfd.deformacao import Beira
@@ -113,8 +113,10 @@ class Historia:
 
 def impressao(res: ResultadoCFD) -> str:
     """De que análise é uma conta dessas: a da erosão dela, a vazão de areia e as entradas do recuo."""
-    tudo = (VERSAO, lancamento.impressao(res), resultado_areia.impressao(res), resultado_areia.vazao_de_areia(res.caso), res.entradas.recuo.da_conta)
-    return hashlib.sha256(repr(tudo).encode("ascii")).hexdigest()
+    da_erosao = lancamento.impressao(res), resultado_areia.impressao(res)
+    tudo = (resultado_areia.vazao_de_areia(res.caso), res.entradas.recuo.da_conta)
+    exata = hashlib.sha256(repr((VERSAO, *map(digital.exata, da_erosao), *tudo)).encode("ascii")).hexdigest()
+    return digital.selar(exata, VERSAO, da_erosao, tudo)
 
 
 # ---- a parede no tempo ---------------------------------------------------------------------------------------------------------------------------------

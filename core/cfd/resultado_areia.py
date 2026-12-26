@@ -29,7 +29,7 @@ from typing import Any
 
 import numpy as np
 
-from core.cfd import (areia_no_fundo, disco_erosao, erosao_impacto, erosao_na_ponta, erosao_por_parte, erro_da_janela, estudo_particulas, faces_parede,
+from core.cfd import (areia_no_fundo, digital, disco_erosao, erosao_impacto, erosao_na_ponta, erosao_por_parte, erro_da_janela, estudo_particulas, faces_parede,
                       lancamento, pontos_erosao)
 from core.cfd.areia_no_fundo import NoFundo
 from core.cfd.carcaca import disco_do_duto
@@ -102,7 +102,8 @@ def impressao(res: ResultadoCFD) -> str:
     """A da medida: o que entra na conta depois dos choques."""
     r = erosao_impacto.resposta(res.caso)
     discos = (disco_d(res),) if res.malha is None or res.malha.disco_da_tira is None else (disco_d(res), res.entradas.areia.disco_d)
-    return hashlib.sha256(repr((VERSAO, r.k, r.n, r.rho_t, r.ductilidade.value, *discos)).encode("ascii")).hexdigest()
+    tudo = (VERSAO, r.k, r.n, r.rho_t, r.ductilidade.value, *discos)
+    return digital.selar(hashlib.sha256(repr(tudo).encode("ascii")).hexdigest(), tudo)
 
 
 def disco_d(res: ResultadoCFD) -> float:

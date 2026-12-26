@@ -17,7 +17,7 @@ from pathlib import Path
 
 import numpy as np
 
-from core.cfd import campos, contorno, decomposicao, dicionario, numerica, numerica_compressivel, partida_compressivel
+from core.cfd import campos, contorno, decomposicao, dicionario, digital, numerica, numerica_compressivel, partida_compressivel
 from core.cfd.dominio import ResultadoCFD
 from core.cfd.ordem_celulas import Lugares
 
@@ -26,10 +26,11 @@ VERSAO = 1                 # sobe quando as mesmas entradas passam a dar outro e
 
 def impressao(res: ResultadoCFD) -> str:
     f = res.fluido
-    tudo = (VERSAO, res.malha.impressao(), f.rho, f.mu, f.u, f.modelo, res.entradas.escoamento.rugosidade, res.comprimentos.l_reciclo)
+    da_malha = res.malha.impressao()
+    tudo = (f.rho, f.mu, f.u, f.modelo, res.entradas.escoamento.rugosidade, res.comprimentos.l_reciclo)
     if f.mistura is not None:
         tudo += tuple(asdict(f.mistura).values())
-    return hashlib.sha256(repr(tudo).encode("ascii")).hexdigest()
+    return digital.selar(hashlib.sha256(repr((VERSAO, digital.exata(da_malha), *tudo)).encode("ascii")).hexdigest(), VERSAO, da_malha, tudo)
 
 
 def escrever(pasta: Path, res: ResultadoCFD, lugares: Lugares, processos: int, desde: int,

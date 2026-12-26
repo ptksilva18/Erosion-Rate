@@ -15,10 +15,11 @@ import hashlib
 import math
 from dataclasses import dataclass, field
 from functools import cached_property
+from typing import Any
 
 import numpy as np
 
-from core.cfd import secao_malha
+from core.cfd import digital, secao_malha
 from core.cfd.camada_limite import PrimeiraCelula
 from core.cfd.em_uma_dimensao import Gargalo
 from core.cfd.malha_tubo import Tubo
@@ -211,20 +212,25 @@ class Malha:
         return math.fsum(partes) / 3.0
 
     def impressao(self) -> str:
-        """A impressão digital da malha (SHA-256): tudo o que decide o lugar dos pontos e as faces. Duas malhas com a mesma
+        """A impressão digital da malha (core/cfd/digital.py): tudo o que decide o lugar dos pontos e as faces. Duas malhas com a mesma
         são a mesma, e uma malha gravada em disco com outra é a de outras entradas."""
         if self.de_projeto is not None:
-            deslocada = hashlib.sha256(self.de_projeto.impressao().encode("ascii"))
+            de_projeto = self.de_projeto.impressao()
+            deslocada = hashlib.sha256(digital.exata(de_projeto).encode("ascii"))
             deslocada.update(np.ascontiguousarray(self.desloca, dtype="<f8").tobytes())
-            return deslocada.hexdigest()
+            return digital.selar(deslocada.hexdigest(), de_projeto, np.asarray(self.desloca, dtype=float))
         s = self.secao
-        soma = hashlib.sha256(repr((VERSAO, s.n_volta, s.n_camadas, s.n_transicao, float(s.h1), float(s.crescimento),
-                                    self.tes)).encode("ascii"))
+        da_secao = (VERSAO, s.n_volta, s.n_camadas, s.n_transicao, float(s.h1), float(s.crescimento), self.tes)
+        soma = hashlib.sha256(repr(da_secao).encode("ascii"))
+        dos_tubos: list[Any] = []
         for tubo in self.tubos:
-            soma.update(repr((tubo.alvo0, tubo.alvo1, tubo.comeco, tubo.fim, tubo.cego, tubo.fundo_alvo)).encode("ascii"))
-            for parte in (tubo.estacoes, tubo.raios, *tubo.borda_das_camadas, tubo.varredura.triedros(tubo.estacoes)):
+            quais = (tubo.alvo0, tubo.alvo1, tubo.comeco, tubo.fim, tubo.cego, tubo.fundo_alvo)
+            partes = (tubo.estacoes, tubo.raios, *tubo.borda_das_camadas, tubo.varredura.triedros(tubo.estacoes))
+            soma.update(repr(quais).encode("ascii"))
+            for parte in partes:
                 soma.update(np.ascontiguousarray(parte, dtype="<f8").tobytes())
-        return soma.hexdigest()
+            dos_tubos += [quais, partes]
+        return digital.selar(soma.hexdigest(), da_secao, dos_tubos)
 
     def lados_do_alvo(self) -> tuple[float, float]:
         """(o maior lado ao longo do tubo, o maior em volta) das faces da parede-alvo, sem as do fundo de uma perna cega [m]."""

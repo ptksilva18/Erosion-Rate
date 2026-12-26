@@ -30,7 +30,7 @@ from threading import Event
 
 import numpy as np
 
-from core.cfd import dicionario, disco_erosao, erosao_disco, escrita_escoamento, escrita_tempo, estudo_particulas, impactos, lancamento
+from core.cfd import dicionario, digital, disco_erosao, erosao_disco, escrita_escoamento, escrita_tempo, estudo_particulas, impactos, lancamento
 from core.cfd import meio_disco, ordem_celulas, resultado_areia, superficie, tempo_disco, trajetorias
 from core.cfd.carcaca import disco_do_duto
 from core.cfd.carcaca.disco_do_duto import DiscoDoDuto
@@ -188,7 +188,7 @@ def _aproveitar(c: _Corrida) -> None:
         antes = None
     if antes is not None and antes.escoamento == c.de_quem:
         c.estudo = antes.estudo
-        if not c.pedido.do_zero and antes.impressao == lancamento.impressao(c.res):
+        if not c.pedido.do_zero and digital.mesma(antes.impressao, lancamento.impressao(c.res)):
             try:
                 c.partes = [impactos.ler(erosao_disco.choques(c.caso, k)) for k in range(1, antes.rodadas + 1)]
                 c.lancadas, c.dentro = antes.lancadas, antes.dentro

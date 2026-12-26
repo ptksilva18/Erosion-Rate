@@ -13,7 +13,7 @@ from functools import cached_property
 
 import numpy as np
 
-from core.cfd import malha_bloco, superficie, tetraedros
+from core.cfd import digital, malha_bloco, superficie, tetraedros
 from core.cfd.avulsas.malha_avulsas import Caixa, MalhaComAvulsas
 from core.cfd.carcaca.enrolado import FAIXA, FECHO, Enrolado
 from core.cfd.carcaca.lugar import Lugar
@@ -220,7 +220,9 @@ class MalhaComCarcaca(MalhaComAvulsas):
         """A da malha de tubos e o que decide o lugar do que entra."""
         x = self.enrolado
         m = x.molde
-        soma = hashlib.sha256(repr((super().impressao(), x.encaixe, m.vao.molhada.perfil, self.passo, m.n_faixa, len(m.recheio.nos))).encode("ascii"))
+        dos_tubos = super().impressao()
+        da_tira = (x.encaixe, m.vao.molhada.perfil, self.passo, m.n_faixa, len(m.recheio.nos))
+        soma = hashlib.sha256(repr((digital.exata(dos_tubos), *da_tira)).encode("ascii"))
         for parte in (m.moldura, m.recheio.nos):
             soma.update(np.ascontiguousarray(parte, dtype="<f8").tobytes())
-        return soma.hexdigest()
+        return digital.selar(soma.hexdigest(), dos_tubos, da_tira, np.asarray(m.moldura, dtype=float), np.asarray(m.recheio.nos, dtype=float))

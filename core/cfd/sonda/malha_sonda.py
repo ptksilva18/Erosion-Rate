@@ -14,7 +14,7 @@ from functools import cached_property
 
 import numpy as np
 
-from core.cfd import tetraedros
+from core.cfd import digital, tetraedros
 from core.cfd.avulsas.malha_avulsas import Caixa, MalhaComAvulsas
 from core.cfd.sonda.coluna import Coluna
 from core.cfd.sonda.tubo_sonda import TuboComHaste
@@ -171,8 +171,9 @@ class MalhaComSonda(MalhaComAvulsas):
     def impressao(self) -> str:
         """A da malha de tubos e o que decide o lugar do que entra."""
         tubo, c = self.tubo_da_sonda, self.coluna
-        partes = (super().impressao(), tubo.desenho.partes, float(tubo.s_haste), self.na_haste, c.quarto, c.k0, self.sonda_no_alvo)
-        return hashlib.sha256(repr(partes).encode("ascii")).hexdigest()
+        dos_tubos = super().impressao()
+        partes = (tubo.desenho.partes, float(tubo.s_haste), self.na_haste, c.quarto, c.k0, self.sonda_no_alvo)
+        return digital.selar(hashlib.sha256(repr((digital.exata(dos_tubos), *partes)).encode("ascii")).hexdigest(), dos_tubos, partes)
 
     # ---- as medidas da parede da sonda -------------------------------------------------------------------------------------------------------------
     def lados_do_alvo(self) -> tuple[float, float]:

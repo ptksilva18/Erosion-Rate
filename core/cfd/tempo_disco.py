@@ -21,6 +21,7 @@ from pathlib import Path
 from typing import Any
 
 from core import disco
+from core.cfd import digital
 from core.cfd.caso_disco import INTERROMPIDO, PAROU, ErroRegistro
 from core.cfd.caso_tempo import CasoTempo
 from core.cfd.monitores import instante
@@ -96,7 +97,8 @@ class TempoGravado:
 
 
 def impressao(caso: CasoTempo, quadro: float) -> str:
-    return hashlib.sha256(repr((VERSAO, caso.courant, caso.voltas, quadro)).encode("ascii")).hexdigest()
+    tudo = (VERSAO, caso.courant, caso.voltas, quadro)
+    return digital.selar(hashlib.sha256(repr(tudo).encode("ascii")).hexdigest(), tudo)
 
 
 # ---- os quadros --------------------------------------------------------------------------------------------------------------------------------

@@ -1,6 +1,6 @@
 """EM QUE PÉ ESTÃO A MALHA, O ESCOAMENTO E A EROSÃO de uma análise no disco, comparados com os que as entradas de agora dão.
 
-Quem decide é a impressão digital (core/cfd/malha_bloco.Malha.impressao) gravada no registro da pasta: uma malha gerada com
+Quem decide é a impressão digital (core/cfd/digital.py; a da malha, core/cfd/malha_bloco.Malha.impressao) gravada no registro da pasta: uma malha gerada com
 outras entradas continua lá, inteira, mas não é a desta análise como ela está, e a tela diz isso. O escoamento tem a dele
 (core/cfd/escrita_escoamento.py), e só vale com a malha que vale. A erosão tem duas: a dos choques, que só valem com o escoamento que vale,
 e a da medida; com os choques certos e outra medida basta medir de novo, sem o solver (core/cfd/resultado_areia.py). A conta da parede que recua
@@ -11,7 +11,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from pathlib import Path
 
-from core.cfd import caso_disco, erosao_disco, recuo_disco, tempo_disco
+from core.cfd import caso_disco, digital, erosao_disco, recuo_disco, tempo_disco
 from core.cfd.caso_disco import EscoamentoGravado, ErroRegistro, MalhaGravada
 from core.cfd.erosao_disco import ErosaoGravada
 from core.cfd.recuo_disco import RecuoGravado
@@ -47,7 +47,7 @@ def ler(pasta: Path | None, registrada: bool, impressao: str) -> EstadoMalha:
         return EstadoMalha(ILEGIVEL, pasta, motivo=str(erro))
     if not inteira:
         return EstadoMalha(INCOMPLETA, pasta)
-    return EstadoMalha(ATUAL if gravada.impressao == impressao else DE_OUTRAS, pasta, gravada)
+    return EstadoMalha(ATUAL if digital.mesma(gravada.impressao, impressao) else DE_OUTRAS, pasta, gravada)
 
 
 NAO_SIMULADO = "nao_simulado"      # e ATUAL, DE_OUTRAS e ILEGIVEL, como os da malha
@@ -71,7 +71,7 @@ def ler_escoamento(malha: EstadoMalha, impressao: str) -> EstadoEscoamento:
         return EstadoEscoamento(ILEGIVEL, motivo=str(erro))
     if gravado is None:
         return EstadoEscoamento(NAO_SIMULADO)
-    vale = malha.situacao == ATUAL and gravado.impressao == impressao
+    vale = malha.situacao == ATUAL and digital.mesma(gravado.impressao, impressao)
     return EstadoEscoamento(ATUAL if vale else DE_OUTRAS, gravado)
 
 
@@ -94,7 +94,7 @@ def ler_tempo(malha: EstadoMalha, escoamento: EstadoEscoamento, impressao: str) 
         return EstadoTempo(ILEGIVEL, motivo=str(erro))
     if gravado is None:
         return EstadoTempo(NAO_SIMULADO)
-    vale = (escoamento.situacao == ATUAL and gravado.impressao == impressao
+    vale = (escoamento.situacao == ATUAL and digital.mesma(gravado.impressao, impressao)
             and gravado.escoamento == erosao_disco.do_escoamento(escoamento.gravado))
     return EstadoTempo(ATUAL if vale else DE_OUTRAS, gravado)
 
@@ -123,9 +123,10 @@ def ler_erosao(malha: EstadoMalha, escoamento: EstadoEscoamento, choques: str, m
         return EstadoErosao(NAO_CALCULADA)
     # com o do tempo por fazer, a de antes é de outras entradas: a impressão dela já o diz
     de_quem = erosao_disco.do_escoamento(escoamento.gravado, None if tempo is None else tempo.gravado)
-    if escoamento.situacao != ATUAL or (tempo is not None and tempo.situacao != ATUAL) or gravada.escoamento != de_quem or gravada.impressao != choques:
+    do_mesmo = escoamento.situacao == ATUAL and (tempo is None or tempo.situacao == ATUAL) and gravada.escoamento == de_quem
+    if not do_mesmo or not digital.mesma(gravada.impressao, choques):
         return EstadoErosao(DE_OUTRAS, gravada)
-    return EstadoErosao(ATUAL if gravada.medida == medida else OUTRA_MEDIDA, gravada)
+    return EstadoErosao(ATUAL if digital.mesma(gravada.medida, medida) else OUTRA_MEDIDA, gravada)
 
 
 SITUACOES_RECUO = (NAO_CALCULADA, ATUAL, DE_OUTRAS, ILEGIVEL)
@@ -150,5 +151,6 @@ def ler_recuo(malha: EstadoMalha, erosao: EstadoErosao, impressao: str) -> Estad
         return EstadoRecuo(ILEGIVEL, motivo=str(erro))
     if gravado is None:
         return EstadoRecuo(NAO_CALCULADA)
-    vale = erosao.situacao == ATUAL and gravado.erosao == (erosao.gravada.criada, erosao.gravada.rodadas) and gravado.impressao == impressao
+    da_mesma = erosao.situacao == ATUAL and gravado.erosao == (erosao.gravada.criada, erosao.gravada.rodadas)
+    vale = da_mesma and digital.mesma(gravado.impressao, impressao)
     return EstadoRecuo(ATUAL if vale else DE_OUTRAS, gravado)

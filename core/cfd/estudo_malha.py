@@ -27,7 +27,7 @@ from dataclasses import asdict, dataclass, replace
 from itertools import combinations
 from typing import Any
 
-from core.cfd import caso_carcaca, caso_malha, pontos_erosao
+from core.cfd import caso_carcaca, caso_malha, digital, pontos_erosao
 from core.cfd.caso_cfd import CasoCFD
 from core.dnv.avisos import Aviso
 
@@ -85,7 +85,9 @@ def entradas(cfd: CasoCFD, nivel: int) -> CasoCFD:
 def impressao(choques: str, medida: str, cfd: CasoCFD) -> str:
     """`choques` e `medida`: as da análise (core/cfd/lancamento.py e resultado_areia.py)."""
     a = cfd.areia
-    return hashlib.sha256(repr((choques, medida, a.razao_malha, a.razao_primeira)).encode("ascii")).hexdigest()
+    razoes = (a.razao_malha, a.razao_primeira)
+    exata = hashlib.sha256(repr((digital.exata(choques), digital.exata(medida), *razoes)).encode("ascii")).hexdigest()
+    return digital.selar(exata, choques, medida, razoes)
 
 
 def semelhantes(cfd: CasoCFD) -> bool:

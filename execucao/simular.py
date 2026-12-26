@@ -36,7 +36,7 @@ from threading import Event
 
 import numpy as np
 
-from core.cfd import caso_disco, contorno, convergencia, decomposicao, escrita_escoamento, numerica, numerica_compressivel, ordem_celulas
+from core.cfd import caso_disco, contorno, convergencia, decomposicao, digital, escrita_escoamento, numerica, numerica_compressivel, ordem_celulas
 from core.cfd import partida, partida_compressivel
 from core.cfd import campos as dos_campos
 from core.cfd import resultado_escoamento as resultado
@@ -228,7 +228,7 @@ def _de_onde_partir(c: _Corrida, malha: Malha, impressao: str, continuar: bool) 
         anterior = caso_disco.ler_escoamento(c.pasta)
     except caso_disco.ErroRegistro:
         anterior = None
-    if not continuar or anterior is None or anterior.impressao != impressao:
+    if not continuar or anterior is None or not digital.mesma(anterior.impressao, impressao):
         return anterior, 0
     if anterior.fim == INTERROMPIDO:
         _juntar_o_que_sobrou(c, _ultima_inteira(c.pasta, malha))

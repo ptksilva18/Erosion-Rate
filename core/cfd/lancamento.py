@@ -6,7 +6,7 @@ import math
 
 import numpy as np
 
-from core.cfd import areia_no_fundo, escrita_escoamento, gravidade, injecao_areia
+from core.cfd import areia_no_fundo, digital, escrita_escoamento, gravidade, injecao_areia
 from core.cfd.caso_escoamento import LAMINAR
 from core.cfd.dominio import ResultadoCFD
 from core.cfd.injecao_areia import Graos
@@ -30,8 +30,9 @@ def impressao(res: ResultadoCFD) -> str:
     caso = res.caso
     # com o permanente, a mesma impressão de antes de haver o escoamento no tempo; os quadros em que os grãos andaram, o registro os diz
     no_tempo = ("no_tempo",) if res.entradas.tempo.ligado else ()
-    tudo = (VERSAO, escrita_escoamento.impressao(res), densidade(caso), caso.d_p_um, res.entradas.areia.dos_choques, peso(res), *no_tempo)
-    return hashlib.sha256(repr(tudo).encode("ascii")).hexdigest()
+    do_escoamento = escrita_escoamento.impressao(res)
+    tudo = (densidade(caso), caso.d_p_um, res.entradas.areia.dos_choques, peso(res), *no_tempo)
+    return digital.selar(hashlib.sha256(repr((VERSAO, digital.exata(do_escoamento), *tudo)).encode("ascii")).hexdigest(), VERSAO, do_escoamento, tudo)
 
 
 def peso(res: ResultadoCFD) -> Ponto3:

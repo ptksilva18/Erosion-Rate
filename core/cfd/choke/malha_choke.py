@@ -17,7 +17,7 @@ from functools import cached_property
 
 import numpy as np
 
-from core.cfd import hexaedros, secao_malha, tetraedros
+from core.cfd import digital, hexaedros, secao_malha, tetraedros
 from core.cfd.avulsas.malha_avulsas import Caixa, MalhaComAvulsas
 from core.cfd.choke import corpo, obturador, superficies
 from core.cfd.choke.corpo import Blocos, Corpo, Formato
@@ -196,9 +196,11 @@ class MalhaComChoke(MalhaComAvulsas):
     def impressao(self) -> str:
         """A dos tubos e o que decide o corpo."""
         b = self.blocos
-        soma = hashlib.sha256(super().impressao().encode("ascii"))
-        soma.update(repr((self.medidas, FORMATOS, BOA, self.origem, self.eixos, self.k_entrada, self.k_furo, b.da_janela, b.na_galeria, b.da_boca,
-                          b.aberturas)).encode("ascii"))
-        for parte in (b.linhas.angulos, b.linhas.cotas, b.linhas.raios, b.na_gaiola, b.boca, b.cotas_do_furo):
+        dos_tubos = super().impressao()
+        do_corpo = (self.medidas, FORMATOS, BOA, self.origem, self.eixos, self.k_entrada, self.k_furo, b.da_janela, b.na_galeria, b.da_boca, b.aberturas)
+        nos_blocos = (b.linhas.angulos, b.linhas.cotas, b.linhas.raios, b.na_gaiola, b.boca, b.cotas_do_furo)
+        soma = hashlib.sha256(digital.exata(dos_tubos).encode("ascii"))
+        soma.update(repr(do_corpo).encode("ascii"))
+        for parte in nos_blocos:
             soma.update(np.ascontiguousarray(parte, dtype="<f8").tobytes())
-        return soma.hexdigest()
+        return digital.selar(soma.hexdigest(), dos_tubos, do_corpo, tuple(np.asarray(parte, dtype=float) for parte in nos_blocos))

@@ -8,7 +8,7 @@ from dataclasses import replace
 import numpy as np
 import pytest
 
-from core.cfd import projeto_malha
+from core.cfd import digital, projeto_malha
 from core.cfd.caso_cfd import Identidade
 from core.cfd.caso_malha import CasoMalha
 from core.cfd.malha_bloco import ENTRADA, PAREDE, PAREDE_ALVO, SAIDA
@@ -256,7 +256,7 @@ def test_a_parede_alvo_do_te_tem_os_tres_tubos_e_o_fundo():
 def test_a_impressao_digital():
     """A mesma entrada dá a mesma impressão; qualquer coisa que mexe nos pontos dá outra."""
     base = isolado("curva").malha.impressao()
-    assert base == caso("curva").malha.impressao() and len(base) == 64
+    assert base == caso("curva").malha.impressao() and len(digital.exata(base)) == 64
     outras = [isolado("curva", replace(GROSSA, y_mais=51.0)), isolado("curva", replace(GROSSA, tamanho_tubo_d=0.24)),
               isolado("curva", deflexao=89.0), isolado("curva", caso={"r": 1.76}), isolado("curva", l_jusante_d=10.1),
               isolado("te_cego"), isolado("te_cego", perna_cega_d=1.1), isolado("solda_face"), isolado("solda_jusante"),

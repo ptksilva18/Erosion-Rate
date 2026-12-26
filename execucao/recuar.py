@@ -25,7 +25,7 @@ from threading import Event
 
 import numpy as np
 
-from core.cfd import caso_disco, deformacao, erosao_disco, lancamento, meio_gasto, recuo, recuo_disco, resultado_areia, superficie
+from core.cfd import caso_disco, deformacao, digital, erosao_disco, lancamento, meio_gasto, recuo, recuo_disco, resultado_areia, superficie
 from core.cfd.caso_disco import INTERROMPIDO, PAROU, ErroRegistro, MalhaGravada
 from core.cfd.caso_recuo import PASSO
 from core.cfd.dicionario import ErroFormato
@@ -145,7 +145,7 @@ def _continuar(c: _Corrida) -> RecuoGravado | None:
         gravado = recuo_disco.ler(c.caso)
     except (OSError, ErroRegistro):
         return None
-    if gravado is None or gravado.impressao != recuo.impressao(c.res) or gravado.erosao != _de_quem(c.da_analise):
+    if gravado is None or not digital.mesma(gravado.impressao, recuo.impressao(c.res)) or gravado.erosao != _de_quem(c.da_analise):
         return None
     for k, etapa in enumerate(gravado.etapas, start=1):
         ultima = k == len(gravado.etapas)
