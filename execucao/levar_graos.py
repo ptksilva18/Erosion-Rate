@@ -2,6 +2,7 @@
 
 O QUE CADA PROCESSO FAZ. O programa o abre com
     python -m execucao.levar_graos <pasta> <parte> <partes> [caminhos]
+(no programa empacotado, que não traz um python à parte, com o executável GRAOS_EMPACOTADO, da mesma pasta: instalador/entrada_graos.py)
 e ele lê da pasta o meio, ou os meios dos instantes seguidos de um escoamento que muda no tempo (core/cfd/meio_disco.py: todos usam a mesma cópia na
 memória), a física e os grãos, leva a parte dele e escreve o que saiu num arquivo só dele. As partes são trechos seguidos da sequência de onde os
 grãos saem: cada trecho cobre a entrada por igual, e elas demoram parecido. Enquanto anda, cada um diz quantos já partiram e quantos já acabaram.
@@ -36,6 +37,7 @@ from execucao.erros import ErroExecucao, Parado
 from execucao.processo import final
 
 RAIZ = Path(__file__).resolve().parents[1]
+GRAOS_EMPACOTADO = "ErosionRateSand.exe"
 CAMINHOS = "caminhos"
 LOG = "log.graos"
 FISICA, GRAOS = "fisica.json", "graos.npz"
@@ -79,7 +81,7 @@ def _correr(pasta: Path, graos: Graos, processos: int, contar: Callable[[int, in
         faltam = {}
         for j, log in enumerate(logs):
             saida = pilha.enter_context(log.open("wb"))
-            comando = [sys.executable, "-m", "execucao.levar_graos", str(pasta), str(j), str(processos), *mais]
+            comando = [*_quem_leva(), str(pasta), str(j), str(processos), *mais]
             try:
                 faltam[j] = pilha.enter_context(Arvore(comando, RAIZ, {**os.environ, **UMA_LINHA}, saida))
             except OSError as erro:
@@ -99,6 +101,13 @@ def _correr(pasta: Path, graos: Graos, processos: int, contar: Callable[[int, in
                                            final=final(guardado))
             andamento = [_ultimo(log) for log in logs]
             contar(sum(a for a, _b in andamento), sum(b for _a, b in andamento))
+
+
+def _quem_leva() -> list[str]:
+    """O começo da linha de comando de cada processo. Empacotado, `sys.executable` é o próprio programa, e não um python."""
+    if getattr(sys, "frozen", False):
+        return [str(Path(sys.executable).with_name(GRAOS_EMPACOTADO))]
+    return [sys.executable, "-m", "execucao.levar_graos"]
 
 
 def _ultimo(log: Path) -> tuple[int, int]:
@@ -139,5 +148,9 @@ def trabalhar(pasta: Path, parte: int, partes: int, caminhos: bool) -> None:
     print(len(graos), len(graos), flush=True)
 
 
-if __name__ == "__main__":
+def main() -> None:
     trabalhar(Path(sys.argv[1]), int(sys.argv[2]), int(sys.argv[3]), CAMINHOS in sys.argv[4:])
+
+
+if __name__ == "__main__":
+    main()

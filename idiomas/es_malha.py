@@ -86,9 +86,9 @@ TEXTOS: dict[str, str] = {
     # ---- a janela do ambiente ----
     "ui.cfd.amb.titulo": "Entorno de CFD",
     "ui.cfd.amb.grupo.solver": "Solver",
-    "ui.cfd.amb.nota_solver": "Las mallas las genera el OpenFOAM instalado en este ordenador, en la distribución de "
-                              "www.openfoam.com (versiones como la v2606). No viene con Erosion Rate.",
-    "ui.cfd.amb.automatica": "Automático: la más nueva encontrada, {versao}",
+    "ui.cfd.amb.nota_solver": "Las mallas las genera OpenFOAM, en la distribución de www.openfoam.com (versiones como la v2606): el que trae el "
+                              "instalador de Erosion Rate, u otro instalado en este ordenador.",
+    "ui.cfd.amb.automatica": "Automático: {versao}",
     "ui.cfd.amb.nenhuma": "Automático: ninguna encontrada",
     "ui.cfd.amb.sumiu": "no encontrada",
     "ui.cfd.amb.escolher": "Elegir la carpeta del solver…",

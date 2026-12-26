@@ -83,6 +83,18 @@ def test_as_pastas_dos_instaladores_do_windows(windows, monkeypatch):
     assert achadas[0].executavel("checkMesh") == nova / "platforms" / NATIVA / "bin" / "checkMesh.exe"
 
 
+def test_empacotado_a_do_pacote_vem_primeiro(windows, monkeypatch, tmp_path):
+    """O programa instalado usa o solver que veio com ele, mesmo com um mais novo no computador, que fica na lista; do código-fonte, a pasta ao
+    lado do python não se olha."""
+    programa = tmp_path / "Programs" / "Erosion Rate"
+    dele = _instalar(programa / "solver" / "OpenFOAM-v2606", NATIVA)
+    nova = _instalar(windows / "Program Files/Keysight/OpenFOAM/v2712/msys64/home/ofuser/OpenFOAM/OpenFOAM-v2712", NATIVA, 2712)
+    monkeypatch.setattr(ambiente.sys, "executable", str(programa / "ErosionRate.exe"))
+    assert [i.raiz for i in ambiente.procurar()] == [nova]
+    monkeypatch.setattr(ambiente.sys, "frozen", True, raising=False)
+    assert [i.raiz for i in ambiente.procurar()] == [dele, nova]
+
+
 def test_o_linux_acha_a_da_variavel_de_ambiente(linux, monkeypatch, tmp_path):
     raiz = _instalar(tmp_path / "OpenFOAM-v2606", DO_LINUX)
     monkeypatch.setenv("WM_PROJECT_DIR", str(raiz))

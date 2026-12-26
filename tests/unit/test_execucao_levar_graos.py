@@ -153,6 +153,14 @@ def test_um_processo_que_cai_diz_por_que(pasta, curva):
     assert "Error" in erro.value.params["final"] and "Traceback" in guardado.read_text("utf-8") and not _filhos()
 
 
+def test_empacotado_quem_leva_e_o_executavel_dos_graos(monkeypatch, tmp_path):
+    """Empacotado, `sys.executable` é o programa: abri-lo com -m abriria outra janela dele em vez de levar os grãos."""
+    monkeypatch.setattr(levar_graos.sys, "executable", str(tmp_path / "ErosionRate.exe"))
+    assert levar_graos._quem_leva() == [str(tmp_path / "ErosionRate.exe"), "-m", "execucao.levar_graos"]
+    monkeypatch.setattr(levar_graos.sys, "frozen", True, raising=False)
+    assert levar_graos._quem_leva() == [str(tmp_path / levar_graos.GRAOS_EMPACOTADO)]
+
+
 def test_sem_o_python_diz_que_nao_abre(pasta, curva, monkeypatch):
     monkeypatch.setattr(levar_graos.sys, "executable", str(pasta / "nenhum"))
     with pytest.raises(ErroExecucao) as erro:

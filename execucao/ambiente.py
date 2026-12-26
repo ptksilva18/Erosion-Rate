@@ -5,6 +5,7 @@ Este é o único módulo que escreve o nome do solver (a decisão D2 do plano: o
 O Erosion Rate não é aprovado nem endossado pelo dono da marca.
 
 ONDE SE PROCURA
+  Empacotado, primeiro na pasta PASTA_DO_PACOTE ao lado do programa, onde o instalador do Windows põe a parte do solver que ele usa.
   Windows   as pastas que os instaladores gravaram na lista de programas instalados; depois, as pastas usuais dos instaladores
             em AppData, em Program Files e na raiz de cada disco fixo. Os executáveis são os nativos (win64Mingw…).
   Linux     /usr/lib/openfoam (os pacotes), /opt/OpenFOAM e ~/OpenFOAM (os compilados).
@@ -40,6 +41,7 @@ from execucao.erros import ErroExecucao
 
 WINDOWS = sys.platform == "win32"
 VERSAO_PROVADA = 2606                 # a versão em que as malhas e a cadeia foram provadas; outra roda com aviso
+PASTA_DO_PACOTE = "solver"
 UTILITARIO = "blockMesh"              # o que tem de existir para a pasta ser uma instalação
 DENTRO = ("", "openfoam[0-9]*", "OpenFOAM-v*", "OpenFOAM/OpenFOAM-v*", "ofuser/OpenFOAM/OpenFOAM-v*",
           "home/ofuser/OpenFOAM/OpenFOAM-v*", "msys64/home/ofuser/OpenFOAM/OpenFOAM-v*",
@@ -220,21 +222,31 @@ def _discos_fixos() -> list[Path]:
     return [Path(r) for r in raizes if nucleo.GetDriveTypeW(ctypes.c_wchar_p(r)) == 3]
 
 
+def _pasta_do_pacote() -> Path | None:
+    """Onde o instalador do Windows pôs o solver; None quando o programa roda do código-fonte."""
+    return Path(sys.executable).parent / PASTA_DO_PACOTE if getattr(sys, "frozen", False) else None
+
+
 def _candidatas() -> list[Path]:
-    da_variavel = [Path(os.environ["WM_PROJECT_DIR"])] if os.environ.get("WM_PROJECT_DIR") else []
+    pacote = _pasta_do_pacote()
+    primeiras = [pacote] if pacote is not None else []
+    if os.environ.get("WM_PROJECT_DIR"):
+        primeiras.append(Path(os.environ["WM_PROJECT_DIR"]))
     if not WINDOWS:
         casa = Path.home() / "OpenFOAM"
-        return [*da_variavel, Path("/usr/lib/openfoam"), Path("/opt/OpenFOAM"), casa]
+        return [*primeiras, Path("/usr/lib/openfoam"), Path("/opt/OpenFOAM"), casa]
     bases = [Path(os.environ[v]) for v in ("APPDATA", "LOCALAPPDATA", "ProgramW6432", "ProgramFiles") if os.environ.get(v)]
     pastas = []
     for base in dict.fromkeys([*bases, *_discos_fixos()]):
         for fabricante in FABRICANTES:
             pastas += [base / fabricante, *sorted((base / fabricante).glob("v*"))]
-    return [*da_variavel, *_do_registro_do_windows(), *pastas]
+    return [*primeiras, *_do_registro_do_windows(), *pastas]
 
 
 def procurar() -> list[Instalacao]:
-    """As instalações achadas na máquina, da versão mais nova para a mais velha, sem repetição."""
+    """As instalações achadas na máquina, sem repetição: a do pacote, que é a versão em que o programa foi provado, e depois as outras, da mais
+    nova para a mais velha."""
+    pacote = _pasta_do_pacote()
     achadas: dict[Path, Instalacao] = {}
     for pasta in dict.fromkeys(_candidatas()):
         try:
@@ -242,4 +254,5 @@ def procurar() -> list[Instalacao]:
                 achadas.setdefault(instalacao.raiz.resolve(), instalacao)
         except OSError:
             continue
-    return sorted(achadas.values(), key=lambda i: -i.versao)
+    do_pacote = pacote.resolve() if pacote is not None else None
+    return sorted(achadas.values(), key=lambda i: (do_pacote not in (i.raiz.resolve(), *i.raiz.resolve().parents), -i.versao))
