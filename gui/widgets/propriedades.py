@@ -13,6 +13,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 
+from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import QGroupBox, QHBoxLayout, QLabel, QPushButton, QSizePolicy, QVBoxLayout, QWidget
 
 from gui.widgets.accessible_window import alinhar_formularios, formulario, rotulo_longo
@@ -126,13 +127,42 @@ class PainelPropriedades(QWidget):
                 widget.deleteLater()
 
 
+class RotuloInteiro(QLabel):
+    """Um texto que quebra a linha e nunca fica mais baixo do que ele pede na largura que tem.
+
+    O QFormLayout calcula a altura da linha com uma largura que não é sempre a que dá ao campo: com o painel na altura que o
+    próprio layout pedia, 18 das 844 linhas do projeto de exemplo ficavam cortadas (BUGS.md §53). A altura na largura REAL
+    entra aqui como mínimo, a cada mudança de largura ou de texto."""
+
+    def __init__(self, texto: str) -> None:
+        super().__init__(texto)
+        self.setWordWrap(True)
+        self.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
+
+    def resizeEvent(self, evento) -> None:  # noqa: N802 (nome do Qt)
+        super().resizeEvent(evento)
+        self._pedir_altura()
+
+    def setText(self, texto: str) -> None:  # noqa: N802 (nome do Qt)
+        super().setText(texto)
+        self._pedir_altura()
+
+    def _pedir_altura(self) -> None:
+        antes = self.minimumHeight()
+        self.setMinimumHeight(0)              # a altura que o Qt calcula nunca é menor que o mínimo já posto: alargado, o texto não encolhia
+        altura = max(self.heightForWidth(self.width()), 0)
+        self.setMinimumHeight(altura)
+        if altura != antes:
+            self.updateGeometry()
+
+
 def _nome(texto: str) -> QLabel:
     """O nome de uma linha. Um mais comprido que LETRAS_NOME quebra a linha: a coluna dos nomes tem a largura do maior deles em
     todas as molduras, e um só punha os valores fora do painel, na largura em que ele nasce."""
     rotulo = QLabel(texto)
     maximo = LETRAS_NOME * rotulo.fontMetrics().averageCharWidth()
     if rotulo.sizeHint().width() > maximo:
-        rotulo.setWordWrap(True)
+        rotulo = RotuloInteiro(texto)
         rotulo.setFixedWidth(maximo)
     return rotulo
 
@@ -144,7 +174,7 @@ def _valor(texto: str) -> QLabel:
     ficava na largura da sua dica, estreito, e a altura pedida nessa largura passava da que a linha recebia: o
     texto aparecia cortado («Name: Route 1 —», captura da fase 3; medido em arquivos/261218_mede_propriedades.py).
     """
-    rotulo = rotulo_longo(texto)
+    rotulo = RotuloInteiro(texto)
     politica = QSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred)
     politica.setHeightForWidth(True)
     rotulo.setSizePolicy(politica)
