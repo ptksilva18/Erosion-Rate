@@ -21,6 +21,7 @@ from core.cfd.carcaca.passo import Passo
 from core.cfd.livre import costura, dos_hexaedros
 from core.cfd.livre.poliedros import Poliedros
 from core.cfd.malha_tubo import Tubo
+from core.geometria.camadas.tira import Escondido
 from core.geometria.malha3d import vezes
 
 MM = 1.0e-3
@@ -32,6 +33,7 @@ class MalhaComCarcaca(MalhaComAvulsas):
     na_carcaca: int = 0                       # o tubo em que ela está
     enrolado: Enrolado | None = None
     passo: Passo | None = None
+    escondido: Escondido | None = None        # o da tira, para os desenhos (core/cfd/carcaca/tiras_no_plano.py); None quando não se sabe
 
     # ---- a malha de tubos ---------------------------------------------------------------------------------------------------------------------------
     @property

@@ -93,7 +93,10 @@ TEXTOS: dict[str, str] = {
                                   "this analysis with the strip thickness.",
     "des3d.nota.cfd_fechos_do_vao": "In grey, the walls that close the two ends of the groove, which the pipe does not have: the cells there are much "
                                     "larger, and their y⁺ would hide that of the strips.",
-    "des.nota.cfd_secao_carcaca": "The carcass strips are shown cut by the plane of the section, which crosses their helix: there each piece "
-                                  "belongs to a single cell.",
+    "des.nota.cfd_secao_carcaca": "The plane of the section crosses the helix of the strip: going round the drawing is moving along its profile, which is "
+                                  "why the groove opens on one side and closes on the other.",
+    "des.nota.cfd_metal": "In grey, the metal of the strip, in its exact shape. The end of the groove, which narrows until the hook touches the next strip, "
+                          "has no mesh.",
+    "des.nota.cfd_metal_sem_largura": "Without the width of the strip, the length of the arms of the hooks is not known, and they are not shown.",
     "ui.rel.fig.mapa_de_perto": "Erosion map: around point 1, {largura} diameters wide",
 }

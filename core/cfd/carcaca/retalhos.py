@@ -5,13 +5,18 @@ plano em que um vão começa ou acaba (core/cfd/carcaca/enrolado.py) os dois lad
 
 O DA SEÇÃO, perpendicular ao eixo na estação do meio do alvo, atravessa a hélice, e não é uma linha da malha: as células saem cortadas (core/cfd/fatia.py). O
 miolo do tubo tem ali uma estação, com os pontos do encontro nela.
+
+Com eles vão o metal das tiras e, na seção, a parede exata delas (core/cfd/carcaca/tiras_no_plano.py): a malha dá a volta no duto com cordas.
 """
 from __future__ import annotations
+
+from dataclasses import replace
 
 import numpy as np
 
 from core.cfd import fatia, janela_malha, retalho
 from core.cfd.carcaca.enrolado import FECHO, LADO_0
+from core.cfd.carcaca import tiras_no_plano
 from core.cfd.carcaca.malha_carcaca import MalhaComCarcaca
 from core.cfd.retalho import Retalho, Trecho
 
@@ -64,7 +69,8 @@ def _num_passo(malha: MalhaComCarcaca, ponto: int, de: int, ate: int) -> Retalho
     linhas, k = faces[numero[celula[aqui]]], face[aqui] - LADO_0
     i = np.arange(len(k))
     linhas, no_alvo = pontos[np.stack([linhas[i, k], linhas[i, (k + 1) % 4]], axis=1)], malha.avulsa_no_alvo[na_parede][aqui]
-    return Retalho(list(pontos[arestas]), pontos[faces], pares, list(linhas[~no_alvo]), list(linhas[no_alvo]))
+    return Retalho(list(pontos[arestas]), pontos[faces], pares, list(linhas[~no_alvo]), list(linhas[no_alvo]),
+                   solido=tiras_no_plano.no_corte(malha, ponto, de, ate))
 
 
 # ---- a seção ----------------------------------------------------------------------------------------------------------------------------------------------
@@ -72,4 +78,5 @@ def _da_secao(malha: MalhaComCarcaca) -> Retalho:
     x, (i, k) = malha.enrolado, janela_malha.estacao_do_meio(malha)
     tubo, (_tubo, estacao) = malha.tubos[i], malha.fora_dos_tubos
     centro, tangente, _e1, _e2 = tubo.varredura.triedros(tubo.estacoes[k:k + 1])[0]
-    return fatia.retalho_de(malha, np.flatnonzero(np.abs(estacao - k) <= PERTO * x.m), centro, tangente)
+    retalhado = fatia.retalho_de(malha, np.flatnonzero(np.abs(estacao - k) <= PERTO * x.m), centro, tangente)
+    return replace(retalhado, solido=tiras_no_plano.na_secao(malha, k))

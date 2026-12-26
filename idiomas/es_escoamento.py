@@ -212,6 +212,8 @@ TEXTOS: dict[str, str] = {
                                    "el codo recto. El valor de cada cara dibujada es la media de las dos celdas que la tocan. "
                                    "Rojo: la pared del objetivo.",
     "des.nota.cfd_campo_secao": "El valor de cada cara de la sección es la media de las dos capas de celdas que la tocan.",
+    "des.nota.cfd_campo_cortado": "En el núcleo de la sección, el valor de cada cara es la media de las dos capas de celdas que la tocan; junto a los flejes, "
+                                  "es el de la celda que el plano corta.",
     "des.nota.cfd_pressao": "La presión es la diferencia con la de la salida, sin el peso de la columna de fluido.",
     "des3d.nota.cfd_campo": "El campo es el calculado en cada cara de la pared.",
     # ---- os avisos ----

@@ -184,10 +184,14 @@ class Lugar:
         na_passagem = np.clip((np.minimum(coluna, x.estacoes - coluna) - x.liso) / (x.passagem - 1), 0.0, 1.0)
         return na_passagem * na_passagem * (3.0 - 2.0 * na_passagem)
 
+    def formada(self, coluna: np.ndarray) -> np.ndarray:
+        """Se a parede numa `coluna`, contada sem arredondar, já tem a forma das tiras."""
+        return self._formada(coluna) == 1.0
+
     def e_carcaca(self, kappa: np.ndarray, e: np.ndarray, j: np.ndarray) -> np.ndarray:
         """Se a face da parede de κ a κ + 1 e da coluna j à j + 1 já tem a forma da tira."""
         coluna = self._coluna(kappa, e) + j
-        return (self._formada(coluna) == 1.0) & (self._formada(coluna + 1.0 + 1.0 / self.enrolado.passos) == 1.0)
+        return self.formada(coluna) & self.formada(coluna + 1.0 + 1.0 / self.enrolado.passos)
 
     def _da_moldura(self, kappa: np.ndarray, e: int, caixa: np.ndarray) -> np.ndarray:
         """(κ, colunas, fileiras, 3); nan nos que são do tubo."""

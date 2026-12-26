@@ -64,6 +64,7 @@ ESTILOS: dict[str, tuple[str, float, Qt.PenStyle]] = {
     "componente": ("#1f2933", 1.5, Qt.PenStyle.SolidLine),
     "corte": ("#fbd38d", 14.0, Qt.PenStyle.SolidLine),   # a faixa por baixo do tubo: o que a análise de CFD corta
     "malha": ("#52606d", 1.0, Qt.PenStyle.SolidLine),    # as linhas da malha do CFD
+    "metal": ("#52606d", 1.0, Qt.PenStyle.SolidLine),    # o das tiras de uma carcaça, em volta do fluido
     "fita": ("#7a5c2e", 1.0, Qt.PenStyle.SolidLine),     # as fitas enroladas de um duto flexível
 }
 FUNDOS = {"fita": "#f0dfbf"}     # o estilo → a cor de dentro de um polígono; os outros, COR_COMPONENTE

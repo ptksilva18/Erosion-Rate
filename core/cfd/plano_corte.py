@@ -27,14 +27,14 @@ import numpy as np
 
 from core.cfd import janela_malha, retalho, secao_malha
 from core.cfd.desenho import FRACAO_SETA, TOL_PLANO, no_papel
-from core.cfd.desenho_malha import em_pontos
+from core.cfd.desenho_malha import do_metal, em_pontos
 from core.cfd.dominio import ResultadoCFD
 from core.cfd.janela_malha import Janela
 from core.cfd.malha_bloco import Malha
 from core.cfd.malha_tubo import Tubo
 from core.cfd.retalho import Retalho, Trecho
 from core.geometria.malha3d import Ponto3, diferenca, escalar
-from core.geometria.primitivas import Ponto, Seta, Tracado
+from core.geometria.primitivas import Poligono, Ponto, Seta, Tracado
 
 MARGEM_CORTE_D = 0.5          # quanto o corte mostra além do alvo, em diâmetros
 CELULAS_CORTE = 1500          # as mais que o corte mostra ao longo do tubo: o alvo de um riser tem dezenas de metros
@@ -130,11 +130,12 @@ class PlanoDoCorte:
                 onde += [em_pontos(self.papel_das_avulsas(p)) for p in linhas]
         return paredes, do_alvo
 
-    def contorno(self) -> list[Tracado | Seta]:
-        """As paredes, a do alvo no estilo dela, e o sentido do escoamento nas duas pontas, por fora do desenho."""
+    def contorno(self) -> list[Poligono | Tracado | Seta]:
+        """O metal das tiras de uma carcaça, as paredes, a do alvo no estilo dela, e o sentido do escoamento nas duas pontas, por fora do desenho."""
         paredes, do_alvo = self.paredes()
         na_parede = np.array([p for grupo in (paredes, do_alvo) for lado in grupo for p in lado])
-        return [*(Tracado(tuple(grupo), estilo) for grupo, estilo in ((paredes, "parede"), (do_alvo, "erosao")) if grupo),
+        return [*do_metal(self.retalhos, self.papel_das_avulsas),
+                *(Tracado(tuple(grupo), estilo) for grupo, estilo in ((paredes, "parede"), (do_alvo, "erosao")) if grupo),
                 *self._setas(float(np.ptp(na_parede, axis=0).max()))]
 
     def _setas(self, extensao: float) -> list[Seta]:

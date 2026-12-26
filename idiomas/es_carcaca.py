@@ -91,7 +91,10 @@ TEXTOS: dict[str, str] = {
                                   "de este análisis con el espesor del fleje.",
     "des3d.nota.cfd_fechos_do_vao": "En gris, las paredes que cierran los dos extremos del hueco, que el tubo no tiene: las celdas ahí son mucho "
                                     "mayores, y su y⁺ escondería el de los flejes.",
-    "des.nota.cfd_secao_carcaca": "Los flejes de la carcasa aparecen cortados por el plano de la sección, que atraviesa su hélice: allí cada trozo "
-                                  "es de una sola celda.",
+    "des.nota.cfd_secao_carcaca": "El plano de la sección atraviesa la hélice del fleje: dar la vuelta en el dibujo es avanzar a lo largo de su perfil, y "
+                                  "por eso el hueco se abre de un lado y se cierra del otro.",
+    "des.nota.cfd_metal": "En gris, el metal del fleje, con la forma exacta. El final del hueco, que se estrecha hasta que el gancho toca el fleje vecino, "
+                          "no tiene malla.",
+    "des.nota.cfd_metal_sem_largura": "Sin el ancho del fleje no se sabe la longitud de los brazos de los ganchos, y no aparecen.",
     "ui.rel.fig.mapa_de_perto": "Mapa de la erosión: alrededor del punto 1, con {largura} diámetros de ancho",
 }

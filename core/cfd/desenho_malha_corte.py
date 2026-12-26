@@ -4,7 +4,7 @@ gerado.
 """
 from __future__ import annotations
 
-from core.cfd import plano_corte
+from core.cfd import plano_corte, retalho
 from core.cfd.desenho_malha import em_pontos, legenda
 from core.cfd.dominio import ResultadoCFD
 from core.geometria.primitivas import Desenho, Tracado
@@ -27,5 +27,5 @@ def desenhar_corte(res: ResultadoCFD) -> Desenho:
     legenda(des, res.malha)
     des.anotar("des.leg.cfd.desenhado", corte.janela.comprimento(), "m", "malha")
     des.notas += ["des.nota.cfd_malha_corte" if corte.plano else "des.nota.cfd_malha_esticada",
-                  *(["des.nota.cfd_corte_projetado"] if corte.projeta else []), "des.nota.cfd_malha_prevista"]
+                  *(["des.nota.cfd_corte_projetado"] if corte.projeta else []), *retalho.notas_do_solido(corte.retalhos), "des.nota.cfd_malha_prevista"]
     return des

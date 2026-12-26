@@ -55,7 +55,7 @@ def do_caso(caso: Caso, entradas: CasoCarcaca, do_riser: Camada | None, s0_alvo:
     passo = Passo(tira.passo, tira.entradas, medida.d_medio, tuple((s0_alvo + distancia, valor) for distancia, valor in entradas.passos))
     # num riser com as camadas a conta dele já conferiu a espessura da tira com a da análise de erosão
     avisos = conferencia.conferir(caso.d, (camada,), caso.t_fita_mm) if do_riser is None else []
-    return Carcaca(medida.perfil, passo, tira.sentido, tira.frente, tira.folga_min, tira.folga_max), avisos
+    return Carcaca(medida.perfil, passo, tira.sentido, tira.frente, tira.folga_min, tira.folga_max, medida.escondido), avisos
 
 
 # ---- a malha ---------------------------------------------------------------------------------------------------------------------------------------------
@@ -96,7 +96,8 @@ def malha(dom: Dominio, perna: Perna, c: Carcaca, m: CasoMalha, celula: Callable
     tubo = Tubo(perna.varredura, p.secao, s, perna.parede, a, max(b, a + 1))
     tri = perna.varredura.triedros(np.array([0.0]))[0]
     giro = float(np.cross(tri[2], tri[3]) @ tri[1])
-    feita = MalhaComCarcaca(dom, p.celula, p.secao, (tubo,), (), 0, projeto.enrolar(c, p, k0, caixa, giro), c.passo)
+    feita = MalhaComCarcaca(dom, p.celula, p.secao, (tubo,), (), 0, projeto.enrolar(c, p, k0, caixa, giro), c.passo,
+                            c.escondido)
     _conferir_as_folgas(feita, c, dom.s0_alvo)
     return feita
 

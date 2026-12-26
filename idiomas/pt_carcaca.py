@@ -88,7 +88,10 @@ TEXTOS: dict[str, str] = {
                                   "espessura da tira.",
     "des3d.nota.cfd_fechos_do_vao": "Em cinzento, as paredes que fecham as duas pontas do vão, que o duto não tem: as células ali são muito maiores, e o "
                                     "y⁺ delas esconderia o das tiras.",
-    "des.nota.cfd_secao_carcaca": "As tiras da carcaça aparecem cortadas pelo plano da seção, que atravessa a hélice delas: ali cada pedaço é de "
-                                  "uma célula só.",
+    "des.nota.cfd_secao_carcaca": "O plano da seção atravessa a hélice da tira: dar a volta no desenho é andar ao longo do perfil dela, e por isso o vão "
+                                  "abre de um lado e fecha do outro.",
+    "des.nota.cfd_metal": "Em cinzento, o metal da tira, com a forma exata. O fim do vão, que estreita até o gancho encostar na tira vizinha, não tem "
+                          "malha.",
+    "des.nota.cfd_metal_sem_largura": "Sem a largura da tira não se sabe o comprimento dos braços dos ganchos, e eles não aparecem.",
     "ui.rel.fig.mapa_de_perto": "Mapa da erosão: em volta do ponto 1, com {largura} diâmetros de largura",
 }

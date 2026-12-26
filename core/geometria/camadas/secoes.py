@@ -19,6 +19,7 @@ camada não tem as medidas da forma: no lugar dele fica o vão que ele ocupa (`s
 from __future__ import annotations
 
 import math
+from collections.abc import Callable
 from dataclasses import dataclass
 
 import numpy as np
@@ -144,18 +145,21 @@ def no_corte_longitudinal(f: Forma, dentro: float, comprimento: float) -> list[n
     contorno = np.column_stack([f.contorno[:, 0] / seno, dentro / 2.0 + f.contorno[:, 1]])
     passo, menor, maior = f.helice.vao / seno, contorno[:, 0].min(), contorno[:, 0].max()
     copias = range(math.ceil(-maior / passo), math.floor((comprimento - menor) / passo) + 1)
-    cortadas = (_cortar(_cortar(contorno + (k * passo, 0.0), 0.0, 1.0), comprimento, -1.0) for k in copias)
+    cortadas = (entre(contorno + (k * passo, 0.0), lambda p: p[:, 0], lambda p: comprimento - p[:, 0]) for k in copias)
     return [c for c in cortadas if len(c) > 2]
 
 
-def _cortar(poligono: np.ndarray, z: float, lado: float) -> np.ndarray:
-    """A parte do polígono com lado·(z' − z) ≥ 0."""
-    saida: list[np.ndarray] = []
-    fora = lado * (poligono[:, 0] - z)
-    for i in range(len(poligono)):
-        j = (i + 1) % len(poligono)
-        if fora[i] >= 0.0:
-            saida.append(poligono[i])
-        if fora[i] * fora[j] < 0.0:
-            saida.append(poligono[i] + (poligono[j] - poligono[i]) * fora[i] / (fora[i] - fora[j]))
-    return np.array(saida).reshape(-1, 2)
+def entre(poligono: np.ndarray, *lados: Callable[[np.ndarray], np.ndarray]) -> np.ndarray:
+    """A parte do polígono (n, d) em que nenhum dos `lados` é negativo: cada um diz a distância, com sinal, dos pontos a uma reta ou a um plano. Vazio
+    quando não sobra nenhuma."""
+    for lado in lados:
+        fica = lado(poligono)
+        saida: list[np.ndarray] = []
+        for i in range(len(poligono)):
+            j = (i + 1) % len(poligono)
+            if fica[i] >= 0.0:
+                saida.append(poligono[i])
+            if fica[i] * fica[j] < 0.0:
+                saida.append(poligono[i] + (poligono[j] - poligono[i]) * fica[i] / (fica[i] - fica[j]))
+        poligono = np.array(saida).reshape(-1, poligono.shape[1])
+    return poligono

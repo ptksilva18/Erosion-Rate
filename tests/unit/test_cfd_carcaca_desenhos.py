@@ -12,7 +12,7 @@ import pytest
 
 from core.cfd import caso_disco, cena_campos, cena_malha, conferencia_erosao, desenho_campos, desenho_malha, desenho_malha_corte, dicionario, faces_parede
 from core.cfd import janela_malha as jm
-from core.cfd import disco_erosao, ordem_celulas, plano_corte, recuo, secao_malha, superficie
+from core.cfd import disco_erosao, ordem_celulas, plano_corte, recuo, retalho, secao_malha, superficie
 from core.cfd import resultado_areia as ra
 from core.cfd import resultado_escoamento as re_
 from core.cfd.carcaca import disco_do_duto
@@ -34,7 +34,7 @@ from core.equacoes import equacao
 from core.equacoes.catalogo import Lugar
 from core.geometria import grade3d
 from core.geometria.exibicao import Exibicao
-from core.geometria.primitivas import Circulo, Mapa, Tracado
+from core.geometria.primitivas import Circulo, Mapa, Poligono, Tracado
 from tests import malha_util
 from tests.carcaca_util import MM, Helice, R
 from tests.malha_casos import DUTO, TIRA, carcaca, caso
@@ -211,8 +211,8 @@ def test_as_tiras_num_corte_esticado(uma):
 
 # ---- a seção -----------------------------------------------------------------------------------------------------------------------------------------------
 def test_a_secao_corta_as_tiras(forma):
-    """As paredes fecham-se em volta, os quadriláteros enchem o que está dentro delas, cada um com o valor da célula que está ali; e a área é a do furo com a
-    dos vãos."""
+    """As paredes da malha fecham-se em volta, os quadriláteros enchem o que está dentro delas, cada um com o valor da célula que está ali; e a área é a do
+    furo com a dos vãos. As que se desenham são as exatas (tests/unit/test_cfd_tiras_no_plano.py)."""
     res, exata = forma
     malha = res.malha
     campos, das_celulas = _campos(malha)
@@ -222,13 +222,15 @@ def test_a_secao_corta_as_tiras(forma):
     i, k = jm.estacao_do_meio(malha)
     tubo = malha.tubos[i]
     centro, tangente, _e1, _e2 = tubo.varredura.triedros(tubo.estacoes[[k]])[0]
-    # ---- as paredes
-    paredes = _das_paredes(des)
+    # ---- as paredes da malha
+    da_malha, = retalho.no_plano(malha, False)
+    orientados = desenho_malha.no_papel(tubo, k, np.array(da_malha.do_alvo))
+    paredes = _segmentos(orientados)
+    assert not da_malha.parede
     vezes: dict[tuple, int] = {}
     for a, b in paredes:
         vezes[a], vezes[b] = vezes.get(a, 0) + 1, vezes.get(b, 0) + 1
     assert set(vezes.values()) == {2}, "cada ponta de um lado é a do seguinte"
-    orientados = np.array([linha for p in _pecas(des, Tracado) if p.estilo == "erosao" for linha in p.linhas])
     assert orientados.shape[1:] == (2, 2)
     dentro = abs(float((orientados[:, 0, 0] * orientados[:, 1, 1] - orientados[:, 1, 0] * orientados[:, 0, 1]).sum()) / 2.0)
     no_miolo = ~np.isnan(campos.velocidade[i][k])
@@ -256,7 +258,8 @@ def test_a_secao_corta_as_tiras(forma):
     assert np.allclose(mapa.valores[:n_do_tubo], do_tubo, rtol=1.0e-12)
     # ---- o desenho da malha: a mesma parede, sem o círculo do tubo
     da_malha = desenho_malha.desenhar_secao(res)
-    assert not _pecas(da_malha, Circulo) and set(_das_paredes(da_malha)) == set(paredes)
+    assert not _pecas(da_malha, Circulo) and _das_paredes(da_malha) == _das_paredes(des)
+    assert _pecas(da_malha, Poligono) == _pecas(des, Poligono) and len(_pecas(des, Poligono)) == exata.tira.entradas
 
 
 def _area_exata(exata: Helice, s: float) -> float:

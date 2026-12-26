@@ -229,6 +229,12 @@ def test_a_linha_molhada_da_carcaca(muda):
     dobras = np.abs((np.diff(giro) + 180.0) % 360.0 - 180.0)
     if min(bruto["r_gancho"], bruto["r_alma"], bruto["r_fundo"]) > 0.0:
         assert np.sum(dobras > 6.5) == 1 and dobras.max() > 170.0
+    # a mesma, de uma tira só: o fim da linha, um passo atrás, é a primeira volta do gancho dela, e o resto vai até ao fundo
+    da_tira = tira.molhado_da_tira(m.perfil)
+    do_fundo = np.flatnonzero(np.isclose(linha[:, 1], linha[:, 1].max(), atol=1e-12))
+    bico, comeco = int(do_fundo[-1]), int(do_fundo[-2])
+    esperada = np.concatenate([linha[bico:-1] - (p, 0.0), linha[:comeco + 1]])
+    assert da_tira.shape == esperada.shape and np.allclose(da_tira, esperada, atol=1e-12)
 
 
 def _dentro(poligono: np.ndarray, pontos: np.ndarray) -> np.ndarray:

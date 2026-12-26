@@ -84,7 +84,8 @@ def _em_volta(malha: Malha, cortadas: NoCorte | None, por_tubo: list[np.ndarray]
 
 
 def _notas_do_corte(corte: PlanoDoCorte) -> tuple[str, ...]:
-    return ("des.nota.cfd_campo_corte" if corte.plano else "des.nota.cfd_campo_esticado", *(["des.nota.cfd_corte_projetado"] if corte.projeta else []))
+    return ("des.nota.cfd_campo_corte" if corte.plano else "des.nota.cfd_campo_esticado", *(["des.nota.cfd_corte_projetado"] if corte.projeta else []),
+            *retalho.notas_do_solido(corte.retalhos))
 
 
 def _vizinhas_do_diametro(s: Secao, diametro: np.ndarray) -> np.ndarray:
@@ -125,10 +126,10 @@ def da_secao(res: ResultadoCFD) -> Papel:
     def pegar(por_tubo: list[np.ndarray]) -> np.ndarray:
         return np.concatenate([por_tubo[i][camadas][:, existem].T, *(por_tubo[-1][r.celulas] for r in das_avulsas), *_em_volta(malha, cortadas, por_tubo)])
 
-    raio = float(tubo.raios[k])
-    circulo = [Circulo((0.0, 0.0), raio, "parede")] if redonda else []
-    return Papel(faces, pegar, (*circulo, *paredes, *desenho_malha.rotulo_do_lado(malha, i, k, direita, cima, raio)),
-                 ("des.nota.cfd_malha_secao", *([] if redonda else ["des.nota.cfd_secao_carcaca"]), "des.nota.cfd_campo_secao"))
+    circulo = [Circulo((0.0, 0.0), float(tubo.raios[k]), "parede")] if redonda else []
+    rotulo = desenho_malha.rotulo_do_lado(malha, i, k, direita, cima, desenho_malha.raio_desenhado(tubo, k, das_avulsas))
+    return Papel(faces, pegar, (*circulo, *desenho_malha.contorno_das_avulsas(tubo, k, das_avulsas), *rotulo),
+                 (*desenho_malha.notas_da_secao(malha, i, k, das_avulsas), "des.nota.cfd_campo_secao" if cortadas is None else "des.nota.cfd_campo_cortado"))
 
 
 def _numa_fatia(malha: Malha, plano: PlanoDaSecao) -> Papel:

@@ -21,6 +21,16 @@ class Cortes:
 
 
 @dataclass(frozen=True)
+class Solido:
+    """O que o plano corta do metal em volta do fluido, que a malha não tem: só se desenha (core/cfd/carcaca/tiras_no_plano.py)."""
+
+    metal: list[np.ndarray]          # os polígonos dele, (pontos, 3) [m] cada um
+    parede: list[np.ndarray] | None  # as linhas exatas da parede do alvo, quando as da malha são cordas delas
+    raio: float                      # até onde ele vai, do eixo do duto [m]
+    inteiro: bool                    # se todas as medidas dele se sabem
+
+
+@dataclass(frozen=True)
 class Retalho:
     linhas: list[np.ndarray]         # as da malha, (pontos, 3) [m] cada uma
     quadrilateros: np.ndarray        # (n, 4, 3) [m]
@@ -28,6 +38,12 @@ class Retalho:
     parede: list[np.ndarray]         # as linhas que são a parede de fora do alvo, (pontos, 3) cada uma
     do_alvo: list[np.ndarray]        # as que são a do alvo
     cortes: Cortes | None = None     # quando o plano corta as células, em vez de ser uma linha da malha
+    solido: Solido | None = None
+
+
+def notas_do_solido(retalhos: list[Retalho]) -> list[str]:
+    solidos = [r.solido for r in retalhos if r.solido is not None]
+    return [*(["des.nota.cfd_metal"] if solidos else []), *([] if all(s.inteiro for s in solidos) else ["des.nota.cfd_metal_sem_largura"])]
 
 
 @dataclass(frozen=True)

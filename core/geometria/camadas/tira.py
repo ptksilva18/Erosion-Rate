@@ -159,13 +159,24 @@ def lados(perf: Perfil, e: Escondido) -> tuple[np.ndarray, np.ndarray]:
     return _lado(perf, e, meia), _lado(perf, e, -meia)
 
 
+def _do_gancho_ao_fundo(perf: Perfil) -> list[np.ndarray]:
+    """As três dobras do lado molhado: a do gancho para a face de dentro, a dela para a alma e a da alma para o fundo."""
+    rg, quarto = perf.raio_gancho, math.pi / 2.0
+    return [_arco((rg, rg), rg, 2.0 * quarto, 3.0 * quarto), _arco((perf.x_dobra, perf.raio_alma), perf.raio_alma, -quarto, perf.phi - quarto),
+            _arco((perf.x_fundo, perf.profundidade - perf.raio_fundo), perf.raio_fundo, quarto + perf.phi, quarto)]
+
+
 def molhado(perf: Perfil) -> np.ndarray:
     """(n, 2) [mm]: a linha que o fluido molha, do gancho de uma tira, em x = 0, ao da seguinte, em x = p."""
-    d, rg, quarto = perf.profundidade, perf.raio_gancho, math.pi / 2.0
-    meio = [_arco((rg, rg), rg, 2.0 * quarto, 3.0 * quarto), _arco((perf.x_dobra, perf.raio_alma), perf.raio_alma, -quarto, perf.phi - quarto),
-            _arco((perf.x_fundo, d - perf.raio_fundo), perf.raio_fundo, quarto + perf.phi, quarto),
-            _arco((perf.p + rg, d - rg), rg, quarto, 2.0 * quarto), np.array([[perf.p, rg]])]
-    return np.concatenate(meio)
+    rg, quarto = perf.raio_gancho, math.pi / 2.0
+    return np.concatenate([*_do_gancho_ao_fundo(perf), _arco((perf.p + rg, perf.profundidade - rg), rg, quarto, 2.0 * quarto), np.array([[perf.p, rg]])])
+
+
+def molhado_da_tira(perf: Perfil) -> np.ndarray:
+    """(n, 2) [mm]: o mesmo de uma tira só, de onde o gancho dela encosta no fundo da anterior ao começo do fundo dela, que segue reto até ao gancho da
+    seguinte."""
+    rg, quarto = perf.raio_gancho, math.pi / 2.0
+    return np.concatenate([_arco((rg, perf.profundidade - rg), rg, quarto, 2.0 * quarto), *_do_gancho_ao_fundo(perf)])
 
 
 def largura_desenvolvida(perf: Perfil, e: Escondido) -> float:

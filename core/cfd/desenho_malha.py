@@ -2,7 +2,7 @@
 vertical para cima (num trecho vertical, a direção da curva para cima). Ela sai dos pontos da malha calculada
 (core/cfd/malha_bloco.py), os mesmos que vão ao solver: não é preciso tê-la gerado. Quando o alvo é uma sonda, a estação passa pelo eixo da haste; num choke, o
 desenho é o de um plano perpendicular ao eixo da gaiola, visto do lado oposto ao da saída (core/cfd/choke/fatias.py). Num duto com a carcaça na malha, as
-tiras aparecem cortadas por ela (core/cfd/carcaca/retalhos.py).
+tiras aparecem cortadas por ela, com o metal delas (core/cfd/carcaca/retalhos.py).
 
 Numa redução, num cordão e junto de um tê a estação não é plana (core/cfd/malha_tubo.py): o papel é o plano perpendicular ao eixo.
 """
@@ -21,7 +21,7 @@ from core.cfd.malha_tubo import Tubo
 from core.cfd.retalho import PlanoDaSecao, Retalho
 from core.cfd.varredura import VERTICAL_TUBO, lado_de_fora
 from core.geometria.malha3d import Ponto3, vezes
-from core.geometria.primitivas import Circulo, Desenho, Ponto, Rotulo, Tracado
+from core.geometria.primitivas import Circulo, Desenho, Poligono, Ponto, Rotulo, Tracado
 
 FOLGA_TEXTO = 0.06            # o afastamento do texto da seção à parede, em diâmetros
 
@@ -71,18 +71,33 @@ def redonda(malha: Malha, i: int, k: int) -> bool:
 
 
 def das_avulsas(tubo: Tubo, k: int, retalhos: list[Retalho]) -> list[Tracado]:
-    """As paredes que não são a do tubo na seção k dele."""
-    return _paredes(retalhos, lambda p: no_papel(tubo, k, p))
+    """As paredes que não são a do tubo na seção k dele, pelas linhas da malha."""
+    return _paredes(lambda p: no_papel(tubo, k, p), [p for r in retalhos for p in r.parede], [p for r in retalhos for p in r.do_alvo])
+
+
+def contorno_das_avulsas(tubo: Tubo, k: int, retalhos: list[Retalho]) -> list[Poligono | Tracado]:
+    """O que se desenha em volta delas: o metal, e a parede exata onde a da malha é toda do alvo e se sabe."""
+    exatas = [r.solido.parede if r.solido is not None and not r.parede else None for r in retalhos]
+    do_alvo = [p for r, exata in zip(retalhos, exatas) for p in (r.do_alvo if exata is None else exata)]
+    return [*do_metal(retalhos, lambda p: no_papel(tubo, k, p)), *_paredes(lambda p: no_papel(tubo, k, p), [p for r in retalhos for p in r.parede], do_alvo)]
+
+
+def raio_desenhado(tubo: Tubo, k: int, retalhos: list[Retalho]) -> float:
+    """Até onde a parede e o metal em volta dela vão na seção k [m]."""
+    return max([float(tubo.raios[k]), *(r.solido.raio for r in retalhos if r.solido is not None)])
 
 
 def contorno(plano: PlanoDaSecao, retalhos: list[Retalho]) -> list[Tracado]:
     """As paredes numa seção que não é uma estação de um tubo."""
-    return _paredes(retalhos, plano.papel)
+    return _paredes(plano.papel, [p for r in retalhos for p in r.parede], [p for r in retalhos for p in r.do_alvo])
 
 
-def _paredes(retalhos: list[Retalho], papel: Callable[[np.ndarray], np.ndarray]) -> list[Tracado]:
-    grupos = (("parede", [p for r in retalhos for p in r.parede]), ("erosao", [p for r in retalhos for p in r.do_alvo]))
-    return [Tracado(tuple(em_pontos(papel(p)) for p in linhas), estilo) for estilo, linhas in grupos if linhas]
+def do_metal(retalhos: list[Retalho], papel: Callable[[np.ndarray], np.ndarray]) -> list[Poligono]:
+    return [Poligono(em_pontos(papel(p)), "metal") for r in retalhos if r.solido is not None for p in r.solido.metal]
+
+
+def _paredes(papel: Callable[[np.ndarray], np.ndarray], de_fora: list[np.ndarray], do_alvo: list[np.ndarray]) -> list[Tracado]:
+    return [Tracado(tuple(em_pontos(papel(p)) for p in linhas), estilo) for estilo, linhas in (("parede", de_fora), ("erosao", do_alvo)) if linhas]
 
 
 def em_pontos(xy: Sequence[Sequence[float]] | np.ndarray) -> tuple[Ponto, ...]:
@@ -103,6 +118,10 @@ def rotulo_do_lado(malha: Malha, i: int, k: int, direita: np.ndarray, cima: np.n
     longe = raio + 2.0 * FOLGA_TEXTO * raio
     x, y = float(np.array(lado[0]) @ direita), float(np.array(lado[0]) @ cima)
     return [Rotulo((longe * x, longe * y), lado[1], encaixe=((1.0 - x) / 2.0, (1.0 + y) / 2.0), ident="malha:lado")]
+
+
+def notas_da_secao(malha: Malha, i: int, k: int, retalhos: list[Retalho]) -> list[str]:
+    return ["des.nota.cfd_malha_secao", *([] if redonda(malha, i, k) else ["des.nota.cfd_secao_carcaca"]), *retalho.notas_do_solido(retalhos)]
 
 
 def desenhar_secao(res: ResultadoCFD) -> Desenho:
@@ -128,10 +147,10 @@ def desenhar_secao(res: ResultadoCFD) -> Desenho:
     linhas += [em_pontos(no_papel(tubo, k, linha)) for r in retalhos for linha in r.linhas]
     raio = float(tubo.raios[k])
     des = Desenho("cfd_malha")
-    des.add(Tracado(tuple(linhas)), *([Circulo((0.0, 0.0), raio, "parede")] if redonda(malha, i, k) else []), *das_avulsas(tubo, k, retalhos))
-    des.add(*rotulo_do_lado(malha, i, k, direita, cima, raio))
+    des.add(Tracado(tuple(linhas)), *([Circulo((0.0, 0.0), raio, "parede")] if redonda(malha, i, k) else []), *contorno_das_avulsas(tubo, k, retalhos))
+    des.add(*rotulo_do_lado(malha, i, k, direita, cima, raio_desenhado(tubo, k, retalhos)))
     legenda(des, malha)
-    des.notas += ["des.nota.cfd_malha_secao", *([] if redonda(malha, i, k) else ["des.nota.cfd_secao_carcaca"]), "des.nota.cfd_malha_prevista"]
+    des.notas += [*notas_da_secao(malha, i, k, retalhos), "des.nota.cfd_malha_prevista"]
     return des
 
 

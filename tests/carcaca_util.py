@@ -26,13 +26,14 @@ MM = 1.0e-3
 class Helice:
     malha: MalhaComCarcaca
     tira: Tira
+    rc: float = RC                                                   # o raio da curva [m]
     origem: float = field(init=False)
 
     def __post_init__(self) -> None:
         linha, dom = self.malha.dominio.linha, self.malha.dominio
         self.s0, self.s1 = dom.s0_alvo, dom.s1_alvo
         self.c, self.t, n = (np.array(v) for v in (linha.ponto(self.s0), linha.tangente(self.s0), linha.normal((self.s0 + self.s1) / 2.0)))
-        meio = (self.s1 - self.s0) / 2.0 / RC                                         # a normal do começo da curva: a do meio dela, rodada de volta
+        meio = (self.s1 - self.s0) / 2.0 / self.rc                                    # a normal do começo da curva: a do meio dela, rodada de volta
         self.n = math.cos(meio) * n + math.sin(meio) * np.array(linha.tangente((self.s0 + self.s1) / 2.0))
         self.b = np.cross(self.t, self.n)
         self.passo = self.tira.passo * MM
@@ -49,14 +50,14 @@ class Helice:
     def triedro(self, s: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
         """(C, t, f) em cada s; f aponta para fora da curva."""
         na_curva = np.clip(s, self.s0, self.s1) - self.s0
-        cos, sen = np.cos(na_curva / RC)[:, None], np.sin(na_curva / RC)[:, None]
+        cos, sen = np.cos(na_curva / self.rc)[:, None], np.sin(na_curva / self.rc)[:, None]
         t, n = cos * self.t + sen * self.n, cos * self.n - sen * self.t
-        return self.c + RC * (sen * self.t + (1.0 - cos) * self.n) + (s - self.s0 - na_curva)[:, None] * t, t, -n
+        return self.c + self.rc * (sen * self.t + (1.0 - cos) * self.n) + (s - self.s0 - na_curva)[:, None] * t, t, -n
 
     def lugar(self, pontos: np.ndarray) -> np.ndarray:
         """O s da linha de centro mais perto de cada um dos `pontos`."""
         ate = pontos - self.c
-        s = np.arctan2(ate @ self.t, RC - ate @ self.n) * RC
+        s = np.arctan2(ate @ self.t, self.rc - ate @ self.n) * self.rc
         fim, t_fim, _f = self.triedro(np.array([self.s1]))
         return np.select([s < 0.0, s > self.s1 - self.s0], [self.s0 + ate @ self.t, self.s1 + (pontos - fim[0]) @ t_fim[0]], self.s0 + s)
 
@@ -74,7 +75,7 @@ class Helice:
         c, _t, f = self.triedro(s)
         psi = np.arctan2((pontos - c) @ self.b, ((pontos - c) * f).sum(axis=1))
         q = np.round((s - self.origem - self.por_radiano * psi) / self.passo) + mais
-        for _vez in range(8):
+        for _vez in range(8 if self.rc >= RC else 60):                # quanto mais a curva fecha, mais devagar ele chega
             c, t, f = self.triedro(self.origem + q * self.passo + self.por_radiano * psi)
             ate = pontos - c
             x, y = ate @ self.b, (ate * f).sum(axis=1)

@@ -37,7 +37,7 @@ from core.cfd.carcaca.passo import Passo
 from core.cfd.secao_malha import Secao
 from core.dnv.avisos import ErroEntrada
 from core.geometria.camadas.dados import ALMA, DIREITA
-from core.geometria.camadas.tira import Perfil
+from core.geometria.camadas.tira import Escondido, Perfil
 
 MM = 1.0e-3
 TAMANHO = math.pi / 12.0              # o valor inicial do lado das faces [raios de fora do gancho]
@@ -61,6 +61,7 @@ class Carcaca:
     frente: str
     folga_min: float                  # as do intertravamento [mm]
     folga_max: float
+    escondido: Escondido | None = None        # o que o fluido não molha, que só se desenha; None sem a largura da tira
 
 
 @dataclass(frozen=True)

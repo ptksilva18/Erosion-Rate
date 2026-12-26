@@ -211,6 +211,8 @@ TEXTOS: dict[str, str] = {
                                    "a curva reta. O valor de cada face desenhada é a média das duas células que se encostam nela. "
                                    "Vermelho: a parede do alvo.",
     "des.nota.cfd_campo_secao": "O valor de cada face da seção é a média das duas camadas de células que se encostam nela.",
+    "des.nota.cfd_campo_cortado": "No miolo da seção, o valor de cada face é a média das duas camadas de células que se encostam nela; junto das tiras, é o "
+                                  "da célula que o plano corta.",
     "des.nota.cfd_pressao": "A pressão é a diferença para a da saída, sem o peso da coluna de fluido.",
     "des3d.nota.cfd_campo": "O campo é o calculado em cada face da parede.",
     # ---- os avisos ----

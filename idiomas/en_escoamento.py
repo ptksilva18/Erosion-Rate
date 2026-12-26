@@ -214,6 +214,8 @@ TEXTOS: dict[str, str] = {
                                    "stretched, with the bend straight. The value of each face drawn is the average of the two cells that "
                                    "touch it. Red: the target wall.",
     "des.nota.cfd_campo_secao": "The value of each face of the cross section is the average of the two layers of cells that touch it.",
+    "des.nota.cfd_campo_cortado": "In the core of the section, the value of each face is the average of the two layers of cells that touch it; near the strips, "
+                                  "it is that of the cell the plane cuts.",
     "des.nota.cfd_pressao": "The pressure is the difference from the one at the outlet, without the weight of the fluid column.",
     "des3d.nota.cfd_campo": "The field is the one computed on each face of the wall.",
     # ---- os avisos ----
