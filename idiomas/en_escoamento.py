@@ -23,8 +23,8 @@ TEXTOS: dict[str, str] = {
     "ui.cfd.esc.cp_gas": "Specific heat of the gas:",
     "ui.cfd.esc.c_liquido": "Specific heat of the liquid:",
     "ui.cfd.esc.nota_fluido": "The pressure and the temperature are the ones at the inlet of the cut. Without the \"given\" mark, they are the ones of the "
-                              "base, when the base has them. With a constant density, the pressure is only used for the Mach number, and the "
-                              "others are not used. The specific heats at the start are the ones of methane and water.",
+                              "base, when the base has them. With a constant density, the pressure is only used to check the Mach number "
+                              "and the change of density, and the others are not used. The specific heats at the start are the ones of methane and water.",
     "ui.cfd.esc.grupo.convergencia": "When the simulation ends",
     "ui.cfd.esc.residuo": "Residual of each equation, up to:",
     "ui.cfd.esc.variacao": "Variation of the monitors, up to:",
