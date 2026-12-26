@@ -1876,10 +1876,29 @@
    "novos": [],
    "retirados": [],
    "referencia_igual": true
+  },
+  {
+   "data": "2026-12-26",
+   "tipo": "PLATAFORMA",
+   "head_antes": "4e05474",
+   "versao": 2,
+   "plataforma": "win32",
+   "mudados": [],
+   "novos": [],
+   "retirados": [],
+   "referencia_igual": false,
+   "canonica": "linux",
+   "numeros_diferentes": 8,
+   "pior_relativa": 3.017767348568591e-16,
+   "pior_ulps": 2
   }
  ],
  "plataformas": {
   "linux": {
+   "selo": "28bc296851b60bb15722adeb3fabeb84eb0f3707b5bd82ef80dba23bdbb56997",
+   "model_version": 2
+  },
+  "win32": {
    "selo": "28bc296851b60bb15722adeb3fabeb84eb0f3707b5bd82ef80dba23bdbb56997",
    "model_version": 2
   }
