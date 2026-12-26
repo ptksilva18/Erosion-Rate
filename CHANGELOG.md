@@ -3,8 +3,8 @@
 > O registro público: uma linha por frente que entrou, no commit de docs que acompanha o código. A narrativa e os
 > números ficam nas sessões (`docs/sessions/`).
 
-## 2026-12-26
-- Os acabamentos da primeira versão pública, a 1.0.0 (D-2026-12-26-2, BUGS.md §53): um conjunto só de ícones na barra, nos menus, na árvore e no Messages, no tema claro e no escuro; a janela **About** com a versão, a licença e os avisos de terceiros; e **File → Open example project**, que abre o projeto dos manuais.
+## 2026-12-26 — versão 1.0.0, o primeiro lançamento público
+- Os acabamentos da primeira versão pública (D-2026-12-26-2, BUGS.md §53): um conjunto só de ícones na barra, nos menus, na árvore e no Messages, no tema claro e no escuro; a janela **About** com a versão, a licença e os avisos de terceiros; e **File → Open example project**, que abre o projeto dos manuais.
 - Os desenhos: os números e as cotas já não saem por cima das linhas nem uns dos outros, em 2D, em 3D e nos arquivos exportados, e num SVG os textos têm o tamanho da tela. Os botões por cima do desenho têm todos o mesmo tamanho.
 - O Properties já não corta linhas ao meio.
 - Um projeto simulado num computador abre noutro com os resultados válidos, também do Windows para o Linux e ao contrário. Antes o programa dizia que eram de outras entradas.
@@ -14,6 +14,11 @@
 - O choke no CFD (BUGS.md §52): no projeto de exemplo, com um passo de tempo grande e células finas atravessadas pelo jato de uma janela, a simulação dava em alguns instantes um jato de 300 m/s que nenhum fluido faz, e a erosão dele não valia. A malha do obturador mudou, o aviso do número de Courant acima de 20 sai com
   qualquer fluido, e o programa confere agora, em qualquer simulação, que o fluido não ganha energia em lugar nenhum. **Um choke já simulado tem de ser simulado de novo.** O do exemplo foi, e os números dele nos manuais são os novos. As fórmulas da norma e os outros cortes não mudam.
 - Os manuais: o português na edição 16 e o inglês na edição 15.
+- O instalador do Windows (D-2026-12-26-4, BUGS.md §54): um arquivo só, em português, inglês e espanhol, que instala o Erosion Rate sem pedir administrador, com a parte do OpenFOAM® v2606 que ele usa, se você quiser. O Microsoft MPI, que o solver pede, é baixado do site da Microsoft
+  quando falta. O desinstalador deixa os projetos e as simulações onde estão.
+- A licença: GNU General Public License, versão 3 ou posterior. O software de outros que vai no pacote, com a licença e o código-fonte de cada um, está em `THIRD_PARTY_NOTICES.txt`.
+- O programa instalado usa primeiro o solver que veio com ele; o do computador escolhe-se em **Tools → CFD environment…**.
+  Nenhum número muda, e nada do que já se calculou pede outro cálculo (MODEL_VERSION 2).
 
 ## 2026-12-25
 - As camadas do duto flexível, cada uma com as medidas dela (D-2026-12-25-5, BUGS.md §51): na análise do riser, o botão **Layer data…** da tabela das camadas pede os fios, os perfis, as fitas ou a tira da carcaça, com o ângulo, o sentido e o número deles. O programa calcula o enchimento, a folga e o

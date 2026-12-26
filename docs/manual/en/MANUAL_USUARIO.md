@@ -48,6 +48,7 @@ of the Portuguese user manual (2026-12-26), with the same organization (ISO/IEC 
 D-2026-12-20-2), the same clauses, the same figures and tables, and the screen names in English. The changes from the
 previous edition are:
 
+- the installer and uninstaller for Windows, with the part of the solver that the program uses (Clauses 4 and 23);
 - the example project opens from the File menu (Clause 5), and the Example dialog of the Tools menu is gone;
 - the icons of each action, of each analysis type and of each severity, and the About window, with the licence (Clause 6);
 - the texts of the drawings, which now start clear of the lines and of each other (Clauses 11 and 14);
@@ -118,8 +119,8 @@ them in order and cuts the geometry around one of them, the target (Clause 22).
 
 **3.8 mesh**: the cut geometry divided into cells, in which the simulation calculates the flow (Clause 23).
 
-**3.9 solver**: the CFD program, installed separately, that builds and checks the mesh (Clause 23), computes the flow
-(Clause 24) and follows the sand grains in it (Clause 25) at the request of Erosion Rate.
+**3.9 solver**: the CFD program, separate from Erosion Rate, that builds and checks the mesh (Clause 23) and computes the flow
+(Clause 24) at its request. The sand grains are followed by Erosion Rate itself (Clause 25).
 
 **3.10 monitor**: a number of the flow that the program follows while the simulation runs, to know when it has stopped changing
 (Clause 24).
@@ -156,6 +157,35 @@ covers them (Clause 22).
 
 ## 4 Installation and start-up
 
+### 4.1 With the Windows installer
+
+It needs Windows 10 (version 1809) or newer, 64-bit. The installer is the file `ErosionRate-<version>-windows-x64-setup.exe`, on the releases page of the
+project (`https://github.com/ptksilva18/Erosion-Rate/releases`). It is not signed with a paid certificate: Windows may warn that it does not know the
+publisher. Check first that the file is the published one: the SHA-256 that the command below shows is the one on the release page.
+
+```powershell
+Get-FileHash .\ErosionRate-1.0.0-windows-x64-setup.exe -Algorithm SHA256
+```
+
+The installer speaks English, Portuguese and Spanish, and asks:
+
+- **for whom to install**: only for you, which needs no administrator, or for all users of the computer;
+- **what to install**: **Everything, with the CFD solver**; **Without the CFD solver**, which takes less space; or **Choose the parts**. Without the solver, only
+  the mesh, the flow and the erosion of the CFD (Clauses 23 to 25) cannot be generated;
+- **Microsoft MPI**, when the solver was chosen and the computer does not have it: the solver does not open without it. It is not in the package: the installer
+  downloads it from Microsoft, checks it and opens its own installer, which asks for an administrator and shows Microsoft's licence. If refused, the rest works, and it can be installed later.
+
+The program is in the Start menu as **Erosion Rate**. After the first installation, **Test the solver** (Clause 23) confirms that the CFD works on the computer.
+A new version installs over the previous one. The licence texts are in the installation folder, in `LICENSE.txt`, `THIRD_PARTY_NOTICES.txt` and `licenses`.
+
+### 4.2 Uninstalling
+
+In **Settings → Apps** of Windows, choose **Erosion Rate** and **Uninstall**. What the installer put there is removed. Your projects and simulations stay, because
+they are yours, and so does Microsoft MPI, which other programs may use and which is uninstalled from the same list. The uninstaller asks whether to remove
+the settings too (language, folders, window positions).
+
+### 4.3 From the source code
+
 The program is Python (3.13 or newer) with the interface in PyQt6. On Windows, in the program folder (the example
 uses `E:\Erosion Rate`; the folder name has a space, hence the quotes), in PowerShell:
 
@@ -169,11 +199,14 @@ python -m venv .venv
 On Linux and macOS, `.venv/bin/python` instead of `.venv\Scripts\python.exe`. A project given on the command line
 opens directly: `.venv\Scripts\python.exe -m gui.main docs\manual\exemplos\projeto_exemplo.json`.
 
+### 4.4 What some parts need
+
 The 3D view (Clauses 11, 13 to 15 and 22 to 25) needs OpenGL; on a computer without it, the view says so in place of the image and
 the rest of the program works the same.
 
-Only the mesh, the flow and the erosion of the CFD (Clauses 23 to 25) need another program installed, the solver. Without it, everything else works
-the same, the drawings and the numbers of the predicted mesh included.
+Only the mesh, the flow and the erosion of the CFD (Clauses 23 to 25) need another program, the solver: the Windows installer brings the part of it that is
+used, and whoever runs the program from the source code installs it separately. Without it, everything else works the same, the drawings and the numbers of the
+predicted mesh included.
 
 ## 5 Example project
 
@@ -1191,8 +1224,8 @@ write the case files, generate the blocks, put the points in place, check and st
 
 ![Figure 54 — The CFD environment window after the test](../capturas/en/janela_cfd_ambiente.png)
 
-- **Solver**: the OpenFOAM installed on the computer, in the distribution from www.openfoam.com. It does not come with Erosion Rate. The
-  program looks for the installations and uses the newest one; **Choose the solver folder…** points to another. On Windows, it also
+- **Solver**: OpenFOAM, in the distribution from www.openfoam.com. The program uses the one that the Windows installer brought (Clause 4.1) or, without it, the
+  newest installation that it finds on the computer; **Choose the solver folder…** points to another. On Windows, it also
   needs MS-MPI, from Microsoft. The program was proven with v2606, and warns when the version is another one.
 - **Test the solver** generates a small mesh and simulates the flow in it, in a temporary folder, with the same steps as a real
   analysis. Do it once after installing or changing the solver.

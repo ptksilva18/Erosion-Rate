@@ -1590,3 +1590,22 @@
   8. **Uma simulação feita noutro computador vale neste** quando as entradas são as mesmas até uma parte em mil milhões (10⁻⁹), muito abaixo do que uma simulação resolve. O que se simulou antes deste pacote continua a valer no computador onde se fez, e só nele.
 - **O que PROÍBE**: um ícone de imagem de terceiros; escrever a versão do programa noutro lugar que `gui/versao.py`.
 - **Fecha** `DES-ROTA-NUMEROS`. A F8 fica para outra revisão, com a palavra dele.
+
+## D-2026-12-26-4 — o primeiro lançamento público: a licença, o instalador do Windows e o que vai nele
+
+- **O contexto**: até aqui o programa rodava só do código-fonte, sem licença escolhida, e o solver do CFD instalava-se à parte.
+- **A palavra do dono** (na letra): «vamos preparar toda documentação, verificar questões de licença, e preparar o pack para fazer o executável, com install e uninstall tb. Podemos deixar tudo no mesmo pack? openFOAM,Erosion Rate etc...?» e «Não tenho interesse em vendas, ele sempre será um open source»
+  (2026-12-26 11:48 UTC); e a licença, escolhida no cartão: «GPLv3 ou posterior» (2026-12-26 12:06 UTC).
+- **O que entra**: `LICENSE` e `THIRD_PARTY_NOTICES.txt` na raiz; a versão do programa (`gui/versao.py`); a pasta `instalador/`, que monta o programa empacotado, o instalador e o desinstalador num comando (`montar.py`) e os prova (`prova.py`, `ensaio.py`).
+- **O que as licenças pedem** (lidas nas fontes delas):
+  1. O PyQt6 só se usa de graça sob a GPL versão 3. Por isso o programa empacotado, inteiro, é da versão 3, seja qual for a licença do código. As outras bibliotecas são compatíveis com ela.
+  2. O OpenFOAM também é GPL versão 3 ou posterior, e pode ir no mesmo instalador. Quem o entrega tem de dar o código-fonte dele: o lançamento leva junto o arquivo da fonte da mesma versão.
+  3. O Microsoft MPI não vai. Os termos dele deixam redistribuir o instalador, mas quem o faz aceita indenizar a Microsoft e obrigar os usuários a termos iguais. O nosso instalador baixa-o do site dela, e quem instala aceita ali a licença.
+- **As leituras do programa — W5, a confirmar pelo dono**:
+  1. **Do solver vai só o que o programa usa**, sem mudar um byte: 514 arquivos, 199 MB em vez de 1.2 GB, cada um conferido pelo sha256 (`instalador/solver.json`). Ficam de fora o terminal que vem com ele, os outros solvers e os tutoriais. É uma escolha do instalador, marcada no começo.
+  2. **O programa instalado usa primeiro o solver que veio com ele**, mesmo que haja no computador um mais novo: é com aquela versão que ele foi provado. Outro escolhe-se em **Ambiente de CFD…**.
+  3. **Instala-se só para o usuário, sem administrador**, e quem quiser instala para todos.
+  4. **O desinstalador não toca nos projetos nem nas simulações**, e deixa o Microsoft MPI, que outros programas podem usar. As configurações só saem com um sim.
+  5. **O arquivo sai sem assinatura digital**, que é paga. O Windows avisa na primeira vez que não conhece quem o publicou; a página do lançamento dá o sha256 para conferir.
+  6. **O nome do solver aparece em mais lugares** que os da D-2026-12-22-4 (leitura 13): o instalador, o `THIRD_PARTY_NOTICES.txt` e os textos de licença, sempre com o aviso de que não há endosso.
+- **O que PROÍBE**: pôr no pacote uma norma, ou o Microsoft MPI; mudar um arquivo do solver sem publicar a mudança; tirar do ar o código-fonte de um lançamento que ainda se baixa.

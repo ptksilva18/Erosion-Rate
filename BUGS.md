@@ -2442,3 +2442,23 @@ Os achados, todos já publicados, menos o 7:
 - **O que fica como está**: num desenho com poucos pixels (a aba Model numa tela de 768 linhas, com a rota do exemplo), dois textos de cota ainda se podem encontrar; arrastam-se, como antes. No registro dos pontos quentes, «#10» encosta em «#1 (target)» com a janela pequena.
 - **As réguas**: `tests/unit/test_textos_do_desenho.py`, `test_icones.py`, `test_sobre_e_exemplo.py`, `test_propriedades_inteiras.py`, `test_o_botao_do_tamanho_dos_outros`, `test_nenhum_texto_por_cima_de_outro`, esta na imagem de verdade da vista 3D, e `test_cfd_digital.py`, que troca o último bit de cada função de matemática.
 - **As iscas** (R2): 22 (`arquivos/261226_iscas.py`), uma de cada vez, com o arquivo devolvido por cópia e o sha256 conferido. Na primeira volta duas passaram: a régua do contorno media também o que as letras tapam, e endureceu; a do TDP já não era um defeito com a cota no lugar novo, e trocou-se. As 22 derrubam a régua.
+
+## §54 — 2026-12-26 — o programa empacotado e o instalador do Windows: o que se conferiu e o que se achou
+
+A decisão: D-2026-12-26-4. O instalador montou-se e ensaiou-se no computador do dono, numa pasta à parte (`arquivos\prova_pacote`), porque o Wine não o abre na nuvem.
+
+- **O que NÃO mudou**: número nenhum (MODEL_VERSION 2) e o arquivo do projeto. Do código-fonte, o programa faz o mesmo que antes.
+
+Os achados, nenhum publicado, porque o pacote é novo:
+
+1. **O solver recortado parava a meio.** Na primeira montagem falharam o `decomposePar` e o `rhoSimpleFoam`, o do fluido que se comprime. O recorte seguia as bibliotecas que cada executável importa, mas o solver abre outras pelo nome ao começar, e não avisa quando uma falta:
+   `libgenericPatchFields` e `libthermoTools` nos casos provados, e `libatmosphericModels`, `libfaOptions`, `libregionFaModels` e `libtopoChangerFvMesh` na mesma lista. Entraram as seis (`instalador/solver.json`: 514 arquivos, 199 MB). Um recorte igual no Linux não mostra o defeito: ali os executáveis ligam outras bibliotecas.
+2. **A areia não andaria no programa empacotado.** `execucao/levar_graos.py` abria cada processo com `sys.executable -m execucao.levar_graos`; empacotado, `sys.executable` é o próprio programa, e cada processo abriria outra janela dele. Abre agora o `ErosionRateSand.exe`, da mesma pasta (`_quem_leva`).
+3. **O programa instalado podia usar outro solver que o dele**: `procurar()` dava a versão mais nova do computador. O do pacote vem agora primeiro, e a prova falha se não for ele (`execucao/ambiente.py`, `instalador/prova.py`).
+4. **A régua dos arquivos do pacote caía no Windows**: a prova escrevia os caminhos com `\` e a receita com `/`. Os 8 arquivos eram os mesmos; ao pacote não faltava nada (`_arquivos`, `instalador/prova.py`). Achou-o a suíte inteira no computador do dono.
+
+- **O que se provou no Windows**: instalar só para o usuário, as 19 análises do projeto de exemplo com os desenhos e os gráficos nos três formatos, a vista 3D, o escoamento permanente, no tempo e o que se comprime, a areia em dois processos, abrir a janela, desinstalar sem sobra e com as configurações do dono como estavam (`instalador/ensaio.py`).
+  À parte, a sonda, o tê, a carcaça e o choke com o solver do pacote (`arquivos/261226_solver_do_pacote.py`).
+- **O que NÃO se provou**: as telas do instalador e o pedido do Microsoft MPI, que o ensaio não abre; e um computador sem Python nem OpenFOAM, porque o do dono tem os dois. As telas estão no roteiro.
+- **As réguas**: `tests/unit/test_pacote.py`, `test_execucao_ambiente.py` e `test_execucao_levar_graos.py`.
+- **As iscas** (R2): três, uma de cada vez: o solver do pacote fora do primeiro lugar, o `python -m` no programa empacotado e um aviso de licença com a versão errada de uma biblioteca. As três derrubam a régua; os arquivos voltaram com o sha256 conferido.

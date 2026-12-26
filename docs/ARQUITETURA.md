@@ -12,6 +12,7 @@
 | `idiomas/` | os textos da tela em pt, en e es (`idiomas/pt.py`, `en.py`, `es.py`; os das análises por definição em `pt_analises.py`, `en_analises.py`, `es_analises.py`, os do CFD em `pt_cfd.py`, `en_cfd.py`, `es_cfd.py`, os da malha em `pt_malha.py`, `en_malha.py`, `es_malha.py`, os do escoamento em `pt_escoamento.py`, `en_escoamento.py`, `es_escoamento.py`, os do escoamento no tempo em `pt_tempo.py`, `en_tempo.py`, `es_tempo.py` e os da areia e do relatório em `pt_areia.py`, `en_areia.py`, `es_areia.py`, juntados por `juntar_tabelas`), uma chave por texto; `Tradutor` | ⛔ texto de tela fora daqui; ⛔ import de interface (régua `test_camadas.py`); as três línguas com as mesmas chaves e campos (régua `test_idiomas.py`); uma chave em dois módulos é recusada |
 | `gui/` | a interface: `gui/main.py` (a janela principal), `gui/dialogs/` (as janelas), `gui/widgets/` (as peças partilhadas), `gui/desenhos/` (a cena do Qt que pinta um `Desenho` e a vista da aba Model), `gui/vista3d/` (a vista 3D da aba Model, sobre a cena de `core/geometria/cena3d.py`), `gui/graficos/` (a tela do matplotlib, um módulo por gráfico e o painel da aba Charts), `gui/tipos/` (o registro das análises por definição: as linhas do Properties e da Results de cada tipo, a janela e o que a janela principal faz igual para todas) | ⛔ conta de domínio aqui; uma peça partilhada existe UMA vez; os pontos de um gráfico vêm prontos do domínio (`core/dnv/sensibilidade.py`, `core/dnv/vida.py`) |
 | `scripts/` | os portões e as ferramentas: o vigia, o push gate, a catraca, o censo, o alcance, o acervo, o pré-portão, a varredura | ⛔ produto aqui |
+| `instalador/` | o que monta e prova o instalador do Windows (ver «O pacote do Windows» abaixo) | nada do programa importa daqui; só o começo do executável empacotado |
 | `scripts/gates/` | as réguas numéricas de portão (`gate_*.py`, uma linha `nome = valor` por número, repr) | determinísticas |
 | `tests/unit/` | as réguas (pytest) — as de tela abrem a janela principal real | ⛔ teste que sai da suíte; ⛔ `skip`/`xfail` sem decisão |
 | `tests/baselines/fixture/` | o ACERVO: o(s) arquivo(s) de caso, com o `sha256` em `ACERVO.txt` | muda só por decisão registrada |
@@ -624,6 +625,25 @@ execucao/estudar_malha.py: em cada malha mais grossa, a cadeia inteira: gerar_ma
 - As malhas mais grossas do estudo ficam em pastas ao lado da do caso (`.mesh2`, `.mesh3`), e o que já acabou nelas aproveita-se.
 - As trajetórias conferem-se contra contas à mão (`tests/unit/test_cfd_trajetoria.py`, `test_cfd_meio_do_grao.py`) e contra o solver de verdade
   (`tests/unit/test_areia_de_verdade.py`); a corrida, com um escoamento imitado (`tests/areia_imitada.py`).
+
+## O pacote do Windows (`instalador/`) (D-2026-12-26-4)
+
+`py -3.14 -m instalador.montar`, na raiz e num Windows de 64 bits, faz tudo: `build/` guarda o que se baixou e o que se montou, e `dist/` o instalador e o sha256 dele.
+
+| arquivo | o que faz |
+|---|---|
+| `montar.py` | a sequência: o ambiente do Python só da montagem, o PyInstaller, o solver, as licenças, o Inno Setup |
+| `requisitos.txt`, `requisitos_montagem.txt` | as versões exatas das bibliotecas do pacote e das ferramentas |
+| `erosion_rate.spec`, `entrada.py`, `entrada_graos.py` | a receita do PyInstaller: uma pasta com dois executáveis, o do programa e o que leva os grãos, que `execucao/levar_graos.py` abre no lugar do `python -m` |
+| `solver.py`, `solver.json` | a parte do solver, tirada do instalador oficial e conferida arquivo a arquivo |
+| `licencas.py` | os textos das licenças das bibliotecas |
+| `erosion_rate.iss`, `antes_<língua>.rtf` | o instalador e o desinstalador, em três línguas |
+| `prova.py` | a prova do programa empacotado (`ErosionRate.exe --self-test <pasta>`): as telas, os gráficos, a vista 3D, o solver e a areia |
+| `ensaio.py` | o ensaio do instalador: instala, prova, abre, desinstala e confere que nada ficou |
+
+- **Dentro do pacote os arquivos ficam nos mesmos lugares que no repositório**, debaixo de `_internal`: o código acha-os por `Path(__file__)`, empacotado ou não. Um arquivo novo que o programa leia entra na lista `LIDOS` do `.spec` e na `_arquivos` da prova; `tests/unit/test_pacote.py` cai quando as duas não batem.
+- **Uma biblioteca que muda de versão** muda em `requisitos.txt` e em `THIRD_PARTY_NOTICES.txt`, e pede a suíte inteira no Windows. A régua confere as duas listas.
+- Empacotado, `sys.executable` é o programa, e não um python: nada pode abrir outro processo com `-m`.
 
 ## Os portões (o fluxo de uma mudança)
 

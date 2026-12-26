@@ -46,6 +46,7 @@ dela no mesmo commit de documentação.
 Esta 16.ª edição cancela e substitui a 15.ª edição (2026-12-25). A organização é a mesma, no estilo das Diretivas
 ISO/IEC, Parte 2 (D-2026-12-20-1). As mudanças em relação à edição anterior são:
 
+- o instalador e o desinstalador do Windows, com a parte do solver que o programa usa (Seções 4 e 23);
 - o projeto de exemplo abre pelo menu Arquivo (Seção 5), e a Janela de exemplo do menu Ferramentas saiu;
 - os ícones de cada ação, de cada tipo de análise e de cada gravidade, e a janela Sobre, com a licença (Seção 6);
 - os textos dos desenhos, que já saem de cima das linhas e uns dos outros (Seções 11 e 14);
@@ -114,8 +115,8 @@ e corta a geometria em volta de um deles, o alvo (Seção 22).
 
 **3.8 malha**: a geometria cortada dividida em células, em que a simulação calcula o escoamento (Seção 23).
 
-**3.9 solver**: o programa de CFD, instalado à parte, que monta e verifica a malha (Seção 23), calcula o escoamento
-(Seção 24) e segue os grãos de areia nele (Seção 25) a pedido do Erosion Rate.
+**3.9 solver**: o programa de CFD, separado do Erosion Rate, que monta e verifica a malha (Seção 23) e calcula o escoamento
+(Seção 24) a pedido dele. Os grãos de areia, quem os segue é o próprio Erosion Rate (Seção 25).
 
 **3.10 monitor**: um número do escoamento que o programa acompanha enquanto a simulação anda, para saber quando ela parou de mudar
 (Seção 24).
@@ -152,6 +153,35 @@ tapa (Seção 22).
 
 ## 4 Instalação e abertura
 
+### 4.1 Pelo instalador do Windows
+
+Precisa do Windows 10 (versão 1809) ou mais novo, de 64 bits. O instalador é o arquivo `ErosionRate-<versão>-windows-x64-setup.exe`, na página de
+lançamentos do projeto (`https://github.com/ptksilva18/Erosion-Rate/releases`). Ele não é assinado por um certificado pago: o Windows pode avisar que
+não conhece quem o publicou. Confira antes que o arquivo é o publicado: o resumo SHA-256 que o comando abaixo mostra é o da página do lançamento.
+
+```powershell
+Get-FileHash .\ErosionRate-1.0.0-windows-x64-setup.exe -Algorithm SHA256
+```
+
+O instalador fala português, inglês e espanhol, e pergunta:
+
+- **para quem instalar**: só para você, que não pede administrador, ou para todos os usuários do computador;
+- **o que instalar**: **Tudo, com o solver do CFD**; **Sem o solver do CFD**, que ocupa menos; ou **Escolher as partes**. Sem o solver, só não se geram a
+  malha, o escoamento e a erosão do CFD (Seções 23 a 25);
+- **o Microsoft MPI**, quando o solver foi escolhido e o computador não o tem: o solver não abre sem ele. Ele não vem no pacote: o instalador baixa-o da
+  Microsoft, confere-o e abre o instalador dele, que pede um administrador e mostra a licença dela. Recusado, o resto funciona, e ele pode ser instalado depois.
+
+O programa fica no menu Iniciar como **Erosion Rate**. Depois da primeira instalação, **Testar o solver** (Seção 23) confirma que o CFD funciona no computador.
+Uma versão nova instala-se por cima da anterior. O texto das licenças está na pasta da instalação, em `LICENSE.txt`, `THIRD_PARTY_NOTICES.txt` e `licenses`.
+
+### 4.2 Desinstalação
+
+Em **Configurações → Aplicativos** do Windows, escolha **Erosion Rate** e **Desinstalar**. Sai o que o instalador pôs. Ficam os seus projetos e as simulações,
+que são seus, e o Microsoft MPI, que outros programas podem usar e que se desinstala na mesma lista. O desinstalador pergunta se quer tirar também as
+configurações (a língua, as pastas, a posição das janelas).
+
+### 4.3 Pelo código-fonte
+
 O programa é Python (3.13 ou mais novo) com a interface em PyQt6. No Windows, na pasta do programa (o exemplo usa
 `E:\Erosion Rate`; a pasta tem espaço, por isso as aspas), no PowerShell:
 
@@ -165,11 +195,13 @@ python -m venv .venv
 No Linux e no macOS, `.venv/bin/python` no lugar de `.venv\Scripts\python.exe`. Um projeto passado na linha de
 comando abre direto: `.venv\Scripts\python.exe -m gui.main docs\manual\exemplos\projeto_exemplo.json`.
 
+### 4.4 O que algumas partes precisam
+
 A vista 3D (Seções 11, 13 a 15 e 22 a 25) precisa de OpenGL; num computador sem ele, a vista diz isso no lugar da imagem e o
 resto do programa funciona igual.
 
-Só a malha, o escoamento e a erosão do CFD (Seções 23 a 25) precisam de outro programa instalado, o solver. Sem ele, tudo o mais funciona
-igual, os desenhos e os números da malha prevista também.
+Só a malha, o escoamento e a erosão do CFD (Seções 23 a 25) precisam de outro programa, o solver: o instalador do Windows traz a parte dele que é usada, e
+quem roda o programa pelo código-fonte instala-o à parte. Sem ele, tudo o mais funciona igual, os desenhos e os números da malha prevista também.
 
 ## 5 Projeto de exemplo
 
@@ -1165,8 +1197,8 @@ arquivos do caso, gerar os blocos, pôr os pontos no lugar, verificar e guardar.
 
 ![Figura 54 — A janela Ambiente de CFD depois do teste](../capturas/pt/janela_cfd_ambiente.png)
 
-- **Solver**: o OpenFOAM (a distribuição de www.openfoam.com) instalado no computador. Ele não vem com o Erosion Rate. O programa
-  procura as instalações e usa a mais nova; **Escolher a pasta do solver…** aponta outra. No Windows, ele precisa também do MS-MPI,
+- **Solver**: o OpenFOAM, na distribuição de www.openfoam.com. O programa usa o que o instalador do Windows trouxe (Seção 4.1) ou, sem ele, a instalação
+  mais nova que acha no computador; **Escolher a pasta do solver…** aponta outra. No Windows, ele precisa também do MS-MPI,
   da Microsoft. O programa foi provado com a v2606, e avisa quando a versão é outra.
 - **Testar o solver** gera uma malha pequena e simula o escoamento nela, numa pasta temporária, com os mesmos passos de uma análise de
   verdade. Faça-o uma vez depois de instalar ou trocar o solver.

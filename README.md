@@ -59,7 +59,22 @@ by API.
 The results are the responsibility of whoever uses them: check them against the recommended practice before any
 design or integrity decision. The program is provided as is, without warranty of any kind.
 
-## Run
+## Install on Windows
+
+Download `ErosionRate-<version>-windows-x64-setup.exe` from the
+[releases page](https://github.com/ptksilva18/Erosion-Rate/releases) and run it (Windows 10 version 1809 or newer, 64-bit). It installs for
+the current user without an administrator, or for all users if you choose so, and it can bring the CFD solver with it. The file is not
+signed, so Windows may warn that it does not know the publisher: check its SHA-256 against the one on the release page.
+
+- **CFD solver (optional)**: the part of OpenFOAM® v2606 that the program runs, taken unchanged from the official Windows build.
+- **Microsoft MPI**: the solver needs it, and it is not in the package. When it is missing, the installer downloads it from Microsoft and opens
+  Microsoft's own installer.
+- **Uninstall** from Settings → Apps. Your projects and simulations stay, and so does Microsoft MPI, which other programs may use.
+
+What each release changes is in [CHANGELOG.md](CHANGELOG.md); the user manual is in the program (**Help → User manual**) and in
+[`docs/manual/`](docs/manual/MANUAL.md). To build the installer yourself, on Windows: `py -3.14 -m instalador.montar`.
+
+## Run from the source code
 
 ```bash
 python -m venv .venv
@@ -81,12 +96,14 @@ unsaved changes. A project path given on the command line opens directly.
 
 Generating a mesh and simulating the flow need **OpenFOAM** installed on the computer, in the distribution from
 [www.openfoam.com](https://www.openfoam.com); on Windows, also Microsoft MPI (MS-MPI). Everything else works without them.
+The Windows installer can bring the part of OpenFOAM v2606 that the program uses; from the source code, install OpenFOAM yourself.
 **Tools → CFD environment…** finds the installation, or lets you point to it, and tests it. The program was proven with v2606. It
-runs OpenFOAM as a separate program and does not include or distribute any part of it. How many processes a simulation uses is
+runs OpenFOAM as a separate program, and no part of it is in this repository. How many processes a simulation uses is
 a choice of each computer, and the program can measure which number is the fastest there.
 
 **This offering is not approved or endorsed by OpenCFD Limited, producer and distributor of the OpenFOAM software via
-www.openfoam.com, and owner of the OPENFOAM® and OpenCFD® trade marks**, nor by Keysight Technologies.
+www.openfoam.com, and owner of the OPENFOAM® and OpenCFD® trade marks**, nor by Keysight Technologies. OPENFOAM® is a registered
+trade mark of OpenCFD Limited.
 
 ## Tests
 
@@ -109,7 +126,14 @@ do seu titular, e as janelas do programa não levam esse nome de propósito. Os 
 quem os usa (confira-os contra a norma antes de qualquer decisão de projeto ou integridade); o programa é fornecido
 como está, sem garantia de qualquer tipo.
 
-Só a malha e o escoamento do CFD (Tools → CFD environment…) usam o OpenFOAM instalado no computador, um programa à parte. O Erosion
+**Instalar no Windows**: baixe `ErosionRate-<versão>-windows-x64-setup.exe` da
+[página de lançamentos](https://github.com/ptksilva18/Erosion-Rate/releases) e abra-o. Ele instala sem administrador, em português, inglês ou
+espanhol, com ou sem o solver do CFD, e desinstala-se em Configurações → Aplicativos, sem tocar nos seus projetos.
+
+**Licença**: software livre, sob a GNU General Public License, versão 3 ou posterior (`LICENSE`). Pode usar, estudar, mudar e passar adiante;
+uma versão mudada que se distribua vai sob a mesma licença, com o código.
+
+Só a malha e o escoamento do CFD (Tools → CFD environment…) usam o OpenFOAM, um programa à parte: o instalador traz a parte dele que é usada. O Erosion
 Rate não é aprovado nem endossado pela OpenCFD Limited, dona das marcas OPENFOAM® e OpenCFD®, nem pela Keysight Technologies.
 
 ## Español
@@ -123,7 +147,14 @@ métodos; «DNV» es una marca de su titular, y las ventanas del programa no lle
 resultados son responsabilidad de quien los usa (compárelos con la norma antes de cualquier decisión de diseño o
 integridad); el programa se ofrece tal cual, sin garantía de ningún tipo.
 
-Solo la malla y el flujo de CFD (Tools → CFD environment…) usan el OpenFOAM instalado en el ordenador, un programa aparte.
+**Instalar en Windows**: descargue `ErosionRate-<versión>-windows-x64-setup.exe` de la
+[página de versiones](https://github.com/ptksilva18/Erosion-Rate/releases) y ábralo. Se instala sin administrador, en español, inglés o
+portugués, con o sin el solver de CFD, y se desinstala en Configuración → Aplicaciones, sin tocar sus proyectos.
+
+**Licencia**: software libre, bajo la GNU General Public License, versión 3 o posterior (`LICENSE`). Puede usarlo, estudiarlo, cambiarlo y
+compartirlo; una versión modificada que se distribuya va bajo la misma licencia, con el código.
+
+Solo la malla y el flujo de CFD (Tools → CFD environment…) usan OpenFOAM, un programa aparte: el instalador trae la parte que se usa.
 Erosion Rate no está aprobado ni respaldado por OpenCFD Limited, titular de las marcas OPENFOAM® y OpenCFD®, ni por Keysight
 Technologies.
 
@@ -148,6 +179,7 @@ Technologies.
 │   ├── tipos/                the analyses that enter the program by a definition (registro.py)
 │   └── widgets/              shared pieces: accessible_window.py, mensagens.py, campos_erosao.py, formatacao.py,
 │                             icones.py (the file-action icons and the program icon, drawn in code)
+├── instalador/               what builds the Windows installer (montar.py), and what proves it (prova.py, ensaio.py)
 ├── scripts/                  the watcher, push gate, ratchet, debt census, fixture archive, integrity scan
 ├── tests/
 │   ├── harness_janelas.py    the on-screen harness (one child process per screen)
@@ -159,4 +191,13 @@ Technologies.
 
 ## License
 
-No license file has been chosen yet; until the owner adds one, all rights are reserved by the author.
+Copyright (C) 2026 Patrick Silva Oliveira.
+
+Erosion Rate is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the
+Free Software Foundation, either version 3 of the License, or (at your option) any later version. It is distributed in the hope that it will be
+useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See
+[LICENSE](LICENSE) for the full text.
+
+The program that the Windows installer puts on the computer is, as a whole, under version 3 of that licence: PyQt6, which it uses, is only under
+that version. The software by others that the installer includes, the licence of each one and where its source code is are in
+[THIRD_PARTY_NOTICES.txt](THIRD_PARTY_NOTICES.txt).
