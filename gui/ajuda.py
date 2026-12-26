@@ -10,6 +10,7 @@ from __future__ import annotations
 from pathlib import Path
 
 PASTA_MANUAIS = Path(__file__).resolve().parents[1] / "docs" / "manual"
+ARQUIVO_EXEMPLO = PASTA_MANUAIS / "exemplos" / "projeto_exemplo.json"   # o de File → Open example project
 USUARIO = "usuario"
 TECNICO = "tecnico"
 ARQUIVOS = {USUARIO: "MANUAL_USUARIO.pdf", TECNICO: "MANUAL_TECNICO.pdf"}

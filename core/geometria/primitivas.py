@@ -114,7 +114,8 @@ class Cota:
 
     `ident` (não vazio): a cota pode ser arrastada na tela, e o arranjo (core/geometria/arranjo.py) guarda a distância
     e a posição do texto por esse nome; vazio = uma cota fixa (os desenhos de componente). `encaixe`: o do texto (o de
-    `Rotulo`), só com `ident`."""
+    `Rotulo`); None: para fora, do lado para onde a cota se deslocou. `texto`: o ponto da linha em que o texto de uma cota fixa se
+    prende (None: o meio), para um tubo fino demais para o texto caber dentro dele."""
 
     a: Ponto
     b: Ponto
@@ -123,12 +124,14 @@ class Cota:
     valor: float
     unidade: str
     ident: str = ""
-    encaixe: tuple[float, float] = (0.0, 0.0)
+    encaixe: tuple[float, float] | None = None
+    texto: Ponto | None = None
 
 
 @dataclass(frozen=True)
 class CotaAngulo:
-    """Um ângulo entre as direções `inicio` e `fim` (anti-horário) com vértice em `vertice`."""
+    """Um ângulo entre as direções `inicio` e `fim` (anti-horário) com vértice em `vertice`. `texto` e `encaixe`: onde o texto se prende e por que
+    canto (None: no meio do arco, para fora dele); um texto preso ao vértice fica fora da marca que está nele."""
 
     vertice: Ponto
     raio: float
@@ -137,6 +140,8 @@ class CotaAngulo:
     chave: str
     valor: float
     unidade: str = "°"
+    texto: Ponto | None = None
+    encaixe: tuple[float, float] | None = None
 
 
 @dataclass(frozen=True)
@@ -167,7 +172,8 @@ class Rotulo:
     usuário, quando há, vale no lugar dele.
     `encaixe` (fx, fy), só com `ident`: o ponto do retângulo do texto que fica no lugar dele, em fração da largura (0 = a
     borda esquerda, 1 = a direita) e da altura (0 = a de cima, 1 = a de baixo). O texto tem o tamanho da tela, que o
-    domínio não conhece: com o encaixe, um texto posto à esquerda de um tubo não volta por cima dele."""
+    domínio não conhece: com o encaixe, um texto posto à esquerda de um tubo não volta por cima dele. Um texto no ponto de
+    uma Junta ou de uma Marca fica fora do círculo dela, em qualquer escala (gui/desenhos/cena.py)."""
 
     ponto: Ponto
     chave: str

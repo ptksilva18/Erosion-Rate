@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import math
 
+from core.geometria.lado_livre import ABAIXO_E_A_DIREITA
 from core.geometria.primitivas import CotaAngulo, Desenho, Linha, Marca, Seta
 from core.geometria.trechos import COMPRIMENTO_ESQUEMATICO_D, SETA_FRACAO_D, cota_diametro_vertical, trecho_horizontal
 
@@ -35,7 +36,7 @@ def desenhar(d1: float, d2: float, alfa_graus: float) -> Desenho:
             Seta((-l1, 0.0), (-l1 + SETA_FRACAO_D * d1, 0.0)),
             Seta((l_c + l2 - SETA_FRACAO_D * d2, 0.0), (l_c + l2, 0.0)))
     cota_diametro_vertical(des, -0.5 * l1, 0.0, d1, "des.cota.d1", d1)
-    cota_diametro_vertical(des, l_c + 0.5 * l2, 0.0, d2, "des.cota.d2", d2)
+    cota_diametro_vertical(des, l_c + 0.5 * l2, 0.0, d2, "des.cota.d2", d2, por_fora=ABAIXO_E_A_DIREITA)
     des.anotar("des.leg.d1", d1, "m", "4.50")
     des.anotar("des.leg.d2", d2, "m", "4.50")
     des.anotar("des.leg.alfa", alfa_graus, "°", "4.50")

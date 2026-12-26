@@ -27,7 +27,6 @@ from PyQt6.QtWidgets import (
     QMenu,
     QPlainTextEdit,
     QPushButton,
-    QStyle,
     QTextEdit,
     QTreeWidget,
     QTreeWidgetItem,
@@ -42,6 +41,7 @@ from core.equacoes import equacao, sintaxe, unidades
 from core.equacoes.catalogo import FUNCOES, REGIOES, Catalogo, DefFuncao, Regra
 from core.equacoes.equacao import MUITAS, NOME_MAXIMO, UNIDADE_MAXIMA, Conferida, Equacao
 from core.equacoes.erros import ErroEquacao
+from gui.icones import acoes
 from gui.widgets.accessible_window import JanelaAcessivel, formulario, rotulo_longo
 from gui.widgets.formatacao import texto_motivo
 from idiomas import Tradutor
@@ -73,6 +73,7 @@ class JanelaEquacoes(JanelaAcessivel):
         botoes = QDialogButtonBox.StandardButton
         super().__init__(t("ui.eq.titulo"), parent, botoes.Ok | botoes.Cancel | botoes.Apply, self.FRACAO_INICIAL, self.PROPORCAO_MAXIMA)
         self.t, self.catalogo = t, catalogo
+        self._icones = {False: acoes.icone(acoes.CERTO), True: acoes.icone(acoes.AVISO)}
         self.escritas = [_Escrita(e.nome, e.expressao, e.unidade, e.nome) for e in equacoes]
         self.aplicar_fn: Callable[[], None] | None = None        # guarda as equações na análise: o OK e o Apply
         pagina = QWidget()
@@ -196,7 +197,7 @@ class JanelaEquacoes(JanelaAcessivel):
     def _marcar_item(self, item: QListWidgetItem, lida: Conferida | ErroEquacao | str) -> None:
         """Um sinal nas que têm um erro, com ele na dica."""
         com_erro = not isinstance(lida, Conferida)
-        item.setIcon(self.style().standardIcon(QStyle.StandardPixmap.SP_MessageBoxWarning if com_erro else QStyle.StandardPixmap.SP_DialogApplyButton))
+        item.setIcon(self._icones[com_erro])
         item.setToolTip("" if not com_erro else lida if isinstance(lida, str) else texto_motivo(lida, self.t))
 
     # ---- a escolhida ------------------------------------------------------------------------------------------------------------------------------

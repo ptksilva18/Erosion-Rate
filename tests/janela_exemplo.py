@@ -1,10 +1,9 @@
 """A janela-modelo: copie a FORMA (a peça, as molduras, os formulários alinhados, a rolagem), não o conteúdo.
 
-As réguas da tela abrem esta janela pela janela principal (Tools → Example dialog…) e provam os
-invariantes da peça. A página «General» é ALTA de propósito (mais alta que a menor área útil prevista,
+As réguas da tela abrem esta janela por cima da janela principal e provam os
+invariantes da peça. Ela não faz parte do programa: até a D-2026-12-26-2 estava no menu Tools. A página «General» é ALTA de propósito (mais alta que a menor área útil prevista,
 1366 × 728 a 125 % = 582 px lógicos): assim a régua prova os dois caminhos — numa tela grande a janela
-nasce inteira; na pequena, nasce presa à área útil e a página rola. Quando o projeto tiver a sua primeira
-janela de verdade, ela entra na régua ao lado desta.
+nasce inteira; na pequena, nasce presa à área útil e a página rola.
 """
 from __future__ import annotations
 

@@ -17,6 +17,7 @@ from __future__ import annotations
 import math
 
 from core.dnv.componentes.curva import angulo_impacto
+from core.geometria.lado_livre import ABAIXO_E_A_DIREITA, ABAIXO_E_A_ESQUERDA, ACIMA_E_A_ESQUERDA
 from core.geometria.primitivas import Arco, Cota, CotaAngulo, Desenho, Linha, Marca, Seta
 from core.geometria.trechos import COMPRIMENTO_ESQUEMATICO_D, SETA_FRACAO_D, cota_diametro_vertical
 
@@ -53,11 +54,13 @@ def desenhar(d: float, r: float, componente: str = "curva", estilo_parede: str =
     meia_tangente = 0.75 * d
     des.add(Linha((p[0] - meia_tangente * math.cos(alfa), p[1] - meia_tangente * math.sin(alfa)),
                   (p[0] + meia_tangente * math.cos(alfa), p[1] + meia_tangente * math.sin(alfa)), "tangente"),
-            CotaAngulo(p, 0.5 * d, math.pi, math.pi + alfa, "des.cota.alfa", math.degrees(alfa)))
-    # as cotas: D na entrada e R·D (o raio da linha de centro) a 45°
-    cota_diametro_vertical(des, -0.5 * comp, -r_c, d, "des.cota.d", d)
+            CotaAngulo(p, 0.5 * d, math.pi, math.pi + alfa, "des.cota.alfa", math.degrees(alfa), texto=p,
+                       encaixe=ABAIXO_E_A_DIREITA))                                      # o texto por fora do tubo
+    # as cotas: D na entrada e R·D (o raio da linha de centro) a 45°; o texto de R·D fica no centro da curva, longe das paredes
+    cota_diametro_vertical(des, -0.5 * comp, -r_c, d, "des.cota.d", d, por_fora=ABAIXO_E_A_ESQUERDA)
     meio = -MEIO_PI / 2.0
-    des.add(Cota((0.0, 0.0), (r_c * math.cos(meio), r_c * math.sin(meio)), 0.0, "des.cota.r_c", r_c, "m"))
+    des.add(Cota((0.0, 0.0), (r_c * math.cos(meio), r_c * math.sin(meio)), 0.0, "des.cota.r_c", r_c, "m",
+                 encaixe=ACIMA_E_A_ESQUERDA, texto=(0.0, 0.0)))
     des.anotar("des.leg.d", d, "m", "4.7")
     des.anotar("des.leg.r", r, "D", "4.28")
     des.anotar("des.leg.r_c", r_c, "m", "4.28")

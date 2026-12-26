@@ -19,7 +19,9 @@ TEXTOS: dict[str, str] = {
     "ui.acao.sobre": "&About",
     "ui.acao.manual_usuario": "&User manual",
     "ui.acao.manual_tecnico": "&Technical manual",
-    "ui.acao.exemplo": "Example dialog…",
+    "ui.acao.exemplo": "Open exam&ple project",
+    "ui.exemplo.nome": "Example project",
+    "ui.log.exemplo": "Example project opened. It is not in a file yet: Save asks where.",
     "ui.acao.erosao": "New erosion analysis…",
     "ui.acao.choke": "New minimum choke opening analysis…",
     "ui.acao.editar": "Edit &inputs…",
@@ -74,8 +76,21 @@ TEXTOS: dict[str, str] = {
     "ui.dlg.apagar_texto": "Delete {nome} from the project? Its inputs leave the project; the file on disk changes "
                            "only when you save.",
     "ui.sobre.titulo": "About",
-    "ui.sobre.texto": "{nome}\nSand particle erosion in piping components.\nModel version: {versao}.\n"
-                      "The calculation reference and the terms of use are in the project's README file.",
+    "ui.sobre.fechar": "Close",
+    "ui.sobre.aba.programa": "Program",
+    "ui.sobre.aba.licenca": "Licence",
+    "ui.sobre.aba.terceiros": "Third-party notices",
+    "ui.sobre.versao": "Version {versao}",
+    "ui.sobre.modelo": "Calculation model version {versao}",
+    "ui.sobre.partes": "Python {python} · Qt {qt} · PyQt {pyqt}",
+    "ui.sobre.resumo": "Sand particle erosion in piping components.",
+    "ui.sobre.independencia": "Erosion Rate is an independent project. It is not affiliated with, endorsed, sponsored or approved by the "
+                              "publisher of the calculation reference. The reference and the terms of use are in the README file that comes "
+                              "with the program.",
+    "ui.sobre.responsabilidade": "The results are the responsibility of whoever uses them: check them against the calculation reference "
+                                 "before any design or integrity decision.",
+    "ui.sobre.codigo": "Source code: {endereco}",
+    "ui.sobre.ausente": "This file did not come with the program: {caminho}",
     "ui.resultados.variavel": "Variable:",
     "ui.resultados.posicao": "Position",
     "ui.resultados.valor": "Value",

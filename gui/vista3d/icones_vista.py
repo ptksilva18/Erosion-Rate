@@ -4,12 +4,11 @@ from __future__ import annotations
 from collections.abc import Callable
 
 from PyQt6.QtCore import QPointF, QRectF, Qt
-from PyQt6.QtGui import QColor, QIcon, QPainter, QPen, QPixmap, QPolygonF
+from PyQt6.QtGui import QColor, QIcon, QPainter, QPen, QPolygonF
 
 from core.geometria import camera3d as c3
+from gui.icones.traco import COR_CLARA, COR_FACE, COR_MEDIA, cor_da_linha, fazer
 
-LADOS = (16, 20, 24, 32, 48)
-COR_LINHA, COR_FACE, COR_CLARA, COR_MEDIA = "#3e4c59", "#2c7bb6", "#dbe9f4", "#9cc4e0"
 ANTERIOR, SEGUINTE, INICIAL, ORTOGRAFICA, MOUSE = "anterior", "seguinte", "inicial", "ortografica", "mouse"
 _VERTICES = [(x, y, z) for x in (-1.0, 1.0) for y in (-1.0, 1.0) for z in (-1.0, 1.0)]
 # as quatro quinas de cada face, em roda, e a normal dela
@@ -20,20 +19,12 @@ _FACES = {c3.DIREITA: ((4, 5, 7, 6), (1, 0, 0)), c3.ESQUERDA: ((0, 1, 3, 2), (-1
 def icone(qual: str) -> QIcon:
     pintar: dict[str, Callable[[QPainter, float], None]] = {ANTERIOR: lambda p, s: _seta(p, s, -1.0), SEGUINTE: lambda p, s: _seta(p, s, 1.0),
                                                             INICIAL: _casa, ORTOGRAFICA: _projecao, MOUSE: _mouse}
-    feito = QIcon()
-    for lado in LADOS:
-        desenho = QPixmap(lado, lado)
-        desenho.fill(Qt.GlobalColor.transparent)
-        pintor = QPainter(desenho)
-        pintor.setRenderHint(QPainter.RenderHint.Antialiasing)
-        pintar.get(qual, lambda p, s: _cubo(p, s, qual))(pintor, float(lado))
-        pintor.end()
-        feito.addPixmap(desenho)
-    return feito
+    desenho = pintar.get(qual, lambda p, s: _cubo(p, s, qual))
+    return fazer(lambda pena: desenho(pena.pintor, pena.lado))
 
 
-def _caneta(lado: float, cor: str = COR_LINHA, fator: float = 1.0) -> QPen:
-    return QPen(QColor(cor), fator * max(1.0, lado / 20.0), Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap, Qt.PenJoinStyle.RoundJoin)
+def _caneta(lado: float, cor: str | None = None, fator: float = 1.0) -> QPen:
+    return QPen(QColor(cor or cor_da_linha()),fator * max(1.0, lado / 20.0), Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap, Qt.PenJoinStyle.RoundJoin)
 
 
 def _cubo(pintor: QPainter, lado: float, vista: str) -> None:

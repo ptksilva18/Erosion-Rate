@@ -67,7 +67,6 @@ from core.geometria import riser as riser_geo
 from core.geometria import rota as rota_geo
 from core.projeto import EXTENSAO, FORMATO, ErroProjeto, Projeto, carregar, salvar
 from core.projeto import texto as texto_projeto
-from core.versao_modelo import MODEL_VERSION
 from gui import ajuda
 from gui.desenhos.vista_modelo import VistaModelo
 from gui.dialogs.analise import JanelaAnalise
@@ -76,8 +75,9 @@ from gui.dialogs.erosao import JanelaErosao
 from gui.dialogs.riser import JanelaRiser
 from gui.dialogs.riser import linhas_situacao as linhas_situacao_riser
 from gui.dialogs.rota import JanelaRota, linhas_situacao
-from gui.dialogs.exemplo import JanelaExemplo
+from gui.dialogs.sobre import JanelaSobre
 from gui.graficos.painel import PainelGraficos
+from gui.icones.na_janela import IconesDaJanela
 from gui.tipos.equacoes_cfd import EquacoesCFD
 from gui.tipos.erosao_cfd import ErosaoCFD
 from gui.tipos.escoamento_cfd import EscoamentoCFD
@@ -115,7 +115,8 @@ ORGANIZACAO = "Erosion Rate"  # a chave das configurações gravadas
 MINIMO_PRINCIPAL = QSize(800, 500)
 FRACAO_INICIAL = 0.85
 FRACAO_LATERAL = 0.18   # a largura inicial dos docks Project e Properties
-FRACAO_MENSAGENS = 0.22  # a altura inicial do dock Messages — a área de trabalho é a MAIOR
+LARGURA_DO_ICONE = 24    # px que o ícone de cada análise toma na árvore: o dock Project tem-nos a mais, e a coluna do estado não se corta
+FRACAO_MENSAGENS = 0.22 # a altura inicial do dock Messages — a área de trabalho é a MAIOR
 ID_WINDOWS = "ErosionRate.ErosionRate"  # o AppUserModelID: a barra de tarefas do Windows mostra o ícone do programa
 PAPEL_ID = Qt.ItemDataRole.UserRole  # o identificador da análise guardado no item da árvore
 COLUNA_NOME, COLUNA_ESTADO = 0, 1
@@ -201,7 +202,7 @@ class PainelResultados(QWidget):
         self.tabela.setColumnWidth(0, largura_coluna(self.tabela, 0))
 
 
-class MainWindow(AnalisesPorDefinicao, MalhaCFD, EscoamentoCFD, TempoCFD, ErosaoCFD, RecuoCFD, EquacoesCFD, QMainWindow):
+class MainWindow(IconesDaJanela, AnalisesPorDefinicao,MalhaCFD, EscoamentoCFD, TempoCFD, ErosaoCFD, RecuoCFD, EquacoesCFD, QMainWindow):
     """A janela principal. As análises de gui/tipos/ (o ensaio de material, a areia pela sonda, a gestão de areia, o
     diagnóstico de choke, a preparação do CFD) entram pela classe de mistura AnalisesPorDefinicao (gui/tipos/principal.py);
     a malha, o escoamento e a erosão do CFD, que um programa de fora faz em segundo plano, pela MalhaCFD (gui/tipos/malha_cfd.py), pela
@@ -215,7 +216,7 @@ class MainWindow(AnalisesPorDefinicao, MalhaCFD, EscoamentoCFD, TempoCFD, Erosao
         self.t = Tradutor(lingua if isinstance(lingua, str) else PADRAO, self._casas_gravadas())
         self.projeto = Projeto()
         self.caminho: Path | None = None
-        self.dialogo_aberto: JanelaEntradas | JanelaExemplo | None = None
+        self.dialogo_aberto: JanelaEntradas | None = None
         self.calculos: dict[str, Calculo] = {}  # os cálculos da sessão, por análise (não vão ao arquivo)
         self._versao = 0  # cresce a cada cálculo da sessão (core.analises.Calculo.versao)
         self.id_selecionado: str | None = None  # a análise selecionada na árvore (None = o projeto)
@@ -224,6 +225,7 @@ class MainWindow(AnalisesPorDefinicao, MalhaCFD, EscoamentoCFD, TempoCFD, Erosao
         self._salvo = texto_projeto(self.projeto)  # o texto da última gravação: alterado = diferente dele
         # o menu Help: a pasta dos manuais e quem abre o PDF (o leitor do sistema); as réguas trocam os dois
         self.pasta_manuais = ajuda.PASTA_MANUAIS
+        self.arquivo_exemplo = ajuda.ARQUIVO_EXEMPLO
         self.abrir_url = QDesktopServices.openUrl
         self.setMinimumSize(MINIMO_PRINCIPAL)
         self.setDockOptions(
@@ -300,11 +302,8 @@ class MainWindow(AnalisesPorDefinicao, MalhaCFD, EscoamentoCFD, TempoCFD, Erosao
         self.acao_salvar = self._acao(self.salvar_projeto, QKeySequence.StandardKey.Save)
         self.acao_salvar_como = self._acao(self.salvar_projeto_como, QKeySequence.StandardKey.SaveAs)
         self.acao_sair = self._acao(self.close, QKeySequence.StandardKey.Quit)
-        desenhos = icones.icones_arquivo(self)
-        for chave, acao in ((icones.NOVO, self.acao_novo), (icones.ABRIR, self.acao_abrir),
-                            (icones.SALVAR, self.acao_salvar), (icones.SALVAR_COMO, self.acao_salvar_como)):
-            acao.setIcon(desenhos[chave])
-        for acao in (self.acao_novo, self.acao_abrir, self.acao_salvar, self.acao_salvar_como):
+        self.acao_exemplo = self._acao(self.abrir_exemplo)
+        for acao in (self.acao_novo, self.acao_abrir, self.acao_exemplo, self.acao_salvar, self.acao_salvar_como):
             self.menu_arquivo.addAction(acao)
         self.menu_arquivo.addSeparator()
         self.menu_arquivo.addAction(self.acao_sair)
@@ -365,15 +364,14 @@ class MainWindow(AnalisesPorDefinicao, MalhaCFD, EscoamentoCFD, TempoCFD, Erosao
         self.acao_choke = self._acao(self.abrir_choke)
         self.acao_rota = self._acao(self.abrir_rota)
         self.acao_riser = self._acao(self.abrir_riser)
-        self.acao_exemplo = self._acao(self.abrir_exemplo)
         self.menu_ferramentas.addAction(self.acao_erosao)
         self.menu_ferramentas.addAction(self.acao_choke)
         self.menu_ferramentas.addAction(self.acao_rota)
         self.menu_ferramentas.addAction(self.acao_riser)
         self._criar_acoes_tipos()
+        self.menu_ferramentas.addSeparator()   # acima, uma análise nova; abaixo, o que serve às de CFD
         self._criar_acao_ambiente()
         self._criar_acao_equacoes()
-        self.menu_ferramentas.addAction(self.acao_exemplo)
         self.menu_ajuda = barra.addMenu("")
         self.acao_manual_usuario = self._acao(lambda: self.abrir_manual(ajuda.USUARIO))
         self.acao_manual_tecnico = self._acao(lambda: self.abrir_manual(ajuda.TECNICO))
@@ -382,10 +380,8 @@ class MainWindow(AnalisesPorDefinicao, MalhaCFD, EscoamentoCFD, TempoCFD, Erosao
         self.menu_ajuda.addAction(self.acao_manual_tecnico)
         self.menu_ajuda.addSeparator()
         self.menu_ajuda.addAction(self.acao_sobre)
-        ferramentas_barra = self.addToolBar("Main")
-        ferramentas_barra.setObjectName("toolbar_main")
-        for acao in (self.acao_novo, self.acao_abrir, self.acao_salvar, self.acao_salvar_como):
-            ferramentas_barra.addAction(acao)
+        self._criar_barra()
+        self._desenhar_icones()
 
     # ---- a língua -------------------------------------------------------------------------------
     def _traduzir(self) -> None:
@@ -474,8 +470,9 @@ class MainWindow(AnalisesPorDefinicao, MalhaCFD, EscoamentoCFD, TempoCFD, Erosao
         tamanho = tamanho.expandedTo(MINIMO_PRINCIPAL).boundedTo(util.size())
         self.resize(tamanho)
         self.move(util.center().x() - tamanho.width() // 2, util.center().y() - tamanho.height() // 2)
+        lateral = int(tamanho.width() * FRACAO_LATERAL)
         self.resizeDocks([self.dock_projeto, self.dock_propriedades],
-                         [int(tamanho.width() * FRACAO_LATERAL)] * 2, Qt.Orientation.Horizontal)
+                         [lateral + LARGURA_DO_ICONE, lateral], Qt.Orientation.Horizontal)
         self.resizeDocks([self.dock_mensagens], [int(tamanho.height() * FRACAO_MENSAGENS)], Qt.Orientation.Vertical)
 
     def closeEvent(self, evento: QCloseEvent) -> None:  # noqa: N802 (nome do Qt)
@@ -741,6 +738,7 @@ class MainWindow(AnalisesPorDefinicao, MalhaCFD, EscoamentoCFD, TempoCFD, Erosao
                 estado = self.estado(analise)
                 item = QTreeWidgetItem(pai, [self.nome_analise(analise), t(CHAVES_ESTADO[estado])])
                 item.setData(COLUNA_NOME, PAPEL_ID, analise.id)
+                item.setIcon(COLUNA_NOME, self.icone_do_tipo(analise.tipo))
                 motivo = self._motivo(analise, estado)
                 item.setToolTip(COLUNA_ESTADO, motivo or "")
                 self.itens[analise.id] = item
@@ -1429,8 +1427,21 @@ class MainWindow(AnalisesPorDefinicao, MalhaCFD, EscoamentoCFD, TempoCFD, Erosao
 
     # ---- as outras janelas --------------------------------------------------------------------------
     def abrir_exemplo(self) -> None:
-        self.dialogo_aberto = JanelaExemplo(self)
-        self.dialogo_aberto.open()  # modal sem bloquear o laço de eventos (as réguas usam o mesmo caminho)
+        """File → Open example project: o projeto dos manuais, com o nome na língua da tela e SEM arquivo. O que vem com o programa
+        nunca é gravado por cima: o Save pergunta onde."""
+        if not self.pode_descartar():
+            return
+        caminho = self.arquivo_exemplo
+        try:
+            projeto = carregar(caminho)
+        except (OSError, ValueError) as erro:
+            guardado = tx.chave("ui.dlg.erro_abrir", nome=caminho.name, erro=self._erro_arquivo(erro))
+            self.mensagens.erro(guardado)
+            QMessageBox.critical(self, self.t("ui.dlg.abrir"), guardado.em(self.t))
+            return
+        projeto.nome = self.t("ui.exemplo.nome")
+        self._trocar_projeto(projeto, None)
+        self.mensagens.registrar(tx.chave("ui.log.exemplo"))
 
     def abrir_manual(self, qual: str) -> bool:
         """Help → User manual / Technical manual: o PDF do manual na língua da tela (o espanhol abre o inglês), no
@@ -1446,8 +1457,8 @@ class MainWindow(AnalisesPorDefinicao, MalhaCFD, EscoamentoCFD, TempoCFD, Erosao
         return True
 
     def sobre(self) -> None:
-        QMessageBox.about(self, self.t("ui.sobre.titulo"), self.t("ui.sobre.texto", nome=TITULO,
-                                                                  versao=MODEL_VERSION))
+        self.janela_sobre = JanelaSobre(self.t, TITULO, self)
+        self.janela_sobre.open()  # modal sem bloquear o laço de eventos (as réguas usam o mesmo caminho)
 
 
 def _identidade_windows() -> None:

@@ -94,6 +94,7 @@ from idiomas import Tradutor
 MINIMO_VISTA = QSize(240, 160)    # o mínimo FUNCIONAL do desenho (regra H)
 MINIMO_LEGENDA = 90
 MAXIMO_LINHAS_LEGENDA = 8         # acima disso a legenda rola (a rota: uma linha por componente)
+FRACAO_LEGENDA = 0.3              # e acima desta parte da altura do painel também: a tela pequena
 COLUNAS_MEDIDAS = (0, 1)  # a grandeza e o valor, inteiros (BUGS.md §11); a unidade fica com a sobra
 LARGURA_PNG = 2400                # px da imagem exportada (o lado maior)
 # O SVG e o PDF (BUGS.md §25): os textos e as setas das cotas têm o tamanho da TELA (ItemIgnoresTransformations, em
@@ -163,7 +164,8 @@ def area_com_textos(cena: QGraphicsScene, escala_de: Callable[[QRectF], float], 
             continue
         if item.flags() & QGraphicsItem.GraphicsItemFlag.ItemIgnoresTransformations:
             # o ponto na cena (`scenePos` somaria a ele a translação da peça, que é em px) e, a partir dele, o retângulo em px do dispositivo
-            fixos.append((item.pos(), item.transform().mapRect(item.boundingRect())))
+            de_sempre = item.transform().mapRect(item.boundingRect())
+            fixos.append((item.pos(), item.caixa_na_escala if isinstance(item, cena_qt.TextoDoDesenho) and item.raio else lambda _k, r=de_sempre: r))
         else:
             base = base.united(item.sceneBoundingRect())
 
@@ -174,7 +176,7 @@ def area_com_textos(cena: QGraphicsScene, escala_de: Callable[[QRectF], float], 
     sozinho = area = com_folga(base)
     for _ in range(ITERACOES_AREA):
         k, caixa = escala_de(area), QRectF(base)
-        for p, r in fixos:
+        for p, r in ((p, caixa_em(k)) for p, caixa_em in fixos):
             caixa = caixa.united(QRectF(p.x() + r.left() / k, p.y() + r.top() / k, r.width() / k, r.height() / k))
         nova = com_folga(caixa)
         if nova == area:
@@ -350,11 +352,9 @@ class VistaModelo(EquacoesNaVista, RecuoNaVista, InstantesNaVista, CoresNaVista,
         topo.addWidget(self.escolha_desenho)
         topo.addWidget(self.barra3d, 1)
         topo.addStretch(0)
-        topo.addWidget(self.cores_campo.botao)
-        topo.addWidget(self.botao_equacoes)
-        topo.addWidget(self.botao_ajustar)
-        topo.addWidget(self.botao_restaurar)
-        topo.addWidget(self.botao_exportar)
+        self.botoes = (self.cores_campo.botao, self.botao_equacoes, self.botao_ajustar, self.botao_restaurar, self.botao_exportar)
+        for botao in self.botoes:
+            topo.addWidget(botao)
         self.legenda = QTableWidget(0, 3)
         self.legenda.horizontalHeader().setStretchLastSection(True)
         sem_quebra(self.legenda, COLUNAS_MEDIDAS)
@@ -373,11 +373,26 @@ class VistaModelo(EquacoesNaVista, RecuoNaVista, InstantesNaVista, CoresNaVista,
 
     def _ajustar_legenda(self) -> None:
         """A altura da legenda é a das suas linhas, nunca abaixo do mínimo funcional e nunca acima de
-        MAXIMO_LINHAS_LEGENDA linhas: a rota tem uma linha por componente, e a legenda inteira à vista espremia o
-        desenho (captura da fase 3); além do teto, a legenda rola e o desenho continua a área de trabalho."""
+        MAXIMO_LINHAS_LEGENDA linhas nem de FRACAO_LEGENDA do painel: a rota tem uma linha por componente, e a legenda inteira à vista
+        espremia o desenho (captura da fase 3; numa tela de 768 px as 8 linhas ainda o deixavam com menos altura que elas); além do teto,
+        a legenda rola e o desenho continua a área de trabalho."""
         cabecalho = self.legenda.horizontalHeader().sizeHint().height()
         linhas = sum(self.legenda.rowHeight(i) for i in range(min(self.legenda.rowCount(), MAXIMO_LINHAS_LEGENDA)))
-        self.legenda.setFixedHeight(max(MINIMO_LEGENDA, cabecalho + linhas + 2 * self.legenda.frameWidth()))
+        teto = int(FRACAO_LEGENDA * self.height())
+        self.legenda.setFixedHeight(max(MINIMO_LEGENDA, min(cabecalho + linhas + 2 * self.legenda.frameWidth(), teto)))
+
+    def resizeEvent(self, evento: QResizeEvent) -> None:  # noqa: N802 (nome do Qt)
+        super().resizeEvent(evento)
+        self._ajustar_legenda()
+
+    def _igualar_botoes(self) -> None:
+        """Os botões por cima do desenho, todos na largura do texto mais comprido deles na língua da tela («Do mesmo tamanho dos
+        outros», o dono, no print do botão das cores). Em 3D o «Reset layout» não aparece e não conta: em espanhol ele alargava os outros
+        de 108 para 137 px, e a barra da vista perdia o lugar."""
+        em_3d = self.em_3d()
+        largura = max(botao.sizeHint().width() for botao in self.botoes if not (em_3d and botao is self.botao_restaurar))
+        for botao in self.botoes:
+            botao.setFixedWidth(largura)
 
     # ---- os textos ------------------------------------------------------------------------------
     def traduzir(self, t: Tradutor) -> None:
@@ -392,6 +407,7 @@ class VistaModelo(EquacoesNaVista, RecuoNaVista, InstantesNaVista, CoresNaVista,
         self.barra.traduzir(t)
         self.cores_campo.traduzir(t)
         self._traduzir_equacoes(t)
+        self._igualar_botoes()
         if self.cfd is not None:
             self._desenhar_cfd()
         elif self.choke is not None:
@@ -475,10 +491,10 @@ class VistaModelo(EquacoesNaVista, RecuoNaVista, InstantesNaVista, CoresNaVista,
         """A vista 3D com a cena (cada peça na cor do seu item, `self.cores`, e as de um campo do CFD pela `exibicao`) ou, com None, o desenho 2D."""
         self.cena3d = cena
         self.barra3d.setVisible(cena is not None and self.vista3d.gl is not None)
+        self.pilha.setCurrentWidget(self.vista if cena is None else self.vista3d)
+        self._igualar_botoes()
         if cena is None:
-            self.pilha.setCurrentWidget(self.vista)
             return
-        self.pilha.setCurrentWidget(self.vista3d)
         self.vista3d.mostrar(cena, self.cores, exibicao, self._no_lugar)
         self.botao_exportar.setEnabled(self.vista3d.gl is not None)   # sem OpenGL não há imagem para gravar
 
@@ -1032,6 +1048,7 @@ class VistaModelo(EquacoesNaVista, RecuoNaVista, InstantesNaVista, CoresNaVista,
             largura, altura = fonte.width() * escala, fonte.height() * escala
             gerador = QSvgGenerator()
             gerador.setFileName(str(caminho))
+            gerador.setResolution(RESOLUCAO_PDF)    # a da tela: com a do Qt (72) os textos saíam a 3/4 do tamanho que têm nela (BUGS.md §53)
             gerador.setSize(QSize(max(1, round(largura)), max(1, round(altura))))
             gerador.setViewBox(QRectF(0, 0, largura, altura))
             pintor = QPainter(gerador)

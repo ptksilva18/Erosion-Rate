@@ -19,7 +19,9 @@ TEXTOS: dict[str, str] = {
     "ui.acao.sobre": "&Sobre",
     "ui.acao.manual_usuario": "Manual do &usuário",
     "ui.acao.manual_tecnico": "Manual &técnico",
-    "ui.acao.exemplo": "Janela de exemplo…",
+    "ui.acao.exemplo": "Abrir projeto de e&xemplo",
+    "ui.exemplo.nome": "Projeto de exemplo",
+    "ui.log.exemplo": "Projeto de exemplo aberto. Ele ainda não está num arquivo: o Salvar pergunta onde.",
     "ui.acao.erosao": "Nova análise de erosão…",
     "ui.acao.choke": "Nova análise de abertura mínima de choke…",
     "ui.acao.editar": "Editar &entradas…",
@@ -73,8 +75,21 @@ TEXTOS: dict[str, str] = {
     "ui.dlg.apagar_texto": "Apagar {nome} do projeto? As entradas dela saem do projeto; o arquivo no disco só muda "
                            "quando você salvar.",
     "ui.sobre.titulo": "Sobre",
-    "ui.sobre.texto": "{nome}\nErosão por partículas de areia em componentes de tubulação.\nVersão do modelo: "
-                      "{versao}.\nA referência de cálculo e os termos de uso estão no arquivo README do projeto.",
+    "ui.sobre.fechar": "Fechar",
+    "ui.sobre.aba.programa": "Programa",
+    "ui.sobre.aba.licenca": "Licença",
+    "ui.sobre.aba.terceiros": "Avisos de terceiros",
+    "ui.sobre.versao": "Versão {versao}",
+    "ui.sobre.modelo": "Versão do modelo de cálculo {versao}",
+    "ui.sobre.partes": "Python {python} · Qt {qt} · PyQt {pyqt}",
+    "ui.sobre.resumo": "Erosão por partículas de areia em componentes de tubulação.",
+    "ui.sobre.independencia": "O Erosion Rate é um projeto independente: não é afiliado a quem publica a referência de cálculo, nem "
+                              "endossado, patrocinado ou aprovado por ela. A referência e os termos de uso estão no arquivo README que "
+                              "vem com o programa.",
+    "ui.sobre.responsabilidade": "Os resultados são responsabilidade de quem os usa: confira-os contra a referência de cálculo antes de "
+                                 "qualquer decisão de projeto ou integridade.",
+    "ui.sobre.codigo": "Código-fonte: {endereco}",
+    "ui.sobre.ausente": "Este arquivo não veio com o programa: {caminho}",
     "ui.resultados.variavel": "Variável:",
     "ui.resultados.posicao": "Posição",
     "ui.resultados.valor": "Valor",

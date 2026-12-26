@@ -24,7 +24,7 @@ from pathlib import Path
 from typing import Any
 
 from PyQt6.QtCore import Qt, pyqtSignal
-from PyQt6.QtGui import QGuiApplication
+from PyQt6.QtGui import QGuiApplication, QIcon
 from PyQt6.QtWidgets import (
     QAbstractItemView,
     QHBoxLayout,
@@ -37,6 +37,7 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
+from gui.icones import acoes
 from gui.widgets.accessible_window import campo_escolha
 from gui.widgets.colunas import largura_coluna, sem_quebra
 from gui.widgets.textos import chave, em
@@ -49,7 +50,7 @@ CHAVES_GRAVIDADE = {INFO: "ui.msg.gravidade.info", AVISO: "ui.msg.gravidade.avis
 CHAVES_FILTRO = {TODAS: "ui.msg.filtro.todas", INFO: "ui.msg.filtro.info", AVISO: "ui.msg.filtro.aviso",
                  ERRO: "ui.msg.filtro.erro"}
 CHAVES_COLUNAS = ("ui.msg.col.hora", "ui.msg.col.gravidade", "ui.msg.col.origem", "ui.msg.col.texto")
-COLUNA_TEXTO = 3
+COLUNA_GRAVIDADE, COLUNA_TEXTO = 1, 3
 COLUNAS_CURTAS = range(COLUNA_TEXTO)  # a hora, a gravidade e a origem
 
 
@@ -97,6 +98,7 @@ class PainelMensagens(QWidget):
         self.mensagens: list[Mensagem] = []
         self.ajustadas_pelo_usuario: set[int] = set()  # as colunas curtas cuja divisa o usuário arrastou
         self._ajustando = False
+        self._icones: dict[str, QIcon] = {gravidade: acoes.icone(gravidade) for gravidade in GRAVIDADES}
         linha_filtro, self.filtro = campo_escolha([])
         self.rotulo_filtro = QLabel()
         self.botao_copiar = QPushButton()
@@ -131,6 +133,11 @@ class PainelMensagens(QWidget):
         self.botao_exportar.clicked.connect(self._exportar_pela_tela)
         self.tabela.cellClicked.connect(self._clicou)
         self.traduzir(self._t)
+
+    def desenhar_icones(self) -> None:
+        """Os da gravidade, de novo nas cores do tema do sistema."""
+        self._icones = {gravidade: acoes.icone(gravidade) for gravidade in GRAVIDADES}
+        self._redesenhar()
 
     # ---- a língua -------------------------------------------------------------------------------
     def traduzir(self, t: Callable[..., str]) -> None:
@@ -259,7 +266,9 @@ class PainelMensagens(QWidget):
         for coluna, texto in enumerate((m.hora, self._t(CHAVES_GRAVIDADE[m.gravidade]), m.origem, m.texto)):
             item = QTableWidgetItem(texto)
             item.setData(Qt.ItemDataRole.UserRole, m.id_origem)
-            if coluna == 2:  # a origem: inteira na dica, mesmo numa coluna estreitada
+            if coluna == COLUNA_GRAVIDADE:
+                item.setIcon(self._icones[m.gravidade])
+            elif coluna == 2:  # a origem: inteira na dica, mesmo numa coluna estreitada
                 item.setToolTip(texto)
             elif coluna == COLUNA_TEXTO:  # o texto: inteiro e com todos os dígitos na dica (D-2026-12-19-4)
                 item.setToolTip(m.texto_exato or texto)

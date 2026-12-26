@@ -220,11 +220,11 @@ def test_o_png_e_a_folha_do_svg(qapp, tmp_path: Path):
 
 # ---- o traço do SVG na escala do desenho (BUGS.md §27) ------------------------------------------------------------
 def _larguras_caneta() -> set[float]:
-    """As larguras cosméticas das canetas dos desenhos (gui/desenhos/cena.py): as dos estilos, a do trecho da rota e
-    as das canetas de cor (1 px, o padrão de `_caneta_cor`, e 2 px, a seta)."""
-    from gui.desenhos.cena import ESTILOS, LARGURA_TUBO
+    """As larguras das canetas dos desenhos (gui/desenhos/cena.py): as dos estilos, a do trecho da rota, as das canetas de cor (1 px, o
+    padrão de `_caneta_cor`, e 2 px, a seta) e a do contorno dos textos."""
+    from gui.desenhos.cena import CONTORNO_PX, ESTILOS, LARGURA_TUBO
 
-    return {largura for _cor, largura, _padrao in ESTILOS.values()} | {1.0, 2.0, LARGURA_TUBO}
+    return {largura for _cor, largura, _padrao in ESTILOS.values()} | {1.0, 2.0, LARGURA_TUBO, 2.0 * CONTORNO_PX}
 
 
 @pytest.mark.parametrize("qual", ["curva", "rota", "choke"])

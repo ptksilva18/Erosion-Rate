@@ -9,7 +9,7 @@ from dataclasses import replace
 
 from PyQt6.QtCore import QObject, QSettings, pyqtSignal
 from PyQt6.QtGui import QAction, QActionGroup, QIcon
-from PyQt6.QtWidgets import QMenu, QToolButton, QWidget
+from PyQt6.QtWidgets import QMenu, QPushButton, QWidget
 
 from core.geometria.exibicao import CONTINUA, N_CORES, PALETAS, Exibicao
 from core.geometria.faixa import FaixaPedida
@@ -45,8 +45,7 @@ class ComandosDeCores(QObject):
         for nome, acao in self.paletas.items():
             acao.setIcon(QIcon(Cores(nome, CONTINUA).amostra(*AMOSTRA)))
         self._menus: list[tuple[QMenu, str]] = []
-        self.botao = QToolButton()
-        self.botao.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
+        self.botao = QPushButton()                         # como os que estão ao lado dele: a altura e a moldura são as mesmas
         self.botao.setMenu(self._preencher(QMenu(self.botao)))
         self.mostrar(None)
         self.traduzir(t)

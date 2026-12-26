@@ -33,6 +33,7 @@ from core.geometria.camera3d import Camera
 from core.geometria.cena3d import Cena3D, Escala3D
 from core.geometria.exibicao import Exibicao
 from core.geometria.grade3d import Grade3D
+from core.geometria.lado_livre import Caixa, sem_sobrepor
 from core.geometria.malha3d import Ponto3
 from gui.desenhos import cores_campo
 from gui.desenhos.cena import COR_NEUTRA, COR_ROTULO, FOLGA_NUMEROS_PX
@@ -252,9 +253,12 @@ def _classe_texto():
         from pyqtgraph.opengl import GLTextItem
 
         class TextoAoLado(GLTextItem):
-            def __init__(self, para: tuple[float, float, float] | None, **dados) -> None:
+            def __init__(self, para: tuple[float, float, float] | None, vizinhos: list[TextoAoLado], **dados) -> None:
                 super().__init__(**dados)
                 self.para = para
+                self.vizinhos = vizinhos       # todos os textos da vista, este também
+                self.lugar, self.caixa = QPointF(), (0.0, 0.0, 0.0, 0.0)
+                vizinhos.append(self)
 
             def _para_a_esquerda(self) -> bool:
                 if self.para is None:
@@ -262,31 +266,44 @@ def _classe_texto():
                 projecao = self.compute_projection()
                 return projecao.map(QVector3D(*self.para)).x() < projecao.map(QVector3D(*self.pos)).x()
 
-            def align_text(self, pos):
-                pos = super().align_text(pos)
-                if self._para_a_esquerda():
-                    pos.setX(pos.x() - DESLOCAMENTO_TEXTO[0] - QFontMetricsF(self.font).horizontalAdvance(self.text))
-                else:
-                    pos.setX(pos.x() + DESLOCAMENTO_TEXTO[0])
-                pos.setY(pos.y() + DESLOCAMENTO_TEXTO[1])
-                return pos
+            def _lugares(self) -> list[tuple[QPointF, Caixa]]:
+                """Onde o texto pode ficar, por ordem de preferência: o começo da linha de base e a caixa das letras. Primeiro do lado dele, um pouco
+                acima do ponto; depois do mesmo lado, abaixo; depois do outro lado."""
+                medida = QFontMetricsF(self.font)
+                largura = medida.horizontalAdvance(self.text)
+                ponto = self.compute_projection().map(QVector3D(*self.pos)).toPointF()
+                direita, esquerda = ponto.x() + DESLOCAMENTO_TEXTO[0], ponto.x() - DESLOCAMENTO_TEXTO[0] - largura
+                acima, abaixo = ponto.y() + DESLOCAMENTO_TEXTO[1], ponto.y() - DESLOCAMENTO_TEXTO[1] + medida.capHeight()
+                lados = (esquerda, direita) if self._para_a_esquerda() else (direita, esquerda)
+                return [(QPointF(x, y), (x, y - medida.ascent(), x + largura, y + medida.descent())) for x in lados for y in (acima, abaixo)]
+
+            def _distribuir(self) -> None:
+                """O lugar de todos os textos com a câmera deste quadro: um texto não cobre outro («inlet» por cima de «Up (z)»)."""
+                a_vista = [texto for texto in self.vizinhos if texto.text and not texto._atras()]
+                lugares = [texto._lugares() for texto in a_vista]
+                for texto, opcoes, k in zip(a_vista, lugares, sem_sobrepor([caixa for _, caixa in opcoes] for opcoes in lugares)):
+                    texto.lugar, texto.caixa = opcoes[k]
+
+            def align_text(self, pos: QPointF) -> QPointF:
+                return QPointF(self.lugar)
 
             def _atras(self) -> bool:
                 """Atrás de quem olha: a projeção punha o texto, espelhado, no meio da vista de perto."""
                 return self.mvpMatrix().map(QVector4D(*self.pos, 1.0)).w() <= 0.0
 
             def paint(self) -> None:
+                if self is self.vizinhos[0]:      # o primeiro que a vista pinta em cada quadro
+                    self._distribuir()
                 if self._atras():
                     return
                 if self.text:
                     self.setupGLState()
-                    lugar = self.align_text(self.compute_projection().map(QVector3D(*self.pos)).toPointF())
                     pintor = QPainter(self.view())
                     pintor.setPen(QColor(COR_PLACA))
                     pintor.setFont(self.font)
                     pintor.setRenderHints(QPainter.RenderHint.Antialiasing | QPainter.RenderHint.TextAntialiasing)
                     for x, y in VOLTA_DO_HALO:
-                        pintor.drawText(lugar + QPointF(x, y), self.text)
+                        pintor.drawText(self.lugar + QPointF(x, y), self.text)
                     pintor.end()
                 super().paint()
 
@@ -469,8 +486,9 @@ class Vista3D(QWidget):
         fonte = QFont()
         fonte.setPointSize(9)
         texto_ao_lado = _classe_texto()
+        vizinhos: list = []
         for (ponto, texto), para in zip(d.textos, d.lados):
-            vista.addItem(texto_ao_lado(para, pos=ponto, text=texto, color=QColor(COR_ROTULO), font=fonte))
+            vista.addItem(texto_ao_lado(para, vizinhos, pos=ponto, text=texto, color=QColor(COR_ROTULO), font=fonte))
         if d.faixa is not None:
             (nome, marcas), cores_da_faixa = d.faixa, cores_campo.de(self.exibicao)
             vista.addItem(classe_pintada()(lambda pintor, largura, altura: pintar_faixa(pintor, largura, altura, nome, marcas, cores_da_faixa)))

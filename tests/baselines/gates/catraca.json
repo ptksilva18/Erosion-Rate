@@ -73,7 +73,7 @@
   "core/cfd/cordao.py": "86c35e219a27c810f3979e8cc526512f9bb7b55125947a29c8f6ca897cec4022",
   "core/cfd/decomposicao.py": "1693e4082463e705d77c4829b0d98b4493241408a3eea3fca4f0cc2e6ba00773",
   "core/cfd/deformacao.py": "fc5d4be90aecf89e5f1528b59423ed1980aacf47bd7e18187639c2b2d3aa2cb9",
-  "core/cfd/desenho.py": "158cf8959c2d227a647c8286eac2a491f3b089168a7e0a416ff0535110711c8e",
+  "core/cfd/desenho.py": "338208a461e62f0d572ef19afbbfe5f9dbeb76a60246d79ea75df22cd27c29ff",
   "core/cfd/desenho_campos.py": "7b6d0b345f71f60b38d86d01b3493115a38c75d20abefb80c3ac768739400675",
   "core/cfd/desenho_choke.py": "912ff4b530e847771bdd3dfd7a4271053a504ebfd89b850f87d5d47b2832e092",
   "core/cfd/desenho_equacao.py": "d100729af2b12f2f4d42ee121716e1e5877948071d97017f4815e719399349b2",
@@ -264,31 +264,32 @@
   "core/geometria/choke_corte.py": "9cabc2f961463a0480303886a3b1ba8baaba325ed4664f5c6796ffb3efa3ef6a",
   "core/geometria/componente_3d.py": "036b505b03e1f13800fb80778147ad7717ab547905f8e9c90f0f87919956177b",
   "core/geometria/componentes/__init__.py": "7ee2c5cdcc76d794a7e4543806d73283f5688e60433df80604e3ab447480e2f9",
-  "core/geometria/componentes/choke.py": "cb15d10e0c1cd6f62cda76419437e6dddb8a0120b6b3c4e8d41c010d9c972014",
-  "core/geometria/componentes/curva.py": "d6c87466f3c7962648f91807152af56dba9000d89910ac5b7f00f068b067ffd9",
+  "core/geometria/componentes/choke.py": "aad0ce0ab261c1842c9cc7d079725e7f1ce294cb0520be8a79c4c4e2c937fb48",
+  "core/geometria/componentes/curva.py": "9dd6f194274de9e1f9bdcdd44f5d3cf338f9a4837bab7577eb65b43d98bd07b0",
   "core/geometria/componentes/flexivel.py": "4dd59d9e3373a6a192e52cdd5befcba14a4e814bb5b837c7dffa582668e72503",
-  "core/geometria/componentes/reducao.py": "de409365962894ef37c84d529de69745bb73bbe8447ff7a5fa1d58b46a26a585",
-  "core/geometria/componentes/solda.py": "954b95a5a42bfe3483d5dd199533aae6899d25d254488e6f94be06d7cd157408",
+  "core/geometria/componentes/reducao.py": "3944031fdb65670e9129af46462cfeda874261166016ed024ac5bf197383d0a1",
+  "core/geometria/componentes/solda.py": "c33b797a17aa9c80fbf88a5659470ddc6a17cf7a16b98d78c6315bced3a82666",
   "core/geometria/componentes/sonda.py": "c598d57ae486cf7444492104e25f5e88a54f5ecdd4281221f74a7b93478b9519",
   "core/geometria/componentes/te_cego.py": "60a7bd2fd2ddf28a6292875e1725a9846dd1f724d19d8a0dd62d842dacc50ba8",
   "core/geometria/componentes/tubo_reto.py": "d806244905faba7f8d42101a0ff9ba2d045d4202ee15fa246b0af469d797f708",
   "core/geometria/corte_camadas.py": "dd0cd27f5831b575de349c4039a391b474bd0972821333d19986d66265fffebd",
   "core/geometria/curvatura.py": "353a762e05ce0a0e868eb6ae2bd10a8cd2815a58e667b9785d96a9876137378d",
   "core/geometria/desenho_componente.py": "6c4c9cc69a1f5b5e1f41316ca3b974dd8b6190661c8f80d573536e5cc321cba0",
-  "core/geometria/desenho_riser.py": "2fa745e8f9bf5b5d3176c466739e51974819c5f0f6a03f69bff6570db56ead93",
+  "core/geometria/desenho_riser.py": "48c4f58c37053bbe702a9c49711d3d0333f3c0cca881537f93dc708602182165",
   "core/geometria/exibicao.py": "5f1b4f494544a032984f17cad7f407ec6ed0a4130110efaddea4fec4c72e6a45",
   "core/geometria/faixa.py": "e2d30f8dca9d75b319d859c7da2bfb1bcc2a1511c9f5ceb1979c9b3732c20ed3",
   "core/geometria/grade3d.py": "a0e90c090840180f6a44f958cdacbda5b935e0577ff34896d2edcb224d14a4a5",
-  "core/geometria/isometrico.py": "7f15404d187a8cb8517fe09b2eaf195d8415a70a6218d1389cb20b0470d42931",
+  "core/geometria/isometrico.py": "2921323aeec03471f7d15d438ce8ad04c70c498e2051edf04cc2fee4ba387ad3",
+  "core/geometria/lado_livre.py": "67aac89df0d7fe6c42e9985f4053fac49c1edbb43f78664257ed46ccbc38e6c0",
   "core/geometria/malha3d.py": "046df60e465f997daa1c9c8a731b4fac60a8b7630c9f398ae1f04b8c2f539040",
   "core/geometria/pontos_csv.py": "699897364db7c4a6075ef33470c09ae75fdca06350a2b1011b89ea0ce2865aa9",
-  "core/geometria/primitivas.py": "263cd9984754c82e74cb656136c03120c6886a0bee30ee0878ebf46daabdfb0d",
+  "core/geometria/primitivas.py": "14645ac3ea1138c75ecd00c0806043ad14d609c5ab4bad940b747973a2f11ec2",
   "core/geometria/riser.py": "b6dc9b8adad57d8333b9fe6984e18f814c4bf94bcdff8765124e11958b9b297d",
   "core/geometria/rota.py": "da99af7f2e0a0d7e070d8cbe2bd32ed7f798ecd66be4691fd69c42c2132b3ff5",
   "core/geometria/rota_csv.py": "9c1a9c61e0fbfdef337f525f0ed829f54aa18470ebccc694036754ab068d9d49",
   "core/geometria/secao_flexivel.py": "c8ecbc128275a4f31220fafcb774041a11e6b5b94d312373adde73893857a314",
   "core/geometria/suave.py": "40c1ce4e5c921ad376e0867000722418448763bfebd0ae0e00cb8a8c62cbbe6b",
-  "core/geometria/trechos.py": "5c607312503b5ada447864237b6ac7993c7319db083a649106babeeb92ebb7cf",
+  "core/geometria/trechos.py": "0970035242fcb04d8eb2b2a89f748a626fa470b2f898fceeda3568d45611d79c",
   "core/parametros_campos.py": "990d71bcd973a4669376cac450341d173120f7d881a40db5bfcd35afad400353",
   "core/parametros_graficos.py": "5dd914bf70f001a7de9776061bff23849af505a46c30d3a84713e3a37917930d",
   "core/projeto.py": "df0c08c6ade5bd89b0a828580f673e9317d93f70c12e84f98c0967536e82a5cb",
@@ -1891,15 +1892,65 @@
    "numeros_diferentes": 8,
    "pior_relativa": 3.017767348568591e-16,
    "pior_ulps": 2
+  },
+  {
+   "data": "2026-12-26",
+   "tipo": "PROVA",
+   "head_antes": "20441fd",
+   "versao": 2,
+   "plataforma": "linux",
+   "mudados": [
+    "core/cfd/desenho.py",
+    "core/geometria/desenho_riser.py",
+    "core/geometria/isometrico.py",
+    "core/geometria/primitivas.py"
+   ],
+   "novos": [
+    "core/geometria/lado_livre.py"
+   ],
+   "retirados": [],
+   "referencia_igual": true
+  },
+  {
+   "data": "2026-12-26",
+   "tipo": "PROVA",
+   "head_antes": "20441fd",
+   "versao": 2,
+   "plataforma": "linux",
+   "mudados": [
+    "core/geometria/componentes/choke.py",
+    "core/geometria/componentes/curva.py",
+    "core/geometria/componentes/solda.py",
+    "core/geometria/desenho_riser.py",
+    "core/geometria/lado_livre.py",
+    "core/geometria/primitivas.py",
+    "core/geometria/trechos.py"
+   ],
+   "novos": [],
+   "retirados": [],
+   "referencia_igual": true
+  },
+  {
+   "data": "2026-12-26",
+   "tipo": "PROVA",
+   "head_antes": "20441fd",
+   "versao": 2,
+   "plataforma": "linux",
+   "mudados": [
+    "core/geometria/componentes/choke.py",
+    "core/geometria/componentes/curva.py",
+    "core/geometria/componentes/reducao.py",
+    "core/geometria/primitivas.py",
+    "core/geometria/trechos.py"
+   ],
+   "novos": [],
+   "retirados": [],
+   "referencia_igual": true
   }
  ],
  "plataformas": {
   "linux": {
-   "selo": "28bc296851b60bb15722adeb3fabeb84eb0f3707b5bd82ef80dba23bdbb56997",
-   "model_version": 2
-  },
-  "win32": {
-   "selo": "28bc296851b60bb15722adeb3fabeb84eb0f3707b5bd82ef80dba23bdbb56997",
+   "selo": "edcd05b3d7a9dc9dd60faa7d9e1bb0a681d82bf93c7fc6f7eac5d35084d88b91",
    "model_version": 2
   }
  },

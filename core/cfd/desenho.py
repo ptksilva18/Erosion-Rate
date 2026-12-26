@@ -36,6 +36,7 @@ from core.dnv.riser import ResultadoRiser
 from core.dnv.rota import ResultadoRota
 from core.geometria import desenho_riser, isometrico
 from core.geometria.malha3d import Ponto3, diferenca, escalar, norma, soma, unitario, vetorial, vezes
+from core.geometria.lado_livre import encaixe
 from core.geometria.primitivas import Arco, Cota, Desenho, Junta, Linha, Marca, Poligono, Ponto, Rotulo, Seta
 from core.geometria.rota import NO
 
@@ -96,11 +97,6 @@ def para_fora(entra: Ponto, sai: Ponto) -> Ponto:
         return _direcao((ax - bx, ay - by))
     nx, ny = _esquerda((ax, ay))
     return (nx, ny) if ny - nx / 2.0 > 0.0 else (-nx, -ny)
-
-
-def encaixe(lado: Ponto) -> Ponto:
-    """O encaixe de um texto posto do lado `lado` (unitário) do seu ponto: ele cresce para longe dele."""
-    return (1.0 - lado[0]) / 2.0, (1.0 + lado[1]) / 2.0
 
 
 def _escalar(a: Ponto, b: Ponto) -> float:

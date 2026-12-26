@@ -1,6 +1,6 @@
 """A persistência PELA TELA: New, Open, Save e Save As da janela principal real — o * das alterações não salvas no
 título, a pergunta antes de trocar ou fechar o projeto (salvar, descartar, cancelar), o erro de gravação que não
-perde nada, o arquivo ilegível que não troca o projeto, os ícones das ações; o tamanho em que nasce a janela de
+perde nada, o arquivo ilegível que não troca o projeto; o tamanho em que nasce a janela de
 erosão (a regra C′); e nenhum texto de tela com o nome da norma (D-2026-12-18-2).
 
 Os diálogos modais (QFileDialog, QMessageBox) não se abrem aqui: as réguas respondem pelos métodos isolados para
@@ -11,14 +11,13 @@ from __future__ import annotations
 import json
 
 import pytest
-from PyQt6.QtWidgets import QMessageBox, QToolBar
+from PyQt6.QtWidgets import QMessageBox
 
 import idiomas
 from core.analises import Analise
 from core.dnv.caso import Caso
 from core.projeto import FORMATO, Projeto, carregar, salvar
 from gui.dialogs.erosao import FRACAO_INICIAL, PROPORCAO_MAXIMA
-from gui.widgets import icones
 
 BOTAO = QMessageBox.StandardButton
 
@@ -202,18 +201,6 @@ def test_abrir_lembra_a_pasta(janela_principal, tmp_path):
     assert j.configuracoes.value("pasta_projetos") == str(caminho.parent)
     j.caminho = None
     assert j._pasta_inicial() == str(caminho.parent)
-
-
-def test_icones_das_acoes_e_do_programa(janela_principal):
-    j = janela_principal
-    acoes = (j.acao_novo, j.acao_abrir, j.acao_salvar, j.acao_salvar_como)
-    assert all(not a.icon().isNull() for a in acoes)
-    imagens = [a.icon().pixmap(32, 32).toImage() for a in acoes]
-    assert all(imagens[i] != imagens[k] for i in range(4) for k in range(i + 1, 4)), "dois ícones iguais"
-    barra = j.findChild(QToolBar, "toolbar_main")
-    assert [a for a in barra.actions()] == list(acoes)
-    programa = icones.icone_programa()
-    assert [s.width() for s in programa.availableSizes()] == list(icones.TAMANHOS_PROGRAMA)
 
 
 def test_janela_de_erosao_nasce_no_tamanho_do_print(janela_principal, qapp):

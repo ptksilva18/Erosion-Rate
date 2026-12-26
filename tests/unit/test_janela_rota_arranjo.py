@@ -57,7 +57,7 @@ def _arrastar(qapp, viewport, de: QPoint, para: QPoint) -> None:
 
 def _centro_do_texto(vista, item: TextoMovel) -> QPoint:
     """O meio do texto no viewport, onde o usuário clica: a caixa dele levada à tela pela transformação do próprio item,
-    com o afastamento do ponto (FOLGA_TEXTO_PX) e sem a escala da vista. Somar meia caixa à posição do item esquecia o
+    com o afastamento do ponto (TextoDoDesenho.encaixar) e sem a escala da vista. Somar meia caixa à posição do item esquecia o
     afastamento: com a fonte de verdade do Windows o «2» tem 6 px e o clique caía fora dele (BUGS.md §32)."""
     meio = item.deviceTransform(vista.vista.viewportTransform()).map(item.boundingRect().center())
     return meio.toPoint()

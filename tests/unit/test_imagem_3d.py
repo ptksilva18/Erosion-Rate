@@ -35,6 +35,7 @@ RAIZ = Path(__file__).resolve().parents[2]
 CENAS = ("rota", "riser", "choke", "rota_virada")
 DOS_CAMPOS = ("campo_linear", "campo_log", "campo_por_face")
 EM_PARTE = "campo_em_parte"
+DAS_VISTAS_PADRAO = "textos_por_vista"      # não é uma cena: os textos da rota de cada vista padrão
 PASSO_COR = 10          # a diferença de cor aceita [0–255 por canal]: a borda suavizada da linha e o arredondamento
 RAIO_PX = 2             # a cor da linha é procurada a até 2 px do ponto projetado (a linha tem 3 px)
 SEGMENTO_MINIMO = 2.0   # o comprimento na tela de um segmento da linha para a cor dele se conferir [px]
@@ -74,8 +75,12 @@ def imagens(tmp_path_factory) -> dict[str, dict]:
                                env=ambiente, capture_output=True, text=True, timeout=300)
     print(feito.stdout.strip())
     assert feito.returncode == 0, (feito.returncode, feito.stdout, feito.stderr)
-    dados = json.loads((pasta / "cenas.json").read_text(encoding="utf-8"))["cenas"]
-    for nome, cena in dados.items():
+    lido = json.loads((pasta / "cenas.json").read_text(encoding="utf-8"))
+    dados = lido["cenas"]
+    dados[DAS_VISTAS_PADRAO] = lido["textos_por_vista"]
+    for nome, cena in lido["cenas"].items():
+        if nome == DAS_VISTAS_PADRAO:
+            continue
         imagem = QImage(str(pasta / f"{nome}.png")).convertToFormat(QImage.Format.Format_RGB888)
         assert not imagem.isNull(), nome
         bruto = np.frombuffer(imagem.constBits().asstring(imagem.sizeInBytes()), dtype=np.uint8)
@@ -184,6 +189,18 @@ def test_textos_ao_lado_dos_pontos(imagens, nome):
         esquerda.append(tinta(x - DESLOCAMENTO_TEXTO[0] - largura, y0 - 14.0, x - DESLOCAMENTO_TEXTO[0], y0 + 2.0))
     print(f"{nome}: pixels escuros por texto {list(zip([t for _, t in cena['textos']], direita, esquerda))}")
     assert all(n >= 6 for n in direita) and not all(n >= 6 for n in esquerda)
+
+
+def test_nenhum_texto_por_cima_de_outro(imagens):
+    """As caixas dos textos de cada cena, e da rota de cada vista padrão, não se cobrem: de cima, o eixo z vê-se de ponta e o nome dele ia para cima do de
+    um nó, e na captura do programa «inlet» saía por cima de «Up (z)» (BUGS.md §53)."""
+    de_onde = {**{nome: imagens[nome]["caixas"] for nome in CENAS}, **imagens[DAS_VISTAS_PADRAO]}
+    for nome, textos in de_onde.items():
+        assert len(textos) >= 3, (nome, textos)
+        for i, (um, a) in enumerate(textos):
+            for outro, b in textos[i + 1:]:
+                cobre = min(a[2], b[2]) > max(a[0], b[0]) and min(a[3], b[3]) > max(a[1], b[1])
+                assert not cobre, (nome, um, a, outro, b)
 
 
 def test_os_nomes_das_camadas_nao_passam_por_cima_delas(imagens):

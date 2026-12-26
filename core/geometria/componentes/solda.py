@@ -13,6 +13,7 @@ from __future__ import annotations
 import math
 
 from core.dnv.componentes.solda import ALFA_PADRAO_GRAUS
+from core.geometria.lado_livre import ACIMA_E_A_ESQUERDA
 from core.geometria.primitivas import Cota, CotaAngulo, Desenho, Linha, Marca, Poligono
 from core.geometria.trechos import COMPRIMENTO_ESQUEMATICO_D, cota_diametro_vertical, seta_horizontal, trecho_horizontal
 
@@ -61,7 +62,7 @@ def desenhar_jusante(d: float, h: float) -> Desenho:
     flanco = math.radians(FLANCO_JUSANTE_GRAUS)
     if h > 0.0:
         pontos = perfil_do_cordao(y, 0.0, h, flanco, flanco)
-        des.add(Poligono(pontos), Cota((-h, y), (-h, y + h), 0.0, "des.cota.h", h, "m"))
+        des.add(Poligono(pontos), Cota((-h, y), (-h, y + h), 0.0, "des.cota.h", h, "m", encaixe=ACIMA_E_A_ESQUERDA))
         pe_jusante = pontos[3]
         zona = ZONA_JUSANTE_H * h
     else:

@@ -144,6 +144,7 @@ def medir(largura: int, altura: int, escala: float) -> dict:
     from gui.dialogs.faixa_cores import JanelaFaixa
     from gui.main import MainWindow
     from tests import camadas_casos
+    from tests.janela_exemplo import JanelaExemplo
 
     principal = MainWindow(QSettings(ini.name, QSettings.Format.IniFormat))
     # o cálculo põe um caso no projeto; ao fechar, a pergunta «salvar as alterações?» é modal e ninguém a
@@ -179,8 +180,13 @@ def medir(largura: int, altura: int, escala: float) -> dict:
 
     # as que não são a de uma análise: rótulo → a janela aberta
     abertas = {}
-    soltas = {"ambiente_cfd": lambda: principal.janela_ambiente,
-              **{nome: (lambda nome=nome: abertas[nome]) for nome in ("faixa_cores", "equacoes", "camada_tira", "camada_fitas")}}
+    soltas = {"ambiente_cfd": lambda: principal.janela_ambiente, "sobre": lambda: principal.janela_sobre,
+              **{nome: (lambda nome=nome: abertas[nome]) for nome in ("exemplo", "faixa_cores", "equacoes", "camada_tira", "camada_fitas")}}
+
+    def abrir_exemplo() -> None:
+        """A janela-modelo das réguas (tests/janela_exemplo.py), que não é do programa."""
+        janela = abertas["exemplo"] = JanelaExemplo(principal)
+        janela.open()
 
     def abrir_faixa() -> None:
         """A dos campos do CFD abre-se com um campo à vista, que aqui não há: abre-se com os números de um."""
@@ -206,7 +212,8 @@ def medir(largura: int, altura: int, escala: float) -> dict:
     for rotulo, dela in tuple(acoes_camada.items()):
         acoes_camada[rotulo] = QAction(principal)
         acoes_camada[rotulo].triggered.connect(lambda _marcada=False, rotulo=rotulo, dela=dela: abrir_camada(rotulo, *dela))
-    acao_faixa, acao_equacoes = QAction(principal), QAction(principal)
+    acao_exemplo, acao_faixa, acao_equacoes = QAction(principal), QAction(principal), QAction(principal)
+    acao_exemplo.triggered.connect(abrir_exemplo)
     acao_faixa.triggered.connect(abrir_faixa)
     acao_equacoes.triggered.connect(abrir_equacoes)
 
@@ -217,7 +224,7 @@ def medir(largura: int, altura: int, escala: float) -> dict:
         app.processEvents()
         janela = soltas[rotulo]() if rotulo in soltas else principal.dialogo_aberto
         # o gesto que troca os textos dela
-        calcular = {"ambiente_cfd": lambda: janela.botao_procurar.click(), "faixa_cores": lambda: janela.logaritmica.click(),
+        calcular = {"sobre": lambda: janela.textos["LICENSE"].setPlainText("uma linha\n" * 700), "ambiente_cfd":lambda: janela.botao_procurar.click(), "faixa_cores": lambda: janela.logaritmica.click(),
                     "equacoes": lambda: janela.escrever_nova("As unidades não combinam", "p + tau_w.x + " * 20 + "u"),
                     **{nome: lambda: janela.pagina.campos["espessura"].setText("9") for nome in acoes_camada}}.get(rotulo) or janela.calcular
         abas = janela.abas
@@ -298,7 +305,7 @@ def medir(largura: int, altura: int, escala: float) -> dict:
         janela.close()
         app.processEvents()
 
-    dialogos = (("exemplo", principal.acao_exemplo), ("erosao", principal.acao_erosao),
+    dialogos = (("exemplo", acao_exemplo), ("sobre", principal.acao_sobre), ("erosao", principal.acao_erosao),
                 ("choke", principal.acao_choke), ("rota", principal.acao_rota), ("riser", principal.acao_riser),
                 *principal.acoes_tipos.items(),   # as análises de gui/tipos/registro.py: uma nova entra sozinha
                 ("ambiente_cfd", principal.acao_ambiente_cfd), ("faixa_cores", acao_faixa), ("equacoes", acao_equacoes), *acoes_camada.items())

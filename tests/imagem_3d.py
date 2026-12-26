@@ -117,8 +117,20 @@ def gravar(pasta: Path) -> None:
             "linhas": dados.linhas.tolist(), "cores_linhas": dados.cores_linhas.tolist(),
             "marcas": dados.marcas.tolist(), "cores_marcas": dados.cores_marcas.tolist(),
             "textos": [[list(ponto), texto] for ponto, texto in dados.textos],
+            "caixas": [[item.text, item.caixa] for item in gl.items if hasattr(item, "vizinhos")],
             "vertices": dados.vertices.tolist(), "cores_vertices": dados.cores_vertices.tolist(),
         }
+    # a rota de cada vista padrão, em que um eixo se vê de ponta e dois textos vão para o mesmo ponto: as caixas em que saíram
+    vista.escolhas["rota"] = "vista3d"
+    _mostrar(vista, "rota")
+    saida["textos_por_vista"] = {}
+    for padrao in camera3d.VISTAS:
+        camera = vista.vista3d.navegador.camera
+        vista.vista3d.navegador.definir(camera3d.Camera(camera.centro, camera.distancia, camera3d.rotacao_da_vista(padrao)))
+        vista.vista3d.enquadrar(animar=False)
+        for _ in range(3):
+            app.processEvents()
+        saida["textos_por_vista"][padrao] = [[item.text, item.caixa] for item in vista.vista3d.gl.items if hasattr(item, "vizinhos")]
     vista.escolhas["riser"] = "camadas3d"
     _mostrar(vista, "camadas")
     for _ in range(5):

@@ -1,4 +1,4 @@
-"""Os formulários alinhados, pela tela: a janela-modelo aberta pela janela principal (Tools → Example dialog…);
+"""Os formulários alinhados, pela tela: a janela-modelo das réguas (tests/janela_exemplo.py), aberta por cima da janela principal;
 todo campo numérico começa na MESMA coordenada x e tem a MESMA largura — dentro de uma moldura e entre elas —, e a
 escolha (combobox) começa na mesma coluna, com pelo menos a largura dos numéricos."""
 from __future__ import annotations
@@ -6,12 +6,13 @@ from __future__ import annotations
 from PyQt6.QtCore import QPoint
 
 from gui.widgets.accessible_window import LARGURA_NUMERICA
+from tests.janela_exemplo import JanelaExemplo
 
 
 def test_campos_alinhados_entre_molduras(janela_principal, qapp):
-    janela_principal.acao_exemplo.trigger()
+    janela = JanelaExemplo(janela_principal)
+    janela.open()
     qapp.processEvents()
-    janela = janela_principal.dialogo_aberto
     caixas = list(janela.campos.values())
     xs = sorted({caixa.mapTo(janela, QPoint(0, 0)).x() for caixa in caixas})
     larguras = sorted({caixa.width() for caixa in caixas})

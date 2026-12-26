@@ -17,7 +17,7 @@ from collections.abc import Callable
 from typing import Any
 
 from PyQt6.QtCore import QLineF, QPointF, QRectF, Qt
-from PyQt6.QtGui import QBrush, QColor, QPainter, QPainterPath, QPainterPathStroker, QPen, QPolygonF, QTransform
+from PyQt6.QtGui import QBrush, QColor, QFontMetricsF, QPainter, QPainterPath, QPainterPathStroker, QPen, QPolygonF, QTransform
 from PyQt6.QtWidgets import (
     QApplication,
     QGraphicsItem,
@@ -30,6 +30,7 @@ from PyQt6.QtWidgets import (
 )
 
 from core.geometria.exibicao import Exibicao
+from core.geometria.lado_livre import canto, direcao, encaixe, esquerda
 from core.geometria.primitivas import (
     Arco,
     Circulo,
@@ -74,7 +75,8 @@ COR_ROTULO = "#1f2933"
 LARGURA_TUBO = 5.0      # px: o trecho da rota, grosso para a cor se ver
 FRACAO_SETA = 0.02     # o tamanho da ponta de seta e da marca, em fração da diagonal do desenho
 COR_CHAMADA = "#7b8794"  # a linha de chamada de um texto arrastado até o seu ponto
-FOLGA_TEXTO_PX = 5.0     # o afastamento do texto que se arrasta ao seu ponto, em pixels da tela
+FOLGA_TEXTO_PX = 5.0     # o afastamento do texto ao seu ponto ou, se há uma marca nele, à borda dela, em pixels da tela
+COR_FUNDO, CONTORNO_PX = "white", 1.5     # o contorno das letras: a cor da vista (VistaDesenho) e a largura para cada lado
 FOLGA_NUMEROS_PX = 8.0   # entre dois números vizinhos da faixa de cores
 AoMover = Callable[[str, str, Any], None]  # (o tipo: "rotulo" ou "cota", o ident, o novo lugar)
 AoClicar = Callable[[str], None]            # (o ident do texto clicado)
@@ -148,13 +150,58 @@ def _pontos(peca: Peca) -> list[tuple[float, float]]:
     return []
 
 
+ABERTURA_PONTA = math.radians(25.0)     # de cada lado do eixo da seta
+
+
 def _ponta(cena: QGraphicsScene, de: QPointF, para: QPointF, tamanho: float, cor: str) -> None:
     """Uma ponta de seta em `para`, apontando de `de` para `para`."""
     angulo = math.atan2(para.y() - de.y(), para.x() - de.x())
-    abertura = math.radians(25.0)
+    abertura = ABERTURA_PONTA
     p1 = QPointF(para.x() - tamanho * math.cos(angulo - abertura), para.y() - tamanho * math.sin(angulo - abertura))
     p2 = QPointF(para.x() - tamanho * math.cos(angulo + abertura), para.y() - tamanho * math.sin(angulo + abertura))
     cena.addPolygon(QPolygonF([para, p1, p2]), _caneta_cor(cor), QBrush(QColor(cor)))
+
+
+class TextoDoDesenho(QGraphicsSimpleTextItem):
+    """Um texto com um contorno da cor do fundo atrás das letras, por cima das linhas: uma cota de um desenho pequeno, ou um eixo que passa por baixo,
+    riscava o número. O contorno é um caminho, e não o texto escrito outra vez: no SVG e no PDF exportados cada texto continua um só."""
+
+    def __init__(self, texto: str) -> None:
+        super().__init__(texto)
+        self.setZValue(1.0)
+        self.encaixe, self.raio = (0.0, 0.0), 0.0
+
+    def boundingRect(self) -> QRectF:  # noqa: N802 (nome do Qt)
+        return self.caixa_do_texto().adjusted(-CONTORNO_PX, -CONTORNO_PX, CONTORNO_PX, CONTORNO_PX)
+
+    def caixa_do_texto(self) -> QRectF:
+        return super().boundingRect()
+
+    def paint(self, pintor: QPainter, opcao: Any, widget: Any = None) -> None:
+        letras = QPainterPath()
+        letras.addText(0.0, QFontMetricsF(self.font()).ascent(), self.font(), self.text())
+        pintor.strokePath(letras, QPen(QColor(COR_FUNDO), 2.0 * CONTORNO_PX, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap, Qt.PenJoinStyle.RoundJoin))
+        super().paint(pintor, opcao, widget)
+
+    def encaixar(self, encaixe: tuple[float, float], raio: float = 0.0) -> None:
+        """O texto começa uns pixels ao lado do seu ponto, para não cobrir o que está nele (a posição continua sendo a do ponto), do lado que o encaixe
+        pede (core/geometria/primitivas.py, Rotulo): (0, 0), abaixo e à direita. `raio`: o da marca que está no ponto [unidades da cena]; ela cresce
+        com a escala, e o afastamento, com ela (`acertar`)."""
+        self.encaixe, self.raio = encaixe, raio
+        self.acertar(0.0)
+
+    def _na_escala(self, k: float) -> QTransform:
+        caixa, (fx, fy) = self.caixa_do_texto(), self.encaixe
+        folga = FOLGA_TEXTO_PX + self.raio * k
+        return QTransform.fromTranslate(folga * (1.0 - 2.0 * fx) - fx * caixa.width(), folga * (1.0 - 2.0 * fy) - fy * caixa.height())
+
+    def acertar(self, k: float) -> None:
+        """O lugar do texto com `k` px por unidade da cena."""
+        self.setTransform(self._na_escala(k))
+
+    def caixa_na_escala(self, k: float) -> QRectF:
+        """A caixa em px, a partir do ponto, que ele terá com `k` px por unidade da cena."""
+        return self._na_escala(k).mapRect(self.boundingRect())
 
 
 class NumeroDaFaixa(QGraphicsSimpleTextItem):
@@ -168,8 +215,8 @@ def _por_texto(cena: QGraphicsScene, item: QGraphicsSimpleTextItem, onde: QPoint
     cena.addItem(item)
 
 
-def _texto(cena: QGraphicsScene, texto: str, onde: QPointF, cor: str) -> QGraphicsSimpleTextItem:
-    item = QGraphicsSimpleTextItem(texto)
+def _texto(cena: QGraphicsScene, texto: str, onde: QPointF, cor: str) -> TextoDoDesenho:
+    item = TextoDoDesenho(texto)
     _por_texto(cena, item, onde, cor)
     return item
 
@@ -181,6 +228,11 @@ def _arco(rect: QRectF, inicio: float, fim: float) -> QPainterPath:
     caminho.arcMoveTo(rect, math.degrees(inicio))
     caminho.arcTo(rect, math.degrees(inicio), math.degrees(fim - inicio))
     return caminho
+
+
+def _raio_da_marca(peca: Junta | Marca, tamanho: float) -> float:
+    """O do círculo de um nó (metade, sem componente nele) ou de um ponto de erosão [unidades da cena]; `tamanho`: o de uma seta."""
+    return tamanho / 4.0 if isinstance(peca, Junta) and peca.item is None else tamanho / 2.0
 
 
 def desenhar(cena: QGraphicsScene, desenho: Desenho, t: Tradutor, cores: dict[int, str] | None = None,
@@ -200,13 +252,14 @@ def desenhar(cena: QGraphicsScene, desenho: Desenho, t: Tradutor, cores: dict[in
     rotulos = arranjo.get("rotulos", {})
     distancias = arranjo.get("cotas", {})
     textos: list[str] = []
+    raios = {peca.ponto: _raio_da_marca(peca, tamanho) for peca in desenho.pecas if isinstance(peca, (Junta, Marca))}
     for peca in desenho.pecas:
         if isinstance(peca, Tubo):
             cena.addLine(QLineF(ponto(peca.a), ponto(peca.b)), _caneta_cor(cores.get(peca.item, COR_NEUTRA),
                                                                            LARGURA_TUBO))
         elif isinstance(peca, Junta):
             c = ponto(peca.ponto)
-            raio = (tamanho if peca.item is not None else tamanho / 2.0) / 2.0
+            raio = _raio_da_marca(peca, tamanho)
             cor = cores.get(peca.item, COR_NEUTRA) if peca.item is not None else COR_NEUTRA
             cena.addEllipse(QRectF(c.x() - raio, c.y() - raio, 2 * raio, 2 * raio), _caneta_cor(COR_ROTULO),
                             QBrush(QColor(cor)))
@@ -216,7 +269,7 @@ def desenhar(cena: QGraphicsScene, desenho: Desenho, t: Tradutor, cores: dict[in
             lugar = rotulos.get(peca.ident, automatico)   # o do usuário vale; senão, o automático do desenho
             if peca.ident and ao_mover is not None:
                 item = _texto_movel(cena, texto, ponto(peca.ponto), COR_ROTULO, peca.ident, lugar, ao_mover,
-                                    peca.encaixe)
+                                    peca.encaixe, raios.get(peca.ponto, 0.0) if automatico is None else 0.0)
                 item.ao_clicar = ao_clicar
             else:
                 item = _texto(cena, texto, _com_deslocamento(ponto(peca.ponto), lugar), COR_ROTULO)
@@ -250,7 +303,7 @@ def desenhar(cena: QGraphicsScene, desenho: Desenho, t: Tradutor, cores: dict[in
             _ponta(cena, a, b, tamanho, COR_SETA)
         elif isinstance(peca, Marca):
             c = ponto(peca.ponto)
-            raio = tamanho / 2.0
+            raio = _raio_da_marca(peca, tamanho)
             cena.addEllipse(QRectF(c.x() - raio, c.y() - raio, 2 * raio, 2 * raio), _caneta_cor(ESTILOS["erosao"][0]),
                             QBrush(QColor(ESTILOS["erosao"][0])))
         elif isinstance(peca, Cota):
@@ -289,13 +342,17 @@ def _escala_cores(cena: QGraphicsScene, e: EscalaCores, t: Tradutor, cores: core
         _dica_exata(item, repr(valor))
     grandeza = e.nome or t(e.chave)
     nome = _texto(cena, f"{grandeza} [{e.unidade}]" if e.unidade else grandeza, QPointF(caixa.center().x(), caixa.top()), COR_ROTULO)
-    nome.setTransform(QTransform.fromTranslate(-nome.boundingRect().width() / 2.0, -nome.boundingRect().height() - FOLGA_TEXTO_PX))
+    nome.encaixar(encaixe((0.0, 1.0)))
 
 
 def acertar_numeros(cena: QGraphicsScene, k: float) -> None:
-    """Deixa à vista só os números da faixa de cores que cabem lado a lado com `k` px por unidade da cena: todos, um sim e um não,
+    """Os textos com `k` px por unidade da cena: cada um fora da marca do seu ponto (TextoDoDesenho.acertar), e a faixa de cores. Deixa à vista só os números da faixa de cores que cabem lado a lado com `k` px por unidade da cena: todos, um sim e um não,
     ou os dois extremos. O tamanho do texto não muda com a escala, e o espaço entre eles, sim."""
-    numeros = sorted((i for i in cena.items() if isinstance(i, NumeroDaFaixa)), key=lambda i: i.x())
+    itens = cena.items()
+    for item in itens:
+        if isinstance(item, TextoDoDesenho) and item.raio:
+            item.acertar(k)
+    numeros = sorted((i for i in itens if isinstance(i, NumeroDaFaixa)), key=lambda i: i.x())
     ultimo = len(numeros) - 1
 
     def cabem(passo: int) -> bool:
@@ -305,6 +362,20 @@ def acertar_numeros(cena: QGraphicsScene, k: float) -> None:
     passo = next((p for p in range(1, ultimo) if ultimo % p == 0 and cabem(p)), max(ultimo, 1))
     for i, numero in enumerate(numeros):
         numero.setVisible(i % passo == 0)
+
+
+def _encaixe_da_cota(cota: Cota, deslocamento: float) -> tuple[float, float]:
+    """O dela ou, sem um, para fora: do lado para onde a linha se deslocou. Uma cota em cima do que mede (o D no meio do tubo) põe o texto à direita dela
+    ou, na horizontal, por cima."""
+    if cota.encaixe is not None:
+        return cota.encaixe
+    d = direcao(cota.a, cota.b)
+    if d is None:
+        return 0.0, 0.0
+    nx, ny = esquerda(d)
+    if deslocamento < 0.0 or (deslocamento == 0.0 and (nx < 0.0 or (nx == 0.0 and ny < 0.0))):
+        nx, ny = -nx, -ny
+    return encaixe((nx, ny))
 
 
 def _cota(cena: QGraphicsScene, cota: Cota, tamanho: float, t: Tradutor) -> str:
@@ -322,7 +393,10 @@ def _cota(cena: QGraphicsScene, cota: Cota, tamanho: float, t: Tradutor) -> str:
     _ponta(cena, b, a, tamanho, COR_COTA)
     _ponta(cena, a, b, tamanho, COR_COTA)
     texto = texto_cota(cota.chave, cota.valor, cota.unidade, t)
-    item = _texto(cena, texto, QPointF((a.x() + b.x()) / 2.0, (a.y() + b.y()) / 2.0), COR_COTA)
+    item = _texto(cena, texto, (a + b) / 2.0 if cota.texto is None else ponto(cota.texto), COR_COTA)
+    # numa cota mais curta que as duas pontas dela, as setas saem da linha para os lados: o texto afasta-se da meia largura delas
+    curta = comprimento * MM_POR_M < 2.0 * tamanho
+    item.encaixar(_encaixe_da_cota(cota, cota.deslocamento), tamanho * math.sin(ABERTURA_PONTA) if curta else 0.0)
     _dica_exata(item, texto_cota_exato(cota.chave, cota.valor, cota.unidade, t))
     return texto
 
@@ -333,7 +407,10 @@ def _cota_angulo(cena: QGraphicsScene, cota: CotaAngulo, tamanho: float, t: Trad
     cena.addPath(_arco(QRectF(c.x() - r, c.y() - r, 2 * r, 2 * r), cota.inicio, cota.fim), _caneta_cor(COR_COTA))
     meio = (cota.inicio + cota.fim) / 2.0
     texto = texto_cota(cota.chave, cota.valor, cota.unidade, t)
-    item = _texto(cena, texto, QPointF(c.x() + r * math.cos(meio), c.y() - r * math.sin(meio)), COR_COTA)
+    onde = QPointF(c.x() + r * math.cos(meio), c.y() - r * math.sin(meio)) if cota.texto is None else ponto(cota.texto)
+    item = _texto(cena, texto, onde, COR_COTA)
+    item.encaixar(canto((math.cos(meio), math.sin(meio))) if cota.encaixe is None else cota.encaixe,      # para fora do arco
+                  _raio_da_marca(Marca(cota.vertice), tamanho) if cota.texto == cota.vertice else 0.0)
     _dica_exata(item, texto_cota_exato(cota.chave, cota.valor, cota.unidade, t))
     return texto
 
@@ -352,7 +429,7 @@ def _caneta_chamada() -> QPen:
     return pen
 
 
-class TextoMovel(QGraphicsSimpleTextItem):
+class TextoMovel(TextoDoDesenho):
     """Um texto que o mouse arrasta, PRESO ao seu ponto (a âncora) por uma linha de chamada tracejada, que aparece
     quando o texto sai do lugar automático. Ao soltar (só se mudou de lugar), `ao_soltar(ident, (dx, dy))` recebe o
     deslocamento em metros do papel; `mover_ancora` leva o texto junto quando a âncora anda (o texto de uma cota).
@@ -362,7 +439,7 @@ class TextoMovel(QGraphicsSimpleTextItem):
 
     def __init__(self, texto: str, ancora: QPointF, cor: str, ident: str,
                  ao_soltar: Callable[[str, tuple[float, float]], None] | None,
-                 encaixe: tuple[float, float] = (0.0, 0.0)) -> None:
+                 encaixe: tuple[float, float] = (0.0, 0.0), raio: float = 0.0) -> None:
         super().__init__(texto)
         self.ancora = QPointF(ancora)
         self.ident = ident
@@ -375,11 +452,7 @@ class TextoMovel(QGraphicsSimpleTextItem):
         self.setBrush(QBrush(QColor(cor)))
         self.setFlag(QGraphicsItem.GraphicsItemFlag.ItemIgnoresTransformations, True)
         self.setFlag(QGraphicsItem.GraphicsItemFlag.ItemSendsGeometryChanges, True)
-        # o texto começa uns pixels ao lado do seu ponto, para não cobrir o nó (a posição continua sendo a do ponto), do
-        # lado que o encaixe pede (core/geometria/primitivas.py, Rotulo): (0, 0), abaixo e à direita
-        caixa, (fx, fy) = self.boundingRect(), encaixe
-        self.setTransform(QTransform.fromTranslate(FOLGA_TEXTO_PX * (1.0 - 2.0 * fx) - fx * caixa.width(),
-                                                   FOLGA_TEXTO_PX * (1.0 - 2.0 * fy) - fy * caixa.height()))
+        self.encaixar(encaixe, raio)
         if ao_soltar is not None:
             self.setFlag(QGraphicsItem.GraphicsItemFlag.ItemIsMovable, True)
             self.setCursor(Qt.CursorShape.SizeAllCursor)
@@ -422,9 +495,9 @@ class TextoMovel(QGraphicsSimpleTextItem):
 
 def _texto_movel(cena: QGraphicsScene, texto: str, ancora: QPointF, cor: str, ident: str,
                  deslocamento: list[float] | None, ao_mover: AoMover | None,
-                 encaixe: tuple[float, float] = (0.0, 0.0)) -> TextoMovel:
+                 encaixe: tuple[float, float] = (0.0, 0.0), raio: float = 0.0) -> TextoMovel:
     ao_soltar = (lambda i, d: ao_mover("rotulo", i, d)) if ao_mover is not None else None
-    item = TextoMovel(texto, ancora, cor, ident, ao_soltar, encaixe)
+    item = TextoMovel(texto, ancora, cor, ident, ao_soltar, encaixe, raio)
     cena.addItem(item.chamada)
     cena.addItem(item)
     item.setPos(_com_deslocamento(ancora, deslocamento))
@@ -457,7 +530,7 @@ class CotaMovel(QGraphicsLineItem):
         a, b = self.line().p1(), self.line().p2()
         for de, para in ((b, a), (a, b)):  # as pontas de seta, filhas da linha: andam com ela
             angulo = math.atan2(para.y() - de.y(), para.x() - de.x())
-            abertura = math.radians(25.0)
+            abertura = ABERTURA_PONTA
             p1 = QPointF(para.x() - tamanho * math.cos(angulo - abertura),
                          para.y() - tamanho * math.sin(angulo - abertura))
             p2 = QPointF(para.x() - tamanho * math.cos(angulo + abertura),
@@ -534,7 +607,7 @@ def _cota_movel(cena: QGraphicsScene, cota: Cota, deslocamento: float, tamanho: 
     cena.addItem(linha)
     texto = texto_cota(cota.chave, cota.valor, cota.unidade, t)
     linha.texto = _texto_movel(cena, texto, linha.meio(), COR_COTA, cota.ident, deslocamento_texto, ao_mover,
-                               cota.encaixe)
+                               _encaixe_da_cota(cota, deslocamento))
     _dica_exata(linha.texto, texto_cota_exato(cota.chave, cota.valor, cota.unidade, t))
     linha.atualizar()
     return texto

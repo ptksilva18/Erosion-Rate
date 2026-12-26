@@ -29,8 +29,6 @@ class ComandosVista3D(QObject):
             acao = QAction(parent)
             acao.triggered.connect(lambda _marcada, n=nome: self._fazer(n))
             self.acoes[nome] = acao
-        for nome in (*c3.VISTAS, INICIAL, VISTA_ANTERIOR, VISTA_SEGUINTE):
-            self.acoes[nome].setIcon(icones.icone(nome))
         self.grupo = QActionGroup(self)
         self.esquemas: dict[str, QAction] = {}
         for nome in ESQUEMAS:
@@ -38,12 +36,19 @@ class ComandosVista3D(QObject):
             self.grupo.addAction(acao)
             self.esquemas[nome] = acao
         self.por_lugar = QAction(parent, checkable=True)
-        self.ortografica = QAction(icones.icone(icones.ORTOGRAFICA), "", parent, checkable=True)
+        self.ortografica = QAction(parent, checkable=True)
         for acao in (*self.esquemas.values(), self.por_lugar, self.ortografica):
             acao.triggered.connect(lambda _marcada: self._ao_preferir())
         self._menus: list[QMenu] = []
         self._botao_mouse = QToolButton()
+        self.desenhar_icones()
         self.traduzir(t)
+
+    def desenhar_icones(self) -> None:
+        for nome in (*c3.VISTAS, INICIAL, VISTA_ANTERIOR, VISTA_SEGUINTE):
+            self.acoes[nome].setIcon(icones.icone(nome))
+        self.ortografica.setIcon(icones.icone(icones.ORTOGRAFICA))
+        self._botao_mouse.setIcon(icones.icone(icones.MOUSE))
 
     # ---- as preferências ----------------------------------------------------------------------------------------------
     def ler(self, configuracoes: QSettings) -> None:
@@ -109,7 +114,6 @@ class ComandosVista3D(QObject):
         barra.addAction(self.acoes[VISTA_SEGUINTE])
         barra.addSeparator()
         barra.addAction(self.ortografica)
-        self._botao_mouse.setIcon(icones.icone(icones.MOUSE))
         self._botao_mouse.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
         self._botao_mouse.setMenu(self._novo_menu(barra, com_projecao=False))
         barra.addWidget(self._botao_mouse)

@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import math
 
+from core.geometria.lado_livre import direcao, encaixe, esquerda, lado_livre
 from core.geometria.primitivas import Cota, Desenho, Junta, Linha, Rotulo, Seta, Tubo
 from core.geometria.rota import NO, TRECHO, Ponto3, Rota, comprimentos, itens
 
@@ -79,7 +80,12 @@ def desenhar(rota: Rota) -> Desenho:
     ultimo = len(papel)
     for numero, p in enumerate(papel, start=1):
         chave = "des.rota.no_entrada" if numero == 1 else "des.rota.no_saida" if numero == ultimo else "des.rota.no"
-        des.add(Junta(p, indice_no.get(numero)), Rotulo(p, chave, (("n", numero),), ident=ident_no(numero)))
+        vizinhos = [papel[k - 1] for k in (numero - 1, numero + 1) if 1 <= k <= ultimo]
+        # os tubos que saem do nó e, para o lado das cotas (a esquerda do sentido do escoamento), as chamadas delas
+        sentidos = [direcao(a, b) for a, b in zip(papel[max(numero - 2, 0):numero + 1], papel[max(numero - 1, 1):numero + 1])]
+        lado = lado_livre([*(direcao(p, v) for v in vizinhos), *(esquerda(s) for s in sentidos if s is not None)])
+        des.add(Junta(p, indice_no.get(numero)),
+                Rotulo(p, chave, (("n", numero),), ident=ident_no(numero), encaixe=encaixe(lado)))
     # o sentido do escoamento: a seta que sai da ENTRADA (o nó 1) e a que chega à SAÍDA (o último nó)
     a, b = papel[0], papel[1]
     des.add(Seta(_em(a, b, 0.0), _em(a, b, FRACAO_SETA)))
@@ -91,7 +97,7 @@ def desenhar(rota: Rota) -> Desenho:
     origem = (min(xs) - 2.0 * FRACAO_EIXOS * escala, min(ys) - FRACAO_EIXOS * escala)
     for chave, (ux, uy) in EIXOS_PROJETADOS:
         ponta = (origem[0] + FRACAO_EIXOS * escala * ux, origem[1] + FRACAO_EIXOS * escala * uy)
-        des.add(Linha(origem, ponta, "eixo"), Rotulo(ponta, chave, ident="eixo:" + chave.rsplit("_", 1)[1]))
+        des.add(Linha(origem, ponta, "eixo"), Rotulo(ponta, chave, ident="eixo:" + chave.rsplit("_", 1)[1], encaixe=encaixe((ux, uy))))
     des.anotar("des.leg.rota.comprimento", math.fsum(trechos), "m", "geometria")
     des.notas.append("des.nota.rota_iso")
     if any(no.componente == "curva" for no in rota.nos):

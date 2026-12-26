@@ -17,6 +17,7 @@ from __future__ import annotations
 import re
 
 ATRIBUTO = ' vector-effect="non-scaling-stroke"'
+SEM_EFEITO = ' vector-effect="none"'       # o que o Qt escreve num caminho de caneta comum (o contorno dos textos): o mesmo que não o escrever
 # um grupo sem outro grupo dentro (o Qt abre um grupo por estado da caneta; só o grupo da raiz contém outros)
 _GRUPO = re.compile(r"(<g\b[^>]*>)((?:(?!<g\b|</g>).)*)(</g>)", re.S)
 _MATRIZ = re.compile(r'transform="matrix\(([^)]*)\)"')
@@ -69,7 +70,7 @@ def _fixar_grupo(achado: re.Match) -> str:
 
 def fixar_tracos(texto: str) -> str:
     """O SVG do Qt com cada traço cosmético escrito na escala do grupo, sem `vector-effect` (BUGS.md §27)."""
-    saida = _GRUPO.sub(_fixar_grupo, texto)
+    saida = _GRUPO.sub(_fixar_grupo, texto.replace(SEM_EFEITO, ""))
     if ATRIBUTO in saida:
         raise ValueError("sobrou um traço cosmético fora de um grupo simples")
     return saida

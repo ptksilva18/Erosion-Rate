@@ -9,6 +9,7 @@ from __future__ import annotations
 import math
 
 from core.dnv.componentes.choke_galeria import area_galeria
+from core.geometria.lado_livre import ABAIXO_E_A_ESQUERDA, POR_CIMA
 from core.geometria.primitivas import Circulo, Cota, Desenho, Linha, Seta
 from core.geometria.trechos import COMPRIMENTO_ESQUEMATICO_D, SETA_FRACAO_D, cota_diametro_vertical
 
@@ -23,13 +24,14 @@ def desenhar(d: float, r_galeria: float, folga: float, h: float) -> Desenho:
         x0 = x_corpo - COMPRIMENTO_ESQUEMATICO_D * d
         des.add(Linha((x0, -meio), (x_corpo, -meio)), Linha((x0, meio), (x_corpo, meio)),
                 Linha((x0, 0.0), (-r_galeria, 0.0), "eixo"), Seta((x0, 0.0), (x0 + SETA_FRACAO_D * d, 0.0)))
-        cota_diametro_vertical(des, x0 + 0.5 * (x_corpo - x0), 0.0, d, "des.cota.d_choke", d)
+        cota_diametro_vertical(des, x0 + 0.5 * (x_corpo - x0), 0.0, d, "des.cota.d_choke", d,
+                               por_fora=ABAIXO_E_A_ESQUERDA)
     else:
         des.notas.append("des.nota.entrada_maior")
     cima = math.pi / 2.0
     des.add(Cota((0.0, 0.0), (r_galeria * math.cos(-cima / 2.0), r_galeria * math.sin(-cima / 2.0)), 0.0,
-                 "des.cota.r_galeria", r_galeria, "m"),
-            Cota((0.0, r_galeria), (0.0, r_corpo), 0.0, "des.cota.folga", folga, "m"))
+                 "des.cota.r_galeria", r_galeria, "m", encaixe=POR_CIMA, texto=(0.0, 0.0)),
+            Cota((0.0, r_galeria), (0.0, r_corpo), 0.0, "des.cota.folga", folga, "m", encaixe=POR_CIMA, texto=(0.0, r_corpo)))
     des.anotar("des.leg.d_choke", d, "m", "4.12.5")
     des.anotar("des.leg.r_galeria", r_galeria, "m", "Tab. 4-5")
     des.anotar("des.leg.folga", folga, "m", "Tab. 4-5")

@@ -59,6 +59,21 @@ def test_o_botao_so_com_um_campo(simulada, qapp):
     assert cores.botao.isHidden() and not cores.faixa.isEnabled()
 
 
+@pytest.mark.parametrize("lingua", LINGUAS)
+def test_o_botao_do_tamanho_dos_outros(simulada, qapp, lingua):
+    """Os botões por cima do desenho, no desenho 2D e no 3D: a mesma peça do Qt, a mesma altura, a mesma largura e a mesma linha, sem cortar o texto."""
+    j, _analise = simulada
+    j.definir_idioma(lingua)
+    vista = j.vista_modelo
+    for desenho in ("campo_pressao", "campo_tensao"):
+        _desenhar(j, qapp, desenho)
+        qapp.processEvents()
+        a_vista = [b for b in vista.botoes if b.isVisibleTo(vista)]
+        assert a_vista == [b for b in vista.botoes if desenho == "campo_pressao" or b is not vista.botao_restaurar]
+        assert len({(type(b), b.width(), b.height(), b.y()) for b in a_vista}) == 1, [(b.text(), b.geometry()) for b in a_vista]
+        assert all(b.width() >= b.sizeHint().width() for b in a_vista)
+
+
 def test_suave_e_por_celula(simulada, qapp):
     """No começo as cores são suaves; uma por célula é o valor dela. Trocar não muda o zoom, o arranjo nem o resto do desenho."""
     j, analise = simulada

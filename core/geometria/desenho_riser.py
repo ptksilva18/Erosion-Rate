@@ -26,6 +26,7 @@ import math
 from core.geometria import corte_camadas
 from core.geometria.camadas import conferencia, secoes
 from core.geometria.camadas.medidas import Medida
+from core.geometria.lado_livre import ACIMA_E_A_DIREITA, direcao, encaixe, lado_livre
 from core.geometria.primitivas import Circulo, Cota, Desenho, Linha, Marca, Poligono, Rotulo, Tubo
 from core.geometria.riser import Camada, Perfil
 
@@ -64,17 +65,22 @@ def desenhar_perfil(perfil: Perfil) -> Desenho:
                      ident="cota:x"))
     menor = perfil.menor_raio
     no_fim = menor is not None and menor.numero == len(papel)   # na catenária o menor raio é sempre o do TDP
-    des.add(Rotulo(papel[0], "des.riser.topo", ident=IDENT_TOPO))
+    # os textos do lado que as linhas do ponto deixam livre. Na catenária o topo tem à esquerda a chamada da cota da altura; e o riser chega deitado
+    # ao TDP e sobe logo ali: o texto começa À DIREITA do ponto, por cima do fundo
+    no_topo = encaixe(lado_livre([direcao(papel[0], papel[1]), *([(-1.0, 0.0)] if catenaria is not None else [])]))
+    no_ultimo = ACIMA_E_A_DIREITA if catenaria is not None else encaixe(lado_livre([direcao(papel[-1], papel[-2])]))
+    des.add(Rotulo(papel[0], "des.riser.topo", ident=IDENT_TOPO, encaixe=no_topo))
     if no_fim:  # um texto só no fim: dois textos no mesmo ponto sairiam um em cima do outro (captura da fase 4)
         des.add(Rotulo(papel[-1], "des.riser.tdp_r_min" if catenaria is not None else "des.riser.fim_r_min",
-                       (("r", menor.r),), ident=IDENT_FIM))
+                       (("r", menor.r),), ident=IDENT_FIM, encaixe=no_ultimo))
     else:
-        des.add(Rotulo(papel[-1], "des.riser.tdp" if catenaria is not None else "des.riser.fim", ident=IDENT_FIM))
+        des.add(Rotulo(papel[-1], "des.riser.tdp" if catenaria is not None else "des.riser.fim", ident=IDENT_FIM, encaixe=no_ultimo))
     if menor is not None:
         ponto = papel[menor.numero - 1]
         des.add(Marca(ponto))
         if not no_fim:
-            des.add(Rotulo(ponto, "des.riser.r_min", (("r", menor.r),), ident=IDENT_R_MIN))
+            lado = lado_livre([direcao(ponto, papel[menor.numero - 2]), direcao(ponto, papel[menor.numero])])
+            des.add(Rotulo(ponto, "des.riser.r_min", (("r", menor.r),), ident=IDENT_R_MIN, encaixe=encaixe(lado)))
     ultimo = perfil.pontos[-1]
     if catenaria is not None:
         des.anotar("des.leg.riser.comprimento_arco", catenaria.comprimento, "m", "catenária")
