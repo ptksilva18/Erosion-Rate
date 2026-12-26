@@ -1517,7 +1517,8 @@
 - **A palavra do dono** (na letra): «aceita as recomendações» (2026-12-19 18:56 UTC, a D7 do plano: «Como a curvatura deforma a carcaça?»); e «Não vou estar aqui, consegue fazer a F6 e F7, depois testamos tudo, mas fazer uma por vez, ok? Não fazer a F8 ainda.»
   (2026-12-25 11:44 UTC).
 - **O que entra**: os dados e as contas (`core/geometria/camadas/`), a janela **Dados da camada** (`gui/dialogs/camada.py`), a coluna deles na tabela do riser, a seção transversal com as peças, o corte ao longo do duto (`core/geometria/corte_camadas.py`), o duto descascado em 3D (`camadas_3d.py`), a legenda e as Propriedades.
-- **As leituras do programa — W5, a confirmar pelo dono**:
+- **As leituras do programa — CONFIRMADAS pelo dono** (2026-12-26, a Parte E de
+  `docs/sessions/ROTEIRO_VALIDACAO_UI_2026-12-25_f7_RESULTADO.md`):
   1. **Nenhum valor é sugerido.** As medidas de um duto são do fabricante; um campo em branco é um dado que falta, e o programa diz qual falta e só faz as contas que já pode.
   2. **Os dados não mudam a erosão da norma.** O que entra na fórmula continua a ser o D da base e a espessura da tira da análise de erosão; se a tira da camada tem outra, sai um aviso.
   3. **O ângulo conta-se do eixo do duto**, no diâmetro do meio da camada; o de cada ply, no meio da parte dele, com as partes iguais.
@@ -1537,7 +1538,8 @@
 - **O contexto**: até aqui a parede da malha de um duto flexível era a de um furo liso com o menor diâmetro interno da carcaça, e um aviso o dizia. O plano pede o perfil real da tira intertravada, em hélice pela linha de centro curva, e a comparação do CFD com o fator de geometria da carcaça.
 - **A palavra do dono** (na letra): «aceita as recomendações» (2026-12-19 18:56 UTC, a D7 do plano: o passo dado pelo usuário e a cinemática com as folgas, os dois na F7; a análise estrutural completa só na F8); e «Não vou estar aqui, consegue fazer a F6 e F7, depois testamos tudo, mas fazer uma por vez, ok? Não fazer a F8 ainda.» (2026-12-25 11:44 UTC).
 - **O que entra**: a malha (`core/cfd/carcaca/`), as entradas (`core/cfd/caso_carcaca.py`), a página **Carcaça** da janela da análise de CFD (`gui/dialogs/cfd_carcaca.py`), a tabela do passo ao longo do duto, a parte da tira em que está cada ponto de maior erosão, o fator de atrito e o fator de geometria que o CFD dá, os cortes e a vista 3D da malha com as tiras e, no relatório, o mapa da erosão em volta do pico.
-- **As leituras do programa — W5, a confirmar pelo dono**:
+- **As leituras do programa — CONFIRMADAS pelo dono** (2026-12-26, a Parte E de
+  `docs/sessions/ROTEIRO_VALIDACAO_UI_2026-12-25_f7_RESULTADO.md`):
   1. **A carcaça exata fica desligada no começo.** Sem ela a parede é o furo liso de sempre, com o aviso de sempre: a malha exata tem milhões de células e precisa das medidas do fabricante, e nenhuma delas tem valor sugerido.
   2. **A malha é do programa, e não a do gerador automático que o plano previa.** Cada ponto da parede é calculado na superfície exata, em hélice, e a malha é de hexaedros, com poucas células de outra forma. O plano pedia uma superfície em triângulos e um gerador que corta cubos: ele arredonda os cantos da tira, e a borda que a areia bate primeiro é um canto.
   3. **A carcaça vai pelo corte inteiro**, também antes do alvo e na parte em que a entrada copia o escoamento. Só um trecho curto em cada ponta do corte é de furo liso, e ali a tira nasce do liso ao longo de um passo.

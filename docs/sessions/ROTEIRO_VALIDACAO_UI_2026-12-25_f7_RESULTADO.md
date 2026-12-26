@@ -85,7 +85,8 @@ Get-Content 'arquivos\vigia\roteiro_f7\status.json' -TotalCount 3
 
 - [ ok] **`CATRACA: registrada PLATAFORMA — versão 2 · sistema win32 · 289 vigiados`** e depois **`CATRACA: OK`**.
 - [ok ] A linha esperada: **`SUITE: PASS passed=3379 failed=0 errors=0 skipped=12`**. Cole aqui a linha que saiu, por extenso (é a 2.ª linha do `status.json`):
-      - vigia: `COLE_AQUI`
+      - vigia: ` "linha": "SUITE: PASS passed=3379 failed=0 errors=0 skipped=12 xfailed=0 quedas=0 limites=0 orfaos_encontrados=0 orfaos_depois=0 tempo=724.7s",
+ "ok": true,`
 
 ⛔ PARE se `failed` ou `errors` não for 0, ou se `passed` + `skipped` não somar 3391: mande o arquivo `arquivos\vigia\roteiro_f7\log.txt`.
 
@@ -99,36 +100,36 @@ Deixe a tela em **English** e **View → Decimal places** em **3**.
 
 ## A · As camadas do duto flexível
 
-- [ ] Escolha **Flexible riser 1** e **Edit inputs…**. A tabela das camadas tem nove linhas, e a coluna **Data** diz **complete** em todas. Escolha a primeira, **Carcass**, e aperte **Layer data…**. Embaixo, em **Calculated from these data**: o ângulo de **88.142** °, a profundidade do vão de
+- [ok ] Escolha **Flexible riser 1** e **Edit inputs…**. A tabela das camadas tem nove linhas, e a coluna **Data** diz **complete** em todas. Escolha a primeira, **Carcass**, e aperte **Layer data…**. Embaixo, em **Calculated from these data**: o ângulo de **88.142** °, a profundidade do vão de
       **6.000** mm e a folga de **1.142** mm com o gancho encostado na alma.
-- [ ] Na janela da camada, apague o passo (**pitch: from one strip to the next**): ela diz **Missing: pitch: from one strip to the next.** e não faz conta nenhuma. Escreva **6**: a recusa diz que o passo tem de ter pelo menos **6.535** mm. **Cancel**.
-- [ ] Escolha a camada 5 (a armadura de tração de dentro), **Layer data…**, e mude o número de fios de **41** para **45**: a janela recusa, porque cada um tem **12.000** mm e só há **11.438** mm para ele. **Cancel** nas duas janelas.
-- [ ] Aba **Model**, desenho **Cross-section**: cada fio e cada perfil no lugar dele. **Cut through the layers**: a parede cortada ao longo do duto, com a tira em S em baixo. **Layers in 3D**: o duto descascado, com o nome de cada camada ao lado dela, que gira como as outras vistas.
+- [ok ] Na janela da camada, apague o passo (**pitch: from one strip to the next**): ela diz **Missing: pitch: from one strip to the next.** e não faz conta nenhuma. Escreva **6**: a recusa diz que o passo tem de ter pelo menos **6.535** mm. **Cancel**.
+- [ok ] Escolha a camada 5 (a armadura de tração de dentro), **Layer data…**, e mude o número de fios de **41** para **45**: a janela recusa, porque cada um tem **12.000** mm e só há **11.438** mm para ele. **Cancel** nas duas janelas.
+- [ok ] Aba **Model**, desenho **Cross-section**: cada fio e cada perfil no lugar dele. **Cut through the layers**: a parede cortada ao longo do duto, com a tira em S em baixo. **Layers in 3D**: o duto descascado, com o nome de cada camada ao lado dela, que gira como as outras vistas.
 
 ## B · A carcaça exata
 
-- [ ] Escolha **CFD setup 6** e **Edit inputs…**, página **Carcass**: **Mesh the exact carcass** marcada, a camada de **4.200** mm e a tira **complete**. A nota diz que nenhuma medida tem valor sugerido.
-- [ ] **Add place** duas vezes: em **0** m, **10** mm; em **0.4** m, **13** mm. Aperte **Calculate**. No painel **Messages**: **This geometry has no mesh. At 0.373 m from the start of the target the gap between two strips would be 6.465 mm, and the interlock only allows 2.500 to 3.600 mm.**
+- [ok ] Escolha **CFD setup 6** e **Edit inputs…**, página **Carcass**: **Mesh the exact carcass** marcada, a camada de **4.200** mm e a tira **complete**. A nota diz que nenhuma medida tem valor sugerido.
+- [ok ] **Add place** duas vezes: em **0** m, **10** mm; em **0.4** m, **13** mm. Aperte **Calculate**. No painel **Messages**: **This geometry has no mesh. At 0.373 m from the start of the target the gap between two strips would be 6.465 mm, and the interlock only allows 2.500 to 3.600 mm.**
       Tire as duas linhas (**Remove place**) e aperte **Calculate** outra vez: o aviso some, e a página **Erosion** volta a mostrar a erosão que já estava calculada. **OK**.
-- [ ] Aba **Results**, na conferência do corte: **Smallest gap between two strips [mm]** 2.501 e **Largest gap between two strips [mm]** 3.499. São diferentes porque a curva abre o vão por fora e fecha-o por dentro.
-- [ ] Aba **Model**, desenho **Mesh: cut along the axis**: aproxime com a roda numa tira. As células acompanham o gancho, a face e o vão. Desenho **Flow: velocity on the section**: as cores entram no vão, quase parado.
-- [ ] Desenho **Erosion: wall map in 3D**: o tubo aberto por dentro, com a areia a bater na borda das tiras do lado de fora da curva.
+- [ ok] Aba **Results**, na conferência do corte: **Smallest gap between two strips [mm]** 2.501 e **Largest gap between two strips [mm]** 3.499. São diferentes porque a curva abre o vão por fora e fecha-o por dentro.
+- [ok ] Aba **Model**, desenho **Mesh: cut along the axis**: aproxime com a roda numa tira. As células acompanham o gancho, a face e o vão. Desenho **Flow: velocity on the section**: as cores entram no vão, quase parado.
+- [ok ] Desenho **Erosion: wall map in 3D**: o tubo aberto por dentro, com a areia a bater na borda das tiras do lado de fora da curva.
 
 ## C · O que o CFD diz da carcaça
 
-- [ ] Aba **Results**, no escoamento: o fator de atrito pela queda de pressão, **0.035**, e o de um tubo com a rugosidade D/250, **0.028**.
-- [ ] Na erosão: **Erosion peak [mm/ton]**, **0.752**, e **CFD / empirical model**, **off the target**: o ponto 1 está na volta do gancho (**hook**) de uma tira 0.7 mm depois do fim da curva, e um aviso o diz.
-- [ ] No alvo, **Highest erosion in the target, in a 5.080 mm disc [mm/ton]**, **0.319**, e **Geometry factor of the carcass by CFD, in a 5.080 mm disc**, **2.586**, contra **2.000** da análise de erosão: é este que se compara. No disco pequeno da tira (**1.837** mm), **5.983**, porque a erosão se junta na borda.
-- [ ] Aba **Charts**, **Erosion: each part**: a perda em cada parte da tira, com a do gancho **1.70 vezes a da face de dentro**.
-- [ ] **Edit inputs…**, página **Erosion**, **Save report…**, num PDF em `arquivos`: depois do mapa inteiro vem **Erosion map: around point 1, 3 diameters wide**, com as tiras e a borda gasta à vista. **Cancel** na janela.
-- [ ] A pressão absoluta dada depois de simular (um defeito antigo, consertado). Aba **Results**, em **Flow on disk**: **Density change that the pressure would cause [%]**, **0.194**. **Edit inputs…**, página **Flow**, **Absolute pressure**: **2** bara, **Calculate** e **OK**. A mesma linha passa a **8.439**, com um aviso, e o pico da erosão
+- [ok ] Aba **Results**, no escoamento: o fator de atrito pela queda de pressão, **0.035**, e o de um tubo com a rugosidade D/250, **0.028**.
+- [ok ] Na erosão: **Erosion peak [mm/ton]**, **0.752**, e **CFD / empirical model**, **off the target**: o ponto 1 está na volta do gancho (**hook**) de uma tira 0.7 mm depois do fim da curva, e um aviso o diz.
+- [ok ] No alvo, **Highest erosion in the target, in a 5.080 mm disc [mm/ton]**, **0.319**, e **Geometry factor of the carcass by CFD, in a 5.080 mm disc**, **2.586**, contra **2.000** da análise de erosão: é este que se compara. No disco pequeno da tira (**1.837** mm), **5.983**, porque a erosão se junta na borda.
+- [ok ] Aba **Charts**, **Erosion: each part**: a perda em cada parte da tira, com a do gancho **1.70 vezes a da face de dentro**.
+- [ok ] **Edit inputs…**, página **Erosion**, **Save report…**, num PDF em `arquivos`: depois do mapa inteiro vem **Erosion map: around point 1, 3 diameters wide**, com as tiras e a borda gasta à vista. **Cancel** na janela.
+- [ok ] A pressão absoluta dada depois de simular (um defeito antigo, consertado). Aba **Results**, em **Flow on disk**: **Density change that the pressure would cause [%]**, **0.194**. **Edit inputs…**, página **Flow**, **Absolute pressure**: **2** bara, **Calculate** e **OK**. A mesma linha passa a **8.439**, com um aviso, e o pico da erosão
       continua **0.752**: não se pede outra simulação. Volte a **87**, **Calculate** e **OK**.
 
 ## D · O que não muda, e os manuais
 
-- [ ] **File → Open…**, sem gravar o de antes, e abra `arquivos\recuo_simulado\recuo_simulado.json`, o do roteiro da F6. A **CFD setup 5** tem os números que você viu nele, com as quatro etapas da parede que recua, e nenhuma página diz que o que está em disco é de outras entradas. A página **Carcass** não aparece: a base é uma curva.
-- [ ] **Help → User manual** e **Help → Technical manual**: abrem as edições novas (a 15 em português, a 14 em inglês). No do usuário, os capítulos 28 e 29; no técnico, as seções 29 e 30.
-- [ ] Feche o programa SEM gravar.
+- [ ok] **File → Open…**, sem gravar o de antes, e abra `arquivos\recuo_simulado\recuo_simulado.json`, o do roteiro da F6. A **CFD setup 5** tem os números que você viu nele, com as quatro etapas da parede que recua, e nenhuma página diz que o que está em disco é de outras entradas. A página **Carcass** não aparece: a base é uma curva.
+- [ok ] **Help → User manual** e **Help → Technical manual**: abrem as edições novas (a 15 em português, a 14 em inglês). No do usuário, os capítulos 28 e 29; no técnico, as seções 29 e 30.
+- [ok ] Feche o programa SEM gravar.
 
 ## E · As 26 leituras, para você confirmar (hoje W5; o texto inteiro em `docs/DECISOES.md`, D-2026-12-25-5 e -6)
 
