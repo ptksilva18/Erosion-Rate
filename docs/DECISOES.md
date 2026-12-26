@@ -1449,7 +1449,8 @@
   movimentos não estão girando completamente, além das posições padrão, isométrico, fronta etc..». Os nomes não entram no repositório.
 - **O que entra**: a câmera do programa (`core/geometria/camera3d.py`), sem polo e com qualquer centro de giro, e os gestos, as teclas e as vistas (`gui/vista3d/navegador.py`, `comandos.py`, `triade.py`). Os gestos foram conferidos na documentação publicada dos dois
   programas, e não de memória.
-- **As leituras do programa — W5, a confirmar pelo dono**:
+- **As leituras do programa — CONFIRMADAS pelo dono** (2026-12-26, a Parte F de
+  `docs/sessions/ROTEIRO_VALIDACAO_UI_2026-12-25_f6_RESULTADO.md`):
   1. **O botão do meio gira em volta do ponto do modelo que está debaixo do cursor**; fora do modelo, em volta do centro dele. O esquerdo também gira, em volta do centro de giro: um clique no modelo marca-o, e um clique fora desfaz.
   2. **Ctrl com o arraste move e Shift com o arraste aproxima**, como no primeiro dos dois programas. O outro faz o contrário, e o menu **Exibir → Vista 3D** tem os dois esquemas; a escolha é do programa, e não do projeto.
   3. **O botão direito marca a região a aproximar**, e um clique dele abre o menu das vistas. A roda aproxima no ponto debaixo do cursor.
@@ -1464,7 +1465,8 @@
 - **A palavra do dono** (na letra, 2026-12-25 11:44 UTC): «Outro ponto, a visualização do pos-processamento, lembro que temos dus opções, valores suaves e o que temos hj, atualmente está marcando muito as cédulas da malha, estudo isso, verifique [o programa de CFD que ele
   nomeia], add tb a paleta de cores para pos processamento, prefiro de azul pra vermelho com a do [mesmo].»
 - **O que entra**: os valores suaves (`core/geometria/suave.py`), a faixa das cores (`faixa.py`), as paletas (`gui/desenhos/cores_campo.py`) e o botão **Cores** da aba Modelo (`comandos_cores.py`).
-- **As leituras do programa — W5, a confirmar pelo dono**:
+- **As leituras do programa — CONFIRMADAS pelo dono** (2026-12-26, a Parte F de
+  `docs/sessions/ROTEIRO_VALIDACAO_UI_2026-12-25_f6_RESULTADO.md`):
   1. **Os valores suaves são o que se vê no começo**; «uma cor por célula» continua no botão **Cores**.
   2. **O valor num canto é a média das células que se encontram nele, cada uma com o peso do inverso da área dela**: a pequena, que está mais perto, pesa mais. No meio da célula fica o valor calculado, e por isso o desenho nunca mostra um pico menor que o da conta.
   3. **Na parede a velocidade é zero** nos valores suaves, porque é zero ali.
@@ -1477,7 +1479,8 @@
 - **A palavra do dono** (na letra, 2026-12-25 11:44 UTC): «podemos add uma campo para o usuário editar equações para usar em pos-processamento igual ao [mesmo programa], ele monta a equação e o sistema gera o pos, variáveis do processo já devem ficar disponíveis para o usuário, como tempo,
   iterações etc...»
 - **O que entra**: a linguagem (`core/equacoes/`), as variáveis de uma simulação (`core/cfd/variaveis/`), a janela **Equações do CFD** (`gui/dialogs/equacoes.py`) e os desenhos, os gráficos e os números delas.
-- **As leituras do programa — W5, a confirmar pelo dono**:
+- **As leituras do programa — CONFIRMADAS pelo dono** (2026-12-26, a Parte F de
+  `docs/sessions/ROTEIRO_VALIDACAO_UI_2026-12-25_f6_RESULTADO.md`):
   1. **Uma equação é uma expressão de uma linha**, com + − * / ^, comparações, funções e os nomes das variáveis em inglês, os mesmos nas três línguas. Não é um programa: não lê arquivos nem executa nada.
   2. **As unidades conferem-se antes da conta**: somar pascal com metro é recusado, com o lugar do erro. Um número pode levar a dele, como `10 [m/s]`, e o resultado mostra-se na que se pedir.
   3. **Onde ela aparece sai das variáveis que usa**: um valor em cada ponto vira desenho no corte, na seção e na parede; um que muda ao longo da conta vira gráfico, contra a iteração ou o tempo; um só vira uma linha em Resultados. A janela diz em quais, antes de guardar.
@@ -1493,7 +1496,8 @@
 - **A palavra do dono** (na letra): «aceita as recomendações» (2026-12-19 18:56 UTC, a D6 do plano: «"Malha deformável" é o recuo da parede pela erosão? Sim, como opção (F6)»); e «Não vou estar aqui, consegue fazer a F6 e F7, depois testamos tudo, mas fazer uma por vez, ok? Não fazer a F8 ainda.»
   (2026-12-25 11:44 UTC).
 - **O que entra**: as etapas e o metal que resta (`core/cfd/recuo.py`), a parede e a malha que se movem (`deformacao.py`, `molas.py`, `profundidade.py`, `solido.py`), a areia numa malha gasta (`meio_gasto.py`), a corrida (`execucao/recuar.py`), a página **Parede que recua**, dois gráficos, três desenhos e a seção do relatório.
-- **As leituras do programa — W5, a confirmar pelo dono**:
+- **As leituras do programa — CONFIRMADAS pelo dono** (2026-12-26, a Parte F de
+  `docs/sessions/ROTEIRO_VALIDACAO_UI_2026-12-25_f6_RESULTADO.md`):
   1. **Desligada no começo**, e com um botão próprio: a erosão da página Erosão continua a ser a da parede de projeto, e é a primeira etapa.
   2. **A taxa é a do mapa**, a média no disco vezes a vazão de areia, e fica parada dentro de cada etapa. O programa diz quanto a profundidade mudaria com etapas mais curtas, e avisa acima de 10 %.
   3. **O começo do corte não recua**, até ao plano de onde o escoamento se copia para a entrada, e no diâmetro seguinte o recuo entra aos poucos. É o trecho que imita um tubo comprido.
