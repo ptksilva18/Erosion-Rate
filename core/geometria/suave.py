@@ -11,6 +11,11 @@ valor se sabe, como a velocidade na parede, fica com ele.
 ENTRE OS NÓS cada quadrilátero sai em quatro triângulos, dos lados dele ao meio, e o meio leva o valor da célula. O campo desenhado passa então pelo valor que
 o solver calculou em cada uma: o maior e o menor continuam no desenho, e alisar não baixa o pico. Em cada triângulo o valor é linear.
 
+DE UM MEIO AO OUTRO. O lado que duas células finas e compridas têm em comum é muito maior que a distância entre os meios delas, e as cores, que passavam de um
+ao outro pelas pontas dele, saíam em dentes. Onde os meios estão mais perto um do outro que essas pontas, o campo vai direito entre eles: os dois triângulos do
+lado passam a encostar-se pela linha dos meios. No espaço essa linha não está na superfície, que não pode sair do lugar: o lado ganha então um ponto, onde a
+linha lhe passa mais perto, com o valor que ela tem ali.
+
 UMA SUPERFÍCIE no espaço leva também a normal de cada nó, a média das faces em volta com o peso da área de cada uma, para a luz não marcar as faces. Onde
 duas delas fazem mais que QUINA (o pé de um cordão de solda, o fundo de uma perna cega), a quina existe: cada face usa a média só das do lado dela.
 """
@@ -23,6 +28,7 @@ import numpy as np
 
 JUNTOS = 1.0e-9              # dois cantos mais perto do que isto, em partes da extensão de tudo, são o mesmo nó: só o arredondamento os separa
 QUINA = math.radians(30.0)
+RENTE = 1.0e-6               # um cruzamento mais perto da ponta do que isto, em partes do lado, é a ponta
 
 
 @dataclass(frozen=True)
@@ -118,9 +124,12 @@ def nos_em(n: Nos, pontos: np.ndarray) -> np.ndarray:
 
 
 def triangulos(n: Nos, no_canto: np.ndarray, valores: np.ndarray) -> Triangulos:
-    """Quatro por quadrilátero, na ordem dos cantos dele; os de área nula, de um canto repetido, não saem. `no_canto`: (N,) o valor de cada nó."""
-    meios = n.pontos[n.numeros].mean(axis=1)
-    return Triangulos(np.concatenate([n.pontos, meios]), np.concatenate([no_canto, valores]), _em_leque(n.numeros, len(n.pontos)))
+    """Quatro por quadrilátero; os de área nula, de um canto repetido, não saem. `no_canto`: (N,) o valor de cada nó."""
+    pontos, lados = np.concatenate([n.pontos, n.pontos[n.numeros].mean(axis=1)]), _em_leque(n.numeros, len(n.pontos))
+    c = _cruzar(pontos, lados)
+    (a, b), (meio, outro) = c.pontas.T, c.meios.T
+    lados[c.um], lados[c.dois] = np.stack([a, outro, meio], axis=1), np.stack([b, meio, outro], axis=1)
+    return Triangulos(pontos, np.concatenate([no_canto, valores]), lados)
 
 
 def _em_leque(numeros: np.ndarray, primeiro_meio: int) -> np.ndarray:
@@ -129,6 +138,42 @@ def _em_leque(numeros: np.ndarray, primeiro_meio: int) -> np.ndarray:
     meio = np.broadcast_to(primeiro_meio + np.arange(len(numeros))[:, None], numeros.shape)
     todos = np.stack([numeros, seguinte, meio], axis=2).reshape(-1, 3)
     return todos[todos[:, 0] != todos[:, 1]]
+
+
+@dataclass(frozen=True)
+class _Cruzamentos:
+    """Os dos lados comuns a duas células com a linha entre os meios delas, onde ela é mais curta."""
+
+    um: np.ndarray               # (C,): o triângulo do lado numa das células, em `lados`
+    dois: np.ndarray             # (C,): o na outra
+    pontas: np.ndarray           # (C, 2): os vértices do lado
+    meios: np.ndarray            # (C, 2): os da linha
+    no_lado: np.ndarray          # (C,): em que parte do lado
+    na_linha: np.ndarray         # (C,): em que parte da linha
+
+
+def _cruzar(pontos: np.ndarray, lados: np.ndarray) -> _Cruzamentos:
+    """`lados`: os triângulos (a, b, meio) de `_em_leque`. Cada um tem um lado só de duas células, a → b: nenhum entra em dois cruzamentos."""
+    chave = lados[:, :2].min(axis=1) * len(pontos) + lados[:, :2].max(axis=1)
+    ordem = np.argsort(chave, kind="stable")
+    outro = np.concatenate([[True], np.diff(chave[ordem]) > 0, [True]])
+    primeiro = np.flatnonzero(outro[:-2] & ~outro[1:-1] & outro[2:])                 # um lado de duas células, nem mais nem menos
+    i, j = ordem[primeiro], ordem[primeiro + 1]
+    a, c = pontos[lados[i, 0]], pontos[lados[i, 2]]
+    lado, linha, r = pontos[lados[i, 1]] - a, pontos[lados[j, 2]] - c, c - a
+    aa, ab, bb, ar, br = (np.einsum("ij,ij->i", x, y) for x, y in ((lado, lado), (lado, linha), (linha, linha), (lado, r), (linha, r)))
+    # onde as duas retas se cruzam ou, no espaço, onde ficam mais perto
+    det = aa * bb - ab * ab
+    serve = (det > RENTE * RENTE * aa * bb) & (bb < (1.0 - RENTE) * aa)
+    no_lado, na_linha = (np.divide(x, det, out=np.zeros_like(det), where=serve) for x in (ar * bb - ab * br, ar * ab - aa * br))
+    quais = np.flatnonzero((np.minimum(no_lado, na_linha) > RENTE) & (np.maximum(no_lado, na_linha) < 1.0 - RENTE))
+    i, j = i[quais], j[quais]
+    return _Cruzamentos(i, j, lados[i, :2], np.stack([lados[i, 2], lados[j, 2]], axis=1), no_lado[quais], na_linha[quais])
+
+
+def _entre(v: np.ndarray, dois: np.ndarray, parte: np.ndarray) -> np.ndarray:
+    p = parte.reshape(-1, *[1] * (v.ndim - 1))
+    return (1.0 - p) * v[dois[:, 0]] + p * v[dois[:, 1]]
 
 
 def superficie(vertices: np.ndarray, quadrilateros: np.ndarray, valores: np.ndarray) -> Superficie:
@@ -143,9 +188,19 @@ def superficie(vertices: np.ndarray, quadrilateros: np.ndarray, valores: np.ndar
     numeros[quais] = len(n.pontos) + np.arange(len(quais))
     normais = np.concatenate([do_no, das_quinas])
     numeros = numeros.reshape(-1, 4)
-    return Superficie(np.concatenate([n.pontos, n.pontos[na_quina], cantos.mean(axis=1)]),
-                      np.concatenate([normais, _unitarios(normais[numeros].sum(axis=1))]),
-                      np.concatenate([no_canto, no_canto[na_quina], valores]), _em_leque(numeros, len(normais)))
+    vertices, faces = np.concatenate([n.pontos, n.pontos[na_quina], cantos.mean(axis=1)]), _em_leque(numeros, len(normais))
+    normais = np.concatenate([normais, _unitarios(normais[numeros].sum(axis=1))])
+    todos = np.concatenate([no_canto, no_canto[na_quina], valores])
+    # um ponto em cada lado cruzado: os dois triângulos dele partem-se em quatro
+    c = _cruzar(vertices, faces)
+    novo, segundas = len(vertices) + np.arange(len(c.um)), []
+    for t in (c.um, c.dois):
+        a, b, meio = faces[t].T
+        faces[t] = np.stack([a, novo, meio], axis=1)
+        segundas.append(np.stack([novo, b, meio], axis=1))
+    return Superficie(np.concatenate([vertices, _entre(vertices, c.pontas, c.no_lado)]),
+                      np.concatenate([normais, _unitarios(_entre(normais, c.pontas, c.no_lado))]),
+                      np.concatenate([todos, _entre(todos, c.meios, c.na_linha)]), np.concatenate([faces, *segundas]))
 
 
 def _unitarios(v: np.ndarray) -> np.ndarray:

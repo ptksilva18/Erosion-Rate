@@ -164,7 +164,8 @@ def test_em_cinzento_na_parede(gravado):  # noqa: F811
     assert com and sem and sum(len(c.quadrilateros) for c in cena.grades) == sum(len(c.quadrilateros) for c in inteira.grades)
     juntos = np.concatenate([c.valores for c in com])
     assert np.isfinite(juntos).all() and cena.escala.extremos == (juntos.min(), juntos.max())
-    assert np.isfinite(cena.superficie.valores).all() and len(cena.superficie.faces) == 4 * sum(len(c.quadrilateros) for c in com)
+    # cada triângulo tem no fim o meio do quadrilátero dele
+    assert np.isfinite(cena.superficie.valores).all() and len(np.unique(cena.superficie.faces[:, 2])) == sum(len(c.quadrilateros) for c in com)
     assert ("des3d.nota.cfd_sem_valor", ()) in cena.notas and ("des3d.nota.cfd_sem_valor", ()) not in inteira.notas
 
 

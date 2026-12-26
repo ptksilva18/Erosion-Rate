@@ -289,7 +289,7 @@
   "core/geometria/rota.py": "da99af7f2e0a0d7e070d8cbe2bd32ed7f798ecd66be4691fd69c42c2132b3ff5",
   "core/geometria/rota_csv.py": "9c1a9c61e0fbfdef337f525f0ed829f54aa18470ebccc694036754ab068d9d49",
   "core/geometria/secao_flexivel.py": "c8ecbc128275a4f31220fafcb774041a11e6b5b94d312373adde73893857a314",
-  "core/geometria/suave.py": "40c1ce4e5c921ad376e0867000722418448763bfebd0ae0e00cb8a8c62cbbe6b",
+  "core/geometria/suave.py": "b9c68f6231ba655db01865e32b21a3a650c168edcb6396f5958a294a098a7ca3",
   "core/geometria/trechos.py": "0970035242fcb04d8eb2b2a89f748a626fa470b2f898fceeda3568d45611d79c",
   "core/parametros_campos.py": "990d71bcd973a4669376cac450341d173120f7d881a40db5bfcd35afad400353",
   "core/parametros_graficos.py": "5dd914bf70f001a7de9776061bff23849af505a46c30d3a84713e3a37917930d",
@@ -1987,15 +1987,24 @@
    "numeros_diferentes": 8,
    "pior_relativa": 3.017767348568591e-16,
    "pior_ulps": 2
+  },
+  {
+   "data": "2026-12-26",
+   "tipo": "PROVA",
+   "head_antes": "a84fedf",
+   "versao": 2,
+   "plataforma": "linux",
+   "mudados": [
+    "core/geometria/suave.py"
+   ],
+   "novos": [],
+   "retirados": [],
+   "referencia_igual": true
   }
  ],
  "plataformas": {
   "linux": {
-   "selo": "a17e0eb7b5e3e89a587081d5e220cb1090d5ed77dc908f4ebccbe0af70611dbf",
-   "model_version": 2
-  },
-  "win32": {
-   "selo": "a17e0eb7b5e3e89a587081d5e220cb1090d5ed77dc908f4ebccbe0af70611dbf",
+   "selo": "067fbc1182943c2e22270dc1c9bc1d989827864785a843f0d4d206863d96708a",
    "model_version": 2
   }
  },

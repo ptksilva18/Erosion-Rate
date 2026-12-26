@@ -113,10 +113,74 @@ def test_o_pico_nao_baixa():
     t = suave.triangulos(n, suave.nos_valores(n, v, suave.areas(q)), v)
     assert (t.valores.min(), t.valores.max()) == (0.0, 7.0) and np.array_equal(t.valores[len(n.pontos):], v)
     assert np.array_equal(t.pontos[len(n.pontos):], q.mean(axis=1)) and len(t.lados) == 4 * len(q)
-    # os triângulos cobrem os quadriláteros todos, sem se sobrepor
+    # os triângulos cobrem os quadriláteros todos, sem se sobrepor: juntos têm a área deles, e um ponto qualquer está num só
     a, b, c = (t.pontos[t.lados[:, i]] for i in range(3))
     por_triangulo = ((b - a)[:, 0] * (c - a)[:, 1] - (b - a)[:, 1] * (c - a)[:, 0]) / 2.0
-    assert (por_triangulo > 0.0).all() and np.allclose(por_triangulo.reshape(-1, 4).sum(axis=1), suave.areas(q))
+    assert (por_triangulo > 0.0).all() and math.isclose(por_triangulo.sum(), suave.areas(q).sum(), rel_tol=1e-14)
+    for x, y in np.random.default_rng(7).uniform((0.0, 0.0), (XS[-1], YS[-1]), (200, 2)):
+        assert len(_em_que_triangulos(t, (x, y))[0]) == 1
+
+
+def _em_que_triangulos(t: suave.Triangulos, onde: tuple[float, float]) -> tuple[np.ndarray, np.ndarray]:
+    """(os números deles, o valor do campo ali por cada um)."""
+    a, b, c = (t.pontos[t.lados[:, i]] for i in range(3))
+    u, w = np.linalg.solve(np.stack([b - a, c - a], axis=2), (np.array(onde) - a)[..., None])[..., 0].T
+    quais = np.flatnonzero((u >= -1.0e-9) & (w >= -1.0e-9) & (u + w <= 1.0 + 1.0e-9))
+    va, vb, vc = t.valores[t.lados[quais]].T
+    return quais, va + u[quais] * (vb - va) + w[quais] * (vc - va)
+
+
+def test_as_cores_nao_saem_em_dentes():
+    """Células de 1 por 0.05 e um campo que muda nas duas direções. No meio de um lado comprido o desenho tem a média das duas células que ele separa, e não a
+    das pontas dele, que ficam dez vezes mais longe; nas pontas continua o valor dos nós. Com células quadradas nada muda."""
+    xs, ys = np.arange(6.0), 0.05 * np.arange(7)
+    q = _malha(xs, ys)
+    v = np.array([math.sin(1.3 * x) * math.exp(8.0 * y) for x, y in q.mean(axis=1)])
+    n = suave.nos(q)
+    dos_nos = suave.nos_valores(n, v, suave.areas(q))
+    t, celulas = suave.triangulos(n, dos_nos, v), v.reshape(len(ys) - 1, len(xs) - 1)
+    por_lugar = {tuple(np.round(p, 9)): k for k, p in enumerate(n.pontos.tolist())}
+    diferem = 0
+    for j in range(1, len(ys) - 1):
+        for i in range(len(xs) - 1):
+            certo = (celulas[j - 1, i] + celulas[j, i]) / 2.0
+            _quais, no_meio = _em_que_triangulos(t, (xs[i] + 0.5, ys[j]))
+            assert np.allclose(no_meio, certo, rtol=1e-12)
+            pontas = [dos_nos[por_lugar[(float(x), round(float(ys[j]), 9))]] for x in (xs[i], xs[i + 1])]
+            assert np.allclose(_em_que_triangulos(t, (xs[i], ys[j]))[1], pontas[0], rtol=1e-9)
+            diferem += abs(sum(pontas) / 2.0 - certo) > 0.1 * abs(certo)
+    assert diferem > 10                                        # com as pontas o desenho passava por outro valor
+    quadradas = _malha(np.arange(4.0), np.arange(4.0))
+    n = suave.nos(quadradas)
+    lados = suave.triangulos(n, np.zeros(len(n.pontos)), np.arange(9.0)).lados
+    assert ((lados >= len(n.pontos)).sum(axis=1) == 1).all()              # cada triângulo com o meio de uma célula só
+
+
+def test_so_se_cruza_um_lado_que_a_linha_dos_meios_atravessa():
+    """Uma célula muito deitada em cima de outra: a linha entre os meios, mais curta que o lado comum, passa por fora dele, e ele fica como estava. E um
+    lado de três células (uma aba) também: não se sabe com qual."""
+    deitada = np.array([[(0.0, -0.6), (5.0, -0.6), (5.0, 0.0), (0.0, 0.0)], [(0.0, 0.0), (5.0, 0.0), (14.0, 0.04), (9.0, 0.04)]])
+    assert math.dist(*deitada.mean(axis=1)) < 5.0
+    n = suave.nos(deitada)
+    t = suave.triangulos(n, np.zeros(len(n.pontos)), np.array([1.0, 2.0]))
+    assert ((t.lados >= len(n.pontos)).sum(axis=1) == 1).all()
+    aba = np.array([[(0.0, 0.0), (1.0, 0.0), (1.0, y), (0.0, y)] for y in (0.1, -0.1, -0.2)])
+    for quantas, cruzados in ((2, 2), (3, 0)):
+        n = suave.nos(aba[:quantas])
+        lados = suave.triangulos(n, np.zeros(len(n.pontos)), np.arange(float(quantas))).lados
+        assert ((lados >= len(n.pontos)).sum(axis=1) == 2).sum() == cruzados
+
+
+def test_um_campo_a_direito_sai_exato_nos_pontos_novos():
+    """v = 3 + 2x − 5y + z numa parede plana de células tortas: em cada lado partido, o valor é o do lugar dele."""
+    q = _malha(np.arange(5.0), np.array([0.0, 0.1, 0.13, 0.3, 0.36, 0.5])) @ np.array([[1.0, 0.35, 0.2], [-0.1, 1.0, 0.4]])
+
+    def campo(p: np.ndarray) -> np.ndarray:
+        return 3.0 + 2.0 * p[:, 0] - 5.0 * p[:, 1] + p[:, 2]
+
+    s = _de_quadrilateros(q, campo(q.mean(axis=1)))
+    novos = slice(5 * 6 + len(q), None)
+    assert len(s.vertices[novos]) == 4 * 4 and np.allclose(s.valores[novos], campo(s.vertices[novos]), rtol=1e-12)
 
 
 # ---- no espaço --------------------------------------------------------------------------------------------------------------------------------------------
@@ -131,9 +195,22 @@ def test_a_normal_de_um_cilindro_e_a_da_quina():
     q = np.array([[(r * math.cos(a), r * math.sin(a), z0), (r * math.cos(b), r * math.sin(b), z0), (r * math.cos(b), r * math.sin(b), z1),
                    (r * math.cos(a), r * math.sin(a), z1)] for z0, z1 in ((0.0, 0.1), (0.1, 0.4)) for a, b in zip(w, w[1:])])
     s = _de_quadrilateros(q, np.arange(len(q), dtype=float))
-    assert len(s.vertices) == 3 * volta + len(q)              # nenhum canto numa quina
+    # nenhum canto numa quina; os lados em pé, de 0.1 e de 0.3, são maiores que a distância entre os meios, 0.078, e ganham um ponto cada um
+    assert len(s.vertices) == 3 * volta + len(q) + 2 * volta and len(s.faces) == 4 * len(q) + 2 * 2 * volta
     radial = np.column_stack([s.vertices[:, :2] / np.linalg.norm(s.vertices[:, :2], axis=1)[:, None], np.zeros(len(s.vertices))])
     assert np.allclose(s.normais, radial, atol=1e-12)
+    # ele está no lado, sem a superfície sair do lugar, com a média das duas faces
+    nos_lados = s.vertices[-2 * volta:]
+    assert np.allclose(np.linalg.norm(nos_lados[:, :2], axis=1), r, rtol=1e-12) and set(np.round(nos_lados[:, 2], 12)) == {0.05, 0.25}
+    assert sorted(np.round(s.valores[-2 * volta:], 12)) == sorted((volta * j + i + volta * j + (i + 1) % volta) / 2.0 for j in (0, 1) for i in range(volta))
+    area = np.linalg.norm(np.cross(s.vertices[s.faces[:, 1]] - s.vertices[s.faces[:, 0]], s.vertices[s.faces[:, 2]] - s.vertices[s.faces[:, 0]]), axis=1) / 2.0
+    assert math.isclose(area.sum(), suave.areas(q).sum(), rel_tol=1e-12)
+    # em faces baixas partem-se os lados deitados: a normal no meio da corda continua a radial, e com módulo 1
+    baixas = q[:volta] * (1.0, 1.0, 0.2)
+    s = _de_quadrilateros(np.concatenate([baixas, baixas + (0.0, 0.0, 0.02)]), np.zeros(2 * volta))
+    nas_cordas = s.vertices[-volta:]
+    assert np.allclose(np.linalg.norm(nas_cordas[:, :2], axis=1), r * math.cos(math.pi / volta)) and np.allclose(nas_cordas[:, 2], 0.02)
+    assert np.allclose(s.normais[-volta:, :2], nas_cordas[:, :2] / (r * math.cos(math.pi / volta)), atol=1e-12)
     # um degrau: um plano deitado e um em pé
     canto = np.array([[(0.0, 0.0, 0.0), (1.0, 0.0, 0.0), (1.0, 1.0, 0.0), (0.0, 1.0, 0.0)],
                       [(1.0, 0.0, 0.0), (1.0, 0.0, 1.0), (1.0, 1.0, 1.0), (1.0, 1.0, 0.0)]])
