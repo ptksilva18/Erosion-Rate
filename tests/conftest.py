@@ -4,6 +4,7 @@ from __future__ import annotations
 import atexit
 import os
 import sys
+import traceback
 from pathlib import Path
 
 import pytest
@@ -52,6 +53,16 @@ def _pergunta_de_descartar_respondida(monkeypatch):
     from gui.main import MainWindow
 
     monkeypatch.setattr(MainWindow, "_perguntar_descartar", lambda self: QMessageBox.StandardButton.Discard)
+
+
+@pytest.fixture(autouse=True)
+def _nenhum_erro_num_gesto(_pergunta_de_descartar_respondida, monkeypatch):
+    """Um erro dentro do que um gesto chama (um botão, uma caixa, um relógio) não chega à régua: o Qt entrega-o ao `sys.excepthook`, o do pyqtgraph
+    escreve-o no terminal, e a régua seguia verde. Aqui a régua em que ele acontece cai, com ele."""
+    erros: list[str] = []
+    monkeypatch.setattr(sys, "excepthook", lambda tipo, erro, onde: erros.append("".join(traceback.format_exception(tipo, erro, onde))))
+    yield
+    assert not erros, "\n".join(erros)
 
 
 @pytest.fixture
