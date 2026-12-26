@@ -79,8 +79,10 @@ class EscoamentoCFD:
     def estado_do_escoamento(self, analise: Analise, conta: ResultadoCFD) -> EstadoEscoamento:
         """Lido do disco uma vez por seleção, como o da malha (gui/tipos/malha_cfd.estado_da_malha). `conta` tem malha."""
         if analise.id not in self._escoamentos:
-            self._escoamentos[analise.id] = estado.ler_escoamento(self.estado_da_malha(analise, conta),
-                                                                  escrita_escoamento.impressao(conta))
+            lido = estado.ler_escoamento(self.estado_da_malha(analise, conta), escrita_escoamento.impressao(conta))
+            if lido.situacao == estado.ATUAL and lido.gravado.numeros is not None:
+                lido = replace(lido, gravado=replace(lido.gravado, numeros=resultado.com_o_fluido_de_agora(lido.gravado.numeros, conta.fluido)))
+            self._escoamentos[analise.id] = lido
         return self._escoamentos[analise.id]
 
     def _sendo_simulada(self, ident: str | None) -> bool:

@@ -205,6 +205,18 @@ def atrito_desenvolvido(re: float, modelo: str, rugosidade_d: float) -> float | 
     return 1.0 / (novo * novo)
 
 
+def _pela_pressao(pressao: tuple[float, float], fluido: Fluido) -> float | None:
+    """Quanto a densidade da mistura mudaria com a diferença de pressão do domínio (o docstring do módulo)."""
+    menor, maior = pressao
+    return fluido.alfa_gas * (maior - menor) / fluido.p if fluido.p is not None and fluido.alfa_gas > 0.0 else None
+
+
+def com_o_fluido_de_agora(n: NumerosDoEscoamento, fluido: Fluido) -> NumerosDoEscoamento:
+    """Os números gravados com a mudança de densidade da pressão absoluta de agora. Num fluido que não se comprime essa pressão não entra na simulação: quem a
+    informa ou a muda depois não simula de novo, e a conferência que ela dá não pode ser a da pressão de antes."""
+    return n if fluido.mistura is not None else replace(n, densidade=_pela_pressao(n.pressao, fluido))
+
+
 def medir(c: CamposDaMalha, fluido: Fluido, l_reciclo: float, rugosidade: float, h: Historico,
           conta: Convergencia) -> NumerosDoEscoamento:
     malha = c.malha
@@ -223,7 +235,7 @@ def medir(c: CamposDaMalha, fluido: Fluido, l_reciclo: float, rugosidade: float,
     n = max(1, int(np.searchsorted(entrada.estacoes, l_reciclo, side="right")) - 1)
     tensao = float((c.tensao.lados[0][:n] * area.lados[0][:n]).sum() / area.lados[0][:n].sum())
     menor, maior = float(pressao.min()), float(pressao.max())
-    densidade = fluido.alfa_gas * (maior - menor) / fluido.p if fluido.p is not None and fluido.alfa_gas > 0.0 else None
+    densidade = _pela_pressao((menor, maior), fluido)
     queda, energia, do_som = fluido.por_pressao * float(h.p_entrada[-1]), fluido.rho * fluido.u ** 2, {}
     if fluido.mistura is not None:
         m = fluido.mistura

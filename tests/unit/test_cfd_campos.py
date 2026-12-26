@@ -237,6 +237,10 @@ def test_a_densidade_e_o_laminar():
     n = re_.medir(c, _fluido(alfa_gas=0.6, p=2.0e5), l_reciclo, 0.0, _historico(), CONTA)
     assert n.densidade == pytest.approx(0.6 * faixa / 2.0e5, rel=TOL) and n.y_mais_alvo is None and n.y_mais_teto is None
     assert re_.medir(c, _fluido(alfa_gas=0.0, p=2.0e5), l_reciclo, 0.0, _historico(), CONTA).densidade is None
+    # a mesma conta com outra pressão, sem medir outra vez: só a densidade muda
+    for fluido in (_fluido(alfa_gas=0.6, p=5.0e4), _fluido(alfa_gas=0.6, p=None), _fluido(alfa_gas=0.0, p=2.0e5)):
+        assert re_.com_o_fluido_de_agora(n, fluido) == re_.medir(c, fluido, l_reciclo, 0.0, _historico(), CONTA)
+    assert re_.com_o_fluido_de_agora(n, _fluido(alfa_gas=0.6, p=5.0e4)).densidade == pytest.approx(0.6 * faixa / 5.0e4, rel=TOL)
     laminar = re_.medir(c, _fluido(modelo=LAMINAR, u=0.0092), l_reciclo, 0.0, _historico(), CONTA)
     assert laminar.atrito_tubo == pytest.approx(64.0 / (30.0 * 0.0092 * 0.0978 / 1.5e-5), rel=TOL)
 

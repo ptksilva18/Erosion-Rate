@@ -378,6 +378,32 @@ def test_outras_entradas_e_outros_criterios(principal, qapp, monkeypatch, tmp_pa
     dialogo.reject()
 
 
+def test_a_pressao_informada_depois_de_simular(principal, qapp, monkeypatch, tmp_path):
+    """A pressão absoluta não muda a simulação de um fluido que não se comprime: o resultado continua a valer. Mas a mudança de densidade que ela diz, e o
+    aviso dela, são sempre os da pressão de agora: informada depois, mudada ou tirada."""
+    j, t = principal, principal.t
+    imitar(monkeypatch)
+    analise = _simulada(j, qapp, tmp_path)
+    g = _gravado(j, analise)
+    assert g.numeros.densidade is None
+    menor, maior = g.numeros.pressao
+    alfa = j.calculos[analise.id].resultado.fluido.alfa_gas
+    assert maior > menor and alfa > 0.0
+    rotulo = t("ui.cfd.num.densidade")
+    for por_cento in (None, 2.0, 40.0, None):                                      # 40 % passa do que um fluido que não se comprime aguenta
+        p_bara = None if por_cento is None else alfa * (maior - menor) / (por_cento / 100.0) / 1.0e5
+        analise.entradas = {**analise.entradas, "escoamento": {**CasoEscoamento().para_dict(), "p_bara": p_bara}}
+        j.selecionar(analise.id)
+        j.recalcular_analise()
+        qapp.processEvents()
+        ditas = dict(_exibidos(_secao(j, qapp, t("ui.cfd.sec.escoamento"))))
+        assert ditas[t("ui.cfd.disco.situacao_escoamento")] == t("ui.cfd.sim.fim.convergiu", n=CONVERGE, quando=linhas.quando(g), solver="v2606")
+        assert (rotulo in ditas) == (por_cento is not None) and (por_cento is None or float(ditas[rotulo]) == pytest.approx(por_cento, rel=1e-12))
+        avisos = {a.chave for a in j.estado_do_escoamento(analise, j.calculos[analise.id].resultado).gravado.avisos()}
+        assert ("aviso.cfd.densidade" in avisos) == (por_cento == 40.0)
+    assert _gravado(j, analise) == g                                                # o que está no disco não se mexe
+
+
 def test_a_malha_que_ja_serve_fica_onde_esta(principal, qapp, monkeypatch, tmp_path):
     """A pasta dos casos escolhida depois só vale para a próxima malha: a simulação que continua fica na da malha que ela usa."""
     j = principal
