@@ -1,6 +1,6 @@
 # Erosion Rate — Technical manual
 
-Edition 14 — 2026-12-25
+Edition 15 — 2026-12-26
 
 ## Contents
 
@@ -46,15 +46,12 @@ piping components according to DNV-RP-O501. It is kept in the same repository as
 documentation commit that changes a calculation or a method. The user manual says what the screen shows; this one
 says how each number is calculated.
 
-This fourteenth edition cancels and replaces the thirteenth edition (2026-12-25). It is the English version of the fifteenth edition
-of the Portuguese technical manual (2026-12-25), with the same organization (ISO/IEC Directives, Part 2;
+This fifteenth edition cancels and replaces the fourteenth edition (2026-12-25). It is the English version of the sixteenth edition
+of the Portuguese technical manual (2026-12-26), with the same organization (ISO/IEC Directives, Part 2;
 D-2026-12-20-1 and D-2026-12-20-2): the same clauses, the same figures, tables and formulas with the same numbers, and
 the screen names in English. The changes from the previous edition are:
 
-- the data of each layer of the flexible pipe: the helices, the carcass strip and the drawings (Clause 29);
-- the exact carcass in the CFD mesh: the cells, the friction, the grain next to the strip and the geometry factor (Clause 30);
-- what left the limitations (Clause 22);
-- the new functions and tests in Annex A, and four references in the Bibliography.
+- the side of a point on which its text is written, in 2D and in 3D (Clause 19). No calculation changed.
 
 Erosion Rate is an independent project; it is not affiliated with, nor endorsed by, DNV or API.
 
@@ -1085,6 +1082,12 @@ of the screen converted to the scale of the drawing (a reader that does not know
 showed it too thin, or invisible in the riser profile: BUGS.md §27); to PDF, at 96 points per inch; to PNG, the
 same sheet as the SVG with 2 px per unit, 2400 px on the longer side; and the exported area counts the texts at the scale of the sheet, repeating the
 calculation until it does not change (`VistaModelo.area_exportada`, BUGS.md §25).
+
+The side of a point on which its text is written comes from `core/geometria/lado_livre.py` (BUGS.md §53). Of 16 evenly spaced directions, the
+one with the largest angle to the nearest of the lines that leave the point (the straight pipes, the extension lines of the dimensions, an
+axis) is chosen; in a tie, the first one counted counterclockwise from the right. The text is held by the side that makes it grow away from
+the point, and that of a dimension starts on its outer side. In the 3D view, where the points move on the screen, each text
+has several places around its point and takes the first that does not cover a text already placed; when all of them do, the one that covers least.
 
 ### 19.1 Component drawing
 

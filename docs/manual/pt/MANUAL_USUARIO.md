@@ -1,6 +1,6 @@
 # Erosion Rate — Manual do usuário
 
-Edição 15 — 2026-12-25
+Edição 16 — 2026-12-26
 
 ## Sumário
 
@@ -43,13 +43,12 @@ Este documento é o manual do usuário do Erosion Rate, o programa que calcula a
 em componentes de tubulação. Ele é mantido no mesmo repositório do código, e cada mudança da tela atualiza a seção
 dela no mesmo commit de documentação.
 
-Esta 15.ª edição cancela e substitui a 14.ª edição (2026-12-25). A organização é a mesma, no estilo das Diretivas
+Esta 16.ª edição cancela e substitui a 15.ª edição (2026-12-25). A organização é a mesma, no estilo das Diretivas
 ISO/IEC, Parte 2 (D-2026-12-20-1). As mudanças em relação à edição anterior são:
 
-- os dados de cada camada do duto flexível, com o corte e a vista 3D delas (Seção 28);
-- a carcaça exata na malha do CFD, com a erosão de cada parte da tira (Seção 29);
-- duas análises a mais no projeto de exemplo, e as camadas do riser dele (Seção 5);
-- os avisos e os erros novos, no Anexo A.
+- o projeto de exemplo abre pelo menu Arquivo (Seção 5), e a Janela de exemplo do menu Ferramentas saiu;
+- os ícones de cada ação, de cada tipo de análise e de cada gravidade, e a janela Sobre, com a licença (Seção 6);
+- os textos dos desenhos, que já saem de cima das linhas e uns dos outros (Seções 11 e 14).
 
 O Erosion Rate é um projeto independente; não é afiliado à DNV nem à API, nem endossado por elas.
 
@@ -86,7 +85,7 @@ O manual não descreve as equações nem os métodos de cálculo, que estão no 
 
 O documento a seguir é citado no texto de forma que parte ou todo o seu conteúdo constitui requisito deste manual.
 
-- Erosion Rate — Manual técnico, 15.ª edição, 2026-12-25 ([`MANUAL_TECNICO.md`](MANUAL_TECNICO.md)).
+- Erosion Rate — Manual técnico, 16.ª edição, 2026-12-26 ([`MANUAL_TECNICO.md`](MANUAL_TECNICO.md)).
 
 ## 3 Termos e definições
 
@@ -173,7 +172,8 @@ igual, os desenhos e os números da malha prevista também.
 ## 5 Projeto de exemplo
 
 O arquivo [`docs/manual/exemplos/projeto_exemplo.json`](../exemplos/projeto_exemplo.json) tem uma análise de cada
-tipo e as bases delas. Abra-o em **Arquivo → Abrir…** (*File → Open…*); as análises chegam **Não calculadas**:
+tipo e as bases delas. Abra-o em **Arquivo → Abrir projeto de exemplo** (*File → Open example project*): ele abre como um projeto novo, sem
+arquivo, e o **Salvar** pergunta onde gravar o seu, sem mudar o que vem com o programa. As análises chegam **Não calculadas**:
 selecione cada uma na árvore e aperte **Recalcular** (F5) — uma análise com base calcula antes a base dela. A Figura 1
 mostra a janela principal com o exemplo aberto, e a Tabela 1 dá as análises e os resultados.
 
@@ -215,16 +215,19 @@ material real), a haste da sonda, as medidas do choke (de nenhum choke real) e, 
 
 ## 6 Janela principal
 
-- **Menus**: **Arquivo** (*File*: **Novo**, **Abrir…**, **Salvar**, **Salvar como…**, **Sair**) · **Editar**
+- **Menus**: **Arquivo** (*File*: **Novo**, **Abrir…**, **Abrir projeto de exemplo**, **Salvar**, **Salvar como…**, **Sair**) · **Editar**
   (*Edit*: as ações sobre a análise selecionada — abaixo) · **Exibir** (*View*: mostra e esconde os painéis;
   **Idioma** e **Casas decimais**, Seção 9; **Vista 3D**, Seção 11; **Cores dos campos do CFD**, Seção 24) · **Ferramentas** (*Tools*: **Nova análise de erosão…**, **Nova
   análise de abertura mínima de choke…**, **Nova análise de rota…**, **Nova análise de riser flexível…**, **Nova
   análise de ensaio de material (K e n)…**, **Nova análise de vazão de areia pela sonda…**, **Nova análise de gestão
   de areia…**, **Nova análise de diagnóstico de falha de choke…**, **Nova análise de preparação de CFD…**, **Ambiente
-  de CFD…** (Seção 23), **Equações do CFD…** (Seção 26) e a **Janela de exemplo…**, a janela-modelo da forma das janelas do programa, para quem o desenvolve) · **Ajuda**
+  de CFD…** (Seção 23) e **Equações do CFD…** (Seção 26)) · **Ajuda**
   (*Help*: **Manual do usuário** e **Manual técnico** abrem o PDF do manual na língua da tela, no leitor de PDF do
-  sistema — a tela em espanhol abre o manual em inglês; **Sobre**). A barra de ferramentas repete Novo, Abrir, Salvar e Salvar como, com ícones (passe o mouse
-  para ver o nome). O título da janela mostra o nome do projeto; um **\*** depois do nome quer dizer que há
+  sistema — a tela em espanhol abre o manual em inglês; **Sobre** mostra a versão do
+  programa e a do modelo de cálculo, a licença e os avisos dos programas de terceiros).
+- **Barra de ferramentas**: em três grupos, o arquivo (Novo, Abrir, Salvar e Salvar como), a análise selecionada (Editar entradas,
+  Recalcular, Duplicar e Apagar) e uma análise nova de cada tipo. Passe o mouse para ver o nome. O ícone de cada tipo é o mesmo na
+  barra, no menu e na árvore do painel Projeto; os ícones acompanham o tema claro ou escuro do sistema. O título da janela mostra o nome do projeto; um **\*** depois do nome quer dizer que há
   alterações não salvas.
 - **Painel Projeto** (*Project*, à esquerda): o projeto e as suas **análises**, uma por linha, com o nome e o
   estado. Cada cálculo que você faz vira uma análise guardada no projeto; uma análise que depende de outra aparece
@@ -254,7 +257,7 @@ material real), a haste da sonda, as medidas do choke (de nenhum choke real) e, 
 
 - **Painel Mensagens** (*Messages*, embaixo): uma lista só com tudo o que o programa diz — o registro (aberto,
   salvo, calculado…), os avisos de cada cálculo (cada um uma vez) e os erros (de entrada, de cálculo, de arquivo) —,
-  cada linha com a **Hora**, a **Gravidade** (**Info**, **Aviso**, **Erro**), a análise de **Origem** e a
+  cada linha com a **Hora**, a **Gravidade** (**Info**, **Aviso**, **Erro**, cada uma com o seu ícone), a análise de **Origem** e a
   **Mensagem**. **Mostrar** filtra pela gravidade; **Copiar** copia as linhas mostradas; **Exportar…** grava-as num
   arquivo de texto; **Limpar** limpa. Clicar numa linha que tem origem seleciona a análise na árvore. As mensagens
   valem na sessão (não vão ao projeto). As colunas Hora, Gravidade e Origem ficam na largura do texto mais largo;
@@ -408,7 +411,9 @@ as duas saídas); a Rota 1 e a Gestão de areia 1, que dependem dela, ficam **De
 - O ponto vermelho e as linhas vermelhas marcam onde a erosão é calculada (o ponto de impacto na parede externa da
   curva e do flexível, a extremidade cega do tê, as paredes do cone da redução, o flanco do cordão de solda ou a zona
   a jusante dele, a face da sonda, a parede do corpo em volta da galeria).
-- A tabela abaixo do desenho lista cada grandeza do caso com o valor e a unidade.
+- A tabela abaixo do desenho lista cada grandeza do caso com o valor e a unidade. Ela toma até 8 linhas e 30 % da altura da aba; o resto
+  vê-se rolando.
+- O texto de cada cota fica do lado de fora da linha dela, e uma linha que passa por baixo de um texto interrompe-se em volta das letras.
 - **Vista 3D**, na caixa ao lado do título (a outra escolha é o **Desenho cotado**): o mesmo componente em volume (Figura 4), com as
   medidas da análise. A parede do lado de quem olha não aparece, para se ver por dentro, e a parede em que a conta dá a perda está em
   vermelho. O que a análise não tem é
@@ -636,7 +641,8 @@ Tabela 4 — A perda anual de cada item da Rota 1 (o valor exato)
 
   ![Figura 20 — A vista 3D da Rota 1](../capturas/pt/rota_3d.png)
 
-- O arranjo do desenho da rota: arraste com o mouse o número de um nó, o nome de um eixo ou o texto de uma cota; ele
+- O arranjo do desenho da rota: o número de cada nó nasce do lado que os tubos e as cotas deixam livre. Num desenho pequeno, ou com nós
+  muito juntos, dois textos ainda podem encontrar-se: arraste com o mouse o número de um nó, o nome de um eixo ou o texto de uma cota; ele
   fica preso ao seu ponto por uma linha tracejada. A linha de uma cota arrasta-se só na perpendicular ao tubo, e as
   linhas de chamada seguem presas às pontas do tubo. Os nós não se arrastam (as coordenadas mudam-se na tabela). Um
   clique sem arrastar não muda nada. O arranjo vai com o projeto ao salvar (o título ganha o `*`), sem mudar entrada

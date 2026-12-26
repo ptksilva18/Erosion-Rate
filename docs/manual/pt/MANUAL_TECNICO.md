@@ -1,6 +1,6 @@
 # Erosion Rate — Manual técnico
 
-Edição 15 — 2026-12-25
+Edição 16 — 2026-12-26
 
 ## Sumário
 
@@ -46,13 +46,10 @@ em componentes de tubulação segundo a DNV-RP-O501. Ele é mantido no mesmo rep
 commit de documentação que muda uma conta ou um método. O manual do usuário diz o que a tela mostra; este diz como
 cada número é calculado.
 
-Esta 15.ª edição cancela e substitui a 14.ª edição (2026-12-25). A organização é a mesma, no estilo das Diretivas
+Esta 16.ª edição cancela e substitui a 15.ª edição (2026-12-25). A organização é a mesma, no estilo das Diretivas
 ISO/IEC, Parte 2 (D-2026-12-20-1). As mudanças em relação à edição anterior são:
 
-- os dados de cada camada do duto flexível: as hélices, a tira da carcaça e os desenhos (Seção 29);
-- a carcaça exata na malha do CFD: as células, o atrito, o grão junto da tira e o fator de geometria (Seção 30);
-- o que saiu das limitações (Seção 22);
-- as funções e as réguas novas no Anexo A, e quatro referências na Bibliografia.
+- de que lado de um ponto se escreve o texto dele, em 2D e em 3D (Seção 19). Nenhuma conta mudou.
 
 O Erosion Rate é um projeto independente; não é afiliado à DNV nem à API, nem endossado por elas.
 
@@ -1046,6 +1043,12 @@ desenhada numa folha de 1200 unidades no lado maior, e cada traço leva a largur
 escala do desenho (um leitor que não conhece o traço de largura fixa da tela o mostrava fino demais, ou invisível no
 perfil do riser: BUGS.md §27); em PDF, a 96 pontos por polegada; em PNG, a mesma folha do SVG com 2 px por unidade, 2400 px no lado maior; e
 a área exportada conta os textos na escala da folha, repetindo a conta até ela não mudar (`VistaModelo.area_exportada`, BUGS.md §25).
+
+De que lado de um ponto fica o texto dele decide-o `core/geometria/lado_livre.py` (BUGS.md §53). Das 16 direções igualmente espaçadas,
+escolhe-se a de maior ângulo à linha mais próxima das que saem do ponto (os trechos, as chamadas das cotas, um eixo); num empate, a
+primeira a partir da direita, no sentido contrário ao dos ponteiros do relógio. O texto prende-se pelo lado que o faz crescer para longe do
+ponto, e o de uma cota nasce do lado de fora dela. Na vista 3D, onde os pontos mudam de lugar na tela, cada texto tem vários
+lugares em volta do ponto e fica no primeiro que não cobre um texto já posto; quando todos cobrem, no que cobre menos.
 
 ### 19.1 Desenho do componente
 

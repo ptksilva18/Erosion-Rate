@@ -1,6 +1,6 @@
 # Erosion Rate — User manual
 
-Edition 14 — 2026-12-25
+Edition 15 — 2026-12-26
 
 ## Contents
 
@@ -43,15 +43,14 @@ This document is the user manual of Erosion Rate, the program that calculates th
 piping components. It is kept in the same repository as the code, and every change to the screen updates its clause
 in the same documentation commit.
 
-This fourteenth edition cancels and replaces the thirteenth edition (2026-12-25). It is the English version of the fifteenth edition
-of the Portuguese user manual (2026-12-25), with the same organization (ISO/IEC Directives, Part 2; D-2026-12-20-1 and
+This fifteenth edition cancels and replaces the fourteenth edition (2026-12-25). It is the English version of the sixteenth edition
+of the Portuguese user manual (2026-12-26), with the same organization (ISO/IEC Directives, Part 2; D-2026-12-20-1 and
 D-2026-12-20-2), the same clauses, the same figures and tables, and the screen names in English. The changes from the
 previous edition are:
 
-- the data of each layer of the flexible pipe, with their cut and 3D view (Clause 28);
-- the exact carcass in the CFD mesh, with the erosion of each part of the strip (Clause 29);
-- two more analyses in the example project, and the layers of its riser (Clause 5);
-- the new warnings and errors, in Annex A.
+- the example project opens from the File menu (Clause 5), and the Example dialog of the Tools menu is gone;
+- the icons of each action, of each analysis type and of each severity, and the About window, with the licence (Clause 6);
+- the texts of the drawings, which now start clear of the lines and of each other (Clauses 11 and 14).
 
 Erosion Rate is an independent project; it is not affiliated with, nor endorsed by, DNV or API.
 
@@ -88,7 +87,7 @@ The manual does not describe the equations nor the calculation methods, which ar
 The following document is referred to in the text in such a way that some or all of its content constitutes
 requirements of this manual.
 
-- Erosion Rate — Technical manual, 14th edition, 2026-12-25 ([`MANUAL_TECNICO.md`](MANUAL_TECNICO.md)).
+- Erosion Rate — Technical manual, 15th edition, 2026-12-26 ([`MANUAL_TECNICO.md`](MANUAL_TECNICO.md)).
 
 ## 3 Terms and definitions
 
@@ -177,7 +176,8 @@ the same, the drawings and the numbers of the predicted mesh included.
 ## 5 Example project
 
 The file [`docs/manual/exemplos/projeto_exemplo.json`](../exemplos/projeto_exemplo.json) has one analysis of each
-type and their bases. Open it with **File → Open…**; the analyses arrive **Not calculated**: select each one in the
+type and their bases. Open it with **File → Open example project**: it opens as a new project, without a file, and **Save** asks where
+to write yours, without changing the one that comes with the program. The analyses arrive **Not calculated**: select each one in the
 tree and press **Recalculate** (F5) — an analysis with a base calculates its base first. Figure 1 shows the main
 window with the example open, and Table 1 gives the analyses and the results.
 
@@ -219,14 +219,17 @@ probe, the dimensions of the choke (of no real choke) and, in the gas line, the 
 
 ## 6 Main window
 
-- **Menus**: **File** (**New**, **Open…**, **Save**, **Save As…**, **Exit**) · **Edit** (the actions on the
+- **Menus**: **File** (**New**, **Open…**, **Open example project**, **Save**, **Save As…**, **Exit**) · **Edit** (the actions on the
   selected analysis — below) · **View** (shows and hides the panels; **Language** and **Decimal places**, Clause 9; **3D view**, Clause 11; **Colours of the CFD fields**, Clause 24)
   · **Tools** (**New erosion analysis…**, **New minimum choke opening analysis…**, **New route analysis…**, **New
   flexible riser analysis…**, **New material test analysis (K and n)…**, **New sand rate from probe analysis…**, **New
   sand management analysis…**, **New choke failure diagnosis…**, **New CFD setup analysis…**, **CFD environment…**
-  (Clause 23), **CFD equations…** (Clause 26) and the **Example dialog…**, the model of the form of the program's windows, for its developers) · **Help** (**User manual** and **Technical manual** open the PDF of the manual in the screen language,
-  in the system PDF reader — the screen in Spanish opens the English manual; **About**). The toolbar repeats New,
-  Open, Save and Save As, with icons (hover the mouse to see the name). The window title shows the project name; a
+  (Clause 23) and **CFD equations…** (Clause 26)) · **Help** (**User manual** and **Technical manual** open the PDF of the manual in the screen language,
+  in the system PDF reader — the screen in Spanish opens the English manual; **About** shows the version of the program and of the
+  calculation model, the licence and the notices of the third-party programs).
+- **Toolbar**: in three groups, the file (New, Open, Save and Save As), the selected analysis (Edit inputs, Recalculate, Duplicate and
+  Delete) and a new analysis of each type. Hover the mouse to see the name. The icon of each type is the same in the toolbar, in the menu
+  and in the tree of the Project panel; the icons follow the light or dark theme of the system. The window title shows the project name; a
   **\*** after the name means there are unsaved changes.
 - **Project panel** (left): the project and its **analyses**, one per row, with the name and the state. Every
   calculation you make becomes an analysis kept in the project; an analysis that depends on another appears under
@@ -256,7 +259,7 @@ probe, the dimensions of the choke (of no real choke) and, in the gas line, the 
 
 - **Messages panel** (bottom): one single list with everything the program says — the log (opened, saved,
   calculated…), the warnings of each calculation (each one once) and the errors (of input, of calculation, of file)
-  —, each row with the **Time**, the **Severity** (**Info**, **Warning**, **Error**), the **Source** analysis and the
+  —, each row with the **Time**, the **Severity** (**Info**, **Warning**, **Error**, each with its icon), the **Source** analysis and the
   **Message**. **Show** filters by severity; **Copy** copies the rows shown; **Export…** writes them to a text file;
   **Clear** clears. Clicking a row that has a source selects the analysis in the tree. The messages belong to the
   session (they do not go to the project). The Time, Severity and Source columns take the width of their widest
@@ -416,7 +419,9 @@ management 1, which depend on it, are **Out of date** until Recalculate.
 - The red dot and the red lines mark where the erosion is calculated (the impact point on the outer wall of the bend
   and of the flexible pipe, the blind end of the tee, the walls of the reducer cone, the flank of the weld bead or the
   zone downstream of it, the face of the probe, the body wall around the gallery).
-- The table under the drawing lists each quantity of the case with its value and unit.
+- The table under the drawing lists each quantity of the case with its value and unit. It takes up to 8 rows and 30 % of the height of the
+  tab; the rest is seen by scrolling.
+- The text of each dimension stays on the outer side of its line, and a line that passes under a text breaks around the letters.
 - **3D view**, in the box next to the title (the other choice is the **Dimensioned drawing**): the same component in volume (Figure 4), with the
   dimensions of the analysis. The wall on the side of the viewer does not appear, so that the inside can be seen, and the wall where the calculation gives
   the loss is red. What the analysis does not have is
@@ -647,7 +652,8 @@ Table 4 — The annual loss of each item of Route 1 (the exact value)
 
   ![Figure 20 — The 3D view of Route 1](../capturas/en/rota_3d.png)
 
-- The layout of the route drawing: drag with the mouse the number of a node, the name of an axis or the text of a
+- The layout of the route drawing: the number of each node starts on the side that the pipes and the dimensions leave free. In a small
+  drawing, or with nodes very close together, two texts can still meet: drag with the mouse the number of a node, the name of an axis or the text of a
   dimension; it stays tied to its point by a dashed line. The line of a dimension is dragged only perpendicular to the
   pipe, and the extension lines stay tied to the ends of the pipe. The nodes are not dragged (the coordinates are
   changed in the table). A click without dragging changes nothing. The layout goes with the project on saving (the
