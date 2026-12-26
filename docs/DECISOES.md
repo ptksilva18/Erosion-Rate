@@ -1510,3 +1510,46 @@
   10. **Mudar a erosão desta análise tira o valor da conta**, e o programa pergunta antes. As etapas ficam em pastas ao lado da dela.
 - **O que PROÍBE**: ajustar a malha, as etapas ou os coeficientes para a vida dar um número esperado; usar a vida desta conta como a da resistência à pressão.
 - **Fecha** a etapa F6. A F7 vem a seguir, e a F8 só com a palavra dele.
+
+## D-2026-12-25-5 — os dados de cada camada do duto flexível (a etapa F7 do plano, primeira parte)
+
+- **O contexto**: até aqui uma camada do riser era um tipo e uma espessura, e os desenhos mostravam anéis. O plano pede cada camada como ela é: a tira da carcaça, as fitas, os fios, o ângulo e o sentido deles.
+- **A palavra do dono** (na letra): «aceita as recomendações» (2026-12-19 18:56 UTC, a D7 do plano: «Como a curvatura deforma a carcaça?»); e «Não vou estar aqui, consegue fazer a F6 e F7, depois testamos tudo, mas fazer uma por vez, ok? Não fazer a F8 ainda.»
+  (2026-12-25 11:44 UTC).
+- **O que entra**: os dados e as contas (`core/geometria/camadas/`), a janela **Dados da camada** (`gui/dialogs/camada.py`), a coluna deles na tabela do riser, a seção transversal com as peças, o corte ao longo do duto (`core/geometria/corte_camadas.py`), o duto descascado em 3D (`camadas_3d.py`), a legenda e as Propriedades.
+- **As leituras do programa — W5, a confirmar pelo dono**:
+  1. **Nenhum valor é sugerido.** As medidas de um duto são do fabricante; um campo em branco é um dado que falta, e o programa diz qual falta e só faz as contas que já pode.
+  2. **Os dados não mudam a erosão da norma.** O que entra na fórmula continua a ser o D da base e a espessura da tira da análise de erosão; se a tira da camada tem outra, sai um aviso.
+  3. **O ângulo conta-se do eixo do duto**, no diâmetro do meio da camada; o de cada ply, no meio da parte dele, com as partes iguais.
+  4. **Dois dados do mesmo ângulo têm de bater a 0.1°** (o ângulo com o avanço, ou com a largura e a sobreposição da fita). Fora disso a camada é recusada, com os dois números; dentro, vale o avanço.
+  5. **A carcaça é um S deitado com cantos em arco**: o gancho, a face de dentro, a alma e o fundo. A folga mede-se na face do furo, do prolongamento da alma ao gancho, e a menor não pode ser menor que a do gancho encostado na alma.
+  6. **O que o fluido não molha só se desenha.** O trecho de fora deixa do lado da capa a mesma folga do lado do furo, e os braços dos ganchos saem da largura da tira. As cristas que muitas tiras têm nas pontas ficam ditas em milímetros, sem desenho.
+  7. **De um perfil em C ou em T desenha-se o lugar que ele ocupa**, e não a forma, que não se tem; uma nota o diz. Os cantos dos perfis em Z e das fitas saem vivos.
+  8. **As fitas sobem umas por cima das outras em degraus**, e a espessura da camada tem de ficar entre a de uma fita em cada ply e a das voltas empilhadas; fora disso, um aviso.
+  9. **Duas armaduras de tração seguidas para o mesmo lado dão um aviso**, porque elas vão cruzadas.
+  10. **O comprimento à vista nos desenhos é do desenho**, não um dado: quatro passos da carcaça no corte, e 0.3 do diâmetro para cada camada em 3D.
+  11. **Trocar o tipo de uma camada não apaga os dados dela** enquanto a janela está aberta; só se guardam os que servem ao tipo à vista.
+  12. **O desenho 2D ajusta-se à janela contando os textos do tamanho que eles têm.** Muda um pouco o enquadramento de todos os desenhos, também nos arquivos exportados.
+- **O que PROÍBE**: sugerir uma medida de fabricante; usar um destes dados numa conta de erosão sem o dizer.
+
+## D-2026-12-25-6 — a carcaça exata na malha do CFD (a etapa F7 do plano, segunda parte)
+
+- **O contexto**: até aqui a parede da malha de um duto flexível era a de um furo liso com o menor diâmetro interno da carcaça, e um aviso o dizia. O plano pede o perfil real da tira intertravada, em hélice pela linha de centro curva, e a comparação do CFD com o fator de geometria da carcaça.
+- **A palavra do dono** (na letra): «aceita as recomendações» (2026-12-19 18:56 UTC, a D7 do plano: o passo dado pelo usuário e a cinemática com as folgas, os dois na F7; a análise estrutural completa só na F8); e «Não vou estar aqui, consegue fazer a F6 e F7, depois testamos tudo, mas fazer uma por vez, ok? Não fazer a F8 ainda.» (2026-12-25 11:44 UTC).
+- **O que entra**: a malha (`core/cfd/carcaca/`), as entradas (`core/cfd/caso_carcaca.py`), a página **Carcaça** da janela da análise de CFD (`gui/dialogs/cfd_carcaca.py`), a tabela do passo ao longo do duto, a parte da tira em que está cada ponto de maior erosão, o fator de atrito e o fator de geometria que o CFD dá, os cortes e a vista 3D da malha com as tiras e, no relatório, o mapa da erosão em volta do pico.
+- **As leituras do programa — W5, a confirmar pelo dono**:
+  1. **A carcaça exata fica desligada no começo.** Sem ela a parede é o furo liso de sempre, com o aviso de sempre: a malha exata tem milhões de células e precisa das medidas do fabricante, e nenhuma delas tem valor sugerido.
+  2. **A malha é do programa, e não a do gerador automático que o plano previa.** Cada ponto da parede é calculado na superfície exata, em hélice, e a malha é de hexaedros, com poucas células de outra forma. O plano pedia uma superfície em triângulos e um gerador que corta cubos: ele arredonda os cantos da tira, e a borda que a areia bate primeiro é um canto.
+  3. **A carcaça vai pelo corte inteiro**, também antes do alvo e na parte em que a entrada copia o escoamento. Só um trecho curto em cada ponta do corte é de furo liso, e ali a tira nasce do liso ao longo de um passo.
+  4. **Cada tira é rígida e acompanha a linha de centro do duto.** Numa curva o vão abre no extradorso e fecha no intradorso. É a compatibilidade geométrica do plano, e não uma análise das forças: essa fica para a F8.
+  5. **Uma folga fora do que o intertravamento deixa recusa a malha**, com o lugar e a folga dele. O programa não corrige o passo nem o raio.
+  6. **O passo ao longo do duto é do usuário**, digitado ou de um CSV: do fabricante, ou de uma análise estrutural feita fora. Entre dois lugares ele muda em linha reta. Com a tabela vazia vale o passo da tira em todo o corte.
+  7. **O bico em que o gancho encosta no fundo do vão fecha-se onde nenhum grão entra**: no que for maior, a abertura que o gancho deixa a 30° do ponto em que encosta ou 1.5 vez o maior grão. Um grão que não passa pelo vão é recusado.
+  8. **O número de camadas junto da parede sai da folga do vão**, e não do que se pede na página da malha; um aviso o diz quando os dois diferem. O y⁺ das conferências é o da face de dentro das tiras: dentro do vão o fluido quase não anda, e ele não diz nada. No desenho dele, as paredes que fecham o vão nas duas pontas do corte, que o duto não tem, saem sem cor.
+  9. **O choque do grão é com a tira exata**, com a normal dela no lugar em que ele bate, e não com a face plana da malha.
+  10. **O disco em que a erosão se mede passa a ter o tamanho da borda da tira**, e não 10 % do diâmetro do duto, que é largo como uma tira inteira e mistura a borda com a parede ao lado. O disco cobre só a volta da tira que olha para o escoamento; quem quiser outro tamanho o informa. Com um disco menor são precisos mais grãos para o mesmo erro.
+  11. **A parede que recua não se calcula com a carcaça exata.** A tira tem frações de milímetro de raio, e o recuo muda a forma dela inteira.
+  12. **O fator de geometria do CFD** é a maior erosão do CFD nas tiras do alvo dividida pelo modelo empírico da curva sem o fator da carcaça. O pico pode cair numa tira logo depois do alvo; um aviso o diz, e os fatores contam só o alvo. Ele depende do disco em que a erosão se mede, e saem dois: um com o disco de 10 % do diâmetro (o da página Areia), que é o que se compara com o modelo da curva e com o fator da análise de erosão; e outro com o disco pequeno da tira, que mostra a borda. Ele leva também a diferença entre o CFD e o modelo de curva num furo liso; para separar as duas, faz-se a mesma análise sem a carcaça exata. O modelo de ricochete também o muda: no exemplo são 2.56 com o de Grant e Tabakoff e 3.16 com o de Forder.
+  13. **O fator de atrito** mede-se pela queda de pressão no trecho antes do alvo e mostra-se ao lado do de um tubo com a rugosidade da regra prática, o diâmetro interno dividido por 250. É uma comparação, e não uma conferência que passa ou falha.
+  14. **Na seção, as tiras aparecem cortadas pela hélice**: cada pedaço ali é de uma célula só. A vista 3D da carcaça abre-se por dentro, com metade da parede retirada.
+- **O que PROÍBE**: sugerir uma medida de fabricante; ajustar a forma da tira ou um coeficiente aos ensaios; chamar de análise estrutural a cinemática da leitura 4.

@@ -245,6 +245,10 @@
   põe cada uma nas abas que a mostram, e lê os arquivos em segundo plano (`gui/leitor.py`): uma leitura de cada vez, e a última que se pede é a que vale.
 - **A parede que recua do CFD** (D-2026-12-25-4, BUGS.md §50): da mesma análise; as entradas dela são a chave «recuo» das entradas. A página Receding wall é `gui/dialogs/cfd_recuo.py`; as linhas, `gui/tipos/linhas_recuo.py`; na Charts, dois gráficos (`gui/graficos/recuo_cfd.py`); na Model, três
   desenhos (a parede gasta em 3D e a cova em dois cortes), com a barra das etapas. A classe de mistura `RecuoCFD` (`gui/tipos/recuo_cfd.py`) pede o trabalho ao `gui/servico_cfd.py`, e pergunta antes de uma ação que tira o valor da conta. No relatório, `gui/relatorio_recuo.py`.
+- **As camadas do duto flexível** (D-2026-12-25-5, BUGS.md §51): da análise de riser. O botão **Layer data…** da tabela das camadas abre `gui/dialogs/camada.py`, com os campos da forma dela e as contas refeitas a cada tecla; o texto de uma camada na tabela é de `gui/widgets/texto_camadas.py`. Na Model, a
+  seção mostra os fios, os perfis e a tira, e há a vista 3D das camadas descascadas.
+- **A carcaça exata no CFD** (D-2026-12-25-6, BUGS.md §51): da mesma análise de CFD; as entradas dela são a chave «carcaca» das entradas. A página Carcass é `gui/dialogs/cfd_carcaca.py`, que só aparece com uma base que é um duto flexível, com a tabela do passo em `gui/widgets/tabela_passos.py`; as linhas,
+  `gui/tipos/linhas_carcaca.py`; o nome de cada parte da parede-alvo, de um choke ou de uma tira, `gui/widgets/partes.py`.
 - **A câmera e o mouse da vista 3D** (D-2026-12-25-1, BUGS.md §50): a câmera é do domínio (`core/geometria/camera3d.py`: um centro, uma distância e um quaternio, sem Qt e sem polo), e a tela só a mostra. `gui/vista3d/navegador.py` traduz os gestos e as teclas; `comandos.py` tem as vistas e as preferências, as
   mesmas na barra e no menu; `tela_gl.py` é a janela do OpenGL, com as duas projeções; `triade.py`, os eixos do canto.
 - **A erosão que o programa não lê** (BUGS.md §30): `MainWindow._mostrar_vistas` leva o erro das entradas
@@ -533,6 +537,38 @@ execucao/recuar.py: a etapa 1 é a própria análise → mover a parede → caso
 - As molas são do programa: a mesma parede dá a mesma malha, e uma conta parada e continuada dá os números de uma que não parou.
 - A profundidade tem uma parte que a malha não mostra (`Avanco.falta`): ela conta no furo e nos números, e não nos desenhos.
 - As réguas usam o solver imitado de sempre, que responde com a erosão que se pede; o de verdade entra em `tests/unit/test_recuo_de_verdade.py`. As outras: `test_cfd_recuo.py`, `test_cfd_parede_gasta.py`, `test_execucao_recuar.py`, `test_cfd_desenho_recuo.py`, e na tela `test_janela_cfd_recuo.py`.
+
+## As camadas do duto flexível (`core/geometria/`) — a etapa F7 do plano, primeira parte (D-2026-12-25-5)
+
+```
+camadas/dados.py (as formas de cada tipo de camada e o que se guarda delas, a leitura estrita)
+  └─ camadas/medidas.py (as contas no diâmetro em que ela está: o enchimento, a folga, o passo) ── helice.py (n fios iguais num cilindro) · tira.py (o perfil da tira da carcaça)
+       ├─ conferencia.py (o que as camadas dizem juntas, e os avisos) · numeros.py (o que se mostra de cada uma)
+       └─ secoes.py (a forma de cada peça) → corte_camadas.py (a seção na aba Model) · camadas_3d.py (o duto descascado)
+```
+
+- Nenhuma medida tem valor sugerido, e nada disto entra na conta da erosão pelas fórmulas da norma.
+- As réguas: `tests/unit/test_camadas_do_flexivel.py`, `test_camadas_desenhos.py`, e na tela `test_janela_camada.py`.
+
+## A carcaça exata no CFD (`core/cfd/`) — a etapa F7 do plano, segunda parte (D-2026-12-25-6)
+
+```
+CasoCarcaca (caso_carcaca.py: a tira, o passo em alguns lugares, o lado das faces, a leitura estrita), ou a camada do riser de base
+  └─ carcaca/no_duto.py (o que as entradas pedem) ── passo.py (o passo ao longo do duto) · projeto.py (os tamanhos, a caixa em que ela entra)
+       ├─ linha.py (o que o fluido molha de uma tira, em arcos e retas) → vao.py (a boca e o canto do vão) → molde.py (as células do corte de um passo)
+       │    → enrolado.py (o corte em hélice, no lugar dos anéis de fora do tubo) → lugar.py (cada ponto, numa linha de centro qualquer; a folga em toda a volta)
+       └─ malha_carcaca.py (a malha do domínio, uma das de avulsas/) ── livre/costura.py (as faces, com os prismas e as faces cortadas pela diagonal)
+            ├─ ordem_carcaca.py · parede_carcaca.py (de que célula e de que face é cada valor, e em que parte da tira)
+            ├─ paredes.py → meio_carcaca.py (a tira exata que o grão encontra: a altura e a normal)
+            └─ retalhos.py (o corte pelo eixo e a seção, para os desenhos)
+  carcaca/disco_do_duto.py (a maior erosão num disco de um décimo do diâmetro) → fator.py (o fator de geometria que o CFD dá)
+```
+
+- Sem a carcaça exata a malha é a de antes, ao bit: a impressão digital não muda, e o que se calculou vale.
+- Cada tira é rígida e acompanha a linha de centro. Quem muda numa curva é o vão, e uma folga fora do que o intertravamento deixa recusa a malha.
+- As paredes que fecham o vão nas duas pontas não são do duto: ficam fora do alvo, fora do y⁺ e fora do contorno das tiras nos desenhos.
+- A posição e a normal exatas de um ponto da parede saem da mesma linha que faz a malha; as réguas comparam-nas com uma hélice feita à parte (`tests/carcaca_util.py`).
+- As réguas: `tests/unit/test_cfd_carcaca.py`, `test_cfd_grao_na_carcaca.py`, `test_cfd_carcaca_desenhos.py`, e na tela `test_janela_cfd_carcaca.py`.
 
 ## A areia e a erosão do CFD (`core/cfd/`, `execucao/`) — a etapa F4 do plano (D-2026-12-23-2) e o ricochete (D-2026-12-24-1)
 

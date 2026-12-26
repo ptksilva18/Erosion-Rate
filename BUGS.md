@@ -2286,3 +2286,59 @@ Os achados. O 1, o 2, o 3 e o 14 já existiam; os outros são do que é novo, e 
 - **Os extremos**: um choke de 150976 células gasto 2 mm em duas etapas anda até ao fim; com 4 mm em quatro, a malha torce e a conta acaba dizendo-o. Um tê gasto 10 mm em quatro etapas e uma sonda gasta 2 mm em duas andam até ao fim. Uma face de fora a 6 mm sai no lugar certo a menos de 0.4 %.
 - **As iscas** (R2): 66 defeitos postos um de cada vez numa cópia (`arquivos/261225_iscas_f6.py`). Na primeira volta quatro passaram sem que régua nenhuma os visse: uma célula cortada em pedaços que contava duas vezes num canto, os passos de antes do começo a pesar nas médias, a espessura do tubo aplicada a uma
   haste, e o botão da parede que recua aceso com a opção desligada. Escreveram-se as réguas que faltavam, e com elas cada um dos 66 derruba pelo menos uma.
+
+## §51 — 2026-12-25 — cada camada do duto flexível e a carcaça exata na malha do CFD (a etapa F7): o que se conferiu e o que se achou
+
+As decisões: D-2026-12-25-5 e D-2026-12-25-6. O código, por partes: `core/geometria/camadas/`, `corte_camadas.py`, `camadas_3d.py` e `gui/dialogs/camada.py` (os dados e os desenhos das camadas); `core/cfd/carcaca/` (a malha, o grão e as partes da tira), `core/cfd/caso_carcaca.py`, `core/cfd/livre/costura.py`,
+`gui/dialogs/cfd_carcaca.py`, `gui/tipos/linhas_carcaca.py` e `gui/widgets/tabela_passos.py` (a carcaça exata).
+
+- **O que NÃO mudou**: número nenhum da erosão pelas fórmulas da norma (a referência da catraca é idêntica). Sem a carcaça exata, a malha de um flexível é o furo liso de antes, com a mesma impressão, e uma simulação já feita continua a valer. Um projeto gravado antes abre igual; ao gravar, a análise de CFD ganha a chave
+  `carcaca`, desligada, e uma camada sem dados grava-se como antes.
+- **O que muda à vista**: um desenho 2D enquadra-se um pouco diferente na janela e nos arquivos exportados (achado 1).
+- **O que as réguas refazem à mão**: a hélice no cilindro desenrolado, o ângulo pelo avanço e pela sobreposição; a largura da tira dobrada, somada arco a arco; a mesma peça nos dois cortes; a superfície exata da tira, procurada ponto a ponto por uma hélice escrita à parte (`tests/carcaca_util.py`), contra os pontos da
+  parede, a distância e a normal que o grão usa; o volume da malha, contra o do furo mais o dos vãos; a área de cada parte da tira; a área da seção, contra a conta exata, a menos de 0.1 % ao longo de um passo; o passo que muda, contra a integral feita por somas; e a queda de pressão, contra um campo escrito por extenso.
+
+**A malha** passou no verificador do solver em 13 variantes: as duas mãos da hélice, a alma ou o gancho de frente para o escoamento, uma e duas tiras lado a lado, um passo que muda ao longo do duto, uma curva, uma primeira célula fina e um canto quase vivo. A maior não ortogonalidade fica entre 50.7° e 56.0° (o limite é 70°) e
+a distorção abaixo de 1.4 (o limite é 4).
+
+**A simulação do exemplo** (CFD setup 6: um duto de 50.8 mm numa curva de 45°, 2 070 601 células), com o solver de verdade: o escoamento converge na iteração 2850 e a areia assenta com 150 000 grãos. A folga vai de 2.501 a 3.499 mm. O fator de atrito pela queda de pressão é de 0.0347, contra 0.0284 da regra
+D/250. O pico é de 0.772 mm/ton (erro de 4.3 %), na volta do gancho, 0.7 mm depois do fim da curva. No alvo, o disco de um décimo do diâmetro dá 0.315 mm/ton (2.3 %), 2.56 vezes o modelo da curva sem o fator. O mesmo corte com um furo liso, 151 392 células, dá 0.129 mm/ton (3.5 %), contra 0.123 do modelo. Com o
+ricochete de Forder, no mesmo escoamento, o pico passa a 1.001 mm/ton (4.8 %) e o fator, a 3.16: 98 % do pico vem de grãos que já tinham batido no alvo. Os números do computador do dono estão na sessão.
+
+Os achados. O 1, o 2, o 3, o 14 e o 18 já existiam, publicados; os outros são do que é novo, e foram consertados antes de entrar:
+
+1. **O enquadramento do desenho 2D contava os textos do tamanho errado** (da fase 1 da janela principal). Os textos têm sempre o tamanho da tela, e a conta tomava um pixel por uma unidade do desenho: um desenho pequeno encolhia, e um grande podia deixar um texto de fora.
+2. **A área exportada somava duas vezes o deslocamento de cada texto** (da mesma fase). Um texto arrastado para longe do ponto dele alargava o arquivo sem precisão. A janela e o arquivo usam agora a mesma área, achada junto com a escala.
+3. **Um «Parar» clicado enquanto o solver se carrega perdia-se** (da F3). O solver apaga, no fim de se carregar, o arquivo que lhe diz para acabar. Numa malha de dois milhões de células isso são dezenas de segundos, e a corrida só acabava pelo prazo, mais de um minuto depois, sem as últimas iterações. A ordem repete-se agora
+   a cada olhada, até ele acabar (`execucao/corrida_solver.py`); com o solver de verdade, 22 s em vez de mais de dois minutos.
+4. **A areia que chega ao alvo contada a mais.** A posição de uma célula na parede, dentro da carcaça, era a da malha de tubos que já não está lá, e a camada de chegada da areia perdia a parte da seção que é da caixa.
+5. **A recusa de um grão grande demais não aparecia.** A mensagem perdia-se num `except` largo demais, e a tela dizia só que não havia malha.
+6. **A normal da tira torta até 0.5°** com duas tiras lado a lado, porque a hélice não entrava na conta. Entra agora, com a curvatura do duto, e a normal sai a menos de 0.05° em quase toda a parede.
+7. **A carcaça perdia-se ao gravar o projeto.** A leitura das entradas guardadas deixava cair a chave.
+8. **Um pico na ponta do bico não tinha parte**, e a tabela das partes caía com uma parte vazia. O bico é agora do fundo do vão.
+9. **Entre dois planos da malha, numa curva, a distância à tira ignorava a curvatura do duto**: até 16 μm numa malha grossa. Achou-o a régua que uma isca pediu.
+10. **A mensagem de um disco grande demais** dizia que ele tinha de ser positivo.
+11. **Uma armadura sem dados no meio de duas** fazia comparar o sentido das vizinhas, e saía um aviso de duas armaduras seguidas para o mesmo lado que não eram seguidas.
+12. **O desenho do y⁺ saía todo de uma cor.** As paredes que fecham o vão nas duas pontas do corte, que o duto não tem, têm células muito maiores: 146 faces em 170 mil, com y⁺ até 12 345, prendiam a escala, e o maior da parede do duto é de 493. Essas paredes saem agora sem cor, com a razão escrita, e não entram na escala.
+13. **Uma equação do usuário contava essas mesmas paredes.** `maximum(y_plus, wall)` dava 12 345, e o maior da parede do duto é de 493. A região `wall` é agora só a parede do duto, e o y⁺ não tem valor nas outras.
+14. **No PDF do relatório, um título podia ficar sozinho no fim de uma folha, com a figura dele na seguinte** (da F4). O Qt só compõe um bloco do texto quando lhe perguntam onde ele está, e a conta lia a linha da figura antes de o perguntar: num relatório comprido ela ainda não existia.
+15. **O fator de geometria do CFD comparava discos diferentes.** O pico saía do disco da tira, de 1.8 mm, e o modelo de curva é o de uma parede lisa, que o CFD mede num disco de um décimo do diâmetro. Com os mesmos grãos, a borda da tira dá 0.756 mm/ton no primeiro e 0.315 no segundo: o fator passa de 6.14 para
+   2.56. Saem agora os dois, cada um com o disco dele escrito (`core/cfd/carcaca/disco_do_duto.py`).
+16. **Um pico numa tira logo depois do alvo escondia o fator de geometria.** Só a simulação inteira do exemplo o mostrou: o ponto que mais perde fica 0.7 mm depois do fim da curva. As partes da tira só se diziam no alvo, e com o pico fora dele a tela não dizia em que parte ele está, não dava fator nenhum, o relatório
+   perdia o mapa de perto, e o aviso falava de uma malha mais grossa que ali é a mesma. A parte diz-se agora em qualquer tira, os fatores e a perda de cada parte contam o alvo, e o aviso é outro (`Superficie.parte_da_face`, `gui/tipos/linhas_carcaca.py`, `aviso.cfd.pico_fora_na_tira`).
+17. **Na vista 3D das camadas, os nomes passavam por cima delas.** Viram-no as figuras do manual: cada nome corria para a direita da linha de chamada, onde estão as camadas mais de dentro. Corre agora para o lado da ponta inteira do duto, de qualquer lado que se olhe, e as linhas de chamada são mais compridas
+   (`Rotulo3D.para`, `core/geometria/camadas_3d.py`).
+18. **Uma pressão absoluta dada depois de simular não mexia na conferência da densidade** (da F3). Num fluido de densidade constante a pressão absoluta não entra na simulação, e por isso mudá-la não pede outra. Mas a mudança de densidade que ela causaria, e o aviso, eram os gravados com a simulação: com uma
+   pressão dada depois, a linha e o aviso não apareciam, e com outra pressão continuavam os da primeira. Viu-o a comparação das duas simulações do exemplo, uma feita com a pressão e a outra sem ela. A conta sai agora das pressões que a simulação gravou e da pressão que está na janela
+   (`com_o_fluido_de_agora`, `core/cfd/resultado_escoamento.py`): no exemplo, 0.194 % com 87 bara e 8.439 %, com o aviso, com 2 bara. Num fluido que se comprime a pressão entra na simulação, e o número continua o dela.
+   A nota da página **Flow** dizia que a pressão só servia para o número de Mach; diz agora as duas conferências.
+
+- **As réguas dos achados**: 1 e 2, `test_o_ajuste_conta_os_textos_do_tamanho_que_eles_tem` e `test_textos_maiores_que_a_vista_nao_somem_com_o_desenho`; 3, `test_parar_enquanto_o_solver_se_carrega`, nas duas corridas, com o solver imitado a apagar os sinais como o de verdade; 4, `test_a_camada_de_chegada_tem_a_secao_toda`;
+  5, `test_o_que_nao_tem_malha_diz_por_que`; 6, `test_a_altura_e_a_normal_sao_as_da_superficie_exata`; 7, `test_as_entradas_vao_e_voltam`; 8, `test_a_parte_de_cada_ponto` e `test_da_malha_a_erosao_na_tira`; 9, `test_a_tira_entre_dois_planos_da_malha`; 10, `test_uma_entrada_impossivel_diz_qual`; 11,
+  `test_uma_armadura_sem_dados_no_meio_nao_acusa_as_vizinhas`; 12 e 13, `test_o_y_mais_nao_leva_as_paredes_que_fecham_o_vao`;
+  14, `test_o_titulo_de_uma_figura_vai_com_ela`; 15, `test_a_maior_erosao_num_disco_do_tamanho_do_duto` e `test_da_malha_a_erosao_na_tira`; 16, `test_as_partes_sao_de_todas_as_tiras`, `test_os_avisos_da_areia` e a mesma da janela; 17, `test_os_nomes_das_camadas_nao_passam_por_cima_delas`, na imagem de verdade; 18, `test_a_densidade_e_o_laminar` e
+  `test_a_pressao_informada_depois_de_simular`, na janela de verdade.
+- **Duas réguas que só valiam com a letra do Linux.** A primeira corrida da suíte no Windows deu 2 falhas, as duas em `test_faixa_de_cores.py`: elas pediam uma vista em que os cinco números da faixa não coubessem, e usavam uma de 320 px. Com o achado 1 consertado o desenho aproveita melhor a janela, e com a letra do
+  Windows, mais estreita, os cinco cabem lá. O programa estava certo. A vista das réguas tem agora um pixel a menos que o que os números e as folgas ocupam, medidos com a letra que houver, e as duas caem quando a roda ou o ajuste deixam de acertar os números.
+- **As iscas** (R2): 34 na primeira parte (`arquivos/261225_iscas_f7a.py`) e 77 na segunda (`261225_iscas_f7b.py`), uma de cada vez, numa cópia. Na primeira volta da segunda parte três passaram sem que régua nenhuma as visse. Uma não mudava nada, e trocou-se. As outras duas pediram réguas que faltavam: a do grão entre dois
+  planos da malha, que achou o defeito 9, e a das faces da tira nas malhas do estudo. As do segundo disco também pediram uma régua mais dura. Com elas cada uma das 111 derruba pelo menos uma régua.

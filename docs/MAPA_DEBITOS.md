@@ -8,7 +8,11 @@
 
 ## O placar
 
-2026-12-25 (a vista 3D, as cores, as equações do usuário e a parede que recua, a etapa F6, BUGS.md §50, D-2026-12-25-1 a -4) ·
+2026-12-25 (as camadas do duto flexível e a carcaça exata no CFD, a etapa F7, BUGS.md §51, D-2026-12-25-5 e -6) ·
+`abertos = 1 (A:0 B:0 C:1 D:0 E:0 F:0) | fechados = 31 | sem data de medição = 0` — 1 + 0 nascidos − 0 fechados = 1
+(os achados da §51 nasceram e fecharam na sessão).
+
+Antes: 2026-12-25 (a vista 3D, as cores, as equações do usuário e a parede que recua, a etapa F6, BUGS.md §50, D-2026-12-25-1 a -4) ·
 `abertos = 1 (A:0 B:0 C:1 D:0 E:0 F:0) | fechados = 31 | sem data de medição = 0` — 2 + 0 nascidos − 1 fechado (`NORMA-APENDICE-C`) = 1
 (os achados da §50 nasceram e fecharam na sessão).
 

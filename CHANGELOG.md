@@ -4,6 +4,15 @@
 > números ficam nas sessões (`docs/sessions/`).
 
 ## 2026-12-25
+- As camadas do duto flexível, cada uma com as medidas dela (D-2026-12-25-5, BUGS.md §51): na análise do riser, o botão **Layer data…** da tabela das camadas pede os fios, os perfis, as fitas ou a tira da carcaça, com o ângulo, o sentido e o número deles. O programa calcula o enchimento, a folga e o
+  passo, avisa quando as camadas não batem umas com as outras, e desenha tudo na seção e numa vista 3D do duto descascado. Nenhuma medida tem valor sugerido.
+- A carcaça exata no CFD (D-2026-12-25-6), numa página nova da janela «CFD setup», desligada no começo: a tira intertravada entra na malha com a forma dela, em hélice, também numa curva, com o passo do usuário ao longo do duto. O programa recusa uma folga que o intertravamento não deixa. Saem a perda de
+  pressão da carcaça, a parte da tira em que a areia bate mais e o fator de geometria que o CFD dá, para comparar com o do modelo empírico.
+- O parar da simulação que não se perde (BUGS.md §51): um **Stop** pedido enquanto o solver ainda se carregava só valia mais de um minuto depois.
+- A pressão absoluta dada depois de simular (BUGS.md §51): a mudança de densidade que ela causaria, e o aviso, saem agora da pressão que está na janela, sem simular outra vez. Antes ficavam os da simulação.
+- Um desenho 2D ajusta-se à janela contando com os textos no tamanho em que eles se leem: antes, um texto comprido podia sair cortado na borda.
+  Nenhum número que já existia muda, e nada do que já se calculou pede outro cálculo (MODEL_VERSION 2).
+- Os manuais: o português na edição 15 e o inglês na edição 14.
 - A vista 3D com o mouse dos programas de engenharia (D-2026-12-25-1, BUGS.md §50): o botão do meio gira em volta do ponto debaixo do cursor, Ctrl e Shift movem e aproximam, nos dois costumes que há, o direito marca a região a aproximar, e a roda aproxima no cursor. O giro é completo em qualquer
   direção; antes a vista parava a 90° e nunca passava por cima da peça. Há sete vistas padrão nos botões, no menu, no teclado numérico e nos eixos do canto, a vista anterior e a seguinte, e a projeção ortográfica.
 - Os campos do CFD em valores suaves (D-2026-12-25-2): a cor passa de uma célula à outra sem degrau, com uma paleta do azul ao vermelho. O botão **Colours** volta a uma cor por célula e escolhe a paleta, o número de cores, as linhas da malha, a escala logarítmica e a faixa de cada desenho. Os números são os de antes.
