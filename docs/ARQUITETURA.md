@@ -47,13 +47,18 @@
 - O mínimo (800 × 500) cabe na menor área útil prevista: 1366 × 728 a 125 % = 1093 × 582 px lógicos.
 - O arquivo do projeto (`core/projeto.py`): JSON UTF-8 estrito (sem NaN, sem chave repetida), gravado de forma
   ATÔMICA (temporário na mesma pasta + fsync + `os.replace`: a falha no meio deixa o arquivo anterior); os erros
-  de leitura saem como `ErroProjeto` com chave traduzível. Na janela: a barra de ferramentas tem New, Open, Save e
-  Save As com ícones (`gui/widgets/icones.py`: os do tema do sistema se ele tiver os quatro, senão os do estilo do
-  Qt); o título mostra «nome[*] — Erosion Rate» e o * marca a alteração não salva, medida comparando o TEXTO que
+  de leitura saem como `ErroProjeto` com chave traduzível. Na janela, o título mostra «nome[*] — Erosion Rate» e o * marca a alteração não salva, medida comparando o TEXTO que
   seria gravado com o da última gravação; New, Open e fechar perguntam antes de descartar (salvar, descartar,
   cancelar). O Save As usa um QFileDialog com sufixo padrão `.json`; a última pasta usada fica nas configurações;
   um caminho na linha de comando abre direto. O ícone do programa é desenhado em código; no Windows o
   AppUserModelID próprio faz a barra de tarefas mostrar esse ícone, e não o do Python.
+- **Os ícones** (`gui/icones/`, D-2026-12-26-2): desenhados em código, um traço só (`traco.py`: a `Pena`, as cores do tema claro e do escuro); `acoes.py`
+  tem os das ações e das gravidades, `analises.py` um por tipo do registro (**um tipo novo de análise desenha o dele AQUI**; a régua cobra), e
+  `na_janela.py` monta a barra e refaz tudo quando o tema muda. O ícone do programa é `gui/widgets/icones.py`; `scripts/gerar_icone.py` escreve-o em
+  `instalador/erosion_rate.ico`. A versão do programa mora só em `gui/versao.py`; o About (`gui/dialogs/sobre.py`) lê `LICENSE` e
+  `THIRD_PARTY_NOTICES.txt` da raiz. **File → Open example project** abre `docs/manual/exemplos/projeto_exemplo.json` sem caminho.
+- **Os textos dos desenhos** (D-2026-12-26-2): `core/geometria/lado_livre.py` escolhe o lado (`lado_livre`, `encaixe`) e desvia um texto de outro
+  (`sem_sobrepor`, a vista 3D); `TextoDoDesenho` (`gui/desenhos/cena.py`) pinta o contorno e afasta-se da marca do seu nó na escala da vista ou da folha.
 - **As análises** (D-2026-12-18-5): cada cálculo é um objeto `Analise` (`core/analises.py`: id, tipo, nome,
   entradas, dependências) guardado no projeto (formato 2; o 1 migra ao abrir). O REGISTRO `TIPOS` diz, por tipo,
   como validar as entradas guardadas e como calcular — **um tipo novo de análise entra AQUI** (uma linha do
@@ -389,6 +394,8 @@ execucao/gerar_malha.py: escrever → gerar os blocos → pôr os pontos no luga
 - A malha só é aceita com o verificador do solver aprovando E as contagens e o volume iguais aos previstos.
 - A impressão digital (`Malha.impressao`) cobre tudo o que decide o lugar dos pontos; `VERSAO` em `malha_bloco.py` sobe quando a
   mesma entrada passa a dar outros pontos. O registro da pasta (`caso.json`) a guarda, e o projeto só guarda o caminho.
+- ⛔ Comparar duas impressões digitais com `==`: vêm às vezes de computadores diferentes, com outro último bit. `digital.mesma` (`core/cfd/digital.py`)
+  compara a parte exata e, senão, a assinatura com tolerância; uma impressão nova compõe-se com `digital.exata` e `digital.selar`.
 - ⛔ Nada de um computador no código: a instalação se procura ou se aponta, a pasta se escolhe, e o tamanho da malha não tem
   limite pela memória. As réguas que usam o solver de verdade se pulam sozinhas onde ele não está; as outras usam um solver
   imitado (`tests/solver_imitado.py`).

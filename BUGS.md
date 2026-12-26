@@ -2342,3 +2342,31 @@ Os achados. O 1, o 2, o 3, o 14 e o 18 já existiam, publicados; os outros são 
   Windows, mais estreita, os cinco cabem lá. O programa estava certo. A vista das réguas tem agora um pixel a menos que o que os números e as folgas ocupam, medidos com a letra que houver, e as duas caem quando a roda ou o ajuste deixam de acertar os números.
 - **As iscas** (R2): 34 na primeira parte (`arquivos/261225_iscas_f7a.py`) e 77 na segunda (`261225_iscas_f7b.py`), uma de cada vez, numa cópia. Na primeira volta da segunda parte três passaram sem que régua nenhuma as visse. Uma não mudava nada, e trocou-se. As outras duas pediram réguas que faltavam: a do grão entre dois
   planos da malha, que achou o defeito 9, e a das faces da tira nas malhas do estudo. As do segundo disco também pediram uma régua mais dura. Com elas cada uma das 111 derruba pelo menos uma régua.
+
+## §53 — 2026-12-26 — os acabamentos antes da primeira versão pública: o que se conferiu e o que se achou
+
+A decisão: D-2026-12-26-2. A revisão foi de todas as telas, nas três línguas, na janela principal real, no tema claro e no escuro (`arquivos/261226_captura_telas.py`, 73 imagens antes e 73 depois).
+
+- **O que NÃO mudou**: número nenhum (a referência da catraca é idêntica; MODEL_VERSION 2) e o arquivo do projeto. Nada do que já se calculou pede outro cálculo.
+
+Os achados, todos já publicados, menos o 7:
+
+1. **Linhas do Properties cortadas ao meio.** Em inglês, 18 das 844 linhas do projeto de exemplo ficavam mais baixas que o texto delas (o Summary e o nome dos nós da rota, os avisos), e continuavam assim. O `QFormLayout` calcula a altura da linha com uma largura que nem sempre é a que dá ao campo. A altura na largura real
+   entra agora como mínimo (`RotuloInteiro`, `gui/widgets/propriedades.py`): 0 de 2587 linhas nas três línguas (`arquivos/261226_mede_propriedades.py`).
+2. **O botão Colours com outro tamanho e outra forma** que os botões ao lado dele (o print do dono). Os botões por cima do desenho têm agora todos a mesma largura (`VistaModelo._igualar_botoes`).
+3. **Os ícones de três origens**: os do tema do sistema na barra, os do estilo do Qt nas equações, e nenhum na árvore, no menu das análises e no Messages. São agora de um conjunto só, desenhado em código (`gui/icones/`), claro e escuro.
+4. **Os textos dos desenhos por cima das linhas e uns dos outros**: no isométrico, o número de cada nó caía sobre a cota ou debaixo do círculo do componente (`DES-ROTA-NUMEROS`, que fecha aqui), os três eixos encavalavam-se, e no riser a altura escrevia-se por cima do próprio riser. O texto de uma cota fica agora do lado
+   de fora dela, o número de um nó do lado que os tubos e as cotas deixam livre (`core/geometria/lado_livre.py`) e fora do círculo em qualquer escala (`TextoDoDesenho.acertar`), e as letras têm um contorno da cor do fundo.
+   Nos desenhos dos componentes o mesmo: o R·D passava por cima da parede de dentro da curva, e num duto flexível o D e o α caíam sobre as duas paredes. Na solda e no choke, uma cota mais curta que as setas dela tinha o texto por baixo delas. Nos nove, nenhum traço, seta ou marca passa agora por baixo de um texto (`arquivos/261226_textos_componentes.py`).
+5. **Na vista 3D, «inlet» por cima de «Up (z)».** Um texto que cobriria outro passa para outro dos quatro lugares em volta do ponto dele (`sem_sobrepor`).
+6. **Num SVG exportado os textos saíam a três quartos do tamanho da tela.** O `QSvgGenerator` supõe 72 pontos por polegada. Mostrou-o o contorno das letras, que é um caminho e saía no tamanho certo.
+7. **O texto que não encolhia**, do próprio conserto do achado 1: a altura que o Qt calcula nunca é menor que o mínimo já posto. Achou-o a régua do alargar do painel, que se julgou primeiro um defeito dela.
+8. **A legenda maior que o desenho numa tela pequena**: a da rota tomava 8 linhas em qualquer altura. Toma agora no máximo 30 % da aba.
+9. **O About numa caixa de mensagem, sem a versão do programa nem a licença**, e a janela-modelo dos desenvolvedores no menu Tools de quem usa. O About tem agora três abas; a janela-modelo mora nas réguas (`tests/janela_exemplo.py`), e no lugar dela o menu File abre o projeto de exemplo.
+10. **Um projeto simulado no Windows abria no Linux como se os resultados fossem de outras entradas** (achado na gravação do vídeo). A impressão digital da malha é o SHA-256 das coordenadas, até ao último bit (`Malha.impressao`, `core/cfd/malha_bloco.py`), e as bibliotecas de matemática dos dois sistemas diferem nele: até 4.4e-16 m.
+    A do escoamento, dos choques, do recuo e do estudo de malha partem dela. Os resultados eram bons; só não se reconheciam. Cada impressão leva agora, depois da parte exata, uma assinatura que se compara com a tolerância de 10⁻⁹ (`core/cfd/digital.py`). A parte exata é a de antes, ao bit, em 210 impressões de 30 casos
+    (`arquivos/261226_impressoes.py`), e por isso nada do que já está em disco perde a validade. Os mesmos 30 casos no Windows, no computador do dono: 125 das 210 partes exatas saem outras, e as 210 impressões se reconhecem; a maior diferença entre as assinaturas é 3.7e-15 do que se soma. O limite: um registro de antes não tem a assinatura, e só se reconhece no sistema onde se fez.
+
+- **O que fica como está**: num desenho com poucos pixels (a aba Model numa tela de 768 linhas, com a rota do exemplo), dois textos de cota ainda se podem encontrar; arrastam-se, como antes. No registro dos pontos quentes, «#10» encosta em «#1 (target)» com a janela pequena.
+- **As réguas**: `tests/unit/test_textos_do_desenho.py`, `test_icones.py`, `test_sobre_e_exemplo.py`, `test_propriedades_inteiras.py`, `test_o_botao_do_tamanho_dos_outros`, `test_nenhum_texto_por_cima_de_outro`, esta na imagem de verdade da vista 3D, e `test_cfd_digital.py`, que troca o último bit de cada função de matemática.
+- **As iscas** (R2): 22 (`arquivos/261226_iscas.py`), uma de cada vez, com o arquivo devolvido por cópia e o sha256 conferido. Na primeira volta duas passaram: a régua do contorno media também o que as letras tapam, e endureceu; a do TDP já não era um defeito com a cota no lugar novo, e trocou-se. As 22 derrubam a régua.

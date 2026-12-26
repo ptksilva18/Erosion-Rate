@@ -1553,3 +1553,20 @@
   13. **O fator de atrito** mede-se pela queda de pressão no trecho antes do alvo e mostra-se ao lado do de um tubo com a rugosidade da regra prática, o diâmetro interno dividido por 250. É uma comparação, e não uma conferência que passa ou falha.
   14. **Na seção, as tiras aparecem cortadas pela hélice**: cada pedaço ali é de uma célula só. A vista 3D da carcaça abre-se por dentro, com metade da parede retirada.
 - **O que PROÍBE**: sugerir uma medida de fabricante; ajustar a forma da tira ou um coeficiente aos ensaios; chamar de análise estrutural a cinemática da leitura 4.
+
+## D-2026-12-26-2 — os acabamentos da primeira versão pública
+
+- **O contexto**: antes de publicar o primeiro instalador, a revisão das telas e dos débitos abertos.
+- **A palavra do dono** (na letra, 2026-12-26 11:48 UTC): «Também, vamos focar nos acabamentos internos do software, questão de ícones e se ainda tem algo que precisar fechar, o F8 vamos em uma nova revisão daqui a um tempo, antes, vamos focar na liberação deste primeiro pack pra o mundo.» E, no print, junto do botão **Colours**: «Do mesmo tamanho dos outros».
+- **O que entra**: `gui/icones/`, o About (`gui/dialogs/sobre.py`, `gui/versao.py`), o projeto de exemplo no menu File, os textos dos desenhos (`core/geometria/lado_livre.py`, `gui/desenhos/cena.py`, `gui/vista3d/vista3d.py`) e o ícone do Windows (`scripts/gerar_icone.py`, `instalador/erosion_rate.ico`), e a impressão digital do CFD que outro computador reconhece (`core/cfd/digital.py`).
+- **As leituras do programa — W5, a confirmar pelo dono**:
+  1. **Um conjunto só de ícones, desenhado pelo programa**, igual em qualquer computador, em vez dos do sistema. Cada tipo de análise tem o mesmo ícone na barra, no menu e na árvore, e cada gravidade tem o dela no Messages. Seguem o tema claro ou escuro.
+  2. **A barra de ferramentas ganha as ações da análise selecionada e uma análise nova de cada tipo**, além dos quatro botões do arquivo.
+  3. **Todos os botões por cima do desenho têm a largura do mais comprido deles** na língua da tela, e não só o Colours.
+  4. **A janela-modelo sai do menu Tools**, porque só servia a quem desenvolve o programa. No menu File, **Open example project** abre o projeto dos manuais como um projeto novo, sem arquivo: o Save pergunta onde, e o do programa nunca se altera.
+  5. **A primeira versão pública é a 1.0.0** (`gui/versao.py`), outra coisa que a do modelo de cálculo, que continua a 2. O About mostra as duas, a licença e os avisos de terceiros, lidos dos arquivos que vêm com o programa.
+  6. **O texto de uma cota nasce do lado de fora dela e o número de um nó do lado livre.** Um texto que o usuário já tinha arrastado, num projeto gravado, pode aparecer deslocado até a largura dele; **Reset layout** ou outro arraste acerta.
+  7. **A legenda toma no máximo 30 % da altura da aba**, com um mínimo de 90 px; o resto vê-se rolando.
+  8. **Uma simulação feita noutro computador vale neste** quando as entradas são as mesmas até uma parte em mil milhões (10⁻⁹), muito abaixo do que uma simulação resolve. O que se simulou antes deste pacote continua a valer no computador onde se fez, e só nele.
+- **O que PROÍBE**: um ícone de imagem de terceiros; escrever a versão do programa noutro lugar que `gui/versao.py`.
+- **Fecha** `DES-ROTA-NUMEROS`. A F8 fica para outra revisão, com a palavra dele.

@@ -1726,6 +1726,12 @@ It is the fingerprint that says whether the mesh on disk is that of the current 
 relative to the project file when the folder is under the same folder. The flow (Clause 25) stays in the same folder, with its record in the
 same file, and the impact erosion (Clause 26), in a folder inside it; a new mesh deletes both.
 
+A folder calculated on one computer opens on another as that of the same inputs, also from Windows to Linux and the other way round. The
+mathematics libraries of the two differ in the last bit of a sine, and the SHA-256 of the same points is then another one. So each fingerprint
+also carries a signature of the same numbers: three weighted sums of each matrix, compared with a tolerance of $10^{-9}$ of what is summed, and
+what is an integer or a text compared as equal or not. What was recorded before version 1.0.0 has no signature and is recognised only where it
+was calculated. Code: `core/cfd/digital.py`.
+
 The new mesh is made in a folder next to it and only takes the place of the previous one after it is checked. The program only writes in a
 folder that is new, empty or its own, and does not delete one that has files from elsewhere. The solver is a separate process, without a
 terminal, with an environment built by the program: no variable of another installation gets through.

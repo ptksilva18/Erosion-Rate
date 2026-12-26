@@ -1666,6 +1666,12 @@ que diz se a malha no disco é a das entradas de agora. O projeto guarda só o c
 debaixo da mesma pasta. O escoamento (Seção 25) fica na mesma pasta, com o registro dele no mesmo arquivo, e a
 erosão por impacto (Seção 26), numa pasta dentro dela; uma malha nova apaga os dois.
 
+Uma pasta calculada num computador abre noutro como a das mesmas entradas, também do Windows para o Linux e ao contrário. As bibliotecas de
+matemática dos dois diferem no último bit de um seno, e o SHA-256 dos mesmos pontos já é outro. Por isso cada impressão digital leva também
+uma assinatura dos mesmos números: três somas com pesos de cada matriz, comparadas com a tolerância de $10^{-9}$ do que se soma, e o que é
+inteiro ou texto igual por igual. O que se gravou antes da versão 1.0.0 não tem a assinatura e só se reconhece onde foi calculado.
+Código: `core/cfd/digital.py`.
+
 A malha nova se faz numa pasta ao lado e só toma o lugar da anterior depois de conferida. O programa só escreve numa pasta nova, vazia
 ou dele, e não apaga uma que tenha arquivos de outra origem. O solver é um processo à parte, sem terminal, com um ambiente montado
 pelo programa: nenhuma variável de outra instalação passa.

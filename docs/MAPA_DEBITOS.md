@@ -8,7 +8,11 @@
 
 ## O placar
 
-2026-12-25 (as camadas do duto flexível e a carcaça exata no CFD, a etapa F7, BUGS.md §51, D-2026-12-25-5 e -6) ·
+2026-12-26 (os acabamentos da primeira versão pública, BUGS.md §53, D-2026-12-26-2) ·
+`abertos = 0 (A:0 B:0 C:0 D:0 E:0 F:0) | fechados = 32 | sem data de medição = 0` — 1 + 0 nascidos − 1 fechado (`DES-ROTA-NUMEROS`) = 0
+(os achados da §53 nasceram e fecharam na sessão).
+
+Antes: 2026-12-25 (as camadas do duto flexível e a carcaça exata no CFD, a etapa F7, BUGS.md §51, D-2026-12-25-5 e -6) ·
 `abertos = 1 (A:0 B:0 C:1 D:0 E:0 F:0) | fechados = 31 | sem data de medição = 0` — 1 + 0 nascidos − 0 fechados = 1
 (os achados da §51 nasceram e fecharam na sessão).
 
@@ -151,4 +155,3 @@ o número da descrição (vazia ⇒ conta como «sem data»).
 
 | ID | classe | aberto em | medido em | o que é (com o número) | onde (arquivo:linha) | a evidência (BUGS.md §) |
 |---|---|---|---|---|---|---|
-| `DES-ROTA-NUMEROS` | C | 2026-12-22 | 2026-12-22 | no isométrico da rota exportado, os números dos nós 2 a 6 do exemplo ficam em parte por baixo da marca do componente que está neles (o do nó 1, sem componente, não); na tela o usuário pode arrastá-los. O desenho dos pontos quentes já os põe do outro lado da marca | `core/geometria/isometrico.py:82` | §40 |
