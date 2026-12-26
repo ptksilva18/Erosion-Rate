@@ -13,6 +13,12 @@ O que fica entre a folha e o lado do obturador é o RECANTO: as células dele n�
 
 Cada ponto da folha vira uma fila deles, e a célula de fora dela encolhe para dar lugar. As cópias andam pelas linhas que já existem, da folha ao ponto seguinte
 (FORA DO RECANTO), e por isso nada muda no resto da malha: na face, até a mesma primeira célula das outras paredes; na subida, em partes iguais.
+
+NA SUBIDA ELAS ATRAVESSAM O JATO, e não há parede ali: células finas só fazem mal. Com a folha a tomar 0.15 da célula de fora, as dela eram 13 vezes mais finas
+que a vizinha com duas camadas, e 33 com cinco. Numa conta no tempo a pressão delas caía a −13 MPa, e dali nascia um jato de 300 m/s que nenhum fluido faz
+(core/cfd/energia.py): com duas camadas e o Courant em 40, e com cinco já em 20. Com 0.45 são 4 e 11 vezes, e até COURANT_MAXIMO (core/cfd/caso_tempo.py) o
+jato não nasceu com nenhuma das duas; em 40 nasce com cinco. Com 0.6 a quina da folha já leva a não ortogonalidade acima de BOA (core/cfd/choke/malha_choke.py)
+na maior parte dos chokes medidos (BUGS.md §52).
 """
 from __future__ import annotations
 

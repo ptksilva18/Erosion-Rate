@@ -58,7 +58,7 @@ class Formato:
     encolhe_boca: float = 0.6
     angulo_da_tampa: float = 15.0   # o meio ângulo do lado do núcleo na tampa [°] (core/cfd/secao_malha.MEIO_ANGULO_LADO)
     abre_a_tampa: float = 0.0       # quanto o núcleo dela vai do da boca (0) ao contorno do bloco ali (1): numa galeria estreita as camadas fecham-se em pouco fundo
-    na_subida: float = 0.15         # quanto as camadas do obturador tomam da célula de fora na espessura da gaiola (core/cfd/choke/obturador.py)
+    na_subida: float = 0.45         # quanto as camadas do obturador tomam da célula de fora na espessura da gaiola (core/cfd/choke/obturador.py)
 
 
 @dataclass(frozen=True)

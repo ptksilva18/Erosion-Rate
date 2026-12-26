@@ -54,14 +54,14 @@
   "core/cfd/cena_recuo.py": "ac7f67cf3daf466d0a5baa3c4bf216054980546f1ccffbf15ab49df8040f8707",
   "core/cfd/choke/__init__.py": "35c7f411e76f0683bb9af483731117a6445a7726f23d82a88e813d527aab4519",
   "core/cfd/choke/construtor.py": "4cfb263806d2189dad2f565cf4ec1d47569ba525061ee6190d50f6c98e2728f8",
-  "core/cfd/choke/corpo.py": "5aa71136b74bd1c270770098d74a063eda7ad9726c37b8c5a0a8fe5dd9274d50",
+  "core/cfd/choke/corpo.py": "a079d4f9813cae63afbdfac8a4fb71027eacb84631938e89382d76182684cd3e",
   "core/cfd/choke/discos.py": "017af22400c63a08b15a923afc5ac88295f95d7e57677ec0158610a0e6f141c8",
   "core/cfd/choke/fatias.py": "0187de8549ce2ab0e595d901050c14975be4404bcf5ab59fb6e538a1e0c41a89",
   "core/cfd/choke/grades.py": "0bc94722491845b06c4b512f35f3359e25d8fcb2b466d14ff1ce89b8b172c831",
   "core/cfd/choke/linhas.py": "0daa0714bd27313184c52b318392cfcfe7599ab788976538abcdc7a881863258",
   "core/cfd/choke/malha_choke.py": "917754694845c0c73630728a46482713eb40f1a86d2378b04174343fdbeac316",
   "core/cfd/choke/meio_choke.py": "c26b93ab2b75c31478cce2f95c394d9599b95a19a835180ee2c1887bcb1acffc",
-  "core/cfd/choke/obturador.py": "a3138446dacd9bb42412b436335c67f59865018df396d157cae85776c2036270",
+  "core/cfd/choke/obturador.py": "5835539e990560ae88b5be02bfe5b8c867a263a0283d09b2f3df05a2e42d65e5",
   "core/cfd/choke/ordem_choke.py": "f352719bdd49979f1831b38f0d6af291cc7fe50ccd97b0e8cd7c0a975c26f28d",
   "core/cfd/choke/parede_choke.py": "456d52df41ccc78446dea3bc5cc7d0e7d5ad42a8337eb3b666a8b750c16f4c59",
   "core/cfd/choke/projeto.py": "b31d9b810fc7516c891cf35f11b6467ba44432ae513fcc9744b5744352b16645",
@@ -2099,11 +2099,25 @@
    "novos": [],
    "retirados": [],
    "referencia_igual": true
+  },
+  {
+   "data": "2026-12-26",
+   "tipo": "PROVA",
+   "head_antes": "3578de0",
+   "versao": 2,
+   "plataforma": "linux",
+   "mudados": [
+    "core/cfd/choke/corpo.py",
+    "core/cfd/choke/obturador.py"
+   ],
+   "novos": [],
+   "retirados": [],
+   "referencia_igual": true
   }
  ],
  "plataformas": {
   "linux": {
-   "selo": "76a17d7ca04179c888386714bc02270eb61f9e3fa6a6990e19092867719015fe",
+   "selo": "bf450e65ce8fad3401bf23b979579cf024e196f2961242adc9d44c424fdd092c",
    "model_version": 2
   }
  },

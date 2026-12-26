@@ -12,7 +12,7 @@ from core.cfd import camada_limite, caso_choke, decomposicao, fatia, guarnicao, 
 from core.cfd.caso_choke import CasoChoke
 from core.cfd.caso_malha import CasoMalha
 from core.cfd.caso_tempo import CasoTempo
-from core.cfd.choke import fatias, projeto, superficies
+from core.cfd.choke import fatias, malha_choke, obturador, projeto, superficies
 from core.cfd.guarnicao import Medidas
 from core.cfd.livre import medidas as qualidade_livre
 from core.cfd.malha_bloco import ENTRADA, NO_JATO, PAREDE, PAREDE_ALVO, SAIDA
@@ -166,12 +166,43 @@ def test_a_qualidade(malhas, nome):
     v = malha.poliedros
     m = malha_util.medir(malha.pontos(), malha.celulas)
     assert m["volumes"].min() > 0.0 and m["nao_ortogonal"].max() < qualidade.NAO_ORTOGONAL_MAXIMO and m["distorcao"].max() < qualidade.DISTORCAO_MAXIMA
-    assert m["aspecto"].max() < qualidade.ASPECTO_MAXIMO
+    assert m["aspecto"].max() < qualidade.ASPECTO_MAXIMO and m["nao_ortogonal"].max() <= malha_choke.BOA
     assert v.volumes == pytest.approx(m["volumes"], rel=1.0e-9) and qualidade_livre.nao_ortogonalidade(v).max() == pytest.approx(m["nao_ortogonal"].max(), abs=1.0e-6)
     # uma malha só: toda face de fora é de uma das regiões, e as áreas de fora somam zero
     assert m["faces_externas"] == sum(malha.n_faces_parede[r] for r in (PAREDE, PAREDE_ALVO, ENTRADA, SAIDA))
     assert np.abs(v.areas[v.n_dentro:].sum(axis=0)).max() < 1.0e-14
     assert malha.n_celulas == len(malha.celulas) and malha.n_pontos == len(malha.pontos()) and np.array_equal(np.unique(malha.celulas), np.arange(malha.n_pontos))
+
+
+def _na_espessura(malha, altura: float) -> np.ndarray:
+    """(células, 2): o raio de dentro e a espessura de cada célula que a reta pelo meio da primeira janela, à cota `altura`, atravessa na gaiola."""
+    m = malha.medidas
+    x = malha.no_choke(malha.pontos())[malha.celulas]
+    r, giro = np.hypot(x[..., 0], x[..., 1]), np.arctan2(x[..., 1], -x[..., 0]) - m.janelas[0]
+    lado, dela = r * np.sin(giro), np.cos(giro).min(axis=1) > 0.0
+    dela &= (r.min(axis=1) > m.raio_furo - 1.0e-9) & (r.max(axis=1) < m.raio_gaiola + 1.0e-9)
+    dela &= (x[..., 2].min(axis=1) < altura) & (x[..., 2].max(axis=1) >= altura)
+    dela &= (lado.min(axis=1) < 1.0e-6) & (lado.max(axis=1) >= 1.0e-6)
+    achadas = np.stack([r[dela].min(axis=1), np.ptp(r[dela], axis=1)], axis=1)
+    return achadas[np.argsort(achadas[:, 0])]
+
+
+@pytest.mark.parametrize("y_mais, camadas", [(None, 1), (200.0, 5), (50.0, 9)])
+def test_a_folha_nao_deixa_celulas_finas_dentro_do_jato(malhas, y_mais, camadas):
+    """Onde ela sobe pela janela não há parede, só o jato: as camadas dela tomam quase metade da célula de fora, em partes iguais, e não uma lasca dela, de que
+    nascia um jato que nenhum fluido faz (BUGS.md §52)."""
+    malha = malhas["cortada"] if y_mais is None else choke(CasoMalha(y_mais=y_mais, tamanho_alvo_d=0.14, tamanho_tubo_d=0.35, crescimento=1.4),
+                                                           guarnicao=CASOS["cortada"]).malha
+    m = malha.medidas
+    assert len(obturador.profundidades(m, malha.blocos)) - 1 == camadas
+    topo = m.fileiras[0] + m.raio_janela
+    r, espessura = _na_espessura(malha, m.obturador + 0.55 * (topo - m.obturador)).T
+    da_gaiola = -np.diff(malha.blocos.na_gaiola)
+    no_meio = (r > m.raio_furo + 0.35 * (m.raio_gaiola - m.raio_furo)) & (r < m.raio_gaiola - 0.35 * (m.raio_gaiola - m.raio_furo))
+    fina = espessura[no_meio].min()
+    dela = np.unique(np.round(r[np.isclose(espessura, fina, rtol=1.0e-3)], 9))
+    assert len(dela) == camadas and camadas * fina == pytest.approx(0.45 * da_gaiola[obturador.onde_sobe(malha.blocos) - 1], rel=1.0e-3)
+    assert espessura[no_meio].max() < 21.0 * fina
 
 
 @pytest.mark.parametrize("nome", CASOS)
