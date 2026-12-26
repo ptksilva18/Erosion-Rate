@@ -2,8 +2,11 @@
 da faixa têm o tamanho da tela, e ela, o do desenho: números compridos numa vista pequena encostavam uns nos outros."""
 from __future__ import annotations
 
+import math
+
 import numpy as np
 import pytest
+from PyQt6.QtGui import QFont
 from PyQt6.QtWidgets import QGraphicsScene, QGraphicsSimpleTextItem
 
 from core.geometria.exibicao import Exibicao
@@ -14,10 +17,10 @@ from gui.desenhos import cores_campo
 from idiomas import Tradutor
 
 MINIMO, MAXIMO = -16801.7384912, 13108.2741234
+LETRA_PX = 16   # a letra das réguas da vista apertada: a de cada sistema tem outro tamanho, e com uma pequena os cinco números cabem na menor vista
 
 
-@pytest.fixture
-def vista(qapp):
+def _vista_com_faixa():
     from gui.desenhos.vista_modelo import VistaModelo
 
     v = VistaModelo(Tradutor("en"))
@@ -26,8 +29,33 @@ def vista(qapp):
     des.add(EscalaCores((0.0, 0.0), (0.2, 0.0), 0.006, Faixa(MINIMO, MAXIMO), "des.leg.cfd.pressao", "Pa"))
     v.desenho = des
     v.textos_cotas = cena_qt.desenhar(v.cena, des, v.t)
+    return v
+
+
+@pytest.fixture
+def vista(qapp):
+    v = _vista_com_faixa()
     yield v
     v.deleteLater()
+
+
+@pytest.fixture
+def vista_apertada(qapp):
+    """Uma vista em que os cinco números não cabem lado a lado, com o tipo de letra que o sistema tiver: tem um pixel a menos que a soma das
+    larguras deles e das folgas."""
+    de_antes = qapp.font()
+    letra = QFont(de_antes)
+    letra.setPixelSize(LETRA_PX)
+    qapp.setFont(letra)
+    v = _vista_com_faixa()
+    precisos = sum(i.boundingRect().width() for i in _numeros(v.cena)) + 4 * cena_qt.FOLGA_NUMEROS_PX
+    largura = math.ceil(precisos) - 1
+    v.vista.resize(largura, 200)
+    assert v.vista.width() == largura                # não ficou presa no mínimo da vista
+    v.vista.ajustar()
+    yield v
+    v.deleteLater()
+    qapp.setFont(de_antes)
 
 
 def _numeros(cena) -> list[cena_qt.NumeroDaFaixa]:
@@ -71,12 +99,11 @@ def test_so_os_numeros_que_cabem(vista):
     assert vistos == {5, 3, 2}
 
 
-def test_a_roda_e_a_vista_acertam_os_numeros(vista, qapp):
+def test_a_roda_e_a_vista_acertam_os_numeros(vista_apertada):
     from PyQt6.QtCore import QPoint, QPointF, Qt
     from PyQt6.QtGui import QWheelEvent
 
-    vista.vista.resize(320, 200)
-    vista.vista.ajustar()
+    vista = vista_apertada
     antes = len(_a_vista(vista.cena))
     assert antes < 5
     centro = QPointF(vista.vista.viewport().rect().center())
@@ -88,10 +115,9 @@ def test_a_roda_e_a_vista_acertam_os_numeros(vista, qapp):
     assert len(_a_vista(vista.cena)) == antes
 
 
-def test_a_folha_tem_a_escala_dela(vista, tmp_path):
+def test_a_folha_tem_a_escala_dela(vista_apertada, tmp_path):
     """Na folha exportada cabem mais números que na vista pequena; depois, a vista volta aos dela."""
-    vista.vista.resize(320, 200)
-    vista.vista.ajustar()
+    vista = vista_apertada
     na_tela, todos = _a_vista(vista.cena), [i.text() for i in _numeros(vista.cena)]
     vista.exportar(tmp_path / "faixa.svg")
     svg = (tmp_path / "faixa.svg").read_text(encoding="utf-8")
@@ -102,7 +128,7 @@ def test_a_folha_tem_a_escala_dela(vista, tmp_path):
 def test_a_faixa_da_vista_3d_se_le_sobre_o_tubo(qapp):
     """Na vista 3D o tubo passa por baixo da faixa. Com a imagem toda da cor mais escura do campo, atrás do nome, da faixa e dos números há
     uma placa branca: ali não sobra um pixel daquela cor, e fora dali ela não foi tocada."""
-    from PyQt6.QtGui import QColor, QFont, QFontMetrics, QImage, QPainter
+    from PyQt6.QtGui import QColor, QFontMetrics, QImage, QPainter
 
     from gui.vista3d import vista3d as v3
 
