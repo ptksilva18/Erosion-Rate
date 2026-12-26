@@ -244,6 +244,9 @@ TEXTOS: dict[str, str] = {
                               "iteration, and the next one would give others. Continue the simulation. If the variation does not fall, "
                               "the flow itself may oscillate, as in a tee with a short blind leg, and a steady simulation does not "
                               "represent it.",
+    "aviso.cfd.energia": "At one place of the mesh, the fluid has {vezes} times the energy with which it came in, at {velocidade} m/s. Without a pump, no fluid gains "
+                         "it: it is an error of the simulation, and the flow and the erosion near that place are not to be trusted. See whether it converged; if "
+                         "so, refine the mesh, on the Mesh page, and simulate again.",
     "aviso.cfd.refluxo": "The fluid comes back through the outlet: {parte} % of the flow rate. The outlet is too close to what disturbs the "
                          "flow. Increase the downstream length or let the program lengthen it, on the Flow page.",
     "aviso.cfd.atrito": "The friction factor computed in the inlet pipe ({calculado}) is {desvio} % away from the one of a long pipe "

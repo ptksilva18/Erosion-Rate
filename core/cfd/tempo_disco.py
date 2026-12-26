@@ -24,6 +24,7 @@ from core import disco
 from core.cfd import digital
 from core.cfd.caso_disco import INTERROMPIDO, PAROU, ErroRegistro
 from core.cfd.caso_tempo import CasoTempo
+from core.cfd.energia import Energia
 from core.cfd.monitores import instante
 from core.cfd.pontos_erosao import inteiro, numero
 from core.cfd.resultado_escoamento import REFLUXO_MINIMO
@@ -56,6 +57,7 @@ class NumerosNoTempo:
     refluxo: float                   # a média do que volta pela saída, em partes da vazão
     desvio_p: float | None = None    # a média da pressão da entrada menos a do caso, em partes dela; None num fluido que não se comprime
     cortada: float | None = None     # a parte do tempo em que o solver cortou a pressão em algum lugar (numerica_compressivel.cortada); None: idem, ou não medida
+    energia: Energia | None = None   # a pior dos instantes gravados da janela (core/cfd/energia.py); None num registro de antes dela
 
 
 @dataclass(frozen=True)
@@ -80,6 +82,8 @@ class TempoGravado:
         if n is None:
             return []
         saida = []
+        if n.energia is not None and n.energia.demais:
+            saida.append(Aviso("aviso.cfd.tempo_energia", {"vezes": n.energia.vezes, "velocidade": n.energia.velocidade}))
         if self.fim != ASSENTOU:
             saida.append(Aviso("aviso.cfd.tempo_nao_assentou", {"pressao": 100.0 * n.queda.erro, "tensao": 100.0 * n.tensao.erro,
                                                                 "maximo": self.criterios[2]}))
@@ -152,7 +156,9 @@ def ler(caso: Path) -> TempoGravado | None:
 def _numeros(bruto: dict[str, Any]) -> NumerosNoTempo:
     medias = {nome: MediaGravada(*(numero(bruto[nome][c]) for c in ("media", "erro", "desvio", "janela"))) for nome in ("queda", "tensao")}
     opcionais = {c: None if bruto.get(c) is None else numero(bruto[c]) for c in ("desvio_p", "cortada")}         # um registro de antes deles não os tem
-    return NumerosNoTempo(*(numero(bruto[c]) for c in ("ate", "comeco")), **medias, refluxo=numero(bruto["refluxo"]), **opcionais)
+    dela = bruto.get("energia")
+    return NumerosNoTempo(*(numero(bruto[c]) for c in ("ate", "comeco")), **medias, refluxo=numero(bruto["refluxo"]), **opcionais,
+                          energia=None if dela is None else Energia(numero(dela["vezes"]), numero(dela["velocidade"])))
 
 
 def _recusar(constante: str) -> None:

@@ -127,6 +127,10 @@ TEXTOS: dict[str, str] = {
     "aviso.cfd.tempo_pressao_cortada": "In time, the simulation had to cut the pressure somewhere in the mesh, during {parte} % of the time that counts: there it left "
                                        "the range that the simulation accepts, and the flow and the erosion of those instants are not to be trusted. Lower the "
                                        "largest Courant number, on the In time page, and simulate again.",
+    "aviso.cfd.tempo_energia": "In time, there is an instant and a place of the mesh where the fluid has {vezes} times the energy with which it came in, at {velocidade} "
+                               "m/s. Without a pump, no fluid gains it: it is an error of the simulation, which appears when the step is too large for the thin "
+                               "cells, and the erosion of the grains that go through that place is not to be trusted. Lower the largest Courant number, on the In "
+                               "time page, and simulate again.",
     "aviso.cfd.tempo_courant": "The largest Courant number is {courant}, and the fluid compresses: above {maximo}, the pressure may leave the range that the "
                                "simulation accepts at some places, and the simulation may diverge after a long calculation. Lower it, on the In time page.",
     "erro.cfd.tempo_janela": "The window in which the sand travels ({janela} D/U) has to be between two saved instants ({minimo} D/U) and the most the simulation "

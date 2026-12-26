@@ -241,6 +241,9 @@ TEXTOS: dict[str, str] = {
                               "tensión media en el objetivo, {tensao} %. Los números y los dibujos son los de la última iteración, y la "
                               "siguiente daría otros. Continúe la simulación. Si la variación no baja, el propio flujo puede oscilar, como "
                               "en una te con la pierna ciega corta, y una simulación permanente no lo representa.",
+    "aviso.cfd.energia": "En un lugar de la malla, el fluido tiene {vezes} veces la energía con la que entró, a {velocidade} m/s. Sin una bomba, ningún fluido la gana: "
+                         "es un error de la simulación, y el flujo y la erosión cerca de allí no son de confianza. Vea si convergió; si es así, refine la "
+                         "malla, en la página Malla, y simule de nuevo.",
     "aviso.cfd.refluxo": "El fluido vuelve por la salida: {parte} % del caudal. La salida está demasiado cerca de lo que perturba el flujo. "
                          "Aumente la longitud aguas abajo o deje que el programa la alargue, en la página Flujo.",
     "aviso.cfd.atrito": "El factor de fricción calculado en el tramo de entrada ({calculado}) está a {desvio} % del de un tubo largo ({tubo}), "

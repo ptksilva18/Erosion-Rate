@@ -4,7 +4,7 @@
     2. dividir_tempo     as células entre os processos, em paralelo
     3. resolver_tempo    os passos no tempo, olhados enquanto correm
     4. juntar_tempo      os quadros da janela, dos processos num só
-    5. medir_tempo       as médias e os erros delas
+    5. medir_tempo       as médias e os erros delas, e a energia do fluido em cada instante da janela (core/cfd/energia.py)
 
 QUEM DIZ QUANDO PARAR é o programa (core/cfd/assentou_no_tempo.py), que lê os monitores enquanto o solver anda. O solver grava um quadro de `quadro` em
 `quadro` e vai apagando os mais velhos: no disco ficam sempre os da janela e mais uns poucos. A janela em que a areia anda são os últimos quadros
@@ -20,14 +20,14 @@ import shutil
 import time
 from collections.abc import Callable
 from contextlib import suppress
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime, timezone
 from pathlib import Path
 from threading import Event
 
 import numpy as np
 
-from core.cfd import assentou_no_tempo, contorno, decomposicao, digital, erosao_disco, escrita_escoamento, escrita_tempo, numerica
+from core.cfd import assentou_no_tempo, contorno, decomposicao, digital, energia, erosao_disco, escrita_escoamento, escrita_tempo, numerica
 from core.cfd import numerica_compressivel, numerica_compressivel_no_tempo, numerica_no_tempo, ordem_celulas, tempo_disco
 from core.cfd.assentou_no_tempo import NoTempo
 from core.cfd.caso_disco import INTERROMPIDO, PAROU, EscoamentoGravado, ErroRegistro
@@ -159,7 +159,8 @@ def _correr(c: _Corrida) -> TempoGravado:
         raise ErroExecucao("erro.cfd.arquivo_do_solver", arquivo=str(tempo_disco.PASTA), motivo=f"{primeiro} … {chegou}")
     conta = assentou_no_tempo.avaliar(h, entradas, c.quadro, chegou * c.quadro)
     mistura = c.res.fluido.mistura
-    gravado = c.registro(fim, primeiro, chegou, medir(h, conta, c.quadro, primeiro, chegou, None if mistura is None else mistura.p0))
+    numeros = medir(h, conta, c.quadro, primeiro, chegou, None if mistura is None else mistura.p0)
+    gravado = c.registro(fim, primeiro, chegou, replace(numeros, energia=_energia(c, lugares, [no_disco[k] for k in range(primeiro, chegou + 1)])))
     # as sobras, que uma falha ao apagar não tira o valor do resultado: a corrida seguinte começa por elas
     with suppress(OSError):
         pastas.apagar_processos(c.pasta)
@@ -298,6 +299,13 @@ def medir(h: Historico, conta: NoTempo, quadro: float, primeiro: int, ultimo: in
     da_pressao = () if p0 is None else (float(np.average(h.p_absoluta[contam], weights=dura)) / p0 - 1.0, _cortada(h.faixa_p[contam], dura, p0))
     return NumerosNoTempo(conta.ate, conta.comeco, media(P_ENTRADA, h.p_entrada), media(TENSAO, h.tensao),
                           float(np.average(h.refluxo[contam], weights=dura)), *da_pressao)
+
+
+def _energia(c: _Corrida, lugares: ordem_celulas.Lugares, quadros: list[Path]) -> energia.Energia:
+    try:
+        return energia.nos_quadros(quadros, c.res.malha, lugares, c.res.fluido)
+    except (ErroFormato, ValueError) as erro:
+        raise ErroExecucao("erro.cfd.arquivo_do_solver", arquivo=str(tempo_disco.PASTA), motivo=str(erro)) from erro
 
 
 def _cortada(faixa_p: np.ndarray, dura: np.ndarray, p0: float) -> float | None:

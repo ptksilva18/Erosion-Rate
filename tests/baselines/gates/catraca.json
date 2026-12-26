@@ -67,7 +67,7 @@
   "core/cfd/choke/projeto.py": "b31d9b810fc7516c891cf35f11b6467ba44432ae513fcc9744b5744352b16645",
   "core/cfd/choke/superficies.py": "0fe01a741dc558b01e068a91e710251b8675e51be2e3f1e3b846fd78d115a3d0",
   "core/cfd/comprimentos.py": "f70e1a14624d18b0d58bb9ca64399467d58cd3cb9e1c225bb7bc21c481255103",
-  "core/cfd/conferencia_erosao.py": "336a75921d197d1646844b48010072009b8c169f1d3c578f2f85a71e32e586ea",
+  "core/cfd/conferencia_erosao.py": "72364bd3f60a56d50ea9b16f31ffa684bedadb3949e9a169f99e3064e889fd59",
   "core/cfd/conferencia_recuo.py": "3f63aca35f2f55c9ea6f7157b8ec6f11df73941d822bf68dec810eda99e213ab",
   "core/cfd/contorno.py": "a90a2ada78edcb7f7bc0d83d1cce6bd3dc62e433f477f72b160a05851c42967a",
   "core/cfd/convergencia.py": "5618aa36e73162e0ae42bf473e491bae6fe95b395805224e9d340eb3ae6a510a",
@@ -87,6 +87,7 @@
   "core/cfd/disco_erosao.py": "1e2b5263f01c8d430668c8fe06f759b2bd62a64db8c389d06172620306c1176b",
   "core/cfd/dominio.py": "934c26f1567c15c4b1a18f3f5cae564de4f149a4d205a1c7beb3f8477ad0d06f",
   "core/cfd/em_uma_dimensao.py": "c6f14c13a6a211f3bceb6ff48ae98958b298293082a53d63faf94144c0d13406",
+  "core/cfd/energia.py": "1c8e1ebadd4221b8deea67ba1b1dc350c15abc8f8fc0432bd6dde2cd28875a5f",
   "core/cfd/erosao_disco.py": "02d7314c546e500da3571bc35e9c3a6d47eef3976a7b161c7c3ad2358b4db436",
   "core/cfd/erosao_impacto.py": "8dbe4916b457184007435f4645e1c96309d30f309263cccbf756904e9c989fcc",
   "core/cfd/erosao_na_ponta.py": "ad29d523a501b7b65089105f4e6a1d12677cad6e0888c3c7ce579d7a0d34a32e",
@@ -156,7 +157,7 @@
   "core/cfd/recuo_disco.py": "4801e4339716db0232d850e75d31ae7ce0a27dad27f63c5e35b66663fb544669",
   "core/cfd/referencia.py": "a2f3aaa4efb05a68b515c7d9c157e8c189c37cc2119df14148eccf23579bd3de",
   "core/cfd/resultado_areia.py": "c300c3a3c65e87b5bf17f845ef0617b06c85ef591f2805d2d65d1999ca0b86f2",
-  "core/cfd/resultado_escoamento.py": "71fbae1563d43b19868ca8d7a61d0c82e120c463b3ccfa7fd3b8e9fe97356f15",
+  "core/cfd/resultado_escoamento.py": "0f52f1ec64f2f242864ae4a8e37f0b459cb5c10c6baec966df66e92df97d0e54",
   "core/cfd/retalho.py": "e0f66ce1da14053f737339883c5299443dd9861edcb7038e339d5b161850ced3",
   "core/cfd/ricochete.py": "79791fbc30b324e7f1a1bd8ad82cf2251b57483eff63f395d945db4f8deda59c",
   "core/cfd/secao_malha.py": "06146bca99381858ff76340801beda2d95cdf0685f25b92fb957d6a3bf3ded91",
@@ -175,7 +176,7 @@
   "core/cfd/sonda/tubo_sonda.py": "94fa638fff8ace77c31c85ab0ec47d6897ac7c24b5223593f1af3082a7834abe",
   "core/cfd/sorteio.py": "f205125ac00ecd5b4da3777383ab95ef3784f88a70b92d50d6877cdfb7f8a3c9",
   "core/cfd/superficie.py": "85f677f18beb756c93b869206c7bab1108c62f77a413662430401ecbc675b921",
-  "core/cfd/tempo_disco.py": "f425f04836196b8a1b64e621dd5c4aa8295b318e52e6b892774ea2f193cbeec8",
+  "core/cfd/tempo_disco.py": "3bbd9ee4b54ffa3ed2066122485901c0be613b70cf2ccbe0b95409efce780a8f",
   "core/cfd/tetraedros.py": "272376cbb7e1c92ab812d80c04d1b2e2637b482b9d7cac6d8b095bbde26fda3f",
   "core/cfd/topologia.py": "cf5357dc79674de6ffe41354f94a0749cd9ee7e48bc45b4377fa9dc3599ba778",
   "core/cfd/tracado.py": "88e78e3c9623c21bbe8db671bc0f62a54bada660902c553fabef7546ee0dc52d",
@@ -2053,11 +2054,42 @@
    ],
    "retirados": [],
    "referencia_igual": true
+  },
+  {
+   "data": "2026-12-26",
+   "tipo": "PROVA",
+   "head_antes": "e5f918c",
+   "versao": 2,
+   "plataforma": "linux",
+   "mudados": [
+    "core/cfd/conferencia_erosao.py",
+    "core/cfd/resultado_escoamento.py",
+    "core/cfd/tempo_disco.py"
+   ],
+   "novos": [
+    "core/cfd/energia.py"
+   ],
+   "retirados": [],
+   "referencia_igual": true
+  },
+  {
+   "data": "2026-12-26",
+   "tipo": "PROVA",
+   "head_antes": "e5f918c",
+   "versao": 2,
+   "plataforma": "linux",
+   "mudados": [
+    "core/cfd/resultado_escoamento.py",
+    "core/cfd/tempo_disco.py"
+   ],
+   "novos": [],
+   "retirados": [],
+   "referencia_igual": true
   }
  ],
  "plataformas": {
   "linux": {
-   "selo": "e02c69401088ef963a401f270bcd7943b200bd9aa40039858c9efae742b167ae",
+   "selo": "2cb4e30b54bbee1a65927a7f9bb50aa8a9a70117c26e5c5a68efc16ef41dd310",
    "model_version": 2
   }
  },

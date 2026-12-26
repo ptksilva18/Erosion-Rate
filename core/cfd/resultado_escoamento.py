@@ -32,7 +32,8 @@ AS CONFERÊNCIAS, cada uma com o aviso dela:
     pressão da entrada, que a da saída acerta enquanto a conta anda (core/cfd/contorno.py): acima de DESVIO_P de diferença para a do caso, a conta parou
     antes de a acertar;
   - o REFLUXO: a parte da vazão da saída que volta por ela. Com ele, a saída está perto demais do que perturba o escoamento
-    (execucao/simular.py a alonga e refaz a conta).
+    (execucao/simular.py a alonga e refaz a conta);
+  - a ENERGIA do fluido em cada célula contra a com que ele entra (core/cfd/energia.py).
 """
 from __future__ import annotations
 
@@ -43,10 +44,11 @@ from typing import Any
 
 import numpy as np
 
-from core.cfd import campos, dicionario, faces_parede, ordem_celulas, secao_malha
+from core.cfd import campos, dicionario, energia, faces_parede, ordem_celulas, secao_malha
 from core.cfd.camada_limite import FRACAO_LOG, RE_TURBULENTO, Y_MAIS_MINIMO, fator_atrito
 from core.cfd.contorno import K, OMEGA, PRESSAO, TEMPERATURA, VELOCIDADE
 from core.cfd.convergencia import Convergencia
+from core.cfd.energia import Energia
 from core.cfd.faces_parede import NaParede
 from core.cfd.fluido import MACH_MAXIMO, Fluido
 from core.cfd.caso_escoamento import K_OMEGA_SST, LAMINAR
@@ -144,6 +146,7 @@ class NumerosDoEscoamento:
     p_saida: float | None = None         # a absoluta na saída [Pa], idem
     desvio_p: float | None = None        # a pressão da entrada menos a do caso, em partes da queda de pressão ou de 1 % da do caso, a maior; idem
     pela_queda: bool = False             # se λ é o da queda de pressão, num duto com a carcaça exata
+    energia: Energia | None = None       # None num registro de antes dela
 
     def para_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -160,6 +163,8 @@ def de_dict(bruto: Any) -> NumerosDoEscoamento:
         for chave in ("tensao_alvo", "y_mais_alvo"):
             if lido[chave] is not None:
                 lido[chave] = Faixa(**{c: _numero(v) for c, v in lido[chave].items()})
+        if lido.get("energia") is not None:
+            lido["energia"] = Energia(**{c: _numero(v) for c, v in lido["energia"].items()})
         for chave in ("pressao", "temperatura"):
             if lido.get(chave) is not None or chave == "pressao":
                 minimo, maximo = lido[chave]
@@ -236,13 +241,13 @@ def medir(c: CamposDaMalha, fluido: Fluido, l_reciclo: float, rugosidade: float,
     tensao = float((c.tensao.lados[0][:n] * area.lados[0][:n]).sum() / area.lados[0][:n].sum())
     menor, maior = float(pressao.min()), float(pressao.max())
     densidade = _pela_pressao((menor, maior), fluido)
-    queda, energia, do_som = fluido.por_pressao * float(h.p_entrada[-1]), fluido.rho * fluido.u ** 2, {}
+    queda, rho_u2, do_som = fluido.por_pressao * float(h.p_entrada[-1]), fluido.rho * fluido.u ** 2, {}
     if fluido.mistura is not None:
         m = fluido.mistura
         temperatura = malha.em_fila(c.temperatura)
         rho = m.rho(pressao + c.p_saida, temperatura)
         densidade = (float(rho.max()) - float(rho.min())) / fluido.rho
-        energia = (fluido.rho * fluido.u) ** 2 / float(m.rho(c.pressao[0][:n] + c.p_saida, c.temperatura[0][:n]).mean())
+        rho_u2 = (fluido.rho * fluido.u) ** 2 / float(m.rho(c.pressao[0][:n] + c.p_saida, c.temperatura[0][:n]).mean())
         do_som = {"mach": float((velocidade / m.som(pressao + c.p_saida, temperatura)).max()),
                   "temperatura": (float(temperatura.min()), float(temperatura.max())),
                   "p_saida": c.p_saida, "desvio_p": (float(h.p_absoluta[-1]) - m.p0) / max(abs(queda), 0.01 * m.p0)}
@@ -253,9 +258,9 @@ def medir(c: CamposDaMalha, fluido: Fluido, l_reciclo: float, rugosidade: float,
     teto = None if y_alvo is None else y_alvo.medio * FRACAO_LOG * fluido.d_minimo / malha.secao.h1
     return NumerosDoEscoamento(
         c.iteracao, conta.residuos, conta.variacoes, queda, (menor, maior),
-        float(velocidade.max()), faixa(c.tensao), y_alvo, teto, 8.0 * tensao / energia if tiras is None else _pela_queda(c, fluido, *tiras),
+        float(velocidade.max()), faixa(c.tensao), y_alvo, teto, 8.0 * tensao / rho_u2 if tiras is None else _pela_queda(c, fluido, *tiras),
         atrito_desenvolvido(fluido.re, fluido.modelo, (malha.rugosidade_equivalente or rugosidade) / fluido.d), densidade, float(h.refluxo[-1]), **do_som,
-        pela_queda=tiras is not None)
+        pela_queda=tiras is not None, energia=energia.medir(pressao, velocidade, np.arange(*malha.camada(0, 0)), c.p_saida, fluido))
 
 
 def _pela_queda(c: CamposDaMalha, fluido: Fluido, a: int, b: int) -> float:
@@ -275,6 +280,8 @@ def _pela_queda(c: CamposDaMalha, fluido: Fluido, a: int, b: int) -> float:
 
 def avisos(n: NumerosDoEscoamento) -> list[Aviso]:
     saida = []
+    if n.energia is not None and n.energia.demais:
+        saida.append(Aviso("aviso.cfd.energia", {"vezes": n.energia.vezes, "velocidade": n.energia.velocidade}))
     if n.refluxo > REFLUXO_MINIMO:
         saida.append(Aviso("aviso.cfd.refluxo", {"parte": 100.0 * n.refluxo}))
     if not n.pela_queda and n.desvio_atrito is not None and abs(n.desvio_atrito) > ATRITO_MAXIMO:

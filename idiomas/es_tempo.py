@@ -127,6 +127,10 @@ TEXTOS: dict[str, str] = {
     "aviso.cfd.tempo_pressao_cortada": "En el tiempo, la simulación tuvo que cortar la presión en algún lugar de la malla, durante el {parte} % del tiempo que cuenta: "
                                        "allí salió del intervalo que la simulación acepta, y el flujo y la erosión de esos instantes no son de confianza. Baje el "
                                        "mayor número de Courant, en la página En el tiempo, y simule de nuevo.",
+    "aviso.cfd.tempo_energia": "En el tiempo, hay un instante y un lugar de la malla en que el fluido tiene {vezes} veces la energía con la que entró, a {velocidade} m/s. "
+                               "Sin una bomba, ningún fluido la gana: es un error de la simulación, que aparece cuando el paso es demasiado grande para las celdas "
+                               "finas, y la erosión de los granos que pasan por allí no es de confianza. Baje el mayor número de Courant, en la página En el "
+                               "tiempo, y simule de nuevo.",
     "aviso.cfd.tempo_courant": "El mayor número de Courant es {courant}, y el fluido se comprime: por encima de {maximo}, la presión puede salir del intervalo que la "
                                "simulación acepta en algunos lugares, y la simulación divergir tras mucho tiempo de cálculo. Bájelo, en la página En el tiempo.",
     "erro.cfd.tempo_janela": "La ventana en la que anda la arena ({janela} D/U) tiene que quedar entre dos instantes grabados ({minimo} D/U) y el máximo que avanza la "

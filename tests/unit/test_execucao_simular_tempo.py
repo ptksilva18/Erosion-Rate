@@ -8,7 +8,7 @@ from threading import Event
 import numpy as np
 import pytest
 
-from core.cfd import caso_disco, dicionario, dominio, escrita_tempo, tempo_disco
+from core.cfd import caso_disco, dicionario, dominio, energia, escrita_tempo, ordem_celulas, tempo_disco
 from core.cfd.assentou_no_tempo import NoTempo
 from core.cfd.caso_disco import INTERROMPIDO, PAROU
 from core.cfd.caso_escoamento import CasoEscoamento
@@ -20,7 +20,7 @@ from core.cfd.tempo_disco import ASSENTOU, ESGOTOU
 from core.dnv import executor
 from core.dnv.avisos import ErroEntrada
 from execucao import corrida_solver, gerar_malha, pastas, prova, simular, simular_tempo
-from execucao.erros import Divergiu, Parado
+from execucao.erros import Divergiu, ErroExecucao, Parado
 from execucao.simular_tempo import DIVIDIR, JUNTAR, MEDIR, PASSOS, PREPARAR, RESOLVER, Andamento, Pedido
 from tests.solver_imitado import IMITADA, imitar
 from tests.solver_no_tempo import AndarNoTempo, oscila
@@ -108,6 +108,31 @@ def test_do_permanente_as_medias(pasta, monkeypatch, processos):
     assert controle["endTime"] == pytest.approx(120 * QUADRO, rel=1e-12) and controle["purgeWrite"] == 30 + 1 + escrita_tempo.FOLGA
     # e o permanente continua lá
     assert caso_disco.ler_escoamento(pasta) == antes and pastas.iteracoes(pasta) == [antes.iteracao]
+
+
+@pytest.mark.parametrize("processos", [1, 3])
+def test_a_energia_e_a_do_pior_instante_da_janela(pasta, monkeypatch, processos):
+    """Todos os da janela se leem, já juntos quando a conta foi em paralelo, e o que se guarda é o pior deles; um que não se leia para a simulação."""
+    imitar(monkeypatch)
+    lidos, de_verdade = [], energia.medir
+
+    def com_um_jato(pressao, velocidade, na_entrada, p_saida, fluido):
+        achada = de_verdade(pressao, velocidade, na_entrada, p_saida, fluido)
+        lidos.append(achada)
+        return replace(achada, vezes=40.0, velocidade=333.0) if len(lidos) == 7 else achada
+
+    monkeypatch.setattr(energia, "medir", com_um_jato)
+    fim, _ = _simular(pasta, processos=processos)
+    assert len(lidos) == fim.ultimo - fim.primeiro + 1 == 31
+    assert fim.numeros.energia == energia.Energia(40.0, 333.0) and fim.avisos()[0].chave == "aviso.cfd.tempo_energia"
+    monkeypatch.setattr(energia, "medir", de_verdade)
+    instantes = tempo_disco.quadros(pasta / tempo_disco.PASTA, QUADRO).values()
+    limpa = energia.nos_quadros(instantes, CONTA.malha, ordem_celulas.lugares(CONTA.malha), CONTA.fluido)
+    assert limpa == max(lidos, key=lambda e: e.vezes) and not limpa.demais
+    monkeypatch.setattr(energia, "medir", lambda *_a: (_ for _ in ()).throw(ValueError("quebrado")))
+    with pytest.raises(ErroExecucao) as erro:
+        _simular(pasta, processos=processos, do_zero=True)
+    assert erro.value.chave == "erro.cfd.arquivo_do_solver" and erro.value.params["motivo"] == "quebrado"
 
 
 def test_a_partida_sao_os_campos_e_a_malha_do_permanente(pasta, monkeypatch):

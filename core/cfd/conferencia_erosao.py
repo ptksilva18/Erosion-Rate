@@ -14,7 +14,7 @@ from core.cfd.tempo_disco import TempoGravado
 from core.dnv.avisos import Aviso
 
 # o que um escoamento no tempo mede por si, e de que ele tem o seu próprio aviso (core/cfd/tempo_disco.py)
-SO_DO_PERMANENTE = frozenset({"aviso.cfd.nao_assentou", "aviso.cfd.refluxo", "aviso.cfd.pressao_da_entrada"})
+SO_DO_PERMANENTE = frozenset({"aviso.cfd.nao_assentou", "aviso.cfd.energia", "aviso.cfd.refluxo", "aviso.cfd.pressao_da_entrada"})
 
 
 RENTE = 1.0e-9                        # o arredondamento de um disco pedido igual ao da tira

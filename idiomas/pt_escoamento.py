@@ -240,6 +240,9 @@ TEXTOS: dict[str, str] = {
                               "média no alvo, {tensao} %. Os números e os desenhos são os da última iteração, e a seguinte daria outros. Continue a "
                               "simulação. Se a variação não cair, o próprio escoamento pode oscilar, como num tê de perna cega curta, e uma "
                               "simulação permanente não o representa.",
+    "aviso.cfd.energia": "Num lugar da malha, o fluido tem {vezes} vezes a energia com que entrou, a {velocidade} m/s. Sem uma bomba, nenhum fluido a ganha: "
+                         "é um erro da simulação, e o escoamento e a erosão perto dali não são de confiança. Veja se ela convergiu; se sim, refine a "
+                         "malha, na página Malha, e simule de novo.",
     "aviso.cfd.refluxo": "O fluido volta pela saída: {parte} % da vazão. A saída está perto demais do que perturba o escoamento. Aumente o "
                          "comprimento a jusante ou deixe o programa alongá-lo, na página Escoamento.",
     "aviso.cfd.atrito": "O fator de atrito calculado no trecho de entrada ({calculado}) está a {desvio} % do de um tubo longo ({tubo}), mais "

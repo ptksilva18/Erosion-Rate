@@ -151,7 +151,7 @@ def test_a_pressao_que_o_solver_cortou_diz_se(tmp_path, monkeypatch):
     h = Leitura(pasta, 0.0, float).ler()
     assert len(h) > 100 and np.isnan(h.faixa_p).all() and h.faixa_p.shape == (len(h), 2) and h.ate(h.iteracao[4]).faixa_p.shape == (5, 2)
     medido = assentou_no_tempo.avaliar(h, conta.entradas.tempo, quadro, fim.ultimo * quadro)
-    assert simular_tempo.medir(h, medido, quadro, fim.primeiro, fim.ultimo, P0) == replace(fim.numeros, cortada=None)
+    assert simular_tempo.medir(h, medido, quadro, fim.primeiro, fim.ultimo, P0) == replace(fim.numeros, cortada=None, energia=None)
 
 
 @pytest.mark.parametrize("courant, ligado, avisa", [(40.0, True, True), (20.0, True, False), (40.0, False, False)])
