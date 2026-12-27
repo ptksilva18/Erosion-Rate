@@ -1324,7 +1324,7 @@ variação dos monitores cair, não use os números: eles mudam de uma iteraçã
 ![Figura 65 — A aba No tempo com o tê do exemplo](../capturas/pt/janela_cfd_tempo.png)
 
 - **O tempo mede-se em D/U**, o que o fluido leva para andar um diâmetro do tubo. A aba diz quantos segundos são, quantos instantes a janela tem e quanto ela ocupa no disco.
-- **Janela em que a areia anda** e **Gravar o escoamento a cada**: o pedaço do escoamento que fica no disco para a areia, e de quanto em quanto. Uma janela maior junta mais oscilações. As mais lentas podem durar tanto quanto o fluido leva para atravessar a geometria, e uma janela curta dá a erosão de um momento, e não a média: uma mais curta do que essa passagem dá um aviso.
+- **Janela em que a areia anda** e **Gravar o escoamento a cada**: o pedaço do escoamento que fica no disco para a areia, e de quanto em quanto. Uma janela maior junta mais oscilações. As mais lentas podem durar tanto quanto o fluido leva para atravessar a geometria, e uma janela curta dá a erosão de um momento, e não a média: uma mais curta do que essa passagem dá um aviso. Num choke o aviso sai abaixo de 300 D/U (Seção 25).
 - **Erro das médias**: a simulação acaba quando a média da queda de pressão e a da tensão no alvo se sabem com esse erro, o começo já passou, e depois dele passou uma janela inteira.
 - **Começo que nunca conta**: as médias e a janela só se procuram depois dele. Um escoamento pode ficar quase parado por muito tempo e só depois começar a balançar. Ele também não deve ser menor do que o fluido leva para atravessar a geometria, que a aba mostra.
 - **Avançar, no máximo**: onde ela para se isso não acontecer. **Continuar** avança outro tanto.
@@ -1506,8 +1506,9 @@ empírico da base, o de uma galeria, que dá 0.024 mm/ton: ali o CFD dá 0.57 ve
 de um exemplo, e não de um choke real. A aba dá três avisos. O pico vem de grãos que já bateram antes, e pode depender do modelo de
 ricochete: aqui muda pouco, e com o de Forder dá 0.125 mm/ton, no mesmo lugar. Ele ainda muda 8 % com o pedaço do escoamento em que a areia anda, mais que os 5 % pedidos. E falta o estudo de malha.
 
-Os números mudam um pouco de um computador para outro, dentro do erro da conta. No choke mudam mais que nas outras, porque o escoamento não se repete. De um oitavo da janela para outro, 12.5 D/U cada um, o maior valor do
-obturador vai de 0.119 a 0.195 mm/ton, e em quatro dos oito é o furo que perde mais (manual técnico, 26.14): não encurte a janela de um choke.
+Os números mudam um pouco de um computador para outro, dentro do erro da conta. No choke mudam muito mais, porque o escoamento muda devagar e não se repete: a mesma análise noutro computador deu 0.179 mm/ton, no mesmo lugar do obturador e com a mesma queda de pressão, dentro do erro dela. Uma janela três vezes maior, de 300 D/U,
+dá 0.157 mm/ton, e cada terço dela dá de 0.134 a 0.188 (manual técnico, 26.14). O erro entre os pedaços da janela, de 5 a 8 % com 100 D/U, não o mostra. Por isso há mais um aviso, que sai já ao calcular a preparação e fica nas **Mensagens**: num choke, use 300 D/U em **Janela em que a areia anda** e pelo menos 350 em **Avançar, no máximo**. Mesmo assim
+conte com uns 10 % de erro no pico. O exemplo fica com 100 D/U para não levar mais do dobro do tempo.
 
 ## 26 Equações do CFD
 

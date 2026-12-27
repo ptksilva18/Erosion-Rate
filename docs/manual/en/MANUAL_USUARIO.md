@@ -1357,7 +1357,7 @@ does not make the variation of the monitors fall, do not use the numbers: they c
 ![Figure 65 — The In time tab with the tee of the example](../capturas/en/janela_cfd_tempo.png)
 
 - **Time is measured in D/U**, what the fluid takes to travel one pipe diameter. The tab says how many seconds that is, how many instants the window has and how much disk it takes.
-- **Window in which the sand travels** and **Save the flow every**: the piece of the flow that stays on disk for the sand, and how often it is saved. A longer window gathers more oscillations. The slowest ones can last as long as the fluid takes to go through the geometry, and a short window gives the erosion of one moment, and not the average: a window shorter than that passage gives a warning.
+- **Window in which the sand travels** and **Save the flow every**: the piece of the flow that stays on disk for the sand, and how often it is saved. A longer window gathers more oscillations. The slowest ones can last as long as the fluid takes to go through the geometry, and a short window gives the erosion of one moment, and not the average: a window shorter than that passage gives a warning. In a choke the warning comes out below 300 D/U (Clause 25).
 - **Error of the averages**: the simulation ends when the average of the pressure drop and that of the stress on the target are known within this error, the start is over, and a whole window has gone by after it.
 - **Start that never counts**: the averages and the window are only looked for after it. A flow can stay almost still for a long time and only then start to swing. It should not be shorter than the time the fluid takes to go through the geometry either, which the tab shows.
 - **Advance, at most**: where it stops if that does not happen. **Continue** advances as much again.
@@ -1547,8 +1547,9 @@ gives 0.57 times that there. That formula does not cover the windows, the plug a
 three warnings. The peak comes from grains that have already hit before, and may depend on the rebound model: here it changes little, and with that of Forder it is 0.125 mm/ton, at the same place. It still changes by 8 % with
 the piece of the flow in which the sand travels, more than the 5 % asked for. And the mesh study is missing.
 
-The numbers change a little from one computer to another, within the error of the calculation. In the choke they change more than in the others, because the flow does not repeat itself. From one eighth of the window to
-another, 12.5 D/U each, the largest value of the plug goes from 0.119 to 0.195 mm/ton, and in four of the eight it is the bore that loses most (technical manual, 26.14): do not shorten the window of a choke.
+The numbers change a little from one computer to another, within the error of the calculation. In the choke they change much more, because the flow changes slowly and does not repeat itself: the same analysis on another computer gave 0.179 mm/ton, at the same place of the plug and with the same pressure drop, within its error. A window three times
+longer, of 300 D/U, gives 0.157 mm/ton, and each third of it gives from 0.134 to 0.188 (technical manual, 26.14). The error between the pieces of the window, of 5 to 8 % with 100 D/U, does not show it. So there is one more warning, which comes out as soon as the setup is calculated and stays in the **Messages**: in a choke, use 300 D/U in **Window in which the sand travels** and at least
+350 in **Advance, at most**. Even then, allow for an error of about 10 % in the peak. The example stays at 100 D/U so as not to take more than twice as long.
 
 ## 26 CFD equations
 

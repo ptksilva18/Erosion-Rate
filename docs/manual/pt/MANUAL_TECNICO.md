@@ -1982,7 +1982,7 @@ Acima de 4.5 %, o mesmo limite do $Ma$, sai um aviso.
 **A energia.** Sem uma bomba, o fluido não tem em lugar nenhum mais energia mecânica por quilograma do que a com que entrou: o atrito só a gasta. Contada da pressão $p_s$ da saída, pelo caminho sem atrito
 nem troca de calor que parte da entrada, ela é $e = \int_{p_s}^{p} v\,dp + \tfrac12 u^2$, com $v$ o volume de um quilograma do fluido; com a densidade constante, $e = (p-p_s)/\rho_m + \tfrac12 u^2$. O programa divide a maior $e$
 da malha pela maior das células encostadas na entrada, no permanente e em cada instante gravado de um escoamento no tempo (`core/cfd/energia.py`). A razão pode passar um pouco de 1: a pressão média de um escoamento turbulento leva
-também a parte normal das tensões, um escoamento que muda no tempo passa energia de um pedaço dele a outro, e a malha tem o erro dela. Nos exemplos do programa ela vai de 1.00 a 1.67 no permanente e chega a 2.16 no tempo.
+também a parte normal das tensões, um escoamento que muda no tempo passa energia de um pedaço dele a outro, e a malha tem o erro dela. Nos exemplos do programa ela vai de 1.00 a 1.67 no permanente e chega a 2.42 no tempo.
 Acima de 3 sai um aviso: naquele lugar a simulação está errada, também quando os monitores assentam.
 
 **As médias ao longo do tubo**, no gráfico, pesam cada face pelo tamanho dela em volta do tubo. Pela área, numa curva o lado de fora, com
@@ -2585,7 +2585,8 @@ e já traz o acaso dos grãos. O que é do escoamento é o que sobra depois de t
 $$s_E = \sqrt{\max(s_J^2-s^2,\ 0)}. \tag{26.16}$$
 
 Quando $s_E$ passa do erro pedido para o pico e de $s$, um aviso manda aumentar a janela. O segundo limite existe porque $s_J$, com dez pedaços, também tem um acaso, de um quarto dele para mais ou para menos: num escoamento que não
-mudasse, o aviso sairia uma vez em cada trinta. Um redemoinho que dure mais que um pedaço faz dois seguidos se parecerem, e o erro de verdade é então maior que este.
+mudasse, o aviso sairia uma vez em cada trinta. Um redemoinho que dure mais que um pedaço faz dois seguidos se parecerem, e o erro de verdade é então maior que este. Num choke foi de duas a três vezes e meia maior
+(ver 26.14), e a janela sozinha não o mostra: ali o programa avisa pelo tamanho dela.
 
 **Contra o que se sabe.** Num fluido que acelera por igual em toda parte, a trajetória de um grão entre os quadros segue a solução exata; num escoamento gravado que não muda, os choques são os do permanente
 (`tests/unit/test_cfd_trajetoria_no_tempo.py`, `test_execucao_areia_no_tempo.py`).
@@ -2624,22 +2625,27 @@ uma quina, o disco também apanha a parte vizinha.
 - A fórmula da galeria (ver 12.9) é para o corpo e a gaiola por fora: só essas duas partes se comparam com ela. Para as outras a norma não tem fórmula.
 - Uma guarnição costuma ser de um material mais duro que o do corpo. A conta usa em todas as partes o material da análise de base; com outro, corra outra análise.
 
-**Quanto tempo a areia precisa de andar.** A Tabela 13 traz o maior valor de três partes no choke do projeto de exemplo, simulado em 4 processos, com a areia na janela toda e só em cada pedaço dela.
-A janela veio depois de um começo de uns 50 D/U.
+**Quanto tempo a areia precisa de andar.** O choke do projeto de exemplo simulou-se em dois computadores, com o mesmo programa e a mesma malha: num, em 4 processos, com a janela de início, de 100 D/U; no outro, em 10 processos, com uma de 300 D/U e o dobro dos grãos. As duas vieram depois de um
+começo de uns 50 D/U. Em média o escoamento é o mesmo: a queda de pressão é de 302 e de 309 kPa, com erros de 2.5 % e de 2.0 %. A Tabela 13 traz o maior valor de três partes, com a areia na janela toda e só em cada pedaço dela.
 
-Tabela 13 — O maior valor em três partes do choke do projeto de exemplo, em mm/ton, na janela toda e em cada pedaço dela
+Tabela 13 — O maior valor em três partes do choke do projeto de exemplo, em mm/ton, em janelas de vários tamanhos
 
-| pedaço da janela | obturador | furo | janelas |
+| a janela | obturador | furo | janelas |
 |---|---:|---:|---:|
-| os 100 D/U | 0.129 | 0.097 | 0.044 |
-| cada metade | 0.113 e 0.145 | 0.097 e 0.106 | 0.046 e 0.052 |
-| cada quarto | 0.122 a 0.173 | 0.094 a 0.143 | 0.051 a 0.081 |
-| cada oitavo | 0.119 a 0.195 | 0.076 a 0.177 | 0.048 a 0.101 |
+| 300 D/U | 0.157 | 0.099 | 0.040 |
+| cada terço dela, 100 D/U | 0.188, 0.153 e 0.134 | 0.083, 0.122 e 0.117 | 0.039, 0.045 e 0.060 |
+| a do outro computador, 100 D/U | 0.129 | 0.097 | 0.044 |
+| cada sexto da de 300 D/U, 50 D/U | 0.119 a 0.194 | 0.056 a 0.215 | 0.033 a 0.100 |
+| cada pedaço dela de 25 D/U | 0.106 a 0.233 | 0.064 a 0.253 | 0.031 a 0.110 |
+| cada pedaço dela de 12.5 D/U | 0.122 a 0.236 | 0.053 a 0.441 | 0.031 a 0.172 |
 
-- **Com 12.5 D/U, o pico cai numa peça ou noutra.** Em quatro dos oitavos o furo perde mais que o obturador, e nos outros quatro, menos. Uma simulação com uma janela desse tamanho daria um deles, ao acaso.
-- **Só o obturador perde no mesmo lugar.** Em todos os pedaços o maior valor dele está na borda do meio da janela de trás, a menos de 7 mm do da janela toda. No furo ele anda pela parede toda, de um pedaço para outro.
-- **Um pedaço tem menos grãos, e o maior de vários valores incertos tende a sair maior.** Por isso as linhas de baixo passam da de cima. O erro da janela toda, medido entre os pedaços (ver 26.12), é de 8.4 % no pico, e o
-  estatístico, que só conta os grãos, de 3.5 %.
+- **Cem D/U não chegam para o pico.** As quatro janelas desse tamanho dão ao obturador de 0.129 a 0.188 mm/ton, com um desvio padrão de 18 % da média. O erro que o programa mede entre os pedaços de uma janela (ver 26.12) não o diz: era de 8.4 % na de um computador e de 5.0 % na primeira do
+  outro, simulada sozinha. Cada janela é uma amostra do acaso, e com quatro delas esse desvio só se sabe a uns 40 % dele.
+- **O pico lembra-se do que passou por muito tempo.** No lugar dele, o desvio padrão de um pedaço para outro é de 28 % com 12.5 D/U, 23 % com 25, 20 % com 50 e 18 % com 100. Se cada pedaço não dependesse do anterior, ele cairia à metade de cada vez que o pedaço fica quatro vezes maior.
+- **Com 300 D/U sobram uns 10 %**: os 18 % divididos por $\sqrt3$, como se os três terços não dependessem uns dos outros. O programa mede 6.5 % nessa janela. Abaixo dos 300 D/U um aviso di-lo ao preparar a análise.
+- **Num pedaço curto, o pico cai numa peça ou noutra.** Em 13 dos 24 pedaços de 12.5 D/U, e em 4 dos 6 de 50, o furo perde mais que o obturador; em nenhum dos quatro de 100.
+- **Só o obturador perde no mesmo lugar.** Em todos os pedaços de 50 D/U ou mais o maior valor dele está na borda do meio da janela de trás, num trecho de 13 mm. No furo ele anda pela parede toda, de um pedaço para outro.
+- **Um pedaço tem menos grãos, e o maior de vários valores incertos tende a sair maior.** Por isso as linhas de baixo passam da de cima. O erro estatístico, que só conta os grãos, é de 2.5 % no pico da janela de 300 D/U e de 3.5 % no da de 100.
 
 **Os grãos nestas células.** As trajetórias correm em tetraedros, como em 26.2. Uma célula fina e torcida, encostada numa parede curva, pode ter o centro do lado de fora de uma das faces, e um tetraedro sairia do avesso. Ali o vértice comum deles deixa de ser o centro: anda para dentro até ver todas as
 faces pelo lado certo, pelo método da relaxação de Agmon [56], e o campo nele é o do centro mais o gradiente vezes o desvio. Se nem assim serve, a malha é recusada.

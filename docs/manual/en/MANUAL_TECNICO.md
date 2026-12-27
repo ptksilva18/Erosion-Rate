@@ -2051,7 +2051,7 @@ Above 4.5 %, the same limit as that of the $Ma$, there is a warning.
 **The energy.** Without a pump, the fluid has nowhere more mechanical energy per kilogram than the one with which it came in: friction only spends it. Counted from the pressure $p_s$ of the outlet, along the path without friction
 or heat exchange that starts at the inlet, it is $e = \int_{p_s}^{p} v\,dp + \tfrac12 u^2$, with $v$ the volume of one kilogram of the fluid; with a constant density, $e = (p-p_s)/\rho_m + \tfrac12 u^2$. The program divides the largest $e$
 of the mesh by the largest of the cells next to the inlet, in the steady flow and at each saved instant of a flow in time (`core/cfd/energia.py`). The ratio may go a little over 1: the mean pressure of a turbulent flow also carries
-the normal part of the stresses, a flow that changes in time passes energy from one piece of it to another, and the mesh has its own error. In the examples of the program it goes from 1.00 to 1.67 in the steady flow and reaches 2.16 in time.
+the normal part of the stresses, a flow that changes in time passes energy from one piece of it to another, and the mesh has its own error. In the examples of the program it goes from 1.00 to 1.67 in the steady flow and reaches 2.42 in time.
 Above 3 there is a warning: at that place the simulation is wrong, even when the monitors settle.
 
 **The averages along the pipe**, in the chart, weigh each face by its size around the pipe. By area, in a bend the outer side, with longer
@@ -2663,7 +2663,8 @@ and it already carries the randomness of the grains. What belongs to the flow is
 $$s_E = \sqrt{\max(s_J^2-s^2,\ 0)}. \tag{26.16}$$
 
 When $s_E$ goes over the error asked for the peak and over $s$, a warning says to increase the window. The second limit exists because $s_J$, with ten pieces, has a randomness of its own, of a quarter of it either way: in a flow that did not
-change, the warning would come out once in every thirty. An eddy that lasts longer than a piece makes two consecutive ones alike, and the true error is then larger than this one.
+change, the warning would come out once in every thirty. An eddy that lasts longer than a piece makes two consecutive ones alike, and the true error is then larger than this one. In a choke it was two to three and a half times
+larger (see 26.14), and the window alone does not show it: there the program warns by its length.
 
 **Against what is known.** In a fluid that accelerates equally everywhere, the path of a grain between the frames follows the exact solution; in a recorded flow that does not change, the impacts are those of the steady one
 (`tests/unit/test_cfd_trajetoria_no_tempo.py`, `test_execucao_areia_no_tempo.py`).
@@ -2702,22 +2703,27 @@ an edge, the disc also takes in the neighbouring part.
 - The formula of the gallery (see 12.9) is for the body and the outside of the cage: only those two parts compare with it. For the others the standard has no formula.
 - A trim is usually made of a harder material than the body. The calculation uses the material of the base analysis in every part; for another one, run another analysis.
 
-**How long the sand needs to travel.** Table 13 gives the largest value of three parts in the choke of the example project, simulated on 4 processes, with the sand in the whole window and in each piece of it alone.
-The window came after a start of about 50 D/U.
+**How long the sand needs to travel.** The choke of the example project was simulated on two computers, with the same program and the same mesh: on one, with 4 processes and the starting window, of 100 D/U; on the other, with 10 processes, a window of 300 D/U and twice the grains. Both windows came after
+a start of about 50 D/U. On average the flow is the same: the pressure drop is 302 and 309 kPa, with errors of 2.5 % and 2.0 %. Table 13 gives the largest value of three parts, with the sand in the whole window and in each piece of it alone.
 
-Table 13 — The largest value in three parts of the choke of the example project, in mm/ton, in the whole window and in each piece of it
+Table 13 — The largest value in three parts of the choke of the example project, in mm/ton, in windows of several lengths
 
-| piece of the window | plug | bore | windows |
+| the window | plug | bore | windows |
 |---|---:|---:|---:|
-| the 100 D/U | 0.129 | 0.097 | 0.044 |
-| each half | 0.113 and 0.145 | 0.097 and 0.106 | 0.046 and 0.052 |
-| each quarter | 0.122 to 0.173 | 0.094 to 0.143 | 0.051 to 0.081 |
-| each eighth | 0.119 to 0.195 | 0.076 to 0.177 | 0.048 to 0.101 |
+| 300 D/U | 0.157 | 0.099 | 0.040 |
+| each third of it, 100 D/U | 0.188, 0.153 and 0.134 | 0.083, 0.122 and 0.117 | 0.039, 0.045 and 0.060 |
+| that of the other computer, 100 D/U | 0.129 | 0.097 | 0.044 |
+| each sixth of the one of 300 D/U, 50 D/U | 0.119 to 0.194 | 0.056 to 0.215 | 0.033 to 0.100 |
+| each piece of it of 25 D/U | 0.106 to 0.233 | 0.064 to 0.253 | 0.031 to 0.110 |
+| each piece of it of 12.5 D/U | 0.122 to 0.236 | 0.053 to 0.441 | 0.031 to 0.172 |
 
-- **With 12.5 D/U, the peak falls in one part or in another.** In four of the eighths the bore loses more than the plug, and in the other four, less. A simulation with a window of that size would give one of them, by chance.
-- **Only the plug loses at the same place.** In all the pieces its largest value is at the edge across the middle of the back window, less than 7 mm from that of the whole window. In the bore it moves over the whole wall from one piece to another.
-- **A piece has fewer grains, and the largest of several uncertain values tends to come out larger.** That is why the lower rows go above the top one. The error of the whole window, measured between the pieces (see 26.12), is 8.4 % at the peak, and
-  the statistical one, which only counts the grains, 3.5 %.
+- **A hundred D/U are not enough for the peak.** The four windows of that length give the plug from 0.129 to 0.188 mm/ton, with a standard deviation of 18 % of their mean. The error that the program measures between the pieces of a window (see 26.12) does not say so: it was 8.4 % in that of one computer and 5.0 % in the
+  first of the other, simulated alone. Each window is a random sample, and with four of them that deviation is only known to about 40 % of itself.
+- **The peak remembers what went by for a long time.** At its place, the standard deviation from one piece to another is 28 % with 12.5 D/U, 23 % with 25, 20 % with 50 and 18 % with 100. If each piece did not depend on the one before, it would fall by half each time that the piece is four times longer.
+- **With 300 D/U about 10 % are left**: the 18 % divided by $\sqrt3$, as if the three thirds did not depend on one another. The program measures 6.5 % in that window. Below 300 D/U a warning says so when the analysis is set up.
+- **In a short piece, the peak falls in one part or in another.** In 13 of the 24 pieces of 12.5 D/U, and in 4 of the 6 of 50, the bore loses more than the plug; in none of the four of 100.
+- **Only the plug loses at the same place.** In all the pieces of 50 D/U or more its largest value is at the edge across the middle of the back window, within a stretch of 13 mm. In the bore it moves over the whole wall from one piece to another.
+- **A piece has fewer grains, and the largest of several uncertain values tends to come out larger.** That is why the lower rows go above the top one. The statistical error, which only counts the grains, is 2.5 % at the peak of the window of 300 D/U and 3.5 % at that of the one of 100.
 
 **The grains in these cells.** The trajectories run in tetrahedra, as in 26.2. A thin, skewed cell, next to a curved wall, can have its centre on the outer side of one of its faces, and a tetrahedron would come out inside out. There their common vertex is no longer the centre: it moves inwards until it sees all the
 faces from the right side, by Agmon's relaxation method [56], and the field at it is that of the centre plus the gradient times the offset. If even that does not work, the mesh is refused.
