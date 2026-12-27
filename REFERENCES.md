@@ -193,10 +193,15 @@ Thank you:
 - **to the universities, laboratories and repositories** that keep theses, reports and conference papers open to everyone;
 - **to the people behind the free software that Erosion Rate uses**: OpenFOAM®, which calculates the flow; Python, Qt, PyQt6, NumPy, Matplotlib, pyqtgraph and
   PyOpenGL, which the program is made with; PyInstaller and Inno Setup, which make its installer. The licence of each one is in
-  [THIRD_PARTY_NOTICES.txt](THIRD_PARTY_NOTICES.txt).
+  [THIRD_PARTY_NOTICES.txt](THIRD_PARTY_NOTICES.txt);
+- **to Anthropic**, for Claude, the artificial intelligence assistant that helped to write the code and the documents.
 
-Erosion Rate was conceived, directed and checked on screen by Patrick Silva Oliveira. The code and the documents were written with the help of an artificial intelligence
-assistant.
+Erosion Rate was conceived, directed and checked on screen by Patrick Silva Oliveira. It is an independent project: it is not affiliated with Anthropic, nor sponsored,
+approved or endorsed by it.
+
+*Em português: obrigado aos autores, a quem mantém os trabalhos abertos a todos, a quem faz o software livre que o programa usa e à Anthropic, pelo Claude, o
+assistente de inteligência artificial que ajudou a escrever o código e os documentos. O programa foi concebido, dirigido e conferido na tela por Patrick Silva Oliveira.
+É um projeto independente, sem vínculo com a Anthropic nem patrocínio, aprovação ou endosso dela.*
 
 OPENFOAM® is a registered trade mark of OpenCFD Limited, producer and distributor of the OpenFOAM software via www.openfoam.com. This program is not approved or endorsed
 by OpenCFD Limited, nor by Keysight Technologies.

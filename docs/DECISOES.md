@@ -1632,5 +1632,7 @@
   2. **O instalador vai na página do lançamento**, e não dentro do repositório: são 97 MB, e o git guardaria para sempre cada versão dele. O README aponta para lá.
   3. **O roadmap não tem datas** e traz três itens: a retomada das simulações CFD em todos os casos, o poço inteiro que vem do fasim, e a estrutura do duto flexível (a F8).
   4. **O nome do solver aparece também no `REFERENCES.md`**, nos agradecimentos, com o aviso de que não há endosso.
-  5. **O programa diz que foi escrito com a ajuda de um assistente de inteligência artificial**, sem o nome do produto, pela regra dos nomes comerciais.
+- **Decidido pelo dono, sobre a página** (2026-12-27):
+  1. **O agradecimento à Anthropic, pelo nome** (15:20 UTC): «e o agradecimento a Anthropic? rs sem vcs eu não teria conseguido». O `REFERENCES.md` agradece à Anthropic pelo Claude, o assistente que ajudou a escrever o código e os documentos, diz que o programa foi concebido e dirigido pelo dono, e avisa que não há vínculo nem endosso. É a exceção à regra dos nomes comerciais, só ali, e sem logotipo.
+  2. **O repositório abre ao público com o histórico inteiro**, com o diário do projeto (escolhido no cartão, 15:20 UTC).
 - **O que PROÍBE**: citar um artigo que o programa não usa, ou usar um sem citá-lo; dizer num texto público que um autor, uma editora ou uma instituição endossa o programa.

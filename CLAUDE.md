@@ -40,7 +40,8 @@ O instalador do Windows: `py -3.14 -m instalador.montar`; um lançamento, passo 
   `git --no-pager`; ⛔ `Co-Authored-By` nos commits.
 - ⛔ revisores automáticos e buscadores de documentação que enviam o fonte ou as consultas para a nuvem.
 - ⛔ nome de produto comercial no código, na tela e no GitHub — cita-se a literatura original (a lista que a
-  varredura acusa mora fora do git, em `arquivos/NOMES_PROIBIDOS.txt`).
+  varredura acusa mora fora do git, em `arquivos/NOMES_PROIBIDOS.txt`). A exceção, por palavra do dono: a Anthropic e o Claude
+  nos agradecimentos do `REFERENCES.md`, com o aviso de que não há endosso (D-2026-12-27-2).
 - UTF-8 sem BOM, LF (o `.gitattributes` garante); `.ps1` só com ASCII.
 - Toda corrida de suíte pelo vigia (`scripts/roda_suite.py`); a catraca antes de cada commit de código.
 - `arquivos/` é ignorada INTEIRA pelo git (D-2026-12-27-2): os oráculos, os pacotes de referência, as medições `arquivos/AAMMDD_*.py` e as saídas.
