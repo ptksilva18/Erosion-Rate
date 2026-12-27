@@ -1562,7 +1562,8 @@
   Ao conferir os desenhos do choke achou-se que o escoamento no tempo do exemplo tinha, em duas células, um jato de 300 m/s que nenhum fluido faz (BUGS.md §52).
 - **A palavra do dono** (na letra): «Pq ficou distorcido assim?» (2026-12-26 11:48 UTC, com o print da velocidade na seção).
 - **O que entra**: as cores suaves direitas de um meio de célula ao outro nas células finas; o campo do espaço cortado pelo plano, na seção da carcaça e nos dois desenhos do corpo de um choke; a parede exata na seção; e o metal da tira na seção e no corte pelo eixo; as camadas do obturador que não apertam o jato; o aviso do Courant com qualquer fluido; e a energia do fluido conferida contra a da entrada. A conta está no manual técnico, 19.5, 24.9, 25.6, 25.7 e 30.2.
-- **As leituras do programa — W5, a confirmar pelo dono**:
+- **As leituras do programa — CONFIRMADAS pelo dono** (2026-12-27, a Parte C de
+  `docs/sessions/ROTEIRO_VALIDACAO_UI_2026-12-26_secao_choke_RESULTADO.md`):
   1. **Nas células cortadas pelo plano, a cor suave é a do lugar em que o plano passa**, e não a do centro da célula, que está fora dele. O desenho fica entre o menor e o maior valor das células em volta. Com uma cor por célula, cada pedaço continua com o valor da célula dele.
   2. **A legenda desses desenhos diz o menor e o maior do que se desenha.** No choke do exemplo o maior da seção baixa um pouco (de 57.17 para 53.49 m/s), porque a célula de antes tem o centro fora do plano. As tabelas de resultados, os gráficos e a erosão continuam com os valores calculados.
   3. **A parede da seção é a exata**, como o círculo de um tubo liso já era. A malha segue-a por cordas, e no desenho da malha a diferença vê-se: até 0.06 mm no exemplo.
@@ -1579,7 +1580,8 @@
 - **O contexto**: antes de publicar o primeiro instalador, a revisão das telas e dos débitos abertos.
 - **A palavra do dono** (na letra, 2026-12-26 11:48 UTC): «Também, vamos focar nos acabamentos internos do software, questão de ícones e se ainda tem algo que precisar fechar, o F8 vamos em uma nova revisão daqui a um tempo, antes, vamos focar na liberação deste primeiro pack pra o mundo.» E, no print, junto do botão **Colours**: «Do mesmo tamanho dos outros».
 - **O que entra**: `gui/icones/`, o About (`gui/dialogs/sobre.py`, `gui/versao.py`), o projeto de exemplo no menu File, os textos dos desenhos (`core/geometria/lado_livre.py`, `gui/desenhos/cena.py`, `gui/vista3d/vista3d.py`) e o ícone do Windows (`scripts/gerar_icone.py`, `instalador/erosion_rate.ico`), e a impressão digital do CFD que outro computador reconhece (`core/cfd/digital.py`).
-- **As leituras do programa — W5, a confirmar pelo dono**:
+- **As leituras do programa — CONFIRMADAS pelo dono** (2026-12-27, as 8 leituras de
+  `docs/sessions/ROTEIRO_VALIDACAO_UI_2026-12-26_acabamentos_RESULTADO.md`):
   1. **Um conjunto só de ícones, desenhado pelo programa**, igual em qualquer computador, em vez dos do sistema. Cada tipo de análise tem o mesmo ícone na barra, no menu e na árvore, e cada gravidade tem o dela no Messages. Seguem o tema claro ou escuro.
   2. **A barra de ferramentas ganha as ações da análise selecionada e uma análise nova de cada tipo**, além dos quatro botões do arquivo.
   3. **Todos os botões por cima do desenho têm a largura do mais comprido deles** na língua da tela, e não só o Colours.
@@ -1601,7 +1603,8 @@
   1. O PyQt6 só se usa de graça sob a GPL versão 3. Por isso o programa empacotado, inteiro, é da versão 3, seja qual for a licença do código. As outras bibliotecas são compatíveis com ela.
   2. O OpenFOAM também é GPL versão 3 ou posterior, e pode ir no mesmo instalador. Quem o entrega tem de dar o código-fonte dele: o lançamento leva junto o arquivo da fonte da mesma versão.
   3. O Microsoft MPI não vai. Os termos dele deixam redistribuir o instalador, mas quem o faz aceita indenizar a Microsoft e obrigar os usuários a termos iguais. O nosso instalador baixa-o do site dela, e quem instala aceita ali a licença.
-- **As leituras do programa — W5, a confirmar pelo dono**:
+- **As leituras do programa — CONFIRMADAS pelo dono** (2026-12-27, a Parte 4 de
+  `docs/sessions/ROTEIRO_VALIDACAO_UI_2026-12-26_instalador_RESULTADO.md`):
   1. **Do solver vai só o que o programa usa**, sem mudar um byte: 514 arquivos, 199 MB em vez de 1.2 GB, cada um conferido pelo sha256 (`instalador/solver.json`). Ficam de fora o terminal que vem com ele, os outros solvers e os tutoriais. É uma escolha do instalador, marcada no começo.
   2. **O programa instalado usa primeiro o solver que veio com ele**, mesmo que haja no computador um mais novo: é com aquela versão que ele foi provado. Outro escolhe-se em **Ambiente de CFD…**.
   3. **Instala-se só para o usuário, sem administrador**, e quem quiser instala para todos.
@@ -1614,7 +1617,22 @@
 
 - **O contexto**: a mesma simulação do choke do projeto de exemplo deu, em dois computadores, picos de 0.129 e de 0.179 mm/ton, com erros declarados de 8.4 % e de 5.0 %. Com o triplo da janela, no computador do dono, deu 0.157 (BUGS.md §55).
 - **O que entra**: um aviso, ao calcular a preparação, quando a janela em que a areia anda num choke é menor que 300 D/U; e nos manuais, o que se mediu.
-- **As leituras do programa — W5, a confirmar pelo dono**:
+- **As leituras do programa — CONFIRMADAS pelo dono** (2026-12-27, a Parte C de
+  `docs/sessions/ROTEIRO_VALIDACAO_UI_2026-12-26_secao_choke_RESULTADO.md`, leituras 10 e 11):
   1. **É um aviso, e não uma recusa, e o valor de início continua a ser 100 D/U.** Os 300 vêm de um choke só, o do exemplo, e triplicar a janela mais que dobra o tempo da simulação: quem simula escolhe.
   2. **O exemplo fica com 100 D/U, e os manuais dizem os dois números**, o dele (0.129 mm/ton, no Linux) e os da janela longa (0.157 mm/ton, com cada terço de 0.134 a 0.188). Um número só, sem essa conta ao lado, daria uma precisão que ele não tem.
 - **O que PROÍBE**: aumentar o erro declarado por um fator tirado deste choke.
+
+## D-2026-12-27-2 — a página do projeto para o público
+
+- **A palavra do dono** (na letra, 2026-12-27 14:40 UTC): «atualizar o github, a árvore me parece não estar completa, add o instalador lá, não subir a pasta arquivos, preparar tudo para o publico»; «add tb roadmap com o que falta para próxima revisão»; «Vamos colocar os artigos que utilizamos os agradecimentos. tudo certo como manda a regra da ética, sempre.» Sobre o fasim (14:42 UTC): «pode citar, diga que ainda em construção.»
+- **O que entra**: o `README.md` refeito, com imagens e a árvore inteira; o `ROADMAP.md`; o `REFERENCES.md`, com as 69 referências do manual técnico, o uso de cada uma e os agradecimentos; o `CONTRIBUTING.md`; e o `CITATION.cff`.
+- **As leituras — W5, a confirmar pelo dono no pull request**:
+  1. **A pasta `arquivos/` não vai ao git nem com o LEIA-ME dela**, que era o único arquivo versionado ali. O que ele dizia está em `docs/ARQUITETURA.md`.
+  2. **O instalador vai na página do lançamento**, e não dentro do repositório: são 97 MB, e o git guardaria para sempre cada versão dele. O README aponta para lá.
+  3. **O roadmap não tem datas** e traz três itens: a retomada das simulações CFD em todos os casos, o poço inteiro que vem do fasim, e a estrutura do duto flexível (a F8).
+  4. **O nome do solver aparece também no `REFERENCES.md`**, nos agradecimentos, com o aviso de que não há endosso.
+- **Decidido pelo dono, sobre a página** (2026-12-27):
+  1. **O agradecimento à Anthropic, pelo nome** (15:20 UTC): «e o agradecimento a Anthropic? rs sem vcs eu não teria conseguido». O `REFERENCES.md` agradece à Anthropic pelo Claude, o assistente que ajudou a escrever o código e os documentos, diz que o programa foi concebido e dirigido pelo dono, e avisa que não há vínculo nem endosso. É a exceção à regra dos nomes comerciais, só ali, e sem logotipo.
+  2. **O repositório abre ao público com o histórico inteiro**, com o diário do projeto (escolhido no cartão, 15:20 UTC).
+- **O que PROÍBE**: citar um artigo que o programa não usa, ou usar um sem citá-lo; dizer num texto público que um autor, uma editora ou uma instituição endossa o programa.

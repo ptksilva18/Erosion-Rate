@@ -1,46 +1,122 @@
 # Erosion Rate
 
-Sand particle erosion in piping components — straight pipe, welded joint, bend, blinded tee, reducer, intrusive
-erosion probe, flexible pipe carcass and choke gallery — following the recommended practice **DNV-RP-O501**
-(*Managing sand production and erosion*, August 2015 edition, amended September 2021). Desktop program in Python
-(PyQt6) with the interface in **English, Portuguese and Spanish** (View → Language).
+Sand particle erosion in piping components, from the equations of a recommended practice to a local calculation by computational fluid
+dynamics (CFD). Free software for the desktop, in **English, Portuguese and Spanish**.
+
+![The choke of the example project, coloured by the wall loss that the CFD calculates](docs/manual/capturas/en/cfd_choke_mapa_erosao.png)
+
+*The choke of the example project: the wall loss per tonne of sand, calculated by following the grains one by one.*
+
+**[Download for Windows](https://github.com/ptksilva18/Erosion-Rate/releases)** ·
+[User manual](docs/manual/en/MANUAL_USUARIO.md) ·
+[Technical manual](docs/manual/en/MANUAL_TECNICO.md) ·
+[Roadmap](ROADMAP.md) ·
+[References and acknowledgements](REFERENCES.md) ·
+[Português](#português) ·
+[Español](#español)
+
+## What it does
+
+- **Components**: straight pipe, welded joint, bend, blinded tee, reducer, intrusive erosion probe, flexible pipe carcass and choke gallery,
+  following the recommended practice **DNV-RP-O501**. The results are the loss per mass of sand [mm/ton], per year [mm/year] and in total [mm],
+  with every intermediate value and its equation.
+- **Lines**: a pipe route, with its isometric drawing, and a flexible riser, by its static catenary or by its points, with
+  the loss along them and the place where it is highest.
+- **Sand and materials**: the sand rate that explains the loss an erosion probe measured, the sand a line accepts per year, the K and n of a
+  material from its erosion test, the minimum choke opening and the likely causes of a choke failure.
+- **CFD where it matters**: the exact geometry is cut around the most critical point, and the program builds a structured mesh, simulates the flow
+  and follows the sand grains in it. The flow can be steady or change in time, and a gas can expand. Probes, choke cages, the interlocked
+  carcass of a flexible pipe and a wall that recedes as it wears are included.
+- **Results you can check**: 2D drawings with dimensions, 3D views, charts, erosion maps, trajectories, your own equations on the results, and a
+  PDF or HTML report. An input outside the application range gives a warning, never silence.
+
+| A pipe route in 3D, coloured by loss | The sensitivity of a bend to one input |
+|---|---|
+| ![The main window with a route in 3D](docs/manual/capturas/en/janela_vista_3d.png) | ![The Charts tab](docs/manual/capturas/en/janela_principal_graficos.png) |
+| **The loss on a reducer, by CFD** | **The loss on the interlocked carcass of a flexible pipe, by CFD** |
+| ![The erosion map of a reducer](docs/manual/capturas/en/cfd_mapa_erosao.png) | ![The erosion map of the interlocked carcass](docs/manual/capturas/en/cfd_carcaca_mapa_erosao.png) |
+
+## How close it is to measurements
+
+No coefficient is tuned to the tests, and the comparison is published as it came out.
+
+- **The equations** reproduce the calculation example and are compared with the validation cases of the recommended practice (Appendix E). The deviations
+  that remain, and what is known of each one, are in [`BUGS.md`](BUGS.md) §2.4 and §37 to §39.
+- **The CFD**, over 14 published tests, gives a peak from 0.20 to 2.08 times the measured one, with 7 of the 14 within a factor of 2. In 11 of the 14 it
+  gives less than was measured. The table, the likely causes and what the calculation leaves out are in the
+  [technical manual](docs/manual/en/MANUAL_TECNICO.md), 26.10 and 26.11.
+
+Read that part before you use a CFD number in a decision.
+
+## Install on Windows
+
+Download `ErosionRate-<version>-windows-x64-setup.exe` from the
+[releases page](https://github.com/ptksilva18/Erosion-Rate/releases) and run it (Windows 10 version 1809 or newer, 64-bit). It installs for
+the current user without an administrator, or for all users if you choose so, and it can bring the CFD solver with it. The file is not
+signed, so Windows may warn that it does not know the publisher: check its SHA-256 against the one on the release page.
+
+- **CFD solver (optional)**: the part of OpenFOAM® v2606 that the program runs, taken unchanged from the official Windows build.
+- **Microsoft MPI**: the solver needs it, and it is not in the package. When it is missing, the installer downloads it from Microsoft and opens
+  Microsoft's own installer.
+- **Uninstall** from Settings → Apps. Your projects and simulations stay, and so does Microsoft MPI, which other programs may use.
+
+To start, **File → Open example project** opens the project of the manuals, and the manuals are in the **Help** menu. What each release changes is in
+[CHANGELOG.md](CHANGELOG.md), in Portuguese.
+
+## Run from the source code
+
+```bash
+python -m venv .venv
+.venv/Scripts/python.exe -m pip install -r requirements.txt -r requirements-dev.txt
+.venv/Scripts/python.exe -m gui.main
+```
+
+On Linux, use `.venv/bin/python` instead of `.venv/Scripts/python.exe`. The test suite runs on Windows and on Linux; macOS has not been tried.
+To build the installer yourself, on Windows: `py -3.14 -m instalador.montar`.
+
+### The CFD solver
+
+Generating a mesh and simulating the flow need **OpenFOAM** installed on the computer, in the distribution from
+[www.openfoam.com](https://www.openfoam.com); on Windows, also Microsoft MPI (MS-MPI). Everything else works without them.
+The Windows installer can bring the part of OpenFOAM v2606 that the program uses; from the source code, install OpenFOAM yourself.
+**Tools → CFD environment…** finds the installation, or lets you point to it, and tests it. The program was proven with v2606. It
+runs OpenFOAM as a separate program, and no part of it is in this repository. How many processes a simulation uses is
+a choice of each computer, and the program can measure which number is the fastest there.
+
+**This offering is not approved or endorsed by OpenCFD Limited, producer and distributor of the OpenFOAM software via
+www.openfoam.com, and owner of the OPENFOAM® and OpenCFD® trade marks**, nor by Keysight Technologies. OPENFOAM® is a registered
+trade mark of OpenCFD Limited.
+
+### Tests
+
+```bash
+.venv/Scripts/python.exe scripts/roda_suite.py completo --saida arquivos/vigia/manual
+```
+
+All test runs go through the watcher `scripts/roda_suite.py`. The model version is guarded by
+`scripts/catraca.py`: any change of a reference number requires a new `MODEL_VERSION`.
+
+## How it calculates
 
 - Every equation in `core/dnv/` names its section and equation number of the recommended practice.
-- Every calculation keeps full floating-point precision; the screen shows the decimal places chosen in View →
-  Decimal places (3 by default, or all digits), and the exact value is in each number's tooltip and in Copy.
-- Results: thickness loss per mass of sand [mm/ton], annual thickness loss [mm/year] (with a sand rate) and
-  total thickness loss [mm] (with a total sand mass), plus every intermediate value with its equation.
-- Besides the erosion of a component: a pipe route, a flexible riser and the minimum choke opening; the sand rate
-  that explains the loss an erosion probe measured; the K and n of a material from its erosion test; the sand a line
-  accepts per year (sand management, with the erosive service class); and the likely causes of a choke failure from
-  the observed symptoms.
-- A detailed calculation by computational fluid dynamics (CFD). First, the points of a route, a riser
-  or a component where the erosion is highest, and the exact geometry cut around one of them, with the straight pipe before
-  and after it. Then, a structured mesh of that geometry, calculated point by point, drawn on screen and generated on disk
-  with an installed CFD solver (see below). Then, the steady flow in that mesh, simulated in the background with its progress
-  on screen, checked against the friction of a long pipe and drawn on the mesh. A gas that expands can have a density that
-  changes with the pressure and the temperature. Where that flow does not settle, it can go on in time, until its averages
-  are known. Last, the sand: the program itself follows the particles in that flow, steady or changing, with
-  one of three published rebound models, keeps every impact on the wall and takes the erosion of each from the impact equations of the
-  recommended practice, with the statistical error of the peak, an automatic mesh study, a 3D map, the trajectories and a PDF or HTML
-  report. No coefficient is tuned to the tests; the comparison with them is in the technical manual (Clause 26): over
-  14 published tests the calculated peak goes from 0.20 to 2.08 times the measured one, with 7 within a factor of 2.
-- Out-of-range inputs (the application limits of the recommended practice) give a warning, never silence. A typed
-  number is kept exactly as typed; one the program cannot read is shown in red with the reason, never replaced.
+- Every calculation keeps full floating-point precision. The screen shows the decimal places chosen in View → Decimal places (3 by default, or
+  all digits), and the exact value is in each number's tooltip and in Copy. A typed number is kept exactly as typed; one the program cannot read is shown
+  in red with the reason, never replaced.
 - The target material comes from the library of the recommended practice or is the user's own: density, K, n and angle
   curve, with K and n typed or taken from a material test analysis of the project. The equations of the straight pipe and
   of the downstream side of a weld have no K (they are for steel and quartz sand): with another material or agent the
   number is the same, and a warning says so and, when it is known, to which side the number errs.
-- Validated against the calculation example and the validation cases of the recommended practice (Appendix E);
-  the measured agreement is in `BUGS.md` §2.4. What is known of the deviations is in `BUGS.md` §37 to §39: Table E-4
-  was most likely calculated with the angle function of the November 2007 edition, not today's (one of its twelve cases
-  stays unexplained); Table E-5 points to the steel density of that edition; Table E-3 is within the rounding of its inputs.
+- In the CFD, the program itself follows the particles in the flow that the solver calculated, with one of three published rebound models, keeps every
+  impact on the wall and takes the erosion of each from the impact equations of the recommended practice. It gives the statistical error of the peak and
+  can repeat the calculation on three meshes by itself.
+- The project is a `.json` file (UTF-8), written atomically: a failed save never leaves a half-written file. Results are not stored in it: an opened
+  project is recalculated only on request.
+
+## Reference and disclaimer
 
 > **The recommended practice itself is not distributed here.** DNV-RP-O501 is a licensed document; obtain it
 > from DNV. This repository contains only the implementation, the section/equation references and the numbers the tests
 > compare against (inputs and printed or measured results of its cases).
-
-## Reference and disclaimer
 
 The calculation methods follow the recommended practice **DNV-RP-O501** *Managing sand production and erosion*
 (August 2015 edition, amended September 2021). Its name is used here only to identify the source of the methods;
@@ -59,66 +135,22 @@ by API.
 The results are the responsibility of whoever uses them: check them against the recommended practice before any
 design or integrity decision. The program is provided as is, without warranty of any kind.
 
-## Install on Windows
+## References and acknowledgements
 
-Download `ErosionRate-<version>-windows-x64-setup.exe` from the
-[releases page](https://github.com/ptksilva18/Erosion-Rate/releases) and run it (Windows 10 version 1809 or newer, 64-bit). It installs for
-the current user without an administrator, or for all users if you choose so, and it can bring the CFD solver with it. The file is not
-signed, so Windows may warn that it does not know the publisher: check its SHA-256 against the one on the release page.
+The methods come from other people's work: the recommended practice and 68 articles, books, reports, theses and one patent. All of them, with their DOI
+and what each one is used for, are in [REFERENCES.md](REFERENCES.md), with the thanks to those who published measurements and to the free
+software that this program stands on. To cite Erosion Rate itself, use [CITATION.cff](CITATION.cff) or the button **Cite this repository**.
 
-- **CFD solver (optional)**: the part of OpenFOAM® v2606 that the program runs, taken unchanged from the official Windows build.
-- **Microsoft MPI**: the solver needs it, and it is not in the package. When it is missing, the installer downloads it from Microsoft and opens
-  Microsoft's own installer.
-- **Uninstall** from Settings → Apps. Your projects and simulations stay, and so does Microsoft MPI, which other programs may use.
+## Take part
 
-What each release changes is in [CHANGELOG.md](CHANGELOG.md); the user manual is in the program (**Help → User manual**) and in
-[`docs/manual/`](docs/manual/MANUAL.md). To build the installer yourself, on Windows: `py -3.14 -m instalador.montar`.
-
-## Run from the source code
-
-```bash
-python -m venv .venv
-.venv/Scripts/python.exe -m pip install -r requirements.txt -r requirements-dev.txt
-.venv/Scripts/python.exe -m gui.main
-```
-
-(on Linux and macOS use `.venv/bin/python` instead of `.venv/Scripts/python.exe`)
-
-Then **Tools → New erosion analysis…**: choose the component, the fluid (superficial velocities, mass rates or
-the black-oil model), the sand and press **Calculate**. Each calculation becomes an analysis in the **Project**
-tree (name and state), which **Edit** reopens, recalculates, duplicates, renames or deletes; **Properties**
-summarises the selected analysis and **Messages** collects the log, the warnings and the errors. Results are not
-stored in the file: an opened project is recalculated only on request. **File → Save** stores the project as a `.json` file
-(UTF-8, written atomically: a failed save never leaves a half-written file); the program asks before discarding
-unsaved changes. A project path given on the command line opens directly.
-
-### CFD mesh, flow and erosion (optional)
-
-Generating a mesh and simulating the flow need **OpenFOAM** installed on the computer, in the distribution from
-[www.openfoam.com](https://www.openfoam.com); on Windows, also Microsoft MPI (MS-MPI). Everything else works without them.
-The Windows installer can bring the part of OpenFOAM v2606 that the program uses; from the source code, install OpenFOAM yourself.
-**Tools → CFD environment…** finds the installation, or lets you point to it, and tests it. The program was proven with v2606. It
-runs OpenFOAM as a separate program, and no part of it is in this repository. How many processes a simulation uses is
-a choice of each computer, and the program can measure which number is the fastest there.
-
-**This offering is not approved or endorsed by OpenCFD Limited, producer and distributor of the OpenFOAM software via
-www.openfoam.com, and owner of the OPENFOAM® and OpenCFD® trade marks**, nor by Keysight Technologies. OPENFOAM® is a registered
-trade mark of OpenCFD Limited.
-
-## Tests
-
-```bash
-.venv/Scripts/python.exe scripts/roda_suite.py completo --saida arquivos/vigia/manual
-```
-
-All test runs go through the watcher `scripts/roda_suite.py`. The model version is guarded by
-`scripts/catraca.py` (any change of a reference number requires a new `MODEL_VERSION`).
+What comes next is in the [roadmap](ROADMAP.md). A bug, a doubt or a measured erosion case is welcome in the
+[issues](https://github.com/ptksilva18/Erosion-Rate/issues); [CONTRIBUTING.md](CONTRIBUTING.md) says how, and what not to attach.
 
 ## Português
 
 Calcula a taxa de erosão por areia em componentes de tubulação segundo a DNV-RP-O501, com a tela em português,
-inglês e espanhol (View → Language). A norma não é distribuída aqui (documento licenciado da DNV). A memória do
-projeto (decisões, débitos, sessões) está em `CLAUDE.md` e `docs/`.
+inglês e espanhol (View → Language), e, nos pontos que mais importam, por CFD: a geometria exata, a malha, o escoamento e os grãos seguidos um a
+um. A norma não é distribuída aqui (documento licenciado da DNV). Os manuais em português estão em [`docs/manual/pt/`](docs/manual/pt/MANUAL_USUARIO.md) e no menu **Ajuda**.
 
 **O Erosion Rate é um projeto independente: não é afiliado à DNV, nem endossado, patrocinado ou aprovado por ela, e
 não é um produto ou serviço da DNV.** O nome da norma serve só para identificar a origem dos métodos; «DNV» é marca
@@ -130,6 +162,9 @@ como está, sem garantia de qualquer tipo.
 [página de lançamentos](https://github.com/ptksilva18/Erosion-Rate/releases) e abra-o. Ele instala sem administrador, em português, inglês ou
 espanhol, com ou sem o solver do CFD, e desinstala-se em Configurações → Aplicativos, sem tocar nos seus projetos.
 
+**O que falta** está no [roadmap](ROADMAP.md), e **os artigos usados e os agradecimentos**, em [REFERENCES.md](REFERENCES.md) (os dois em inglês, com um resumo em
+português).
+
 **Licença**: software livre, sob a GNU General Public License, versão 3 ou posterior (`LICENSE`). Pode usar, estudar, mudar e passar adiante;
 uma versão mudada que se distribua vai sob a mesma licença, com o código.
 
@@ -139,7 +174,8 @@ Rate não é aprovado nem endossado pela OpenCFD Limited, dona das marcas OPENFO
 ## Español
 
 Calcula la tasa de erosión por arena en componentes de tubería según la DNV-RP-O501, con la interfaz en español,
-inglés y portugués (View → Language). La norma no se distribuye aquí (documento con licencia de DNV).
+inglés y portugués (View → Language), y, en los puntos más importantes, con CFD: la geometría exacta, la malla, el flujo y los granos seguidos uno a
+uno. La norma no se distribuye aquí (documento con licencia de DNV). Los manuales están en inglés y en portugués.
 
 **Erosion Rate es un proyecto independiente: no está afiliado a DNV, ni respaldado, patrocinado o aprobado por
 ella, y no es un producto o servicio de DNV.** El nombre de la norma sirve solo para identificar el origen de los
@@ -158,35 +194,71 @@ Solo la malla y el flujo de CFD (Tools → CFD environment…) usan OpenFOAM, un
 Erosion Rate no está aprobado ni respaldado por OpenCFD Limited, titular de las marcas OPENFOAM® y OpenCFD®, ni por Keysight
 Technologies.
 
-## Tree
+## What is in the repository
+
+The program is in English, Portuguese and Spanish; the code, its comments and the project's notes are in Portuguese.
 
 ```
 <root>/
-├── CLAUDE.md                 current state and conventions (start here)
-├── remember.md               the top rules (every session reads it whole)
-├── BUGS.md                   raw findings, one section per session
-├── CHANGELOG.md              one line per front that went in
-├── core/                     the domain — no interface imports
-│   ├── dnv/                  DNV-RP-O501: one subject per module (see docs/ARQUITETURA.md)
-│   ├── cfd/                  the CFD steps: hot spots, exact cut geometry, structured mesh, flow, sand and impact erosion
-│   ├── projeto.py            the project file (JSON round trip without losing a field)
-│   └── versao_modelo.py      MODEL_VERSION (the ratchet)
-├── idiomas/                  the screen texts: pt.py, en.py, es.py (one key, three languages)
-├── execucao/                 the CFD solver as a separate process (finds it, runs it, checks the mesh, the flow and the flow in time) and the sand run
-├── gui/
+├── README.md                 this page
+├── ROADMAP.md                what comes in the next revision, and what the program does not do
+├── REFERENCES.md             the articles used, what each one is used for, and the acknowledgements
+├── CONTRIBUTING.md           how to report a problem or send a change
+├── CITATION.cff              how to cite the program
+├── CHANGELOG.md              what each version changed
+├── LICENSE                   GNU General Public License, version 3
+├── THIRD_PARTY_NOTICES.txt   the software by others in the Windows installer, and the licence of each one
+├── requirements.txt          the libraries the program uses
+├── requirements-dev.txt      the ones the tests use
+├── pytest.ini                the settings of the tests
+├── core/                     the calculations, without any interface
+│   ├── dnv/                  the equations of the recommended practice: one subject per module
+│   │   ├── componentes/      one module per component
+│   │   └── escoamento/       the velocities and the properties of the mixture
+│   ├── cfd/                  hot spots, cut geometry, mesh, flow, sand, erosion and the receding wall
+│   │   ├── carcaca/          the interlocked carcass
+│   │   ├── choke/            the choke cage
+│   │   ├── sonda/            the probe
+│   │   ├── avulsas/, livre/  what the meshes of the probe and the choke share
+│   │   └── variaveis/        the variables that the user's equations can read
+│   ├── geometria/            the drawings as data: 2D, 3D, isometric, catenary, cross-section
+│   │   ├── camadas/          the layers of the flexible pipe
+│   │   └── componentes/      one drawing per component
+│   ├── equacoes/             the user's own equations, with their units checked
+│   ├── analises.py           the types of analysis and the chain between them
+│   ├── projeto.py            the project file (JSON, without losing a field)
+│   ├── disco.py, parametros_campos.py, parametros_graficos.py
+│   └── versao_modelo.py      the version of the calculations
+├── execucao/                 what runs outside the window: the CFD solver, as a separate program, and the sand
+├── gui/                      the interface
 │   ├── main.py               the main window (python -m gui.main)
-│   ├── dialogs/              the dialogs (erosao.py: the erosion calculation)
-│   ├── tipos/                the analyses that enter the program by a definition (registro.py)
-│   └── widgets/              shared pieces: accessible_window.py, mensagens.py, campos_erosao.py, formatacao.py,
-│                             icones.py (the file-action icons and the program icon, drawn in code)
-├── instalador/               what builds the Windows installer (montar.py), and what proves it (prova.py, ensaio.py)
-├── scripts/                  the watcher, push gate, ratchet, debt census, fixture archive, integrity scan
+│   ├── dialogs/              the windows of each analysis
+│   ├── tipos/                the analyses that enter the program by a definition
+│   ├── desenhos/             the 2D drawings on screen
+│   ├── vista3d/              the 3D view
+│   ├── graficos/             the charts
+│   ├── icones/               the icons, drawn in code
+│   ├── widgets/              the pieces that the windows share
+│   ├── ajuda.py, leitor.py, relatorio_cfd.py, servico_cfd.py
+│   └── versao.py             the version of the program
+├── idiomas/                  the texts of the screen in the three languages
+├── instalador/               what builds, proves and rehearses the Windows installer
+├── scripts/                  the tools of the project: tests, checks, manuals and icons
 ├── tests/
-│   ├── harness_janelas.py    the on-screen harness (one child process per screen)
 │   ├── unit/                 the tests
-│   └── baselines/            fixture/ (the case archive) and gates/ (the ratchet reference)
-├── docs/                     architecture, decisions, debts, sessions, handoffs, prompts, manual
-└── arquivos/                 ⛔ not in git: sources, measurements and outputs
+│   ├── baselines/            the reference cases and numbers
+│   └── *.py                  what the tests share, with an imitated CFD solver
+├── docs/
+│   ├── manual/               the two manuals (Markdown, Word and PDF), their figures and the example project
+│   ├── lancamentos/          the text of each release
+│   ├── ARQUITETURA.md        the layers, and where each piece goes
+│   ├── DECISOES.md           every decision, with its reason
+│   ├── LANCAMENTO.md         how a release is made
+│   ├── MAPA_DEBITOS.md, MAPA_DEBITOS_FECHADOS.md    the known gaps, open and closed
+│   ├── PROTOCOLO_*.md        the working rules
+│   └── sessions/, handoffs/, prompts/    the diary of the project
+├── CLAUDE.md, remember.md    the state and the rules, read at the start of each working session
+└── BUGS.md                   every finding, with its cause, its fix and its test
 ```
 
 ## License

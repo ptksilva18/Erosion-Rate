@@ -1,0 +1,17 @@
+cff-version: 1.2.0
+message: "If you use Erosion Rate in your work, please cite it as below, and cite the articles behind the models you used (see REFERENCES.md)."
+type: software
+title: "Erosion Rate"
+abstract: "Sand particle erosion in piping components, flexible pipe and chokes: recommended-practice equations and localized computational fluid dynamics."
+authors:
+  - family-names: "Silva Oliveira"
+    given-names: "Patrick"
+version: 1.0.0
+license: GPL-3.0-or-later
+repository-code: "https://github.com/ptksilva18/Erosion-Rate"
+keywords:
+  - sand erosion
+  - computational fluid dynamics
+  - subsea engineering
+  - flexible pipe
+  - particle tracking

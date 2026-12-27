@@ -40,16 +40,17 @@ O instalador do Windows: `py -3.14 -m instalador.montar`; um lançamento, passo 
   `git --no-pager`; ⛔ `Co-Authored-By` nos commits.
 - ⛔ revisores automáticos e buscadores de documentação que enviam o fonte ou as consultas para a nuvem.
 - ⛔ nome de produto comercial no código, na tela e no GitHub — cita-se a literatura original (a lista que a
-  varredura acusa mora fora do git, em `arquivos/NOMES_PROIBIDOS.txt`).
+  varredura acusa mora fora do git, em `arquivos/NOMES_PROIBIDOS.txt`). A exceção, por palavra do dono: a Anthropic e o Claude
+  nos agradecimentos do `REFERENCES.md`, com o aviso de que não há endosso (D-2026-12-27-2).
 - UTF-8 sem BOM, LF (o `.gitattributes` garante); `.ps1` só com ASCII.
 - Toda corrida de suíte pelo vigia (`scripts/roda_suite.py`); a catraca antes de cada commit de código.
-- `arquivos/` é ignorado pelo git: os oráculos, os pacotes de referência, as medições `arquivos/AAMMDD_*.py` e as saídas.
+- `arquivos/` é ignorada INTEIRA pelo git (D-2026-12-27-2): os oráculos, os pacotes de referência, as medições `arquivos/AAMMDD_*.py` e as saídas.
 - ⛔ a norma (o PDF licenciado da DNV-RP-O501, as figuras, o texto copiado) no repositório: ela mora em
   `arquivos/fontes/`; o código cita a secção e o número da equação.
 - Texto de tela só em `idiomas/` (pt, en, es; uma chave, três línguas — D-2026-12-17-4); o domínio devolve chaves.
 - ⛔ «DNV» ou «O501» em texto de tela (D-2026-12-18-2): a tela diz «a referência de cálculo»; a referência e o aviso
   de independência moram no README.
-- O nome do solver do CFD só nos lugares da D-2026-12-22-4 (leitura 13) e da D-2026-12-26-4 (leitura 6), sempre com o aviso de que não há endosso; nada no código é
+- O nome do solver do CFD só nos lugares da D-2026-12-22-4 (leitura 13), da D-2026-12-26-4 (leitura 6) e nos agradecimentos do `REFERENCES.md` (D-2026-12-27-2), sempre com o aviso de que não há endosso; nada no código é
   de um computador só (a instalação e a pasta dos casos acham-se ou escolhem-se na tela).
 - Cada equação no docstring com o número dela na norma; leitura de ambiguidade da norma só por decisão (D-2026-12-17-2).
 - ⛔ exportar `QT_QPA_PLATFORM` no shell: anula a tela declarada das réguas (o conftest e o arnês a definem).
@@ -221,9 +222,11 @@ pressão dela, a erosão de cada parte da tira e o fator de geometria que o CFD 
 57 leituras confirmadas e a suíte do Windows com 3379 passed + 12 skipped; as duas etapas publicadas pelo dono, GitHub `20441fd`). ⛔ A F8 não: «consegue fazer a F6 e F7, depois testamos tudo, mas fazer uma por vez, ok? Não fazer a F8 ainda.» 2026-12-26 — por cima, os acabamentos da primeira versão pública
 (D-2026-12-26-2, BUGS.md §53, fecha `DES-ROTA-NUMEROS`, o último débito), sem mudar número nenhum: um conjunto só de ícones desenhado em código (`gui/icones/`), o About com a versão do programa (`gui/versao.py`, 1.0.0), a licença e os avisos de terceiros
 (`gui/dialogs/sobre.py`), **File → Open example project** no lugar da janela-modelo, os textos dos desenhos que não se cobrem em 2D, em 3D e nos arquivos exportados (`core/geometria/lado_livre.py`), o Properties sem linha cortada, os botões da aba Model do mesmo tamanho, e um projeto simulado noutro computador que abre com os resultados válidos (`core/cfd/digital.py`); os manuais na edição 16 (pt) e
-15 (en) (`docs/handoffs/HANDOFF_2026-12-26_acabamentos.md`; à espera do roteiro do dono); por cima, a seção da carcaça e o choke (D-2026-12-26-1, BUGS.md §52): as cores suaves sem dentes, também onde o plano corta as células fora do centro (`core/geometria/suave.py`, `core/cfd/no_corte.py`), e a parede exata e o
+15 (en) (`docs/handoffs/HANDOFF_2026-12-26_acabamentos.md`; o roteiro todo OK e as 8 leituras confirmadas); por cima, a seção da carcaça e o choke (D-2026-12-26-1, BUGS.md §52): as cores suaves sem dentes, também onde o plano corta as células fora do centro (`core/geometria/suave.py`, `core/cfd/no_corte.py`), e a parede exata e o
 metal da tira nos desenhos (`core/cfd/carcaca/tiras_no_plano.py`); e um defeito publicado com a F5, em que o escoamento no tempo do choke do exemplo tinha um jato de 300 m/s que nenhum fluido faz: as camadas do obturador já não apertam o jato, o aviso do Courant acima de 20 sai com qualquer fluido, e a energia do
-fluido confere-se em qualquer simulação (`core/cfd/energia.py`); um choke já simulado simula-se de novo, e o do exemplo foi (`docs/handoffs/HANDOFF_2026-12-26_secao_choke.md`; à espera do roteiro do dono); por cima, a licença e o instalador do Windows (D-2026-12-26-4, BUGS.md §54), sem mudar número nenhum: `LICENSE` (GPL
+fluido confere-se em qualquer simulação (`core/cfd/energia.py`); um choke já simulado simula-se de novo, e o do exemplo foi (`docs/handoffs/HANDOFF_2026-12-26_secao_choke.md`; o roteiro todo OK e as 9 leituras confirmadas); por cima, a licença e o instalador do Windows (D-2026-12-26-4, BUGS.md §54), sem mudar número nenhum: `LICENSE` (GPL
 versão 3 ou posterior), `THIRD_PARTY_NOTICES.txt`, e `instalador/`, que monta, prova e ensaia um instalador com a parte do solver que o programa usa; o Microsoft MPI fica de fora e baixa-se do site dela; empacotado, o solver do pacote vem primeiro (`execucao/ambiente.py`) e a areia tem um executável dela
-(`execucao/levar_graos.py`); os passos de um lançamento, `docs/LANCAMENTO.md` (`docs/handoffs/HANDOFF_2026-12-26_instalador.md`; à espera do roteiro do dono); 2026-12-27 — por cima, a janela da areia num choke (D-2026-12-27-1, BUGS.md §55), sem mudar número nenhum: o pico do choke do exemplo muda 18 % de uma janela de 100 D/U para outra,
-e o programa avisa agora abaixo de 300 (`JANELA_DO_CHOKE`, `core/cfd/caso_tempo.py`) (`docs/handoffs/HANDOFF_2026-12-27_janela_choke.md`, o mais recente). A F8 fica para outra revisão: «o F8 vamos em uma nova revisão daqui a um tempo».
+(`execucao/levar_graos.py`); os passos de um lançamento, `docs/LANCAMENTO.md` (`docs/handoffs/HANDOFF_2026-12-26_instalador.md`; o roteiro todo OK e as 6 leituras confirmadas); 2026-12-27 — por cima, a janela da areia num choke (D-2026-12-27-1, BUGS.md §55), sem mudar número nenhum: o pico do choke do exemplo muda 18 % de uma janela de 100 D/U para outra,
+e o programa avisa agora abaixo de 300 (`JANELA_DO_CHOKE`, `core/cfd/caso_tempo.py`) (`docs/handoffs/HANDOFF_2026-12-27_janela_choke.md`; as 2 leituras confirmadas; a versão 1.0.0 inteira publicada pelo dono, GitHub `def0ea2`, com a suíte do Windows em 3547 passed + 12 skipped);
+por cima, só documentos: a página do projeto para o público (D-2026-12-27-2), com o `README.md` refeito, o `ROADMAP.md`, os artigos e os agradecimentos em `REFERENCES.md`, o `CONTRIBUTING.md` e o `CITATION.cff` (`docs/handoffs/HANDOFF_2026-12-27_pagina_publica.md`, o mais recente). A etiqueta `v1.0.0` fica em `def0ea2`, o commit de que o instalador
+foi montado. A F8 fica para outra revisão: «o F8 vamos em uma nova revisão daqui a um tempo».

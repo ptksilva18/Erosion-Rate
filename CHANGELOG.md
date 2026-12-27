@@ -3,6 +3,12 @@
 > O registro público: uma linha por frente que entrou, no commit de docs que acompanha o código. A narrativa e os
 > números ficam nas sessões (`docs/sessions/`).
 
+## 2026-12-27 — a página do projeto
+- O `README.md` para quem chega, com imagens e a árvore inteira do repositório; o que vem na próxima revisão, em `ROADMAP.md`; e como participar, em `CONTRIBUTING.md` (D-2026-12-27-2).
+- Os artigos, os livros e os relatórios que o programa usa, com o DOI e o uso de cada um, e os agradecimentos, em `REFERENCES.md`. Cada referência foi conferida na fonte. Como citar o programa: `CITATION.cff`.
+- A pasta `arquivos/` já não tem nada no repositório.
+  Só documentos: o programa é o da versão 1.0.0.
+
 ## 2026-12-26 — versão 1.0.0, o primeiro lançamento público
 - Os acabamentos da primeira versão pública (D-2026-12-26-2, BUGS.md §53): um conjunto só de ícones na barra, nos menus, na árvore e no Messages, no tema claro e no escuro; a janela **About** com a versão, a licença e os avisos de terceiros; e **File → Open example project**, que abre o projeto dos manuais.
 - Os desenhos: os números e as cotas já não saem por cima das linhas nem uns dos outros, em 2D, em 3D e nos arquivos exportados, e num SVG os textos têm o tamanho da tela. Os botões por cima do desenho têm todos o mesmo tamanho.
