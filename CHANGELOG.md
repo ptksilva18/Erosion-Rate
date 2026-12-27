@@ -13,6 +13,7 @@
   a cor é a do lugar em que ele passa. Os números são os de antes (MODEL_VERSION 2).
 - O choke no CFD (BUGS.md §52): no projeto de exemplo, com um passo de tempo grande e células finas atravessadas pelo jato de uma janela, a simulação dava em alguns instantes um jato de 300 m/s que nenhum fluido faz, e a erosão dele não valia. A malha do obturador mudou, o aviso do número de Courant acima de 20 sai com
   qualquer fluido, e o programa confere agora, em qualquer simulação, que o fluido não ganha energia em lugar nenhum. **Um choke já simulado tem de ser simulado de novo.** O do exemplo foi, e os números dele nos manuais são os novos. As fórmulas da norma e os outros cortes não mudam.
+- Num choke, um aviso quando a janela em que a areia anda é menor que 300 D/U (D-2026-12-27-1, BUGS.md §55): o escoamento muda devagar, e no do projeto de exemplo o pico da erosão de uma janela de 100 D/U chegou a quase uma vez e meia o de outra. Nenhum número muda.
 - Os manuais: o português na edição 16 e o inglês na edição 15.
 - O instalador do Windows (D-2026-12-26-4, BUGS.md §54): um arquivo só, em português, inglês e espanhol, que instala o Erosion Rate sem pedir administrador, com a parte do OpenFOAM® v2606 que ele usa, se você quiser. O Microsoft MPI, que o solver pede, é baixado do site da Microsoft
   quando falta. O desinstalador deixa os projetos e as simulações onde estão.

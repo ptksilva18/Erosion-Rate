@@ -1570,7 +1570,7 @@
   5. **Perto das duas pontas do corte e numa curva fechada demais a parede é a da malha, sem o metal**: nas pontas ela ainda passa do furo liso à carcaça, e numa curva de quatro diâmetros o plano passa mais de uma vez no mesmo ponto da tira.
   6. **As camadas do obturador, onde o jato de uma janela as atravessa, tomam 0.45 da célula que cortam**, e não 0.15: ali não há parede. A malha de um choke com uma janela cortada muda, e o programa pede que qualquer choke já simulado se simule de novo. O preço são mais algumas galerias sem malha que preste: em 54 chokes sorteados, 6 passam do limite do verificador, e não 3. As outras malhas são as de antes, ao bit.
   7. **O aviso do maior número de Courant acima de 20 sai com qualquer fluido.** Isto muda a leitura 11 da D-2026-12-24-4, que o dava só com o fluido que se comprime. É um aviso, e não uma recusa: o valor de início é 10.
-  8. **Um lugar da malha em que o fluido tem mais de 3 vezes a energia com que entrou dá um aviso**, no permanente e no tempo. Nas contas boas que se mediram a razão não passa de 2.2, em chokes; o 3 deixa margem para os dois lados, e não se ajustou a ensaio nenhum.
+  8. **Um lugar da malha em que o fluido tem mais de 3 vezes a energia com que entrou dá um aviso**, no permanente e no tempo. Nas contas boas que se mediram a razão não passa de 2.5, em chokes (2.42 na janela mais longa, BUGS.md §55); o 3 deixa margem para os dois lados, e não se ajustou a ensaio nenhum.
   9. **O choke do projeto de exemplo corre com o Courant em 20**, e não 40, e leva por isso mais tempo. Os números dele nos manuais são os da simulação nova.
 - **O que PROÍBE**: apagar ou cortar o jato no resultado, em vez de o impedir na conta ou de o dizer; usar o valor de um canto numa tabela, num gráfico ou numa conta; desenhar o metal com uma medida que o usuário não deu.
 
@@ -1609,3 +1609,12 @@
   5. **O arquivo sai sem assinatura digital**, que é paga. O Windows avisa na primeira vez que não conhece quem o publicou; a página do lançamento dá o sha256 para conferir.
   6. **O nome do solver aparece em mais lugares** que os da D-2026-12-22-4 (leitura 13): o instalador, o `THIRD_PARTY_NOTICES.txt` e os textos de licença, sempre com o aviso de que não há endosso.
 - **O que PROÍBE**: pôr no pacote uma norma, ou o Microsoft MPI; mudar um arquivo do solver sem publicar a mudança; tirar do ar o código-fonte de um lançamento que ainda se baixa.
+
+## D-2026-12-27-1 — a janela da areia num choke
+
+- **O contexto**: a mesma simulação do choke do projeto de exemplo deu, em dois computadores, picos de 0.129 e de 0.179 mm/ton, com erros declarados de 8.4 % e de 5.0 %. Com o triplo da janela, no computador do dono, deu 0.157 (BUGS.md §55).
+- **O que entra**: um aviso, ao calcular a preparação, quando a janela em que a areia anda num choke é menor que 300 D/U; e nos manuais, o que se mediu.
+- **As leituras do programa — W5, a confirmar pelo dono**:
+  1. **É um aviso, e não uma recusa, e o valor de início continua a ser 100 D/U.** Os 300 vêm de um choke só, o do exemplo, e triplicar a janela mais que dobra o tempo da simulação: quem simula escolhe.
+  2. **O exemplo fica com 100 D/U, e os manuais dizem os dois números**, o dele (0.129 mm/ton, no Linux) e os da janela longa (0.157 mm/ton, com cada terço de 0.134 a 0.188). Um número só, sem essa conta ao lado, daria uma precisão que ele não tem.
+- **O que PROÍBE**: aumentar o erro declarado por um fator tirado deste choke.

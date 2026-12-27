@@ -10,6 +10,8 @@ Rode os blocos UM de cada vez e confira o ⛔ PARE de cada um antes do próximo.
 
 ## 0 · Trazer os commits — PowerShell
 
+**Se você já trouxe o pacote do instalador, ou vai trazê-lo, salte esta parte**: ele tem tudo, também o aviso novo da janela do choke, que o pacote desta parte não tem.
+
 O pacote é `erosion-rate-2026-12-26-secao-choke.bundle`, em `E:\Erosion Rate\arquivos\`; o `sha256` vem na mensagem da conversa.
 
 ```powershell
@@ -103,13 +105,14 @@ A última linha tem de ser `FIM`. Se ainda não é, deixe este passo e o seguint
 .\.venv\Scripts\python.exe -m gui.main 'arquivos\choke_simulado_novo\choke_simulado.json'
 ```
 
-- [ ] Selecione a **CFD setup 4** e aperte F5. Na aba **Model**, em **Flow in time: velocity at an instant**, a escala vai até umas dezenas de m/s, e não a 300. Na aba **Results**, o pico está no obturador (**plug**), à volta de 0.13 mm/ton no manual, que é de outro computador; antes eram 0.50 a 0.54.
+- [ ] Selecione a **CFD setup 4** e aperte F5. Na aba **Model**, em **Flow in time: velocity at an instant**, a escala vai até umas dezenas de m/s, e não a 300. Na aba **Results**, o pico está no obturador (**plug**), 0.179 mm/ton; antes do conserto eram 0.50 a 0.54. O manual traz 0.129, da mesma simulação noutro computador: o escoamento de um choke muda devagar, e com esta janela o pico depende do trecho que se simulou.
+- [ ] Em **Messages** há um aviso sobre isso: a janela em que a areia anda dura 100 D/U, e o programa pede 300. No seu computador correu também uma simulação com 300 D/U, e deu 0.157 mm/ton (manual técnico, 26.14).
 - [ ] Feche SEM gravar e abra o choke antigo, o do roteiro da F5, `arquivos\choke_simulado\`: a **CFD setup 4** diz que o que está em disco é de outras entradas. É o que se espera: a malha de um choke mudou, e aquela simulação tinha o defeito.
-- [ ] **Help → User manual** e **Help → Technical manual** (as edições 16 em português e 15 em inglês): no do usuário, os capítulos 24, 25 e 29; no técnico, 25.6, 25.7, 25.9, 26.14 e 30.2.
+- [ ] **Help → User manual** e **Help → Technical manual** (as edições 16 em português e 15 em inglês): no do usuário, os capítulos 24, 25 e 29; no técnico, 25.6, 25.7, 25.9, 26.12, 26.14 e 30.2.
 
 Feche o programa SEM gravar.
 
-## C · As 9 leituras, para você confirmar (hoje W5; o texto inteiro em `docs/DECISOES.md`, D-2026-12-26-1)
+## C · As 11 leituras, para você confirmar (hoje W5; o texto inteiro em `docs/DECISOES.md`: as 9 primeiras na D-2026-12-26-1, as duas últimas na D-2026-12-27-1)
 
 - [ ] 1. Onde o plano corta as células fora do centro, a cor suave é a do lugar em que ele passa. **Confirmo**?
 - [ ] 2. A legenda desses desenhos diz o menor e o maior do que se desenha; as tabelas, os gráficos e a erosão continuam com os calculados. **Confirmo**?
@@ -120,6 +123,8 @@ Feche o programa SEM gravar.
 - [ ] 7. O aviso do Courant acima de 20 sai com qualquer fluido. É um aviso, e não uma recusa. **Confirmo**?
 - [ ] 8. Um lugar em que o fluido tem mais de 3 vezes a energia com que entrou dá um aviso, em qualquer simulação. **Confirmo**?
 - [ ] 9. O choke do projeto de exemplo corre com o Courant em 20, e os manuais trazem os números novos. **Confirmo**?
+- [ ] 10. Num choke, uma janela da areia menor que 300 D/U dá um aviso, e não uma recusa; o valor de início continua a ser 100. **Confirmo**?
+- [ ] 11. O exemplo do choke fica com 100 D/U, e os manuais dizem ao lado o que deu a janela de 300. **Confirmo**?
 
 ## Depois
 

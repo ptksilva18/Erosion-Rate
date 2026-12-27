@@ -2409,7 +2409,7 @@ Os achados, publicados com a F6 e a F7, todos só do desenho:
 | o maior nas janelas | 0.201 mm/ton | 0.044 mm/ton |
 | o maior no corpo e na gaiola por fora | 0.015 e 0.018 mm/ton | 0.014 e 0.014 mm/ton |
 
-  A maior velocidade de agora está num trecho de umas cem células, na borda de uma janela, e não numa ou duas soltas. O pico tem 3.5 % de erro estatístico e 8.4 % entre os pedaços da janela, com 50000 grãos. Só 0.4 % dele vem do primeiro choque de cada grão, e por isso o programa avisa que ele pode depender do modelo de ricochete. Aqui muda pouco: com o de Forder dá 0.125 mm/ton, no mesmo lugar.
+  A maior velocidade de agora está num trecho de umas cem células, na borda de uma janela, e não numa ou duas soltas. O pico tem 3.5 % de erro estatístico e 8.4 % entre os pedaços da janela, com 50000 grãos; o erro de verdade é maior (§55). Só 0.4 % dele vem do primeiro choque de cada grão, e por isso o programa avisa que ele pode depender do modelo de ricochete. Aqui muda pouco: com o de Forder dá 0.125 mm/ton, no mesmo lugar.
 - **O que do §49 veio de corridas com o jato**: os números do choke do exemplo, o achado 16 (a janela curta demais) e o giro no furo. Medidos de novo, o que eles diziam fica: num oitavo da janela, 12.5 D/U, o pico cai no obturador quatro vezes e no furo outras quatro, e o giro do fluido no furo guarda memória de 9.5 D/U (manual técnico, 25.9 e 26.14).
 - **O choke com um gás que se comprime, na malha nova** (45 kg/m³, 50 m/s, 50 bar; `arquivos/261226_choke_conferencias.py`, no computador do dono): com o Courant em 20 assenta em 24.3 D/U, com a queda de 468 kPa e o maior Mach em 0.63, e a pressão não é cortada nenhuma vez; com 40 a conta diverge a 0.87 D/U.
 - **As iscas** destas três (R2, `arquivos/261226_iscas_choke.py`): 29, uma de cada vez. Uma passou na primeira volta, a energia contada sem a pressão da saída, porque a régua tinha o maior valor junto da entrada; ganhou uma célula a 250 m/s, e as 29 derrubam agora pelo menos uma.
@@ -2462,3 +2462,28 @@ Os achados, nenhum publicado, porque o pacote é novo:
 - **O que NÃO se provou**: as telas do instalador e o pedido do Microsoft MPI, que o ensaio não abre; e um computador sem Python nem OpenFOAM, porque o do dono tem os dois. As telas estão no roteiro.
 - **As réguas**: `tests/unit/test_pacote.py`, `test_execucao_ambiente.py` e `test_execucao_levar_graos.py`.
 - **As iscas** (R2): três, uma de cada vez: o solver do pacote fora do primeiro lugar, o `python -m` no programa empacotado e um aviso de licença com a versão errada de uma biblioteca. As três derrubam a régua; os arquivos voltaram com o sha256 conferido.
+
+## §55 — 2026-12-27 — o pico da erosão de um choke muda de uma janela para outra mais do que o programa dizia
+
+A decisão: D-2026-12-27-1. O choke do projeto de exemplo, já com o conserto do §52, simulou-se também no computador do dono, com 10 processos, e o pico saiu outro: 0.179 mm/ton, contra 0.129 no Linux com 4 processos.
+
+- **O que se conferiu antes de culpar o acaso.** A malha é a mesma, a menos dos últimos bits. A queda de pressão é de 291 kPa num e de 302 no outro, com erros de 2.8 % e de 2.5 %; a vazão por cada janela, igual a menos de 1 %. Nas 32032 células das janelas e do furo, a diferença entre as velocidades médias das duas
+  corridas é a que o erro das médias prevê (1.14 e 0.87 vezes ele, em valor quadrático médio), e menor que a que há entre as metades de uma mesma corrida. Não há diferença do Windows para o Linux: são duas amostras do mesmo escoamento.
+- **A medição.** A corrida do Windows continuou de 150 para 350 D/U, com uma janela de 300 D/U e 100000 grãos. A energia do fluido chega a 2.32 vezes a da entrada na janela de 100 D/U e a 2.42 na de 300, longe do limite de 3.
+
+| a janela | o pico, no obturador | o erro que o programa mede entre os pedaços dela |
+|---|---:|---:|
+| Linux, de 50 a 150 D/U | 0.129 mm/ton | 8.4 % |
+| Windows, de 50 a 150 D/U, sozinha | 0.179 mm/ton | 5.0 % |
+| Windows, de 50 a 350 D/U | 0.157 mm/ton | 6.5 % |
+| os três terços dela | 0.188, 0.153 e 0.134 mm/ton | |
+
+1. **O defeito: um erro pequeno demais, sem aviso.** As quatro janelas de 100 D/U têm um desvio padrão de 18 % da média, de duas a três vezes e meia o que o programa diz de cada uma. No Windows ele nem avisava, porque os 5.0 % não passam dos 5 % pedidos. O escoamento do furo muda tão devagar que dez pedaços seguidos da mesma janela se parecem uns com os
+   outros: o desvio de um pedaço para outro só cai de 28 para 18 % quando ele passa de 12.5 para 100 D/U, e cairia para 10 % se cada um não dependesse do anterior.
+2. **O que se experimentou e não serve.** O erro pela memória do sinal (a de `media_no_tempo.memoria`) dá 11.1, 6.3 e 7.5 % nas três janelas, em vez de 8.4, 5.0 e 6.5: melhora pouco, e em sinais sorteados com uma memória de um quinto da janela também fica curto. Uma janela não traz a informação do que muda mais devagar do que ela.
+3. **O conserto**: um aviso ao calcular a preparação de um choke com a janela abaixo de 300 D/U (`JANELA_DO_CHOKE`, `core/cfd/caso_tempo.py`; `aviso.cfd.choke_janela`, `core/cfd/dominio.py`). Nenhum número muda. Os manuais dizem o que se mediu (técnico, 26.12 e 26.14; do usuário, 25), e que mesmo com 300 D/U sobram uns 10 %.
+
+- **O exemplo fica com 100 D/U**, e os números dele nos manuais são os do Linux, com os outros ao lado: com 300 levaria mais do dobro das 6 horas.
+- **A corrida longa sobreviveu a uma queda do Windows** a meio (uma tela azul, às 4:02): os 491 instantes gravados até ali estavam inteiros, e continuou do último, a 297.3 D/U. Perdeu-se menos de um minuto de conta.
+- **A régua**: `tests/unit/test_cfd_choke.py::test_uma_janela_curta_num_choke_avisa`. **As iscas** (R2): 4, uma de cada vez (o limite incluído, o limite noutro lugar, o aviso em qualquer corte, os dois números trocados); as 4 a derrubam.
+- **As medições** (em `arquivos/`): `261227_choke_janela_longa.py` e `261227_le_janela_longa.py`.

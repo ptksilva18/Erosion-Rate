@@ -107,3 +107,6 @@
   da tela, nas três línguas; e o lado, contra uma conta que use o dado que falta.
 - 2026-12-22 · uma régua de alcance deixava quatro entradas no arredondamento e prendia a quinta (o R) no valor exato, sem o
   dizer (BUGS.md §39). · Toda entrada impressa entra na caixa do arredondamento; a que fica fora declara-se no texto.
+- 2026-12-27 · o erro do pico de um choke, medido entre os pedaços de uma janela, dizia 5 %, e outra corrida deu 28 % a menos (BUGS.md §55). · Um
+  erro medido dentro de uma amostra só não vê o que muda mais devagar do que ela: antes de publicar um número de um escoamento no
+  tempo, repetir a corrida com outro número de processos.
