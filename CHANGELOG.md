@@ -6,6 +6,7 @@
 ## 2026-12-27 — a página do projeto
 - O `README.md` para quem chega, com imagens e a árvore inteira do repositório; o que vem na próxima revisão, em `ROADMAP.md`; e como participar, em `CONTRIBUTING.md` (D-2026-12-27-2).
 - Os artigos, os livros e os relatórios que o programa usa, com o DOI e o uso de cada um, e os agradecimentos, em `REFERENCES.md`. Cada referência foi conferida na fonte. Como citar o programa: `CITATION.cff`.
+- Um formulário para contar um erro, em inglês, português e espanhol. O que se confirma é corrigido numa revisão futura, e só o autor altera o repositório (D-2026-12-27-3).
 - A pasta `arquivos/` já não tem nada no repositório.
   Só documentos: o programa é o da versão 1.0.0.
 

@@ -1,10 +1,14 @@
 # Taking part
 
-Reports and changes are welcome, in English, Portuguese or Spanish.
+You take part by telling what is wrong, in English, Portuguese or Spanish. The reports are gathered in the [issues](https://github.com/ptksilva18/Erosion-Rate/issues),
+and what is confirmed is corrected in a future revision of the program.
 
-## Report a problem
+*Em português: conte o que está errado pelo [formulário](https://github.com/ptksilva18/Erosion-Rate/issues/new/choose), que existe também em português. As
+alterações neste repositório são feitas só pelo autor, nas revisões do programa.*
 
-Open an [issue](https://github.com/ptksilva18/Erosion-Rate/issues) with:
+## Report a bug
+
+Fill in the [form](https://github.com/ptksilva18/Erosion-Rate/issues/new/choose). It asks for:
 
 - the version (**Help → About**) and the operating system;
 - what you did, what you expected and what came out, with the text of the **Messages** panel;
@@ -17,22 +21,23 @@ real well, line or company without permission: change the values, or describe th
 
 ## Send a measured case
 
-A measured erosion case helps more than any opinion about a model. It needs a source that can be cited, and the data to repeat it: the geometry, the fluids and
-their velocities, the sand (size and rate), the material, and the measured loss with its uncertainty. A case never adjusts a coefficient of the program: it goes into the
-comparison, whatever it shows.
+A measured erosion case helps more than any opinion about a model. Use the same form, with **Something else**. The case needs a source that can be cited, and the data
+to repeat it: the geometry, the fluids and their velocities, the sand (size and rate), the material, and the measured loss with its uncertainty. A case never adjusts a
+coefficient of the program: it goes into the comparison, whatever it shows.
 
-## Send a change
+## Changes to the code
 
-- Talk about it in an issue first, when it changes a result.
-- Every equation cites where it comes from. No factor is adjusted to make a test pass.
-- The texts of the screen live in `idiomas/`, always in the three languages.
-- The code, its comments and the notes of the project are in Portuguese. [`docs/ARQUITETURA.md`](docs/ARQUITETURA.md) says where each piece goes, and
-  [`CLAUDE.md`](CLAUDE.md), the conventions.
-- Run the tests before you open the pull request, and say what the last line gave:
+Only the author changes this repository, and pull requests from others are not accepted. Every number of the program goes through the same checks before a revision, and one
+person answers for them. If you know how to fix a bug, describe the fix in the report.
+
+The licence, the GNU General Public License, version 3 or later, still gives you the right to study the program, change your own copy and distribute it under the same
+licence, with its source code. For that:
+
+- [`docs/ARQUITETURA.md`](docs/ARQUITETURA.md) says where each piece goes, and [`CLAUDE.md`](CLAUDE.md), the conventions. The code, its comments and the notes of the
+  project are in Portuguese.
+- These commands run the tests and check that no number changed by accident:
 
   ```bash
   python scripts/roda_suite.py completo --saida arquivos/vigia/manual
   python scripts/catraca.py verificar
   ```
-
-By sending a change, you agree that it is distributed under the licence of the program, the GNU General Public License, version 3 or later.
