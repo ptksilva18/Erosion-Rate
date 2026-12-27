@@ -44,7 +44,7 @@ No coefficient is tuned to the tests, and the comparison is published as it came
   that remain, and what is known of each one, are in [`BUGS.md`](BUGS.md) §2.4 and §37 to §39.
 - **The CFD**, over 14 published tests, gives a peak from 0.20 to 2.08 times the measured one, with 7 of the 14 within a factor of 2. In 11 of the 14 it
   gives less than was measured. The table, the likely causes and what the calculation leaves out are in the
-  [technical manual](docs/manual/en/MANUAL_TECNICO.md), 26.10 and 26.11.
+  [technical manual](docs/manual/en/MANUAL_TECNICO_2.md#2610-validation), 26.10 and 26.11.
 
 Read that part before you use a CFD number in a decision.
 

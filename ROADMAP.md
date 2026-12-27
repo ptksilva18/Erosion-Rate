@@ -35,7 +35,7 @@ forces between the layers, nor their stresses. This item is that structural anal
 
 ## What the program does not do, without a plan yet
 
-These limits are explained in the [technical manual](docs/manual/en/MANUAL_TECNICO.md), 26.11. Help and measured cases are welcome.
+These limits are explained in the [technical manual](docs/manual/en/MANUAL_TECNICO_2.md#2611-what-the-calculation-does-not-include), 26.11. Help and measured cases are welcome.
 
 - Gas and liquid that flow separated in the pipe: the CFD takes the mixture as a single fluid.
 - The film of liquid that cushions a grain just before it hits the wall.
