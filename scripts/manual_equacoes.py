@@ -9,6 +9,8 @@ página aberta no navegador (2026-12-27) e no código do componente que a desenh
   (a barra invertida no fim da linha), com `\\displaystyle` na frente.
 - **O número** é texto no fim da equação, `\\qquad (12.5)`. O `\\tag` vira um elemento do MathML que o Chrome e o Edge não
   conhecem, e a equação inteira sai empilhada na vertical.
+- **A mudança de linha** de uma equação (`\\\\`) fica no começo da linha seguinte do arquivo: no fim da linha o GitHub
+  junta-lhe mais uma barra, e a equação ganha um espaço.
 - **O negrito dos vetores, a letra de imprensa e a cursiva** são as letras do Unicode (𝐮, 𝖳, 𝒱). Os navegadores só cumprem
   no MathML a letra normal: um `\\mathbf` sairia itálico, igual a um escalar.
 - **Uma página tem um limite**: a soma, por equação, das chaves que abrem mais um não passa de `LIMITE_DA_PAGINA`. As
@@ -44,7 +46,8 @@ _LETRA = re.compile("[\U0001D400-\U0001D433\U0001D49C-\U0001D4B5\U0001D5A0-\U000
 
 def equacoes(texto: str) -> tuple[list[str], list[str]]:
     """(sozinhas, na linha) — o LaTeX de cada equação, na ordem, como o GitHub o recebe, sem o `\\displaystyle`. Um cifrão
-    que sobra fora do código (`\\$` é um cifrão do texto) e um bloco `math` numa lista são erros."""
+    que sobra fora do código (`\\$` é um cifrão do texto), um bloco `math` numa lista e uma linha dele que acaba em barra
+    invertida são erros."""
     em_lista = _BLOCO_NUMA_LISTA.search(texto)
     if em_lista:
         raise ValueError(f"um bloco math dentro de uma lista, que o GitHub mostra como código: {em_lista.group(0)!r}")
@@ -59,6 +62,9 @@ def equacoes(texto: str) -> tuple[list[str], list[str]]:
         return ""
 
     resto = _MATEMATICA.sub(separar, texto).replace("\\$", "")
+    com_barra = next((tex for tex in sozinhas if "\\\n" in tex), None)
+    if com_barra is not None:
+        raise ValueError(f"uma linha que acaba em barra invertida num bloco math, a que o GitHub junta outra: {com_barra!r}")
     i = resto.find("$")
     if i >= 0:
         raise ValueError(f"um cifrão fora de $`…`$ e do código, em «{resto[max(0, i - 40):i + 40]}»: o GitHub altera o "

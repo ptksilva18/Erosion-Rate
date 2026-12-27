@@ -620,14 +620,15 @@ def test_equacoes_chegam_ao_pandoc_no_latex_de_sempre():
     linha, `$…$`; as letras do Unicode voltam a `\\mathbf`, `\\mathsf` e `\\mathcal`; o código que cita a notação fica como está; e o que o
     GitHub mostraria errado é recusado."""
     equacoes = _equacoes()
-    texto = ("a $`x\\,y`$ e o código `` $`…`$ `` e `$z$`\n\n```math\nA\\\\\n𝐮_p \\qquad (1.1)\n```\n\n3. $`\\displaystyle C \\qquad (1.2)`$\\\n"
+    texto = ("a $`x\\,y`$ e o código `` $`…`$ `` e `$z$`\n\n```math\nA\n\\\\ 𝐮_p \\qquad (1.1)\n```\n\n3. $`\\displaystyle C \\qquad (1.2)`$\\\n"
              "   e $`𝖳`$:\\\n   $`\\displaystyle 𝒱 \\qquad (A.3)`$\n\n```text\n$`w`$ $$k$$\n```\n")
-    assert equacoes.equacoes(texto) == (["A\\\\\n𝐮_p \\qquad (1.1)", "C \\qquad (1.2)", "𝒱 \\qquad (A.3)"], ["x\\,y", "𝖳"])
+    assert equacoes.equacoes(texto) == (["A\n\\\\ 𝐮_p \\qquad (1.1)", "C \\qquad (1.2)", "𝒱 \\qquad (A.3)"], ["x\\,y", "𝖳"])
     assert equacoes.custo_da_pagina("$`\\frac{a}{b}`$ e $`c`$") == 4
     assert equacoes.para_pandoc(texto) == (
-        "a $x\\,y$ e o código `` $`…`$ `` e `$z$`\n\n$$A\\\\\n\\mathbf{u}_p \\tag{1.1}$$\n\n3. $$C \\tag{1.2}$$\n"
+        "a $x\\,y$ e o código `` $`…`$ `` e `$z$`\n\n$$A\n\\\\ \\mathbf{u}_p \\tag{1.1}$$\n\n3. $$C \\tag{1.2}$$\n"
         "   e $\\mathsf{T}$:\n   $$\\mathcal{V} \\tag{A.3}$$\n\n```text\n$`w`$ $$k$$\n```\n")
-    for errada in ("a $x$", "$$x$$", "1. $$\n   x\n   $$", "- a\n\n  ```math\n  x\n  ```", "2. ```math\n   x\n   ```"):
+    for errada in ("a $x$", "$$x$$", "1. $$\n   x\n   $$", "- a\n\n  ```math\n  x\n  ```", "2. ```math\n   x\n   ```",
+                   "```math\nA \\\\\nB\n```"):
         with pytest.raises(ValueError, match="GitHub"):
             equacoes.equacoes(errada)
 

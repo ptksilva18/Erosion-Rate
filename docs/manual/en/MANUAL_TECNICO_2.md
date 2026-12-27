@@ -954,8 +954,8 @@ Each grain is a sphere of mass $`m_p`$ and density $`\rho_p`$, with the velocity
 ```math
 \begin{aligned}
 m_p\frac{d𝐮_p}{dt} &= \frac{\pi d^2}{8}\,\rho_m C_D\,\lvert𝐮-𝐮_p\rvert(𝐮-𝐮_p)
-+ m_p\Big(1-\frac{\rho_m}{\rho_p}\Big)𝐠 \\
-&\quad + m_p\frac{\rho_m}{\rho_p}\frac{D𝐮}{Dt}
++ m_p\Big(1-\frac{\rho_m}{\rho_p}\Big)𝐠
+\\ &\quad + m_p\frac{\rho_m}{\rho_p}\frac{D𝐮}{Dt}
 + C_{vm}\,m_p\frac{\rho_m}{\rho_p}\Big(\frac{D𝐮}{Dt}-\frac{d𝐮_p}{dt}\Big),
 \end{aligned} \qquad (26.2)
 ```
@@ -981,8 +981,8 @@ $`𝐬`$ drawn from the normalized Langevin equation [38, 39]:
 
 ```math
 \begin{aligned}
-d𝐬 &= -\frac{𝐬}{T}\,dt + \sqrt{\frac{2}{T}}\;d𝐖 + \frac{\nabla\sigma}{1+\tau_p/T}\,dt, \\
-T_\parallel &= \frac{T_L}{\sqrt{1+\zeta^2}},\qquad T_\perp = \frac{T_L}{\sqrt{1+4\,\zeta^2}},\qquad
+d𝐬 &= -\frac{𝐬}{T}\,dt + \sqrt{\frac{2}{T}}\;d𝐖 + \frac{\nabla\sigma}{1+\tau_p/T}\,dt,
+\\ T_\parallel &= \frac{T_L}{\sqrt{1+\zeta^2}},\qquad T_\perp = \frac{T_L}{\sqrt{1+4\,\zeta^2}},\qquad
 T_L = \frac{\sqrt{1.5\,C_\mu}}{2}\,\frac{k}{\varepsilon},\qquad \zeta = \frac{\lvert𝐰\rvert}{\sigma}.
 \end{aligned} \qquad (26.4)
 ```
@@ -1083,8 +1083,8 @@ The means and the standard deviations of Grant and Tabakoff:
 
 ```math
 \begin{aligned}
-\bar e_\perp &= 0.993-1.76\beta+1.56\beta^2-0.49\beta^3, & s_\perp &= 2.15\beta-5.02\beta^2+4.05\beta^3-1.085\beta^4,\\
-\bar e_\parallel &= 0.988-1.66\beta+2.11\beta^2-0.67\beta^3, & s_\parallel &= -0.0005+0.62\beta-0.535\beta^2+0.089\beta^3.
+\bar e_\perp &= 0.993-1.76\beta+1.56\beta^2-0.49\beta^3, & s_\perp &= 2.15\beta-5.02\beta^2+4.05\beta^3-1.085\beta^4,
+\\ \bar e_\parallel &= 0.988-1.66\beta+2.11\beta^2-0.67\beta^3, & s_\parallel &= -0.0005+0.62\beta-0.535\beta^2+0.089\beta^3.
 \end{aligned} \qquad (26.8)
 ```
 
@@ -1092,8 +1092,8 @@ The restitutions of Forder, Thew and Harrison:
 
 ```math
 \begin{aligned}
-e_\perp &= 0.988-0.78\beta+0.19\beta^2-0.024\beta^3+0.027\beta^4,\\
-e_\parallel &= 1-0.78\beta+0.84\beta^2-0.21\beta^3+0.028\beta^4-0.022\beta^5.
+e_\perp &= 0.988-0.78\beta+0.19\beta^2-0.024\beta^3+0.027\beta^4,
+\\ e_\parallel &= 1-0.78\beta+0.84\beta^2-0.21\beta^3+0.028\beta^4-0.022\beta^5.
 \end{aligned} \qquad (26.9)
 ```
 
@@ -1175,8 +1175,8 @@ the form of Celik and others [24]:
 
 ```math
 \begin{aligned}
-q &= \frac{1}{\ln r_{21}}\left\lvert \ln\frac{\varphi_3-\varphi_2}{\varphi_2-\varphi_1} + \ln\frac{r_{21}^q-1}{r_{32}^q-1}\right\rvert, \\
-\varphi_{ext} &= \frac{r_{21}^q\varphi_1-\varphi_2}{r_{21}^q-1},\qquad
+q &= \frac{1}{\ln r_{21}}\left\lvert \ln\frac{\varphi_3-\varphi_2}{\varphi_2-\varphi_1} + \ln\frac{r_{21}^q-1}{r_{32}^q-1}\right\rvert,
+\\ \varphi_{ext} &= \frac{r_{21}^q\varphi_1-\varphi_2}{r_{21}^q-1},\qquad
 I = \frac{5}{4}\,\frac{1}{r_{21}^q-1}\left\lvert\frac{\varphi_2-\varphi_1}{\varphi_1}\right\rvert,
 \end{aligned} \qquad (26.13)
 ```
@@ -1632,8 +1632,8 @@ tests of Belfroid et al. [68]. With the height $`H`$ of the layer, the thickness
 
 ```math
 \begin{aligned}
-d &= H-t,\quad R_g = r_g+t,\quad R_a = r_a+t,\\
-\ell &= \frac{d-(R_a+r_f)(1-\cos\alpha)}{\sin\alpha},\quad a_c = p-g-R_g-R_a\tan\frac{\alpha}{2},
+d &= H-t,\quad R_g = r_g+t,\quad R_a = r_a+t,
+\\ \ell &= \frac{d-(R_a+r_f)(1-\cos\alpha)}{\sin\alpha},\quad a_c = p-g-R_g-R_a\tan\frac{\alpha}{2},
 \end{aligned} \qquad (29.2)
 ```
 
