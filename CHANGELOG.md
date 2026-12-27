@@ -8,6 +8,7 @@
 - Os artigos, os livros e os relatórios que o programa usa, com o DOI e o uso de cada um, e os agradecimentos, em `REFERENCES.md`. Cada referência foi conferida na fonte. Como citar o programa: `CITATION.cff`.
 - Um formulário para contar um erro, em inglês, português e espanhol. O que se confirma é corrigido numa revisão futura, e só o autor altera o repositório (D-2026-12-27-3).
 - A pasta `arquivos/` já não tem nada no repositório.
+- As equações do manual técnico desenham-se certas na página do GitHub, em português e em inglês (D-2026-12-27-4, BUGS.md §56). Antes as numeradas saíam empilhadas na vertical, e as últimas não apareciam. O Markdown dele está agora em dois arquivos; o Word e o PDF continuam um manual só, com as mesmas equações.
   Só documentos: o programa é o da versão 1.0.0.
 
 ## 2026-12-26 — versão 1.0.0, o primeiro lançamento público

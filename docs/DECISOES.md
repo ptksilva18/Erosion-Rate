@@ -1646,3 +1646,17 @@
   2. **Os pull requests ficam só para colaboradores**, na configuração do GitHub (Settings → Features → Pull requests → Collaborators only), que é um passo do dono. Ninguém de fora altera o repositório, com essa opção ou sem ela.
   3. **A licença continua a dar a cada um o direito de mudar a cópia dele** e de a distribuir (GPL versão 3 ou posterior): o controle é sobre este repositório.
 - **O que PROÍBE**: prometer num texto público uma data para um conserto.
+
+## D-2026-12-27-4 — as equações do manual técnico na página do GitHub
+
+- **A palavra do dono** (na letra, 2026-12-27 20:02 UTC): «manual técnico ficou com as equações embarçadas, olha e vamos corrigir», «no git»
+- **O contexto**: o Word e o PDF estavam certos. Na página do GitHub as fórmulas numeradas saíam empilhadas na vertical, as 182 últimas equações não se desenhavam, e 207 chegavam com o LaTeX alterado (BUGS.md §56).
+- **A decisão**: o Markdown do manual técnico escreve-se na forma que o GitHub desenha certo, com as mesmas equações, nas duas línguas:
+  1. **Na linha**, entre cifrões e crases; **sozinha na margem**, num bloco de código `math`; **sozinha dentro de uma lista**, na linha, com `\displaystyle`, entre duas mudanças de linha.
+  2. **O número é texto** no fim da equação, `\qquad (12.5)`, e não um `\tag`.
+  3. **Os vetores em negrito e as letras de imprensa e cursivas** são as letras do Unicode (𝐮, 𝖳, 𝒱), que o navegador mostra como são.
+  4. **Dois arquivos por língua**: `MANUAL_TECNICO.md` (as seções 1 a 22) e `MANUAL_TECNICO_2.md` (as seções 23 a 30, o Anexo A e a Bibliografia), porque o GitHub desenha só um tanto de equações por página. O Word e o PDF continuam um manual só: `scripts/manual_word.py` junta os dois e `scripts/manual_equacoes.py` devolve ao pandoc o LaTeX de sempre.
+- **As leituras — W5, a confirmar pelo dono no pull request**:
+  1. **O manual técnico fica em duas páginas no GitHub**, cada uma com o link para a outra. Numa só, as equações do fim não se desenhariam.
+  2. **As edições não mudam** (16 em português, 15 em inglês): nenhuma equação, conta ou método muda, só a escrita. Em seis lugares o número ou a unidade ao lado de uma equação passou para dentro dela (os três múltiplos do d50, a constante do C_unit e, duas vezes, a unidade do K); o que se lê é o mesmo.
+- **O que PROÍBE**: uma equação em `$…$` ou `$$…$$`, um `\tag`, um `\mathbf` ou um bloco `math` dentro de uma lista nos manuais; dar uma mudança nas equações por pronta sem a ver na página do GitHub aberta num navegador.
