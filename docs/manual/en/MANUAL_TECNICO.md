@@ -1,6 +1,6 @@
 # Erosion Rate — Technical manual
 
-Edition 15 — 2026-12-26
+Edition 16 — 2026-12-27
 
 ## Contents
 
@@ -46,17 +46,11 @@ piping components according to DNV-RP-O501. It is kept in the same repository as
 documentation commit that changes a calculation or a method. The user manual says what the screen shows; this one
 says how each number is calculated.
 
-This fifteenth edition cancels and replaces the fourteenth edition (2026-12-25). It is the English version of the sixteenth edition
-of the Portuguese technical manual (2026-12-26), with the same organization (ISO/IEC Directives, Part 2;
+This sixteenth edition cancels and replaces the fifteenth edition (2026-12-26). It is the English version of the seventeenth edition
+of the Portuguese technical manual (2026-12-27), with the same organization (ISO/IEC Directives, Part 2;
 D-2026-12-20-1 and D-2026-12-20-2): the same clauses, the same figures, tables and formulas with the same numbers, and
-the screen names in English. The changes from the previous edition are:
-
-- the side of a point on which its text is written, in 2D and in 3D (Clause 19);
-- the smooth colours in the thin cells and in those that the plane cuts, and the wall and the metal of the carcass on the cross-section (19.5 and 30.2);
-- the energy of the fluid against the one with which it came in (25.6), the largest Courant number that serves with any fluid (25.7) and the layers of
-  the plug of a choke where the jet crosses them (24.9), with the erosion of each part measured again (26.14).
-
-No equation of the standard changed.
+the screen names in English. The change from the previous edition is the writing of the equations in the Markdown, so that they
+can also be read on the page of the project (D-2026-12-27-4). The equations, the calculations and the methods are the same.
 
 Erosion Rate is an independent project; it is not affiliated with, nor endorsed by, DNV or API.
 

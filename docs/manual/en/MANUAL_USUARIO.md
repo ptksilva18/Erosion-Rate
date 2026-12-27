@@ -1,6 +1,6 @@
 # Erosion Rate — User manual
 
-Edition 15 — 2026-12-26
+Edition 16 — 2026-12-27
 
 ## Contents
 
@@ -43,17 +43,10 @@ This document is the user manual of Erosion Rate, the program that calculates th
 piping components. It is kept in the same repository as the code, and every change to the screen updates its clause
 in the same documentation commit.
 
-This fifteenth edition cancels and replaces the fourteenth edition (2026-12-25). It is the English version of the sixteenth edition
-of the Portuguese user manual (2026-12-26), with the same organization (ISO/IEC Directives, Part 2; D-2026-12-20-1 and
-D-2026-12-20-2), the same clauses, the same figures and tables, and the screen names in English. The changes from the
-previous edition are:
-
-- the installer and uninstaller for Windows, with the part of the solver that the program uses (Clauses 4 and 23);
-- the example project opens from the File menu (Clause 5), and the Example dialog of the Tools menu is gone;
-- the icons of each action, of each analysis type and of each severity, and the About window, with the licence (Clause 6);
-- the texts of the drawings, which now start clear of the lines and of each other (Clauses 11 and 14);
-- the cross-section of the exact carcass, with the exact wall and the metal of the strip (Clauses 24 and 29);
-- the check of the energy of the fluid and the limit of the Courant number with any fluid (Clauses 24 and 25), with the choke of the example simulated again.
+This sixteenth edition cancels and replaces the fifteenth edition (2026-12-26). It is the English version of the seventeenth edition
+of the Portuguese user manual (2026-12-27), with the same organization (ISO/IEC Directives, Part 2; D-2026-12-20-1 and
+D-2026-12-20-2), the same clauses, the same figures and tables, and the screen names in English. The change from the
+previous edition is the test of the graphics card that the program runs when it opens on Windows, and what happens when the card does not pass it (4.4).
 
 Erosion Rate is an independent project; it is not affiliated with, nor endorsed by, DNV or API.
 
@@ -90,7 +83,7 @@ The manual does not describe the equations nor the calculation methods, which ar
 The following document is referred to in the text in such a way that some or all of its content constitutes
 requirements of this manual.
 
-- Erosion Rate — Technical manual, 15th edition, 2026-12-26 ([`MANUAL_TECNICO.md`](MANUAL_TECNICO.md)).
+- Erosion Rate — Technical manual, 16th edition, 2026-12-27 ([`MANUAL_TECNICO.md`](MANUAL_TECNICO.md)).
 
 ## 3 Terms and definitions
 
@@ -164,7 +157,7 @@ project (`https://github.com/ptksilva18/Erosion-Rate/releases`). It is not signe
 publisher. Check first that the file is the published one: the SHA-256 that the command below shows is the one on the release page.
 
 ```powershell
-Get-FileHash .\ErosionRate-1.0.0-windows-x64-setup.exe -Algorithm SHA256
+Get-FileHash .\ErosionRate-1.0.1-windows-x64-setup.exe -Algorithm SHA256
 ```
 
 The installer speaks English, Portuguese and Spanish, and asks:
@@ -203,6 +196,12 @@ opens directly: `.venv\Scripts\python.exe -m gui.main docs\manual\exemplos\proje
 
 The 3D view (Clauses 11, 13 to 15 and 22 to 25) needs OpenGL; on a computer without it, the view says so in place of the image and
 the rest of the program works the same.
+
+On Windows the driver of the graphics card runs inside the program, and a faulty driver can close it. That is why the program tests the card in a separate
+process before using it: the first time it opens, when the card, the driver or the version of the program changes, and when it did not manage to open the last
+time. The test takes a few seconds. If the card does not pass it, the processor draws the 3D view, more slowly; if the processor does not draw it either, the
+view is off. In both cases the **Messages** panel says which one it was, with the code of the failure, and the calculations are the same. A newer driver for the
+card may solve it.
 
 Only the mesh, the flow and the erosion of the CFD (Clauses 23 to 25) need another program, the solver: the Windows installer brings the part of it that is
 used, and whoever runs the program from the source code installs it separately. Without it, everything else works the same, the drawings and the numbers of the
