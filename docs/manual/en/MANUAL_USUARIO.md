@@ -1037,7 +1037,7 @@ detailed erosion calculation, by computational fluid dynamics (CFD). The second 
 third, the flow (Clause 24), and the fourth, the sand and the erosion (Clause 25), in the other tabs of the same window. A fifth, which can almost always be left out, makes the
 wall recede with the erosion (Clause 27). Each setup is an
 analysis of the project and depends on ONE analysis, the base; it appears in the tree under it.
-The method is in the [technical manual, Clause 23](MANUAL_TECNICO.md#23-cfd-setup). Figure 37 shows the window with the
+The method is in the [technical manual, Clause 23](MANUAL_TECNICO_2.md#23-cfd-setup). Figure 37 shows the window with the
 example, and Figure 38 its second tab.
 
 ![Figure 37 — The CFD setup window with the example, Hot spot tab](../capturas/en/janela_cfd.png)
@@ -1149,7 +1149,7 @@ The mesh divides the cut geometry (Clause 22) into cells, in which the simulatio
 analysis: the inputs are in the **Mesh** tab of the **CFD setup** window (Figure 45), and the generation, in the **Generate** tab
 (Figure 48). The program calculates the whole mesh — the place of every point, the numbers and the drawings — without any other
 program. To generate it on the disk, it uses the solver installed on the computer, without a terminal. The method is in the
-[technical manual, Clause 24](MANUAL_TECNICO.md#24-cfd-mesh).
+[technical manual, Clause 24](MANUAL_TECNICO_2.md#24-cfd-mesh).
 
 ![Figure 45 — The Mesh tab of the CFD setup window with the example](../capturas/en/janela_cfd_malha.png)
 
@@ -1159,7 +1159,7 @@ program. To generate it on the disk, it uses the solver installed on the compute
   narrowest one the y⁺ is larger, and the screen shows both. The real y⁺ only comes from the simulation. With «given» ticked, **Height of the first cell** takes its place, and the y⁺ comes from it.
 - **Growth ratio**: the largest ratio between two neighbouring cells, towards the inside of the pipe and along it. Next to a corner of
   the wall, to the mouth of a tee and to the start of a bend the local ratio is larger
-  ([technical manual, 24.6](MANUAL_TECNICO.md#246-mesh-check)).
+  ([technical manual, 24.6](MANUAL_TECNICO_2.md#246-mesh-check)).
 - **Number of layers**: how many layers of cells follow the wall. Without «given» ticked, they go on until the cell reaches the size of
   those in the middle of the pipe.
 - **Faces on the target wall**: the side of the cells on the target wall, around and along the pipe. With the initial value, 0.033 D,
@@ -1246,7 +1246,7 @@ The simulation computes the flow on the mesh of Clause 23: the velocity, the pre
 It belongs to the same analysis: the inputs are on the **Flow** tab of the **CFD setup** window (Figure 55), and the simulation, on the
 **Simulate** tab (Figure 56). The solver runs by itself, without a terminal, and the program shows the progress while it works. The sand
 comes afterwards, in the finished flow (Clause 25). The method is in the
-[technical manual, Clause 25](MANUAL_TECNICO.md#25-cfd-flow).
+[technical manual, Clause 25](MANUAL_TECNICO_2.md#25-cfd-flow).
 
 ![Figure 55 — The Flow tab of the CFD setup window with the example](../capturas/en/janela_cfd_escoamento.png)
 
@@ -1350,7 +1350,7 @@ alone, it is yours: duplicate the analysis, make the **Faces on the target wall*
 **When it does not settle**: the simulation is steady, that is, it looks for a flow that does not change with time, and some have none. In a
 tee with a short blind leg, the fluid swings from one side to the other, and changing the relaxation does not make it stop. If **Continue**
 does not make the variation of the monitors fall, do not use the numbers: they change from one iteration to the next. The
-[technical manual, Clause 25.4](MANUAL_TECNICO.md#254-convergence) gives a measured case. Go on to the **In time** tab.
+[technical manual, Clause 25.4](MANUAL_TECNICO_2.md#254-convergence) gives a measured case. Go on to the **In time** tab.
 
 **A flow that changes in time.** When the steady one does not settle, the **In time** tab (Figure 65) goes on from it, now in time, and the sand then travels in the flow that changes. Check **Flow that carries the sand: changes in time**, and **Simulate**.
 
@@ -1423,7 +1423,7 @@ With the flow of Clause 24 computed, the program releases the sand grains in it,
 wall and adds up what the impacts remove. The result is the loss at each place of the wall, and not only at the point that the formulas of
 the base analysis predict. It belongs to the same analysis: the inputs are on the **Sand** tab of the **CFD setup** window (Figure 69), and
 the calculation, on the **Erosion** tab (Figure 70). The method is in the
-[technical manual, Clause 26](MANUAL_TECNICO.md#26-sand-and-impact-erosion-in-the-cfd).
+[technical manual, Clause 26](MANUAL_TECNICO_2.md#26-sand-and-impact-erosion-in-the-cfd).
 
 ![Figure 69 — The Sand tab of the CFD setup window with the example](../capturas/en/janela_cfd_areia.png)
 
@@ -1444,7 +1444,7 @@ The grain (d50 and density), the sand load and the wall material are those of th
   calculation reference and hold at every impact. An analysis saved before the models existed keeps the constant ones, which were its own.
 - **Wall roughness, deviation of its slope**: tilts the wall at random at each impact. Zero is a smooth wall. On unfinished steel 3.7° has been
   measured, and on polished steel, 2.6°. In a long level pipe it matters a great deal: with a smooth wall the sand stays at the bottom, and with a
-  rough one the impacts lift it. The [technical manual, Clause 26.10](MANUAL_TECNICO.md#2610-validation) has how much that changes.
+  rough one the impacts lift it. The [technical manual, Clause 26.10](MANUAL_TECNICO_2.md#2610-validation) has how much that changes.
 - Where the sand hits more than once, as in a bend, the erosion depends heavily on the rebound. If you have restitutions measured for your sand and your wall,
   use them. Do not adjust them so that the calculation gives the value of an erosion test: such an adjustment only holds for that test.
 - **Diameter of the averaging disc**: the erosion at a point is the average over a disc around it, of 10 % of the pipe diameter or more. Over a
@@ -1555,7 +1555,7 @@ longer, of 300 D/U, gives 0.157 mm/ton, and each third of it gives from 0.134 to
 
 A CFD setup keeps the equations that you write with its results: the velocity, the pressure, the wall shear stress, the erosion, the iterations, the time and the constants of the analysis. The program does the calculation at each point and
 shows it as it shows the results themselves, in a drawing, in a chart or as a number. The **CFD equations** window (Figure 79) opens with **Tools → CFD equations…** or with the **Equations…** button next to the box of the drawings, with a CFD setup
-selected. The method is in the [technical manual, Clause 27](MANUAL_TECNICO.md#27-user-equations).
+selected. The method is in the [technical manual, Clause 27](MANUAL_TECNICO_2.md#27-user-equations).
 
 ![Figure 79 — The CFD equations window with the example](../capturas/en/janela_equacoes.png)
 
@@ -1607,7 +1607,7 @@ equations go in the project file and change no calculation: the analysis does no
 
 The erosion of Clause 25 is that of the design wall, and the life drawn from it assumes that the rate does not change while the wall wears. Almost always this is enough. When the cavity becomes deep compared with the diameter of the pipe, the flow
 inside it is no longer the one of before: the sand can hit more or less there, and the worst place can move. This computation follows that. It divides the time into stages; in each one, the wall recedes by what the sand took from it, the program moves the mesh
-with it, simulates the flow again and releases the sand again. The method is in the [technical manual, Clause 28](MANUAL_TECNICO.md#28-wall-that-recedes-with-the-erosion).
+with it, simulates the flow again and releases the sand again. The method is in the [technical manual, Clause 28](MANUAL_TECNICO_2.md#28-wall-that-recedes-with-the-erosion).
 
 It is off at the start, and **it is expensive**: each stage after the first is a whole simulation. The inputs and the button are in the **Receding wall** tab of the **CFD setup** window (Figure 82).
 
@@ -1650,7 +1650,7 @@ end of the bend: 18 % more than the 2.94 mm of the rate of the design wall, 0.14
 ## 28 Data of the layers of the flexible pipe
 
 In the riser window (Clause 15), each layer has a type and a thickness. With a row of the table selected, **Layer data…** opens the window that says how the layer is made (Figure 87): the strip of the carcass, the wires, the shaped wires, the tapes, and the
-angle, the direction and the material of each one. The method is in the [technical manual, Clause 29](MANUAL_TECNICO.md#29-layers-of-the-flexible-pipe).
+angle, the direction and the material of each one. The method is in the [technical manual, Clause 29](MANUAL_TECNICO_2.md#29-layers-of-the-flexible-pipe).
 
 ![Figure 87 — The Layer data window with the carcass of Flexible riser 1](../capturas/en/janela_camada.png)
 
@@ -1683,7 +1683,7 @@ fill 95.592 % of the turn and the 44 of the outer one, 96.325 %: between a wire 
 
 In a CFD analysis (Clause 22) with a flexible pipe as the base, the wall of the mesh is, at the start, that of a smooth bore with the smallest inner diameter of the carcass, and a warning says so. The **Carcass** tab (Figure 90) puts the interlocked
 strips in its place, with the shape they have: the hook, the inner face, the web and the groove between one strip and the next, as a helix, along the curved centreline of the pipe. The method is in the
-[technical manual, Clause 30](MANUAL_TECNICO.md#30-exact-carcass-in-the-cfd-mesh).
+[technical manual, Clause 30](MANUAL_TECNICO_2.md#30-exact-carcass-in-the-cfd-mesh).
 
 ![Figure 90 — The Carcass tab of the CFD setup window with CFD setup 6](../capturas/en/janela_cfd_carcaca.png)
 

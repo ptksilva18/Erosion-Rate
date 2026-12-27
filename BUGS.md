@@ -2487,3 +2487,27 @@ A decisão: D-2026-12-27-1. O choke do projeto de exemplo, já com o conserto do
 - **A corrida longa sobreviveu a uma queda do Windows** a meio (uma tela azul, às 4:02): os 491 instantes gravados até ali estavam inteiros, e continuou do último, a 297.3 D/U. Perdeu-se menos de um minuto de conta.
 - **A régua**: `tests/unit/test_cfd_choke.py::test_uma_janela_curta_num_choke_avisa`. **As iscas** (R2): 4, uma de cada vez (o limite incluído, o limite noutro lugar, o aviso em qualquer corte, os dois números trocados); as 4 a derrubam.
 - **As medições** (em `arquivos/`): `261227_choke_janela_longa.py` e `261227_le_janela_longa.py`.
+
+## §56 — 2026-12-27 — as equações do manual técnico saíam embaralhadas na página do GitHub
+
+A decisão: D-2026-12-27-4. O dono viu o defeito na página pública («manual técnico ficou com as equações embarçadas»). O Word e o PDF estavam certos: eles vêm do pandoc, e só eles se conferiam. **As equações na página do GitHub não foram conferidas antes de o repositório ficar público.**
+
+O GitHub entrega cada equação ao navegador em MathML, feito do LaTeX por um componente da página. O que se viu nela, aberta num navegador, e a causa de cada coisa:
+
+| o que se via na página pública | quantas das 1231, na portuguesa | a causa |
+|---|---:|---|
+| a fórmula numerada empilhada na vertical, um símbolo por linha | 86, todas as numeradas que chegavam a desenhar-se | o `\tag` vira um elemento do MathML (`mlabeledtr`) que o Chrome e o Edge não conhecem |
+| uma vírgula no lugar de um espaço fino, e uma mudança de linha perdida | 207 | em `$…$` e `$$…$$` as regras do Markdown aplicam-se antes ao LaTeX, e tiram a barra da frente de um sinal |
+| «Unable to render expression.» | as 182 últimas | cada página tem um limite: a soma, por equação, das chaves que abrem mais um não passa de 2000, e a do manual gastava 2330 (a inglesa, 2320, com as mesmas 182 de fora) |
+| um vetor igual a um escalar | todos os vetores | os navegadores não cumprem no MathML o alfabeto que o `\mathbf` pede |
+| o LaTeX à vista, com os cifrões | 20, encostadas a «, · ou ) | o GitHub só reconhece a equação separada do sinal |
+| «The following macros are not allowed» | 6 | o GitHub recusa o `\operatorname` |
+
+1. **A primeira tentativa não bastou.** Só com as crases e os blocos `math`, 38 equações que estão dentro de listas viraram código, porque ali o GitHub não desenha um bloco, e as numeradas continuaram empilhadas. A resposta do servidor não mostra nada disso: só a página aberta.
+2. **O conserto**: a forma da D-2026-12-27-4, e o manual técnico em dois arquivos por língua, que gastam 1171 e 1112 em português e 1171 e 1092 em inglês.
+3. **Uma linha que acaba em `\\` num bloco `math`** chega ao navegador com mais uma barra, um espaço que ninguém escreveu. Eram seis equações alinhadas; a mudança de linha passou para o começo da linha seguinte.
+4. **A conferência na página**, no navegador do computador do dono, nas quatro páginas: 585 e 646 equações em cada língua, 1231 ao todo, todas desenhadas e nenhuma com erro. O LaTeX que o componente recebeu é o do arquivo, na mesma ordem (o SHA-256 da lista inteira, igual dos dois lados). Nenhuma passa da largura da página.
+5. **O Word e o PDF são os mesmos**: 1231 equações do Word antes e depois, com seis diferentes, todas de propósito (a leitura 2 da decisão), e o PDF com as mesmas 106 páginas em português e 110 em inglês.
+
+- **O que fica como está**: o navegador não põe o espaço fino que o LaTeX põe entre uma função e o argumento dela («sinα»), e, conforme a fonte que ele tem, as chaves e os parênteses grandes ficam do tamanho da linha. Lê-se a equação certa; o Word e o PDF não têm nenhum dos dois.
+- **As réguas** (`tests/unit/test_manuais.py`): `test_equacoes_na_forma_que_o_github_desenha`, `test_equacoes_chegam_ao_pandoc_no_latex_de_sempre` e `test_as_duas_partes_sao_um_manual_so`. **As iscas** (R2): 13, uma de cada vez, em cópias (o `\tag`, o `\mathbf`, os cifrões sem crases, o bloco numa lista, a equação sem número, a barra no fim da linha, a encostada em «, o < colado, o `\operatorname`, a página acima do limite, cada parte sem o link da outra, uma seção na parte errada); as 13 derrubam a régua, e o texto intacto passa.

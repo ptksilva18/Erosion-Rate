@@ -54,6 +54,7 @@ O instalador do Windows: `py -3.14 -m instalador.montar`; um lançamento, passo 
   de independência moram no README.
 - O nome do solver do CFD só nos lugares da D-2026-12-22-4 (leitura 13), da D-2026-12-26-4 (leitura 6) e nos agradecimentos do `REFERENCES.md` (D-2026-12-27-2), sempre com o aviso de que não há endosso; nada no código é
   de um computador só (a instalação e a pasta dos casos acham-se ou escolhem-se na tela).
+- As equações dos manuais na forma que o GitHub desenha (D-2026-12-27-4, `scripts/manual_equacoes.py`): ⛔ `$…$`, `$$…$$`, `\tag`, `\mathbf`; uma mudança nelas vê-se na página dele, num navegador.
 - Cada equação no docstring com o número dela na norma; leitura de ambiguidade da norma só por decisão (D-2026-12-17-2).
 - ⛔ exportar `QT_QPA_PLATFORM` no shell: anula a tela declarada das réguas (o conftest e o arnês a definem).
 
@@ -230,5 +231,6 @@ fluido confere-se em qualquer simulação (`core/cfd/energia.py`); um choke já 
 versão 3 ou posterior), `THIRD_PARTY_NOTICES.txt`, e `instalador/`, que monta, prova e ensaia um instalador com a parte do solver que o programa usa; o Microsoft MPI fica de fora e baixa-se do site dela; empacotado, o solver do pacote vem primeiro (`execucao/ambiente.py`) e a areia tem um executável dela
 (`execucao/levar_graos.py`); os passos de um lançamento, `docs/LANCAMENTO.md` (`docs/handoffs/HANDOFF_2026-12-26_instalador.md`; o roteiro todo OK e as 6 leituras confirmadas); 2026-12-27 — por cima, a janela da areia num choke (D-2026-12-27-1, BUGS.md §55), sem mudar número nenhum: o pico do choke do exemplo muda 18 % de uma janela de 100 D/U para outra,
 e o programa avisa agora abaixo de 300 (`JANELA_DO_CHOKE`, `core/cfd/caso_tempo.py`) (`docs/handoffs/HANDOFF_2026-12-27_janela_choke.md`; as 2 leituras confirmadas; a versão 1.0.0 inteira publicada pelo dono, GitHub `def0ea2`, com a suíte do Windows em 3547 passed + 12 skipped);
-por cima, só documentos: a página do projeto para o público (D-2026-12-27-2), com o `README.md` refeito, o `ROADMAP.md`, os artigos e os agradecimentos em `REFERENCES.md`, o `CONTRIBUTING.md` e o `CITATION.cff` (`docs/handoffs/HANDOFF_2026-12-27_pagina_publica.md`, o mais recente). A etiqueta `v1.0.0` fica em `def0ea2`, o commit de que o instalador
+por cima, só documentos: a página do projeto para o público (D-2026-12-27-2), com o `README.md` refeito, o `ROADMAP.md`, os artigos e os agradecimentos em `REFERENCES.md`, o `CONTRIBUTING.md` e o `CITATION.cff` (`docs/handoffs/HANDOFF_2026-12-27_pagina_publica.md`); o repositório é público, e por cima, as equações do manual técnico na página do GitHub (D-2026-12-27-4, BUGS.md §56),
+em que as numeradas saíam empilhadas e as últimas não se desenhavam: a escrita que o GitHub desenha certo (`scripts/manual_equacoes.py`) e o Markdown em dois arquivos por língua, com o Word e o PDF num manual só (`docs/handoffs/HANDOFF_2026-12-27_equacoes_github.md`, o mais recente). A etiqueta `v1.0.0` fica em `def0ea2`, o commit de que o instalador
 foi montado. A F8 fica para outra revisão: «o F8 vamos em uma nova revisão daqui a um tempo».

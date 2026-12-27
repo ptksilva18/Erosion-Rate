@@ -1,7 +1,7 @@
 # References and acknowledgements
 
 Erosion Rate puts together work published by many people. This page lists every article, book, report, thesis and patent that the program uses, with what
-it is used for. The numbers are the ones of the bibliography of the [technical manual](docs/manual/en/MANUAL_TECNICO.md), where each one is
+it is used for. The numbers are the ones of the bibliography of the [technical manual](docs/manual/en/MANUAL_TECNICO_2.md#bibliography), where each one is
 cited next to the equation or the choice that comes from it.
 
 None of these authors, publishers or institutions took part in this program or endorses it, and any mistake in the use of their work is ours. No article,

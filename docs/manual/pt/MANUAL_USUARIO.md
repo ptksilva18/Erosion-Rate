@@ -1009,7 +1009,7 @@ Abre-se em **Ferramentas → Nova análise de preparação de CFD…**. Ela esco
 passo de uma conta de erosão em detalhe, por dinâmica dos fluidos computacional (CFD). O segundo é a malha (Seção 23), o
 terceiro, o escoamento (Seção 24), e o quarto, a areia e a erosão (Seção 25), nas outras abas da mesma janela. Um quinto, que quase sempre se dispensa, faz a
 parede recuar com a erosão (Seção 27). Cada preparação é uma
-análise do projeto e depende de UMA análise, a base; ela aparece na árvore debaixo dela. O método está no [manual técnico, Seção 23](MANUAL_TECNICO.md#23-preparação-do-cfd). A Figura 37 mostra a janela com
+análise do projeto e depende de UMA análise, a base; ela aparece na árvore debaixo dela. O método está no [manual técnico, Seção 23](MANUAL_TECNICO_2.md#23-preparação-do-cfd). A Figura 37 mostra a janela com
 o exemplo, e a Figura 38, a segunda aba dela.
 
 ![Figura 37 — A janela Preparação de CFD com o exemplo, aba Ponto quente](../capturas/pt/janela_cfd.png)
@@ -1121,7 +1121,7 @@ A malha divide a geometria cortada (Seção 22) em células, em que a simulaçã
 análise: as entradas estão na aba **Malha** da janela **Preparação de CFD** (Figura 45), e a geração, na aba **Gerar**
 (Figura 48). O programa calcula a malha inteira — o lugar de cada ponto, os números e os desenhos — sem nenhum outro programa.
 Para gerá-la no disco, ele usa o solver instalado no computador, sem terminal. O método está no
-[manual técnico, Seção 24](MANUAL_TECNICO.md#24-malha-do-cfd).
+[manual técnico, Seção 24](MANUAL_TECNICO_2.md#24-malha-do-cfd).
 
 ![Figura 45 — A aba Malha da janela Preparação de CFD com o exemplo](../capturas/pt/janela_cfd_malha.png)
 
@@ -1131,7 +1131,7 @@ Para gerá-la no disco, ele usa o solver instalado no computador, sem terminal. 
   estreito o y⁺ é maior, e a tela mostra os dois. O y⁺ de verdade só sai da simulação. Com a marca «informado», **Altura da primeira célula** entra no lugar dele, e o y⁺ sai dela.
 - **Razão de crescimento**: a maior razão entre duas células vizinhas, para dentro do tubo e ao longo dele. Junto de um
   canto da parede, da boca de um tê e do começo de uma curva a razão no próprio lugar fica maior
-  ([manual técnico, 24.6](MANUAL_TECNICO.md#246-conferência-da-malha)).
+  ([manual técnico, 24.6](MANUAL_TECNICO_2.md#246-conferência-da-malha)).
 - **Número de camadas**: quantas camadas de células acompanham a parede. Sem a marca «informado», elas vão até a célula
   chegar ao tamanho das do meio do tubo.
 - **Faces na parede do alvo**: o lado das células na parede do alvo, em volta e ao longo do tubo. Com o valor inicial, 0.033 D,
@@ -1219,7 +1219,7 @@ A simulação calcula o escoamento na malha da Seção 23: a velocidade, a press
 mesma análise: as entradas estão na aba **Escoamento** da janela **Preparação de CFD** (Figura 55), e a simulação, na aba
 **Simular** (Figura 56). O solver roda sozinho, sem terminal, e o programa mostra o andamento enquanto ele trabalha. A areia entra depois,
 no escoamento pronto (Seção 25). O método está no
-[manual técnico, Seção 25](MANUAL_TECNICO.md#25-escoamento-do-cfd).
+[manual técnico, Seção 25](MANUAL_TECNICO_2.md#25-escoamento-do-cfd).
 
 ![Figura 55 — A aba Escoamento da janela Preparação de CFD com o exemplo](../capturas/pt/janela_cfd_escoamento.png)
 
@@ -1317,7 +1317,7 @@ sozinho, ela é sua: duplique a análise, diminua as **Faces na parede do alvo**
 **Quando ele não assenta**: a simulação é permanente, ou seja, procura um escoamento que não muda com o tempo, e alguns não o têm. Num tê
 de perna cega curta, o fluido balança de um lado para o outro, e mudar a relaxação não o faz parar. Se **Continuar** não faz a
 variação dos monitores cair, não use os números: eles mudam de uma iteração para a outra. O
-[manual técnico, Seção 25.4](MANUAL_TECNICO.md#254-convergência) traz um caso medido. Siga para a aba **No tempo**.
+[manual técnico, Seção 25.4](MANUAL_TECNICO_2.md#254-convergência) traz um caso medido. Siga para a aba **No tempo**.
 
 **Um escoamento que muda no tempo.** Quando o permanente não assenta, a aba **No tempo** (Figura 65) continua dele, agora no tempo, e a areia passa a andar no escoamento que muda. Marque **Escoamento da areia: muda no tempo**, e **Simular**.
 
@@ -1387,7 +1387,7 @@ menos do que o acaso dos grãos. Pesaria mais com menos pressão na entrada ou c
 Com o escoamento da Seção 24 calculado, o programa lança nele os grãos de areia, segue cada um até ele sair, guarda cada choque na
 parede e soma o que os choques tiram. O resultado é a perda em cada lugar da parede, e não só no ponto que as fórmulas da análise de base
 preveem. A conta é da mesma análise: as entradas estão na aba **Areia** da janela **Preparação de CFD** (Figura 69), e o cálculo, na aba
-**Erosão** (Figura 70). O método está no [manual técnico, Seção 26](MANUAL_TECNICO.md#26-areia-e-erosão-por-impacto-do-cfd).
+**Erosão** (Figura 70). O método está no [manual técnico, Seção 26](MANUAL_TECNICO_2.md#26-areia-e-erosão-por-impacto-do-cfd).
 
 ![Figura 69 — A aba Areia da janela Preparação de CFD com o exemplo](../capturas/pt/janela_cfd_areia.png)
 
@@ -1406,7 +1406,7 @@ O grão (d50 e densidade), a carga de areia e o material da parede são os da an
   referência de cálculo e valem em todo choque. Uma análise gravada antes de haver os modelos fica com as constantes, que eram as dela.
 - **Aspereza da parede, desvio da inclinação dela**: inclina a parede ao acaso em cada choque. Zero é uma parede lisa. Em aço sem acabamento já se
   mediram 3.7°, e em aço polido, 2.6°. Num tubo comprido e deitado ela conta muito: com a parede lisa a areia fica no fundo, e com a áspera os
-  choques levantam-na. O [manual técnico, Seção 26.10](MANUAL_TECNICO.md#2610-validação) traz quanto isso muda.
+  choques levantam-na. O [manual técnico, Seção 26.10](MANUAL_TECNICO_2.md#2610-validação) traz quanto isso muda.
 - Onde a areia bate mais de uma vez, como numa curva, a erosão depende muito do ricochete. Se tiver restituições medidas para a sua areia e a sua parede,
   use-as. Não as ajuste para a conta dar o valor de um ensaio de erosão: um ajuste assim só vale para aquele ensaio.
 - **Diâmetro do disco da média**: a erosão num ponto é a média num disco em volta dele, com 10 % do diâmetro do tubo ou mais. Num lugar menor,
@@ -1515,7 +1515,7 @@ conte com uns 10 % de erro no pico. O exemplo fica com 100 D/U para não levar m
 Uma preparação de CFD guarda as equações que você escreve com os resultados dela: a velocidade, a pressão, a tensão na parede, a erosão, as iterações, o tempo e as constantes da
 análise. O programa faz a conta em cada ponto e mostra-a como mostra os próprios resultados, num desenho, num gráfico ou num número. A janela **Equações do CFD** (Figura 79)
 abre-se em **Ferramentas → Equações do CFD…** ou no botão **Equações…** ao lado da caixa dos desenhos, com uma preparação de CFD selecionada. O método está no
-[manual técnico, Seção 27](MANUAL_TECNICO.md#27-equações-do-usuário).
+[manual técnico, Seção 27](MANUAL_TECNICO_2.md#27-equações-do-usuário).
 
 ![Figura 79 — A janela Equações do CFD com o exemplo](../capturas/pt/janela_equacoes.png)
 
@@ -1567,7 +1567,7 @@ equações vão no arquivo do projeto e não mudam conta nenhuma: a análise nã
 
 A erosão da Seção 25 é a da parede de projeto, e a vida que sai dela supõe que a taxa não muda enquanto a parede se gasta. Quase sempre isso basta. Quando a cova fica funda ao pé do diâmetro do tubo, o escoamento
 dentro dela já não é o de antes: a areia pode bater mais ou menos ali, e o lugar pior pode andar. Esta conta segue isso. Ela divide o tempo em etapas; em cada uma, a parede recua o que a areia lhe tirou, o programa move a malha com
-ela, simula o escoamento de novo e lança a areia outra vez. O método está no [manual técnico, Seção 28](MANUAL_TECNICO.md#28-parede-que-recua-com-a-erosão).
+ela, simula o escoamento de novo e lança a areia outra vez. O método está no [manual técnico, Seção 28](MANUAL_TECNICO_2.md#28-parede-que-recua-com-a-erosão).
 
 Ela está desligada no começo, e **custa caro**: cada etapa depois da primeira é uma simulação inteira. As entradas e o botão estão na aba **Parede que recua** da janela **Preparação de CFD** (Figura 82).
 
@@ -1610,7 +1610,7 @@ fim da curva: 18 % mais que os 2.94 mm da taxa da parede de projeto, 0.147 mm/an
 ## 28 Dados das camadas do duto flexível
 
 Na janela do riser (Seção 15), cada camada tem o tipo e a espessura. Com uma linha da tabela selecionada, **Dados da camada…** abre a janela em que se diz como ela é feita (Figura 87): a tira da carcaça, os fios, os perfis, as fitas e o ângulo, o
-sentido e o material de cada um. O método está no [manual técnico, Seção 29](MANUAL_TECNICO.md#29-camadas-do-duto-flexível).
+sentido e o material de cada um. O método está no [manual técnico, Seção 29](MANUAL_TECNICO_2.md#29-camadas-do-duto-flexível).
 
 ![Figura 87 — A janela Dados da camada com a carcaça do Riser flexível 1](../capturas/pt/janela_camada.png)
 
@@ -1642,7 +1642,7 @@ tira da carcaça faz 88.142° com o eixo, os vãos têm 6.000 mm de profundidade
 ## 29 Carcaça exata no CFD
 
 Numa análise de CFD (Seção 22) com um duto flexível na base, a parede da malha é, no começo, a de um furo liso com o menor diâmetro interno da carcaça, e um aviso o diz. A aba **Carcaça** (Figura 90) põe no lugar dela as tiras intertravadas, com a forma
-que têm: o gancho, a face de dentro, a alma e o vão entre uma tira e a seguinte, em hélice, pela linha de centro curva do duto. O método está no [manual técnico, Seção 30](MANUAL_TECNICO.md#30-carcaça-exata-na-malha-do-cfd).
+que têm: o gancho, a face de dentro, a alma e o vão entre uma tira e a seguinte, em hélice, pela linha de centro curva do duto. O método está no [manual técnico, Seção 30](MANUAL_TECNICO_2.md#30-carcaça-exata-na-malha-do-cfd).
 
 ![Figura 90 — A aba Carcaça da janela Preparação de CFD com a Preparação de CFD 6](../capturas/pt/janela_cfd_carcaca.png)
 

@@ -11,6 +11,8 @@
   galeria e os limites próprios da Tabela 4-1.
 - O Word e o PDF de cada manual são os do Markdown atual (a impressão digital nas palavras-chave), cada equação é
   uma equação nativa do Word, e cada figura e cada diagrama vão dentro do .docx (D-2026-12-19-11).
+- Cada equação está na forma que o GitHub desenha certo, dentro do limite dele por página, e chega ao Word e ao PDF com o
+  LaTeX de sempre; as duas partes do Markdown do manual técnico são um manual só (D-2026-12-27-4).
 - Toda imagem dos manuais é um arquivo que existe (os desenhos e os gráficos em SVG em figuras/, as capturas em PNG em
   capturas/: nenhuma equação em imagem), e todo link interno aponta para um arquivo e uma secção que existem.
 - A organização no estilo das Diretivas ISO/IEC, Parte 2 (D-2026-12-20-1): a edição sob o título; o Sumário, o
@@ -38,7 +40,8 @@ RAIZ = Path(__file__).resolve().parents[2]
 PASTA = RAIZ / "docs" / "manual"
 TECNICOS = sorted(PASTA.glob("*/MANUAL_TECNICO.md"))
 USUARIOS = sorted(PASTA.glob("*/MANUAL_USUARIO.md"))
-MANUAIS = [PASTA / "MANUAL.md", *TECNICOS, *USUARIOS]
+SEGUNDAS = sorted(PASTA.glob("*/MANUAL_*_2.md"))   # a segunda parte do Markdown de um manual (D-2026-12-27-4)
+MANUAIS = [PASTA / "MANUAL.md", *TECNICOS, *SEGUNDAS, *USUARIOS]
 # as equações da referência de cálculo: o capítulo 3 (3.1 a 3.4) e o capítulo 4 (4.1 a 4.63)
 EQUACOES = {f"3.{i}" for i in range(1, 5)} | {f"4.{i}" for i in range(1, 64)}
 
@@ -47,8 +50,17 @@ _NUMERO_EQ = re.compile(r"\d+\.\d+")
 _INTERVALO = re.compile(r"(\d+)\.(\d+)\s*(?:a|–|-|to)\s*(\d+)\.(\d+)")
 
 
+def _word():
+    return importlib.import_module("scripts.manual_word")
+
+
+def _ler(arquivo: Path) -> str:
+    """O Markdown inteiro de um manual, com a segunda parte dele no lugar."""
+    return _word().ler_manual(arquivo)
+
+
 def _manual_tecnico(lingua: str = "pt") -> str:
-    return (PASTA / lingua / "MANUAL_TECNICO.md").read_text(encoding="utf-8")
+    return _ler(PASTA / lingua / "MANUAL_TECNICO.md")
 
 
 # o título de cada matriz: as subseções do anexo A (o mesmo número nas duas línguas — D-2026-12-20-1)
@@ -132,7 +144,7 @@ def test_equacoes_citadas_no_codigo_existem_e_estao_na_matriz():
 
 @pytest.mark.parametrize("arquivo", TECNICOS, ids=lambda p: p.parent.name)
 def test_matriz_cobre_todas_as_equacoes(arquivo: Path):
-    linhas = _matriz(arquivo.read_text(encoding="utf-8"), "equacoes")
+    linhas = _matriz(_ler(arquivo), "equacoes")
     numeros = [linha[0] for linha in linhas]
     assert len(numeros) == len(set(numeros)), "equação repetida na matriz"
     assert set(numeros) == EQUACOES, (sorted(EQUACOES - set(numeros)), sorted(set(numeros) - EQUACOES))
@@ -143,7 +155,7 @@ def test_matriz_cobre_todas_as_equacoes(arquivo: Path):
 @pytest.mark.parametrize("arquivo", TECNICOS, ids=lambda p: p.parent.name)
 @pytest.mark.parametrize("nome", ["equacoes", "tabelas", "metodos"])
 def test_funcoes_e_reguas_da_matriz_existem(arquivo: Path, nome: str):
-    linhas = _matriz(arquivo.read_text(encoding="utf-8"), nome)
+    linhas = _matriz(_ler(arquivo), nome)
     for linha in linhas:
         for pontilhado in _codigos(linha[1]):
             _resolver(pontilhado)
@@ -155,7 +167,7 @@ def test_funcoes_e_reguas_da_matriz_existem(arquivo: Path, nome: str):
 def test_cada_equacao_escrita_no_corpo(arquivo: Path):
     """Toda equação da referência aparece no corpo do manual técnico como «(Eq. x.y)» ao lado da fórmula, ou citada
     num texto «Eq. x.y» — nenhuma fica só na matriz."""
-    texto = arquivo.read_text(encoding="utf-8")
+    texto = _ler(arquivo)
     anexos = list(CAPITULO_MATRIZ.finditer(texto))
     assert len(anexos) == 1, [m.group(0) for m in anexos]
     corpo = texto[:anexos[0].start()]
@@ -177,7 +189,7 @@ def _script():
 @pytest.mark.parametrize("arquivo", USUARIOS, ids=lambda p: p.parent.name)
 def test_apendice_das_mensagens_e_o_gerado(arquivo: Path):
     script = _script()
-    atual = script.bloco_atual(arquivo.read_text(encoding="utf-8"), arquivo.parent.name)
+    atual = script.bloco_atual(_ler(arquivo), arquivo.parent.name)
     assert atual is not None, "a marca do apêndice das mensagens falta (ou está repetida)"
     assert atual == script.bloco_mensagens(arquivo.parent.name), (
         "o apêndice das mensagens não é o dos textos da tela: rode "
@@ -212,7 +224,7 @@ def test_projeto_de_exemplo_e_o_gerado_e_calcula():
     print(f"material do usuário: {calculo.resultado.e_lm_mm_ton!r} mm/ton · {[a.chave for a in calculo.avisos]}")
     assert [a.chave for a in calculo.avisos] == ["aviso.material.angulo", "aviso.material.fora_do_ensaio"]
     for arquivo in USUARIOS:
-        citados = [float(x) for x in re.findall(r"E_L,m = (0\.00\d{10,}) mm/ton", arquivo.read_text(encoding="utf-8"))]
+        citados = [float(x) for x in re.findall(r"E_L,m = (0\.00\d{10,}) mm/ton", _ler(arquivo))]
         assert [f"{x:.13e}" for x in citados] == [f"{calculo.resultado.e_lm_mm_ton:.13e}"], arquivo
 
 
@@ -270,7 +282,7 @@ def test_nenhuma_constante_de_tabela_copiada(arquivo: Path):
     do programa com o solver também, no manual técnico (as do manual do usuário com os mesmos números são outras)."""
     tecnico = arquivo.name == "MANUAL_TECNICO.md"
     proibidas = _proibidas(tecnico)
-    inteiras = arquivo.read_text(encoding="utf-8").splitlines()
+    inteiras = _ler(arquivo).splitlines()
     linhas = _sem_as_medidas(inteiras) if tecnico else inteiras
     fora = sum(a != b for a, b in zip(inteiras, linhas, strict=True))
     assert fora == (28 + 18 + 22 + 21 + 16 + 18 if tecnico else 0), fora   # as Tabelas 6 a 11, e nada mais
@@ -383,6 +395,7 @@ def _organizacao(texto: str) -> dict:
     """O que a régua confere, lido do Markdown: as seções e as subseções, as figuras, as tabelas e as fórmulas com a
     seção de cada uma, as linhas das legendas e o texto corrido (sem código, sem fórmulas, sem legendas e sem os links
     para outro arquivo), onde se procuram as remissões."""
+    texto = _word().para_pandoc(texto)
     linhas = texto.splitlines()
     figuras: list[tuple[str, str | None]] = []
     tabelas: list[tuple[str, str | None]] = []
@@ -461,7 +474,7 @@ _MANUAIS_ISO = [*TECNICOS, *USUARIOS]
 @pytest.mark.parametrize("arquivo", _MANUAIS_ISO, ids=lambda p: f"{p.parent.name}-{p.stem}")
 def test_estrutura_iso(arquivo: Path):
     lingua = arquivo.parent.name
-    org = _organizacao(arquivo.read_text(encoding="utf-8"))
+    org = _organizacao(_ler(arquivo))
     linhas = [ln if not _CERCA.match(ln) else "" for ln in org["linhas"]]
     assert linhas[0].startswith("# ")
     assert _EDICAO.match(next(ln for ln in linhas[1:] if ln.strip())), "a linha depois do título não é a edição"
@@ -507,7 +520,7 @@ _ORDINAIS = ("first", "second", "third", "fourth", "fifth", "sixth", "seventh", 
 
 
 def _edicao(arquivo: Path) -> tuple[int, str]:
-    numero, data = re.search(r"^(?:Edição|Edition) (\d+) — (\S+)$", arquivo.read_text(encoding="utf-8"), re.M).groups()
+    numero, data = re.search(r"^(?:Edição|Edition) (\d+) — (\S+)$", _ler(arquivo), re.M).groups()
     return int(numero), data
 
 
@@ -519,7 +532,7 @@ def test_as_edicoes_combinam():
         assert edicoes[lingua, "MANUAL_USUARIO"] == edicoes[lingua, "MANUAL_TECNICO"], edicoes
     (pt, data_pt), (en, data_en) = edicoes["pt", "MANUAL_USUARIO"], edicoes["en", "MANUAL_USUARIO"]
     for arquivo in _MANUAIS_ISO:
-        texto = " ".join(arquivo.read_text(encoding="utf-8").split())
+        texto = " ".join(_ler(arquivo).split())
         if arquivo.parent.name == "pt":
             assert f"Esta {pt}.ª edição cancela e substitui a {pt - 1}.ª edição (" in texto, arquivo
         else:
@@ -533,7 +546,7 @@ def test_as_edicoes_combinam():
 
 @pytest.mark.parametrize("arquivo", _MANUAIS_ISO, ids=lambda p: f"{p.parent.name}-{p.stem}")
 def test_figuras_tabelas_e_formulas_numeradas_e_citadas(arquivo: Path):
-    org = _organizacao(arquivo.read_text(encoding="utf-8"))
+    org = _organizacao(_ler(arquivo))
     _em_sequencia(org["figuras"], "figuras")
     _em_sequencia(org["tabelas"], "tabelas")
     tags: set[str] = set()
@@ -574,14 +587,71 @@ def test_figuras_tabelas_e_formulas_numeradas_e_citadas(arquivo: Path):
 def test_nenhuma_lista_se_parte_numa_formula(arquivo: Path):
     """Uma fórmula em bloco na margem acaba a lista em que está: o resto do item vira um parágrafo, e o item seguinte cola nele («conta; - durante a
     simulação», achado no PDF)."""
-    partidas = re.findall(r"\$\$\n\n {2,}(\S.{0,60})", arquivo.read_text(encoding="utf-8"))
+    partidas = re.findall(r"\$\$\n\n {2,}(\S.{0,60})", _word().para_pandoc(_ler(arquivo)))
     assert not partidas, partidas
+
+
+# ---- as equações como o GitHub as mostra (D-2026-12-27-4) ---------------------------------------------------------
+def _equacoes():
+    return importlib.import_module("scripts.manual_equacoes")
+
+
+@pytest.mark.parametrize("arquivo", [*TECNICOS, *SEGUNDAS], ids=lambda p: f"{p.parent.name}-{p.stem}")
+def test_equacoes_na_forma_que_o_github_desenha(arquivo: Path):
+    """Cada equação está entre cifrões e crases ou, sozinha na margem, num bloco `math` (`equacoes` recusa um cifrão fora disso e um bloco
+    numa lista); a da linha não encosta em letra, «, · nem ); o LaTeX não tem comando que o GitHub recusa ou que o navegador não cumpre, nem um <
+    colado, que ele lê como HTML; cada equação sozinha acaba com o número dela; e as da página cabem no limite."""
+    equacoes = _equacoes()
+    texto = arquivo.read_text(encoding="utf-8")
+    sozinhas, na_linha = equacoes.equacoes(texto)
+    assert len(sozinhas) > 50 and len(na_linha) > 400, (len(sozinhas), len(na_linha))
+    encostadas = re.findall(r"(?<![\s(*])\$`[^`]+`\$", "\n" + re.sub(r"^```.*?^```[ \t]*$", "", texto, flags=re.S | re.M))
+    assert not encostadas, encostadas
+    comandos = re.compile(r"\\(?:" + "|".join(equacoes.RECUSADAS) + r")(?![A-Za-z])|\S<|<\S")
+    recusadas = [tex for tex in sozinhas + na_linha if comandos.search(tex)]
+    assert not recusadas, recusadas
+    sem_numero = [tex for tex in sozinhas if not re.search(r"\\qquad \((?:[A-Z]|\d+)\.\d+\)$", tex)]
+    assert not sem_numero, sem_numero
+    assert equacoes.custo_da_pagina(texto) <= equacoes.LIMITE_DA_PAGINA, equacoes.custo_da_pagina(texto)
+
+
+def test_equacoes_chegam_ao_pandoc_no_latex_de_sempre():
+    """O bloco `math` e a equação sozinha numa lista viram `$$…$$` com o número em `\\tag`, sem as mudanças de linha postas para o GitHub; a da
+    linha, `$…$`; as letras do Unicode voltam a `\\mathbf`, `\\mathsf` e `\\mathcal`; o código que cita a notação fica como está; e o que o
+    GitHub mostraria errado é recusado."""
+    equacoes = _equacoes()
+    texto = ("a $`x\\,y`$ e o código `` $`…`$ `` e `$z$`\n\n```math\nA\n\\\\ 𝐮_p \\qquad (1.1)\n```\n\n3. $`\\displaystyle C \\qquad (1.2)`$\\\n"
+             "   e $`𝖳`$:\\\n   $`\\displaystyle 𝒱 \\qquad (A.3)`$\n\n```text\n$`w`$ $$k$$\n```\n")
+    assert equacoes.equacoes(texto) == (["A\n\\\\ 𝐮_p \\qquad (1.1)", "C \\qquad (1.2)", "𝒱 \\qquad (A.3)"], ["x\\,y", "𝖳"])
+    assert equacoes.custo_da_pagina("$`\\frac{a}{b}`$ e $`c`$") == 4
+    assert equacoes.para_pandoc(texto) == (
+        "a $x\\,y$ e o código `` $`…`$ `` e `$z$`\n\n$$A\n\\\\ \\mathbf{u}_p \\tag{1.1}$$\n\n3. $$C \\tag{1.2}$$\n"
+        "   e $\\mathsf{T}$:\n   $$\\mathcal{V} \\tag{A.3}$$\n\n```text\n$`w`$ $$k$$\n```\n")
+    for errada in ("a $x$", "$$x$$", "1. $$\n   x\n   $$", "- a\n\n  ```math\n  x\n  ```", "2. ```math\n   x\n   ```",
+                   "```math\nA \\\\\nB\n```"):
+        with pytest.raises(ValueError, match="GitHub"):
+            equacoes.equacoes(errada)
+
+
+@pytest.mark.parametrize("arquivo", TECNICOS, ids=lambda p: p.parent.name)
+def test_as_duas_partes_sao_um_manual_so(arquivo: Path):
+    """A primeira parte acaba com o link para a segunda, e a segunda começa com o link para a primeira; o manual lido inteiro não guarda nenhum
+    dos dois; e as duas línguas partem-se na mesma seção."""
+    segunda = _word().segunda_parte(arquivo)
+    primeira_txt, segunda_txt = arquivo.read_text(encoding="utf-8"), segunda.read_text(encoding="utf-8")
+    assert primeira_txt.rstrip().endswith(f"]({segunda.name})")
+    assert f"]({arquivo.name})" in segunda_txt[:segunda_txt.index("\n## ")]
+    inteiro = _ler(arquivo)
+    assert f"({segunda.name}" not in inteiro and f"({arquivo.name}" not in inteiro
+    assert len(re.findall(r"^# ", inteiro, re.M)) == 1
+    secoes = [re.findall(r"^## (\d+) ", x, re.M) for x in (primeira_txt, segunda_txt)]
+    assert secoes == [[str(n) for n in range(1, 23)], [str(n) for n in range(23, 31)]]
 
 
 def _esqueleto(arquivo: Path) -> dict:
     """O que não muda com a língua: os números das seções e das subseções, das figuras, das tabelas e das fórmulas, na
     ordem, e o nome do arquivo de cada imagem."""
-    texto = arquivo.read_text(encoding="utf-8")
+    texto = _ler(arquivo)
     org = _organizacao(texto)
     secoes = [_chave_secao(ln[3:]) if ln.startswith("## ") else ln.split()[1]
               for ln in org["linhas"] if re.match(r"#{2,4} ", ln)]
@@ -591,7 +661,7 @@ def _esqueleto(arquivo: Path) -> dict:
             "pastas_das_imagens": {i.parent.name for i in imagens}}
 
 
-_PARES = [(pt, PASTA / "en" / pt.name) for pt in sorted((PASTA / "pt").glob("MANUAL_*.md"))]
+_PARES = [(pt, PASTA / "en" / pt.name) for pt in sorted((PASTA / "pt").glob("MANUAL_*.md")) if pt not in SEGUNDAS]
 
 
 @pytest.mark.parametrize(("pt", "en"), _PARES, ids=[pt.stem for pt, _ in _PARES])
@@ -606,7 +676,7 @@ def test_manual_em_ingles_acompanha_o_portugues(pt: Path, en: Path):
     for chave, valor in esqueleto_pt.items():
         assert esqueleto_en[chave] == valor, chave
     if pt.name == "MANUAL_TECNICO.md":
-        texto_pt, texto_en = pt.read_text(encoding="utf-8"), en.read_text(encoding="utf-8")
+        texto_pt, texto_en = _ler(pt), _ler(en)
         for nome in MATRIZES:   # a 1.ª coluna das tabelas e dos métodos é texto da língua; a das equações, o número
             inicio = 0 if nome == "equacoes" else 1
             assert ([ln[inicio:] for ln in _matriz(texto_en, nome)]
@@ -616,10 +686,6 @@ def test_manual_em_ingles_acompanha_o_portugues(pt: Path, en: Path):
 # ---- o Word e o PDF (D-2026-12-19-11) ----------------------------------------------------------------------------
 # Gerados por scripts/manual_word.py (na nuvem ou no Linux: pandoc, XeLaTeX); estas réguas não precisam de nenhum dos
 # dois: leem o .docx (um zip de XML) e o PDF (os fluxos comprimidos) com a biblioteca padrão.
-def _word():
-    return importlib.import_module("scripts.manual_word")
-
-
 _MANUAIS_MD = [*TECNICOS, *USUARIOS]
 _TEX_RESTANTE = re.compile(r"\$\$|\\(?:frac|text|mathrm|cdot|qquad|quad|alpha|rho|left|right|begin|end)(?![A-Za-z])")
 
@@ -662,7 +728,7 @@ def test_word_e_pdf_sao_os_do_markdown_atual(arquivo: Path):
 def test_word_tem_cada_equacao_como_equacao_do_word(arquivo: Path):
     """Cada equação do Markdown é uma equação nativa do Word (OMML: m:oMathPara em bloco, m:oMath na linha), na mesma
     conta; e nenhum texto do Word guarda LaTeX que não virou equação."""
-    em_bloco, na_linha = _word().contar_equacoes(arquivo.read_text(encoding="utf-8"))
+    em_bloco, na_linha = _word().contar_equacoes(_ler(arquivo))
     documento = _partes_docx(arquivo.with_suffix(".docx"))["word/document.xml"]
     assert documento.count("<m:oMathPara>") == em_bloco
     assert documento.count("<m:oMath>") == em_bloco + na_linha
@@ -679,7 +745,7 @@ def test_word_com_cabecalho_legendas_e_numero_de_cada_formula(arquivo: Path):
     """O estilo ISO no Word (D-2026-12-20-1): o cabeçalho de cada página com o título e a edição do Markdown; cada
     tabela com a legenda dela no estilo de legenda do Word; e cada fórmula em bloco com o número dela, na ordem do
     Markdown, dentro da própria equação (o pandoc perde o \\tag no Word: o gerador escreve o número)."""
-    texto = arquivo.read_text(encoding="utf-8")
+    texto = _ler(arquivo)
     linhas = [ln for ln in texto.splitlines() if ln.strip()]
     titulo, edicao = linhas[0][2:], linhas[1]
     partes = _partes_docx(arquivo.with_suffix(".docx"))
@@ -703,7 +769,7 @@ def test_word_traz_cada_figura_e_cada_diagrama(arquivo: Path):
     """Toda imagem do Markdown e cada diagrama Mermaid vão dentro do .docx; cada SVG com a imagem de reserva em PNG;
     e o PNG de cada diagrama é o do texto atual do bloco Mermaid."""
     word = _word()
-    texto = arquivo.read_text(encoding="utf-8")
+    texto = _ler(arquivo)
     for numero, codigo in enumerate(word.blocos_mermaid(texto), start=1):
         png = word.arquivo_diagrama(arquivo.parent.name, arquivo.stem, numero)
         assert word.texto_png(png).get("Comment") == word.PREFIXO_DIAGRAMA + word.sha_texto(codigo), (

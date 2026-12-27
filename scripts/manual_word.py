@@ -5,6 +5,10 @@ O Markdown continua a fonte no git (as equações em LaTeX, os diagramas em Merm
 (OMML, editável no editor de equações), nunca imagem nem texto; as figuras vão dentro do arquivo. O PDF sai da MESMA
 árvore do pandoc que gera o .docx (o mesmo texto, as mesmas figuras), composto pelo XeLaTeX.
 
+No Markdown as equações estão na forma em que o GitHub as desenha certo, e o manual técnico está em dois arquivos, porque ele
+limita as equações de uma página (D-2026-12-27-4). `ler_manual` junta os dois, e `manual_equacoes.para_pandoc` devolve o LaTeX
+que o pandoc lê: o Word e o PDF são um só.
+
 Uso (da raiz do repositório; só na nuvem ou no Linux, como as figuras: precisa do pandoc, do rsvg-convert, do
 XeLaTeX com as fontes DejaVu e, para os diagramas, do node com o playwright e o mermaid):
     python scripts/manual_word.py diagramas --lingua pt --mermaid <caminho do mermaid.min.js>
@@ -20,8 +24,9 @@ A organização no estilo das Diretivas ISO/IEC, Parte 2 (D-2026-12-20-1), escri
 PDF: a linha da edição logo abaixo do título («Edição N — AAAA-MM-DD») vai ao cabeçalho de cada página, ao lado do
 título; a legenda «Tabela N — …», o parágrafo logo antes da tabela, vira a legenda da tabela (em cima dela); a
 legenda «Figura N — …», o parágrafo logo depois de um bloco Mermaid, vira a legenda do diagrama (embaixo dele, como a
-de toda figura, que é o texto da imagem); o número de cada fórmula (`\\tag{N.n}`) fica à direita dela no PDF e, no
-Word (o pandoc 3.1.3 descarta o `\\tag` no OMML sem aviso), vai depois da fórmula, dentro da equação.
+de toda figura, que é o texto da imagem); o número de cada fórmula (`\\tag{N.n}`, que `para_pandoc` tira do «(N.n)» do
+Markdown) fica à direita dela no PDF e, no Word (o pandoc 3.1.3 descarta o `\\tag` no OMML sem aviso), vai depois da
+fórmula, dentro da equação.
 """
 from __future__ import annotations
 
@@ -42,6 +47,11 @@ import zlib
 from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parents[1]
+if str(RAIZ) not in sys.path:
+    sys.path.insert(0, str(RAIZ))
+
+from scripts.manual_equacoes import contar_equacoes, para_pandoc  # noqa: E402
+
 PASTA_MANUAL = RAIZ / "docs" / "manual"
 LINGUAS_MANUAL = ("pt", "en")   # o dono, 2026-12-19: «apenas em portugues e ingles os manuais»
 MANUAIS = ("MANUAL_USUARIO", "MANUAL_TECNICO")
@@ -98,11 +108,31 @@ _MERMAID_LEGENDA = re.compile(r"^```mermaid[ \t]*\n(.*?)^```[ \t]*\n[ \t]*\n((?:
                               re.S | re.M)
 _IMAGEM = re.compile(r"!\[[^\]]*\]\(([^)\s]+)\)")
 _FENCE = re.compile(r"^```.*?^```[ \t]*$", re.S | re.M)
-_CODIGO_LINHA = re.compile(r"(`+)(?!`).*?(?<!`)\1(?!`)", re.S)
-_BLOCO_MATEMATICO = re.compile(r"\$\$.+?\$\$", re.S)
+SEGUNDA_PARTE = "_2"            # MANUAL_TECNICO_2.md: a segunda parte de um manual que não cabe numa página do GitHub
 
 
 # ---- o que a régua também usa (sem pandoc) -----------------------------------------------------------------------
+def segunda_parte(caminho_md: Path) -> Path:
+    """O arquivo da segunda parte de um manual, exista ou não."""
+    return caminho_md.with_name(f"{caminho_md.stem}{SEGUNDA_PARTE}.md")
+
+
+def ler_manual(caminho_md: Path) -> str:
+    """O Markdown inteiro de um manual. Com uma segunda parte, saem as duas pontas que só servem à leitura no GitHub: o link
+    que fecha a primeira e a abertura da segunda, antes da primeira seção dela. Um link para a segunda parte de um manual, deste
+    ou do outro, volta a ser um link para o manual, que no Word e no PDF é um só."""
+    texto = caminho_md.read_text(encoding="utf-8")
+    parte = segunda_parte(caminho_md)
+    if parte.is_file():
+        resto = parte.read_text(encoding="utf-8")
+        abertura = re.search(r"^## ", resto, re.M)
+        corpo, continua = re.subn(rf"\n+\[[^\]\n]*\]\({re.escape(parte.name)}\)\n*\Z", "\n\n", texto)
+        if abertura is None or continua != 1:
+            raise RuntimeError(f"{caminho_md.name}: a primeira parte acaba com um link para {parte.name}, e a segunda tem seções")
+        texto = (corpo + resto[abertura.start():]).replace(f"]({parte.name}#", "](#")
+    return re.sub(rf"\]\((MANUAL_[A-Z]+){SEGUNDA_PARTE}\.md(?=[#)])", r"](\1.md", texto)
+
+
 def blocos_mermaid(texto: str) -> list[str]:
     """O texto de cada bloco Mermaid do Markdown, na ordem."""
     return _MERMAID.findall(texto)
@@ -118,7 +148,7 @@ def sha_texto(texto: str) -> str:
 
 def imagens_do_markdown(caminho_md: Path) -> list[Path]:
     """As imagens que o Markdown mostra, na ordem: as dos links de imagem e os PNG dos diagramas Mermaid."""
-    texto = caminho_md.read_text(encoding="utf-8")
+    texto = ler_manual(caminho_md)
     sem_codigo = _FENCE.sub("", texto)
     imagens = [(caminho_md.parent / alvo).resolve() for alvo in _IMAGEM.findall(sem_codigo)]
     manual = caminho_md.stem
@@ -130,23 +160,12 @@ def imagens_do_markdown(caminho_md: Path) -> list[Path]:
 def impressao(caminho_md: Path) -> str:
     """O sha256 do Markdown e de cada imagem que ele mostra (o caminho relativo e os bytes), na ordem."""
     h = hashlib.sha256()
-    h.update(caminho_md.read_bytes().replace(b"\r\n", b"\n"))
+    h.update(ler_manual(caminho_md).encode("utf-8"))
     for imagem in imagens_do_markdown(caminho_md):
         h.update(b"\0" + imagem.relative_to(PASTA_MANUAL).as_posix().encode("utf-8") + b"\0")
         h.update(imagem.read_bytes() if imagem.suffix.lower() == ".png"
                  else imagem.read_bytes().replace(b"\r\n", b"\n"))
     return h.hexdigest()
-
-
-def contar_equacoes(texto: str) -> tuple[int, int]:
-    """(em bloco, na linha) — as equações do Markdown, fora do código: `$$…$$` e `$…$` (`\\$` é um cifrão)."""
-    sem_codigo = _CODIGO_LINHA.sub("", _FENCE.sub("", texto))
-    em_bloco = len(_BLOCO_MATEMATICO.findall(sem_codigo))
-    resto = _BLOCO_MATEMATICO.sub("", sem_codigo).replace("\\$", "")
-    cifroes = resto.count("$")
-    if cifroes % 2:
-        raise ValueError(f"um $ sem par fora do código ({cifroes} cifrões)")
-    return em_bloco, cifroes // 2
 
 
 def texto_png(caminho: Path) -> dict[str, str]:
@@ -238,7 +257,7 @@ def gerar_diagramas(lingua: str, mermaid_js: Path) -> list[Path]:
             caminho_md = PASTA_MANUAL / lingua / f"{manual}.md"
             if not caminho_md.exists():
                 continue
-            for numero, codigo in enumerate(blocos_mermaid(caminho_md.read_text(encoding="utf-8")), start=1):
+            for numero, codigo in enumerate(blocos_mermaid(ler_manual(caminho_md)), start=1):
                 fonte = Path(tmp) / f"{manual}_{numero}.mmd"
                 fonte.write_text(codigo, encoding="utf-8")
                 destino = arquivo_diagrama(lingua, manual, numero)
@@ -588,8 +607,8 @@ def gerar_word(lingua: str) -> list[Path]:
             caminho_md = pasta / f"{manual}.md"
             if not caminho_md.exists():
                 continue
-            texto = caminho_md.read_text(encoding="utf-8")
-            blocos = blocos_mermaid(texto)
+            texto = ler_manual(caminho_md)
+            blocos =blocos_mermaid(texto)
             for numero, codigo in enumerate(blocos, start=1):
                 png = arquivo_diagrama(lingua, manual, numero)
                 if texto_png(png).get("Comment") != PREFIXO_DIAGRAMA + sha_texto(codigo):
@@ -606,7 +625,7 @@ def gerar_word(lingua: str) -> list[Path]:
                            f"({os.path.relpath(arquivo_diagrama(lingua, manual, n), pasta).replace(os.sep, '/')}"
                            f' "{NOME_DIAGRAMA[lingua]} {n}")\n')
                 (next(contador)), texto)
-            arvore = json.loads(_pandoc(["-f", LEITOR, "-t", "json"], fonte.encode("utf-8"), ambiente))
+            arvore = json.loads(_pandoc(["-f", LEITOR, "-t", "json"], para_pandoc(fonte).encode("utf-8"), ambiente))
             blocos_ast = arvore["blocks"]
             if not blocos_ast or blocos_ast[0]["t"] != "Header" or blocos_ast[0]["c"][0] != 1:
                 raise RuntimeError(f"{caminho_md.name}: a primeira linha tem de ser o título (# …)")
