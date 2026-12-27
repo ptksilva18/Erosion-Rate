@@ -16,6 +16,7 @@ import subprocess
 import sys
 from dataclasses import dataclass
 from enum import StrEnum
+from inspect import getattr_static
 from pathlib import Path
 
 from PyQt6.QtCore import QCoreApplication, QSettings, Qt
@@ -146,9 +147,21 @@ def _biblioteca_do_qt() -> Path:
     return Path(PyQt6.__file__).parent / "Qt6" / "bin" / "opengl32sw.dll"
 
 
+def trocar_biblioteca(plataforma, nomes: dict, biblioteca) -> None:
+    """Põe o PyOpenGL inteiro na `biblioteca`. A plataforma dele guarda o que já leu da biblioteca de antes, e o módulo `OpenGL.platform` (os `nomes`)
+    guarda uma cópia desde que se importa: a função que diz qual é o contexto atual é uma dessas, e a da biblioteca da placa responde que não há nenhum.
+    Por isso esquece-se tudo o que se leu e instala-se a plataforma outra vez, como o PyOpenGL faz ao importar-se."""
+    from OpenGL.platform.baseplatform import lazy_property
+
+    for nome in [n for n in vars(plataforma) if isinstance(getattr_static(type(plataforma), n, None), lazy_property)]:
+        delattr(plataforma, nome)
+    plataforma.GL = biblioteca
+    plataforma.install(nomes)
+
+
 def aplicar(quem: Desenha) -> None:
-    """Antes de criar a QApplication. Com o processador, o Qt e o PyOpenGL têm de usar a mesma biblioteca: o PyOpenGL carregaria a do sistema, que é a
-    da placa, e nela não há contexto nenhum."""
+    """Antes de criar a QApplication e de importar o OpenGL.GL, que se prende à biblioteca que encontra. Com o processador, o Qt e o PyOpenGL têm de usar a
+    mesma: o PyOpenGL carregaria a do sistema, que é a da placa, e nela não há contexto nenhum."""
     if quem is Desenha.NINGUEM:
         vista3d.sem_opengl()
         return
@@ -159,5 +172,5 @@ def aplicar(quem: Desenha) -> None:
 
             from OpenGL import platform
 
-            platform.PLATFORM.GL = ctypes.WinDLL(str(_biblioteca_do_qt()))
+            trocar_biblioteca(platform.PLATFORM, vars(platform), ctypes.WinDLL(str(_biblioteca_do_qt())))
     vista3d.dividir_opengl()

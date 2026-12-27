@@ -142,6 +142,39 @@ def test_a_prova_desenha_com_a_placa_e_com_o_processador(monkeypatch):
         assert [_codigo(monkeypatch, quem, ambiente) for quem in (Desenha.PLACA, Desenha.PROCESSADOR)] == [0, 0]
 
 
+def test_com_o_processador_o_pyopengl_muda_inteiro_de_biblioteca(monkeypatch):
+    """A classe do PyOpenGL para o Windows, a de verdade, em qualquer sistema. Ao importar-se, ela já perguntou à biblioteca da placa qual é o contexto: sem
+    a trocar também aí, a resposta era sempre «nenhum», e a vista desenhada pelo processador saía sem a malha (BUGS.md §57)."""
+    import ctypes
+    import importlib
+    from types import SimpleNamespace
+
+    def dll(nome: str) -> SimpleNamespace:
+        return SimpleNamespace(nome=nome, wglGetCurrentContext=lambda: nome, wglGetProcAddress=lambda pedido: (nome, pedido))
+
+    if sys.platform != "win32":                                         # o módulo só se importa com estes dois nomes, que são do Windows
+        monkeypatch.setattr(ctypes, "windll", SimpleNamespace(gdi32=dll("gdi32")), raising=False)
+        monkeypatch.setattr(ctypes, "WINFUNCTYPE", ctypes.CFUNCTYPE, raising=False)
+        monkeypatch.delitem(sys.modules, "OpenGL.platform.win32", raising=False)
+    plataforma = importlib.import_module("OpenGL.platform.win32").Win32Platform()
+    if sys.platform != "win32":
+        monkeypatch.delitem(sys.modules, "OpenGL.platform.win32")
+    nomes: dict = {}
+    plataforma.GL = dll("placa")
+    plataforma.install(nomes)                                           # o que acontece ao importar o OpenGL.platform
+    assert plataforma.OpenGL.nome == nomes["GetCurrentContext"]() == nomes["CurrentContextIsValid"]() == "placa"
+    escolha_gl.trocar_biblioteca(plataforma, nomes, dll("processador"))
+    assert nomes["PLATFORM"] is plataforma and plataforma.OpenGL.nome == plataforma.GL.nome == "processador"
+    assert nomes["GetCurrentContext"]() == nomes["CurrentContextIsValid"]() == plataforma.GetCurrentContext() == "processador"
+    assert plataforma.getExtensionProcedure(b"glVertexAttribPointer")[0] == "processador"
+
+
+def test_ninguem_importa_o_opengl_antes_da_escolha():
+    """O OpenGL.GL prende-se, ao importar-se, à biblioteca que encontra: tem de ser depois do `aplicar`."""
+    codigo = "import sys; import gui.main, instalador.prova; sys.exit(any(m.split('.')[0] == 'OpenGL' for m in sys.modules))"
+    assert subprocess.run([sys.executable, "-c", codigo], cwd=RAIZ, timeout=120).returncode == 0
+
+
 def test_a_prova_nao_passa_sem_opengl(monkeypatch):
     assert _codigo(monkeypatch, Desenha.PLACA, {**os.environ, "QT_QPA_PLATFORM": "offscreen"}) == 1
 
