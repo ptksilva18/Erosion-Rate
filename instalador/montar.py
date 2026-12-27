@@ -3,7 +3,7 @@
     py -3.14 -m instalador.montar              (na raiz do repositório, num Windows de 64 bits)
 
   1. um ambiente do Python só para isto, com as versões exatas de requisitos.txt e requisitos_montagem.txt;
-  2. o programa empacotado pelo PyInstaller (erosion_rate.spec);
+  2. o programa empacotado pelo PyInstaller (erosion_rate.spec), sem o Control Flow Guard que os executáveis dele pedem (sem_cfg.py);
   3. a parte do solver que ele usa, tirada do instalador oficial (solver.py), e os textos das licenças (licencas.py);
   4. o instalador, pelo Inno Setup (erosion_rate.iss), e o sha256 dele.
 
@@ -21,7 +21,7 @@ import zipfile
 from pathlib import Path
 
 from gui.versao import VERSAO
-from instalador import solver
+from instalador import sem_cfg, solver
 from instalador.baixar import baixar, sha256
 
 RAIZ = Path(__file__).resolve().parents[1]
@@ -62,7 +62,10 @@ def empacotar(python: Path) -> Path:
     feito = BUILD / "programa"
     rodar(python, "-m", "PyInstaller", "--noconfirm", "--clean", "--distpath", feito, "--workpath", BUILD / "pyinstaller",
           RAIZ / "instalador" / "erosion_rate.spec", EROSION_RATE_INFO_VERSAO=str(info))
-    return feito / "ErosionRate"
+    pasta = feito / "ErosionRate"
+    for executavel in sorted(pasta.glob("*.exe")):             # os dois do erosion_rate.spec
+        sem_cfg.tirar(executavel)
+    return pasta
 
 
 def tirar_o_solver(python: Path) -> Path:

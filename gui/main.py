@@ -32,7 +32,7 @@ import json
 import sys
 from pathlib import Path
 
-from PyQt6.QtCore import QByteArray, QPoint, QSettings, QSize, Qt, QUrl
+from PyQt6.QtCore import QByteArray, QPoint, QSettings, QSize, Qt, QTimer, QUrl
 from PyQt6.QtGui import QAction, QActionGroup, QCloseEvent, QDesktopServices, QGuiApplication, QKeySequence
 from PyQt6.QtWidgets import (
     QApplication,
@@ -86,7 +86,7 @@ from gui.tipos.principal import AnalisesPorDefinicao
 from gui.tipos.recuo_cfd import RecuoCFD
 from gui.tipos.registro import DEFINICOES
 from gui.tipos.tempo_cfd import TempoCFD
-from gui.vista3d.vista3d import dividir_opengl
+from gui.vista3d import escolha_gl
 from gui.widgets import campos_erosao as ce
 from gui.widgets import celulas
 from gui.widgets import icones
@@ -118,7 +118,8 @@ FRACAO_LATERAL = 0.18   # a largura inicial dos docks Project e Properties
 LARGURA_DO_ICONE = 24    # px que o ícone de cada análise toma na árvore: o dock Project tem-nos a mais, e a coluna do estado não se corta
 FRACAO_MENSAGENS = 0.22 # a altura inicial do dock Messages — a área de trabalho é a MAIOR
 ID_WINDOWS = "ErosionRate.ErosionRate"  # o AppUserModelID: a barra de tarefas do Windows mostra o ícone do programa
-PAPEL_ID = Qt.ItemDataRole.UserRole  # o identificador da análise guardado no item da árvore
+ABERTA_MS = 1000  # a janela que fica este tempo aberta abriu: a placa de vídeo não precisa de outra prova na próxima vez
+PAPEL_ID = Qt.ItemDataRole.UserRole # o identificador da análise guardado no item da árvore
 COLUNA_NOME, COLUNA_ESTADO = 0, 1
 CASAS_TODAS = "todas"  # o valor gravado de «todos os dígitos» nas configurações (o número de casas vai como inteiro)
 
@@ -1473,13 +1474,18 @@ def _identidade_windows() -> None:
 
 def main() -> int:
     _identidade_windows()  # antes de qualquer janela
-    dividir_opengl()  # antes da aplicação
+    configuracoes = QSettings(ORGANIZACAO, TITULO)
+    video = escolha_gl.escolher(configuracoes)  # e a escolha feita, antes da aplicação: criá-la já carrega o driver da placa
+    escolha_gl.aplicar(video.quem)
     app = QApplication(sys.argv)
     app.setApplicationName(TITULO)
     app.setOrganizationName(ORGANIZACAO)
     app.setWindowIcon(icones.icone_programa())
-    janela = MainWindow()
+    janela = MainWindow(configuracoes)
     janela.show()
+    if video.quem in escolha_gl.AVISOS:
+        janela.mensagens.registrar(tx.chave(escolha_gl.AVISOS[video.quem], codigo=video.codigo))
+    QTimer.singleShot(ABERTA_MS, lambda: escolha_gl.abriu(configuracoes))
     argumentos = app.arguments()[1:]  # um projeto na linha de comando (ou arrastado sobre o atalho) abre direto
     if argumentos:
         janela.abrir_arquivo(Path(argumentos[0]))

@@ -69,6 +69,14 @@ TEXTOS: dict[str, str] = {
     "ui.log.manual_ausente": "O arquivo do manual {caminho} não foi encontrado. Os manuais vêm com o programa, em "
                              "docs/manual/.",
     "ui.log.manual_nao_abriu": "O sistema não conseguiu abrir {caminho}: há um leitor de PDF instalado?",
+    "ui.log.video_processador": "Neste computador quem desenha a vista 3D é o processador, mais devagar: a placa de "
+                                "vídeo não passou no teste que o programa faz antes de a usar (código {codigo}). As "
+                                "contas são as mesmas. Um driver mais novo da placa pode resolver, e o programa testa de "
+                                "novo quando ele mudar.",
+    "ui.log.video_ninguem": "A vista 3D está desligada neste computador: nem a placa de vídeo nem o processador a "
+                            "desenharam no teste que o programa faz antes de os usar (código {codigo}). O resto do "
+                            "programa funciona igual. Um driver mais novo da placa pode resolver, e o programa testa de "
+                            "novo quando ele mudar.",
     "ui.dlg.renomear_titulo": "Renomear análise",
     "ui.dlg.renomear_texto": "Nome (vazio = o nome automático):",
     "ui.dlg.apagar_titulo": "Apagar análise",

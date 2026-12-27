@@ -89,6 +89,12 @@ def gl_disponivel() -> bool:
     return _GL
 
 
+def sem_opengl() -> None:
+    """Antes de criar a QApplication: nenhuma vista 3D deste processo toca no OpenGL, e cada uma mostra o aviso no lugar da imagem."""
+    global _GL
+    _GL = False
+
+
 def rgba(cor: str) -> tuple[float, float, float, float]:
     c = QColor(cor)
     return (c.redF(), c.greenF(), c.blueF(), 1.0)

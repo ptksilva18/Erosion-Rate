@@ -3,7 +3,8 @@ o que achou em <pasta>/prova.json. O código de saída é 0 quando tudo passou. 
 
   as telas        a janela principal com o projeto de exemplo: cada análise se calcula, desenha e exporta, o Model em .png, .svg e .pdf, e o Charts também;
                   e a janela Sobre, com o texto inteiro das licenças
-  a vista 3D      a imagem dela, quando a máquina tem o OpenGL (sem ele a prova diz que não o achou, e não falha)
+  a vista 3D      se a placa de vídeo e o processador a desenham, cada um num processo à parte; e a imagem dela, com o primeiro que a desenhou. Uma placa que
+                  não serve não é um defeito do pacote; o processador, no Windows, tem de servir, porque o OpenGL dele vai dentro
   os arquivos     os que o programa lê: os textos das licenças, os manuais, os ensaios medidos, o projeto de exemplo
   o solver        o que se acha primeiro nesta máquina: a malha e o escoamento permanente em dois processos, a areia em dois processos, o escoamento no
                   tempo, e um fluido que se comprime, permanente e no tempo. Empacotado, ele tem de ser o do pacote
@@ -38,6 +39,8 @@ from core.dnv.caso import Caso
 from execucao import ambiente, processadores, simular, simular_areia, simular_tempo
 from gui import ajuda
 from gui.versao import VERSAO
+from gui.vista3d import escolha_gl, prova_gl
+from gui.vista3d.escolha_gl import Desenha
 
 ARQUIVO = "prova.json"
 OPCAO, SEM_SOLVER = "--self-test", "--no-solver"
@@ -58,16 +61,30 @@ def _arquivos() -> dict[str, Any]:
     return {arquivo.relative_to(RAIZ).as_posix(): len(arquivo.read_bytes()) for arquivo in lidos}
 
 
+# ---- quem desenha a vista 3D ----------------------------------------------------------------------------------------------------
+def _video() -> dict[str, int | None]:
+    """O código da prova da placa de vídeo e o da do processador (0: desenhou), cada uma no processo dela, como quando o programa abre. A placa pode não
+    servir nesta máquina, e o programa abre na mesma; o OpenGL do processador vem no pacote do Windows, e esse tem de servir sempre."""
+    codigos = {quem.value: escolha_gl.provar(quem) for quem in (Desenha.PLACA, Desenha.PROCESSADOR)}
+    if sys.platform == "win32" and codigos[Desenha.PROCESSADOR.value] != 0:
+        raise RuntimeError(f"o OpenGL por software não desenhou: {codigos}")
+    return codigos
+
+
+def _quem(codigos: dict[str, int | None] | None) -> Desenha:
+    return next((quem for quem in (Desenha.PLACA, Desenha.PROCESSADOR) if codigos and codigos[quem.value] == 0), Desenha.NINGUEM)
+
+
 # ---- as telas ---------------------------------------------------------------------------------------------------------------
-def _telas(pasta: Path) -> dict[str, Any]:
+def _telas(pasta: Path, quem: Desenha) -> dict[str, Any]:
     from PyQt6.QtCore import QSettings, Qt
     from PyQt6.QtWidgets import QApplication
 
     from gui.dialogs.sobre import JanelaSobre
     from gui.graficos import tela
-    from gui.main import MainWindow, dividir_opengl
+    from gui.main import MainWindow
 
-    dividir_opengl()
+    escolha_gl.aplicar(quem)
     app = QApplication.instance() or QApplication(sys.argv[:1])
     janela = MainWindow(QSettings(str(pasta / "configuracoes.ini"), QSettings.Format.IniFormat))
     janela.setAttribute(Qt.WidgetAttribute.WA_DontShowOnScreen)          # aberta de verdade, com as medidas dela, e sem aparecer
@@ -117,10 +134,10 @@ def _tres_d(janela: Any, pasta: Path, atender: Callable[[], None]) -> str:
     arquivo = pasta / "vista_3d.png"
     vista.exportar(arquivo)
     imagem = QImage(str(arquivo))
-    pintados = sum(imagem.pixel(x, y) != imagem.pixel(0, 0) for x in range(0, imagem.width(), 4) for y in range(0, imagem.height(), 4))
+    pintados = prova_gl.pintados(imagem)
     if not pintados:
         raise RuntimeError("a vista 3D saiu vazia")
-    return f"{imagem.width()} × {imagem.height()}, {pintados} pontos pintados de cada 16"
+    return f"{imagem.width()} × {imagem.height()}, {pintados} pontos pintados de cada {prova_gl.PASSO ** 2}"
 
 
 # ---- o solver ---------------------------------------------------------------------------------------------------------------
@@ -178,7 +195,8 @@ def provar(pasta: Path, com_solver: bool) -> dict[str, Any]:
             return None
 
     fazer("arquivos", _arquivos)
-    fazer("telas", lambda: _telas(pasta))
+    quem = _quem(fazer("quem desenha a vista 3D", _video))
+    fazer("telas", lambda: _telas(pasta, quem))
     solver = fazer("solver", _achado) if com_solver else None
     if solver is not None:
         parado, apertado = _conta(CFD), _conta(replace(CFD, escoamento=replace(CFD.escoamento, fluido=COMPRESSIVEL, p_bara=50.0, t_c=46.85)))

@@ -14,11 +14,14 @@ import sys
 import time
 from pathlib import Path
 
+from gui.vista3d.escolha_gl import CHAVE_QUEM
+from instalador import sem_cfg
 from instalador.prova import ARQUIVO, OPCAO
 
 APP = "{C41C2177-307C-4D4D-8DEA-036F8E79EF59}_is1"
 DESINSTALAR = r"Software\Microsoft\Windows\CurrentVersion\Uninstall"
 CONFIGURACOES = r"HKCU\Software\Erosion Rate"
+GRUPO_DO_VIDEO = CHAVE_QUEM.partition("/")[0].encode("ascii")
 ABERTO_S = 15.0
 PROVA_S = 1200.0
 
@@ -37,8 +40,14 @@ def _instalado() -> list[str]:
     return achados
 
 
-def _configuracoes() -> bytes:
-    return subprocess.run(["reg", "query", CONFIGURACOES, "/s"], capture_output=True).stdout
+def do_usuario(listagem: bytes) -> set[bytes]:
+    """As chaves com valores que o `reg query /s` escreveu, menos a da placa de vídeo: essa é o programa que a escreve ao abrir, e não o usuário."""
+    blocos = {bloco.strip() for bloco in listagem.replace(b"\r\n", b"\n").split(b"\n\n")}
+    return {bloco for bloco in blocos if b"\n" in bloco and not bloco.splitlines()[0].endswith(b"\\" + GRUPO_DO_VIDEO)}
+
+
+def _configuracoes() -> set[bytes]:
+    return do_usuario(subprocess.run(["reg", "query", CONFIGURACOES, "/s"], capture_output=True).stdout)
 
 
 def _atalhos() -> list[Path]:
@@ -84,6 +93,8 @@ def main() -> int:
     print(f"    {len(arquivos)} arquivos, {sum(a.stat().st_size for a in arquivos) / 1.0e6:.0f} MB")
     _exigir(_instalado() == ["HKCU", "HKCU"] or _instalado() == ["HKCU"], "está na lista de programas instalados, só para este usuário")
     programa = app / "ErosionRate.exe"
+    com_cfg = [a.name for a in app.glob("Erosion*.exe") if sem_cfg.ligado(a.read_bytes())]
+    _exigir(not com_cfg, f"nenhum executável do programa pede o Control Flow Guard {com_cfg}")
     codigo = subprocess.run([programa, OPCAO, saida], timeout=PROVA_S).returncode
     lida = json.loads((saida / ARQUIVO).read_text("utf-8")) if (saida / ARQUIVO).is_file() else {"partes": {}, "falhas": ["sem o arquivo da prova"]}
     for nome, parte in lida["partes"].items():

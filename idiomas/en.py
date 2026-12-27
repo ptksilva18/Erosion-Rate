@@ -70,6 +70,14 @@ TEXTOS: dict[str, str] = {
     "ui.log.manual_ausente": "The manual file {caminho} was not found. The manuals come with the program, in "
                              "docs/manual/.",
     "ui.log.manual_nao_abriu": "The system could not open {caminho}: is a PDF reader installed?",
+    "ui.log.video_processador": "On this computer the processor draws the 3D view, more slowly: the graphics card did not "
+                                "pass the test that the program runs before using it (code {codigo}). The calculations "
+                                "are the same. A newer driver for the card may solve it, and the program tests again when "
+                                "the driver changes.",
+    "ui.log.video_ninguem": "The 3D view is off on this computer: neither the graphics card nor the processor drew it in "
+                            "the test that the program runs before using them (code {codigo}). The rest of the program "
+                            "works the same. A newer driver for the card may solve it, and the program tests again when "
+                            "the driver changes.",
     "ui.dlg.renomear_titulo": "Rename analysis",
     "ui.dlg.renomear_texto": "Name (leave empty for the automatic name):",
     "ui.dlg.apagar_titulo": "Delete analysis",
