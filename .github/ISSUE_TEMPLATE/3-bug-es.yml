@@ -1,0 +1,67 @@
+name: "Informar de un error (Español)"
+description: "Algo está mal en el programa, en un número o en un manual."
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Gracias por avisar. Los informes se reúnen aquí, y lo que se confirma se corrige en una revisión futura. Escriba un problema por informe.
+
+        **Todo lo que escribe o adjunta aquí es público.**
+  - type: input
+    id: version
+    attributes:
+      label: "Versión de Erosion Rate"
+      description: "Está en **Ayuda → Acerca de**."
+      placeholder: "1.0.0"
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: "Sistema operativo"
+      placeholder: "Windows 11"
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: "¿Dónde está el problema?"
+      options:
+        - "Un número del cálculo"
+        - "El CFD: malla, flujo, arena o erosión"
+        - "Los dibujos, la vista 3D o los gráficos"
+        - "Las ventanas, los textos o una traducción"
+        - "Abrir, guardar o exportar un archivo"
+        - "Instalar o abrir el programa"
+        - "Los manuales, una referencia o un crédito"
+        - "Otra cosa"
+    validations:
+      required: true
+  - type: textarea
+    id: happened
+    attributes:
+      label: "¿Qué ocurrió?"
+      description: "Lo que hizo, paso a paso, y lo que salió. Puede arrastrar imágenes y el archivo del proyecto (`.json`) a este cuadro."
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: "¿Qué esperaba?"
+      description: "Si un número parece incorrecto, diga cuál, el valor que esperaba y con qué lo comparó."
+    validations:
+      required: true
+  - type: textarea
+    id: messages
+    attributes:
+      label: "El texto del panel Mensajes"
+      description: "El botón **Copiar** del panel trae ese texto. Déjelo vacío si no hay ninguno."
+      render: text
+  - type: checkboxes
+    id: public
+    attributes:
+      label: "Antes de enviar"
+      options:
+        - label: "No adjunté una norma ni otro documento con licencia, ni datos de un pozo, de una línea o de una empresa reales sin permiso."
+          required: true

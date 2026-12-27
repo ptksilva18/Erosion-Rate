@@ -143,8 +143,9 @@ software that this program stands on. To cite Erosion Rate itself, use [CITATION
 
 ## Take part
 
-What comes next is in the [roadmap](ROADMAP.md). A bug, a doubt or a measured erosion case is welcome in the
-[issues](https://github.com/ptksilva18/Erosion-Rate/issues); [CONTRIBUTING.md](CONTRIBUTING.md) says how, and what not to attach.
+What comes next is in the [roadmap](ROADMAP.md). Found a bug? Describe it in the [form](https://github.com/ptksilva18/Erosion-Rate/issues/new/choose): the
+reports are gathered, and what is confirmed is corrected in a future revision. Only the author changes this repository, and pull requests from others are not
+accepted. [CONTRIBUTING.md](CONTRIBUTING.md) says what to write, and what not to attach.
 
 ## Português
 
@@ -164,6 +165,9 @@ espanhol, com ou sem o solver do CFD, e desinstala-se em Configurações → Apl
 
 **O que falta** está no [roadmap](ROADMAP.md), e **os artigos usados e os agradecimentos**, em [REFERENCES.md](REFERENCES.md) (os dois em inglês, com um resumo em
 português).
+
+**Achou um erro?** Descreva-o no [formulário](https://github.com/ptksilva18/Erosion-Rate/issues/new/choose), em português: os relatos ficam reunidos, e o que se confirma
+é corrigido numa revisão futura. Só o autor altera este repositório.
 
 **Licença**: software livre, sob a GNU General Public License, versão 3 ou posterior (`LICENSE`). Pode usar, estudar, mudar e passar adiante;
 uma versão mudada que se distribua vai sob a mesma licença, com o código.
@@ -187,6 +191,9 @@ integridad); el programa se ofrece tal cual, sin garantía de ningún tipo.
 [página de versiones](https://github.com/ptksilva18/Erosion-Rate/releases) y ábralo. Se instala sin administrador, en español, inglés o
 portugués, con o sin el solver de CFD, y se desinstala en Configuración → Aplicaciones, sin tocar sus proyectos.
 
+**¿Encontró un error?** Descríbalo en el [formulario](https://github.com/ptksilva18/Erosion-Rate/issues/new/choose), en español: los informes se reúnen, y lo que se
+confirma se corrige en una revisión futura. Solo el autor modifica este repositorio.
+
 **Licencia**: software libre, bajo la GNU General Public License, versión 3 o posterior (`LICENSE`). Puede usarlo, estudiarlo, cambiarlo y
 compartirlo; una versión modificada que se distribuya va bajo la misma licencia, con el código.
 
@@ -203,7 +210,8 @@ The program is in English, Portuguese and Spanish; the code, its comments and th
 ├── README.md                 this page
 ├── ROADMAP.md                what comes in the next revision, and what the program does not do
 ├── REFERENCES.md             the articles used, what each one is used for, and the acknowledgements
-├── CONTRIBUTING.md           how to report a problem or send a change
+├── CONTRIBUTING.md           how to report a bug, and who changes the code
+├── .github/                  the form to report a bug, in the three languages
 ├── CITATION.cff              how to cite the program
 ├── CHANGELOG.md              what each version changed
 ├── LICENSE                   GNU General Public License, version 3

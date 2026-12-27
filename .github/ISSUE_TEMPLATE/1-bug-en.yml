@@ -1,0 +1,67 @@
+name: "Report a bug (English)"
+description: "Something is wrong in the program, in a number or in a manual."
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for telling us. The reports are gathered here, and what is confirmed is corrected in a future revision. Please write one problem per report.
+
+        **Everything you write or attach here is public.**
+  - type: input
+    id: version
+    attributes:
+      label: "Version of Erosion Rate"
+      description: "It is in **Help → About**."
+      placeholder: "1.0.0"
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: "Operating system"
+      placeholder: "Windows 11"
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: "Where is the problem?"
+      options:
+        - "A number of the calculation"
+        - "The CFD: mesh, flow, sand or erosion"
+        - "The drawings, the 3D view or the charts"
+        - "The windows, the texts or a translation"
+        - "Opening, saving or exporting a file"
+        - "Installing or starting the program"
+        - "The manuals, a reference or a credit"
+        - "Something else"
+    validations:
+      required: true
+  - type: textarea
+    id: happened
+    attributes:
+      label: "What happened?"
+      description: "What you did, step by step, and what came out. You can drag pictures and the project file (`.json`) into this box."
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: "What did you expect?"
+      description: "If a number looks wrong, say which one, the value you expected and what you compared it with."
+    validations:
+      required: true
+  - type: textarea
+    id: messages
+    attributes:
+      label: "The text of the Messages panel"
+      description: "The **Copy** button of the panel brings it. Leave it empty if there is none."
+      render: text
+  - type: checkboxes
+    id: public
+    attributes:
+      label: "Before you send"
+      options:
+        - label: "I did not attach a standard or another licensed document, nor data of a real well, line or company without permission."
+          required: true

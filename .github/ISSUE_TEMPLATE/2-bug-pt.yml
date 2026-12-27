@@ -1,0 +1,67 @@
+name: "Relatar um erro (Português)"
+description: "Algo está errado no programa, num número ou num manual."
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Obrigado por avisar. Os relatos ficam reunidos aqui, e o que se confirma é corrigido numa revisão futura. Escreva um problema por relato.
+
+        **Tudo o que você escreve ou anexa aqui é público.**
+  - type: input
+    id: version
+    attributes:
+      label: "Versão do Erosion Rate"
+      description: "Está em **Ajuda → Sobre**."
+      placeholder: "1.0.0"
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: "Sistema operacional"
+      placeholder: "Windows 11"
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: "Onde está o problema?"
+      options:
+        - "Um número do cálculo"
+        - "O CFD: malha, escoamento, areia ou erosão"
+        - "Os desenhos, a vista 3D ou os gráficos"
+        - "As janelas, os textos ou uma tradução"
+        - "Abrir, salvar ou exportar um arquivo"
+        - "Instalar ou abrir o programa"
+        - "Os manuais, uma referência ou um crédito"
+        - "Outra coisa"
+    validations:
+      required: true
+  - type: textarea
+    id: happened
+    attributes:
+      label: "O que aconteceu?"
+      description: "O que você fez, passo a passo, e o que saiu. Pode arrastar imagens e o arquivo do projeto (`.json`) para esta caixa."
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: "O que você esperava?"
+      description: "Se um número parece errado, diga qual, o valor que esperava e com o que o comparou."
+    validations:
+      required: true
+  - type: textarea
+    id: messages
+    attributes:
+      label: "O texto do painel Mensagens"
+      description: "O botão **Copiar** do painel traz esse texto. Deixe vazio se não houver."
+      render: text
+  - type: checkboxes
+    id: public
+    attributes:
+      label: "Antes de enviar"
+      options:
+        - label: "Não anexei uma norma nem outro documento licenciado, nem dados de um poço, de uma linha ou de uma empresa reais sem permissão."
+          required: true

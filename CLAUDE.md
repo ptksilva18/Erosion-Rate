@@ -36,6 +36,8 @@ O instalador do Windows: `py -3.14 -m instalador.montar`; um lançamento, passo 
 ## As convenções
 
 - Commits **locais**; o push é do dono, pelo `scripts/push_gate.ps1`, **depois** do RESULTADO do roteiro de UI.
+- Só o dono altera o repositório: pull requests de fora não se aceitam. Os erros chegam pelo formulário (`.github/ISSUE_TEMPLATE/`, as três
+  línguas com os mesmos campos) e consertam-se numa revisão (D-2026-12-27-3).
 - Conventional Commits em inglês; uma correção de física por commit; `git add` arquivo a arquivo (⛔ `-A`, `-f`);
   `git --no-pager`; ⛔ `Co-Authored-By` nos commits.
 - ⛔ revisores automáticos e buscadores de documentação que enviam o fonte ou as consultas para a nuvem.

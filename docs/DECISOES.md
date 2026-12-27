@@ -1636,3 +1636,13 @@
   1. **O agradecimento à Anthropic, pelo nome** (15:20 UTC): «e o agradecimento a Anthropic? rs sem vcs eu não teria conseguido». O `REFERENCES.md` agradece à Anthropic pelo Claude, o assistente que ajudou a escrever o código e os documentos, diz que o programa foi concebido e dirigido pelo dono, e avisa que não há vínculo nem endosso. É a exceção à regra dos nomes comerciais, só ali, e sem logotipo.
   2. **O repositório abre ao público com o histórico inteiro**, com o diário do projeto (escolhido no cartão, 15:20 UTC).
 - **O que PROÍBE**: citar um artigo que o programa não usa, ou usar um sem citá-lo; dizer num texto público que um autor, uma editora ou uma instituição endossa o programa.
+
+## D-2026-12-27-3 — só o dono altera, e os erros chegam por um formulário
+
+- **A palavra do dono** (na letra, 2026-12-27 19:43 UTC): «o conbtrole das alterações, gostaria que fosse só comigo e ter um campos onde as pessoas descrevessem algum bug, ai consertamos em revisões futuras. pq senão, vira bagunça»
+- **O que entra**: o formulário de erros nas três línguas (`.github/ISSUE_TEMPLATE/`), com a versão, o sistema, o lugar do problema, o que aconteceu, o que se esperava e o texto do painel Mensagens; o `CONTRIBUTING.md` e o `README.md` dizem que o que se confirma é corrigido numa revisão futura, e que não se aceitam pull requests de fora.
+- **As leituras — W5, a confirmar pelo dono no pull request**:
+  1. **Só o formulário**: quem é de fora não abre um relato em branco. Uma sugestão ou um caso medido vão pelo mesmo formulário, em «Outra coisa».
+  2. **Os pull requests ficam só para colaboradores**, na configuração do GitHub (Settings → Features → Pull requests → Collaborators only), que é um passo do dono. Ninguém de fora altera o repositório, com essa opção ou sem ela.
+  3. **A licença continua a dar a cada um o direito de mudar a cópia dele** e de a distribuir (GPL versão 3 ou posterior): o controle é sobre este repositório.
+- **O que PROÍBE**: prometer num texto público uma data para um conserto.
