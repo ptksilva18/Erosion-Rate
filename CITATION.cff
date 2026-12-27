@@ -6,7 +6,7 @@ abstract: "Sand particle erosion in piping components, flexible pipe and chokes:
 authors:
   - family-names: "Silva Oliveira"
     given-names: "Patrick"
-version: 1.0.0
+version: 1.0.1
 license: GPL-3.0-or-later
 repository-code: "https://github.com/ptksilva18/Erosion-Rate"
 keywords:

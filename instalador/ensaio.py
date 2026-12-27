@@ -1,7 +1,7 @@
 """O ENSAIO DO INSTALADOR num Windows, antes de publicar: instala sem perguntas numa pasta nova, prova o programa instalado (prova.py), abre-o,
 desinstala e confere que nada ficou.
 
-    py -3.14 -m instalador.ensaio dist\\ErosionRate-1.0.0-windows-x64-setup.exe <pasta nova>
+    py -3.14 -m instalador.ensaio dist\\ErosionRate-<versão>-windows-x64-setup.exe <pasta nova>
 
 Recusa-se a correr onde o Erosion Rate já está instalado: a desinstalação tiraria o do usuário. As configurações dele se comparam antes e depois.
 """
