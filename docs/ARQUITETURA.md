@@ -257,6 +257,9 @@
   `gui/tipos/linhas_carcaca.py`; o nome de cada parte da parede-alvo, de um choke ou de uma tira, `gui/widgets/partes.py`.
 - **A câmera e o mouse da vista 3D** (D-2026-12-25-1, BUGS.md §50): a câmera é do domínio (`core/geometria/camera3d.py`: um centro, uma distância e um quaternio, sem Qt e sem polo), e a tela só a mostra. `gui/vista3d/navegador.py` traduz os gestos e as teclas; `comandos.py` tem as vistas e as preferências, as
   mesmas na barra e no menu; `tela_gl.py` é a janela do OpenGL, com as duas projeções; `triade.py`, os eixos do canto.
+- **Quem desenha a vista 3D** (D-2026-12-27-5, BUGS.md §57): criar a `QApplication` já carrega o driver da placa de vídeo dentro do programa, e um driver com defeito fecha-o sem mensagem. No Windows, `gui/vista3d/escolha_gl.py` pergunta antes: a placa, o
+  processador (o `opengl32sw.dll` do Qt) ou ninguém, pela prova `prova_gl.py` num processo à parte, e guarda a resposta nas configurações (o grupo `video`) até a placa, o driver ou a versão do programa mudarem, ou até uma vez em que a janela não chegou a abrir. ⛔ OpenGL antes de
+  `escolha_gl.aplicar`; ⛔ outro processo do programa que não passe pelo `entrada.py` quando empacotado.
 - **A erosão que o programa não lê** (BUGS.md §30): `MainWindow._mostrar_vistas` leva o erro das entradas
   (`analises.erro_das_entradas`) às abas Model e Charts, que o dizem; «nenhuma análise de erosão selecionada» é só
   para quando não há seleção.
@@ -638,7 +641,8 @@ execucao/estudar_malha.py: em cada malha mais grossa, a cadeia inteira: gerar_ma
 | `solver.py`, `solver.json` | a parte do solver, tirada do instalador oficial e conferida arquivo a arquivo |
 | `licencas.py` | os textos das licenças das bibliotecas |
 | `erosion_rate.iss`, `antes_<língua>.rtf` | o instalador e o desinstalador, em três línguas |
-| `prova.py` | a prova do programa empacotado (`ErosionRate.exe --self-test <pasta>`): as telas, os gráficos, a vista 3D, o solver e a areia |
+| `sem_cfg.py` | tira dos dois executáveis o pedido do Control Flow Guard, que o PyInstaller traz ligado e que vale também para o driver da placa de vídeo (D-2026-12-27-5) |
+| `prova.py` | a prova do programa empacotado (`ErosionRate.exe --self-test <pasta>`): as telas, os gráficos, quem desenha a vista 3D, o solver e a areia |
 | `ensaio.py` | o ensaio do instalador: instala, prova, abre, desinstala e confere que nada ficou |
 
 - **Dentro do pacote os arquivos ficam nos mesmos lugares que no repositório**, debaixo de `_internal`: o código acha-os por `Path(__file__)`, empacotado ou não. Um arquivo novo que o programa leia entra na lista `LIDOS` do `.spec` e na `_arquivos` da prova; `tests/unit/test_pacote.py` cai quando as duas não batem.

@@ -1660,3 +1660,18 @@
   1. **O manual técnico fica em duas páginas no GitHub**, cada uma com o link para a outra. Numa só, as equações do fim não se desenhariam.
   2. **As edições não mudam** (16 em português, 15 em inglês): nenhuma equação, conta ou método muda, só a escrita. Em seis lugares o número ou a unidade ao lado de uma equação passou para dentro dela (os três múltiplos do d50, a constante do C_unit e, duas vezes, a unidade do K); o que se lê é o mesmo.
 - **O que PROÍBE**: uma equação em `$…$` ou `$$…$$`, um `\tag`, um `\mathbf` ou um bloco `math` dentro de uma lista nos manuais; dar uma mudança nas equações por pronta sem a ver na página do GitHub aberta num navegador.
+
+## D-2026-12-27-5 — o programa abre mesmo com um driver de vídeo com defeito
+
+- **A palavra do dono** (na letra, 2026-12-27): «após instalar, baixando direto do git, não consigo abrir o software do meu outro pc» (22:52 UTC), «aqui funionou bem», «nada, W10» (o que aparece ao abrir, e o Windows). Depois de escolher a placa NVIDIA para o programa, nesse computador: «abriu», «precisou mexer na NVIDEA» (23:01 UTC).
+- **O contexto**: a versão 1.0.0 instalada fechava ao abrir, sem mensagem nenhuma, num Windows 10 com duas placas: uma Intel com um driver de 2017 e uma NVIDIA (BUGS.md §57). O programa liga o OpenGL da vista 3D logo ao abrir, o que carrega o driver da placa dentro dele, e o Windows fechou-o por uma proteção, o Control Flow Guard, que o executável do PyInstaller traz ligada e o Python oficial não.
+- **A decisão**, para a versão 1.0.1:
+  1. **Os executáveis do pacote saem sem o Control Flow Guard**, como o `python.exe` oficial (`instalador/sem_cfg.py`).
+  2. **No Windows, a placa testa-se num processo à parte** antes de o programa a usar (`gui/vista3d/escolha_gl.py` e `prova_gl.py`): uma vista 3D pequena, aberta fora da tela, tem de sair com a malha dela. Se o driver derrubar o teste, o programa abre na mesma.
+  3. **Sem a placa, desenha o processador**, com o OpenGL por software que vem com o Qt; se nem esse servir, a vista 3D fica desligada e o resto funciona. O painel Mensagens diz qual dos dois foi, com o código da falha.
+- **As leituras — W5, a confirmar pelo dono no pull request**:
+  1. **O teste faz-se só quando é preciso**: na primeira vez, quando a placa, o driver, a placa escolhida para o programa ou a versão dele mudam, e quando da última vez a janela não chegou a abrir. Nas outras vezes vale a resposta guardada nas configurações.
+  2. **Quem escolhe é o programa, sem uma opção na tela** para forçar a placa ou o processador. Quem tem duas placas escolhe a do programa nas configurações do Windows ou do fabricante dela, e o programa testa de novo quando a escolha é a do Windows.
+  3. **Tirar o Control Flow Guard tira também uma defesa** contra quem explorasse um erro de memória do programa. O Python oficial, com que o programa roda a partir do código-fonte, também não a tem.
+  4. **As contas não mudam**: nenhum número, e nada do que já se calculou pede outro cálculo.
+- **O que PROÍBE**: usar o OpenGL no processo do programa antes da escolha; publicar um instalador que não abriu num Windows; tomar por desenhada uma vista 3D em que só se confere que a imagem não está vazia.
