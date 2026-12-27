@@ -3,7 +3,7 @@
     python -m gui.vista3d.prova_gl placa|processador            (empacotado: ErosionRate.exe --opengl-test placa|processador)
 
 Faz o que o programa faz ao abrir, com a mesma vista: os contextos divididos, a janela com o OpenGL dentro, os programas de desenho compilados e uma curva
-desenhada. A janela é de verdade, porque há drivers que só falham ao mostrar a imagem numa, e abre fora da tela, sem tomar o foco. A parede da curva tem
+desenhada. A janela é de verdade, porque um driver pode falhar só ao mostrar a imagem numa, e abre na borda da tela, quase toda fora dela, sem tomar o foco. A parede da curva tem
 uma cor que nada mais na vista tem: os textos e os eixos pintam-se por outro caminho, e podem sair numa placa que não desenha a malha. O código de saída é
 0 quando a imagem tem a parede e 1 quando não tem; se o driver derrubar o processo, é o código do sistema."""
 from __future__ import annotations
@@ -33,7 +33,8 @@ def da_parede(imagem) -> float:
 
 
 def desenhar(quem: str):
-    """A imagem da vista (QImage), ou None se ela não tem OpenGL."""
+    """A imagem da vista (QImage), ou None se ela não tem OpenGL, e quantas vezes a janela a mostrou. Uma janela que não a mostra não reprova a placa: só
+    faz a prova esperar o tempo todo."""
     from PyQt6.QtCore import Qt
     from PyQt6.QtWidgets import QApplication
 
@@ -47,11 +48,12 @@ def desenhar(quem: str):
     app = QApplication(sys.argv[:1])
     vista = Vista3D(Tradutor(PADRAO))
     if vista.gl is None:
-        return None
+        return None, 0
     vista.setWindowFlags(Qt.WindowType.Tool | Qt.WindowType.FramelessWindowHint | Qt.WindowType.WindowDoesNotAcceptFocus)
     vista.setAttribute(Qt.WidgetAttribute.WA_ShowWithoutActivating)
-    telas = app.primaryScreen().virtualGeometry()
-    vista.setGeometry(telas.right() + LADO, telas.top(), LADO, LADO)      # à direita de todas as telas
+    # um ponto dentro da tela mais à direita, e o resto fora: o Windows não pinta uma janela que está toda fora, e a imagem dela nunca se mostraria
+    tela = max((t.geometry() for t in app.screens()), key=lambda g: g.right())
+    vista.setGeometry(tela.right(), tela.top(), LADO, LADO)
     vista.mostrar(cena_componente(Caso(componente="curva", d=0.1, r=1.5)), {PAREDE: COR})
     mostrados: list[None] = []
     vista.gl.frameSwapped.connect(lambda: mostrados.append(None))
@@ -61,7 +63,7 @@ def desenhar(quem: str):
         vista.gl.update()
         app.processEvents()
         time.sleep(0.01)
-    return vista.gl.grabFramebuffer()
+    return vista.gl.grabFramebuffer(), len(mostrados)
 
 
 def main(argumentos: list[str]) -> int:
@@ -69,7 +71,7 @@ def main(argumentos: list[str]) -> int:
         import ctypes
 
         ctypes.windll.kernel32.SetErrorMode(SEM_JANELAS_DE_ERRO)          # se o driver a derrubar, a prova acaba calada: quem fala é o programa
-    imagem = desenhar(argumentos[0])
+    imagem, _ = desenhar(argumentos[0])
     return 0 if imagem is not None and da_parede(imagem) >= PARTE else 1
 
 

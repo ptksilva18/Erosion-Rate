@@ -191,19 +191,21 @@ def sem_malha(vista):
         vista.gl.removeItem(item)
 if sys.argv[1] == "sem":
     Vista3D._montar = sem_malha
-imagem = prova_gl.desenhar("placa")
-print(prova_gl.da_parede(imagem), prova_gl.pintados(imagem), flush=True)
+imagem, mostrados = prova_gl.desenhar("placa")
+print(prova_gl.da_parede(imagem), prova_gl.pintados(imagem), mostrados, flush=True)
 import os
 os._exit(0)
 """
 
 
 def test_a_prova_confere_a_malha_e_nao_os_textos():
-    """Numa placa que não compila os programas de desenho, os textos e os eixos do canto continuam a sair: a imagem não está vazia, e não serve."""
+    """Numa placa que não compila os programas de desenho, os textos e os eixos do canto continuam a sair: a imagem não está vazia, e não serve. E a janela
+    da prova mostra mesmo a imagem: no Windows, uma que esteja toda fora da tela não se pinta, e a prova esperava o tempo todo a cada placa."""
     def medir(malha: str, ambiente: dict[str, str]) -> tuple[float, int]:
         feito = subprocess.run([sys.executable, "-c", SEM_MALHA, malha], cwd=RAIZ, env=ambiente, capture_output=True, text=True, timeout=120)
         assert feito.returncode == 0, feito.stderr
-        parte, pintados = feito.stdout.split()[-2:]
+        parte, pintados, mostrados = feito.stdout.split()[-3:]
+        assert int(mostrados) >= prova_gl.QUADROS
         return float(parte), int(pintados)
 
     with _ambiente_nativo() as ambiente:
