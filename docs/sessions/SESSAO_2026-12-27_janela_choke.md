@@ -12,8 +12,8 @@ O choke do projeto de exemplo, simulado no computador do dono para o roteiro da 
 
 ## Os portões
 
-- A catraca no Linux: `OK`, 294 módulos vigiados, a referência de 684 linhas de número. A do Windows registra-se com o pacote do instalador.
-- A suíte no Linux, com o solver instalado: `SUITE: PASS passed=3555 failed=0 errors=0 skipped=4`, 941.0 s. A do Windows corre com o pacote do instalador.
+- A catraca no Linux: `OK`, 294 módulos vigiados, a referência de 684 linhas de número. No Windows, registrada com `registrar --plataforma`, contra a do Linux: 2386 números comparados e 8 diferentes, só no último bit (a pior diferença relativa, 3.018e-16); depois, `OK`.
+- A suíte no Linux, com o solver instalado: `SUITE: PASS passed=3555 failed=0 errors=0 skipped=4`, 941.0 s. No Windows, numa cópia à parte no computador do dono: `SUITE: PASS passed=3547 failed=0 errors=0 skipped=12`, 678.6 s.
 - `VARREDURA: LIMPA arquivos=957 achados=0 nomes_proibidos=0 (lista ausente) controle_positivo=OK`; `ACERVO: 1 de 1 íntegros`; o censo: `abertos = 0`, `fechados = 32`.
 - As iscas: 4, uma de cada vez; as 4 derrubam a régua.
 

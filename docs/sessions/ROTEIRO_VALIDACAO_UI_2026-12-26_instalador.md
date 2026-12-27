@@ -4,22 +4,22 @@ O resultado vai a `docs/sessions/ROTEIRO_VALIDACAO_UI_2026-12-26_instalador_RESU
 
 O que entrou: a licença GPL, o instalador e o desinstalador do Windows com a parte do OpenFOAM que o programa usa, e os textos da página do lançamento. Nenhum número muda, e nada do que você já calculou pede outro cálculo.
 
-Este pacote é o último e traz tudo: também os commits dos acabamentos e os da seção da carcaça e do choke. Se ainda não trouxe os outros dois, basta este, e os roteiros deles fazem-se com ele, saltando a parte 0 de cada um. Rode os blocos UM de cada vez e confira o ⛔ PARE de cada um antes do próximo.
+Este pacote é o último e traz tudo: também os commits dos acabamentos, os da seção da carcaça e do choke, e o aviso novo sobre a janela da areia num choke. Ele toma o lugar do `erosion-rate-2026-12-26-instalador.bundle`, e o instalador que o acompanha toma o lugar do de ontem. Se ainda não trouxe os outros dois, basta este, e os roteiros deles fazem-se com ele, saltando a parte 0 de cada um. Rode os blocos UM de cada vez e confira o ⛔ PARE de cada um antes do próximo.
 
 ## 0 · Trazer os commits — PowerShell
 
-O pacote é `erosion-rate-2026-12-26-instalador.bundle`, em `E:\Erosion Rate\arquivos\`; o `sha256` vem na mensagem da conversa.
+O pacote é `erosion-rate-2026-12-27-lancamento.bundle`, em `E:\Erosion Rate\arquivos\`; o `sha256` vem na mensagem da conversa.
 
 ```powershell
 Set-Location 'E:\Erosion Rate'
 git --no-pager branch --show-current
 git --no-pager log --oneline -1
 git --no-pager status -s
-(Get-FileHash 'arquivos\erosion-rate-2026-12-26-instalador.bundle' -Algorithm SHA256).Hash.ToLower()
-git bundle verify 'arquivos\erosion-rate-2026-12-26-instalador.bundle'
+(Get-FileHash 'arquivos\erosion-rate-2026-12-27-lancamento.bundle' -Algorithm SHA256).Hash.ToLower()
+git bundle verify 'arquivos\erosion-rate-2026-12-27-lancamento.bundle'
 ```
 
-⛔ PARE se: o ramo não é `main`; o último commit não é `20441fd`, `a84fedf` nem `37b44a6`; o `status` lista, com um `M`, alguma coisa além do `ROTEIRO_VALIDACAO_UI_2026-12-25_f7_RESULTADO.md`; o hash difere do da mensagem; o `verify` não diz «is okay».
+⛔ PARE se: o ramo não é `main`; o último commit não é `20441fd`, `a84fedf`, `37b44a6` nem `c79592b`; o `status` lista, com um `M`, alguma coisa além do `ROTEIRO_VALIDACAO_UI_2026-12-25_f7_RESULTADO.md`; o hash difere do da mensagem; o `verify` não diz «is okay».
 
 Só se o último commit é `20441fd` ou `a84fedf`: o seu RESULTADO da F7 já vem no pacote, tal como o mandou. A cópia deste computador guarda-se em `arquivos\` e devolve-se a do git, porque um arquivo mudado impediria o passo seguinte:
 
@@ -30,23 +30,28 @@ git --no-pager status -s
 ```
 
 ```powershell
-git fetch 'arquivos\erosion-rate-2026-12-26-instalador.bundle' claude/project-thread-m87555
+git fetch 'arquivos\erosion-rate-2026-12-27-lancamento.bundle' claude/project-thread-m87555
 git merge --ff-only FETCH_HEAD
-git --no-pager log --oneline -5
+git --no-pager log --oneline -10
 Select-String -Path 'LICENSE' -Pattern 'Version 3, 29 June 2007'
 .\.venv\Scripts\python.exe scripts\catraca.py verificar
 ```
 
 ⛔ PARE se o `merge --ff-only` recusar, se o `Select-String` não achar nada ou se a catraca disser outra coisa que não `OK`.
-- [ ] Os 5 commits em cima do `37b44a6`, de baixo para cima:
+- [ ] Os 10 commits em cima do `37b44a6`, de baixo para cima:
       1. `docs: license the code under the GNU GPL, version 3 or later`
       2. `feat(cfd): run the sand and the solver of a packed program`
       3. `build(installer): make and prove the Windows installer`
       4. `docs: describe the installer, the licence and the first release`
       5. `docs: record the installer and the licence`
+      6. `feat(flow): warn that the erosion of a choke needs a long window`
+      7. `docs(manual): say how much the erosion of a choke depends on the window`
+      8. `docs: record the window of the sand in a choke`
+      9. `test(gates): register the Windows ratchet for the window of a choke`
+      10. `docs: bring the installer roteiro up to the last commit`
 - [ ] **`CATRACA: OK`** (sistema win32, 294 vigiados). A referência do Windows já vem no pacote; não há nada para registrar.
 
-A suíte inteira já correu neste computador, numa cópia à parte: 3542 passaram, 12 foram puladas e uma caiu, por comparar caminhos com `\` e com `/`. Está consertada e, repetida sozinha, passa. O `push_gate` corre a suíte outra vez no fim: esperam-se 3543 e 12.
+A suíte inteira já passou neste computador, numa cópia à parte, com o código deste pacote: 3547 passaram, 12 foram puladas e nenhuma caiu. O `push_gate` corre-a outra vez no fim, e esperam-se os mesmos números.
 
 ## 1 · Instalar
 

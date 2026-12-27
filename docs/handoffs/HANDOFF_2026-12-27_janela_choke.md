@@ -3,14 +3,14 @@
 ## Estado
 
 - Três commits em cima do instalador (`c79592b`): o aviso no programa, os manuais e os registros. Nenhum número muda. O roteiro é o da seção e do choke (`docs/sessions/ROTEIRO_VALIDACAO_UI_2026-12-26_secao_choke.md`), com um passo e duas leituras a mais: as 9 da D-2026-12-26-1 e as 2 da D-2026-12-27-1 são W5.
-- A suíte no Linux: 3555 passaram e 4 foram puladas, nenhuma falha. A do Windows corre com o pacote do instalador.
-- ⚠️ **Falta registrar a catraca do Windows**: quatro módulos vigiados mudaram (um limite novo, um aviso e o texto de dois), e a referência de números é a mesma. Registra-se no Windows com `python scripts/catraca.py registrar --plataforma`, antes da montagem do instalador.
+- A suíte no Linux: 3555 passaram e 4 foram puladas, nenhuma falha. No computador do dono, numa cópia à parte: 3547 passaram, 12 foram puladas, nenhuma falha.
+- A catraca do Windows está registrada: quatro módulos vigiados mudaram (um limite novo, um aviso e o texto de dois), e a referência de números é a mesma.
 - Débitos abertos: nenhum.
 - ⛔ **A F8 não**: «o F8 vamos em uma nova revisão daqui a um tempo».
 
 ## Próximo
 
-1. O instalador monta-se outra vez, deste commit ou do que ficar por cima dele (`docs/LANCAMENTO.md`).
+1. O instalador monta-se do último commit do pacote `erosion-rate-2026-12-27-lancamento.bundle` e fica em `arquivos\instalador_1.0.0\`, no computador do dono; um commit a mais antes da etiqueta pede outra montagem (`docs/LANCAMENTO.md`). O roteiro que traz os commits é o do instalador.
 2. Conferir os três RESULTADOS do dono, e só então o push, que é dele.
 
 ## Avisos para quem continua
