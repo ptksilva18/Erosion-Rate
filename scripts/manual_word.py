@@ -5,6 +5,11 @@ O Markdown continua a fonte no git (as equações em LaTeX, os diagramas em Merm
 (OMML, editável no editor de equações), nunca imagem nem texto; as figuras vão dentro do arquivo. O PDF sai da MESMA
 árvore do pandoc que gera o .docx (o mesmo texto, as mesmas figuras), composto pelo XeLaTeX.
 
+No Markdown cada equação está numa das duas formas em que o GitHub não mexe no LaTeX (D-2026-12-27-4): $`…`$ na linha e
+um bloco de código `math` quando a equação ocupa a linha inteira. Em `$…$` e `$$…$$` ele aplica antes as regras do
+Markdown, e um espaço fino (`\\,`) vira uma vírgula. O pandoc 3.1.3 só lê a forma com cifrões: `para_pandoc` troca uma
+pela outra, com o mesmo LaTeX.
+
 Uso (da raiz do repositório; só na nuvem ou no Linux, como as figuras: precisa do pandoc, do rsvg-convert, do
 XeLaTeX com as fontes DejaVu e, para os diagramas, do node com o playwright e o mermaid):
     python scripts/manual_word.py diagramas --lingua pt --mermaid <caminho do mermaid.min.js>
@@ -98,8 +103,13 @@ _MERMAID_LEGENDA = re.compile(r"^```mermaid[ \t]*\n(.*?)^```[ \t]*\n[ \t]*\n((?:
                               re.S | re.M)
 _IMAGEM = re.compile(r"!\[[^\]]*\]\(([^)\s]+)\)")
 _FENCE = re.compile(r"^```.*?^```[ \t]*$", re.S | re.M)
-_CODIGO_LINHA = re.compile(r"(`+)(?!`).*?(?<!`)\1(?!`)", re.S)
-_BLOCO_MATEMATICO = re.compile(r"\$\$.+?\$\$", re.S)
+# uma equação em bloco (na margem, recuada num item de lista ou logo depois do número dele), outro bloco de código, uma
+# equação na linha ou código na linha: vale o que começa primeiro no texto, e assim um código que cita a notação fica código
+_MATEMATICA = re.compile(
+    r"^(?P<antes>[ \t]*(?:(?:\d+\.|[-*])[ \t]+)?)```math[ \t]*\n(?P<bloco>.*?)\n[ \t]*```[ \t]*$"
+    r"|(?P<cerca>^```.*?^```[ \t]*$)"
+    r"|\$`(?P<linha>[^`]+)`\$"
+    r"|(?P<crases>`+)(?!`).*?(?<!`)(?P=crases)(?!`)", re.S | re.M)
 
 
 # ---- o que a régua também usa (sem pandoc) -----------------------------------------------------------------------
@@ -138,15 +148,43 @@ def impressao(caminho_md: Path) -> str:
     return h.hexdigest()
 
 
+def equacoes(texto: str) -> tuple[list[str], list[str]]:
+    """(em bloco, na linha) — o LaTeX de cada equação do Markdown, na ordem: os blocos `math` e as $`…`$. Um cifrão que
+    sobra fora do código é erro (`\\$` é um cifrão do texto): seria uma equação em `$…$` ou `$$…$$`, que o GitHub altera."""
+    em_bloco: list[str] = []
+    na_linha: list[str] = []
+
+    def separar(m: re.Match[str]) -> str:
+        if m["bloco"] is not None:
+            em_bloco.append(m["bloco"].lstrip())
+        elif m["linha"] is not None:
+            na_linha.append(m["linha"])
+        return ""
+
+    resto = _MATEMATICA.sub(separar, texto).replace("\\$", "")
+    i = resto.find("$")
+    if i >= 0:
+        raise ValueError(f"um cifrão fora de $`…`$ e do código, em «{resto[max(0, i - 40):i + 40]}»: o GitHub altera o "
+                         "LaTeX de uma equação em $…$ ou $$…$$")
+    return em_bloco, na_linha
+
+
 def contar_equacoes(texto: str) -> tuple[int, int]:
-    """(em bloco, na linha) — as equações do Markdown, fora do código: `$$…$$` e `$…$` (`\\$` é um cifrão)."""
-    sem_codigo = _CODIGO_LINHA.sub("", _FENCE.sub("", texto))
-    em_bloco = len(_BLOCO_MATEMATICO.findall(sem_codigo))
-    resto = _BLOCO_MATEMATICO.sub("", sem_codigo).replace("\\$", "")
-    cifroes = resto.count("$")
-    if cifroes % 2:
-        raise ValueError(f"um $ sem par fora do código ({cifroes} cifrões)")
-    return em_bloco, cifroes // 2
+    """(em bloco, na linha) — quantas equações o Markdown tem."""
+    em_bloco, na_linha = equacoes(texto)
+    return len(em_bloco), len(na_linha)
+
+
+def para_pandoc(texto: str) -> str:
+    """O Markdown com cada equação na forma que o pandoc 3.1.3 lê (`$$…$$` e `$…$`), com o mesmo LaTeX. O código fica."""
+    def trocar(m: re.Match[str]) -> str:
+        if m["bloco"] is not None:
+            return f"{m['antes']}$${m['bloco'].lstrip()}$$"
+        if m["linha"] is not None:
+            return f"${m['linha']}$"
+        return m.group(0)
+
+    return _MATEMATICA.sub(trocar, texto)
 
 
 def texto_png(caminho: Path) -> dict[str, str]:
@@ -606,7 +644,7 @@ def gerar_word(lingua: str) -> list[Path]:
                            f"({os.path.relpath(arquivo_diagrama(lingua, manual, n), pasta).replace(os.sep, '/')}"
                            f' "{NOME_DIAGRAMA[lingua]} {n}")\n')
                 (next(contador)), texto)
-            arvore = json.loads(_pandoc(["-f", LEITOR, "-t", "json"], fonte.encode("utf-8"), ambiente))
+            arvore = json.loads(_pandoc(["-f", LEITOR, "-t", "json"], para_pandoc(fonte).encode("utf-8"), ambiente))
             blocos_ast = arvore["blocks"]
             if not blocos_ast or blocos_ast[0]["t"] != "Header" or blocos_ast[0]["c"][0] != 1:
                 raise RuntimeError(f"{caminho_md.name}: a primeira linha tem de ser o título (# …)")

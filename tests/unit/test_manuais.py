@@ -11,6 +11,8 @@
   galeria e os limites próprios da Tabela 4-1.
 - O Word e o PDF de cada manual são os do Markdown atual (a impressão digital nas palavras-chave), cada equação é
   uma equação nativa do Word, e cada figura e cada diagrama vão dentro do .docx (D-2026-12-19-11).
+- Cada equação está na forma em que o GitHub não mexe no LaTeX, e chega ao Word e ao PDF com o mesmo LaTeX
+  (D-2026-12-27-4).
 - Toda imagem dos manuais é um arquivo que existe (os desenhos e os gráficos em SVG em figuras/, as capturas em PNG em
   capturas/: nenhuma equação em imagem), e todo link interno aponta para um arquivo e uma secção que existem.
 - A organização no estilo das Diretivas ISO/IEC, Parte 2 (D-2026-12-20-1): a edição sob o título; o Sumário, o
@@ -383,6 +385,7 @@ def _organizacao(texto: str) -> dict:
     """O que a régua confere, lido do Markdown: as seções e as subseções, as figuras, as tabelas e as fórmulas com a
     seção de cada uma, as linhas das legendas e o texto corrido (sem código, sem fórmulas, sem legendas e sem os links
     para outro arquivo), onde se procuram as remissões."""
+    texto = _word().para_pandoc(texto)
     linhas = texto.splitlines()
     figuras: list[tuple[str, str | None]] = []
     tabelas: list[tuple[str, str | None]] = []
@@ -574,8 +577,37 @@ def test_figuras_tabelas_e_formulas_numeradas_e_citadas(arquivo: Path):
 def test_nenhuma_lista_se_parte_numa_formula(arquivo: Path):
     """Uma fórmula em bloco na margem acaba a lista em que está: o resto do item vira um parágrafo, e o item seguinte cola nele («conta; - durante a
     simulação», achado no PDF)."""
-    partidas = re.findall(r"\$\$\n\n {2,}(\S.{0,60})", arquivo.read_text(encoding="utf-8"))
+    partidas = re.findall(r"\$\$\n\n {2,}(\S.{0,60})", _word().para_pandoc(arquivo.read_text(encoding="utf-8")))
     assert not partidas, partidas
+
+
+# ---- as equações como o GitHub as mostra (D-2026-12-27-4) ---------------------------------------------------------
+@pytest.mark.parametrize("arquivo", _MANUAIS_ISO, ids=lambda p: f"{p.parent.name}-{p.stem}")
+def test_equacoes_na_forma_que_o_github_nao_altera(arquivo: Path):
+    """Cada equação está entre cifrões e crases ou num bloco `math`: em `$…$` e `$$…$$` o GitHub aplica antes as regras do Markdown ao LaTeX (um
+    espaço fino vira uma vírgula), e `equacoes` recusa qualquer cifrão fora daquelas duas formas. A da linha não encosta em letra, «, · nem ): o
+    GitHub deixaria de a reconhecer. E o LaTeX não tem o que o GitHub recusa ou lê como HTML (`\\operatorname`; um < colado)."""
+    texto = arquivo.read_text(encoding="utf-8")
+    em_bloco, na_linha = _word().equacoes(texto)
+    assert (len(em_bloco) > 100 and len(na_linha) > 1000) == (arquivo.name == "MANUAL_TECNICO.md"), (len(em_bloco), len(na_linha))
+    encostadas = re.findall(r"(?<![\s(*])\$`[^`]+`\$", "\n" + re.sub(r"^```.*?^```[ \t]*$", "", texto, flags=re.S | re.M))
+    assert not encostadas, encostadas
+    recusadas = [tex for tex in em_bloco + na_linha if "\\operatorname" in tex or re.search(r"\S<|<\S", tex)]
+    assert not recusadas, recusadas
+
+
+def test_equacoes_chegam_ao_pandoc_com_o_mesmo_latex():
+    """As duas formas do Markdown viram as do pandoc na margem, recuadas numa lista e logo depois do número de um item; o código que cita a notação
+    e os outros blocos de código ficam como estão; e uma equação em cifrões, solta no texto, é recusada."""
+    word = _word()
+    texto = ("a $`x\\,y`$ e o código `` $`…`$ `` e `$z$`\n\n```math\nA\\\\\nB \\tag{1.1}\n```\n\n3. ```math\n   C\n   ```\n   e $`d`$;\n\n"
+             "```text\n$`w`$ $$k$$\n```\n")
+    assert word.equacoes(texto) == (["A\\\\\nB \\tag{1.1}", "C"], ["x\\,y", "d"])
+    assert word.para_pandoc(texto) == (
+        "a $x\\,y$ e o código `` $`…`$ `` e `$z$`\n\n$$A\\\\\nB \\tag{1.1}$$\n\n3. $$C$$\n   e $d$;\n\n```text\n$`w`$ $$k$$\n```\n")
+    for solta in ("a $x$", "$$x$$", "1. $$\n   x\n   $$"):
+        with pytest.raises(ValueError, match="cifrão"):
+            word.equacoes(solta)
 
 
 def _esqueleto(arquivo: Path) -> dict:
