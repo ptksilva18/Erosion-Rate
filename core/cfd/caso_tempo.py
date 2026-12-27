@@ -20,6 +20,9 @@ escoamento de partida, e um aviso o diz.
 A JANELA é também o menor pedaço de que as médias saem, e por isso não é curta: no mesmo tê o balanço vem e vai, em trechos de 20 a 30 D/U, e uma corrida que
 acabasse assim que o erro parecesse pequeno acabaria num trecho quieto. Com 20 D/U ela parava com a queda de pressão 8 % abaixo da de uma corrida longa; com
 100, dentro do erro das médias (BUGS.md §46).
+Num CHOKE sai um aviso com uma janela menor que JANELA_DO_CHOKE. As médias assentam na mesma, e o pico da erosão não: no do projeto de exemplo, o de quatro
+janelas de 100 D/U foi de 0.129 a 0.188 mm/ton, um desvio padrão de 18 % da média, e o erro medido entre os pedaços de uma janela (core/cfd/erro_da_janela.py)
+dizia de 5 % a 8.4 %. Na média de três janelas seguidas, 300 D/U, sobram uns 10 % (BUGS.md §55).
 
 O COURANT tem um aviso acima de COURANT_MAXIMO. As voltas de um passo não chegam a acertar a pressão nas células finas quando ele é grande demais para elas: num
 choke com a densidade constante, com 40 ela caiu a −13 MPa em duas células, com um jato de 300 m/s que nenhum fluido faz (core/cfd/energia.py; BUGS.md §52); com um
@@ -40,6 +43,7 @@ FAIXAS = {"courant": (0.1, 100.0), "quadro": (0.001, 10.0), "janela": (0.01, 10_
           "descarte": (0.0, 1.0e6), "duracao": (0.01, 1.0e6)}
 VOLTAS = (1, 50)
 COURANT_MAXIMO = 20.0
+JANELA_DO_CHOKE = 300.0          # [D/U]
 CHAVES = ("ligado", "voltas", *FAIXAS)
 
 

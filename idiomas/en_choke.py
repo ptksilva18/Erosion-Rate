@@ -98,6 +98,9 @@ TEXTOS: dict[str, str] = {
                                     "there may be a place faster than sound, which the simulation does not describe well.",
     "aviso.cfd.choke_quebra": "A grain that goes through a choke may break, and each piece wears less. The calculation does not include this: each "
                               "grain crosses the whole cut with its size at the inlet.",
+    "aviso.cfd.choke_janela": "The window in which the sand travels lasts {janela} D/U. In a choke the flow changes slowly: in the one of the example project, "
+                              "the erosion peak of one window of 100 D/U was almost 1.5 times that of another, more than the error between the pieces of a "
+                              "window says. Use one of {longa} D/U, on the In time page. Even then the peak can be off by about 10 %.",
     # ---- what prevents the cut or the mesh ----
     "erro.cfd.choke_falta": "Missing: {param} (missing dimensions: {n}). Give them on the \"Choke\" page.",
     "erro.cfd.choke_parede": "The inner diameter of the cage ({furo} mm) must be smaller than the outer one ({gaiola} mm).",

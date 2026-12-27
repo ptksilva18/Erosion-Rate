@@ -109,6 +109,8 @@ def calcular(cfd: CasoCFD, objeto: Any, resultado: Any) -> ResultadoCFD:
         avisos.append(Aviso("aviso.cfd.raio_do_perfil", {"r": ponto.raio, "mbr": caso.mbr}))
     if do_choke:
         avisos.append(Aviso("aviso.cfd.choke_quebra", {}))
+        if cfd.tempo.janela < caso_tempo.JANELA_DO_CHOKE:
+            avisos.append(Aviso("aviso.cfd.choke_janela", {"janela": cfd.tempo.janela, "longa": caso_tempo.JANELA_DO_CHOKE}))
     if dominio.l_alvo > 0.0:
         menor = dominio.linha.menor_raio(dominio.s0_alvo, dominio.s1_alvo)
     else:

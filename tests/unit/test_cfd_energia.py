@@ -73,7 +73,7 @@ def test_a_maior_do_dominio_em_partes_da_maior_da_entrada():
 
 @pytest.mark.parametrize("vezes, demais", [(1.0, False), (3.0, False), (3.0 + 1.0e-9, True)])
 def test_quanto_e_demais(vezes, demais):
-    """Os exemplos sãos chegam a 2.16, e um jato que nenhum fluido faz passa de 10 (BUGS.md §52)."""
+    """Os exemplos sãos chegam a 2.42, e um jato que nenhum fluido faz passa de 10 (BUGS.md §52 e §55)."""
     assert energia.VEZES_MAXIMO == 3.0 and Energia(vezes, 1.0).demais is demais
 
 

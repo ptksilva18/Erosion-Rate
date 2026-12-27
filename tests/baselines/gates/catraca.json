@@ -46,7 +46,7 @@
   "core/cfd/caso_escoamento.py": "a89188f6059455e7c5c86862cce91b85998b2f4b1ae6462e15ab9bb38a596379",
   "core/cfd/caso_malha.py": "4ff9a7df2d339770c65d9f5bd831344e14c20b1c7d8a159295012178f0e176f7",
   "core/cfd/caso_recuo.py": "3e6cdc72ac9f0a24dbfab33796138e624e19bed6a08e502bc8d8239198b12ca4",
-  "core/cfd/caso_tempo.py": "5149839796b79b1a0c2b6283b9b4511b1a852a10b4b8b85c454e8c95c458e783",
+  "core/cfd/caso_tempo.py": "b22115ccc35477d5b60ef9e5de8e3b29a7d2f76f8222753e5693262b1ee2d877",
   "core/cfd/cena.py": "3b718eac6f63cd806efa7bc4194cea4748fc79b7cd57b5e7e361d6faff146430",
   "core/cfd/cena_campos.py": "a3af11374b604598cb6ccabaade774fbe28bb54f8d6b659241356bf76bde6bda",
   "core/cfd/cena_erosao.py": "467b178660eac50dd7e4e994efadb942c6a773f133927a8c7fa89872a66f1921",
@@ -85,14 +85,14 @@
   "core/cfd/dicionario.py": "741a3dce0c6d9ee67f1972800fc1681e03f8354f9e341643d787e37865d9526a",
   "core/cfd/digital.py": "41808302bcac4f0d078361b73a8890c1e66a25ea4c2e494b812b6b35112e8f77",
   "core/cfd/disco_erosao.py": "1e2b5263f01c8d430668c8fe06f759b2bd62a64db8c389d06172620306c1176b",
-  "core/cfd/dominio.py": "1398dbb4018f8e3cff0fc24139b7b668db44bd28d83b5bda275423c327344733",
+  "core/cfd/dominio.py": "67c01d5f69ffc65a565a2a90e1533a63a4c4289935a2a232742fedf58f67c354",
   "core/cfd/em_uma_dimensao.py": "c6f14c13a6a211f3bceb6ff48ae98958b298293082a53d63faf94144c0d13406",
-  "core/cfd/energia.py": "7d2b2c2b4bb0cbd7efae5b0e288d0f0b3556da7ccf53e2d39f94ea23abc93074",
+  "core/cfd/energia.py": "453f9100fcbb9523e95c6c6feee4488184a19f449b3f16a97a0c1a4130f91022",
   "core/cfd/erosao_disco.py": "02d7314c546e500da3571bc35e9c3a6d47eef3976a7b161c7c3ad2358b4db436",
   "core/cfd/erosao_impacto.py": "8dbe4916b457184007435f4645e1c96309d30f309263cccbf756904e9c989fcc",
   "core/cfd/erosao_na_ponta.py": "ad29d523a501b7b65089105f4e6a1d12677cad6e0888c3c7ce579d7a0d34a32e",
   "core/cfd/erosao_por_parte.py": "bb6343a46e4eddda404fc801c0cfebf5da2c565df0b77c397d96659b64751f0a",
-  "core/cfd/erro_da_janela.py": "7428d274fa2037eaa73e38dcdd4d233488b780afec6773dd7a6260ca12f78843",
+  "core/cfd/erro_da_janela.py": "1b52590947ceb824563ee6d528e257fcd249c3d8ae33c6e8d6aa1b614d23f8b8",
   "core/cfd/escrita_escoamento.py": "1a08d1bee8747aadbbd7e79cd762a55d75becf86559fcfebca87caa4563033fb",
   "core/cfd/escrita_tempo.py": "bd3bb48599d99fd39902df0f7f6a576bc9c887cd79dea9eb8e0550c36c3c990e",
   "core/cfd/esquadria.py": "3b3927b28bac8f4f9f427d9cf62815c7cd08bf285911b8115057f39282e26066",
@@ -2155,15 +2155,27 @@
    "numeros_diferentes": 8,
    "pior_relativa": 3.017767348568591e-16,
    "pior_ulps": 2
+  },
+  {
+   "data": "2026-12-27",
+   "tipo": "PROVA",
+   "head_antes": "c79592b",
+   "versao": 2,
+   "plataforma": "linux",
+   "mudados": [
+    "core/cfd/caso_tempo.py",
+    "core/cfd/dominio.py",
+    "core/cfd/energia.py",
+    "core/cfd/erro_da_janela.py"
+   ],
+   "novos": [],
+   "retirados": [],
+   "referencia_igual": true
   }
  ],
  "plataformas": {
   "linux": {
-   "selo": "16385b8f90c7acd2d1c7416fad42a18ace0fd4fffac33da044ef9baf8462af09",
-   "model_version": 2
-  },
-  "win32": {
-   "selo": "16385b8f90c7acd2d1c7416fad42a18ace0fd4fffac33da044ef9baf8462af09",
+   "selo": "6c982f6ddfe12ea367ccdd7665c1eaa315bb8acf6dd0613bfe836e762160c5b8",
    "model_version": 2
   }
  },

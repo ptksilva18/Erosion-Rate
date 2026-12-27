@@ -402,3 +402,12 @@ def test_um_choke_anda_sempre_no_tempo_e_avisa_da_quebra():
         assert [a.params for a in conta.avisos if a.chave == "aviso.cfd.choke_quebra"] == [{}]
     outro = isolado("curva", tempo=CasoTempo(ligado=False))
     assert not outro.entradas.tempo.ligado and not any(a.chave == "aviso.cfd.choke_quebra" for a in outro.avisos)
+
+
+@pytest.mark.parametrize("janela, avisa", [(100.0, True), (299.9, True), (300.0, False), (500.0, False)])
+def test_uma_janela_curta_num_choke_avisa(janela, avisa):
+    """O pico de um choke muda mais de uma janela de 100 D/U para outra do que o erro entre os pedaços dela diz (BUGS.md §55); num tubo, não."""
+    tempo = CasoTempo(ligado=True, janela=janela, duracao=1000.0)
+    achados = [a.params for a in choke(tempo=tempo).avisos if a.chave == "aviso.cfd.choke_janela"]
+    assert achados == ([{"janela": janela, "longa": 300.0}] if avisa else [])
+    assert not any(a.chave == "aviso.cfd.choke_janela" for a in isolado("curva", tempo=tempo).avisos)

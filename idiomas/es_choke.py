@@ -98,6 +98,10 @@ TEXTOS: dict[str, str] = {
                                     "riesgo de que el caudal no pase, o de que haya allí un lugar más rápido que el sonido, que la simulación no describe bien.",
     "aviso.cfd.choke_quebra": "Un grano que pasa por un estrangulador puede romperse, y cada trozo desgasta menos. El cálculo no lo tiene en cuenta: "
                               "cada grano atraviesa todo el corte con el tamaño de la entrada.",
+    "aviso.cfd.choke_janela": "La ventana en la que anda la arena dura {janela} D/U. En un estrangulador el flujo cambia despacio: en el del proyecto de "
+                              "ejemplo, el pico de la erosión de una ventana de 100 D/U llegó a casi 1.5 veces el de otra, más de lo que dice el error "
+                              "entre los tramos de una ventana. Use una de {longa} D/U, en la página En el tiempo. Incluso con ella el pico puede errar "
+                              "en torno a un 10 %.",
     # ---- lo que impide el corte o la malla ----
     "erro.cfd.choke_falta": "Falta {param} (medidas que faltan: {n}). Infórmelas en la página \"Estrangulador\".",
     "erro.cfd.choke_parede": "El diámetro interior de la jaula ({furo} mm) tiene que ser menor que el exterior ({gaiola} mm).",

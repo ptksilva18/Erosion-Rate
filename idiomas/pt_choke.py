@@ -96,6 +96,9 @@ TEXTOS: dict[str, str] = {
                                     "ali um lugar mais rápido que o som, que a simulação não descreve bem.",
     "aviso.cfd.choke_quebra": "Um grão que passa por um choke pode quebrar, e os pedaços gastam menos cada um. A conta não tem isso: cada grão "
                               "atravessa o corte inteiro com o tamanho da entrada.",
+    "aviso.cfd.choke_janela": "A janela em que a areia anda dura {janela} D/U. Num choke o escoamento muda devagar: no do projeto de exemplo, o pico da erosão "
+                              "de uma janela de 100 D/U chegou a quase 1.5 vez o de outra, mais do que o erro entre os pedaços de uma janela diz. Use uma de "
+                              "{longa} D/U, na página No tempo. Até com ela o pico pode errar uns 10 %.",
     # ---- o que impede o corte ou a malha ----
     "erro.cfd.choke_falta": "Falta {param} (medidas que faltam: {n}). Informe-as na página \"Choke\".",
     "erro.cfd.choke_parede": "O diâmetro interno da gaiola ({furo} mm) tem de ser menor que o de fora ({gaiola} mm).",

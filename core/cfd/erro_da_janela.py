@@ -8,7 +8,8 @@ Ele já traz o acaso dos grãos, que cada pedaço tem por sua conta. O que sobra
     s_E = √(s_J² − s²)     (0 quando s_J ≤ s)
 Com dez pedaços s_J também tem um acaso, de um quarto dele para mais ou para menos: por isso só se diz que o pico muda com o pedaço quando s_E passa do
 erro que se pediu e do estatístico. Se nada no escoamento mudasse, isso sairia uma vez em cada trinta (o χ² de nove graus de liberdade acima de 18).
-Um redemoinho que dure mais que um pedaço faz dois seguidos parecerem-se, e o erro de verdade é então maior que este.
+Um redemoinho que dure mais que um pedaço faz dois seguidos parecerem-se, e o erro de verdade é então maior que este. Num choke foi de duas a três vezes e meia
+maior, e a janela sozinha não o mostra: por isso ali o aviso é pelo tamanho dela (core/cfd/caso_tempo.JANELA_DO_CHOKE; BUGS.md §55).
 """
 from __future__ import annotations
 
