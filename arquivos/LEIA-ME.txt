@@ -1,8 +1,0 @@
-Esta pasta é IGNORADA pelo git, de propósito (só este LEIA-ME viaja):
-- os oráculos (os dados medidos do domínio, os laudos, os exports da referência), cada pacote com um MANIFESTO.md;
-- as fontes (PDFs da literatura) — nunca no git;
-- as medições das sessões: arquivos/AAMMDD_<item>_*.py e as saídas deles;
-- as saídas do vigia (arquivos/vigia/) e dos portões (arquivos/gates/);
-- NOMES_PROIBIDOS.txt — os nomes de produto comercial que a varredura acusa (um por linha; mora aqui para o
-  repositório não citá-los).
-Antes de afirmar que um dado não existe, inventarie esta pasta inteira.

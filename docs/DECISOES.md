@@ -1622,3 +1622,15 @@
   1. **É um aviso, e não uma recusa, e o valor de início continua a ser 100 D/U.** Os 300 vêm de um choke só, o do exemplo, e triplicar a janela mais que dobra o tempo da simulação: quem simula escolhe.
   2. **O exemplo fica com 100 D/U, e os manuais dizem os dois números**, o dele (0.129 mm/ton, no Linux) e os da janela longa (0.157 mm/ton, com cada terço de 0.134 a 0.188). Um número só, sem essa conta ao lado, daria uma precisão que ele não tem.
 - **O que PROÍBE**: aumentar o erro declarado por um fator tirado deste choke.
+
+## D-2026-12-27-2 — a página do projeto para o público
+
+- **A palavra do dono** (na letra, 2026-12-27 14:40 UTC): «atualizar o github, a árvore me parece não estar completa, add o instalador lá, não subir a pasta arquivos, preparar tudo para o publico»; «add tb roadmap com o que falta para próxima revisão»; «Vamos colocar os artigos que utilizamos os agradecimentos. tudo certo como manda a regra da ética, sempre.» Sobre o fasim (14:42 UTC): «pode citar, diga que ainda em construção.»
+- **O que entra**: o `README.md` refeito, com imagens e a árvore inteira; o `ROADMAP.md`; o `REFERENCES.md`, com as 69 referências do manual técnico, o uso de cada uma e os agradecimentos; o `CONTRIBUTING.md`; e o `CITATION.cff`.
+- **As leituras — W5, a confirmar pelo dono no pull request**:
+  1. **A pasta `arquivos/` não vai ao git nem com o LEIA-ME dela**, que era o único arquivo versionado ali. O que ele dizia está em `docs/ARQUITETURA.md`.
+  2. **O instalador vai na página do lançamento**, e não dentro do repositório: são 97 MB, e o git guardaria para sempre cada versão dele. O README aponta para lá.
+  3. **O roadmap não tem datas** e traz três itens: a retomada das simulações CFD em todos os casos, o poço inteiro que vem do fasim, e a estrutura do duto flexível (a F8).
+  4. **O nome do solver aparece também no `REFERENCES.md`**, nos agradecimentos, com o aviso de que não há endosso.
+  5. **O programa diz que foi escrito com a ajuda de um assistente de inteligência artificial**, sem o nome do produto, pela regra dos nomes comerciais.
+- **O que PROÍBE**: citar um artigo que o programa não usa, ou usar um sem citá-lo; dizer num texto público que um autor, uma editora ou uma instituição endossa o programa.
