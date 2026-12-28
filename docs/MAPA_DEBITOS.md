@@ -8,7 +8,11 @@
 
 ## O placar
 
-2026-12-26 (a licença e o instalador do Windows, BUGS.md §54, D-2026-12-26-4) ·
+2026-12-27 (o programa que não abria com um driver de vídeo antigo, BUGS.md §57, D-2026-12-27-5) ·
+`abertos = 1 (A:0 B:1 C:0 D:0 E:0 F:0) | fechados = 32 | sem data de medição = 0` — 0 + 1 nascido (`ERRO-SEM-AVISO`) − 0 fechados = 1
+(os outros achados da §57 nasceram e fecharam na sessão).
+
+Antes: 2026-12-26 (a licença e o instalador do Windows, BUGS.md §54, D-2026-12-26-4) ·
 `abertos = 0 (A:0 B:0 C:0 D:0 E:0 F:0) | fechados = 32 | sem data de medição = 0` — 0 + 0 nascidos − 0 fechados = 0
 (os achados da §54 nasceram e fecharam na sessão).
 
@@ -163,3 +167,4 @@ o número da descrição (vazia ⇒ conta como «sem data»).
 
 | ID | classe | aberto em | medido em | o que é (com o número) | onde (arquivo:linha) | a evidência (BUGS.md §) |
 |---|---|---|---|---|---|---|
+| `ERRO-SEM-AVISO` | B | 2026-12-27 | 2026-12-27 | um erro que o programa não previu, dentro do que um botão ou um menu chama, escreve-se no terminal; o programa instalado não tem terminal (`console=False`), e o erro perde-se sem aviso: o botão parece não fazer nada. Lido no código, não medido num Windows | `gui/main.py` (`main`), `instalador/erosion_rate.spec` | §57 |

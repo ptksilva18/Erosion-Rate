@@ -1,6 +1,6 @@
 # Erosion Rate — Manual técnico
 
-Edição 16 — 2026-12-26
+Edição 17 — 2026-12-27
 
 ## Sumário
 
@@ -46,15 +46,9 @@ em componentes de tubulação segundo a DNV-RP-O501. Ele é mantido no mesmo rep
 commit de documentação que muda uma conta ou um método. O manual do usuário diz o que a tela mostra; este diz como
 cada número é calculado.
 
-Esta 16.ª edição cancela e substitui a 15.ª edição (2026-12-25). A organização é a mesma, no estilo das Diretivas
-ISO/IEC, Parte 2 (D-2026-12-20-1). As mudanças em relação à edição anterior são:
-
-- de que lado de um ponto se escreve o texto dele, em 2D e em 3D (Seção 19);
-- as cores suaves nas células finas e nas que o plano corta, e a parede e o metal da carcaça na seção (19.5 e 30.2);
-- a energia do fluido contra a com que ele entrou (25.6), o maior número de Courant que serve com qualquer fluido (25.7) e as camadas do
-  obturador de um choke onde o jato as atravessa (24.9), com a erosão de cada parte medida de novo (26.14).
-
-Nenhuma equação da norma mudou.
+Esta 17.ª edição cancela e substitui a 16.ª edição (2026-12-26). A organização é a mesma, no estilo das Diretivas
+ISO/IEC, Parte 2 (D-2026-12-20-1). A mudança em relação à edição anterior é a escrita das equações no
+Markdown, para que se leiam também na página do projeto (D-2026-12-27-4). As equações, as contas e os métodos são os mesmos.
 
 O Erosion Rate é um projeto independente; não é afiliado à DNV nem à API, nem endossado por elas.
 

@@ -1,6 +1,6 @@
 # Erosion Rate — Manual do usuário
 
-Edição 16 — 2026-12-26
+Edição 17 — 2026-12-27
 
 ## Sumário
 
@@ -43,15 +43,9 @@ Este documento é o manual do usuário do Erosion Rate, o programa que calcula a
 em componentes de tubulação. Ele é mantido no mesmo repositório do código, e cada mudança da tela atualiza a seção
 dela no mesmo commit de documentação.
 
-Esta 16.ª edição cancela e substitui a 15.ª edição (2026-12-25). A organização é a mesma, no estilo das Diretivas
-ISO/IEC, Parte 2 (D-2026-12-20-1). As mudanças em relação à edição anterior são:
-
-- o instalador e o desinstalador do Windows, com a parte do solver que o programa usa (Seções 4 e 23);
-- o projeto de exemplo abre pelo menu Arquivo (Seção 5), e a Janela de exemplo do menu Ferramentas saiu;
-- os ícones de cada ação, de cada tipo de análise e de cada gravidade, e a janela Sobre, com a licença (Seção 6);
-- os textos dos desenhos, que já saem de cima das linhas e uns dos outros (Seções 11 e 14);
-- a seção da carcaça exata, com a parede exata e o metal da tira (Seções 24 e 29);
-- a conferência da energia do fluido e o limite do número de Courant com qualquer fluido (Seções 24 e 25), com o choke do exemplo simulado de novo.
+Esta 17.ª edição cancela e substitui a 16.ª edição (2026-12-26). A organização é a mesma, no estilo das Diretivas
+ISO/IEC, Parte 2 (D-2026-12-20-1). A mudança em relação à edição anterior é o teste da placa de vídeo que o
+programa faz ao abrir no Windows, e o que acontece quando ela não o passa (4.4).
 
 O Erosion Rate é um projeto independente; não é afiliado à DNV nem à API, nem endossado por elas.
 
@@ -88,7 +82,7 @@ O manual não descreve as equações nem os métodos de cálculo, que estão no 
 
 O documento a seguir é citado no texto de forma que parte ou todo o seu conteúdo constitui requisito deste manual.
 
-- Erosion Rate — Manual técnico, 16.ª edição, 2026-12-26 ([`MANUAL_TECNICO.md`](MANUAL_TECNICO.md)).
+- Erosion Rate — Manual técnico, 17.ª edição, 2026-12-27 ([`MANUAL_TECNICO.md`](MANUAL_TECNICO.md)).
 
 ## 3 Termos e definições
 
@@ -160,7 +154,7 @@ lançamentos do projeto (`https://github.com/ptksilva18/Erosion-Rate/releases`).
 não conhece quem o publicou. Confira antes que o arquivo é o publicado: o resumo SHA-256 que o comando abaixo mostra é o da página do lançamento.
 
 ```powershell
-Get-FileHash .\ErosionRate-1.0.0-windows-x64-setup.exe -Algorithm SHA256
+Get-FileHash .\ErosionRate-1.0.1-windows-x64-setup.exe -Algorithm SHA256
 ```
 
 O instalador fala português, inglês e espanhol, e pergunta:
@@ -199,6 +193,11 @@ comando abre direto: `.venv\Scripts\python.exe -m gui.main docs\manual\exemplos\
 
 A vista 3D (Seções 11, 13 a 15 e 22 a 25) precisa de OpenGL; num computador sem ele, a vista diz isso no lugar da imagem e o
 resto do programa funciona igual.
+
+No Windows, o driver da placa de vídeo roda dentro do programa, e um driver com defeito pode fechá-lo. Por isso o programa testa a placa à parte antes de a usar:
+na primeira vez que abre, quando a placa, o driver ou a versão do programa mudam, e quando da última vez não chegou a abrir. O teste demora alguns segundos.
+Se a placa não o passar, quem desenha a vista 3D é o processador, mais devagar; se nem ele a desenhar, a vista fica desligada. Nos dois casos o painel
+**Mensagens** diz qual deles foi, com o código da falha, e as contas são as mesmas. Um driver mais novo da placa pode resolver.
 
 Só a malha, o escoamento e a erosão do CFD (Seções 23 a 25) precisam de outro programa, o solver: o instalador do Windows traz a parte dele que é usada, e
 quem roda o programa pelo código-fonte instala-o à parte. Sem ele, tudo o mais funciona igual, os desenhos e os números da malha prevista também.

@@ -5,13 +5,15 @@ from __future__ import annotations
 import ast
 import json
 import re
+import struct
 from pathlib import Path
 
 import pytest
 
 from execucao import ambiente, levar_graos
 from gui.versao import VERSAO
-from instalador import licencas, montar, prova, solver
+from gui.vista3d.escolha_gl import Desenha
+from instalador import ensaio, licencas, montar, prova, sem_cfg, solver
 from instalador.baixar import baixar, sha256
 
 RAIZ = Path(__file__).resolve().parents[2]
@@ -157,16 +159,100 @@ def test_o_desinstalador_nao_toca_nos_projetos():
 
 # ---- a prova do pacote ---------------------------------------------------------------------------------------------------------------
 def test_a_prova_diz_o_que_falhou_e_faz_o_resto(tmp_path, monkeypatch):
-    def cai(_pasta):
+    def cai(_pasta, _quem):
         raise RuntimeError("faltou uma biblioteca")
 
+    monkeypatch.setattr(prova.escolha_gl, "provar", lambda _quem: 0)
     monkeypatch.setattr(prova, "_telas", cai)
     assert prova.main([str(tmp_path / "saida"), prova.SEM_SOLVER]) == 1
     lido = json.loads((tmp_path / "saida" / prova.ARQUIVO).read_text("utf-8"))
     assert lido["falhas"] == ["telas"] and "faltou uma biblioteca" in lido["partes"]["telas"]["erro"]
     assert lido["partes"]["arquivos"]["ok"] and "solver" not in lido["partes"] and lido["versao"] == VERSAO
-    monkeypatch.setattr(prova, "_telas", lambda _pasta: {})
+    monkeypatch.setattr(prova, "_telas", lambda _pasta, _quem: {})
     assert prova.main([str(tmp_path / "saida"), prova.SEM_SOLVER]) == 0
+
+
+def test_a_prova_usa_o_primeiro_que_desenha_a_vista_3d(monkeypatch):
+    """Uma placa que não serve não é um defeito do pacote; no Windows, o OpenGL por software que vai dentro dele tem de servir."""
+    codigos = {Desenha.PLACA: 0, Desenha.PROCESSADOR: 0}
+    monkeypatch.setattr(prova.escolha_gl, "provar", codigos.__getitem__)
+    assert prova._quem(prova._video()) is Desenha.PLACA
+    codigos[Desenha.PLACA] = 0xC0000409
+    assert prova._video() == {"placa": 0xC0000409, "processador": 0} and prova._quem(prova._video()) is Desenha.PROCESSADOR
+    codigos[Desenha.PROCESSADOR] = None
+    monkeypatch.setattr(prova.sys, "platform", "linux")
+    assert prova._quem(prova._video()) is Desenha.NINGUEM
+    monkeypatch.setattr(prova.sys, "platform", "win32")
+    with pytest.raises(RuntimeError, match="por software não desenhou"):
+        prova._video()
+    assert prova._quem(None) is Desenha.NINGUEM
+
+
+# ---- o Control Flow Guard (BUGS.md §57) ------------------------------------------------------------------------------------------------
+def _executavel(caracteristicas: int, formato: int = 0x20B) -> bytes:
+    """Um arquivo com o cabeçalho de um executável do Windows, escrito aqui campo a campo, e um resto ímpar qualquer."""
+    inicio = 0x90
+    dados = bytearray(inicio + 24 + 240) + bytes(range(7, 250, 3)) * 5
+    dados[:2] = b"MZ"
+    struct.pack_into("<I", dados, 0x3C, inicio)
+    dados[inicio:inicio + 4] = b"PE\0\0"
+    struct.pack_into("<H", dados, inicio + 24, formato)
+    struct.pack_into("<I", dados, inicio + 24 + 64, 0xDEADBEEF)            # uma soma errada, que não pode entrar na conta
+    struct.pack_into("<H", dados, inicio + 24 + 70, caracteristicas)
+    assert len(dados) % 2
+    return bytes(dados)
+
+
+def _soma_a_mao(dados: bytes, campo: int) -> int:
+    total = 0
+    for n in range(0, len(dados), 2):
+        par = 0 if campo <= n < campo + 4 else dados[n] + 256 * (dados[n + 1] if n + 1 < len(dados) else 0)
+        total += par
+        total = total % 65536 + total // 65536
+    return total + len(dados)
+
+
+@pytest.mark.parametrize("formato", (0x10B, 0x20B))
+def test_tirar_o_control_flow_guard_so_muda_o_bit_e_a_soma(tmp_path, formato):
+    arquivo, antes = tmp_path / "programa.exe", _executavel(0xC160, formato)      # as características do ErosionRate.exe da versão 1.0.0
+    arquivo.write_bytes(antes)
+    assert sem_cfg.ligado(antes)
+    sem_cfg.tirar(arquivo)
+    depois, campo = arquivo.read_bytes(), 0x90 + 24
+    assert not sem_cfg.ligado(depois) and struct.unpack_from("<H", depois, campo + 70)[0] == 0x8160
+    assert struct.unpack_from("<I", depois, campo + 64)[0] == _soma_a_mao(depois, campo + 64)
+    mudaram = {n for n in range(len(antes)) if antes[n] != depois[n]}
+    assert len(antes) == len(depois) and mudaram <= {*range(campo + 64, campo + 68), campo + 71} and campo + 71 in mudaram
+    assert sem_cfg.sem(depois) == depois                                           # e um que já não o pede fica igual
+
+
+@pytest.mark.parametrize("dados", (b"", b"MZ", b"\x7fELF" + bytes(200), _executavel(0, 0x107), _executavel(0).replace(b"PE\0\0", b"XX\0\0")))
+def test_o_que_nao_e_um_executavel_do_windows_recusa_se(dados):
+    with pytest.raises(ValueError):
+        sem_cfg.ligado(dados)
+
+
+def test_a_montagem_tira_o_control_flow_guard_dos_dois_executaveis(tmp_path, monkeypatch):
+    def pyinstaller(*comando, **_ambiente):
+        pasta = Path(comando[comando.index("--distpath") + 1]) / "ErosionRate"
+        (pasta / "_internal").mkdir(parents=True)
+        for nome in ("ErosionRate.exe", "ErosionRateSand.exe"):
+            (pasta / nome).write_bytes(_executavel(0xC160))
+
+    monkeypatch.setattr(montar, "BUILD", tmp_path)
+    monkeypatch.setattr(montar, "rodar", pyinstaller)
+    pasta = montar.empacotar(Path("python"))
+    assert {p.name: sem_cfg.ligado(p.read_bytes()) for p in pasta.glob("*.exe")} == {"ErosionRate.exe": False, "ErosionRateSand.exe": False}
+
+
+def test_o_ensaio_compara_so_as_configuracoes_do_usuario():
+    raiz = rb"HKEY_CURRENT_USER\Software\Erosion Rate\Erosion Rate"
+    dele = raiz + b"\r\n    idioma    REG_SZ    pt"
+    da_placa = raiz + b"\\video\r\n    desenha    REG_SZ    placa\r\n    abriu    REG_SZ    true"
+    vista = raiz + b"\\vista3d\r\n    projecao    REG_SZ    paralela"
+    juntas = [b"\r\n" + b"\r\n\r\n".join(blocos) + b"\r\n\r\n" for blocos in ((dele, vista), (dele, da_placa, vista), (dele, da_placa), ())]
+    antes, com_a_placa, sem_a_vista, nada = map(ensaio.do_usuario, juntas)
+    assert antes == com_a_placa and len(antes) == 2 and antes != sem_a_vista and nada == set()
 
 
 def test_a_prova_nao_aceita_outro_solver_no_lugar_do_do_pacote(tmp_path, monkeypatch):

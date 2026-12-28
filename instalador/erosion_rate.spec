@@ -22,6 +22,10 @@ programa = Analysis([str(RAIZ / "instalador" / "entrada.py")], pathex=[str(RAIZ)
 graos = Analysis([str(RAIZ / "instalador" / "entrada_graos.py")], pathex=[str(RAIZ)],
                  excludes=["tkinter", "PyQt6", "matplotlib", "pyqtgraph", "OpenGL", "PIL"])
 
+# o C do Windows é do Windows (desde a versão 10): sem isto entrava no pacote a cópia que outro programa tivesse posto no PATH de quem monta
+for parte in (programa, graos):
+    parte.binaries = [b for b in parte.binaries if not Path(b[0]).name.lower().startswith(("ucrtbase", "api-ms-win-"))]
+
 exe_programa = EXE(PYZ(programa.pure), programa.scripts, [], exclude_binaries=True, name="ErosionRate", console=False, upx=False,
                    icon=ICONE, version=VERSAO)
 exe_graos = EXE(PYZ(graos.pure), graos.scripts, [], exclude_binaries=True, name=Path(GRAOS_EMPACOTADO).stem, console=True, upx=False,

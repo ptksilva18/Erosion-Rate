@@ -3,6 +3,13 @@
 > O registro público: uma linha por frente que entrou, no commit de docs que acompanha o código. A narrativa e os
 > números ficam nas sessões (`docs/sessions/`).
 
+## 2026-12-27 — versão 1.0.1
+- O programa instalado abre também num computador em que o driver da placa de vídeo tem defeito (D-2026-12-27-5, BUGS.md §57). A versão 1.0.0 podia fechar ao abrir, sem mensagem nenhuma: aconteceu num Windows 10 com um driver da Intel de 2017.
+- No Windows, o programa testa a placa de vídeo à parte antes de a usar, na primeira vez e quando a placa, o driver ou a versão do programa mudam. Se ela não passar, a vista 3D é desenhada pelo processador, ou fica desligada, e o painel **Messages** diz porquê.
+- Os executáveis do pacote saem sem o Control Flow Guard, a proteção do Windows que fechava o programa, como o Python oficial.
+- Os manuais: o português na edição 17 e o inglês na edição 16.
+  Nenhum número muda, e nada do que já se calculou pede outro cálculo (MODEL_VERSION 2).
+
 ## 2026-12-27 — a página do projeto
 - O `README.md` para quem chega, com imagens e a árvore inteira do repositório; o que vem na próxima revisão, em `ROADMAP.md`; e como participar, em `CONTRIBUTING.md` (D-2026-12-27-2).
 - Os artigos, os livros e os relatórios que o programa usa, com o DOI e o uso de cada um, e os agradecimentos, em `REFERENCES.md`. Cada referência foi conferida na fonte. Como citar o programa: `CITATION.cff`.

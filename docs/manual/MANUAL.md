@@ -6,7 +6,7 @@
 | Manual técnico — as equações, os métodos e de onde vem cada número | [Word](pt/MANUAL_TECNICO.docx) · [PDF](pt/MANUAL_TECNICO.pdf) · [Markdown](pt/MANUAL_TECNICO.md) e [parte 2](pt/MANUAL_TECNICO_2.md) | Technical manual: [Word](en/MANUAL_TECNICO.docx) · [PDF](en/MANUAL_TECNICO.pdf) · [Markdown](en/MANUAL_TECNICO.md) and [part 2](en/MANUAL_TECNICO_2.md) |
 
 Os manuais existem em português e em inglês (o dono, 2026-12-19: «apenas em portugues e ingles os manuais»); a tela
-continua em três línguas. O inglês (edição 15) é a versão da edição 16 do português, com as mesmas seções, figuras,
+continua em três línguas. O inglês (edição 16) é a versão da edição 17 do português, com as mesmas seções, figuras,
 tabelas e fórmulas, nos mesmos números (D-2026-12-20-3).
 
 - **No programa**: **Help → User manual** e **Help → Technical manual** abrem o PDF do manual na língua da tela, no
